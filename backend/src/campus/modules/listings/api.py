@@ -771,7 +771,12 @@ async def user_for(session: DbSession, principal: CurrentUser) -> User:
 
 
 async def check_publish_access(
-    session: DbSession, user: User, visibility: Visibility, audience: Audience
+    session: DbSession,
+    user: User,
+    visibility: Visibility,
+    audience: Audience,
+    *,
+    draft: bool = False,
 ) -> None:
     """Shared rules of user-created listings."""
     if visibility == Visibility.UNIVERSITY:
@@ -780,10 +785,18 @@ async def check_publish_access(
         raise ProblemError(FORBIDDEN)
     if user.account_type == AccountType.EMPLOYEE and audience != Audience.COMMUNITY:
         raise ProblemError(FORBIDDEN)
+    if visibility == Visibility.DORMITORY and (
+        user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE
+    ):
+        raise ProblemError(FORBIDDEN)
     kind = AREA_KINDS.get(visibility)
-    if kind is not None and (
-        user.account_type != AccountType.STUDENT
-        or kind not in await confirmed_areas(session, user)
+    if (
+        not draft
+        and kind is not None
+        and (
+            user.account_type != AccountType.STUDENT
+            or kind not in await confirmed_areas(session, user)
+        )
     ):
         raise ProblemError(FORBIDDEN)
 
@@ -832,7 +845,9 @@ async def publish_giveaway(
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    await check_publish_access(session, user, data.visibility, data.audience)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:
@@ -884,7 +899,9 @@ async def publish_loan(
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    await check_publish_access(session, user, data.visibility, data.audience)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:
@@ -982,7 +999,9 @@ async def publish_exchange(
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    await check_publish_access(session, user, data.visibility, data.audience)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:

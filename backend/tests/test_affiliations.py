@@ -388,8 +388,9 @@ async def test_public_fields_and_states_use_same_privacy(
 async def test_scoped_draft_cannot_be_published_after_proof_is_lost(
     owner: Account,
 ) -> None:
-    await confirm_areas(owner, AreaKind.DORMITORY)
     draft = await publish(owner, visibility="dormitory", draft=True)
+    assert (await request(owner, "POST", f"/{draft['id']}/publish")).status_code == 403
+    await confirm_areas(owner, AreaKind.DORMITORY)
     await revoke_user_affiliations(owner.auth.db, user_id=account_id(owner))
     await owner.auth.db.commit()
     response = await request(owner, "POST", f"/{draft['id']}/publish")
