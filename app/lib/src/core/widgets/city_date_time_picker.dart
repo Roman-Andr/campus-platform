@@ -16,6 +16,7 @@ class CityDateTimePicker extends StatefulWidget {
     required this.onChanged,
     this.onInvalidTime,
     this.alwaysShowZone = false,
+    this.enabled = true,
     super.key,
   });
 
@@ -29,6 +30,7 @@ class CityDateTimePicker extends StatefulWidget {
   final ValueChanged<DateTime> onChanged;
   final VoidCallback? onInvalidTime;
   final bool alwaysShowZone;
+  final bool enabled;
 
   @override
   State<CityDateTimePicker> createState() => _CityDateTimePickerState();
@@ -94,7 +96,7 @@ class _CityDateTimePickerState extends State<CityDateTimePicker> {
         ),
       ),
       TextButton(
-        onPressed: _pick,
+        onPressed: widget.enabled ? _pick : null,
         child: Text(context.l10n.chooseCityDateTime),
       ),
       if (_invalid && widget.onInvalidTime == null)

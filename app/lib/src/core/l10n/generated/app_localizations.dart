@@ -1850,6 +1850,12 @@ abstract class AppLocalizations {
   /// **'Изменить предложение'**
   String get meetingChangeProposal;
 
+  /// Explains what happens after a meeting proposal is sent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.'**
+  String get meetingProposalNextStep;
+
   /// Title of the meeting proposal form.
   ///
   /// In ru, this message translates to:
@@ -3511,6 +3517,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'С кем: {name}'**
   String lessonCounterpart(String name);
+
+  /// Explains how the other participant responds to lesson options.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другой участник увидит варианты и сможет подтвердить подходящее время.'**
+  String get lessonProposalNextStep;
 
   /// Подсказка о числе вариантов времени.
   ///
@@ -5491,6 +5503,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Причина'**
   String get noShowReasonLabel;
+
+  /// Input label for a no-show report or answer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина'**
+  String get interactionReasonLabel;
 
   /// Подпись поля причины при возражении.
   ///

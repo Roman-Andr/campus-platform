@@ -1207,6 +1207,8 @@
   "meetingReschedule": "Перенести",
   "meetingSuggest": "Предложить время и место",
   "meetingChangeProposal": "Изменить предложение",
+  "meetingProposalNextStep": "Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.",
+  "@meetingProposalNextStep": {"description": "Explains what happens after a meeting proposal is sent."},
   "meetingFormTitle": "Время и место",
   "meetingPlaceLabel": "Место встречи",
   "meetingPlaceRequired": "Укажите место встречи.",
@@ -2313,6 +2315,8 @@
   "@lessonRepeatTitle": {"description": "Заголовок формы повторного занятия.", "placeholders": {"name": {"type": "String"}}},
   "lessonCounterpart": "С кем: {name}",
   "@lessonCounterpart": {"description": "Вторая сторона повторного занятия.", "placeholders": {"name": {"type": "String"}}},
+  "lessonProposalNextStep": "Другой участник увидит варианты и сможет подтвердить подходящее время.",
+  "@lessonProposalNextStep": {"description": "Explains how the other participant responds to lesson options."},
   "lessonOptionsHint": "Выберите от {min} до {max} вариантов времени.",
   "@lessonOptionsHint": {"description": "Подсказка о числе вариантов времени.", "placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
   "lessonOptionNumber": "Вариант {number}",
@@ -3077,6 +3081,8 @@
   "@noShowReasonLabel": {
     "description": "Подпись поля причины неявки."
   },
+  "interactionReasonLabel": "Причина",
+  "@interactionReasonLabel": {"description": "Input label for a no-show report or answer."},
   "noShowAnswerLabel": "Почему встреча всё-таки состоялась",
   "@noShowAnswerLabel": {
     "description": "Подпись поля причины при возражении."

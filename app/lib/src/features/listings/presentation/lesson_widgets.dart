@@ -1,18 +1,20 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
-import '../../../core/widgets/city_date_time_picker.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/lesson_config.dart';
 import '../application/listings.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
+import 'interaction_form_fields.dart';
 import 'interaction_widgets.dart';
 import 'meeting_screen.dart';
 import 'no_meeting_screen.dart';
@@ -37,6 +39,8 @@ class LessonAction extends ConsumerStatefulWidget {
     required this.run,
     this.buttonKey,
     this.filled = true,
+    this.enabled = true,
+    this.onBusyChanged,
     this.successMessage,
     this.after,
     super.key,
@@ -46,6 +50,8 @@ class LessonAction extends ConsumerStatefulWidget {
   final Future<void> Function() run;
   final Key? buttonKey;
   final bool filled;
+  final bool enabled;
+  final ValueChanged<bool>? onBusyChanged;
   final String? successMessage;
   final VoidCallback? after;
 
@@ -58,6 +64,9 @@ class _LessonActionState extends ConsumerState<LessonAction> {
   String? error;
 
   Future<void> _run() async {
+    if (busy || !widget.enabled) return;
+    final onBusyChanged = widget.onBusyChanged;
+    onBusyChanged?.call(true);
     setState(() {
       busy = true;
       error = null;
@@ -88,28 +97,30 @@ class _LessonActionState extends ConsumerState<LessonAction> {
       }
     } finally {
       if (mounted) setState(() => busy = false);
+      onBusyChanged?.call(false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = busy ? null : _run;
+    final onPressed = busy || !widget.enabled ? null : _run;
     final key = widget.buttonKey;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (error != null)
-          Text(
-            error!,
+          InlineNotice(
+            message: error!,
+            tone: NoticeTone.error,
             key: const Key('lesson-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (widget.filled)
-          FilledButton(
+          BusyAction(
             key: key,
             onPressed: onPressed,
-            child: Text(widget.label),
+            busy: busy,
+            label: widget.label,
           )
         else
           TextButton(key: key, onPressed: onPressed, child: Text(widget.label)),
@@ -134,6 +145,7 @@ class LessonSlotFields extends StatelessWidget {
     required this.onOnlineChanged,
     required this.onPlaceChanged,
     this.title,
+    this.enabled = true,
     this.error,
     this.onRemove,
     super.key,
@@ -145,6 +157,7 @@ class LessonSlotFields extends StatelessWidget {
   final String city;
   final String prefix;
   final String? title;
+  final bool enabled;
   final ValueChanged<DateTime> onTimeChanged;
   final ValueChanged<bool> onOnlineChanged;
   final ValueChanged<String> onPlaceChanged;
@@ -154,44 +167,39 @@ class LessonSlotFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final now = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
-    final firstDate = DateTime(now.year, now.month, now.day);
     return Card(
       key: Key(prefix),
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: CampusSpace.page,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CampusSpace.sm,
           children: [
             if (title != null || onRemove != null)
               Row(
                 children: [
-                  Expanded(child: Text(title ?? '')),
+                  Expanded(
+                    child: Text(
+                      title ?? '',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
                   if (onRemove != null)
                     IconButton(
                       key: Key('$prefix-remove'),
                       tooltip: l.lessonRemoveOption,
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: onRemove,
+                      onPressed: enabled ? onRemove : null,
                     ),
                 ],
               ),
-            CityDateTimePicker(
-              key: Key('$prefix-time'),
-              value: draft.time,
-              timezone: timezone,
-              city: city,
-              firstDate: firstDate,
-              lastDate: firstDate.add(const Duration(days: 365)),
-              onChanged: onTimeChanged,
-            ),
             SwitchListTile(
               key: Key('$prefix-online'),
               contentPadding: EdgeInsets.zero,
               title: Text(l.lessonOnlineSwitch),
               value: draft.online,
-              onChanged: onOnlineChanged,
+              onChanged: enabled ? onOnlineChanged : null,
             ),
             if (draft.online)
               Text(l.lessonOnline)
@@ -199,14 +207,23 @@ class LessonSlotFields extends StatelessWidget {
               TextField(
                 key: Key('$prefix-place'),
                 controller: place,
+                enabled: enabled,
                 decoration: InputDecoration(labelText: l.lessonPlaceLabel),
                 onChanged: onPlaceChanged,
               ),
+            AgreementTimeField(
+              key: Key('$prefix-time'),
+              value: draft.time,
+              timezone: timezone,
+              city: city,
+              enabled: enabled,
+              onChanged: onTimeChanged,
+            ),
             if (error != null)
-              Text(
-                error!,
+              InlineNotice(
+                message: error!,
+                tone: NoticeTone.error,
                 key: Key('$prefix-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
           ],
         ),
@@ -216,16 +233,19 @@ class LessonSlotFields extends StatelessWidget {
 }
 
 /// A form of 2–3 lesson time options; the bounds come from [LessonConfig].
-class LessonSlotsForm extends ConsumerStatefulWidget {
-  const LessonSlotsForm({
+class _LessonSlotsForm extends ConsumerStatefulWidget {
+  const _LessonSlotsForm({
     required this.listing,
+    required this.title,
+    required this.contextSection,
     required this.minOptions,
     required this.maxOptions,
     required this.onSubmit,
-    super.key,
   });
 
   final ListingOutput listing;
+  final String title;
+  final Widget contextSection;
   final int minOptions;
   final int maxOptions;
 
@@ -233,7 +253,7 @@ class LessonSlotsForm extends ConsumerStatefulWidget {
   final Future<void> Function(List<LessonSlotInput> options) onSubmit;
 
   @override
-  ConsumerState<LessonSlotsForm> createState() => _LessonSlotsFormState();
+  ConsumerState<_LessonSlotsForm> createState() => _LessonSlotsFormState();
 }
 
 class _SlotEntry {
@@ -244,7 +264,7 @@ class _SlotEntry {
   String? error;
 }
 
-class _LessonSlotsFormState extends ConsumerState<LessonSlotsForm> {
+class _LessonSlotsFormState extends ConsumerState<_LessonSlotsForm> {
   late final List<_SlotEntry> _slots = List.generate(
     widget.minOptions.clamp(1, widget.maxOptions),
     (index) => _SlotEntry(LessonSlotDraft(time: _defaultTime(index))),
@@ -320,13 +340,26 @@ class _LessonSlotsFormState extends ConsumerState<LessonSlotsForm> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final city = lessonCity(ref, widget.listing);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FlowScaffold(
+      title: widget.title,
+      icon: Icons.school_outlined,
+      pinFooter: true,
+      footer: [
+        BusyAction(
+          key: const Key('lesson-submit'),
+          onPressed: _submit,
+          busy: _busy,
+          label: l.lessonSend,
+        ),
+      ],
       children: [
+        widget.contextSection,
         Text(l.lessonOptionsHint(widget.minOptions, widget.maxOptions)),
         for (var index = 0; index < _slots.length; index++)
           LessonSlotFields(
+            key: ObjectKey(_slots[index]),
             draft: _slots[index].draft,
+            enabled: !_busy,
             place: _slots[index].place,
             timezone: widget.listing.cityTimezone,
             city: city,
@@ -351,7 +384,6 @@ class _LessonSlotsFormState extends ConsumerState<LessonSlotsForm> {
               _slots[index].error = null;
             }),
           ),
-        const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const Key('lesson-add-option'),
           onPressed: _slots.length < widget.maxOptions && !_busy ? _add : null,
@@ -359,23 +391,17 @@ class _LessonSlotsFormState extends ConsumerState<LessonSlotsForm> {
           label: Text(l.lessonAddOption),
         ),
         if (_countError != null)
-          Text(
-            _countError!,
+          InlineNotice(
+            message: _countError!,
+            tone: NoticeTone.error,
             key: const Key('lesson-options-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (_error != null)
-          Text(
-            _error!,
+          InlineNotice(
+            message: _error!,
+            tone: NoticeTone.error,
             key: const Key('lesson-form-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        const SizedBox(height: 8),
-        FilledButton(
-          key: const Key('lesson-submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l.lessonSend),
-        ),
       ],
     );
   }
@@ -404,54 +430,48 @@ class LessonFormScreen extends ConsumerWidget {
         : listing.authorId == me
         ? repeat.participantName
         : listing.authorName;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          counterpart == null
-              ? l.lessonProposeTitle
-              : l.lessonRepeatTitle(counterpart),
+    return _LessonSlotsForm(
+      title: counterpart == null
+          ? l.lessonProposeTitle
+          : l.lessonRepeatTitle(counterpart),
+      contextSection: FormSection(
+        title: listing.title,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CampusSpace.sm,
+          children: [
+            if (counterpart != null) Text(l.lessonCounterpart(counterpart)),
+            Text(l.lessonProposalNextStep),
+          ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (counterpart != null) ...[
-            Text(l.lessonCounterpart(counterpart)),
-            const SizedBox(height: 8),
-          ],
-          LessonSlotsForm(
-            listing: listing,
-            minOptions: config.minOptions,
-            maxOptions: config.maxOptions,
-            onSubmit: (options) async {
-              final api = ref.read(campusApiProvider).listings;
-              final messenger = ScaffoldMessenger.maybeOf(context);
-              // Both requests carry every option; a failure is shown by the
-              // form, so only a successful send closes it.
-              await (repeat == null
-                  ? api.proposeLesson(
-                      listingId: listing.id,
-                      body: LessonInput(options: options),
-                    )
-                  : api.repeatLesson(
-                      listingId: listing.id,
-                      interactionId: repeat.id,
-                      body: LessonInput(options: options),
-                    ));
-              refreshListings(ref);
-              if (!context.mounted) return;
-              Navigator.of(context).pop();
-              messenger?.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    repeat == null ? l.lessonSent : l.lessonRepeated,
-                  ),
-                ),
-              );
-            },
+      listing: listing,
+      minOptions: config.minOptions,
+      maxOptions: config.maxOptions,
+      onSubmit: (options) async {
+        final api = ref.read(campusApiProvider).listings;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        // Both requests carry every option; a failure is shown by the
+        // form, so only a successful send closes it.
+        await (repeat == null
+            ? api.proposeLesson(
+                listingId: listing.id,
+                body: LessonInput(options: options),
+              )
+            : api.repeatLesson(
+                listingId: listing.id,
+                interactionId: repeat.id,
+                body: LessonInput(options: options),
+              ));
+        refreshListings(ref);
+        if (!context.mounted) return;
+        Navigator.of(context).pop();
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(repeat == null ? l.lessonSent : l.lessonRepeated),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -513,6 +533,8 @@ class LessonOptionsCard extends ConsumerStatefulWidget {
 
 class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
   bool _countering = false;
+  bool _counterBusy = false;
+  String? _accepting;
 
   @override
   Widget build(BuildContext context) {
@@ -537,11 +559,20 @@ class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
             if (options.isEmpty) Text(l.lessonNoOptions),
             for (final option in options)
               _LessonOptionRow(
+                key: ValueKey(option.id),
                 item: widget.item,
                 listing: widget.listing,
                 option: option,
                 city: city,
                 me: me,
+                enabled:
+                    !_countering &&
+                    (_accepting == null || _accepting == option.id),
+                onBusyChanged: (busy) {
+                  if (mounted) {
+                    setState(() => _accepting = busy ? option.id : null);
+                  }
+                },
                 onChanged: widget.onChanged,
               ),
             if (pending) ...[
@@ -561,7 +592,9 @@ class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
               if (lessonCanCounter(widget.item, widget.listing, me))
                 TextButton.icon(
                   key: const Key('lesson-counter'),
-                  onPressed: () => setState(() => _countering = !_countering),
+                  onPressed: _accepting != null || _counterBusy
+                      ? null
+                      : () => setState(() => _countering = !_countering),
                   icon: const Icon(Icons.edit_calendar_outlined),
                   label: Text(l.lessonCounter),
                 ),
@@ -570,7 +603,12 @@ class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
               _LessonCounterForm(
                 item: widget.item,
                 listing: widget.listing,
-                onDone: () => setState(() => _countering = false),
+                onBusyChanged: (busy) => setState(() => _counterBusy = busy),
+                onCancel: () => setState(() => _countering = false),
+                onSaved: () {
+                  setState(() => _countering = false);
+                  widget.onChanged?.call();
+                },
               ),
           ],
         ),
@@ -586,7 +624,10 @@ class _LessonOptionRow extends ConsumerWidget {
     required this.option,
     required this.city,
     required this.me,
+    required this.enabled,
+    required this.onBusyChanged,
     this.onChanged,
+    super.key,
   });
 
   final InteractionOutput item;
@@ -594,6 +635,8 @@ class _LessonOptionRow extends ConsumerWidget {
   final LessonOptionOutput option;
   final String city;
   final String? me;
+  final bool enabled;
+  final ValueChanged<bool> onBusyChanged;
   final VoidCallback? onChanged;
 
   @override
@@ -605,6 +648,7 @@ class _LessonOptionRow extends ConsumerWidget {
       city: city,
       l10n: l,
       includeDate: true,
+      alwaysShowZone: true,
     );
     final format = option.online
         ? l.lessonOnline
@@ -617,14 +661,17 @@ class _LessonOptionRow extends ConsumerWidget {
       _ => l.lessonOptionByParticipant,
     };
     final canAccept = lessonOptionCanBeAccepted(item, listing, option, me);
-    return ListTile(
+    return TimelineEntry(
       key: Key('lesson-option-${option.id}'),
-      contentPadding: EdgeInsets.zero,
-      title: Text('$when · $format'),
-      subtitle: Text('$author · ${lessonOptionStatusLabel(l, option.status)}'),
+      icon: option.online ? Icons.videocam_outlined : Icons.event_outlined,
+      title: when,
+      detail:
+          '$format · $author · ${lessonOptionStatusLabel(l, option.status)}',
       trailing: canAccept
           ? LessonAction(
               label: l.lessonAccept,
+              enabled: enabled,
+              onBusyChanged: onBusyChanged,
               buttonKey: Key('lesson-accept-${option.id}'),
               successMessage: l.lessonAccepted,
               after: onChanged,
@@ -649,12 +696,16 @@ class _LessonCounterForm extends ConsumerStatefulWidget {
   const _LessonCounterForm({
     required this.item,
     required this.listing,
-    required this.onDone,
+    required this.onSaved,
+    required this.onCancel,
+    required this.onBusyChanged,
   });
 
   final InteractionOutput item;
   final ListingOutput listing;
-  final VoidCallback onDone;
+  final VoidCallback onSaved;
+  final VoidCallback onCancel;
+  final ValueChanged<bool> onBusyChanged;
 
   @override
   ConsumerState<_LessonCounterForm> createState() => _LessonCounterFormState();
@@ -679,6 +730,7 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
       setState(() => _error = error);
       return;
     }
+    widget.onBusyChanged(true);
     setState(() {
       _busy = true;
       _error = null;
@@ -696,7 +748,7 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(l.lessonCounterSent)));
-      widget.onDone();
+      widget.onSaved();
     } on Object catch (e) {
       if (mounted) {
         final config = ref.read(lessonConfigProvider);
@@ -710,7 +762,10 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onBusyChanged(false);
+      }
     }
   }
 
@@ -721,9 +776,10 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.lessonCounterTitle),
+        SectionHeading(title: l.lessonCounterTitle),
         LessonSlotFields(
           draft: _draft,
+          enabled: !_busy,
           place: _place,
           timezone: widget.listing.cityTimezone,
           city: city,
@@ -743,16 +799,17 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
           }),
         ),
         Wrap(
-          spacing: 8,
+          spacing: CampusSpace.sm,
           children: [
-            FilledButton(
+            BusyAction(
               key: const Key('lesson-counter-send'),
-              onPressed: _busy ? null : _submit,
-              child: Text(l.lessonSend),
+              onPressed: _submit,
+              busy: _busy,
+              label: l.lessonSend,
             ),
             TextButton(
               key: const Key('lesson-counter-cancel'),
-              onPressed: _busy ? null : widget.onDone,
+              onPressed: _busy ? null : widget.onCancel,
               child: Text(l.meetingDismiss),
             ),
           ],

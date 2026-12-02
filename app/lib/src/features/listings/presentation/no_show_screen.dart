@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
 import '../../../core/time/city_time.dart';
@@ -15,6 +18,7 @@ import '../../profile/application/my_profile.dart';
 import '../application/listings.dart';
 import '../application/no_show.dart';
 import '../domain/no_show.dart';
+import 'interaction_form_fields.dart';
 import 'listings_screens.dart' show listingFailureMessage;
 
 /// Route of the no-show state of [interactionId] of [listingId].
@@ -247,47 +251,42 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     });
     final state = ref.watch(_provider);
     final listing = ref.watch(listingProvider(widget.listingId));
-    return Scaffold(
-      appBar: AppBar(title: Text(l.noShowScreenTitle)),
-      body: switch ((state, listing)) {
-        (AsyncData(value: final noShow), AsyncData(value: final listing)) =>
-          RealtimeStatusBanner(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: _content(noShow, listing),
-            ),
-          ),
-        (AsyncError(:final error), _) => _failure(
-          noShowFailureMessage(l, error, cityTime: _cityTime(l)),
-        ),
-        (_, AsyncError(:final error)) => _failure(
-          listingFailureMessage(l, error),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    );
+    return switch ((state, listing)) {
+      (AsyncData(value: final noShow), AsyncData(value: final listing)) =>
+        _content(noShow, listing),
+      (AsyncError(:final error), _) => _failure(
+        noShowFailureMessage(l, error, cityTime: _cityTime(l)),
+      ),
+      (_, AsyncError(:final error)) => _failure(
+        listingFailureMessage(l, error),
+      ),
+      _ => FlowScaffold(
+        title: l.noShowScreenTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      ),
+    };
   }
 
   Widget _failure(String message) {
     final l = context.l10n;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              message,
-              key: const Key('no-show-load-error'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          TextButton(
-            onPressed: () => ref.invalidate(_provider),
-            child: Text(l.errorRetry),
-          ),
-        ],
-      ),
+    return FlowScaffold(
+      title: l.noShowScreenTitle,
+      footer: [
+        OutlinedButton(
+          onPressed: () {
+            ref.invalidate(_provider);
+            ref.invalidate(listingProvider(widget.listingId));
+          },
+          child: Text(l.errorRetry),
+        ),
+      ],
+      children: [
+        InlineNotice(
+          message: message,
+          tone: NoticeTone.error,
+          key: const Key('no-show-load-error'),
+        ),
+      ],
     );
   }
 
@@ -310,52 +309,63 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     };
     final openDispute = noShowDisputeOpen(state);
     final lifted = noShowLiftedAfterQr(state);
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(listing.title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(l.noShowIntro),
-        const SizedBox(height: 12),
-        Chip(
-          key: const Key('no-show-basis'),
-          label: Text(noShowBasisName(l, state)),
+    return FlowScaffold(
+      title: l.noShowScreenTitle,
+      icon: Icons.event_busy_outlined,
+      onRefresh: _refresh,
+      wrapBody: (body) => RealtimeStatusBanner(child: body),
+      footer: [
+        TextButton.icon(
+          key: const Key('no-show-refresh'),
+          onPressed: _busy ? null : () => unawaited(_refresh()),
+          icon: const Icon(Icons.refresh),
+          label: Text(l.noShowRefresh),
         ),
-        if (state.noShowAt case final at?)
-          Text(l.noShowAt(cityTime(at)), key: const Key('no-show-at')),
+      ],
+      children: [
+        FormSection(
+          title: listing.title,
+          description: l.noShowIntro,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CampusSpace.sm,
+            children: [
+              StatusLabel(
+                key: const Key('no-show-basis'),
+                data: StatusViewData(label: noShowBasisName(l, state)),
+              ),
+              if (state.noShowAt case final at?)
+                Text(l.noShowAt(cityTime(at)), key: const Key('no-show-at')),
+            ],
+          ),
+        ),
         if (_message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(_message!, key: const Key('no-show-result')),
+          InlineNotice(
+            message: _message!,
+            tone: NoticeTone.success,
+            key: const Key('no-show-result'),
           ),
         if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _error!,
-              key: const Key('no-show-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          InlineNotice(
+            message: _error!,
+            tone: NoticeTone.error,
+            key: const Key('no-show-error'),
           ),
-        const SizedBox(height: 8),
         if (lifted)
-          _Notice(
+          InlineNotice(
             key: const Key('no-show-lifted'),
-            icon: Icons.qr_code_2,
-            text: l.noShowLiftedAfterQr,
+            tone: NoticeTone.success,
+            message: l.noShowLiftedAfterQr,
           )
         else if (openDispute)
-          _Notice(
+          InlineNotice(
             key: const Key('no-show-dispute-open'),
-            icon: Icons.gavel_outlined,
-            text: l.noShowDisputeOpenNotice,
+            message: l.noShowDisputeOpenNotice,
           )
         else if (dispute != null)
-          _Notice(
+          InlineNotice(
             key: const Key('no-show-dispute-closed'),
-            icon: Icons.gavel_outlined,
-            text: l.noShowDisputeClosedNotice,
+            message: l.noShowDisputeClosedNotice,
           ),
         if (accepted) ...[
           switch (phase) {
@@ -376,20 +386,14 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
               key: const Key('no-show-phase-unavailable'),
             ),
           },
-        ] else if (marked && canSubmit)
-          Text(l.noShowAnswerHint, key: const Key('no-show-answer-hint')),
-        const SizedBox(height: 12),
+        ],
         if (canSubmit)
           _form(state, config, l, answer: marked)
         else if (mine)
           Text(l.noShowAlreadyMarked, key: const Key('no-show-already-marked'))
         else if (accepted && phase == NoShowPhase.open)
           Text(l.noShowNoAction, key: const Key('no-show-no-action')),
-        const Divider(height: 32),
-        Text(
-          l.noShowMarksTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        SectionHeading(title: l.noShowMarksTitle),
         if (state.marks.isEmpty)
           Text(l.noShowMarksEmpty)
         else
@@ -400,13 +404,6 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
               otherName: widget.otherName,
               cityTime: cityTime,
             ),
-        const SizedBox(height: 16),
-        TextButton.icon(
-          key: const Key('no-show-refresh'),
-          onPressed: _busy ? null : () => unawaited(_refresh()),
-          icon: const Icon(Icons.refresh),
-          label: Text(l.noShowRefresh),
-        ),
       ],
     );
   }
@@ -417,59 +414,32 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     NoShowConfig config,
     AppLocalizations l, {
     required bool answer,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(answer ? l.noShowAnswerHint : l.noShowReasonHint),
-      TextField(
-        key: const Key('no-show-reason'),
-        controller: _reasonController,
-        maxLength: config.reasonMaxLength,
-        maxLines: 3,
-        textInputAction: TextInputAction.newline,
-        decoration: InputDecoration(
-          labelText: answer ? l.noShowAnswerLabel : l.noShowReasonLabel,
+  }) => FormSection(
+    title: answer ? l.noShowAnswerLabel : l.noShowReasonLabel,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        Text(
+          answer ? l.noShowAnswerHint : l.noShowReasonHint,
+          key: answer ? const Key('no-show-answer-hint') : null,
         ),
-      ),
-      FilledButton.icon(
-        key: const Key('no-show-submit'),
-        onPressed: _busy ? null : () => unawaited(_submit(state)),
-        icon: const Icon(Icons.person_off_outlined),
-        label: Text(answer ? l.noShowAnswerAction : l.noShowMarkAction),
-      ),
-    ],
+        InteractionReasonField(
+          fieldKey: const Key('no-show-reason'),
+          controller: _reasonController,
+          maxLength: config.reasonMaxLength,
+          label: l.interactionReasonLabel,
+          enabled: !_busy,
+        ),
+        BusyAction(
+          key: const Key('no-show-submit'),
+          onPressed: () => unawaited(_submit(state)),
+          busy: _busy,
+          label: answer ? l.noShowAnswerAction : l.noShowMarkAction,
+        ),
+      ],
+    ),
   );
-}
-
-/// A highlighted fact about the state: a lifted mark or a dispute.
-class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, super.key});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      color: scheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Icon(icon, color: scheme.onSecondaryContainer),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(color: scheme.onSecondaryContainer),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// One mark of the interaction: who made it, whom it is charged to, whether
