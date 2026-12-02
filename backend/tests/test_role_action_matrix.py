@@ -15,6 +15,7 @@ from campus.modules.identity import (
     User,
 )
 from campus.modules.moderation import ComplaintCase, ComplaintReason
+from tests.affiliation_helpers import confirm_areas
 from tests.panel import open_panel
 from tests.role_action_matrix import (
     ALIASES,
@@ -168,6 +169,14 @@ async def actor(case: Case, auth: Auth, places: Places) -> Account:
             )
         )
     await auth.db.commit()
+    if case.probe == "publish_dormitory" and not staff and case.actor != "alumni":
+        await confirm_areas(account)
+    if (
+        case.action == "student_feed"
+        and case.actor in {"student", "headman", "moderator"}
+        and any(scope in case.probe for scope in ("dormitory", "faculty"))
+    ):
+        await confirm_areas(account)
     await open_panel(auth.db, account.tokens)
     return account
 
@@ -207,24 +216,25 @@ async def publish_respond(case: Case, actor: Account, owner: Account) -> None:
 
 
 async def student_feed(case: Case, actor: Account, owner: Account) -> None:
-    dormitory = "dormitory" in case.probe
-    listing = await publish(
-        owner,
-        audience="community" if case.probe.endswith("community") else "students",
-        visibility="dormitory" if dormitory else "city",
+    scope = next(
+        (kind for kind in ("dormitory", "faculty") if kind in case.probe), "city"
     )
-    assert listing["audience"] == (
-        "community" if case.probe.endswith("community") else "students"
+    if scope != "city":
+        await confirm_areas(owner)
+    audience = "community" if case.probe.endswith("community") else "students"
+    listing = await publish(owner, audience=audience, visibility=scope)
+    assert listing["audience"] == audience
+    assert listing["visibility"] == scope
+    allowed = case.grant in {Grant.YES, Grant.COMPLAINT} or (
+        scope != "city" and case.actor == "employee_administrator"
     )
-    assert listing["visibility"] == ("dormitory" if dormitory else "city")
-    allowed = case.grant in {Grant.YES, Grant.COMPLAINT}
     if case.probe.startswith("feed"):
         control = await publish(owner, audience="community")
-        response = await request(actor, "GET", "?area=dormitory" if dormitory else "")
+        response = await request(actor, "GET", f"?area={scope}")
         assert_status(response, 200)
         ids = {item["id"] for item in response.json()["items"]}
         assert (listing["id"] in ids) == allowed
-        if not dormitory:
+        if scope == "city":
             assert control["id"] in ids
     else:
         response = await request(actor, "GET", f"/{listing['id']}")

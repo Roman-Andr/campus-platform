@@ -45,6 +45,7 @@ class User(Entity):
             name="profile_whole",
         ),
         CheckConstraint("course >= 1", name="course_positive"),
+        CheckConstraint("area_privacy IN ('students', 'related')", name="area_privacy"),
         CheckConstraint("message_policy IN ('all', 'related')", name="message_policy"),
         ForeignKeyConstraint(
             ["city_id", "dormitory_id"],
@@ -75,6 +76,10 @@ class User(Entity):
     # contact policy, not only by clients.
     message_policy: Mapped[str] = mapped_column(
         String(16), default="all", server_default=text("'all'")
+    )
+
+    area_privacy: Mapped[str] = mapped_column(
+        String(8), default="students", server_default=text("'students'")
     )
 
     @property

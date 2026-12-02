@@ -12,13 +12,14 @@ from campus.core.config import Settings
 from campus.core.web import DbSession, ProblemError
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.identity import ProfiledUser
+from campus.modules.identity import ProfiledUser, lock_affiliation_user
 from campus.modules.listings.api import (
     GiveawayInput,
     InteractionOutput,
     ListingOutput,
     check_category,
     check_participant,
+    check_publish_access,
     check_text,
     expiry_deadline,
     publication_quota,
@@ -27,7 +28,6 @@ from campus.modules.listings.api import (
 )
 from campus.modules.listings.models import (
     AttendanceMode,
-    Audience,
     Interaction,
     InteractionStatus,
     Listing,
@@ -62,7 +62,7 @@ from campus.modules.listings.service import (
     visible,
 )
 from campus.modules.notifications import notify
-from campus.modules.university import AccountType, City
+from campus.modules.university import City
 
 __all__ = ["router"]
 
@@ -101,22 +101,8 @@ async def publish_event(
 ) -> ListingOutput:
     settings: Settings = request.app.state.settings
     location = validate_event(data.starts_at, data.ends_at, data.location, settings)
-    user = await user_for(session, principal)
-    if user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE):
-        raise ProblemError(FORBIDDEN)
-    if (
-        data.visibility == Visibility.UNIVERSITY
-        or (data.visibility == Visibility.FACULTY and user.faculty_id is None)
-        or (
-            user.account_type == AccountType.EMPLOYEE
-            and data.audience != Audience.COMMUNITY
-        )
-        or (
-            data.visibility == Visibility.DORMITORY
-            and (user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE)
-        )
-    ):
-        raise ProblemError(FORBIDDEN)
+    user = await lock_affiliation_user(session, principal.user_id)
+    await check_publish_access(session, user, data.visibility, data.audience)
     check_text(data.title, data.description, settings)
     await check_category(session, data.category_id)
     await publication_quota(session, user.id, settings)
@@ -167,7 +153,7 @@ async def signup_event(
     user = await user_for(session, principal)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if (

@@ -12,6 +12,7 @@ from sqlalchemy import text, update
 from campus.core import clock
 from campus.modules.identity import Role, User
 from campus.modules.listings import Listing
+from tests.affiliation_helpers import confirm_areas
 from tests.test_feed import grant, notice
 from tests.test_listings import borrower, owner, publish, request, staff
 from tests.test_profile import Account, Places, auth, places
@@ -58,6 +59,8 @@ async def test_empty_queries(owner: Account, q: str) -> None:
 async def test_status_scope_audience_and_filters(
     owner: Account, borrower: Account, staff: Account, places: Places
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     wanted = await publish(owner, title="Bike", audience="community")
     students = await publish(owner, title="Bike")
     await publish(owner, title="Bike", draft=True)

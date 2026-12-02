@@ -691,3 +691,98 @@ def test_group_chats_are_backfilled_for_accepted_events(
         )
         == []
     )
+
+
+def test_area_affiliations_backfill_and_rollback(empty_database: str) -> None:
+    previous = "94a000000001"
+    run_alembic(empty_database, "upgrade", previous)
+
+    async def seed() -> tuple[UUID, UUID, UUID]:
+        async def insert(query: str, *arguments: object) -> UUID:
+            [row] = await fetch(empty_database, query, *arguments)
+            return UUID(str(row["id"]))
+
+        city = await insert("""
+            INSERT INTO university_city
+                (code, name_ru, name_en, timezone, created_at, updated_at)
+            VALUES ('area-city', 'Город', 'City', 'Europe/Moscow', now(), now())
+            RETURNING id
+        """)
+        dormitory = await insert(
+            """
+            INSERT INTO university_dormitory
+                (city_id, code, name_ru, name_en, created_at, updated_at)
+            VALUES ($1, 'area-dormitory', 'Общежитие', 'Dormitory', now(), now())
+            RETURNING id
+        """,
+            city,
+        )
+        faculty = await insert(
+            """
+            INSERT INTO university_faculty
+                (city_id, code, name_ru, name_en, created_at, updated_at)
+            VALUES ($1, 'area-faculty', 'Факультет', 'Faculty', now(), now())
+            RETURNING id
+        """,
+            city,
+        )
+        user = await insert(
+            """
+            INSERT INTO identity_user
+                (city_id, dormitory_id, faculty_id, course, email, first_name,
+                 last_name, account_type, created_at, updated_at)
+            VALUES ($1, $2, $3, 2, 'legacy@university.example', 'Legacy', 'User',
+                    'student', now(), now())
+            RETURNING id
+        """,
+            city,
+            dormitory,
+            faculty,
+        )
+        await fetch(
+            empty_database,
+            """
+            INSERT INTO identity_user
+                (city_id, faculty_id, email, first_name, last_name, account_type,
+                 created_at, updated_at)
+            VALUES ($1, $2, 'staff@university.example', 'Staff', 'User', 'employee',
+                    now(), now()),
+                   (NULL, NULL, 'empty@university.example', 'Empty', 'User',
+                    'student', now(), now())
+        """,
+            city,
+            faculty,
+        )
+        return user, dormitory, faculty
+
+    user, dormitory, faculty = asyncio.run(seed())
+    run_alembic(empty_database, "upgrade", "head")
+    claims = asyncio.run(
+        fetch(
+            empty_database,
+            """
+        SELECT u.email, a.kind, coalesce(a.dormitory_id, a.faculty_id) AS area_id,
+               a.state, a.channel, a.confirmed_at
+        FROM identity_affiliation a JOIN identity_user u ON u.id = a.user_id
+        ORDER BY u.email, a.kind
+    """,
+        )
+    )
+    assert [tuple(row.values()) for row in claims] == [
+        ("legacy@university.example", "dormitory", dormitory, "claimed", None, None),
+        ("legacy@university.example", "faculty", faculty, "claimed", None, None),
+        ("staff@university.example", "faculty", faculty, "claimed", None, None),
+    ]
+    run_alembic(empty_database, "downgrade", previous)
+    [table] = asyncio.run(
+        fetch(empty_database, "SELECT to_regclass('identity_affiliation')")
+    )
+    assert table[0] is None
+    [original] = asyncio.run(
+        fetch(
+            empty_database,
+            "SELECT dormitory_id, faculty_id FROM identity_user WHERE id=$1",
+            user,
+        )
+    )
+    assert tuple(original.values()) == (dormitory, faculty)

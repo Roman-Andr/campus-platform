@@ -13,7 +13,7 @@ from campus.core.i18n import N_
 from campus.core.web import DbSession, ProblemError, ProblemType
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND, ProblemResponse, problem_response
-from campus.modules.identity import ProfiledUser
+from campus.modules.identity import ProfiledUser, lock_affiliation_user
 from campus.modules.listings.api import (
     InteractionOutput,
     ListingOutput,
@@ -219,12 +219,12 @@ async def publish_purchase(
     principal: ProfiledUser,
 ) -> ListingOutput:
     """Publish a group purchase with its unit price and volume bounds."""
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
     visibility = data.visibility
     audience = data.audience
-    check_publish_access(user, visibility, audience)
+    await check_publish_access(session, user, visibility, audience)
     await check_category(session, data.category_id)
     validate_purchase(
         data.price_per_unit,
@@ -516,7 +516,7 @@ async def join_listing_purchase(
         raise ProblemError(CONFLICT)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     duplicate = await session.scalar(

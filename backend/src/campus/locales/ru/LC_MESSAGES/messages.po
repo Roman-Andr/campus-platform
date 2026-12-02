@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:25+0300\n"
+"POT-Creation-Date: 2026-12-02 18:28+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -302,6 +302,9 @@ msgstr "Подтверждение кодом недоступно"
 
 msgid "Confirmation code rejected"
 msgstr "Код подтверждения отклонён"
+
+msgid "Confirmed area affiliation is required."
+msgstr "Требуется подтверждённая принадлежность к области."
 
 msgid "Connect the second factor first."
 msgstr "Сначала подключите второй фактор."
@@ -729,6 +732,9 @@ msgstr "Обновите отметку об оплате. Её текущая �
 msgid "Reload the settings. Their current version is {version}."
 msgstr "Обновите настройки. Их текущая версия: {version}."
 
+msgid "Renew your dormitory affiliation before the confirmation window closes."
+msgstr "Подтвердите проживание в общежитии до конца окна подтверждения."
+
 msgid "Request a new chat photo upload."
 msgstr "Запросите новую загрузку фото в чат."
 
@@ -810,6 +816,9 @@ msgstr "Действие не подходит к предмету спора."
 
 msgid "The addressee answers a review once."
 msgstr "Адресат отвечает на отзыв один раз."
+
+msgid "The area claim has changed."
+msgstr "Заявленная принадлежность к области изменилась."
 
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"
