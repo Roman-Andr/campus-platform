@@ -398,11 +398,7 @@ void main() {
         listingTitle: isGroup ? 'Воркшоп по UI/UX' : 'Настольная лампа',
         participants: [
           personal.participants.first,
-          participantJson(
-            id: reply.senderId,
-            firstName: 'Саша',
-            lastName: 'Иванов',
-          ),
+          participantJson(id: reply.senderId, firstName: 'Саша'),
         ],
         lastMessage: history.last,
       );
