@@ -190,6 +190,13 @@ class _ProfileDetails extends ConsumerWidget {
           onTap: () => context.push(AppRoutes.userReviewsOf(user.id)),
         ),
         ListTile(
+          key: const Key('profile-complaints'),
+          leading: const Icon(Icons.flag_outlined),
+          title: Text(l10n.complaintsTitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.complaints),
+        ),
+        ListTile(
           key: const Key('profile-public-preview'),
           leading: const Icon(Icons.visibility_outlined),
           title: Text(l10n.publicProfilePreview),

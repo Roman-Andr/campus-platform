@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../complaints/presentation/complaint_form.dart';
 import '../domain/review.dart';
 
 /// A review as it is shown: its own title, the author when known, the stars,
@@ -12,6 +13,7 @@ class ReviewView extends StatelessWidget {
     required this.cityTime,
     this.title,
     this.showOwner = false,
+    this.reportable = false,
     super.key,
   });
 
@@ -26,6 +28,7 @@ class ReviewView extends StatelessWidget {
   /// Whether the name of the author is shown: the review about the viewer
   /// comes from the other side, whose name is not always known locally.
   final bool showOwner;
+  final bool reportable;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +53,12 @@ class ReviewView extends StatelessWidget {
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 const SizedBox(width: 8),
-                Text(l.reviewRatingOf(review.rating)),
+                Flexible(child: Text(l.reviewRatingOf(review.rating))),
+                if (reportable && !review.hidden && review.publishedAt != null)
+                  ReportContentButton(
+                    type: ComplaintTargetType.review,
+                    id: review.id,
+                  ),
               ],
             ),
             if (review.tags.isNotEmpty)

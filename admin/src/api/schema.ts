@@ -15602,6 +15602,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Existing complaint about the same open case. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ComplaintOut'];
+        };
+      };
       /** @description Successful Response */
       201: {
         headers: {

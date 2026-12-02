@@ -459,6 +459,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
             review: theirs,
             cityTime: cityTime,
             showOwner: true,
+            reportable: true,
           ),
           const SizedBox(height: 8),
           if (state.canReply) _replyForm(l, state),
