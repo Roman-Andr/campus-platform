@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'chat_fixtures.dart';
 
@@ -27,9 +28,15 @@ void main() {
   });
 
   const groupId = '01890a5d-ac96-774b-bcce-b302099a8061';
+  // The golden profile uses device time. Fix the displayed wall time in
+  // every runner time zone; the search widget tests cover city time.
+  DateTime fixtureTime(int minute) =>
+      DateTime(2026, 11, 14, 15, minute).toUtc();
+
   final reply = messageJson(
     chatId: testChatId,
     sequence: 18,
+    createdAt: fixtureTime(18),
     text: 'В пятницу удобно, принесу лампу к 17:00.',
   );
   final personal = chatJson(
@@ -44,6 +51,7 @@ void main() {
     lastMessage: messageJson(
       chatId: groupId,
       sequence: 10,
+      createdAt: fixtureTime(10),
       text: '',
       photoIds: ['photo'],
     ),
@@ -59,6 +67,9 @@ void main() {
     await tester.pumpCampusApp(
       InMemorySettingsRepository(
         AppSettings(language: language, themeMode: themeMode),
+      ),
+      adapter: FakeHttpAdapter(
+        me: {...userJson, ...filledProfileJson, 'city_timezone': null},
       ),
       network: network,
       overrides: [
