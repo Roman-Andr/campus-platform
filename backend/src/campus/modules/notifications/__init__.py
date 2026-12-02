@@ -11,6 +11,8 @@ from campus.modules.notifications.delivery import (
     replay_notification_events,
 )
 from campus.modules.notifications.events import (
+    CONTENT_HIDDEN,
+    CONTENT_RESTORED,
     DISPUTE_OPENED,
     DISPUTE_RESOLVED,
     IMPORTANT_TYPES,
@@ -54,6 +56,8 @@ from campus.modules.notifications.preferences import (
 from campus.modules.notifications.reminders import cancel_reminders, schedule_reminders
 
 __all__ = [
+    "CONTENT_HIDDEN",
+    "CONTENT_RESTORED",
     "DISPUTE_OPENED",
     "DISPUTE_RESOLVED",
     "IMPORTANT_TYPES",

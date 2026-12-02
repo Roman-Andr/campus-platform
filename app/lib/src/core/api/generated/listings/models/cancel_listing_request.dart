@@ -25,8 +25,8 @@ class CancelListingInput implements CancelListingRequest {
 sealed class CancelListingRequest {
   factory CancelListingRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches210(json)) "CancelListingInput",
-      if (_matches213(json)) "Null",
+      if (_matches215(json)) "CancelListingInput",
+      if (_matches218(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -51,13 +51,13 @@ class CancelListingRequestNull implements CancelListingRequest {
   Object? toJson() => value;
 }
 
-bool _matches210(Object? value) => (_matches211(value));
-bool _matches211(Object? value) =>
+bool _matches215(Object? value) => (_matches216(value));
+bool _matches216(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches212(value["reason"])) &&
+        _matches217(value["reason"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(const <String>{"reason"}.contains)) &&
     ((value is Map<String, Object?>));
-bool _matches212(Object? value) => ((value is String) || (value == null));
-bool _matches213(Object? value) => ((value == null));
+bool _matches217(Object? value) => ((value is String) || (value == null));
+bool _matches218(Object? value) => ((value == null));
