@@ -123,7 +123,10 @@ void main() {
       final emailField = find.byKey(const Key('sign-in-email'));
       await pumpUntil(tester, emailField);
       await tester.enterText(emailField, email);
-      await tester.tap(find.byKey(const Key('sign-in-get-code')));
+      final getCode = find.byKey(const Key('sign-in-get-code'));
+      await tester.ensureVisible(getCode);
+      await tester.pumpAndSettle();
+      await tester.tap(getCode);
       final codeField = find.byKey(const Key('sign-in-code'));
       await pumpUntil(tester, codeField);
       final code = await codeFrom(email);
