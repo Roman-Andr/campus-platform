@@ -3253,5 +3253,96 @@
   "shellCreateUnavailable": "Создание доступно действующим студентам и сотрудникам.",
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
+  },
+  "discoveryCampus": "Весь кампус",
+  "@discoveryCampus": {
+    "description": "Label for the broadest existing campus feed area."
+  },
+  "discoveryArea": "Область",
+  "@discoveryArea": {
+    "description": "Label for the feed area selector."
+  },
+  "discoveryKind": "Тип объявления",
+  "@discoveryKind": {
+    "description": "Label for the listing type selector."
+  },
+  "discoveryCategory": "Категория",
+  "@discoveryCategory": {
+    "description": "Label for the feed category selector."
+  },
+  "discoveryFilters": "Фильтры",
+  "@discoveryFilters": {
+    "description": "Title and action for the discovery filters sheet."
+  },
+  "discoveryFilters": "Фильтры",
+  "@discoveryFilters": {"description": "Title and action for the discovery filters sheet."},
+  "discoveryApply": "Применить фильтры",
+  "@discoveryApply": {
+    "description": "Action to confirm pending filter changes."
+  },
+  "discoveryUnavailableFilter": "Вариант недоступен",
+  "@discoveryUnavailableFilter": {
+    "description": "Fallback when a saved filter is missing from the available options."
+  },
+  "discoveryAreaLimited": "В этой области вам доступны только объявления для всего университета.",
+  "@discoveryAreaLimited": {
+    "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryThings": "Вещи",
+  "@discoveryThings": {
+    "description": "Entry to giveaway, exchange and lending listings."
+  },
+  "discoverySkills": "Навыки",
+  "@discoverySkills": {
+    "description": "Entry to skill listings."
+  },
+  "discoveryHelp": "Помощь",
+  "@discoveryHelp": {
+    "description": "Entry to help requests."
+  },
+  "discoveryEvents": "События",
+  "@discoveryEvents": {
+    "description": "Entry to event listings."
+  },
+  "discoveryPurchases": "Закупки",
+  "@discoveryPurchases": {
+    "description": "Entry to group purchase listings."
+  },
+  "discoveryFeed": "Лента кампуса",
+  "@discoveryFeed": {
+    "description": "Heading for the main feed."
+  },
+  "discoveryResults": "Результаты",
+  "@discoveryResults": {
+    "description": "Heading for search and filter results."
+  },
+  "discoveryLoading": "Загружаем объявления",
+  "@discoveryLoading": {
+    "description": "Accessibility label for a listing progress indicator."
+  },
+  "discoveryLoadFailed": "Не удалось загрузить объявления",
+  "@discoveryLoadFailed": {
+    "description": "Heading for a listing load failure."
+  },
+  "discoveryMoreFailed": "Не удалось загрузить ещё. {reason}",
+  "@discoveryMoreFailed": {
+    "description": "Pagination error shown after the existing results.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "discoveryEmptyFeed": "Здесь появятся новые объявления.",
+  "@discoveryEmptyFeed": {
+    "description": "Explanation for an empty home feed."
+  },
+  "discoveryEmptyResults": "Попробуйте другой запрос или расширьте фильтры.",
+  "@discoveryEmptyResults": {
+    "description": "Suggestion for an empty set of search results."
+  },
+  "discoveryEmptyFavorites": "Сохраните объявление, чтобы найти его здесь позже.",
+  "@discoveryEmptyFavorites": {
+    "description": "Explanation for an empty favorites list."
   }
 }
