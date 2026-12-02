@@ -39,57 +39,86 @@ void main() {
 
   // Simulate a device in the same zone as the signed-in profile. The
   // rendered zone annotation must not depend on the host running the test.
-  final time = tz.TZDateTime.from(
-    DateTime.utc(2026, 11, 14, 9),
-    cityLocation('Europe/Moscow'),
-  );
+  final zone = cityLocation('Europe/Moscow');
   NotificationOutput item({
     required String id,
     required int sequence,
     required String type,
     required String ru,
     required String en,
-    Map<String, Object?> params = const {'listing_id': 'listing-1'},
+    required int minute,
+    required String objectId,
+    required Map<String, Object?> params,
+    int eventCount = 1,
     bool read = false,
-  }) => NotificationOutput(
-    id: id,
-    sequence: sequence,
-    type: type,
-    objectId: null,
-    occurredAt: time,
-    createdAt: time,
-    text: {'ru': ru, 'en': en},
-    params: params,
-    read: read,
-  );
+  }) {
+    final time = DateTime.utc(2026, 11, 14, 9, minute).toIso8601String();
+    return NotificationOutput.fromJson({
+      'id': id,
+      'sequence': sequence,
+      'type': type,
+      'object_id': objectId,
+      'occurred_at': time,
+      'created_at': time,
+      'text': {'ru': ru, 'en': en},
+      'params': params,
+      'event_count': eventCount,
+      'read': read,
+    });
+  }
 
   final previousZone = tz.local;
-  setUpAll(() => tz.setLocalLocation(time.location));
+  setUpAll(() => tz.setLocalLocation(zone));
   tearDownAll(() => tz.setLocalLocation(previousZone));
 
   final notifications = [
     item(
+      id: 'offer',
+      sequence: 4,
+      type: 'listing.offer',
+      en:
+          'A place in the queue is available for you. '
+          'Confirm it before the timer ends.',
+      ru:
+          'Для вас освободилось место в очереди. '
+          'Подтвердите его до истечения таймера.',
+      minute: 8,
+      objectId: 'listing-1',
+      params: {'listing_id': 'listing-1', 'entry_id': 'entry-1'},
+    ),
+    item(
       id: 'message',
       sequence: 3,
       type: 'message.received',
-      ru: 'Аня написала в чате «Книги по статистике».',
-      en: 'Anna sent a message in the Statistics Books chat.',
-      params: {'chat_id': 'chat-1', 'message_sequence': 7},
+      // A released group reports its count and only the chat destination.
+      ru: 'Новых сообщений в чате: 3',
+      en: 'New chat messages: 3',
+      minute: 5,
+      objectId: 'chat-1',
+      params: {'chat_id': 'chat-1'},
+      eventCount: 3,
     ),
     item(
-      id: 'offer',
+      id: 'joined',
       sequence: 2,
-      type: 'listing.offer',
-      en: 'A place is available for the board game night.',
-      ru: 'Освободилось место на вечере настольных игр.',
+      type: 'listing.waitlist_joined',
+      read: true,
+      en: 'Someone joined the queue of your listing.',
+      ru: 'В очередь вашего объявления встал новый участник.',
+      minute: 3,
+      objectId: 'listing-2',
+      params: {'listing_id': 'listing-2'},
     ),
     item(
       id: 'expired',
       sequence: 1,
       type: 'listing.offer_expired',
       read: true,
-      en: 'The place offered for the university tour has expired.',
-      ru: 'Истекло предложение места на экскурсию по университету.',
+      en: 'Your place offer has expired.',
+      ru: 'Срок вашего предложения места истёк.',
+      minute: 1,
+      objectId: 'listing-3',
+      params: {'listing_id': 'listing-3'},
     ),
   ];
   final settings = NotificationSettingsOutput.fromJson({
