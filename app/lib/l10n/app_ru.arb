@@ -149,6 +149,22 @@
   "@updateDownloadFailed": {
     "description": "Message when the download page could not be opened."
   },
+  "updateRecheck": "Повторить проверку",
+  "@updateRecheck": {
+    "description": "Button that checks whether the server supports the installed version."
+  },
+  "updateChecking": "Проверяем версию…",
+  "@updateChecking": {
+    "description": "Status while checking whether the installed app version is supported."
+  },
+  "updateCheckUnsupported": "Сервер по-прежнему требует более новую версию приложения.",
+  "@updateCheckUnsupported": {
+    "description": "Message when rechecking confirms the app is still too old."
+  },
+  "updateCheckFailed": "Не удалось проверить версию. Попробуйте ещё раз.",
+  "@updateCheckFailed": {
+    "description": "Message when the version check fails for an unexpected reason."
+  },
   "errorRateLimited": "Слишком много запросов. Подождите немного и попробуйте ещё раз.",
   "@errorRateLimited": {
     "description": "The server limited the rate of requests."

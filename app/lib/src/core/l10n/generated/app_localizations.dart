@@ -302,6 +302,30 @@ abstract class AppLocalizations {
   /// **'Не удалось открыть страницу загрузки.'**
   String get updateDownloadFailed;
 
+  /// Button that checks whether the server supports the installed version.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить проверку'**
+  String get updateRecheck;
+
+  /// Status while checking whether the installed app version is supported.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверяем версию…'**
+  String get updateChecking;
+
+  /// Message when rechecking confirms the app is still too old.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер по-прежнему требует более новую версию приложения.'**
+  String get updateCheckUnsupported;
+
+  /// Message when the version check fails for an unexpected reason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось проверить версию. Попробуйте ещё раз.'**
+  String get updateCheckFailed;
+
   /// The server limited the rate of requests.
   ///
   /// In ru, this message translates to:
