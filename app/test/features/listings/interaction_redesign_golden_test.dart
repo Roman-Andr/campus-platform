@@ -84,6 +84,64 @@ void main() {
     });
   });
 
+  for (final narrow in [false, true]) {
+    testWidgets('RU meeting proposal in ${narrow ? 'dark' : 'light'}', (
+      tester,
+    ) async {
+      var now = DateTime.utc(2026, 11, 16, 15);
+      await withClock(Clock(() => now), () async {
+        final adapter = meeting.meetingServer(
+          participation: meeting.participationJson,
+          listing: listingJson(author: 'other')..['title'] = 'Настольная лампа',
+          cities: pageJson([
+            {
+              'id': 'city-moscow',
+              'code': 'moscow',
+              'name': 'Москва',
+              'timezone': 'Europe/Moscow',
+            },
+          ]),
+        );
+        await _open(
+          tester,
+          adapter,
+          meetingPath(_listing, _interaction),
+          settings: AppSettings(
+            language: AppLanguage.russian,
+            themeMode: narrow ? ThemeMode.dark : ThemeMode.light,
+          ),
+        );
+        await tester.tap(find.byKey(const Key('meeting-propose')));
+        await tester.pumpAndSettle();
+        if (narrow) {
+          tester.view.physicalSize = const Size(320, 640);
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpAndSettle();
+        }
+        await _snapshot(
+          narrow ? 'meeting_form_ru_large_dark' : 'meeting_form_ru',
+        );
+
+        final send = find.byKey(const Key('meeting-send'));
+        if (narrow) {
+          await tester.ensureVisible(send);
+          await tester.pumpAndSettle();
+          expect(send.hitTestable(), findsOneWidget);
+          await _snapshot('meeting_form_ru_large_dark_actions');
+        } else {
+          now = now.add(const Duration(days: 2));
+          await tester.tap(send);
+          await tester.pumpAndSettle();
+          expect(find.text('Укажите место встречи.'), findsOneWidget);
+          expect(find.text('Нельзя выбрать время в прошлом.'), findsOneWidget);
+          await _snapshot('meeting_form_ru_errors');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
+
   testWidgets('lesson options in dark sage', (tester) async {
     await withClock(Clock.fixed(_date), () async {
       await _open(

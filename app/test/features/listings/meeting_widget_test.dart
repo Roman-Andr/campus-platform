@@ -98,6 +98,8 @@ DateTime futureAt(int hour) {
 
 FakeHttpAdapter meetingServer({
   required Map<String, Object?> Function() participation,
+  Map<String, Object?>? listing,
+  Map<String, Object?> cities = citiesJson,
   ResponseBody Function(RequestOptions options)? onAccept,
   ResponseBody Function(RequestOptions options)? onPropose,
   ResponseBody Function(RequestOptions options)? onTransition,
@@ -121,8 +123,8 @@ FakeHttpAdapter meetingServer({
     if (options.path.endsWith('/transition')) {
       return (onTransition ?? (_) => problemBody(404, 'not_found'))(options);
     }
-    if (options.path.endsWith('/cities')) return jsonBody(200, citiesJson);
-    return jsonBody(200, listingJson(author: 'other'));
+    if (options.path.endsWith('/cities')) return jsonBody(200, cities);
+    return jsonBody(200, listing ?? listingJson(author: 'other'));
   });
 
 Future<void> openMeeting(WidgetTester tester, FakeHttpAdapter adapter) async {
