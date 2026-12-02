@@ -87,7 +87,7 @@ async function chooseArea(browser: Browser, faculty = false) {
   await choose(browser, lists.city, 'Moscow');
   if (faculty) await choose(browser, lists.kind, affiliations.kind.faculty);
   await waitFor(() =>
-    expect(screen.getByRole('combobox', { name: lists.area, exact: true })).not.toHaveAttribute(
+    expect(screen.getByRole('combobox', { name: lists.area })).not.toHaveAttribute(
       'aria-disabled',
       'true',
     ),
