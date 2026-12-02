@@ -1030,13 +1030,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meetingProposalNextStep =>
-      'The other participant must confirm the new time and place. Any current meeting stays in effect until then.';
+      'The other participant must confirm the proposal. Any current meeting stays in effect until then.';
 
   @override
-  String get meetingFormTitle => 'Time and place';
+  String get meetingFormTitle => 'Propose a meeting';
 
   @override
   String get meetingPlaceLabel => 'Meeting place';
+
+  @override
+  String get meetingDateLabel => 'Date';
+
+  @override
+  String get meetingTimeLabel => 'Time';
+
+  @override
+  String get meetingCampusZone => 'Campus time zone';
 
   @override
   String get meetingPlaceRequired => 'Enter a meeting place.';
