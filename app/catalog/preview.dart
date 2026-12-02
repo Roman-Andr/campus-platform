@@ -1,4 +1,5 @@
 import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/foundations/tokens.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -46,6 +47,7 @@ class _CatalogPreviewState extends State<CatalogPreview> {
     theme: CampusTheme.build(palette, Brightness.light),
     darkTheme: CampusTheme.build(palette, Brightness.dark),
     themeMode: mode,
+    themeAnimationDuration: reduced ? Duration.zero : CampusMotion.theme,
     locale: Locale(locale),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
@@ -107,6 +109,7 @@ class _CatalogPreviewState extends State<CatalogPreview> {
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(scale),
                         disableAnimations: reduced,
+                        reduceMotion: reduced,
                       ),
                       child: Material(
                         color: Theme.of(context).colorScheme.surface,
