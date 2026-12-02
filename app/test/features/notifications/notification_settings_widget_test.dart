@@ -68,13 +68,30 @@ void main() {
       });
   });
 
-  Future<void> configureViewport(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  void configureViewport(WidgetTester tester) {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openFromAccount(
+    WidgetTester tester, {
+    required bool russian,
+  }) async {
+    final link = find.text(
+      russian ? 'Настройки уведомлений' : 'Notification settings',
+    );
+    await tap(tester, link);
   }
 
   Future<void> openSettings(WidgetTester tester, {bool russian = false}) async {
-    await configureViewport(tester);
+    configureViewport(tester);
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(
         AppSettings(
@@ -85,15 +102,7 @@ void main() {
     );
     container.read(appRouterProvider).go(AppRoutes.settings);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.text(russian ? 'Настройки уведомлений' : 'Notification settings'),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tap(WidgetTester tester, Finder finder) async {
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
+    await openFromAccount(tester, russian: russian);
   }
 
   List<SentRequest> requests(String method) => [
@@ -154,7 +163,7 @@ void main() {
     });
     expect(find.text('Изменения сохранены'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    await tap(tester, find.text('Настройки уведомлений'));
+    await openFromAccount(tester, russian: true);
 
     expect(requests('GET'), hasLength(2));
     expect(find.text('22:15'), findsOneWidget);
