@@ -34,17 +34,6 @@ class AppShell extends StatelessWidget {
     final l10n = context.l10n;
     const destinations = CampusDestination.values;
     final index = navigationShell.currentIndex;
-    final createButton = FilledButton(
-      key: const Key('shell-create'),
-      onPressed: () => _create(context),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.add),
-          Text(l10n.shellCreate, textAlign: TextAlign.center),
-        ],
-      ),
-    );
     final colors = Theme.of(context).colorScheme;
     Widget destination(CampusDestination item) => Expanded(
       child: Semantics(
@@ -86,7 +75,17 @@ class AppShell extends StatelessWidget {
                   labelType: MediaQuery.textScalerOf(context).scale(14) > 20
                       ? NavigationRailLabelType.none
                       : NavigationRailLabelType.all,
-                  leading: createButton,
+                  leading: FilledButton(
+                    key: const Key('shell-create'),
+                    onPressed: () => _create(context),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.add),
+                        Text(l10n.shellCreate, textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
                   destinations: [
                     for (final item in destinations)
                       NavigationRailDestination(
@@ -130,7 +129,12 @@ class AppShell extends StatelessWidget {
                         children: [
                           destination(destinations[0]),
                           destination(destinations[1]),
-                          Expanded(child: createButton),
+                          Expanded(
+                            child: _CompactCreateButton(
+                              label: l10n.shellCreate,
+                              onPressed: () => _create(context),
+                            ),
+                          ),
                           destination(destinations[2]),
                           destination(destinations[3]),
                         ],
@@ -140,6 +144,55 @@ class AppShell extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+}
+
+class _CompactCreateButton extends StatelessWidget {
+  const _CompactCreateButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: TextButton(
+        key: const Key('shell-create'),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+          minimumSize: const Size(0, CampusGeometry.target),
+          foregroundColor: colors.onSurface,
+        ),
+        onPressed: onPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                color: colors.primary,
+                shape: const StadiumBorder(),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.sm),
+                child: Icon(Icons.add, color: colors.onPrimary),
+              ),
+            ),
+            Text(
+              label,
+              style: theme.textTheme.labelMedium,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
