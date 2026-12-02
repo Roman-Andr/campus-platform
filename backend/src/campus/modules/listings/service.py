@@ -90,6 +90,11 @@ async def sync_group_chat(session: AsyncSession, listing: Listing) -> None:
     await project(session, listing)
 
 
+TRUST_THRESHOLD = ProblemType(
+    "trust_threshold",
+    409,
+    N_("You do not meet this listing's trust requirements."),
+)
 FORBIDDEN = ProblemType("listing_forbidden", 403, N_("This action is not allowed."))
 CONFLICT = ProblemType("listing_conflict", 409, N_("The listing state has changed."))
 STALE = ProblemType(
@@ -1138,6 +1143,25 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     return entry
 
 
+def meets_trust_threshold(listing: Listing, completed: int, no_shows: int) -> bool:
+    return completed >= listing.trust_min_completed and (
+        not listing.trust_no_uncontested_no_shows or no_shows == 0
+    )
+
+
+async def require_trust_threshold(
+    session: AsyncSession, listing: Listing, participant_id: UUID
+) -> None:
+    if not listing.trust_min_completed and not listing.trust_no_uncontested_no_shows:
+        return
+
+    from campus.modules.reputation import trust_counters  # noqa: PLC0415
+
+    completed, no_shows = await trust_counters(session, participant_id, clock.now())
+    if not meets_trust_threshold(listing, completed, no_shows):
+        raise ProblemError(TRUST_THRESHOLD)
+
+
 async def claim_offer(
     session: AsyncSession,
     listing: Listing,
@@ -1164,6 +1188,7 @@ async def claim_offer(
         session, listing
     ):
         raise ProblemError(CONFLICT)
+    await require_trust_threshold(session, listing, user.id)
     interaction = Interaction(
         listing_id=listing.id,
         participant_id=user.id,
@@ -1428,6 +1453,7 @@ async def join_purchase(
     available = await purchase_available_units(session, listing)
     if units > available:
         raise ProblemError(PURCHASE_UNITS_UNAVAILABLE, available=available)
+    await require_trust_threshold(session, listing, user.id)
     interaction = Interaction(
         listing_id=listing.id,
         participant_id=user.id,
@@ -2188,6 +2214,7 @@ async def claim_purchase_offer(
     limit = listing.purchase_limit or 0
     if units < 1 or listing.purchase_taken_units + units > limit:
         raise ProblemError(CONFLICT)
+    await require_trust_threshold(session, listing, user.id)
     interaction = Interaction(
         listing_id=listing.id,
         participant_id=user.id,
@@ -3661,6 +3688,7 @@ async def register_event(
         or not listing.remaining_places
     ):
         raise ProblemError(CONFLICT)
+    await require_trust_threshold(session, listing, user.id)
     interaction = Interaction(
         listing_id=listing.id,
         participant_id=user.id,

@@ -17,6 +17,7 @@ from campus.modules.listings.api import (
     GiveawayInput,
     InteractionOutput,
     ListingOutput,
+    TrustThresholdInput,
     check_category,
     check_participant,
     check_publish_access,
@@ -56,6 +57,7 @@ from campus.modules.listings.service import (
     register_event,
     release_event_offers,
     require_live,
+    require_trust_threshold,
     schedule_event_open,
     schedule_meeting_reminders,
     validate_event,
@@ -75,7 +77,7 @@ class EventInput(GiveawayInput):
     draft: Literal[False] = False
 
 
-class EventEdit(BaseModel):
+class EventEdit(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     version: int = Field(ge=1)
     starts_at: Instant
@@ -132,6 +134,7 @@ async def publish_event(
         event_registered=0,
         event_attendance_mode=AttendanceMode.SELF,
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     record(session, listing, user.id, "published", None)
@@ -214,6 +217,7 @@ async def signup_event(
                 session, listing, user.id, "offer_accepted", entry, "waiting"
             )
     else:
+        await require_trust_threshold(session, listing, user.id)
         if data.join_queue and entry is None:
             entry = await join_waitlist(session, listing, user)
         return SignupOutput(
@@ -258,6 +262,7 @@ async def edit_event(
     listing.event_starts_at, listing.event_ends_at = data.starts_at, data.ends_at
     listing.event_location, listing.event_capacity = location, data.capacity
     listing.expires_at = data.ends_at
+    data.apply_trust_threshold(listing)
     listing.version += 1
     participants = list(
         await session.scalars(

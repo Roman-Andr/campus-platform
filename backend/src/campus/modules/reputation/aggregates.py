@@ -207,6 +207,34 @@ async def _lock(session: AsyncSession) -> None:
     )
 
 
+async def trust_counters(
+    session: AsyncSession, user_id: UUID, moment: datetime
+) -> tuple[int, int]:
+    """Read both admission counters from their current source rows."""
+    completed = (
+        select(func.count())
+        .select_from(Interaction)
+        .join(Listing, Listing.id == Interaction.listing_id)
+        .where(
+            or_(Listing.author_id == user_id, Interaction.participant_id == user_id),
+            _completed(),
+            _finished_at() <= moment,
+        )
+        .scalar_subquery()
+    )
+    no_shows = (
+        select(func.count())
+        .select_from(NoShowMark)
+        .where(
+            NoShowMark.subject_id == user_id,
+            NoShowMark.status == NoShowStatus.COUNTED.value,
+        )
+        .scalar_subquery()
+    )
+    row = (await session.execute(select(completed, no_shows))).one()
+    return int(row[0]), int(row[1])
+
+
 async def compute_aggregates(
     session: AsyncSession,
     user_id: UUID,
@@ -253,27 +281,7 @@ async def compute_aggregates(
         weight_sum += weight
         weighted_sum += weight * rating
 
-    completed = await session.scalar(
-        select(func.count())
-        .select_from(Interaction)
-        .join(Listing, Listing.id == Interaction.listing_id)
-        .where(
-            or_(
-                Listing.author_id == user_id,
-                Interaction.participant_id == user_id,
-            ),
-            _completed(),
-            _finished_at() <= moment,
-        )
-    )
-    no_shows = await session.scalar(
-        select(func.count())
-        .select_from(NoShowMark)
-        .where(
-            NoShowMark.subject_id == user_id,
-            NoShowMark.status == NoShowStatus.COUNTED.value,
-        )
-    )
+    completed, no_shows = await trust_counters(session, user_id, moment)
     cancelled = await session.scalar(
         select(func.count(func.distinct(Interaction.id)))
         .select_from(Interaction)

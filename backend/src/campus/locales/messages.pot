@@ -1364,3 +1364,5 @@ msgstr ""
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr ""
 
+msgid "You do not meet this listing's trust requirements."
+msgstr ""

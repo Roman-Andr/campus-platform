@@ -208,6 +208,7 @@ class Listing(Entity):
             name="purchase_pickup_complete",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("trust_min_completed >= 0", name="trust_min_completed"),
         CheckConstraint(
             "status IN ('draft','active','busy','completed',"
             "'cancelled','expired','hidden')",
@@ -262,6 +263,11 @@ class Listing(Entity):
     purchase_price_changed_at: Mapped[datetime | None]
     purchase_pickup_at: Mapped[datetime | None]
     purchase_pickup_location: Mapped[str | None] = mapped_column(Text)
+
+    trust_min_completed: Mapped[int] = mapped_column(server_default=text("0"))
+    trust_no_uncontested_no_shows: Mapped[bool] = mapped_column(
+        server_default=text("false")
+    )
 
     @property
     def purchase_payment_started(self) -> bool:

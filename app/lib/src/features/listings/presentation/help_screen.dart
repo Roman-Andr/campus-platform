@@ -15,6 +15,7 @@ import '../application/listings.dart';
 import '../domain/help.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_editor_sections.dart';
+import 'components/listing_trust.dart';
 import 'listings_screens.dart' show scopeName;
 
 /// Composes the publication editor for a help request.
@@ -37,10 +38,13 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
   String? _error;
   Map<String, String> _fieldErrors = {};
 
+  final _trust = ListingTrustDraft();
+
   @override
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _trust.dispose();
     super.dispose();
   }
 
@@ -92,6 +96,8 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
       if (!validateListingEditor(_form)) return null;
       if (!items.any((item) => item.id == _categoryId)) return null;
       return HelpRequestInput(
+        trustMinCompleted: _trust.minimumForCreation,
+        trustNoUncontestedNoShows: _trust.noShowsForCreation,
         title: _title.text.trim(),
         description: _description.text.trim(),
         visibility: scope,
@@ -196,6 +202,7 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
                   _fieldErrors.remove('audience');
                 }),
         ),
+        ListingTrustFields(draft: _trust),
       ],
       actions: ListingEditorActions(
         publishKey: const Key('help-publish'),
