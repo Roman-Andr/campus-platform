@@ -637,6 +637,13 @@ class ListingScreen extends ConsumerWidget {
                   ],
                   Text(item.description),
                   if (purchase) PurchaseSummary(listing: item),
+                  if (user != null && (event || purchase))
+                    ListingGroupChatButton(
+                      listingId: id,
+                      kind: event
+                          ? ListChatsKind.event
+                          : ListChatsKind.purchase,
+                    ),
                   if (help && item.expiresAt != null)
                     Text(
                       l.helpRelevantUntil(

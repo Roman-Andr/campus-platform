@@ -231,6 +231,9 @@ List<ChatThreadItem> chatThread({
   ];
 }
 
+bool isGroupChat(ChatOutput chat) =>
+    chat.kind == 'event' || chat.kind == 'purchase';
+
 /// The participant of [chat] other than [myId], if the API returned both.
 ParticipantOutput? otherParticipant(ChatOutput chat, String? myId) {
   for (final participant in chat.participants) {

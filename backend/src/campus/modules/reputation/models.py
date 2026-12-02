@@ -349,8 +349,10 @@ class Review(Entity):
         CheckConstraint("rating BETWEEN 1 AND 5", name="rating"),
         CheckConstraint("author_id <> subject_id", name="distinct_people"),
         CheckConstraint("text IS NULL OR char_length(text) > 0", name="text_not_empty"),
+        # The weighted automatic hiding of #91 has no actor, so only an
+        # actor without a hiding moment is refused.
         CheckConstraint(
-            "(hidden_at IS NULL) = (hidden_by_id IS NULL)", name="hidden_complete"
+            "hidden_by_id IS NULL OR hidden_at IS NOT NULL", name="hidden_complete"
         ),
         Index(
             "uq_reputation_review_interaction_author",
@@ -395,7 +397,8 @@ class Review(Entity):
     reveal_at: Mapped[datetime]
     # When the review became readable; empty until the reveal.
     published_at: Mapped[datetime | None]
-    # Set by a moderator decision (#94); the primary fields stay untouched.
+    # Set by a moderator decision (#94) or a complaint hold (#91, without an
+    # actor for the weighted hiding); the primary fields stay untouched.
     hidden_at: Mapped[datetime | None]
     hidden_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     tags: Mapped[list[ReviewTag]] = relationship(

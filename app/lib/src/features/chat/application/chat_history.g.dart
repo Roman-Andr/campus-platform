@@ -8,7 +8,7 @@ part of 'chat_history.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Loads and reconciles the history of one personal dialog.
+/// Loads and reconciles the history of one dialog.
 ///
 /// The stored messages open the screen offline. Realtime is only a wakeup:
 /// a publication carries the action, the server sequence and the version,
@@ -24,7 +24,7 @@ part of 'chat_history.dart';
 @ProviderFor(ChatHistory)
 final chatHistoryProvider = ChatHistoryFamily._();
 
-/// Loads and reconciles the history of one personal dialog.
+/// Loads and reconciles the history of one dialog.
 ///
 /// The stored messages open the screen offline. Realtime is only a wakeup:
 /// a publication carries the action, the server sequence and the version,
@@ -38,7 +38,7 @@ final chatHistoryProvider = ChatHistoryFamily._();
 /// stay in Drift, a quote or the UI.
 final class ChatHistoryProvider
     extends $AsyncNotifierProvider<ChatHistory, ChatHistoryState> {
-  /// Loads and reconciles the history of one personal dialog.
+  /// Loads and reconciles the history of one dialog.
   ///
   /// The stored messages open the screen offline. Realtime is only a wakeup:
   /// a publication carries the action, the server sequence and the version,
@@ -86,9 +86,9 @@ final class ChatHistoryProvider
   }
 }
 
-String _$chatHistoryHash() => r'8e40eda9cac75cc19a711ee658f59532b3d45ec9';
+String _$chatHistoryHash() => r'788b6b30a098a782a763360ea11e24a1d59b47ab';
 
-/// Loads and reconciles the history of one personal dialog.
+/// Loads and reconciles the history of one dialog.
 ///
 /// The stored messages open the screen offline. Realtime is only a wakeup:
 /// a publication carries the action, the server sequence and the version,
@@ -119,7 +119,7 @@ final class ChatHistoryFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Loads and reconciles the history of one personal dialog.
+  /// Loads and reconciles the history of one dialog.
   ///
   /// The stored messages open the screen offline. Realtime is only a wakeup:
   /// a publication carries the action, the server sequence and the version,
@@ -139,7 +139,7 @@ final class ChatHistoryFamily extends $Family
   String toString() => r'chatHistoryProvider';
 }
 
-/// Loads and reconciles the history of one personal dialog.
+/// Loads and reconciles the history of one dialog.
 ///
 /// The stored messages open the screen offline. Realtime is only a wakeup:
 /// a publication carries the action, the server sequence and the version,

@@ -123,7 +123,7 @@ final class RealtimeServiceProvider
   }
 }
 
-String _$realtimeServiceHash() => r'78a0470b15c2d3cf2de8c4f70a5b19ee4aa153f1';
+String _$realtimeServiceHash() => r'9a008007976adefa3052e04b179ad2a2235262df';
 
 /// Lifecycle of realtime subscriptions of the signed-in session.
 ///
