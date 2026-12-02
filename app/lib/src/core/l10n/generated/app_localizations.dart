@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'Сотрудник'**
   String get profileAccountEmployee;
 
+  /// Account type label of graduates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выпускник'**
+  String get profileAccountAlumni;
+
   /// Account type label of former university employees.
   ///
   /// In ru, this message translates to:
@@ -2396,6 +2402,12 @@ abstract class AppLocalizations {
   /// **'Последнее событие: {time}'**
   String realtimeLastEvent(String time);
 
+  /// Android system notification when personal text is unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас новое уведомление.'**
+  String get pushGenericBody;
+
   /// Title of the in-app notification centre.
   ///
   /// In ru, this message translates to:
@@ -3170,16 +3182,46 @@ abstract class AppLocalizations {
   /// **'Актуален до {date}'**
   String helpRelevantUntil(String date);
 
+  /// Heading for the empty chats list.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чатов пока нет'**
+  String get chatsEmptyTitle;
+
+  /// Preview for a message that contains only photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото'**
+  String get chatsPhotoPreview;
+
+  /// Shown while reloading saved chats after a connection is restored.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстанавливаем связь… Сохранённые чаты доступны.'**
+  String get chatsReconnecting;
+
+  /// Shown while waiting for results of the current query.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ищем сообщения…'**
+  String get chatSearchUpdating;
+
+  /// Guidance after a search returns no results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте другое слово или фразу.'**
+  String get chatSearchAnotherQuery;
+
   /// Заголовок списка личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалоги'**
+  /// **'Чаты'**
   String get chatsTitle;
 
   /// Пустой список личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалогов пока нет. Напишите автору объявления.'**
+  /// **'Напишите автору объявления, чтобы начать переписку.'**
   String get chatsEmpty;
 
   /// В диалоге ещё нет сообщений.
@@ -3395,7 +3437,7 @@ abstract class AppLocalizations {
   /// Заголовок экрана поиска по сообщениям.
   ///
   /// In ru, this message translates to:
-  /// **'Поиск по диалогам'**
+  /// **'Поиск в чатах'**
   String get chatSearchTitle;
 
   /// Подсказка поля поиска по диалогам.
@@ -5894,6 +5936,138 @@ abstract class AppLocalizations {
   /// **'Репутация'**
   String get profileReputationTitle;
 
+  /// Title of another user's public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль'**
+  String get publicProfileTitle;
+
+  /// Notice on a limited public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль выпускника или бывшего сотрудника: видны только рейтинг и отзывы.'**
+  String get publicProfileLimited;
+
+  /// Rating row of a public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг'**
+  String get publicProfileRating;
+
+  /// Smoothed rating and the number of eligible ratings.
+  ///
+  /// In ru, this message translates to:
+  /// **'{rating} из 5 · оценок: {count}'**
+  String publicProfileRatingValue(String rating, int count);
+
+  /// Shown instead of a rating while a profile has up to three ratings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока мало отзывов'**
+  String get publicProfileFewReviews;
+
+  /// Heading of the public profile counters.
+  ///
+  /// In ru, this message translates to:
+  /// **'Взаимодействия'**
+  String get publicProfileCounters;
+
+  /// Counter of completed interactions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершено'**
+  String get publicProfileCompleted;
+
+  /// Counter of counted no-shows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявки'**
+  String get publicProfileNoShows;
+
+  /// Counter of cancellations after acceptance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменено после принятия'**
+  String get publicProfileCancelledAfterAcceptance;
+
+  /// Counter of late cancellations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздние отмены'**
+  String get publicProfileLateCancellations;
+
+  /// Heading of review tag counters.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечают в отзывах'**
+  String get publicProfileTags;
+
+  /// A review tag and the number of reviews with it.
+  ///
+  /// In ru, this message translates to:
+  /// **'{tag}: {count}'**
+  String publicProfileTagCount(String tag, int count);
+
+  /// Heading of the dormitory, faculty and course section.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учёба и проживание'**
+  String get publicProfileDetails;
+
+  /// Shown when the owner's settings hide the details from the reader.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общежитие, факультет и курс скрыты настройками приватности.'**
+  String get publicProfileDetailsHidden;
+
+  /// Shown when the owner has not filled in the profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль ещё не заполнен.'**
+  String get publicProfileDetailsEmpty;
+
+  /// Own profile link to the public profile page.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как мой профиль видят другие'**
+  String get publicProfilePreview;
+
+  /// Title of the profile details privacy screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто видит общежитие, факультет и курс'**
+  String get detailsPolicyTitle;
+
+  /// Explains that the setting is stored on the server.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройка действует на всех ваших устройствах. Почта в профиле не показывается никому.'**
+  String get detailsPolicyIntro;
+
+  /// Policy: every student sees the details.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все студенты'**
+  String get detailsPolicyStudents;
+
+  /// Explanation of the all students policy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Студенты видят их всегда; сотрудники и выпускники — после принятого взаимодействия с вами.'**
+  String get detailsPolicyStudentsHint;
+
+  /// Policy: only the other side of an accepted interaction sees the details.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только участники общих взаимодействий'**
+  String get detailsPolicyRelated;
+
+  /// Explanation of the related-only policy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видны только второй стороне взаимодействия, принятого автором объявления. Откликнувшиеся без принятия их не видят.'**
+  String get detailsPolicyRelatedHint;
+
   /// Label for the server state few_reviews.
   ///
   /// In ru, this message translates to:
@@ -6080,143 +6254,131 @@ abstract class AppLocalizations {
   /// **'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.'**
   String get profilePhotoPickerFailed;
 
-  /// Account type label of graduates.
+  /// Label for the broadest existing campus feed area.
   ///
   /// In ru, this message translates to:
-  /// **'Выпускник'**
-  String get profileAccountAlumni;
+  /// **'Весь кампус'**
+  String get discoveryCampus;
 
-  /// Title of another user's public profile.
+  /// Label for the feed area selector.
   ///
   /// In ru, this message translates to:
-  /// **'Профиль'**
-  String get publicProfileTitle;
+  /// **'Область'**
+  String get discoveryArea;
 
-  /// Notice on a limited public profile.
+  /// Label for the listing type selector.
   ///
   /// In ru, this message translates to:
-  /// **'Профиль выпускника или бывшего сотрудника: видны только рейтинг и отзывы.'**
-  String get publicProfileLimited;
+  /// **'Тип объявления'**
+  String get discoveryKind;
 
-  /// Rating row of a public profile.
+  /// Label for the feed category selector.
   ///
   /// In ru, this message translates to:
-  /// **'Рейтинг'**
-  String get publicProfileRating;
+  /// **'Категория'**
+  String get discoveryCategory;
 
-  /// Smoothed rating and the number of eligible ratings.
+  /// Title and action for the discovery filters sheet.
   ///
   /// In ru, this message translates to:
-  /// **'{rating} из 5 · оценок: {count}'**
-  String publicProfileRatingValue(String rating, int count);
+  /// **'Фильтры'**
+  String get discoveryFilters;
 
-  /// Shown instead of a rating while a profile has up to three ratings.
+  /// Action to confirm pending filter changes.
   ///
   /// In ru, this message translates to:
-  /// **'Пока мало отзывов'**
-  String get publicProfileFewReviews;
+  /// **'Применить фильтры'**
+  String get discoveryApply;
 
-  /// Heading of the public profile counters.
+  /// Fallback when a saved filter is missing from the available options.
   ///
   /// In ru, this message translates to:
-  /// **'Взаимодействия'**
-  String get publicProfileCounters;
+  /// **'Вариант недоступен'**
+  String get discoveryUnavailableFilter;
 
-  /// Counter of completed interactions.
+  /// Explains why a selected faculty or dormitory scope may have limited results.
   ///
   /// In ru, this message translates to:
-  /// **'Завершено'**
-  String get publicProfileCompleted;
+  /// **'В этой области вам доступны только объявления для всего университета.'**
+  String get discoveryAreaLimited;
 
-  /// Counter of counted no-shows.
+  /// Entry to giveaway, exchange and lending listings.
   ///
   /// In ru, this message translates to:
-  /// **'Неявки'**
-  String get publicProfileNoShows;
+  /// **'Вещи'**
+  String get discoveryThings;
 
-  /// Counter of cancellations after acceptance.
+  /// Entry to skill listings.
   ///
   /// In ru, this message translates to:
-  /// **'Отменено после принятия'**
-  String get publicProfileCancelledAfterAcceptance;
+  /// **'Навыки'**
+  String get discoverySkills;
 
-  /// Counter of late cancellations.
+  /// Entry to help requests.
   ///
   /// In ru, this message translates to:
-  /// **'Поздние отмены'**
-  String get publicProfileLateCancellations;
+  /// **'Помощь'**
+  String get discoveryHelp;
 
-  /// Heading of review tag counters.
+  /// Entry to event listings.
   ///
   /// In ru, this message translates to:
-  /// **'Отмечают в отзывах'**
-  String get publicProfileTags;
+  /// **'События'**
+  String get discoveryEvents;
 
-  /// A review tag and the number of reviews with it.
+  /// Entry to group purchase listings.
   ///
   /// In ru, this message translates to:
-  /// **'{tag}: {count}'**
-  String publicProfileTagCount(String tag, int count);
+  /// **'Закупки'**
+  String get discoveryPurchases;
 
-  /// Heading of the dormitory, faculty and course section.
+  /// Heading for the main feed.
   ///
   /// In ru, this message translates to:
-  /// **'Учёба и проживание'**
-  String get publicProfileDetails;
+  /// **'Лента кампуса'**
+  String get discoveryFeed;
 
-  /// Shown when the owner's settings hide the details from the reader.
+  /// Heading for search and filter results.
   ///
   /// In ru, this message translates to:
-  /// **'Общежитие, факультет и курс скрыты настройками приватности.'**
-  String get publicProfileDetailsHidden;
+  /// **'Результаты'**
+  String get discoveryResults;
 
-  /// Shown when the owner has not filled in the profile.
+  /// Accessibility label for a listing progress indicator.
   ///
   /// In ru, this message translates to:
-  /// **'Профиль ещё не заполнен.'**
-  String get publicProfileDetailsEmpty;
+  /// **'Загружаем объявления'**
+  String get discoveryLoading;
 
-  /// Own profile link to the public profile page.
+  /// Heading for a listing load failure.
   ///
   /// In ru, this message translates to:
-  /// **'Как мой профиль видят другие'**
-  String get publicProfilePreview;
+  /// **'Не удалось загрузить объявления'**
+  String get discoveryLoadFailed;
 
-  /// Title of the profile details privacy screen.
+  /// Pagination error shown after the existing results.
   ///
   /// In ru, this message translates to:
-  /// **'Кто видит общежитие, факультет и курс'**
-  String get detailsPolicyTitle;
+  /// **'Не удалось загрузить ещё. {reason}'**
+  String discoveryMoreFailed(String reason);
 
-  /// Explains that the setting is stored on the server.
+  /// Explanation for an empty home feed.
   ///
   /// In ru, this message translates to:
-  /// **'Настройка действует на всех ваших устройствах. Почта в профиле не показывается никому.'**
-  String get detailsPolicyIntro;
+  /// **'Здесь появятся новые объявления.'**
+  String get discoveryEmptyFeed;
 
-  /// Policy: every student sees the details.
+  /// Suggestion for an empty set of search results.
   ///
   /// In ru, this message translates to:
-  /// **'Все студенты'**
-  String get detailsPolicyStudents;
+  /// **'Попробуйте другой запрос или расширьте фильтры.'**
+  String get discoveryEmptyResults;
 
-  /// Explanation of the all students policy.
+  /// Explanation for an empty favorites list.
   ///
   /// In ru, this message translates to:
-  /// **'Студенты видят их всегда; сотрудники и выпускники — после принятого взаимодействия с вами.'**
-  String get detailsPolicyStudentsHint;
-
-  /// Policy: only the other side of an accepted interaction sees the details.
-  ///
-  /// In ru, this message translates to:
-  /// **'Только участники общих взаимодействий'**
-  String get detailsPolicyRelated;
-
-  /// Explanation of the related-only policy.
-  ///
-  /// In ru, this message translates to:
-  /// **'Видны только второй стороне взаимодействия, принятого автором объявления. Откликнувшиеся без принятия их не видят.'**
-  String get detailsPolicyRelatedHint;
+  /// **'Сохраните объявление, чтобы найти его здесь позже.'**
+  String get discoveryEmptyFavorites;
 }
 
 class _AppLocalizationsDelegate

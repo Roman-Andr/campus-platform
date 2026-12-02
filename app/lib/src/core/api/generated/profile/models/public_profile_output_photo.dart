@@ -55,8 +55,8 @@ class ProfilePhoto implements PublicProfileOutputPhoto {
 sealed class PublicProfileOutputPhoto {
   factory PublicProfileOutputPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches148(json)) "ProfilePhoto",
-      if (_matches154(json)) "Null",
+      if (_matches150(json)) "ProfilePhoto",
+      if (_matches156(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -81,27 +81,27 @@ class PublicProfileOutputPhotoNull implements PublicProfileOutputPhoto {
   Object? toJson() => value;
 }
 
-bool _matches148(Object? value) => (_matches149(value));
-bool _matches149(Object? value) =>
+bool _matches150(Object? value) => (_matches151(value));
+bool _matches151(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("url")) &&
     (value is! Map<String, Object?> || value.containsKey("preview_url")) &&
     (value is! Map<String, Object?> || value.containsKey("expires_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches150(value["id"])) &&
+        _matches152(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("url") ||
-        _matches151(value["url"])) &&
+        _matches153(value["url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("preview_url") ||
-        _matches152(value["preview_url"])) &&
+        _matches154(value["preview_url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expires_at") ||
-        _matches153(value["expires_at"])) &&
+        _matches155(value["expires_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches150(Object? value) => ((value is String));
-bool _matches151(Object? value) => ((value is String));
 bool _matches152(Object? value) => ((value is String));
 bool _matches153(Object? value) => ((value is String));
-bool _matches154(Object? value) => ((value == null));
+bool _matches154(Object? value) => ((value is String));
+bool _matches155(Object? value) => ((value is String));
+bool _matches156(Object? value) => ((value == null));

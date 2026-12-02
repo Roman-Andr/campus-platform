@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountEmployee => 'Employee';
 
   @override
+  String get profileAccountAlumni => 'Graduate';
+
+  @override
   String get profileAccountFormerEmployee => 'Former employee';
 
   @override
@@ -1318,6 +1321,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'You have a new notification.';
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override
@@ -1764,10 +1770,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatsEmptyTitle => 'No chats yet';
+
+  @override
+  String get chatsPhotoPreview => 'Photo';
+
+  @override
+  String get chatsReconnecting =>
+      'Reconnecting… Saved chats are still available.';
+
+  @override
+  String get chatSearchUpdating => 'Searching for messages…';
+
+  @override
+  String get chatSearchAnotherQuery => 'Try a different word or phrase.';
+
+  @override
   String get chatsTitle => 'Chats';
 
   @override
-  String get chatsEmpty => 'No chats yet. Write to the author of a listing.';
+  String get chatsEmpty => 'Write to the author of a listing to start a chat.';
 
   @override
   String get chatsNoMessages => 'No messages yet';
@@ -3346,6 +3368,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReputationTitle => 'Reputation';
 
   @override
+  String get publicProfileTitle => 'Profile';
+
+  @override
+  String get publicProfileLimited =>
+      'A graduate\'s or former employee\'s profile shows only the rating and reviews.';
+
+  @override
+  String get publicProfileRating => 'Rating';
+
+  @override
+  String publicProfileRatingValue(String rating, int count) {
+    return '$rating of 5 · ratings: $count';
+  }
+
+  @override
+  String get publicProfileFewReviews => 'Too few reviews yet';
+
+  @override
+  String get publicProfileCounters => 'Interactions';
+
+  @override
+  String get publicProfileCompleted => 'Completed';
+
+  @override
+  String get publicProfileNoShows => 'No-shows';
+
+  @override
+  String get publicProfileCancelledAfterAcceptance =>
+      'Cancelled after acceptance';
+
+  @override
+  String get publicProfileLateCancellations => 'Late cancellations';
+
+  @override
+  String get publicProfileTags => 'Mentioned in reviews';
+
+  @override
+  String publicProfileTagCount(String tag, int count) {
+    return '$tag: $count';
+  }
+
+  @override
+  String get publicProfileDetails => 'Study and housing';
+
+  @override
+  String get publicProfileDetailsHidden =>
+      'The dormitory, faculty and year are hidden by privacy settings.';
+
+  @override
+  String get publicProfileDetailsEmpty => 'The profile is not filled in yet.';
+
+  @override
+  String get publicProfilePreview => 'How others see my profile';
+
+  @override
+  String get detailsPolicyTitle => 'Who sees my dormitory, faculty and year';
+
+  @override
+  String get detailsPolicyIntro =>
+      'This setting applies on all your devices. Your e-mail is never shown on your profile.';
+
+  @override
+  String get detailsPolicyStudents => 'All students';
+
+  @override
+  String get detailsPolicyStudentsHint =>
+      'Students always see them; employees and graduates only after an accepted interaction with you.';
+
+  @override
+  String get detailsPolicyRelated => 'Only people I\'ve interacted with';
+
+  @override
+  String get detailsPolicyRelatedHint =>
+      'Only the other side of an interaction the listing author accepted sees them. Unaccepted responders do not.';
+
+  @override
   String get profileReputationFewRatings => 'Few ratings';
 
   @override
@@ -3486,81 +3584,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not open the photo picker. Check permissions and try again.';
 
   @override
-  String get profileAccountAlumni => 'Graduate';
+  String get discoveryCampus => 'Whole campus';
 
   @override
-  String get publicProfileTitle => 'Profile';
+  String get discoveryArea => 'Area';
 
   @override
-  String get publicProfileLimited =>
-      'A graduate\'s or former employee\'s profile shows only the rating and reviews.';
+  String get discoveryKind => 'Listing type';
 
   @override
-  String get publicProfileRating => 'Rating';
+  String get discoveryCategory => 'Category';
 
   @override
-  String publicProfileRatingValue(String rating, int count) {
-    return '$rating of 5 · ratings: $count';
+  String get discoveryFilters => 'Filters';
+
+  @override
+  String get discoveryApply => 'Apply filters';
+
+  @override
+  String get discoveryUnavailableFilter => 'Unavailable option';
+
+  @override
+  String get discoveryAreaLimited =>
+      'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryThings => 'Things';
+
+  @override
+  String get discoverySkills => 'Skills';
+
+  @override
+  String get discoveryHelp => 'Help';
+
+  @override
+  String get discoveryEvents => 'Events';
+
+  @override
+  String get discoveryPurchases => 'Group purchases';
+
+  @override
+  String get discoveryFeed => 'Latest listings';
+
+  @override
+  String get discoveryResults => 'Results';
+
+  @override
+  String get discoveryLoading => 'Loading listings';
+
+  @override
+  String get discoveryLoadFailed => 'Could not load listings';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Could not load more. $reason';
   }
 
   @override
-  String get publicProfileFewReviews => 'Too few reviews yet';
+  String get discoveryEmptyFeed => 'New listings will appear here.';
 
   @override
-  String get publicProfileCounters => 'Interactions';
+  String get discoveryEmptyResults =>
+      'Try a different search or broaden your filters.';
 
   @override
-  String get publicProfileCompleted => 'Completed';
-
-  @override
-  String get publicProfileNoShows => 'No-shows';
-
-  @override
-  String get publicProfileCancelledAfterAcceptance =>
-      'Cancelled after acceptance';
-
-  @override
-  String get publicProfileLateCancellations => 'Late cancellations';
-
-  @override
-  String get publicProfileTags => 'Mentioned in reviews';
-
-  @override
-  String publicProfileTagCount(String tag, int count) {
-    return '$tag: $count';
-  }
-
-  @override
-  String get publicProfileDetails => 'Study and housing';
-
-  @override
-  String get publicProfileDetailsHidden =>
-      'The dormitory, faculty and year are hidden by privacy settings.';
-
-  @override
-  String get publicProfileDetailsEmpty => 'The profile is not filled in yet.';
-
-  @override
-  String get publicProfilePreview => 'How others see my profile';
-
-  @override
-  String get detailsPolicyTitle => 'Who sees my dormitory, faculty and year';
-
-  @override
-  String get detailsPolicyIntro =>
-      'This setting applies on all your devices. Your e-mail is never shown on your profile.';
-
-  @override
-  String get detailsPolicyStudents => 'All students';
-
-  @override
-  String get detailsPolicyStudentsHint =>
-      'Students always see them; employees and graduates only after an accepted interaction with you.';
-
-  @override
-  String get detailsPolicyRelated => 'Only people I\'ve interacted with';
-
-  @override
-  String get detailsPolicyRelatedHint =>
-      'Only the other side of an interaction the listing author accepted sees them. Unaccepted responders do not.';
+  String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
 }

@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from campus.core import clock
 from campus.core.web import DbSession, Instant, ProblemError
@@ -13,6 +14,7 @@ from campus.modules.identity import ProfiledUser
 from campus.modules.listings.api import router
 from campus.modules.listings.models import (
     Interaction,
+    InteractionStatus,
     Listing,
     PaymentClaim,
     PaymentClaimStatus,
@@ -132,7 +134,24 @@ async def my_payment_state(
 ) -> PaymentStateOutput:
     """The participant's payment mark of their own share."""
     listing = await payment_listing(session, listing_id)
-    interaction = await active_share(session, listing, principal.user_id)
+    interaction = await session.scalar(
+        select(Interaction)
+        .where(
+            Interaction.listing_id == listing.id,
+            Interaction.participant_id == principal.user_id,
+            Interaction.status.in_(
+                (
+                    InteractionStatus.ACCEPTED,
+                    InteractionStatus.NO_SHOW,
+                    InteractionStatus.COMPLETED,
+                )
+            ),
+        )
+        .order_by(Interaction.created_at.desc(), Interaction.id.desc())
+        .limit(1)
+    )
+    if interaction is None:
+        raise ProblemError(NOT_FOUND)
     state = await payment_state(
         session,
         listing,

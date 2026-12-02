@@ -28,7 +28,6 @@ import '../domain/chat.dart';
 import 'chat_input_limit.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
-import 'chats_screen.dart' show chatTime;
 
 enum _ChatPrivacyAction { block, unblock }
 
@@ -670,7 +669,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         Scrollable.ensureVisible(
           target,
           alignment: 0.45,
-          duration: const Duration(milliseconds: 250),
+          duration: CampusMotion.duration(context, CampusMotion.transition),
         );
       });
     }
@@ -693,20 +692,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Column(
       children: [
         if (_jumpError case final error?)
-          Container(
-            key: const Key('chat-jump-error'),
-            width: double.infinity,
-            color: Theme.of(context).colorScheme.errorContainer,
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-            child: Row(
-              children: [
-                Expanded(child: Text(error)),
-                TextButton(
-                  key: const Key('chat-jump-retry'),
-                  onPressed: _retrySearchHit,
-                  child: Text(l10n.chatMessageRetry),
-                ),
-              ],
+          Padding(
+            padding: CampusSpace.page,
+            child: InlineNotice(
+              key: const Key('chat-jump-error'),
+              message: error,
+              tone: NoticeTone.error,
+              action: TextButton(
+                key: const Key('chat-jump-retry'),
+                onPressed: _retrySearchHit,
+                child: Text(l10n.chatMessageRetry),
+              ),
             ),
           ),
         Expanded(

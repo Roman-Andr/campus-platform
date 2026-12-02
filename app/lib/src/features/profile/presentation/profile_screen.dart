@@ -107,6 +107,7 @@ class _ProfileDetails extends ConsumerWidget {
     final nextChange = nextNameChange(user);
     final accountType = switch (user.accountType) {
       UserOutputAccountType.employee => l10n.profileAccountEmployee,
+      UserOutputAccountType.alumni => l10n.profileAccountAlumni,
       UserOutputAccountType.formerEmployee => l10n.profileAccountFormerEmployee,
       UserOutputAccountType.alumni => l10n.profileAccountAlumni,
       _ => l10n.profileAccountStudent,

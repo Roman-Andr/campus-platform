@@ -4,7 +4,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -35,6 +35,7 @@ from tests.test_listings import (
 )
 from tests.test_photos import at
 from tests.test_profile import Account, Places, moscow_profile
+from tests.test_qr import Signer, register_key, scan, user_id
 
 __all__ = ["auth", "borrower", "owner", "places", "staff"]
 
@@ -922,7 +923,6 @@ async def test_forbidden_stage_transitions(owner: Account, borrower: Account) ->
         await join(borrower, listing, 1),
         await change(borrower, listing, 2),
         await leave(borrower, listing),
-        await request(owner, "POST", f"/{listing['id']}/cancel"),
         await request(
             owner,
             "PATCH",
@@ -949,3 +949,251 @@ async def test_forbidden_stage_transitions(owner: Account, borrower: Account) ->
     )
     assert refused.status_code == 409
     assert refused.json()["code"] == "listing_purchase_closed"
+
+
+async def open_payment(
+    account: Account, listing: dict[str, Any], pickup: datetime
+) -> httpx2.Response:
+    return await request(
+        account,
+        "POST",
+        f"/{listing['id']}/purchase/payment",
+        {"time": instant(pickup), "location": "Student centre"},
+    )
+
+
+async def actual_price(
+    account: Account, listing: dict[str, Any], reason: str
+) -> httpx2.Response:
+    return await request(
+        account,
+        "PATCH",
+        f"/{listing['id']}/purchase/actual-price",
+        {"price_per_unit": "15.00", "reason": reason},
+    )
+
+
+async def test_actual_price_withdrawal_window(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    second = await participant(owner.auth, places, 54)
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(owner, collection_deadline=instant(deadline))
+    assert (await join(borrower, listing, 2)).status_code == 201
+    assert (await join(second, listing, 3)).status_code == 201
+    changed_at = deadline + timedelta(seconds=1)
+    with at(changed_at):
+        await deadlines(owner)
+        assert (await actual_price(owner, listing, " ")).status_code == 422
+        assert (
+            await actual_price(owner, listing, " Supplier raised the price ")
+        ).status_code == 200
+        assert money((await my_share(borrower, listing)).json()["amount"]) == 30
+        assert money((await my_share(second, listing)).json()["amount"]) == 45
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
+
+    with at(changed_at + timedelta(hours=24, seconds=-1)):
+        assert (await leave(borrower, listing)).status_code == 204
+        history = await events(owner, listing)
+        assert (
+            next(item for item in history if item["action"] == "share_left")["details"][
+                "late"
+            ]
+            is False
+        )
+
+    with at(changed_at + timedelta(hours=24)):
+        response = await leave(second, listing)
+        assert response.json()["code"] == "listing_purchase_leave_requires_approval"
+        row = (await my_share(second, listing)).json()
+        assert (await withdrawal(second, listing)).status_code == 201
+        approved = await decide(owner, listing, row["id"], True)
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["late_cancelled"] is True
+
+    notices = [
+        row.payload
+        for row in await notifications(owner)
+        if row.payload.get("type") == "listing.purchase.conditions_changed"
+    ]
+    assert len(notices) == 2
+    assert {money(item["params"]["amount"]) for item in notices} == {30, 45}
+
+
+async def test_pickup_reschedule_replaces_no_show_deadlines(
+    owner: Account, borrower: Account
+) -> None:
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, min_units=1, collection_deadline=instant(deadline)
+    )
+    first_pickup = deadline + timedelta(hours=2)
+    new_pickup = first_pickup + timedelta(days=1)
+    share = (await join(borrower, listing, 1)).json()
+    status_url = f"/{listing['id']}/interactions/{share['id']}/no-show"
+    with at(deadline + timedelta(seconds=1)):
+        await deadlines(owner)
+        started = await open_payment(owner, listing, first_pickup)
+        assert started.status_code == 200, started.text
+        rescheduled = await request(
+            owner,
+            "PATCH",
+            f"/{listing['id']}/purchase/pickup",
+            {"time": instant(new_pickup), "location": "Library"},
+        )
+        assert rescheduled.status_code == 200, rescheduled.text
+        projected = (await my_share(borrower, listing)).json()["meeting"]
+        assert projected["scheduled_at"] == instant(new_pickup)
+        assert projected["location"] == "Library"
+
+    with at(first_pickup + timedelta(hours=24)):
+        early = await request(owner, "POST", status_url, {"reason": "Missed pickup"})
+        assert early.json()["code"] == "no_show_too_early"
+        state = (await request(owner, "GET", status_url)).json()
+        assert state["mark_from"] == instant(new_pickup + timedelta(hours=24))
+        assert state["auto_after"] == instant(new_pickup + timedelta(days=7))
+    with at(first_pickup + timedelta(days=7)):
+        await deadlines(owner)
+        assert (await request(owner, "GET", status_url)).json()["status"] == "accepted"
+    with at(new_pickup + timedelta(days=7)):
+        await deadlines(owner)
+        state = (await request(borrower, "GET", status_url)).json()
+        assert state["status"] == "no_show"
+        assert state["marks"] == []
+    history = await events(owner, listing)
+    assert any(item["action"] == "meeting_rescheduled" for item in history)
+
+
+@pytest.mark.parametrize("presenter_is_author", [True, False])
+async def test_pickup_qr_requires_paid_share(
+    owner: Account, borrower: Account, presenter_is_author: bool
+) -> None:
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, min_units=1, collection_deadline=instant(deadline)
+    )
+    share = (await join(borrower, listing, 1)).json()
+    author, buyer = owner, borrower
+    presenter, scanner = (author, buyer) if presenter_is_author else (buyer, author)
+    signer = Signer.generate()
+    assert (await register_key(presenter, signer)).status_code == 200
+    claim_url = f"/{listing['id']}/shares/me/payment/claims"
+    decide_url = f"/{listing['id']}/shares/{share['id']}/payment/decision"
+    pickup = deadline + timedelta(hours=3)
+    with at(deadline + timedelta(seconds=1)):
+        await deadlines(owner)
+        assert (await request(buyer, "POST", claim_url)).status_code == 409
+        assert (await open_payment(author, listing, pickup)).status_code == 200
+        claim = await request(buyer, "POST", claim_url)
+        assert claim.status_code == 201, claim.text
+        assert (await my_share(buyer, listing)).json()["stage"] == "fixed"
+
+    with at(pickup):
+        body = signer.body(listing["id"], share["id"], user_id(presenter))
+        unpaid = await scan(scanner, listing, share, body)
+        assert unpaid.json()["code"] == "qr_stage_unavailable"
+        confirmed = await request(
+            author,
+            "POST",
+            decide_url,
+            {"approve": True, "version": claim.json()["claim"]["version"]},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        assert (await my_share(buyer, listing)).json()["stage"] == "paid"
+        completed, replay = await asyncio.gather(
+            scan(scanner, listing, share, body),
+            scan(
+                scanner,
+                listing,
+                share,
+                signer.body(listing["id"], share["id"], user_id(presenter)),
+            ),
+        )
+        assert completed.status_code == replay.status_code == 200
+        assert completed.json()["status"] == replay.json()["status"] == "completed"
+    assert [item["action"] for item in await events(owner, listing)].count(
+        "qr_completed"
+    ) == 1
+
+
+async def test_purchase_cancel_requires_refunds_for_marked_payment(
+    owner: Account, borrower: Account
+) -> None:
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, min_units=1, collection_deadline=instant(deadline)
+    )
+    assert (await join(borrower, listing, 1)).status_code == 201
+    route = f"/{listing['id']}"
+    with at(deadline + timedelta(seconds=1)):
+        await deadlines(owner)
+        assert (
+            await open_payment(owner, listing, deadline + timedelta(days=2))
+        ).status_code == 200
+        claim = await request(borrower, "POST", f"{route}/shares/me/payment/claims")
+        assert claim.status_code == 201, claim.text
+        preview = (await request(owner, "GET", f"{route}/cancellation")).json()
+        assert preview["can_cancel"]
+        assert preview["refunds_required"]
+        denied = await request(
+            owner, "POST", f"{route}/cancel", {"reason": "Supplier unavailable"}
+        )
+        assert denied.json()["code"] == "listing_purchase_refund_required"
+        confirmed = await request(
+            owner,
+            "POST",
+            f"{route}/cancel",
+            {"reason": "Supplier unavailable", "refunds_confirmed": True},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        assert confirmed.json()["purchase_stage"] == "cancelled"
+    assert any(
+        item["action"] == "purchase_refunds_confirmed"
+        for item in await events(owner, listing)
+    )
+
+
+async def test_start_payment_validation_and_idempotency(
+    owner: Account, borrower: Account
+) -> None:
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, min_units=1, collection_deadline=instant(deadline)
+    )
+    assert (await join(borrower, listing, 1)).status_code == 201
+    path = f"/{listing['id']}/purchase/payment"
+    pickup = deadline + timedelta(days=2)
+    assert (await open_payment(owner, listing, pickup)).status_code == 409
+    with at(deadline + timedelta(seconds=1)):
+        await deadlines(owner)
+        for body in (
+            {},
+            {"time": instant(pickup)},
+            {"location": "Library"},
+            {"time": instant(pickup), "location": " "},
+            {"time": instant(deadline), "location": "Library"},
+        ):
+            invalid = await request(owner, "POST", path, body)
+            assert invalid.status_code == 422, invalid.text
+            assert invalid.headers["content-type"] == "application/problem+json"
+
+        body = {"time": instant(pickup), "location": "Library"}
+        missing = await owner.auth.client.post(
+            ROOT + path, json=body, headers=owner.headers
+        )
+        assert missing.json()["code"] == "idempotency_key_missing"
+        key = str(uuid4())
+        result, replay = await asyncio.gather(
+            request(owner, "POST", path, body, key),
+            request(owner, "POST", path, body, key),
+        )
+        assert result.status_code == 200, result.text
+        assert result.json() == replay.json()
+        assert result.json()["purchase_payment_started"] is True
+        assert (await open_payment(owner, listing, pickup)).status_code == 409
+        assert (
+            await actual_price(owner, listing, "Supplier update")
+        ).status_code == 409
+    history = await events(owner, listing)
+    assert [item["action"] for item in history].count("purchase_payment_started") == 1
