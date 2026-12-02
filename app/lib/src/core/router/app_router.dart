@@ -64,6 +64,8 @@ part 'app_router.g.dart';
 abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
+  static const ownListings = '$tasks?tab=own';
+  static const favorites = '/favorites';
   static const settings = '/settings';
   static const complaints = '/profile/complaints';
   static const appearance = '/settings/appearance';
@@ -220,7 +222,7 @@ GoRouter appRouter(Ref ref) {
       ),
 
       GoRoute(
-        path: '/favorites',
+        path: AppRoutes.favorites,
         builder: (context, state) => const FavoritesScreen(),
       ),
       GoRoute(
@@ -474,7 +476,8 @@ GoRoute _branchRoute(
   ),
   CampusDestination.tasks => GoRoute(
     path: destination.location,
-    builder: (context, state) => const MyListingsScreen(),
+    builder: (context, state) =>
+        MyListingsScreen(showOwn: state.uri.queryParameters['tab'] == 'own'),
   ),
   CampusDestination.chats => GoRoute(
     path: destination.location,
@@ -510,10 +513,12 @@ GoRoute _branchRoute(
     builder: (context, state) => const ProfileScreen(),
     routes: [
       GoRoute(
+        parentNavigatorKey: rootNavigator,
         path: AppRoutes.profileEdit.split('/').last,
         builder: (context, state) => const ProfileFormScreen(),
       ),
       GoRoute(
+        parentNavigatorKey: rootNavigator,
         path: AppRoutes.profileSkills.split('/').last,
         builder: (context, state) => const SkillsScreen(),
       ),

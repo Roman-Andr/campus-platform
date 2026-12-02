@@ -2,6 +2,7 @@ import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:campus/src/features/listings/presentation/meeting_screen.dart';
+import 'package:campus/src/features/listings/presentation/place_offer_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,6 +81,14 @@ void main() {
           return jsonBody(200, pageJson([]));
         case '/api/v1/listings/listing-1':
           return listingResponse();
+        case '/api/v1/listings/listing-1/waitlist/me':
+          return jsonBody(
+            200,
+            waitlistJson(
+              status: 'offered',
+              expires: DateTime.now().toUtc().add(const Duration(hours: 1)),
+            ),
+          );
         case '/api/v1/notifications':
           if (options.queryParameters['cursor'] == 'older') {
             return earlierPage!();
@@ -172,6 +181,74 @@ void main() {
     );
     expect(find.text('Listing'), findsOneWidget);
   });
+
+  testWidgets(
+    'the important offer action opens its offer and reads through it',
+    (tester) async {
+      readSequence = 4;
+      server.notifications = notificationPage([
+        {
+          ...notificationJson(id: 'offer', sequence: 4, type: 'listing.offer'),
+          'params': {'listing_id': 'listing-1', 'entry_id': 'entry-1'},
+        },
+        {
+          ...notificationJson(
+            id: 'group',
+            sequence: 3,
+            type: 'listing.waitlist_joined',
+            en: 'Updates for this item: 3',
+          ),
+          'event_count': 3,
+        },
+        notificationJson(id: 'previous', sequence: 2, read: true),
+      ]);
+      await open(tester);
+      await openInbox(tester);
+
+      expect(find.text('Unread (2)'), findsOneWidget);
+      expect(find.text('Updates for this item: 3'), findsOneWidget);
+      expect(find.text('Grouped'), findsOneWidget);
+      expect(
+        find.descendant(of: tile('group'), matching: find.text('Grouped')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(tile('offer')).dy,
+        lessThan(tester.getTopLeft(tile('group')).dy),
+      );
+      expect(
+        tester.getTopLeft(tile('group')).dy,
+        lessThan(tester.getTopLeft(tile('previous')).dy),
+      );
+
+      await tester.tap(find.text('View offer'));
+      await tester.pumpAndSettle();
+
+      final offer = tester.widget<PlaceOfferScreen>(
+        find.byType(PlaceOfferScreen),
+      );
+      expect(offer.entryId, 'entry-1');
+      expect(find.text('Confirm'), findsOneWidget);
+      expect(
+        server.sent
+            .singleWhere(
+              (request) => request.path == '/api/v1/notifications/read',
+            )
+            .json,
+        {'through_id': 'offer'},
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Unread (2)'), findsNothing);
+      expect(find.byIcon(Icons.circle), findsNothing);
+      expect(find.text('Grouped'), findsOneWidget);
+      await tester.tap(tile('group'));
+      await tester.pumpAndSettle();
+      expect(find.text('Listing'), findsOneWidget);
+      expect(readRequests(), 1);
+    },
+  );
 
   testWidgets('a removed listing shows a clear screen without server details', (
     tester,
@@ -447,13 +524,23 @@ void main() {
 
   testWidgets('Russian notification texts', (tester) async {
     server.notifications = notificationPage([
-      notificationJson(id: 'n2', sequence: 2),
+      {
+        ...notificationJson(
+          id: 'n2',
+          sequence: 2,
+          type: 'listing.waitlist_joined',
+          ru: 'Обновлений по этому объекту: 5',
+          en: 'Updates for this item: 5',
+        ),
+        'event_count': 5,
+      },
     ]);
     await open(tester, russian: true);
     await openInbox(tester);
 
     expect(find.text('Уведомления'), findsOneWidget);
-    expect(find.text('Место освободилось — бронируйте.'), findsOneWidget);
-    expect(find.text('A place is free — book it now.'), findsNothing);
+    expect(find.text('Обновлений по этому объекту: 5'), findsOneWidget);
+    expect(find.text('Сводка'), findsOneWidget);
+    expect(find.text('Updates for this item: 5'), findsNothing);
   });
 }

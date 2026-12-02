@@ -13,32 +13,43 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../application/profile_photo.dart';
+import 'profile_layout.dart';
 
 /// The profile photo as a round preview, or an icon without one.
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({required this.photo, this.radius = 40, super.key});
+  const ProfileAvatar({
+    required this.photo,
+    this.radius = 40,
+    this.roundedSquare = false,
+    super.key,
+  });
 
   final ProfilePhoto? photo;
   final double radius;
 
+  final bool roundedSquare;
+
   @override
   Widget build(BuildContext context) {
     final photo = this.photo;
+    final image = photo == null
+        ? null
+        : CampusPhoto(
+            key: const Key('profile-photo-image'),
+            url: photo.previewUrl,
+            // Signed links change on every read; the file does not.
+            cacheKey: '${photo.id}-preview',
+            semanticLabel: context.l10n.profilePhoto,
+          );
+    if (roundedSquare) {
+      return ProfilePortrait(dimension: radius * 2, image: image);
+    }
     return CircleAvatar(
       radius: radius,
-      child: photo == null
+      child: image == null
           ? Icon(Icons.person_outline, size: radius)
           : ClipOval(
-              child: SizedBox.square(
-                dimension: radius * 2,
-                child: CampusPhoto(
-                  key: const Key('profile-photo-image'),
-                  url: photo.previewUrl,
-                  // Signed links change on every read; the file does not.
-                  cacheKey: '${photo.id}-preview',
-                  semanticLabel: context.l10n.profilePhoto,
-                ),
-              ),
+              child: SizedBox.square(dimension: radius * 2, child: image),
             ),
     );
   }
@@ -46,7 +57,9 @@ class ProfileAvatar extends StatelessWidget {
 
 /// The profile photo with ways to choose, replace or remove it.
 class ProfilePhotoEditor extends ConsumerStatefulWidget {
-  const ProfilePhotoEditor({super.key});
+  const ProfilePhotoEditor({this.roundedSquare = false, super.key});
+
+  final bool roundedSquare;
 
   @override
   ConsumerState<ProfilePhotoEditor> createState() => _ProfilePhotoEditorState();
@@ -131,7 +144,11 @@ class _ProfilePhotoEditorState extends ConsumerState<ProfilePhotoEditor> {
     final error = _error;
     return Column(
       children: [
-        ProfileAvatar(photo: current, radius: 56),
+        ProfileAvatar(
+          photo: current,
+          radius: 56,
+          roundedSquare: widget.roundedSquare,
+        ),
         const SizedBox(height: CampusSpace.md),
         if (_stage == _Stage.uploading || _stage == _Stage.processing) ...[
           SizedBox(

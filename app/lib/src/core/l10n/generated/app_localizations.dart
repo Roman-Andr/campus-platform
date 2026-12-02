@@ -1889,13 +1889,13 @@ abstract class AppLocalizations {
   /// Explains what happens after a meeting proposal is sent.
   ///
   /// In ru, this message translates to:
-  /// **'Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.'**
+  /// **'Второй участник должен подтвердить предложение. До этого действует прежняя договорённость, если она есть.'**
   String get meetingProposalNextStep;
 
   /// Title of the meeting proposal form.
   ///
   /// In ru, this message translates to:
-  /// **'Время и место'**
+  /// **'Предложить встречу'**
   String get meetingFormTitle;
 
   /// Field label of the meeting place.
@@ -1903,6 +1903,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Место встречи'**
   String get meetingPlaceLabel;
+
+  /// Label of the meeting date picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата'**
+  String get meetingDateLabel;
+
+  /// Label of the meeting time picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время'**
+  String get meetingTimeLabel;
+
+  /// Label of the city and UTC offset for the selected meeting time.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часовой пояс кампуса'**
+  String get meetingCampusZone;
 
   /// A meeting place is required.
   ///
@@ -2851,6 +2869,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Непрочитанное уведомление'**
   String get notificationsUnread;
+
+  /// Accessibility label for a notification with important status.
+  ///
+  /// In ru, this message translates to:
+  /// **'Важное уведомление'**
+  String get notificationsImportant;
+
+  /// Badge for a notification that groups several events.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сводка'**
+  String get notificationsGrouped;
 
   /// No description provided for @notificationsUnreadCount.
   ///
@@ -6895,6 +6925,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Репутация и отзывы'**
   String get profileReputationAndReviews;
+
+  /// Visibility notice on the account owner’s own profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'В публичном профиле видны только имя, тип аккаунта, рейтинг и отзывы.'**
+  String get profileOwnLimited;
+
+  /// Pending city, faculty, course or dormitory edits on the profile form.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные кампуса не сохранены'**
+  String get profileUnsavedChanges;
+
+  /// Подтверждение адреса электронной почты, выданного вузом.
+  ///
+  /// In ru, this message translates to:
+  /// **'Почта вуза подтверждена'**
+  String get profileUniversityEmailConfirmed;
 
   /// Heading of the profile reputation section.
   ///

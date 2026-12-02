@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/complaints/presentation/complaint_form.dart';
 import 'package:campus/src/features/profile/presentation/profile_screen.dart';
 import 'package:campus/src/features/public_profile/data/public_profile_api.dart';
 import 'package:campus/src/features/public_profile/domain/public_profile.dart';
@@ -40,17 +43,17 @@ void main() {
     expect(api.profileCalls, [otherUserId]);
     expect(find.text('Мария Петрова'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('public-profile-reviews')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('4.6 of 5 · ratings: 7'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('Cancelled after acceptance'), findsOneWidget);
     expect(find.text('Late cancellations'), findsOneWidget);
     expect(find.text('No-shows'), findsOneWidget);
     expect(find.text('Punctual: 5'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('public-profile-reviews')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.byKey(const Key('public-profile-details')), findsOneWidget);
     expect(find.text('Economics'), findsOneWidget);
     expect(find.text('Dubki'), findsOneWidget);
@@ -61,11 +64,19 @@ void main() {
   });
 
   testWidgets('hidden details are announced, not shown', (tester) async {
-    api.profile = hiddenProfile();
+    api.profile = const PublicProfile(
+      id: otherUserId,
+      firstName: 'Мария',
+      lastName: 'Петрова',
+      accountKind: AccountKind.employee,
+      limited: false,
+      ratingCount: 2,
+      detailsHidden: true,
+      details: ProfileDetails(city: 'Hidden city', faculty: 'Hidden faculty'),
+    );
     await open(tester, AppRoutes.userProfileOf(otherUserId));
 
     expect(find.text('Employee'), findsOneWidget);
-    expect(find.text('Too few reviews yet'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('public-profile-details-hidden')),
       200,
@@ -78,6 +89,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('public-profile-details')), findsNothing);
+    expect(find.text('Too few reviews yet'), findsOneWidget);
+    expect(find.textContaining('Hidden '), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Hidden (city|faculty)')),
+      findsNothing,
+    );
   });
 
   testWidgets('a graduate shows only the name, label, rating and reviews', (
@@ -99,6 +116,47 @@ void main() {
     );
     expect(find.text('Skills'), findsNothing);
     expect(find.byKey(const Key('public-profile-reviews')), findsOneWidget);
+  });
+
+  testWidgets('report is available for another member only', (tester) async {
+    final container = await open(tester, AppRoutes.userProfileOf(otherUserId));
+    final actions = find.byKey(const Key('public-profile-actions'));
+    await tester.tap(actions);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ComplaintForm), findsOneWidget);
+    container.read(appRouterProvider).pop();
+    await tester.pumpAndSettle();
+
+    api.profile = PublicProfile(
+      id: userJson['id']! as String,
+      firstName: 'Иван',
+      lastName: 'Иванов',
+      accountKind: AccountKind.student,
+      limited: false,
+      ratingCount: 0,
+    );
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.userProfileOf(api.profile.id));
+    await tester.pumpAndSettle();
+    expect(actions, findsNothing);
+  });
+
+  testWidgets('an access failure replaces previously visible details', (
+    tester,
+  ) async {
+    await open(tester, AppRoutes.userProfileOf(otherUserId));
+    expect(find.text('Economics'), findsOneWidget);
+
+    api.readError = forbidden();
+    unawaited(
+      tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Economics'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('the profile is localized in Russian', (tester) async {

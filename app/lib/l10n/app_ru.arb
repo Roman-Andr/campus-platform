@@ -1231,10 +1231,16 @@
   "meetingReschedule": "Перенести",
   "meetingSuggest": "Предложить время и место",
   "meetingChangeProposal": "Изменить предложение",
-  "meetingProposalNextStep": "Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.",
+  "meetingProposalNextStep": "Второй участник должен подтвердить предложение. До этого действует прежняя договорённость, если она есть.",
   "@meetingProposalNextStep": {"description": "Explains what happens after a meeting proposal is sent."},
-  "meetingFormTitle": "Время и место",
+  "meetingFormTitle": "Предложить встречу",
   "meetingPlaceLabel": "Место встречи",
+  "meetingDateLabel": "Дата",
+  "@meetingDateLabel": {"description": "Label of the meeting date picker."},
+  "meetingTimeLabel": "Время",
+  "@meetingTimeLabel": {"description": "Label of the meeting time picker."},
+  "meetingCampusZone": "Часовой пояс кампуса",
+  "@meetingCampusZone": {"description": "Label of the city and UTC offset for the selected meeting time."},
   "meetingPlaceRequired": "Укажите место встречи.",
   "meetingTimeRequired": "Выберите время встречи.",
   "meetingTimePast": "Нельзя выбрать время в прошлом.",
@@ -1931,6 +1937,14 @@
   },
   "notificationsUnread": "Непрочитанное уведомление",
   "@notificationsUnread": {},
+  "notificationsImportant": "Важное уведомление",
+  "@notificationsImportant": {
+    "description": "Accessibility label for a notification with important status."
+  },
+  "notificationsGrouped": "Сводка",
+  "@notificationsGrouped": {
+    "description": "Badge for a notification that groups several events."
+  },
   "notificationsUnreadCount": "Непрочитанные ({count})",
   "@notificationsUnreadCount": {
     "placeholders": {
@@ -3746,6 +3760,12 @@
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
   "profileReputationAndReviews": "Репутация и отзывы",
   "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileOwnLimited": "В публичном профиле видны только имя, тип аккаунта, рейтинг и отзывы.",
+  "@profileOwnLimited": {"description": "Visibility notice on the account owner’s own profile."},
+  "profileUnsavedChanges": "Данные кампуса не сохранены",
+  "@profileUnsavedChanges": {"description": "Pending city, faculty, course or dormitory edits on the profile form."},
+  "profileUniversityEmailConfirmed": "Почта вуза подтверждена",
+  "@profileUniversityEmailConfirmed": {"description": "Подтверждение адреса электронной почты, выданного вузом."},
   "profileReputationTitle": "Репутация",
   "@profileReputationTitle": {
     "description": "Heading of the profile reputation section."
