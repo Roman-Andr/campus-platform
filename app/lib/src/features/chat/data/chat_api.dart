@@ -29,6 +29,22 @@ abstract interface class ChatApi {
 
   Future<ChatOutput> readChat(String chatId);
 
+  Future<ReadReceiptOutput> markRead(
+    String chatId, {
+    required String throughId,
+    required String idempotencyKey,
+  });
+
+  Future<PresenceOutput> readPresence(String chatId);
+
+  Future<PresenceStateOutput> heartbeat(
+    String chatId, {
+    required bool typing,
+    required String idempotencyKey,
+  });
+
+  Future<void> closePresence(String chatId);
+
   Future<PageMessageOutput> listMessages(
     String chatId, {
     int? afterSequence,
@@ -135,6 +151,36 @@ class GeneratedChatApi implements ChatApi {
 
   @override
   Future<ChatOutput> readChat(String chatId) => _chats.readChat(chatId: chatId);
+
+  @override
+  Future<ReadReceiptOutput> markRead(
+    String chatId, {
+    required String throughId,
+    required String idempotencyKey,
+  }) => _chats.markRead(
+    chatId: chatId,
+    body: ReadReceiptInput(throughId: throughId),
+    options: Options(headers: {idempotencyKeyHeader: idempotencyKey}),
+  );
+
+  @override
+  Future<PresenceOutput> readPresence(String chatId) =>
+      _chats.readChatPresence(chatId: chatId);
+
+  @override
+  Future<PresenceStateOutput> heartbeat(
+    String chatId, {
+    required bool typing,
+    required String idempotencyKey,
+  }) => _chats.chatPresenceHeartbeat(
+    chatId: chatId,
+    body: PresenceHeartbeatInput(open: true, typing: typing),
+    options: Options(headers: {idempotencyKeyHeader: idempotencyKey}),
+  );
+
+  @override
+  Future<void> closePresence(String chatId) =>
+      _chats.closeChatPresence(chatId: chatId);
 
   @override
   Future<PageMessageOutput> listMessages(

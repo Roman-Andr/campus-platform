@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart'
-    show FutureProvider, WidgetRef;
+    show FutureProvider, Provider, ProviderListenableSelect, WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/realtime/personal_wakeups.dart';
+import '../../../core/realtime/realtime_models.dart';
+import '../../profile/application/my_profile.dart';
 import '../data/chat_api.dart';
 import '../data/chat_store.dart';
+import '../domain/chat.dart';
 import 'chat_access.dart';
 
 part 'chats.g.dart';
@@ -36,6 +40,7 @@ class ChatDialogs extends _$ChatDialogs {
   ChatStore? _store;
   bool _loadingMore = false;
   int _generation = 0;
+  int _refreshRequest = 0;
 
   @override
   Future<ChatDialogsState> build() async {
@@ -48,6 +53,7 @@ class ChatDialogs extends _$ChatDialogs {
       return const ChatDialogsState();
     }
     final denied = ref.watch(chatAccessProvider);
+    final online = ref.watch(networkStatusProvider);
     final owner = await ref.read(authStorageProvider).cacheNamespace();
     if (!_isGeneration(generation)) return const ChatDialogsState();
     final cache = ref.read(chatStoreProvider);
@@ -58,14 +64,18 @@ class ChatDialogs extends _$ChatDialogs {
     if (!_isGeneration(generation)) return const ChatDialogsState();
     _owner = owner;
     _store = cache;
-    final online = ref.watch(networkStatusProvider);
     if (!online) return ChatDialogsState(items: cached);
     try {
+      final revision = cache.beginDialogRequest();
       final page = await ref.read(chatApiProvider).listChats();
       if (!_isCurrent(generation, owner)) return const ChatDialogsState();
-      await cache.replaceDialogs(owner, page.items);
+      final items = await cache.replaceDialogs(
+        owner,
+        page.items,
+        revision: revision,
+      );
       if (!_isCurrent(generation, owner)) return const ChatDialogsState();
-      return ChatDialogsState(items: page.items, nextPage: page.nextPage);
+      return ChatDialogsState(items: items, nextPage: page.nextPage);
     } on Object catch (error) {
       if (ApiFailure.from(error) is NetworkFailure &&
           _isCurrent(generation, owner)) {
@@ -77,17 +87,88 @@ class ChatDialogs extends _$ChatDialogs {
 
   /// Reloads the first page, replacing the cached list.
   Future<void> refresh() async {
+    if (state.isLoading) await future;
+    if (!ref.mounted || !ref.read(networkStatusProvider)) return;
     final generation = _generation;
     final owner = _owner;
     final cache = _store;
     if (owner == null || cache == null) return;
+    final request = ++_refreshRequest;
+    final revision = cache.beginDialogRequest();
     final page = await ref.read(chatApiProvider).listChats();
-    if (!_isCurrent(generation, owner)) return;
-    await cache.replaceDialogs(owner, page.items);
-    if (!_isCurrent(generation, owner)) return;
-    state = AsyncData(
-      ChatDialogsState(items: page.items, nextPage: page.nextPage),
+    if (!_isCurrent(generation, owner) || request != _refreshRequest) return;
+    final items = await cache.replaceDialogs(
+      owner,
+      page.items,
+      revision: revision,
     );
+    if (!_isCurrent(generation, owner) || request != _refreshRequest) return;
+    state = AsyncData(
+      ChatDialogsState(
+        items: _keepNewerCursors(items),
+        nextPage: page.nextPage,
+      ),
+    );
+  }
+
+  /// Updates a loaded dialog without discarding the rest of its page.
+  Future<void> syncReadState(String chatId) async {
+    final generation = _generation;
+    final owner = _owner;
+    final cache = _store;
+    if (owner == null ||
+        cache == null ||
+        !(state.value?.items.any((chat) => chat.id == chatId) ?? false)) {
+      return;
+    }
+    final revision = cache.beginDialogRequest();
+    try {
+      final chat = await ref.read(chatApiProvider).readChat(chatId);
+      if (!_isCurrent(generation, owner)) return;
+      final saved = await cache.upsertDialogs(owner, [
+        chat,
+      ], revision: revision);
+      if (_isCurrent(generation, owner)) _updateRow(saved.single);
+    } on Object catch (error) {
+      if (_isCurrent(generation, owner) &&
+          chatAccessDenied(error, membershipCheck: true)) {
+        await ref
+            .read(chatAccessProvider.notifier)
+            .revoke(chatId, owner: owner, reason: error);
+      }
+    }
+  }
+
+  void _updateRow(ChatOutput chat) {
+    final current = state.value;
+    if (current == null) return;
+    final items = _keepNewerCursors([
+      for (final row in current.items) row.id == chat.id ? chat : row,
+    ])..sort(_compareDialogs);
+    state = AsyncData(
+      ChatDialogsState(items: items, nextPage: current.nextPage),
+    );
+  }
+
+  static int _compareDialogs(ChatOutput a, ChatOutput b) {
+    final byTime = b.updatedAt.compareTo(a.updatedAt);
+    return byTime != 0 ? byTime : a.id.compareTo(b.id);
+  }
+
+  List<ChatOutput> _keepNewerCursors(List<ChatOutput> incoming) {
+    final previous = {
+      for (final chat in state.value?.items ?? const <ChatOutput>[])
+        chat.id: chat.readState,
+    };
+    return [
+      for (final chat in incoming)
+        if (previous[chat.id] case final read?
+            when read.lastReadSequence >
+                (chat.readState?.lastReadSequence ?? -1))
+          withChatReadState(chat, read)
+        else
+          chat,
+    ];
   }
 
   /// Appends the next page, without repeating a dialog.
@@ -106,21 +187,26 @@ class ChatDialogs extends _$ChatDialogs {
     }
     _loadingMore = true;
     try {
+      final request = _refreshRequest;
+      final revision = cache.beginDialogRequest();
       final page = await ref.read(chatApiProvider).listChats(cursor: cursor);
-      if (!_isCurrent(generation, owner)) return;
+      if (!_isCurrent(generation, owner) || request != _refreshRequest) return;
+      final saved = await cache.upsertDialogs(
+        owner,
+        page.items,
+        revision: revision,
+      );
+      if (!_isCurrent(generation, owner) || request != _refreshRequest) return;
       final latest = state.value ?? current;
       final byId = <String, ChatOutput>{
-        for (final chat in [...latest.items, ...page.items]) chat.id: chat,
+        for (final chat in [...latest.items, ...saved]) chat.id: chat,
       };
-      final items = byId.values.toList()
-        ..sort((a, b) {
-          final byTime = b.updatedAt.compareTo(a.updatedAt);
-          return byTime != 0 ? byTime : a.id.compareTo(b.id);
-        });
-      await cache.upsertDialogs(owner, page.items);
-      if (!_isCurrent(generation, owner)) return;
+      final items = byId.values.toList()..sort(_compareDialogs);
       state = AsyncData(
-        ChatDialogsState(items: items, nextPage: page.nextPage),
+        ChatDialogsState(
+          items: _keepNewerCursors(items),
+          nextPage: page.nextPage,
+        ),
       );
     } finally {
       if (_generation == generation) _loadingMore = false;
@@ -157,18 +243,19 @@ Future<ChatOutput?> chat(Ref ref, String chatId) async {
 
   if (!online) return cachedChat();
   try {
+    final revision = store.beginDialogRequest();
     final chat = await ref.read(chatApiProvider).readChat(chatId);
     if (!ref.mounted) return null;
     if (ref.read(chatAccessProvider)[chatId] != previousDenial) {
       throw const ChatAccessLost();
     }
-    await store.upsertDialogs(owner, [chat]);
+    final saved = await store.upsertDialogs(owner, [chat], revision: revision);
     if (!ref.mounted) return null;
     if (ref.read(chatAccessProvider)[chatId] != previousDenial) {
       throw const ChatAccessLost();
     }
     ref.read(chatAccessProvider.notifier).confirm(chatId, previousDenial);
-    return chat;
+    return saved.single;
   } on Object catch (error) {
     if (!ref.mounted) return null;
     if (chatAccessDenied(error, membershipCheck: true)) {
@@ -274,3 +361,59 @@ void revokeListingGroup(WidgetRef ref, String listingId, ListChatsKind kind) {
         : access.revoke(group.id),
   );
 }
+
+/// Both the list and an open dialog use the current account's personal channel.
+final chatReadWakeupsProvider = Provider.autoDispose<void>((ref) {
+  if (ref.watch(authStatusProvider.select((status) => status.value)) !=
+      AuthenticationStatus.authenticated) {
+    return;
+  }
+  final userId = ref.watch(
+    myProfileProvider.select((profile) => profile.value?.id),
+  );
+  if (userId == null) return;
+  final wakeups = PersonalWakeups(ref);
+  ref.onDispose(() => unawaited(wakeups.stop()));
+  Future<void> reload() async {
+    if (!ref.mounted) return;
+    ref.invalidate(chatProvider);
+    if (ref.read(chatDialogsProvider.exists)) {
+      try {
+        await ref.read(chatDialogsProvider.notifier).refresh();
+      } on Object {
+        // The list retains its last snapshot and can be refreshed manually.
+      }
+    }
+  }
+
+  var subscribed = false;
+  var wasSubscribed = false;
+  unawaited(
+    wakeups.start(
+      reload: reload,
+      onStatus: (status) {
+        final connected =
+            status.phase == RealtimeSubscriptionPhase.subscribed &&
+            !status.stale;
+        if (connected && !subscribed && wasSubscribed) unawaited(reload());
+        subscribed = connected;
+        wasSubscribed |= connected;
+      },
+      onEvent: (event) {
+        final data = event.data;
+        if (data is! Map<String, Object?> ||
+            data['last_read_sequence'] is! num ||
+            data['chat_id'] is! String) {
+          return;
+        }
+        final chatId = data['chat_id']! as String;
+        ref.invalidate(chatProvider(chatId));
+        if (ref.read(chatDialogsProvider.exists)) {
+          unawaited(
+            ref.read(chatDialogsProvider.notifier).syncReadState(chatId),
+          );
+        }
+      },
+    ),
+  );
+});

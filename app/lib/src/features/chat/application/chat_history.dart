@@ -444,7 +444,11 @@ class ChatHistory extends _$ChatHistory {
       applyMessage(message, quoteRevision: 0);
 
   /// Starts live updates while the dialog is open.
-  Future<void> watchRealtime(ChatRealtime realtime) async {
+  Future<void> watchRealtime(
+    ChatRealtime realtime, {
+    void Function()? onPresence,
+    void Function(RealtimeChannelStatus)? onStatus,
+  }) async {
     if (_subscription != null || _startingRealtime || !_hasAccess) return;
     if (ref.read(authStatusProvider).value !=
         AuthenticationStatus.authenticated) {
@@ -462,11 +466,26 @@ class ChatHistory extends _$ChatHistory {
         return;
       }
       _events.add(
-        subscription.events.listen((event) => unawaited(_onEvent(event))),
+        subscription.events.listen((event) {
+          final data = event.data;
+          if (data is Map<String, Object?> &&
+              data['typing'] is bool &&
+              data['open'] is bool &&
+              data['chat_id'] == chatId) {
+            onPresence?.call();
+          } else {
+            unawaited(_onEvent(event));
+          }
+        }),
       );
       _subscription = subscription;
-      _events.add(subscription.status.listen(_checkChannelAccess));
-      _checkChannelAccess(subscription.currentStatus);
+      void channelStatus(RealtimeChannelStatus status) {
+        _checkChannelAccess(status);
+        onStatus?.call(status);
+      }
+
+      _events.add(subscription.status.listen(channelStatus));
+      channelStatus(subscription.currentStatus);
     } on Object catch (error) {
       if (ref.mounted &&
           generation == _realtimeGeneration &&
@@ -837,9 +856,10 @@ class ChatHistory extends _$ChatHistory {
     final store = _store;
     if (store == null || !_isCurrent(generation, owner)) return;
     try {
+      final revision = store.beginDialogRequest();
       final chat = await ref.read(chatApiProvider).readChat(chatId);
       if (!_isCurrent(generation, owner)) return;
-      await store.upsertDialogs(owner, [chat]);
+      await store.upsertDialogs(owner, [chat], revision: revision);
       if (!_isCurrent(generation, owner) || !notify) return;
       ref.invalidate(chatDialogsProvider);
       ref.invalidate(chatProvider(chatId));

@@ -12,6 +12,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
+import '../../../core/realtime/realtime_models.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../listings/application/listings.dart';
@@ -19,6 +20,7 @@ import '../../privacy/application/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/chat_access.dart';
+import '../application/chat_activity.dart';
 import '../application/chat_config.dart';
 import '../application/chat_history.dart';
 import '../application/chat_message_photos.dart';
@@ -56,6 +58,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   StreamSubscription<MessageOutput>? _delivered;
   late final ChatHistory _history;
   late final ChatQueue _queue;
+  late final AppLifecycleListener _lifecycle;
+  ChatActivity? _activity;
+  bool _activityScheduled = false;
+  bool _foreground = true;
   String? _formError;
   String? _olderError;
   String? _privacyError;
@@ -77,12 +83,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _foreground = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.resumed || null => true,
+      _ => false,
+    };
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        _foreground = state == AppLifecycleState.resumed;
+        if (!_foreground) _activity?.setVisible(false);
+        _scheduleActivity();
+      },
+    );
+    _scroll.addListener(_scheduleActivity);
+    _input.addListener(_inputChanged);
     _historyListener = ref.listenManual(chatHistoryProvider(widget.id), (
       _,
       history,
     ) {
       if (history is AsyncData && mounted) {
-        unawaited(_history.watchRealtime(ref.read(chatRealtimeProvider)));
+        unawaited(
+          _history.watchRealtime(
+            ref.read(chatRealtimeProvider),
+            onPresence: () => _activity?.presenceWakeup(),
+            onStatus: (status) => _activity?.setRealtime(
+              status.phase == RealtimeSubscriptionPhase.subscribed &&
+                  !status.stale,
+            ),
+          ),
+        );
       }
     });
     _history = ref.read(chatHistoryProvider(widget.id).notifier);
@@ -98,12 +126,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _activity?.setVisible(false);
     _historyListener?.close();
     unawaited(_delivered?.cancel());
     unawaited(_history.unwatchRealtime());
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  String _lastInput = '';
+
+  void _inputChanged() {
+    final text = _input.text;
+    if (text == _lastInput) return;
+    _lastInput = text;
+    _activity?.compositionChanged(text);
+  }
+
+  void _scheduleActivity() {
+    if (_activityScheduled) return;
+    _activityScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _activityScheduled = false;
+      if (mounted) _syncActivity();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _syncActivity() {
+    final activity = _activity;
+    if (activity == null) return;
+    final chat = ref.read(chatProvider(widget.id)).value;
+    final history = ref.read(chatHistoryProvider(widget.id));
+    final active =
+        _foreground &&
+        ModalRoute.of(context)?.isCurrent == true &&
+        chat != null &&
+        history.value != null &&
+        !ref.read(chatAccessProvider).containsKey(widget.id);
+    activity.setVisible(active);
+    if (!active ||
+        history.isLoading ||
+        _targetSequence != null ||
+        _prependInProgress ||
+        !_scroll.hasClients ||
+        _scroll.position.extentAfter > 1) {
+      return;
+    }
+    final cursor = chat.readState?.lastReadSequence;
+    final user = ref.read(myProfileProvider).value;
+    if (cursor == null || user == null) return;
+    final through = history.value?.messages.reversed
+        .where((message) => message.senderId != user.id)
+        .firstOrNull;
+    activity.viewed(cursor, through);
   }
 
   Future<void> _openSearchHit() async {
@@ -407,6 +485,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
       _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (mounted) _syncActivity();
     });
   }
 
@@ -526,6 +605,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    ModalRoute.isCurrentOf(context);
+    ref.watch(chatReadWakeupsProvider);
+    final activity = ref.watch(chatActivityProvider(widget.id));
+    _activity = activity;
+    _scheduleActivity();
     final user = ref.watch(myProfileProvider).value;
     final details = ref.watch(chatProvider(widget.id));
     final denied = ref.watch(
@@ -632,6 +716,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   history: state,
                   queue: queue,
                   blocked: blocked,
+                  activity: activity,
                 ),
               (_, AsyncValue(:final error?)) => ApiErrorView(
                 error: error,
@@ -654,6 +739,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     required ChatHistoryState history,
     required ChatQueueState queue,
     required bool blocked,
+    required ChatActivity activity,
   }) {
     final l10n = context.l10n;
     final groupNames = groupParticipants == null
@@ -844,6 +930,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        ListenableBuilder(
+          listenable: activity,
+          builder: (context, child) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (activity.peerTyping)
+                Padding(
+                  padding: CampusSpace.page,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      other != null ? l10n.chatTyping : l10n.chatGroupTyping,
+                      key: const Key('chat-typing'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+              if (activity.readError case final error?)
+                Padding(
+                  padding: CampusSpace.page,
+                  child: InlineNotice(
+                    key: const Key('chat-read-error'),
+                    message: chatFailureMessage(l10n, error),
+                    tone: NoticeTone.error,
+                    action: TextButton(
+                      onPressed: activity.retryRead,
+                      child: Text(l10n.errorRetry),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
         if (_actionError != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

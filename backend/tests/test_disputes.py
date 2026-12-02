@@ -44,6 +44,7 @@ from campus.modules.reputation import (
     ProfileAggregate,
     refresh_aggregates,
 )
+from tests.panel import open_panel
 from tests.test_event_attendance import event_at, signup
 from tests.test_identity import Auth
 from tests.test_listing_purchase import (
@@ -74,9 +75,15 @@ ADMIN = f"{API}/admin/disputes"
 
 @pytest.fixture(autouse=True)
 def long_lived_access(auth: Auth) -> None:
-    """Keep access tokens valid while tests move time by days."""
+    """Keep access tokens and web panel sessions valid while tests move
+    time by days; the panel session limits are tested in
+    test_second_factor."""
     auth.settings = auth.settings.model_copy(
-        update={"access_token_ttl": timedelta(days=365)}
+        update={
+            "access_token_ttl": timedelta(days=365),
+            "panel_session_ttl": timedelta(days=365),
+            "panel_session_idle_timeout": timedelta(days=365),
+        }
     )
     auth.app.state.settings = auth.settings
 
@@ -152,6 +159,7 @@ async def grant(account: Account, role: Role, places: Places | None = None) -> N
         scope["dormitory_id"] = places.dubki
     db.add(RoleAssignment(user_id=user_id(account), role=role, **scope))
     await db.commit()
+    await open_panel(db, account.tokens)
 
 
 @pytest.fixture

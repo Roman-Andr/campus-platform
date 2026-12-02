@@ -1,3 +1,4 @@
+import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
 import 'package:campus/src/features/chat/domain/chat.dart';
@@ -21,6 +22,39 @@ void main() {
   });
 
   tearDown(() => database.close());
+
+  test(
+    'delayed dialog and receipt responses keep a newer read snapshot',
+    () async {
+      const before = ChatReadOutput(lastReadSequence: 1, unreadCount: 3);
+      const after = ChatReadOutput(lastReadSequence: 4, unreadCount: 0);
+      final stale = chatJson(id: chatId, readState: before);
+      await store.upsertDialogs(owner, [stale]);
+      final staleRequest = store.beginDialogRequest();
+
+      await store.upsertDialogs(owner, [
+        chatJson(id: chatId, readState: after),
+      ]);
+      final delayedPage = await store.replaceDialogs(owner, [
+        stale,
+      ], revision: staleRequest);
+      expect(delayedPage.single.readState!.lastReadSequence, 4);
+      expect(delayedPage.single.readState!.unreadCount, 0);
+
+      await store.applyReadReceipt(
+        owner,
+        const ReadReceiptOutput(
+          chatId: chatId,
+          lastReadSequence: 4,
+          unreadCount: 2,
+        ),
+        revision: staleRequest,
+      );
+      final saved = (await store.loadDialogs(owner)).single.readState!;
+      expect(saved.lastReadSequence, 4);
+      expect(saved.unreadCount, 0);
+    },
+  );
 
   test('an older version never replaces a newer stored version', () async {
     await store.saveMessages(owner, chatId, [

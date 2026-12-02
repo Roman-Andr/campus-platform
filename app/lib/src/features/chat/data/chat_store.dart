@@ -35,43 +35,109 @@ class ChatStore {
     ];
   }
 
-  /// Replaces the first page of the dialog cache of [owner].
-  Future<void> replaceDialogs(String owner, List<ChatOutput> chats) async {
-    await db.transaction(() async {
-      await (db.delete(
-        db.chatDialogs,
-      )..where((row) => row.owner.equals(owner))).go();
-      for (final chat in chats) {
-        await _upsertDialog(owner, chat);
-      }
-    });
-  }
+  int _dialogRevision = 0;
+  final _readRevisions = <(String, String), int>{};
+
+  /// Orders snapshots with the same cursor by when their requests started.
+  int beginDialogRequest() => ++_dialogRevision;
+
+  /// Replaces the first page while preserving any newer read snapshots.
+  Future<List<ChatOutput>> replaceDialogs(
+    String owner,
+    List<ChatOutput> chats, {
+    int? revision,
+  }) => db.transaction(() async {
+    final saved = await upsertDialogs(owner, chats, revision: revision);
+    await (db.delete(db.chatDialogs)..where(
+          (row) =>
+              row.owner.equals(owner) &
+              row.chatId.isNotIn(chats.map((chat) => chat.id)),
+        ))
+        .go();
+    return saved;
+  });
 
   /// Adds or updates dialogs, keeping the cached ones not in [chats].
-  Future<void> upsertDialogs(String owner, Iterable<ChatOutput> chats) async {
-    await db.transaction(() async {
-      for (final chat in chats) {
-        await _upsertDialog(owner, chat);
-      }
-    });
+  Future<List<ChatOutput>> upsertDialogs(
+    String owner,
+    Iterable<ChatOutput> chats, {
+    int? revision,
+  }) {
+    final request = revision ?? beginDialogRequest();
+    return db.transaction(
+      () async => [
+        for (final chat in chats) await _upsertDialog(owner, chat, request),
+      ],
+    );
   }
 
-  Future<void> _upsertDialog(String owner, ChatOutput chat) => db
-      .into(db.chatDialogs)
-      .insertOnConflictUpdate(
-        ChatDialogsCompanion.insert(
-          owner: owner,
-          chatId: chat.id,
-          updatedAt: chat.updatedAt,
-          payload: jsonEncode(chat.toJson()),
+  Future<ChatOutput?> _loadDialog(String owner, String chatId) async {
+    final row =
+        await (db.select(db.chatDialogs)..where(
+              (row) => row.owner.equals(owner) & row.chatId.equals(chatId),
+            ))
+            .getSingleOrNull();
+    return row == null
+        ? null
+        : ChatOutput.fromJson(jsonDecode(row.payload) as Map<String, Object?>);
+  }
+
+  Future<void> applyReadReceipt(
+    String owner,
+    ReadReceiptOutput receipt, {
+    required int revision,
+  }) => db.transaction(() async {
+    final chat = await _loadDialog(owner, receipt.chatId);
+    if (chat == null) return;
+    await _upsertDialog(
+      owner,
+      withChatReadState(
+        chat,
+        ChatReadOutput(
+          lastReadSequence: receipt.lastReadSequence,
+          unreadCount: receipt.unreadCount,
         ),
-      );
+      ),
+      revision,
+    );
+  });
+
+  Future<ChatOutput> _upsertDialog(
+    String owner,
+    ChatOutput chat,
+    int revision,
+  ) async {
+    final key = (owner, chat.id);
+    final previous = (await _loadDialog(owner, chat.id))?.readState;
+    final incoming = chat.readState;
+    if (previous != null &&
+        (incoming == null ||
+            previous.lastReadSequence > incoming.lastReadSequence ||
+            (previous.lastReadSequence == incoming.lastReadSequence &&
+                (_readRevisions[key] ?? 0) > revision))) {
+      chat = withChatReadState(chat, previous);
+    } else if (incoming != null) {
+      _readRevisions[key] = revision;
+    }
+    await db
+        .into(db.chatDialogs)
+        .insertOnConflictUpdate(
+          ChatDialogsCompanion.insert(
+            owner: owner,
+            chatId: chat.id,
+            updatedAt: chat.updatedAt,
+            payload: jsonEncode(chat.toJson()),
+          ),
+        );
+    return chat;
+  }
 
   /// Drops a revoked dialog and prevents automatic delivery of its drafts.
   Future<void> revokeAccess(
     String owner,
     String chatId,
   ) => db.transaction(() async {
+    _readRevisions.remove((owner, chatId));
     await (db.delete(db.chatDialogs)
           ..where((row) => row.owner.equals(owner) & row.chatId.equals(chatId)))
         .go();
@@ -731,18 +797,22 @@ class ChatStore {
             kind: cached.kind,
             listingId: cached.listingId,
             interactionId: cached.interactionId,
+            listingTitle: cached.listingTitle,
+            organizerId: cached.organizerId,
             createdAt: cached.createdAt,
             updatedAt: delivered.createdAt,
             participants: cached.participants,
             lastMessage: delivered,
             additionalProperties: cached.additionalProperties,
           ),
+          0,
         );
       }
     });
   }
 
   Future<void> clearAll() => db.transaction(() async {
+    _readRevisions.clear();
     await db.delete(db.chatDialogs).go();
     await db.delete(db.chatMessages).go();
     await db.delete(db.chatMessageTombstones).go();

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:47+0300\n"
+"POT-Creation-Date: 2026-12-02 21:40+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -164,6 +164,9 @@ msgstr "Мероприятие оценивают его участники, а 
 msgid "An event or return deadline is approaching."
 msgstr "Приближается мероприятие или срок возврата."
 
+msgid "Another administrator must reset your second factor."
+msgstr "Сбросить ваш второй фактор может только другой администратор."
+
 #, python-brace-format
 msgid "Another complaint reason already uses the code {code}."
 msgstr "Другой причиной жалобы уже используется код {code}."
@@ -224,6 +227,9 @@ msgstr "Отмените заявку, чтобы встать в очередь
 msgid "Cannot remove the last corporate address"
 msgstr "Нельзя удалить последний корпоративный адрес"
 
+msgid "Cannot reset own second factor"
+msgstr "Нельзя сбросить свой второй фактор"
+
 msgid "Channel is not available"
 msgstr "Канал недоступен"
 
@@ -253,6 +259,9 @@ msgstr "Выберите одну из действующих причин по 
 
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
+
+msgid "Code input is locked for a while after too many wrong codes."
+msgstr "После слишком многих неверных кодов ввод временно заблокирован."
 
 msgid "Confirm that all marked payments were refunded."
 msgstr "Подтвердите возврат денег по всем отмеченным оплатам."
@@ -306,6 +315,9 @@ msgstr "Код подтверждения отклонён"
 msgid "Confirmed area affiliation is required."
 msgstr "Требуется подтверждённая принадлежность к области."
 
+msgid "Connect the second factor first."
+msgstr "Сначала подключите второй фактор."
+
 msgid "Current documents must be accepted"
 msgstr "Необходимо принять актуальные документы"
 
@@ -337,6 +349,9 @@ msgstr "У сотрудников нет курса."
 
 msgid "Enter a reason for the price change."
 msgstr "Укажите причину изменения цены."
+
+msgid "Enter the code of your authenticator app to open the web panel."
+msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
 
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr "Сначала заполните профиль: город-кампус, факультет и курс."
@@ -379,6 +394,9 @@ msgstr "Некорректное фото для чата."
 
 msgid "Invalid client version"
 msgstr "Неверная версия клиента"
+
+msgid "Invalid code"
+msgstr "Неверный код"
 
 msgid "Invalid complaint comment"
 msgstr "Некорректный комментарий к жалобе"
@@ -744,6 +762,18 @@ msgstr "Роль уже назначена"
 msgid "Role assignment not found"
 msgstr "Назначение роли не найдено"
 
+msgid "Second factor already connected"
+msgstr "Второй фактор уже подключён"
+
+msgid "Second factor not connected"
+msgstr "Второй фактор не подключён"
+
+msgid "Second factor not found"
+msgstr "Второй фактор не найден"
+
+msgid "Second factor required"
+msgstr "Требуется второй фактор"
+
 msgid "Send the current settings version to replace muted chats."
 msgstr "Укажите текущую версию настроек, чтобы заменить список отключённых чатов."
 
@@ -753,6 +783,9 @@ msgstr "Сессия не найдена"
 #, python-brace-format
 msgid "Shorten the comment to {max} characters."
 msgstr "Сократите комментарий до {max} символов."
+
+msgid "Sign in to the web panel to continue."
+msgstr "Чтобы продолжить, войдите в веб-панель."
 
 msgid "Sign-in attempts exceeded"
 msgstr "Превышено число попыток входа"
@@ -821,6 +854,9 @@ msgstr "Платформа или версия клиента не распоз�
 msgid "The code is malformed or belongs to another event or participant."
 msgstr "Код повреждён или относится к другому мероприятию или участнику."
 
+msgid "The code is wrong or has already been used."
+msgstr "Код неверен или уже использован."
+
 msgid ""
 "The collection deadline must be in the future and within the listing "
 "lifetime."
@@ -881,9 +917,7 @@ msgstr ""
 "действие."
 
 msgid "The ephemeral chat state is temporarily unavailable. Try again later."
-msgstr ""
-"Временное состояние чата сейчас недоступно. "
-"Повторите попытку позже."
+msgstr "Временное состояние чата сейчас недоступно. Повторите попытку позже."
 
 msgid "The event cannot be judged"
 msgstr "Нельзя оценить мероприятие."
@@ -1206,6 +1240,9 @@ msgstr "Один и тот же участник не может показыв�
 msgid "The search query must be at most {max_length} characters."
 msgstr "Поисковый запрос должен быть не длиннее {max_length} символов."
 
+msgid "The second factor is already connected."
+msgstr "Второй фактор уже подключён."
+
 msgid ""
 "The server has no trusted acceptance time for this interaction and cannot"
 " verify the offline QR code."
@@ -1233,8 +1270,14 @@ msgstr ""
 msgid "The user already holds this role in this scope."
 msgstr "У пользователя уже есть эта роль с этой областью."
 
+msgid "The user has no second factor to reset."
+msgstr "У пользователя нет второго фактора для сброса."
+
 msgid "The user has no such role assignment."
 msgstr "У пользователя нет такого назначения роли."
+
+msgid "The web panel session has ended; sign in again."
+msgstr "Сессия веб-панели закончилась, войдите снова."
 
 msgid "There is an update to your listing."
 msgstr "Появилось обновление вашего объявления."
@@ -1297,6 +1340,9 @@ msgstr ""
 "Эта версия приложения больше не поддерживается. Обновите его до версии "
 "{version} или новее."
 
+msgid "Too many attempts"
+msgstr "Слишком много попыток"
+
 msgid "Too many complaints. Try again later."
 msgstr "Слишком много жалоб. Попробуйте позже."
 
@@ -1334,6 +1380,12 @@ msgstr "Дождитесь решения автора."
 
 msgid "Wait for the offer timer to end or join the queue."
 msgstr "Дождитесь окончания таймера предложения или встаньте в очередь."
+
+msgid "Web panel session expired"
+msgstr "Сессия веб-панели истекла"
+
+msgid "Web panel session required"
+msgstr "Нужна сессия веб-панели"
 
 msgid "Wrong attendance mode"
 msgstr "Неверный режим отметки"
@@ -1402,12 +1454,4 @@ msgstr "Срок вашего предложения места истёк."
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
-
-#~ msgid "E-mail domain not allowed"
-#~ msgstr "Домен почты не разрешён"
-
-#~ msgid "Alumni and former employees can write only in existing chats."
-#~ msgstr ""
-#~ "Выпускники и бывшие сотрудники могут "
-#~ "писать только в существующих чатах."
 

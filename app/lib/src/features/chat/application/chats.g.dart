@@ -48,7 +48,7 @@ final class ChatDialogsProvider
   ChatDialogs create() => ChatDialogs();
 }
 
-String _$chatDialogsHash() => r'f0ae20736e73770a07846c10d20e1dce902e6a2f';
+String _$chatDialogsHash() => r'f8a3a1fb184d51e2d03965e72763821a70aa91e2';
 
 /// Dialogs of the signed-in user, the most recently active first.
 ///
@@ -138,7 +138,7 @@ final class ChatProvider
   }
 }
 
-String _$chatHash() => r'03408087be3bd39c81ae0eef155bc40cb09f34f2';
+String _$chatHash() => r'7f129b1f93da88fe533140a331377646c2c9f087';
 
 /// One dialog of the signed-in user, with the cached copy as an offline
 /// fallback. Somebody else's dialog is `404` and never appears here.

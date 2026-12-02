@@ -127,6 +127,9 @@ msgstr ""
 msgid "An event or return deadline is approaching."
 msgstr ""
 
+msgid "Another administrator must reset your second factor."
+msgstr ""
+
 #, python-brace-format
 msgid "Another complaint reason already uses the code {code}."
 msgstr ""
@@ -183,6 +186,9 @@ msgstr ""
 msgid "Cannot remove the last corporate address"
 msgstr ""
 
+msgid "Cannot reset own second factor"
+msgstr ""
+
 msgid "Channel is not available"
 msgstr ""
 
@@ -211,6 +217,9 @@ msgid "Choose one of the active reasons of the community rules."
 msgstr ""
 
 msgid "Client version missing"
+msgstr ""
+
+msgid "Code input is locked for a while after too many wrong codes."
 msgstr ""
 
 msgid "Confirm that all marked payments were refunded."
@@ -259,6 +268,9 @@ msgstr ""
 msgid "Confirmed area affiliation is required."
 msgstr ""
 
+msgid "Connect the second factor first."
+msgstr ""
+
 msgid "Current documents must be accepted"
 msgstr ""
 
@@ -289,6 +301,9 @@ msgid "Employees have no course."
 msgstr ""
 
 msgid "Enter a reason for the price change."
+msgstr ""
+
+msgid "Enter the code of your authenticator app to open the web panel."
 msgstr ""
 
 msgid "Fill in your profile first: campus city, faculty and course."
@@ -331,6 +346,9 @@ msgid "Invalid chat photo."
 msgstr ""
 
 msgid "Invalid client version"
+msgstr ""
+
+msgid "Invalid code"
 msgstr ""
 
 msgid "Invalid complaint comment"
@@ -687,6 +705,18 @@ msgstr ""
 msgid "Role assignment not found"
 msgstr ""
 
+msgid "Second factor already connected"
+msgstr ""
+
+msgid "Second factor not connected"
+msgstr ""
+
+msgid "Second factor not found"
+msgstr ""
+
+msgid "Second factor required"
+msgstr ""
+
 msgid "Send the current settings version to replace muted chats."
 msgstr ""
 
@@ -695,6 +725,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Shorten the comment to {max} characters."
+msgstr ""
+
+msgid "Sign in to the web panel to continue."
 msgstr ""
 
 msgid "Sign-in attempts exceeded"
@@ -762,6 +795,9 @@ msgid "The client platform or version is not recognized."
 msgstr ""
 
 msgid "The code is malformed or belongs to another event or participant."
+msgstr ""
+
+msgid "The code is wrong or has already been used."
 msgstr ""
 
 msgid ""
@@ -1125,6 +1161,9 @@ msgstr ""
 msgid "The search query must be at most {max_length} characters."
 msgstr ""
 
+msgid "The second factor is already connected."
+msgstr ""
+
 msgid ""
 "The server has no trusted acceptance time for this interaction and cannot"
 " verify the offline QR code."
@@ -1148,7 +1187,13 @@ msgstr ""
 msgid "The user already holds this role in this scope."
 msgstr ""
 
+msgid "The user has no second factor to reset."
+msgstr ""
+
 msgid "The user has no such role assignment."
+msgstr ""
+
+msgid "The web panel session has ended; sign in again."
 msgstr ""
 
 msgid "There is an update to your listing."
@@ -1208,6 +1253,9 @@ msgid ""
 "{version} or newer."
 msgstr ""
 
+msgid "Too many attempts"
+msgstr ""
+
 msgid "Too many complaints. Try again later."
 msgstr ""
 
@@ -1242,6 +1290,12 @@ msgid "Wait for the author's decision."
 msgstr ""
 
 msgid "Wait for the offer timer to end or join the queue."
+msgstr ""
+
+msgid "Web panel session expired"
+msgstr ""
+
+msgid "Web panel session required"
 msgstr ""
 
 msgid "Wrong attendance mode"

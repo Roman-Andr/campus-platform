@@ -70,9 +70,15 @@ ADMIN = f"{API}/admin/complaint-cases"
 
 @pytest.fixture(autouse=True)
 def long_lived_access(auth: Auth) -> None:
-    """Keep access tokens valid while tests move time by days."""
+    """Keep access tokens and web panel sessions valid while tests move
+    time by days; the panel session limits are tested in
+    test_second_factor."""
     auth.settings = auth.settings.model_copy(
-        update={"access_token_ttl": timedelta(days=365)}
+        update={
+            "access_token_ttl": timedelta(days=365),
+            "panel_session_ttl": timedelta(days=365),
+            "panel_session_idle_timeout": timedelta(days=365),
+        }
     )
     auth.app.state.settings = auth.settings
 

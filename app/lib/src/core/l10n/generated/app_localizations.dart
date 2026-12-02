@@ -3956,6 +3956,24 @@ abstract class AppLocalizations {
   /// **'Чат'**
   String get chatTitle;
 
+  /// Typing status in a direct chat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Печатает…'**
+  String get chatTyping;
+
+  /// Typing status in a group chat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто-то печатает…'**
+  String get chatGroupTyping;
+
+  /// Accessible label for the number of unread messages.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}'**
+  String chatsUnreadCount(int count);
+
   /// Пустая история личного чата.
   ///
   /// In ru, this message translates to:

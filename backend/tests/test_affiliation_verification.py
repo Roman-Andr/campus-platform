@@ -14,9 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus.core import clock
 from campus.core.audit import AuditRecord
-from campus.modules.identity import Affiliation, AreaKind, Role, RoleAssignment, User
+from campus.core.config import ClientPlatform
+from campus.modules.identity import (
+    Affiliation,
+    AreaKind,
+    Role,
+    RoleAssignment,
+    Session,
+    User,
+)
 from campus.modules.reputation import base64url_decode, base64url_encode
 from tests.affiliation_helpers import account_id, confirm_areas
+from tests.panel import open_panel, session_id
 from tests.test_affiliations import claim_of
 from tests.test_listings import auth, borrower, owner, places, staff
 from tests.test_notifications import drain, feed, realtime
@@ -142,6 +151,7 @@ async def test_confirmation_and_revocation_role_matrix(  # noqa: PLR0913, PLR091
         await grant_headman(actor, places, kind, own_area=role == "headman_own")
     elif role in ("moderator", "administrator"):
         await assign(actor, Role(role))
+        await open_panel(db, actor.tokens)
     elif role == "alumni":
         await db.execute(
             update(User)
@@ -310,6 +320,19 @@ async def test_admin_fallback_and_document_audit(
     db = owner.auth.db
     claim = await claim_of(db, account_id(owner), AreaKind.DORMITORY)
     path = panel_claim(owner, claim.id)
+    problem(
+        await post(staff, path + "/confirm", DOCUMENT), 403, "panel_session_required"
+    )
+    await db.execute(
+        update(Session)
+        .where(Session.id == session_id(staff.tokens))
+        .values(platform=ClientPlatform.ADMIN)
+    )
+    await db.commit()
+    problem(
+        await post(staff, path + "/confirm", DOCUMENT), 403, "second_factor_required"
+    )
+    await open_panel(db, staff.tokens)
     panel = await get(staff, path.rsplit("/", 1)[0])
     assert panel.status_code == 200
     assert str(claim.id) in {row["claim_id"] for row in panel.json()}
@@ -357,8 +380,10 @@ async def test_revocation_inbox_and_appeal(  # noqa: PLR0913, PLR0917, PLR0915
 ) -> None:
     await assign(borrower, Role.ADMINISTRATOR)
     await assign(staff, Role.MODERATOR)
-    await confirm_areas(owner)
     db = owner.auth.db
+    await open_panel(db, borrower.tokens)
+    await open_panel(db, staff.tokens)
+    await confirm_areas(owner)
     claim = await claim_of(db, account_id(owner), AreaKind.DORMITORY)
     path = panel_claim(owner, claim.id) + "/revoke"
     for body in ({}, {"reason": "  "}):
@@ -433,6 +458,8 @@ async def test_stale_appeal_cannot_restore_replacement_claim(
 ) -> None:
     await assign(borrower, Role.ADMINISTRATOR)
     await assign(staff, Role.ADMINISTRATOR)
+    await open_panel(owner.auth.db, borrower.tokens)
+    await open_panel(owner.auth.db, staff.tokens)
     await confirm_areas(owner, AreaKind.DORMITORY)
     claim = await claim_of(owner.auth.db, account_id(owner), AreaKind.DORMITORY)
     revoked = await post(borrower, panel_claim(owner, claim.id) + "/revoke", REASON)

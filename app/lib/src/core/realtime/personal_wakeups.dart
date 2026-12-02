@@ -32,6 +32,7 @@ class PersonalWakeups {
   Future<void> start({
     required Future<void> Function() reload,
     required void Function(RealtimeEvent event) onEvent,
+    void Function(RealtimeChannelStatus status)? onStatus,
   }) async {
     if (_started) return;
     _started = true;
@@ -51,6 +52,10 @@ class PersonalWakeups {
         return;
       }
       _events.add(subscription.events.listen(onEvent));
+      if (onStatus != null) {
+        _events.add(subscription.status.listen(onStatus));
+        onStatus(subscription.currentStatus);
+      }
       _subscription = subscription;
     } on Object {
       // Realtime is a wakeup only: the state works without it and the screen

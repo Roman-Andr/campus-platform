@@ -1223,6 +1223,15 @@
   "@chatsUnnamed": {"description":  "The other participant's name is not available."},
   "chatTitle": "Chat",
   "@chatTitle": {"description":  "Title of a personal chat without the participant name."},
+  "chatTyping": "Typing…",
+  "@chatTyping": {"description": "Typing status in a direct chat."},
+  "chatGroupTyping": "Someone is typing…",
+  "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsUnreadCount": "{count, plural, one{{count} unread message} other{{count} unread messages}}",
+  "@chatsUnreadCount": {
+    "description": "Accessible label for the number of unread messages.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "chatEmpty": "No messages yet. Say hello.",
   "@chatEmpty": {"description":  "Empty personal chat history."},
   "chatInputHint": "Message",

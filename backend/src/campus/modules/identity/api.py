@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
-from campus.core.config import Settings
+from campus.core.config import ClientPlatform, Settings
 from campus.core.i18n import N_, translate
 from campus.core.mail import queue_email
 from campus.core.web import (
@@ -41,6 +41,7 @@ from campus.modules.identity.models import (
     User,
     UserEmail,
 )
+from campus.modules.identity.panel import panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
 from campus.modules.identity.sessions import revoke_sessions
 from campus.modules.university import EmailDomain
@@ -401,10 +402,15 @@ async def refresh_tokens(
     await session.refresh(token)
     if device is None or device.revoked_at:
         raise ProblemError(REFRESH_INVALID)
+    # A web panel session also ends by its short lifetime and idle limit.
     if (
         token.used_at is not None
         or token.expires_at <= clock.now()
         or device.device_id != data.device_id
+        or (
+            device.platform == ClientPlatform.ADMIN
+            and panel_session_expired(device, request.app.state.settings, clock.now())
+        )
     ):
         session_id = device.id
         # Release the row lock and the failed idempotency claim first.

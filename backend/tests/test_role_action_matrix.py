@@ -16,6 +16,7 @@ from campus.modules.identity import (
 )
 from campus.modules.moderation import ComplaintCase, ComplaintReason
 from tests.affiliation_helpers import confirm_areas
+from tests.panel import open_panel
 from tests.role_action_matrix import (
     ALIASES,
     COLUMNS,
@@ -176,6 +177,7 @@ async def actor(case: Case, auth: Auth, places: Places) -> Account:
         and any(scope in case.probe for scope in ("dormitory", "faculty"))
     ):
         await confirm_areas(account)
+    await open_panel(auth.db, account.tokens)
     return account
 
 

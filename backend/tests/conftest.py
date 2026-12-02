@@ -15,6 +15,8 @@ from tests.web_app import ENCRYPTION_KEY, create_test_app, serve
 pytest_plugins = ["tests.database", "tests.services", "tests.matrix_summary"]
 
 CURSOR_KEY = "test-cursor-key-at-least-32-characters"
+# Key of TOTP secrets: 32 bytes, base64.
+SECOND_FACTOR_KEY = "dGVzdC1zZWNvbmQtZmFjdG9yLWVuY3J5cHRpb24tayE="
 
 
 @pytest.fixture(autouse=True)
@@ -23,14 +25,16 @@ def isolated_environment(
 ) -> Iterator[None]:
     """Hide the developer's CAMPUS_* variables and .env file from tests.
 
-    The API needs an encryption key of idempotent responses to start and a
-    key that signs page cursors to list rows; the tests get fixed ones.
+    The API needs an encryption key of idempotent responses to start, a
+    key that signs page cursors to list rows and a key of TOTP secrets for
+    the second factor; the tests get fixed ones.
     """
     for name in os.environ:
         if name.startswith("CAMPUS_"):
             monkeypatch.delenv(name)
     monkeypatch.setenv("CAMPUS_IDEMPOTENCY_ENCRYPTION_KEYS", ENCRYPTION_KEY)
     monkeypatch.setenv("CAMPUS_CURSOR_SECRET_KEY", CURSOR_KEY)
+    monkeypatch.setenv("CAMPUS_SECOND_FACTOR_ENCRYPTION_KEYS", SECOND_FACTOR_KEY)
     monkeypatch.chdir(tmp_path)
     get_settings.cache_clear()
     yield

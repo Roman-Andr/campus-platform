@@ -101,6 +101,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final l10n = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final dialogs = ref.watch(chatDialogsProvider);
+    ref.watch(chatReadWakeupsProvider);
     final denials = ref.watch(chatAccessProvider);
     ref.listen(chatDialogsProvider, (previous, next) {
       if (previous?.isLoading == true && next is AsyncData<ChatDialogsState>) {
@@ -198,6 +199,7 @@ ChatRowData _row(ChatOutput chat, UserOutput? user, AppLocalizations l10n) {
   final last = lastMessageOf(chat);
   final title = chatDisplayName(l10n, chat, user?.id);
   final group = isGroupChat(chat);
+  final unread = chat.readState?.unreadCount ?? 0;
   return ChatRowData(
     id: chat.id,
     title: title,
@@ -211,5 +213,7 @@ ChatRowData _row(ChatOutput chat, UserOutput? user, AppLocalizations l10n) {
       _ => l10n.chatsNoMessages,
     },
     time: last == null ? null : chatTime(last.createdAt, user, l10n),
+    unreadCount: unread,
+    unreadLabel: unread > 0 ? l10n.chatsUnreadCount(unread) : null,
   );
 }

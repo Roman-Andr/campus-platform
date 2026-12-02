@@ -2463,6 +2463,15 @@
   "@chatsUnnamed": {"description":  "Имя собеседника не удалось определить."},
   "chatTitle": "Чат",
   "@chatTitle": {"description":  "Заголовок личного чата без имени собеседника."},
+  "chatTyping": "Печатает…",
+  "@chatTyping": {"description": "Typing status in a direct chat."},
+  "chatGroupTyping": "Кто-то печатает…",
+  "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsUnreadCount": "{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}",
+  "@chatsUnreadCount": {
+    "description": "Accessible label for the number of unread messages.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "chatEmpty": "Сообщений пока нет. Напишите первым.",
   "@chatEmpty": {"description":  "Пустая история личного чата."},
   "chatInputHint": "Сообщение",

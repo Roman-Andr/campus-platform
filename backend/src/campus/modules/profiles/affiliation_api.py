@@ -205,13 +205,11 @@ async def _headman_scope(session: DbSession, actor: User, row: Affiliation) -> N
 async def _admin_claim(
     session: DbSession, permissions: Permissions, user_id: UUID, claim_id: UUID
 ) -> tuple[User, Affiliation]:
-    actor, user = await _lock_people(session, permissions.user_id, user_id)
-    context = PermissionContext(
-        actor.id, actor.account_type, await user_roles(session, actor.id)
-    )
-    context.require_role(Role.ADMINISTRATOR)
-    if actor.id == user.id:
+    # The panel dependency already locks the actor's session. Lock only the
+    # target's profile, so a concurrent logout can still lock the actor user.
+    if permissions.user_id == user_id:
         raise ProblemError(FORBIDDEN)
+    user = await lock_affiliation_user(session, user_id)
     return user, await current_affiliation(session, user, claim_id)
 
 

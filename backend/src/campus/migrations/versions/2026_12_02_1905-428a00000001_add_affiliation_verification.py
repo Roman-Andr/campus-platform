@@ -1,14 +1,14 @@
 """Record used affiliation codes and appeals.
 
 Revision ID: 428a00000001
-Revises: 80a000000001
+Revises: 72a000000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "428a00000001"
-down_revision = "80a000000001"
+down_revision = "72a000000001"
 branch_labels = None
 depends_on = None
 

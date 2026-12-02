@@ -12,6 +12,8 @@ class ChatRowData {
     this.isGroup = false,
     this.listing,
     this.time,
+    this.unreadCount = 0,
+    this.unreadLabel,
   });
 
   final String id;
@@ -20,6 +22,8 @@ class ChatRowData {
   final bool isGroup;
   final String? listing;
   final String? time;
+  final int unreadCount;
+  final String? unreadLabel;
 }
 
 class ChatRow extends StatelessWidget {
@@ -58,7 +62,14 @@ class ChatRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(data.title, style: theme.textTheme.titleMedium),
+                    Text(
+                      data.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: data.unreadCount > 0
+                            ? FontWeight.bold
+                            : null,
+                      ),
+                    ),
                     if (data.listing case final listing?)
                       Text(listing, style: supporting),
                     const SizedBox(height: CampusSpace.xs),
@@ -75,6 +86,19 @@ class ChatRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (data.unreadCount > 0) ...[
+                const SizedBox(width: CampusSpace.sm),
+                Semantics(
+                  label: data.unreadLabel,
+                  excludeSemantics: data.unreadLabel != null,
+                  child: Badge.count(
+                    key: const Key('chat-unread-count'),
+                    count: data.unreadCount,
+                    backgroundColor: theme.colorScheme.primary,
+                    textColor: theme.colorScheme.onPrimary,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
