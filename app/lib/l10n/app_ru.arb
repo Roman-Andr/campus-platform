@@ -1905,6 +1905,126 @@
   "@notificationsNoScreen": {
     "description": "The notification type has no known destination; the app does not open a wrong screen."
   },
+  "notificationSettingsTitle": "Настройки уведомлений",
+  "@notificationSettingsTitle": {},
+  "notificationSettingsChatTitle": "Уведомления чата",
+  "@notificationSettingsChatTitle": {},
+  "notificationSettingsChatSection": "Этот чат",
+  "@notificationSettingsChatSection": {},
+  "notificationSettingsChatDescription": "Сообщения этого чата остаются доступны в приложении.",
+  "@notificationSettingsChatDescription": {},
+  "notificationSettingsMute": "Отключить уведомления этого чата",
+  "@notificationSettingsMute": {},
+  "notificationSettingsQuiet": "Тихие часы",
+  "@notificationSettingsQuiet": {},
+  "notificationSettingsQuietDescription": "В тихие часы вне приложения приходят только важные уведомления.",
+  "@notificationSettingsQuietDescription": {},
+  "notificationSettingsQuietEnabled": "Включить тихие часы",
+  "@notificationSettingsQuietEnabled": {},
+  "notificationSettingsZone": "Часовой пояс города: {zone}",
+  "@notificationSettingsZone": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsStart": "Начало",
+  "@notificationSettingsStart": {},
+  "notificationSettingsEnd": "Окончание",
+  "@notificationSettingsEnd": {},
+  "notificationSettingsNextDay": "{time} (на следующий день)",
+  "@notificationSettingsNextDay": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsEqualTimes": "Укажите разное время начала и окончания.",
+  "@notificationSettingsEqualTimes": {},
+  "notificationSettingsTypes": "Типы уведомлений",
+  "@notificationSettingsTypes": {},
+  "notificationSettingsTypesDescription": "Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.",
+  "@notificationSettingsTypesDescription": {},
+  "notificationSettingsSave": "Сохранить изменения",
+  "@notificationSettingsSave": {},
+  "notificationSettingsSaved": "Изменения сохранены",
+  "@notificationSettingsSaved": {},
+  "notificationSettingsSaveFailed": "Не удалось сохранить изменения. {reason}",
+  "@notificationSettingsSaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsConflict": "Настройки изменились на другом устройстве. Проверьте актуальные значения и повторите попытку.",
+  "@notificationSettingsConflict": {},
+  "notificationSettingsChatForbidden": "Изменить уведомления этого чата могут только его участники.",
+  "@notificationSettingsChatForbidden": {},
+  "notificationSettingsTypeUnavailable": "Этот тип уведомлений недоступен.",
+  "@notificationSettingsTypeUnavailable": {},
+  "notificationTypeListingActivity": "Активность в объявлениях",
+  "@notificationTypeListingActivity": {},
+  "notificationTypeListingCancelled": "Отмена объявлений",
+  "@notificationTypeListingCancelled": {},
+  "notificationTypeWaitlistJoined": "Новые участники очереди",
+  "@notificationTypeWaitlistJoined": {},
+  "notificationTypeWaitlistCleared": "Отмена очереди",
+  "@notificationTypeWaitlistCleared": {},
+  "notificationTypeWaitlistOpen": "Свободные места для участников очереди",
+  "@notificationTypeWaitlistOpen": {},
+  "notificationTypeOffer": "Предложения места из очереди",
+  "@notificationTypeOffer": {},
+  "notificationTypeOfferExpired": "Истечение предложений из очереди",
+  "@notificationTypeOfferExpired": {},
+  "notificationTypePurchaseConditions": "Изменение условий совместной закупки",
+  "@notificationTypePurchaseConditions": {},
+  "notificationTypePurchaseFixed": "Фиксация совместной закупки",
+  "@notificationTypePurchaseFixed": {},
+  "notificationTypePurchaseCancelled": "Отмена совместной закупки",
+  "@notificationTypePurchaseCancelled": {},
+  "notificationTypePurchaseReminder": "Напоминания о совместной закупке",
+  "@notificationTypePurchaseReminder": {},
+  "notificationTypeWithdrawalRequested": "Запросы на выход из закупки",
+  "@notificationTypeWithdrawalRequested": {},
+  "notificationTypeWithdrawalDecided": "Решения по выходу из закупки",
+  "@notificationTypeWithdrawalDecided": {},
+  "notificationTypePurchasePayment": "Оплата совместной закупки",
+  "@notificationTypePurchasePayment": {},
+  "notificationTypeMeetingProposed": "Предложения о встрече",
+  "@notificationTypeMeetingProposed": {},
+  "notificationTypeMeetingScheduled": "Назначенные встречи",
+  "@notificationTypeMeetingScheduled": {},
+  "notificationTypeMeetingRescheduled": "Перенос встреч",
+  "@notificationTypeMeetingRescheduled": {},
+  "notificationTypeMeetingReminder": "Напоминания о встречах",
+  "@notificationTypeMeetingReminder": {},
+  "notificationTypeResponse": "Новые отклики",
+  "@notificationTypeResponse": {},
+  "notificationTypeBooking": "Изменения бронирований",
+  "@notificationTypeBooking": {},
+  "notificationTypeStatus": "Изменения статусов",
+  "@notificationTypeStatus": {},
+  "notificationTypeMessage": "Новые сообщения в чатах",
+  "@notificationTypeMessage": {},
+  "notificationTypeDeadline": "Напоминания о сроках",
+  "@notificationTypeDeadline": {},
+  "notificationTypeModeration": "Решения модераторов",
+  "@notificationTypeModeration": {},
+  "notificationTypeEvent": "Напоминания о мероприятиях",
+  "@notificationTypeEvent": {},
+  "notificationTypeReturn": "Напоминания о возврате",
+  "@notificationTypeReturn": {},
+  "notificationTypeOther": "Другой тип уведомления ({type})",
+  "@notificationTypeOther": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindEvent": "Мероприятие",
   "@listingKindEvent": {
     "description": "Listing kind name: event with seats."
@@ -2298,6 +2418,24 @@
   "@helpConflict": {"description": "The help request changed after it was loaded."},
   "helpForbidden": "Вы не можете действовать по этому запросу.",
   "@helpForbidden": {"description": "The user may not act on this help request."},
+  "helpSelectionConflict": "Отклики изменились. Обновите запрос, чтобы узнать, выбран ли уже исполнитель.",
+  "@helpSelectionConflict": {"description": "Explains a concurrent change when the author acts on a response."},
+  "helpExecutorFound": "Исполнитель выбран",
+  "@helpExecutorFound": {"description": "Status of a help request with a selected executor."},
+  "helpResponsesClosed": "Исполнитель уже выбран. Новые отклики закрыты.",
+  "@helpResponsesClosed": {"description": "Explains why a busy help request does not accept new responses."},
+  "helpRefreshRequest": "Обновить запрос",
+  "@helpRefreshRequest": {"description": "Reloads the listing and responses after a concurrent change."},
+  "helpViewResponses": "К откликам",
+  "@helpViewResponses": {"description": "Moves to the responses to an owned help request."},
+  "skillViewLessons": "К занятиям",
+  "@skillViewLessons": {"description": "Moves to the lesson requests for an owned skill listing."},
+  "helpNoResponses": "Откликов пока нет.",
+  "@helpNoResponses": {"description": "Empty state for an owned help request."},
+  "skillNoLessons": "Занятий пока нет.",
+  "@skillNoLessons": {"description": "Empty state for an owned skill listing."},
+  "helpResponseSelectionHint": "Выберите одного исполнителя. Остальные отклики останутся в резерве.",
+  "@helpResponseSelectionHint": {"description": "Explains the consequences of choosing an executor."},
   "helpIncoming": "Отклики",
   "@helpIncoming": {"description": "Heading of the applications to a help request."},
   "helpDeadlineHint": "Не позже срока жизни объявления ({days} дн.).",

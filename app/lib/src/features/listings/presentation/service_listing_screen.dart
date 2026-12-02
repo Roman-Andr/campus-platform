@@ -1,0 +1,271 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' hide Visibility;
+
+import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/patterns.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/time/city_time.dart';
+import '../../chat/presentation/chat_actions.dart';
+import '../../profile/application/my_profile.dart';
+import '../application/help_actions.dart';
+import '../application/lesson_config.dart';
+import '../application/listings.dart';
+import '../domain/help.dart';
+import '../domain/skills.dart';
+import 'cancellation.dart';
+import 'components/service_listing_layout.dart';
+import 'interaction_widgets.dart';
+import 'lesson_widgets.dart';
+import 'listing_photos.dart';
+import 'listings_screens.dart';
+import 'my_screens.dart';
+import 'view_data/listing_status_data.dart';
+
+class ServiceListingScreen extends ConsumerStatefulWidget {
+  const ServiceListingScreen({
+    required this.listing,
+    required this.refreshing,
+    this.loadError,
+    super.key,
+  });
+
+  final ListingOutput listing;
+  final Object? loadError;
+  final bool refreshing;
+
+  @override
+  ConsumerState<ServiceListingScreen> createState() =>
+      _ServiceListingScreenState();
+}
+
+class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
+  final _incomingKey = GlobalKey();
+  bool _responding = false;
+  Object? _responseError;
+
+  Future<void> _respond() async {
+    if (_responding) return;
+    setState(() {
+      _responding = true;
+      _responseError = null;
+    });
+    try {
+      await respondToHelp(ref, widget.listing.id);
+      if (!mounted) return;
+      refreshListings(ref);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.helpResponded)));
+    } on Object catch (error) {
+      if (mounted) setState(() => _responseError = error);
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
+
+  void _refresh() {
+    setState(() => _responseError = null);
+    refreshListings(ref);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final listing = widget.listing;
+    final help = isHelpRequest(listing);
+    final direction = skillDirectionOf(listing);
+    final user = ref.watch(myProfileProvider).value;
+    final owner = user?.id == listing.authorId;
+    final participation = user != null && !owner
+        ? ref.watch(listingParticipationProvider(listing.id))
+        : null;
+    final mine = participation?.value ?? const <InteractionOutput>[];
+    final canApply =
+        user != null &&
+        (user.accountType == UserOutputAccountType.student ||
+            (user.accountType == UserOutputAccountType.employee &&
+                listing.audience != Audience.students));
+    final canStart =
+        canApply &&
+        participation?.hasValue == true &&
+        participation?.isLoading == false &&
+        participation?.hasError == false &&
+        !widget.refreshing &&
+        widget.loadError == null;
+    final responseError = _responseError;
+    final conflict = responseError != null && isHelpConflict(responseError);
+    final city = help ? lessonCity(ref, listing) : listing.cityTimezone;
+
+    return ServiceListingLayout(
+      title: listing.title,
+      labels: [
+        StatusLabel(
+          data: StatusViewData(label: listingKindName(l, listing.kind)),
+        ),
+        if (direction != null)
+          StatusLabel(
+            data: StatusViewData(label: skillDirectionLabel(l, direction)),
+          ),
+        if (help && listing.status == ListingStatus.busy)
+          StatusLabel(
+            data: StatusViewData(
+              label: l.helpExecutorFound,
+              tone: NoticeTone.success,
+            ),
+          )
+        else if (help || listing.status != ListingStatus.active)
+          StatusLabel(data: listingStatusData(l, listing.status)),
+      ],
+      description: listing.description,
+      author: AuthorViewData(
+        name: listing.authorName,
+        redactedLabel: l.listingStatusUnknown,
+      ),
+      authorTrailing: user != null && !owner
+          ? ListingAuthorReviewsButton(authorId: listing.authorId)
+          : null,
+      favorite: FavoriteButton(listing: listing),
+      gallery: ListingGallery(id: listing.id),
+      chat: user != null && !owner
+          ? ListingChatButton(
+              recipientId: listing.authorId,
+              listingId: listing.id,
+            )
+          : null,
+      details: [
+        if (widget.loadError case final error?)
+          InlineNotice(
+            message: listingFailureMessage(l, error),
+            tone: NoticeTone.error,
+            action: TextButton(onPressed: _refresh, child: Text(l.errorRetry)),
+          ),
+        if (listing.hiddenReason case final reason?)
+          InlineNotice(
+            message: l.listingHiddenReason(reason),
+            tone: NoticeTone.warning,
+          ),
+        if (help)
+          if (listing.expiresAt case final deadline?)
+            DeadlineBanner(
+              key: const Key('help-relevant-until'),
+              message: l.helpRelevantUntil(
+                formatCityTime(
+                  deadline,
+                  timezone: listing.cityTimezone,
+                  city: city,
+                  l10n: l,
+                  includeDate: true,
+                  alwaysShowZone: true,
+                ),
+              ),
+            ),
+        if (help &&
+            listing.status == ListingStatus.busy &&
+            !owner &&
+            !mine.any(
+              (item) => helpIsExecutor(item) || helpIsReserve(listing, item),
+            ))
+          InlineNotice(message: l.helpResponsesClosed),
+        if (participation?.isLoading == true && mine.isEmpty)
+          const LinearProgressIndicator(),
+        if (participation?.error case final error?)
+          InlineNotice(
+            message: help
+                ? helpFailureMessage(l, error)
+                : _lessonFailure(l, error),
+            tone: NoticeTone.error,
+            action: TextButton(
+              onPressed: () =>
+                  ref.invalidate(listingParticipationProvider(listing.id)),
+              child: Text(l.errorRetry),
+            ),
+          ),
+        if (responseError != null)
+          InlineNotice(
+            key: const Key('listing-error'),
+            message: helpFailureMessage(l, responseError),
+            tone: conflict ? NoticeTone.warning : NoticeTone.error,
+            action: conflict
+                ? TextButton(
+                    onPressed: _refresh,
+                    child: Text(l.helpRefreshRequest),
+                  )
+                : null,
+          ),
+        for (final item in mine)
+          ServiceInteractionCard(
+            key: ValueKey(item.id),
+            children: [
+              if (help) ...[
+                if (helpIsExecutor(item))
+                  InlineNotice(
+                    key: Key('help-executor-${item.id}'),
+                    message: l.helpYouAreExecutor,
+                    tone: NoticeTone.success,
+                  )
+                else if (helpIsReserve(listing, item))
+                  InlineNotice(
+                    key: Key('help-reserve-${item.id}'),
+                    message: l.helpReserveNotice,
+                  )
+                else if (item.status == InteractionStatus.pending &&
+                    listing.status == ListingStatus.active)
+                  InlineNotice(message: l.helpApplicationPending),
+                ReservationTile(item: item, onListing: true),
+              ] else
+                LessonParticipationCard(item: item, listing: listing),
+            ],
+          ),
+        if (owner) ...[
+          IncomingList(key: _incomingKey, id: listing.id),
+          if (listingCanBeCancelled(listing))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: CancelListingAction(
+                item: listing,
+                after: () => ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(l.listingCancelled))),
+              ),
+            ),
+        ],
+      ],
+      actions: [
+        if (owner && listingCanBeCancelled(listing))
+          BusyAction(
+            label: help ? l.helpViewResponses : l.skillViewLessons,
+            onPressed: () {
+              final target = _incomingKey.currentContext;
+              if (target != null) Scrollable.ensureVisible(target);
+            },
+          ),
+        if (help && canStart && helpCanRespond(listing, user.id, mine))
+          BusyAction(
+            key: const Key('help-respond'),
+            label: l.helpRespond,
+            busy: _responding,
+            onPressed: conflict ? null : _respond,
+          ),
+        if (!help &&
+            canStart &&
+            listing.status == ListingStatus.active &&
+            !lessonHasActiveLesson(mine))
+          FilledButton.icon(
+            key: const Key('lesson-propose'),
+            onPressed: () => openLessonForm(context, ref, listing),
+            icon: const Icon(Icons.event_available_outlined),
+            label: Text(l.lessonPropose),
+          ),
+      ],
+    );
+  }
+
+  String _lessonFailure(AppLocalizations l, Object error) {
+    final config = ref.watch(lessonConfigProvider);
+    return lessonFailureMessage(
+      l,
+      error,
+      minOptions: config.minOptions,
+      maxOptions: config.maxOptions,
+    );
+  }
+}

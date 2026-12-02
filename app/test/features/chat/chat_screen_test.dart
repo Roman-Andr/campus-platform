@@ -158,6 +158,7 @@ void main() {
     expect(find.text('Campus concert'), findsOneWidget);
     expect(find.text('Meet in the hall'), findsOneWidget);
     expect(find.text('Мария Петрова'), findsOneWidget);
+    expect(find.byTooltip('Chat notifications'), findsOneWidget);
     expect(find.byKey(const Key('chat-menu')), findsNothing);
 
     await tester.tap(find.byKey(const Key('chat-group-members')));
@@ -201,6 +202,7 @@ void main() {
     expect(find.text('Chat unavailable'), findsOneWidget);
     expect(find.text('Meet in the hall'), findsNothing);
     expect(find.byKey(const Key('chat-input')), findsNothing);
+    expect(find.byTooltip('Chat notifications'), findsNothing);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('chat-tile-$testChatId')), findsNothing);
@@ -218,6 +220,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-input')), findsOneWidget);
+    expect(find.byTooltip('Chat notifications'), findsOneWidget);
     expect(realtime.subscribeCalls, 2);
   });
 

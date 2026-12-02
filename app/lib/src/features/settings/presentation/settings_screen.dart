@@ -62,6 +62,11 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.notifications_outlined,
             path: AppRoutes.notifications,
           ),
+          _SettingsLink(
+            title: l10n.notificationSettingsTitle,
+            icon: Icons.notifications_active_outlined,
+            path: AppRoutes.notificationSettings,
+          ),
           FormSection(
             title: l10n.settingsPrivacy,
             child: Column(

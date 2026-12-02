@@ -16,8 +16,14 @@ void main() {
     String kind = 'skill',
     String? direction = 'teach',
     String author = 'author',
+    String status = 'active',
   }) => ListingOutput.fromJson(
-    listingJson(kind: kind, direction: direction, author: author),
+    listingJson(
+      kind: kind,
+      direction: direction,
+      author: author,
+      status: status,
+    ),
   );
 
   InteractionOutput interaction({
@@ -229,6 +235,10 @@ void main() {
         isFalse,
       );
       expect(lessonCanRepeat(accepted, skill, 'stranger'), isFalse);
+      expect(
+        lessonCanRepeat(accepted, listing(status: 'expired'), 'author'),
+        isFalse,
+      );
     });
 
     test('an active lesson hides the proposal button', () {

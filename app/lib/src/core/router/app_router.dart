@@ -27,6 +27,7 @@ import '../../features/listings/presentation/place_offer_screen.dart';
 import '../../features/listings/presentation/publication_screen.dart';
 import '../../features/listings/presentation/purchase_screen.dart';
 import '../../features/listings/presentation/skill_screen.dart';
+import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/privacy/presentation/blocked_users_screen.dart';
 import '../../features/privacy/presentation/message_policy_screen.dart';
@@ -61,6 +62,7 @@ abstract final class AppRoutes {
   static const settingsLanguage = '/settings/language';
   static const devices = '/settings/devices';
   static const consents = '/settings/consents';
+  static const notificationSettings = '/settings/notifications';
   static const updateRequired = '/update-required';
   static const signIn = '/sign-in';
   static const signInCode = '/sign-in/code';
@@ -81,6 +83,9 @@ abstract final class AppRoutes {
     final path = '/chats/${Uri.encodeComponent(chatId)}';
     return messageSequence == null ? path : '$path?message=$messageSequence';
   }
+
+  static String chatNotificationSettingsOf(String chatId) =>
+      '${chatOf(chatId)}/notification-settings';
 
   /// The place offer opened by a notification; the path keeps the listing id.
   static const placeOfferPath = '/offers/:listingId';
@@ -399,6 +404,11 @@ GoRoute _branchRoute(
             path: 'consents',
             builder: (context, state) => const ConsentsScreen(),
           ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'notifications',
+            builder: (context, state) => const NotificationSettingsScreen(),
+          ),
         ],
       ),
     ],
@@ -424,6 +434,15 @@ GoRoute _branchRoute(
             state.uri.queryParameters['message'] ?? '',
           ),
         ),
+        routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'notification-settings',
+            builder: (context, state) => NotificationSettingsScreen(
+              chatId: state.pathParameters['chatId']!,
+            ),
+          ),
+        ],
       ),
     ],
   ),

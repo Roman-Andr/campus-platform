@@ -70,6 +70,15 @@ bool helpIsReserve(ListingOutput listing, InteractionOutput item) =>
 bool helpIsExecutor(InteractionOutput item) =>
     item.status == InteractionStatus.accepted && item.executor;
 
+/// The request changed concurrently and needs to be refreshed before retrying.
+bool isHelpConflict(Object error) => switch (ApiFailure.from(error)) {
+  ProblemFailure(
+    code: ProblemCodeKnown(value: ProblemCodeValue.listingConflict),
+  ) =>
+    true,
+  _ => false,
+};
+
 /// A message for a failed help request action (Problem Details).
 String helpFailureMessage(AppLocalizations l, Object error) =>
     switch (ApiFailure.from(error)) {
