@@ -150,7 +150,7 @@ LIVE = {
     "finish_review": ("continue", "review"),
     "complain_dispute_appeal": ("complain",),
     "moderate": ("complaint",),
-    "message": ("existing_chat", "new_chat"),
+    "message": ("existing_chat", "new_chat", "read_receipt", "typing"),
     "audit_dashboard_export": ("audit",),
     "student_feed": (
         "feed_students",
