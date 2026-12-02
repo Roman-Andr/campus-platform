@@ -32,6 +32,7 @@ void main() {
       find.byKey(const Key('listing-description')),
       'Collect on campus',
     );
+    await tester.ensureVisible(find.byKey(const Key('listing-category')));
     await tester.tap(find.byKey(const Key('listing-category')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Items').last);
@@ -62,6 +63,7 @@ void main() {
     await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     await fillForm(tester);
+    await tester.ensureVisible(find.byKey(const Key('photo-gallery')));
     await tester.tap(find.byKey(const Key('photo-gallery')));
     await tester.pumpAndSettle();
     expect(picker.lastLimit, 10);
@@ -71,8 +73,10 @@ void main() {
       findsOneWidget,
     );
     // The last photo goes first; the order reaches the server.
+    await tester.ensureVisible(find.byKey(const Key('photo-earlier-2')));
     await tester.tap(find.byKey(const Key('photo-earlier-2')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('photo-earlier-1')));
     await tester.tap(find.byKey(const Key('photo-earlier-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Publish'));
@@ -112,6 +116,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('photo-gallery')));
     await tester.tap(find.byKey(const Key('photo-gallery')));
     await tester.pumpAndSettle();
     expect(find.text('Photos: 10 of 10'), findsOneWidget);
@@ -127,6 +132,7 @@ void main() {
         isNull,
       );
     }
+    await tester.ensureVisible(find.byKey(const Key('photo-remove-0')));
     await tester.tap(find.byKey(const Key('photo-remove-0')));
     await tester.pumpAndSettle();
     expect(find.text('Photos: 9 of 10'), findsOneWidget);
@@ -161,6 +167,7 @@ void main() {
     await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-camera')), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('photo-gallery')));
     await tester.tap(find.byKey(const Key('photo-gallery')));
     await tester.pump();
     await tester.pump();
@@ -178,6 +185,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.byKey(const Key('photo-retry-0')));
     await tester.tap(find.byKey(const Key('photo-retry-0')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-status-0')), findsNothing);
@@ -343,6 +351,7 @@ void main() {
     await tester.pumpAndSettle();
     // The form opens with the photo already attached on the server.
     expect(find.text('Photos: 1 of 10'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('photo-gallery')));
     await tester.tap(find.byKey(const Key('photo-gallery')));
     await tester.pumpAndSettle();
     expect(find.text('Photos: 2 of 10'), findsOneWidget);

@@ -219,12 +219,17 @@ _replayed_response: ContextVar[Response | None] = ContextVar(
 )
 
 
+def replayed_response() -> Response | None:
+    """Expose the saved response to dependencies that guard its replay."""
+    return _replayed_response.get()
+
+
 def _with_replay(endpoint: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(endpoint)
     async def invoke(*args: Any, **kwargs: Any) -> Any:
         # FastAPI has resolved dependencies (including current permissions)
         # before invoking this function. Replays skip only the endpoint.
-        replay = _replayed_response.get()
+        replay = replayed_response()
         if replay is not None:
             return replay
         if iscoroutinefunction(endpoint):

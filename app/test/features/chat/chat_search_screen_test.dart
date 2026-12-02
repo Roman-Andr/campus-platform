@@ -1,10 +1,12 @@
 import 'package:campus/src/core/api/api_failure.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,13 +28,13 @@ void main() {
     snippet: snippet ?? '…$text…',
   );
 
-  Future<void> pumpChats(
+  Future<ProviderContainer> pumpChats(
     WidgetTester tester,
     FakeChatApi api, {
     AppLanguage language = AppLanguage.english,
     FakeHttpAdapter? adapter,
   }) async {
-    await tester.pumpCampusApp(
+    final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(AppSettings(language: language)),
       adapter: adapter,
       overrides: [
@@ -46,6 +48,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
+    return container;
   }
 
   Future<void> openSearch(WidgetTester tester) async {
@@ -102,6 +105,81 @@ void main() {
     final jump = api.listMessageCalls.last;
     expect(jump.after, 0);
     expect(jump.ascending, isTrue);
+    expect(jump.chatId, testChatId);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('needle'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('chat-search-result-server-15')),
+      findsOneWidget,
+    );
+    expect(api.searchCalls, hasLength(1));
+  });
+
+  testWidgets('an edited query hides old hits during debounce', (tester) async {
+    final api = FakeChatApi(
+      searchResults: [hit(sequence: 5, text: 'bike five')],
+    );
+    await pumpChats(tester, api);
+    await openSearch(tester);
+    await query(tester, 'bike');
+
+    await tester.enterText(find.byKey(const Key('chat-search-input')), 'lamp');
+    await tester.pump();
+    expect(find.text('Searching for messages…'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('chat-search-result-server-5')),
+      findsNothing,
+    );
+    expect(api.searchCalls, hasLength(1));
+
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing found for “lamp”.'), findsOneWidget);
+  });
+
+  testWidgets('a message deep link works without opening search', (
+    tester,
+  ) async {
+    final api = FakeChatApi(
+      chats: [chatJson(id: testChatId)],
+      messages: {
+        testChatId: [
+          messageJson(chatId: testChatId, sequence: 9, text: 'Deep linked'),
+        ],
+      },
+    );
+    final container = await pumpChats(tester, api);
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.chatOf(testChatId, messageSequence: 9));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('chat-target-9')), findsOneWidget);
+    expect(api.searchCalls, isEmpty);
+  });
+
+  testWidgets('explains a deleted hit when its message is missing', (
+    tester,
+  ) async {
+    final api = FakeChatApi(
+      chats: [chatJson(id: testChatId)],
+      searchResults: [hit(sequence: 4, text: 'deleted needle')],
+    );
+    await pumpChats(tester, api);
+    await openSearch(tester);
+    await query(tester, 'needle');
+
+    await tester.tap(find.byKey(const ValueKey('chat-search-result-server-4')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('chat-jump-error')), findsOneWidget);
+    expect(
+      find.text('The found message is no longer available.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('deleted needle'), findsNothing);
   });
 
   testWidgets('loads more search hits on demand', (tester) async {
@@ -139,7 +217,7 @@ void main() {
     await pumpChats(tester, api, language: AppLanguage.russian);
     await openSearch(tester);
 
-    expect(find.text('Поиск по диалогам'), findsOneWidget);
+    expect(find.text('Поиск в чатах'), findsOneWidget);
     expect(
       find.text(
         'Введите слово или фразу, чтобы найти сообщения в своих диалогах.',

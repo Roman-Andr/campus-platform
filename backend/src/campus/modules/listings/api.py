@@ -102,7 +102,6 @@ from campus.modules.listings.service import (
     MEETING_STALE,
     MEETING_STATE,
     OFFER_PENDING,
-    PURCHASE_CLOSED,
     RATE_LIMIT,
     RELATED_INTERACTION_STATUSES,
     STALE,
@@ -132,6 +131,8 @@ from campus.modules.listings.service import (
     normalized_cancellation_reason,
     offer_timing,
     propose_lesson_counter,
+    purchase_has_marked_payment,
+    purchase_price_withdrawal_open,
     rate_limit,
     record,
     record_meeting,
@@ -296,6 +297,10 @@ class ListingOutput(BaseModel):
     purchase_fixed_units: int | None = None
     purchase_collection_deadline: Instant | None = None
     purchase_stage: PurchaseStage | None = None
+    purchase_payment_started: bool = Field(
+        default=False,
+        description="Whether the organiser opened payment and set pickup.",
+    )
     favorite: bool = Field(
         default=False, description="Whether the current user bookmarked it."
     )
@@ -572,6 +577,7 @@ class CancelListingInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     reason: str | None = None
+    refunds_confirmed: bool | None = None
 
 
 class ListingCancellationPreview(BaseModel):
@@ -579,6 +585,7 @@ class ListingCancellationPreview(BaseModel):
     reason_required: bool
     can_cancel: bool
     reason_max_length: int
+    refunds_required: bool = False
 
 
 class InteractionCancellationPreview(BaseModel):
@@ -1588,7 +1595,7 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
     return ListingOutput.model_validate(listing)
 
 
-@router.get("/{listing_id}/cancellation")
+@router.get("/{listing_id}/cancellation", response_model_exclude_defaults=True)
 async def listing_cancellation_preview(
     listing_id: UUID,
     request: Request,
@@ -1606,12 +1613,14 @@ async def listing_cancellation_preview(
         ListingStatus.DRAFT,
         ListingStatus.ACTIVE,
         ListingStatus.BUSY,
-    ) and (
-        listing.kind != "purchase" or listing.purchase_stage == PurchaseStage.COLLECTING
+    )
+    refunds_required = listing.kind == "purchase" and await purchase_has_marked_payment(
+        session, listing.id
     )
     return ListingCancellationPreview(
         accepted_interactions=len(accepted),
-        reason_required=bool(accepted),
+        reason_required=bool(accepted) or refunds_required,
+        refunds_required=refunds_required,
         can_cancel=can_cancel,
         reason_max_length=request.app.state.settings.listing_cancellation_reason_max_length,
     )
@@ -1650,7 +1659,10 @@ async def interaction_cancellation_preview(
         and is_late_cancellation(listing, interaction, request.app.state.settings),
         requires_approval=interaction.status == InteractionStatus.ACCEPTED
         and listing.kind == "purchase"
-        and listing.purchase_stage == PurchaseStage.FIXED,
+        and listing.purchase_stage == PurchaseStage.FIXED
+        and not purchase_price_withdrawal_open(
+            listing, interaction, request.app.state.settings
+        ),
         starts_at=interaction_start(listing, interaction),
     )
 
@@ -1674,16 +1686,14 @@ async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
     if listing.status != ListingStatus.DRAFT:
         require_live(listing)
     settings: Settings = request.app.state.settings
-    if (
-        listing.kind == "purchase"
-        and listing.purchase_stage != PurchaseStage.COLLECTING
-    ):
-        raise ProblemError(PURCHASE_CLOSED)
     accepted = await accepted_interactions(session, listing.id)
+    refunds_required = listing.kind == "purchase" and await purchase_has_marked_payment(
+        session, listing.id
+    )
     reason = normalized_cancellation_reason(
         data.reason if data is not None else None,
         settings,
-        required=bool(accepted),
+        required=bool(accepted) or refunds_required,
     )
     if listing.kind == "purchase":
         await cancel_purchase(
@@ -1691,6 +1701,7 @@ async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
             listing,
             reason or "listing_cancelled",
             actor_id=principal.user_id,
+            refunds_confirmed=data is not None and data.refunds_confirmed is True,
         )
     else:
         await cancel_listing_by_author(
@@ -2255,7 +2266,10 @@ async def meeting_context(
         raise ProblemError(NOT_FOUND)
     if actor_id not in (listing.author_id, interaction.participant_id):
         raise ProblemError(FORBIDDEN)
-    if interaction.status != InteractionStatus.ACCEPTED or listing.kind == "event":
+    if interaction.status != InteractionStatus.ACCEPTED or listing.kind in (
+        "event",
+        "purchase",
+    ):
         raise ProblemError(MEETING_STATE)
     return listing, interaction
 

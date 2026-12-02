@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'Сотрудник'**
   String get profileAccountEmployee;
 
+  /// Account type label of university graduates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выпускник'**
+  String get profileAccountAlumni;
+
   /// Account type label of former university employees.
   ///
   /// In ru, this message translates to:
@@ -1303,6 +1309,168 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Редактировать черновик'**
   String get listingEditDraft;
+
+  /// Title of the item creation screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая вещь'**
+  String get itemEditorNew;
+
+  /// Item editor: Format.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат'**
+  String get itemEditorFormat;
+
+  /// Item editor: Giveaway.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдам'**
+  String get itemEditorGiveaway;
+
+  /// Item editor: Exchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обменяю'**
+  String get itemEditorExchange;
+
+  /// Item editor: Loan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Одолжу'**
+  String get itemEditorLoan;
+
+  /// Item editor: Details.
+  ///
+  /// In ru, this message translates to:
+  /// **'О вещи'**
+  String get itemEditorDetails;
+
+  /// Item editor: ExchangeHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите в описании, что хотите взамен.'**
+  String get itemEditorExchangeHint;
+
+  /// Item editor: LoanTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия возврата'**
+  String get itemEditorLoanTerms;
+
+  /// Item editor: Area.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область'**
+  String get itemEditorArea;
+
+  /// Item editor: UnavailableScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта область недоступна. Выберите другую.'**
+  String get itemEditorUnavailableScope;
+
+  /// Item editor: VisibilityFixed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область и аудитория задаются при создании.'**
+  String get itemEditorVisibilityFixed;
+
+  /// Item editor: EmployeeAudience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудники публикуют для всего сообщества.'**
+  String get itemEditorEmployeeAudience;
+
+  /// Item editor: Photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотографии'**
+  String get itemEditorPhotos;
+
+  /// Item editor: LoadingPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем прикреплённые фотографии…'**
+  String get itemEditorLoadingPhotos;
+
+  /// Item editor: Cover.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get itemEditorCover;
+
+  /// Item editor: PhotoReady.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото готово'**
+  String get itemEditorPhotoReady;
+
+  /// Item editor: PhotoLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить фото дальше'**
+  String get itemEditorPhotoLater;
+
+  /// Item editor: LoadingCategories.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем категории…'**
+  String get itemEditorLoadingCategories;
+
+  /// Item editor: Offline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.'**
+  String get itemEditorOffline;
+
+  /// Item editor: Preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get itemEditorPreview;
+
+  /// Item editor: PreviewNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так объявление будет выглядеть перед публикацией.'**
+  String get itemEditorPreviewNotice;
+
+  /// Item editor: UnsavedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения?'**
+  String get itemEditorUnsavedTitle;
+
+  /// Item editor: UnsavedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.'**
+  String get itemEditorUnsavedBody;
+
+  /// Item editor: KeepEditing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить редактирование'**
+  String get itemEditorKeepEditing;
+
+  /// Item editor: Discard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти без сохранения'**
+  String get itemEditorDiscard;
+
+  /// Item editor: PhotosUnsaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление сохранено. Осталось прикрепить фотографии.'**
+  String get itemEditorPhotosUnsaved;
+
+  /// Item editor: SavePhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить фотографии'**
+  String get itemEditorSavePhotos;
 
   /// No description provided for @listingRepublish.
   ///
@@ -2396,6 +2564,12 @@ abstract class AppLocalizations {
   /// **'Последнее событие: {time}'**
   String realtimeLastEvent(String time);
 
+  /// Android system notification when personal text is unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас новое уведомление.'**
+  String get pushGenericBody;
+
   /// Title of the in-app notification centre.
   ///
   /// In ru, this message translates to:
@@ -2719,6 +2893,54 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Навык'**
   String get listingKindSkill;
+
+  /// Section heading for a listing title, description, and category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подробности'**
+  String get listingEditorDetails;
+
+  /// Section heading for controls for a listing visibility and audience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто увидит объявление'**
+  String get listingEditorVisibility;
+
+  /// Action and dialog title to review a listing before publishing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get listingEditorPreview;
+
+  /// Label for terms such as free participation in a listing preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия участия'**
+  String get listingEditorTerms;
+
+  /// Current free participation terms for skill and help listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безвозмездно'**
+  String get listingEditorFree;
+
+  /// Field message when the server rejects a form value.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте значение.'**
+  String get listingEditorCheckField;
+
+  /// Field message when the server rejects the selected category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите доступную категорию.'**
+  String get listingEditorCategoryInvalid;
+
+  /// Label for the help request description field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что нужно сделать?'**
+  String get helpEditorTask;
 
   /// Поле направления объявления о навыке.
   ///
@@ -3122,16 +3344,46 @@ abstract class AppLocalizations {
   /// **'Актуален до {date}'**
   String helpRelevantUntil(String date);
 
+  /// Heading for the empty chats list.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чатов пока нет'**
+  String get chatsEmptyTitle;
+
+  /// Preview for a message that contains only photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото'**
+  String get chatsPhotoPreview;
+
+  /// Shown while reloading saved chats after a connection is restored.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстанавливаем связь… Сохранённые чаты доступны.'**
+  String get chatsReconnecting;
+
+  /// Shown while waiting for results of the current query.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ищем сообщения…'**
+  String get chatSearchUpdating;
+
+  /// Guidance after a search returns no results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте другое слово или фразу.'**
+  String get chatSearchAnotherQuery;
+
   /// Заголовок списка личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалоги'**
+  /// **'Чаты'**
   String get chatsTitle;
 
   /// Пустой список личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалогов пока нет. Напишите автору объявления.'**
+  /// **'Напишите автору объявления, чтобы начать переписку.'**
   String get chatsEmpty;
 
   /// В диалоге ещё нет сообщений.
@@ -3347,7 +3599,7 @@ abstract class AppLocalizations {
   /// Заголовок экрана поиска по сообщениям.
   ///
   /// In ru, this message translates to:
-  /// **'Поиск по диалогам'**
+  /// **'Поиск в чатах'**
   String get chatSearchTitle;
 
   /// Подсказка поля поиска по диалогам.
@@ -5834,6 +6086,72 @@ abstract class AppLocalizations {
   /// **'Отзывы'**
   String get profileReviews;
 
+  /// Opens the public reputation and reviews of the listing author.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация и отзывы'**
+  String get profileReputationAndReviews;
+
+  /// Heading of the profile reputation section.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация'**
+  String get profileReputationTitle;
+
+  /// Label for the server state few_reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало оценок'**
+  String get profileReputationFewRatings;
+
+  /// Server-computed rating out of five.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг {rating}'**
+  String profileReputationRating(num rating);
+
+  /// Shown when a numeric rating cannot be displayed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг недоступен'**
+  String get profileReputationRatingUnavailable;
+
+  /// Count of completed interactions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые взаимодействия: {count}'**
+  String profileReputationCompleted(int count);
+
+  /// Count of undisputed no-shows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявки: {count}'**
+  String profileReputationNoShows(int count);
+
+  /// Count of cancellations after acceptance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмены после принятия: {count}'**
+  String profileReputationCancelled(int count);
+
+  /// Count of late cancellations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздние отмены: {count}'**
+  String profileReputationLateCancellations(int count);
+
+  /// Heading of tag counters from published reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Теги отзывов'**
+  String get profileReputationTags;
+
+  /// A localized review tag and its count.
+  ///
+  /// In ru, this message translates to:
+  /// **'{tag} · {count}'**
+  String profileReputationTagCount(String tag, int count);
+
   /// Заголовок списка опубликованных отзывов о себе.
   ///
   /// In ru, this message translates to:
@@ -5965,6 +6283,132 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.'**
   String get profilePhotoPickerFailed;
+
+  /// Label for the broadest existing campus feed area.
+  ///
+  /// In ru, this message translates to:
+  /// **'Весь кампус'**
+  String get discoveryCampus;
+
+  /// Label for the feed area selector.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область'**
+  String get discoveryArea;
+
+  /// Label for the listing type selector.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тип объявления'**
+  String get discoveryKind;
+
+  /// Label for the feed category selector.
+  ///
+  /// In ru, this message translates to:
+  /// **'Категория'**
+  String get discoveryCategory;
+
+  /// Title and action for the discovery filters sheet.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фильтры'**
+  String get discoveryFilters;
+
+  /// Action to confirm pending filter changes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить фильтры'**
+  String get discoveryApply;
+
+  /// Fallback when a saved filter is missing from the available options.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вариант недоступен'**
+  String get discoveryUnavailableFilter;
+
+  /// Explains why a selected faculty or dormitory scope may have limited results.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этой области вам доступны только объявления для всего университета.'**
+  String get discoveryAreaLimited;
+
+  /// Entry to giveaway, exchange and lending listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещи'**
+  String get discoveryThings;
+
+  /// Entry to skill listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Навыки'**
+  String get discoverySkills;
+
+  /// Entry to help requests.
+  ///
+  /// In ru, this message translates to:
+  /// **'Помощь'**
+  String get discoveryHelp;
+
+  /// Entry to event listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'События'**
+  String get discoveryEvents;
+
+  /// Entry to group purchase listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закупки'**
+  String get discoveryPurchases;
+
+  /// Heading for the main feed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента кампуса'**
+  String get discoveryFeed;
+
+  /// Heading for search and filter results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Результаты'**
+  String get discoveryResults;
+
+  /// Accessibility label for a listing progress indicator.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем объявления'**
+  String get discoveryLoading;
+
+  /// Heading for a listing load failure.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить объявления'**
+  String get discoveryLoadFailed;
+
+  /// Pagination error shown after the existing results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить ещё. {reason}'**
+  String discoveryMoreFailed(String reason);
+
+  /// Explanation for an empty home feed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь появятся новые объявления.'**
+  String get discoveryEmptyFeed;
+
+  /// Suggestion for an empty set of search results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте другой запрос или расширьте фильтры.'**
+  String get discoveryEmptyResults;
+
+  /// Explanation for an empty favorites list.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните объявление, чтобы найти его здесь позже.'**
+  String get discoveryEmptyFavorites;
 }
 
 class _AppLocalizationsDelegate

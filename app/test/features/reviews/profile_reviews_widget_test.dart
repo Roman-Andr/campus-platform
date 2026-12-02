@@ -1,11 +1,15 @@
 @Timeout(Duration(seconds: 120))
 library;
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../listings/fixtures.dart' show listingJson;
+import '../profile/reputation_fixture.dart';
 import 'fixtures.dart';
 import 'review_helpers.dart';
 
@@ -22,6 +26,9 @@ class FakeReviewsBackend {
   final reviews = <Map<String, Object?>>[];
   int requests = 0;
   int pageSize = 2;
+  int reputationNetworkFailures = 0;
+  int? reputationStatus;
+  int completed = 12;
 
   /// A problem the list answers instead of the reviews.
   String? problem;
@@ -36,6 +43,28 @@ class FakeReviewsBackend {
     final path = options.path;
     if (method == 'GET' && path == '/api/v1/university/cities') {
       return jsonBody(200, citiesJson);
+    }
+    if (method == 'GET' && path == '/api/v1/listings/listing-1') {
+      return jsonBody(200, listingJson(author: viewer));
+    }
+    if (method == 'GET' && path == reputationPath(viewer)) {
+      if (reputationNetworkFailures > 0) {
+        reputationNetworkFailures--;
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+        );
+      }
+      if (reputationStatus case final status?) {
+        return problemBody(
+          status,
+          status == 403 ? 'forbidden' : 'internal_error',
+        );
+      }
+      return jsonBody(
+        200,
+        reputationJson(viewer, rating: 4.67, completed: completed),
+      );
     }
     if (method == 'GET' && path == this.path) {
       requests++;
@@ -131,7 +160,9 @@ void main() {
   testWidgets('offers a retry after a failed load', (tester) async {
     final backend = FakeReviewsBackend()
       ..problem = 'internal_error'
-      ..reviews.add(reviewJson(id: 'review-1'));
+      ..reviews.add(
+        reviewJson(id: 'review-1', publishedAt: '2026-11-21T12:00:00Z'),
+      );
     await open(tester, backend.reply, reviewsPath(), viewer: reviewAuthorId);
 
     expect(
@@ -150,7 +181,9 @@ void main() {
     tester,
   ) async {
     final backend = FakeReviewsBackend()
-      ..reviews.add(reviewJson(id: 'review-1'));
+      ..reviews.add(
+        reviewJson(id: 'review-1', publishedAt: '2026-11-21T12:00:00Z'),
+      );
     final (client, _) = await open(
       tester,
       backend.reply,
@@ -160,7 +193,13 @@ void main() {
     final before = backend.requests;
 
     expect(find.byKey(const Key('profile-review-review-2')), findsNothing);
-    backend.reviews.add(reviewJson(id: 'review-2', text: 'A new review'));
+    backend.reviews.add(
+      reviewJson(
+        id: 'review-2',
+        text: 'A new review',
+        publishedAt: '2026-11-21T12:00:00Z',
+      ),
+    );
     await wakeup(tester, client, {
       'kind': 'published',
       'listing_id': 'listing-1',
@@ -171,5 +210,82 @@ void main() {
     expect(backend.requests, greaterThan(before));
     expect(find.byKey(const Key('profile-review-review-2')), findsOneWidget);
     expect(find.text('A new review'), findsOneWidget);
+  });
+
+  testWidgets(
+    'opens public reputation from a listing and hides private reviews',
+    (tester) async {
+      final backend = FakeReviewsBackend()
+        ..pageSize = 3
+        ..reviews.addAll([
+          reviewJson(
+            id: 'public',
+            text: 'Public review',
+            publishedAt: '2026-11-21T12:00:00Z',
+          ),
+          reviewJson(
+            id: 'moderated',
+            text: 'Moderated review',
+            publishedAt: '2026-11-21T12:00:00Z',
+            hidden: true,
+          ),
+          reviewJson(id: 'pending', text: 'Unrevealed review'),
+        ]);
+      final (_, server) = await open(
+        tester,
+        backend.reply,
+        '/listings/listing-1',
+        viewer: reviewParticipantId,
+      );
+
+      await tester.tap(find.byTooltip('Reputation and reviews'));
+      await settle(tester);
+
+      expect(find.text('Rating 4.67'), findsOneWidget);
+      expect(find.text('Completed interactions: 12'), findsOneWidget);
+      expect(find.text('Punctual · 4'), findsOneWidget);
+      expect(find.text('Public review'), findsOneWidget);
+      expect(find.text('Moderated review'), findsNothing);
+      expect(find.text('Unrevealed review'), findsNothing);
+      expect(sentTo(server, 'GET', reputationPath(reviewAuthorId)), isNotEmpty);
+
+      backend.reputationStatus = 403;
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+            .show(),
+      );
+      await settle(tester);
+
+      expect(
+        find.text("You don't have access to this action."),
+        findsOneWidget,
+      );
+      expect(find.text('Rating 4.67'), findsNothing);
+      expect(find.text('Punctual · 4'), findsNothing);
+    },
+  );
+
+  testWidgets('retries a public reputation request after losing the network', (
+    tester,
+  ) async {
+    final backend = FakeReviewsBackend()..reputationNetworkFailures = 4;
+    final (_, server) = await open(
+      tester,
+      backend.reply,
+      reviewsPath(),
+      viewer: reviewParticipantId,
+    );
+
+    expect(find.textContaining("Can't reach the server"), findsOneWidget);
+    expect(find.text('Rating 4.67'), findsNothing);
+    expect(sentTo(server, 'GET', reputationPath(reviewAuthorId)), hasLength(4));
+
+    backend.completed = 19;
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+
+    expect(find.text('Completed interactions: 19'), findsOneWidget);
+    expect(find.text('Rating 4.67'), findsOneWidget);
   });
 }

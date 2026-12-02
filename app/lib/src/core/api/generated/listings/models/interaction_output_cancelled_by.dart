@@ -6,8 +6,8 @@ import 'cancellation_actor.dart';
 sealed class InteractionOutputCancelledBy {
   factory InteractionOutputCancelledBy.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches75(json)) "CancellationActor",
-      if (_matches77(json)) "Null",
+      if (_matches77(json)) "CancellationActor",
+      if (_matches79(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class InteractionOutputCancelledByNull implements InteractionOutputCancelledBy {
   Object? toJson() => value;
 }
 
-bool _matches75(Object? value) => (_matches76(value));
-bool _matches76(Object? value) =>
+bool _matches77(Object? value) => (_matches78(value));
+bool _matches78(Object? value) =>
     (const <Object?>["author", "participant", "system"].contains(value)) &&
     ((value is String));
-bool _matches77(Object? value) => ((value == null));
+bool _matches79(Object? value) => ((value == null));

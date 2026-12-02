@@ -41,29 +41,37 @@ class EditorScaffold extends StatelessWidget {
     required this.title,
     required this.sections,
     required this.actions,
+    this.leading,
     super.key,
   });
   final String title;
   final List<Widget> sections;
   final List<Widget> actions;
+  final Widget? leading;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(title: Text(title), leading: leading),
     body: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: CampusGeometry.readingWidth,
         ),
-        child: ListView(
-          padding: CampusSpace.page,
-          children: [
-            for (final section in sections)
-              Padding(
-                padding: const EdgeInsets.only(bottom: CampusSpace.md),
-                child: section,
-              ),
-          ],
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: CampusSpace.page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final section in sections)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: CampusSpace.md),
+                    child: section,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),

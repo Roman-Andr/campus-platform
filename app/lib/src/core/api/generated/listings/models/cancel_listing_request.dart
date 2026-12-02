@@ -2,7 +2,7 @@
 
 /// The author's explanation; required when accepted interactions exist.
 class CancelListingInput implements CancelListingRequest {
-  const CancelListingInput({this.reason});
+  const CancelListingInput({this.reason, this.refundsConfirmed});
 
   factory CancelListingInput.fromJson(Map<String, Object?> json) {
     if (json.keys.any((key) => !_knownKeys.contains(key))) {
@@ -10,23 +10,30 @@ class CancelListingInput implements CancelListingRequest {
     }
     return CancelListingInput(
       reason: json.containsKey("reason") ? json["reason"] as String? : null,
+      refundsConfirmed: json.containsKey("refunds_confirmed")
+          ? json["refunds_confirmed"] as bool?
+          : null,
     );
   }
 
   final String? reason;
 
-  static const _knownKeys = <String>{"reason"};
+  final bool? refundsConfirmed;
+
+  static const _knownKeys = <String>{"reason", "refunds_confirmed"};
 
   Map<String, Object?> toJson() => {
     if (this.reason != null) "reason": this.reason,
+    if (this.refundsConfirmed != null)
+      "refunds_confirmed": this.refundsConfirmed,
   };
 }
 
 sealed class CancelListingRequest {
   factory CancelListingRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches224(json)) "CancelListingInput",
-      if (_matches227(json)) "Null",
+      if (_matches226(json)) "CancelListingInput",
+      if (_matches230(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -51,13 +58,19 @@ class CancelListingRequestNull implements CancelListingRequest {
   Object? toJson() => value;
 }
 
-bool _matches224(Object? value) => (_matches225(value));
-bool _matches225(Object? value) =>
+bool _matches226(Object? value) => (_matches227(value));
+bool _matches227(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches226(value["reason"])) &&
+        _matches228(value["reason"])) &&
     (value is! Map<String, Object?> ||
-        value.keys.every(const <String>{"reason"}.contains)) &&
+        !value.containsKey("refunds_confirmed") ||
+        _matches229(value["refunds_confirmed"])) &&
+    (value is! Map<String, Object?> ||
+        value.keys.every(
+          const <String>{"reason", "refunds_confirmed"}.contains,
+        )) &&
     ((value is Map<String, Object?>));
-bool _matches226(Object? value) => ((value is String) || (value == null));
-bool _matches227(Object? value) => ((value == null));
+bool _matches228(Object? value) => ((value is String) || (value == null));
+bool _matches229(Object? value) => ((value is bool) || (value == null));
+bool _matches230(Object? value) => ((value == null));

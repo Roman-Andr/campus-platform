@@ -16,7 +16,7 @@ from uuid import UUID
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,7 @@ from campus.core.web.auth import digest
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import Session
 from campus.modules.listings import (
+    PURCHASE_PAID,
     CompletionMethod,
     Interaction,
     InteractionStatus,
@@ -49,11 +50,11 @@ from campus.modules.reputation.models import (
     QrScan,
 )
 
-# These are the scenarios that are completed by meeting a person. Events,
-# group purchases and publications use other workflows. A loan is completed
-# by the return action; its handover and return reuse the same signed code
-# but are separate endpoints, so a loan is never completed by a plain scan.
-QR_COMPLETION_KINDS = frozenset({"giveaway", "exchange", "skill", "help", "loan"})
+# These scenarios complete through a personal meeting. A loan completes
+# through the return action, and a purchase through pickup of a paid share.
+QR_COMPLETION_KINDS = frozenset(
+    {"giveaway", "exchange", "skill", "help", "loan", "purchase"}
+)
 QR_ALGORITHM = "ed25519"
 PUBLIC_KEY_SIZE = 32
 SIGNATURE_SIZE = 64
@@ -516,7 +517,11 @@ async def offline_signing_key(
     key = await session.scalar(
         select(DeviceKey).where(DeviceKey.id == payload.key_id).with_for_update()
     )
-    if key is None or key.user_id != payload.presenter_id:
+    if (
+        key is None
+        or key.user_id != payload.presenter_id
+        or key.invalidated_by_recovery
+    ):
         raise ProblemError(QR_KEY_INVALID)
     if payload.issued_at < key.created_at:
         raise ProblemError(QR_KEY_INVALID)
@@ -620,6 +625,28 @@ async def revoke_device_key(session: AsyncSession, session_id: UUID) -> None:
         key.revoked_at = clock.now()
 
 
+async def invalidate_recovered_device_keys(
+    session: AsyncSession, user_id: UUID
+) -> None:
+    """Invalidate all keys, including older keys still in the offline window.
+
+    The caller has revoked the user's sessions and holds their row locks.
+    This prevents an old session from registering a key after invalidation.
+    """
+    now = clock.now()
+    await session.execute(
+        update(DeviceKey)
+        .where(
+            DeviceKey.user_id == user_id, DeviceKey.invalidated_by_recovery.is_(False)
+        )
+        .values(
+            revoked_at=func.coalesce(DeviceKey.revoked_at, now),
+            invalidated_by_recovery=True,
+            updated_at=now,
+        )
+    )
+
+
 def _two_participants(
     listing: Listing, interaction: Interaction, presenter_id: UUID, scanner_id: UUID
 ) -> None:
@@ -692,11 +719,21 @@ def _check_action_kind(
 
 
 def _check_action_stage(
-    interaction: Interaction, action: ConfirmationAction, *, six_digit: bool = False
+    listing: Listing,
+    interaction: Interaction,
+    action: ConfirmationAction,
+    *,
+    six_digit: bool = False,
 ) -> None:
-    if interaction.stage is None:
+    if listing.kind == "purchase":
+        if (
+            interaction.stage == PURCHASE_PAID
+            or interaction.status == InteractionStatus.COMPLETED
+        ):
+            return
+    elif interaction.stage is None:
         return
-    if interaction.stage == LoanStage.ISSUED.value:
+    elif interaction.stage == LoanStage.ISSUED.value:
         if action == ConfirmationAction.LOAN_RETURN:
             return
         if action == ConfirmationAction.LOAN_HANDOVER and not six_digit:
@@ -788,7 +825,7 @@ async def issue_confirmation_code(  # noqa: PLR0913 - request parts
         raise ProblemError(CODE_ALREADY_COMPLETED)
     if interaction.status != InteractionStatus.ACCEPTED:
         raise ProblemError(CODE_NOT_ACCEPTED)
-    _check_action_stage(interaction, action, six_digit=True)
+    _check_action_stage(listing, interaction, action, six_digit=True)
 
     rows = await _code_rows(session, interaction.id)
     attempts_left = settings.confirmation_code_max_attempts - sum(
@@ -888,7 +925,9 @@ async def confirm_with_code(  # noqa: PLR0913, PLR0917 - request parts
     if listing.kind not in QR_COMPLETION_KINDS:
         raise ProblemError(CODE_UNAVAILABLE)
     if listing.kind != "loan":
-        _check_action_stage(interaction, ConfirmationAction.COMPLETE, six_digit=True)
+        _check_action_stage(
+            listing, interaction, ConfirmationAction.COMPLETE, six_digit=True
+        )
     presenter_id = participant_id if scanner_id == author_id else author_id
     result = CodeResult(interaction, presenter_id, scanner_id)
     completed = interaction.status == InteractionStatus.COMPLETED
@@ -912,7 +951,7 @@ async def confirm_with_code(  # noqa: PLR0913, PLR0917 - request parts
     _check_action_kind(listing, action, six_digit=True)
     if completed:
         return result
-    _check_action_stage(interaction, action, six_digit=True)
+    _check_action_stage(listing, interaction, action, six_digit=True)
     now = clock.now()
     row.consumed_at = row.updated_at = now
     details = {
@@ -1099,7 +1138,7 @@ async def confirm_with_qr(  # noqa: PLR0913, PLR0917 - request parts
         if interaction.completion_method == CompletionMethod.QR.value:
             return qr_result(interaction, None, payload, scanner_id, now)
         raise ProblemError(QR_ALREADY_COMPLETED)
-    _check_action_stage(interaction, action)
+    _check_action_stage(listing, interaction, action)
     if action != ConfirmationAction.COMPLETE:
         if (
             status == InteractionStatus.NO_SHOW
@@ -1384,7 +1423,7 @@ async def confirm_with_offline_qr(  # noqa: PLR0913, PLR0917 - request
         or payload.action != ConfirmationAction.COMPLETE
     ):
         raise ProblemError(QR_NOT_ACCEPTED)
-    _check_action_stage(interaction, payload.action)
+    _check_action_stage(listing, interaction, payload.action)
     accepted = await accepted_at(session, interaction.id)
     if accepted is None:
         raise ProblemError(QR_ACCEPTANCE_UNKNOWN)

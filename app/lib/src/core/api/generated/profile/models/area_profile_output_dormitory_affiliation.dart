@@ -5,8 +5,8 @@ import '../../authentication/models/affiliation_state.dart';
 sealed class AreaProfileOutputDormitoryAffiliation {
   factory AreaProfileOutputDormitoryAffiliation.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches4(json)) "AffiliationState",
-      if (_matches6(json)) "Null",
+      if (_matches6(json)) "AffiliationState",
+      if (_matches8(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class AreaProfileOutputDormitoryAffiliationNull
   Object? toJson() => value;
 }
 
-bool _matches4(Object? value) => (_matches5(value));
-bool _matches5(Object? value) =>
+bool _matches6(Object? value) => (_matches7(value));
+bool _matches7(Object? value) =>
     (const <Object?>[
       "claimed",
       "confirmed",
@@ -52,4 +52,4 @@ bool _matches5(Object? value) =>
       "revoked",
     ].contains(value)) &&
     ((value is String));
-bool _matches6(Object? value) => ((value == null));
+bool _matches8(Object? value) => ((value == null));

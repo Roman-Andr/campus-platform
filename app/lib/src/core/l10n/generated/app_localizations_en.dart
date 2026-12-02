@@ -263,6 +263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountEmployee => 'Employee';
 
   @override
+  String get profileAccountAlumni => 'Alumnus';
+
+  @override
   String get profileAccountFormerEmployee => 'Former employee';
 
   @override
@@ -700,6 +703,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingEditDraft => 'Edit draft';
+
+  @override
+  String get itemEditorNew => 'New item';
+
+  @override
+  String get itemEditorFormat => 'Format';
+
+  @override
+  String get itemEditorGiveaway => 'Give away';
+
+  @override
+  String get itemEditorExchange => 'Exchange';
+
+  @override
+  String get itemEditorLoan => 'Lend';
+
+  @override
+  String get itemEditorDetails => 'About the item';
+
+  @override
+  String get itemEditorExchangeHint => 'Include what you would like in return.';
+
+  @override
+  String get itemEditorLoanTerms => 'Return terms';
+
+  @override
+  String get itemEditorArea => 'Area';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'This area is unavailable. Choose another one.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Area and audience are set when you create the listing.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Staff listings are visible to the whole community.';
+
+  @override
+  String get itemEditorPhotos => 'Photos';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Loading attached photos…';
+
+  @override
+  String get itemEditorCover => 'Cover photo';
+
+  @override
+  String get itemEditorPhotoReady => 'Photo ready';
+
+  @override
+  String get itemEditorPhotoLater => 'Move photo later';
+
+  @override
+  String get itemEditorLoadingCategories => 'Loading categories…';
+
+  @override
+  String get itemEditorOffline =>
+      'You can keep editing offline. Connect to save or publish.';
+
+  @override
+  String get itemEditorPreview => 'Preview';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Review your listing before publishing.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Save your changes?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Save your changes to return to them later. Leaving without saving discards your edits.';
+
+  @override
+  String get itemEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get itemEditorDiscard => 'Leave without saving';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'The listing was saved. Photos still need to be attached.';
+
+  @override
+  String get itemEditorSavePhotos => 'Save photos';
 
   @override
   String get listingRepublish => 'Publish again';
@@ -1318,6 +1409,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'You have a new notification.';
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override
@@ -1508,6 +1602,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingKindSkill => 'Skill';
+
+  @override
+  String get listingEditorDetails => 'Details';
+
+  @override
+  String get listingEditorVisibility => 'Who can see it';
+
+  @override
+  String get listingEditorPreview => 'Preview';
+
+  @override
+  String get listingEditorTerms => 'Participation';
+
+  @override
+  String get listingEditorFree => 'Free';
+
+  @override
+  String get listingEditorCheckField => 'Check this value.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Choose an available category.';
+
+  @override
+  String get helpEditorTask => 'What needs to be done?';
 
   @override
   String get skillDirection => 'Direction';
@@ -1740,10 +1858,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatsEmptyTitle => 'No chats yet';
+
+  @override
+  String get chatsPhotoPreview => 'Photo';
+
+  @override
+  String get chatsReconnecting =>
+      'Reconnecting… Saved chats are still available.';
+
+  @override
+  String get chatSearchUpdating => 'Searching for messages…';
+
+  @override
+  String get chatSearchAnotherQuery => 'Try a different word or phrase.';
+
+  @override
   String get chatsTitle => 'Chats';
 
   @override
-  String get chatsEmpty => 'No chats yet. Write to the author of a listing.';
+  String get chatsEmpty => 'Write to the author of a listing to start a chat.';
 
   @override
   String get chatsNoMessages => 'No messages yet';
@@ -3316,6 +3450,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReviews => 'Reviews';
 
   @override
+  String get profileReputationAndReviews => 'Reputation and reviews';
+
+  @override
+  String get profileReputationTitle => 'Reputation';
+
+  @override
+  String get profileReputationFewRatings => 'Few ratings';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Rating unavailable';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Completed interactions: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'No-shows: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Cancelled after acceptance: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Late cancellations: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Review tags';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
+
+  @override
   String get profileReviewsTitle => 'Reviews about me';
 
   @override
@@ -3388,4 +3594,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profilePhotoPickerFailed =>
       'Could not open the photo picker. Check permissions and try again.';
+
+  @override
+  String get discoveryCampus => 'Whole campus';
+
+  @override
+  String get discoveryArea => 'Area';
+
+  @override
+  String get discoveryKind => 'Listing type';
+
+  @override
+  String get discoveryCategory => 'Category';
+
+  @override
+  String get discoveryFilters => 'Filters';
+
+  @override
+  String get discoveryApply => 'Apply filters';
+
+  @override
+  String get discoveryUnavailableFilter => 'Unavailable option';
+
+  @override
+  String get discoveryAreaLimited =>
+      'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryThings => 'Things';
+
+  @override
+  String get discoverySkills => 'Skills';
+
+  @override
+  String get discoveryHelp => 'Help';
+
+  @override
+  String get discoveryEvents => 'Events';
+
+  @override
+  String get discoveryPurchases => 'Group purchases';
+
+  @override
+  String get discoveryFeed => 'Latest listings';
+
+  @override
+  String get discoveryResults => 'Results';
+
+  @override
+  String get discoveryLoading => 'Loading listings';
+
+  @override
+  String get discoveryLoadFailed => 'Could not load listings';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Could not load more. $reason';
+  }
+
+  @override
+  String get discoveryEmptyFeed => 'New listings will appear here.';
+
+  @override
+  String get discoveryEmptyResults =>
+      'Try a different search or broaden your filters.';
+
+  @override
+  String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
 }
