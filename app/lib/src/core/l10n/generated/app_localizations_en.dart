@@ -1767,10 +1767,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatsEmptyTitle => 'No chats yet';
+
+  @override
+  String get chatsPhotoPreview => 'Photo';
+
+  @override
+  String get chatsReconnecting =>
+      'Reconnecting… Saved chats are still available.';
+
+  @override
+  String get chatSearchUpdating => 'Searching for messages…';
+
+  @override
+  String get chatSearchAnotherQuery => 'Try a different word or phrase.';
+
+  @override
   String get chatsTitle => 'Chats';
 
   @override
-  String get chatsEmpty => 'No chats yet. Write to the author of a listing.';
+  String get chatsEmpty => 'Write to the author of a listing to start a chat.';
 
   @override
   String get chatsNoMessages => 'No messages yet';
