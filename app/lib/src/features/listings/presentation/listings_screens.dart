@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
@@ -15,10 +14,7 @@ import '../../chat/presentation/chat_actions.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
-import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
-import '../application/loan.dart';
-import '../application/loan_config.dart';
 import '../domain/event.dart';
 import '../domain/feed.dart';
 import '../domain/help.dart';
@@ -27,6 +23,7 @@ import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'attendance_screen.dart';
 import 'cancellation.dart';
+import 'create_listing_screen.dart';
 import 'event_no_show_screen.dart';
 import 'event_screen.dart';
 import 'exchange_widgets.dart';
@@ -43,6 +40,7 @@ import 'purchase_screen.dart';
 import 'status_labels.dart';
 import 'waitlist_widgets.dart';
 
+export 'create_listing_screen.dart';
 export 'status_labels.dart';
 
 // Compatibility for existing callers.
@@ -383,344 +381,6 @@ class ListingScreen extends ConsumerWidget {
               );
             },
           ),
-    );
-  }
-}
-
-/// The return period a new loan form starts with, in days.
-const defaultLoanPeriodDays = 7;
-
-class CreateListingScreen extends ConsumerStatefulWidget {
-  const CreateListingScreen({this.initial, this.kind = 'giveaway', super.key});
-  final ListingOutput? initial;
-
-  /// The kind published by a new listing; an edited draft keeps its own.
-  final String kind;
-  @override
-  ConsumerState<CreateListingScreen> createState() =>
-      _CreateListingScreenState();
-}
-
-class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
-  final form = GlobalKey<FormState>();
-  final title = TextEditingController();
-  final description = TextEditingController();
-
-  /// The author's return period of a new loan, in days.
-  final loanDays = TextEditingController(text: '$defaultLoanPeriodDays');
-
-  /// Keys of repeated publications: a retry of the same form reuses its key.
-  final _keys = LoanKeys();
-  Visibility scope = Visibility.city;
-  Audience audience = Audience.students;
-  String? categoryId;
-  bool saving = false;
-  bool savingDraft = false;
-
-  /// Set once the listing exists, so a retry only attaches the photos.
-  ListingOutput? saved;
-
-  @override
-  void initState() {
-    super.initState();
-    final item = widget.initial;
-    if (item != null) {
-      title.text = item.title;
-      description.text = item.description;
-      scope = item.visibility;
-      audience = item.audience;
-      categoryId = item.categoryId;
-      if (item.loanDays case final days?) loanDays.text = '$days';
-      unawaited(_showAttachedPhotos(item.id));
-    }
-  }
-
-  /// Shows the photos already attached to the listing being edited.
-  Future<void> _showAttachedPhotos(String id) async {
-    try {
-      final photos = await ref.read(listingPhotosProvider(id).future);
-      if (!mounted || ref.read(listingPhotoDraftProvider).isNotEmpty) return;
-      ref.read(listingPhotoDraftProvider.notifier).attached(photos);
-    } catch (_) {
-      // The gallery simply starts empty; the form still works without it.
-    }
-  }
-
-  Future<void> save({required bool draft}) async {
-    savingDraft = draft;
-    if (!form.currentState!.validate()) throw const InvalidListingForm();
-    setState(() => saving = true);
-    try {
-      final api = ref.read(campusApiProvider);
-      final item = widget.initial;
-      final ListingOutput listing;
-      if (item != null) {
-        final current = saved ?? item;
-        listing = saved = await api.listings.editListing(
-          listingId: current.id,
-          body: ListingEdit(
-            title: title.text.trim(),
-            description: description.text.trim(),
-            version: current.version,
-            categoryId: categoryId,
-          ),
-        );
-      } else {
-        final employee =
-            ref.read(myProfileProvider).value?.accountType ==
-            UserOutputAccountType.employee;
-        final shared = GiveawayInput(
-          title: title.text.trim(),
-          description: description.text.trim(),
-          visibility: scope,
-          audience: employee ? Audience.community : audience,
-          categoryId: categoryId,
-          draft: draft,
-        );
-        if (saved case final existing?) {
-          listing = existing;
-        } else if (widget.kind == loanKind) {
-          final period = _parsedLoanDays(ref.read(loanConfigProvider));
-          if (period == null) throw const InvalidListingForm();
-          final intent = _createIntent(draft: draft);
-          final key = _keys.of(intent);
-          listing = saved = await api.listings.publishLoan(
-            body: LoanInput(
-              title: shared.title,
-              description: shared.description,
-              visibility: shared.visibility,
-              audience: shared.audience,
-              categoryId: shared.categoryId,
-              draft: shared.draft,
-              loanDays: period,
-            ),
-            options: loanMutationOptions(key),
-          );
-          _keys.done(intent);
-        } else {
-          listing = saved = await (widget.kind == 'exchange'
-              ? api.listings.publishExchange(body: shared)
-              : api.listings.publishGiveaway(body: shared));
-        }
-      }
-      // Rejected and failed photos are left out; the rest attach in order.
-      final photos = ref.read(listingPhotoDraftProvider.notifier).readyIds;
-      if (photos.isNotEmpty) {
-        await api.photos.setListingPhotos(
-          listingId: listing.id,
-          body: PhotoOrder(fileIds: photos),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    title.dispose();
-    description.dispose();
-    loanDays.dispose();
-    super.dispose();
-  }
-
-  /// The same form content repeats under one `Idempotency-Key`, so a retry
-  /// after a lost response never publishes the loan twice; changed content is
-  /// a new intent with its own key.
-  String _createIntent({required bool draft}) => [
-    'create',
-    widget.kind,
-    draft ? 'draft' : 'publish',
-    title.text.trim(),
-    description.text.trim(),
-    if (widget.kind == loanKind) loanDays.text.trim(),
-    categoryId ?? '',
-    scope.toJson(),
-    audience.toJson(),
-  ].join('\u0000');
-
-  /// The loan period of the form; the validator already reported a bad one.
-  int? _parsedLoanDays(LoanConfig config) {
-    final value = int.tryParse(loanDays.text.trim());
-    if (value == null || value < 1 || value > config.maxPeriodDays) return null;
-    return value;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final loanConfig = ref.watch(loanConfigProvider);
-    final initial = widget.initial;
-    // Keeps the signed photo list alive while the form loads the attached
-    // photos: nothing else watches it on this screen any more.
-    if (initial != null) ref.watch(listingPhotosProvider(initial.id));
-    final user = ref.watch(myProfileProvider).value;
-    final categories = ref.watch(listingCategoriesProvider);
-    final photosBusy = ref.watch(
-      listingPhotoDraftProvider.select((slots) => slots.any((s) => s.busy)),
-    );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.initial == null
-              ? switch (widget.kind) {
-                  'exchange' => l.exchangeCreateTitle,
-                  loanKind => l.loanCreateTitle,
-                  _ => l.listingCreate,
-                }
-              : l.listingEditDraft,
-        ),
-      ),
-      body: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            categories.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Column(
-                children: [
-                  Text(apiFailureMessage(l, error)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(listingCategoriesProvider),
-                    child: Text(l.errorRetry),
-                  ),
-                ],
-              ),
-              data: (items) => items.isEmpty
-                  ? Text(l.listingCategoriesEmpty)
-                  : DropdownButtonFormField<String>(
-                      key: const Key('listing-category'),
-                      initialValue: items.any((item) => item.id == categoryId)
-                          ? categoryId
-                          : null,
-                      decoration: InputDecoration(labelText: l.listingCategory),
-                      items: [
-                        for (final item in items)
-                          DropdownMenuItem(
-                            value: item.id,
-                            child: Text(item.name),
-                          ),
-                      ],
-                      validator: (value) =>
-                          (savingDraft && value == null) ||
-                              items.any((item) => item.id == value)
-                          ? null
-                          : l.profileChoose,
-                      onChanged: (value) => setState(() => categoryId = value),
-                    ),
-            ),
-            TextFormField(
-              key: const Key('listing-title'),
-              controller: title,
-              decoration: InputDecoration(labelText: l.listingTitle),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? l.signInNameRequired : null,
-            ),
-            TextFormField(
-              key: const Key('listing-description'),
-              controller: description,
-              decoration: InputDecoration(labelText: l.listingDescription),
-              minLines: 3,
-              maxLines: null,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? l.signInNameRequired : null,
-            ),
-            if (widget.kind == loanKind)
-              if (initial == null)
-                TextFormField(
-                  key: const Key('loan-days'),
-                  controller: loanDays,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: l.loanPeriodLabel,
-                    helperText: l.loanPeriodHint(loanConfig.maxPeriodDays),
-                  ),
-                  validator: (value) {
-                    final days = int.tryParse(value?.trim() ?? '');
-                    if (days == null ||
-                        days < 1 ||
-                        days > loanConfig.maxPeriodDays) {
-                      return l.loanPeriodInvalid(loanConfig.maxPeriodDays);
-                    }
-                    return null;
-                  },
-                )
-              else
-                Text(
-                  l.loanPeriodFixed(initial.loanDays ?? 0),
-                  key: const Key('loan-days-fixed'),
-                ),
-            DropdownButtonFormField<Visibility>(
-              initialValue: scope,
-              decoration: InputDecoration(labelText: l.listingScope),
-              items: [
-                for (final s in [
-                  Visibility.city,
-                  if (user?.facultyId != null ||
-                      widget.initial?.visibility == Visibility.faculty)
-                    Visibility.faculty,
-                  if (user?.dormitoryId != null &&
-                          user?.accountType == UserOutputAccountType.student ||
-                      widget.initial?.visibility == Visibility.dormitory)
-                    Visibility.dormitory,
-                ])
-                  DropdownMenuItem(value: s, child: Text(scopeName(l, s))),
-              ],
-              onChanged: widget.initial != null
-                  ? null
-                  : (v) => setState(() => scope = v!),
-            ),
-            DropdownButtonFormField<Audience>(
-              key: ValueKey(
-                'audience-${user?.accountType}-${widget.initial?.id}',
-              ),
-              initialValue: user?.accountType == UserOutputAccountType.employee
-                  ? Audience.community
-                  : audience,
-              decoration: InputDecoration(labelText: l.listingAudience),
-              items: [
-                DropdownMenuItem(
-                  value: Audience.students,
-                  child: Text(l.listingStudents),
-                ),
-                DropdownMenuItem(
-                  value: Audience.community,
-                  child: Text(l.listingCommunity),
-                ),
-              ],
-              onChanged:
-                  widget.initial != null ||
-                      user == null ||
-                      user.accountType == UserOutputAccountType.employee
-                  ? null
-                  : (v) => setState(() => audience = v!),
-            ),
-            const ListingPhotosField(),
-            if (photosBusy) Text(l.photoWait),
-            if (widget.initial == null)
-              ListingAction(
-                label: l.listingPublish,
-                enabled:
-                    !saving &&
-                    !photosBusy &&
-                    user != null &&
-                    (categories.value?.isNotEmpty ?? false),
-                run: () => save(draft: false),
-                after: () => context.pop(),
-              ),
-            ListingAction(
-              label: widget.initial == null
-                  ? l.listingSaveDraft
-                  : l.listingSaveChanges,
-              enabled: !saving && !photosBusy && user != null,
-              run: () => save(draft: true),
-              after: () => context.pop(),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

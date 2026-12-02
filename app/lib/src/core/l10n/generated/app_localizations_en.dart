@@ -702,6 +702,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingEditDraft => 'Edit draft';
 
   @override
+  String get itemEditorNew => 'New item';
+
+  @override
+  String get itemEditorFormat => 'Format';
+
+  @override
+  String get itemEditorGiveaway => 'Give away';
+
+  @override
+  String get itemEditorExchange => 'Exchange';
+
+  @override
+  String get itemEditorLoan => 'Lend';
+
+  @override
+  String get itemEditorDetails => 'About the item';
+
+  @override
+  String get itemEditorExchangeHint => 'Include what you would like in return.';
+
+  @override
+  String get itemEditorLoanTerms => 'Return terms';
+
+  @override
+  String get itemEditorArea => 'Area';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'This area is unavailable. Choose another one.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Area and audience are set when you create the listing.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Staff listings are visible to the whole community.';
+
+  @override
+  String get itemEditorPhotos => 'Photos';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Loading attached photos…';
+
+  @override
+  String get itemEditorCover => 'Cover photo';
+
+  @override
+  String get itemEditorPhotoReady => 'Photo ready';
+
+  @override
+  String get itemEditorPhotoLater => 'Move photo later';
+
+  @override
+  String get itemEditorLoadingCategories => 'Loading categories…';
+
+  @override
+  String get itemEditorOffline =>
+      'You can keep editing offline. Connect to save or publish.';
+
+  @override
+  String get itemEditorPreview => 'Preview';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Review your listing before publishing.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Save your changes?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Save your changes to return to them later. Leaving without saving discards your edits.';
+
+  @override
+  String get itemEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get itemEditorDiscard => 'Leave without saving';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'The listing was saved. Photos still need to be attached.';
+
+  @override
+  String get itemEditorSavePhotos => 'Save photos';
+
+  @override
   String get listingRepublish => 'Publish again';
 
   @override

@@ -142,6 +142,7 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
       key: _form,
       child: EditorScaffold(
         title: widget.title,
+        titleInBody: true,
         sections: [
           if (_error case final error?)
             InlineNotice(
