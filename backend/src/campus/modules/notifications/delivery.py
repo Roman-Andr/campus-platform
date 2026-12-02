@@ -1,6 +1,7 @@
 """Validate events, persist inboxes, then fan out independently retried channels."""
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid5
 
@@ -10,13 +11,18 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.config import get_settings
 from campus.core.event_dispatch import EventConsumers
+from campus.core.i18n import N_, translate
 from campus.core.jobs import JobInfo
-from campus.core.outbox import OutboxMessage
+from campus.core.outbox import OutboxMessage, outbox_handlers
+from campus.modules.notifications.events import IMPORTANT_TYPES
 from campus.modules.notifications.models import (
+    GroupedEvent,
     Inbox,
     Notification,
     NotificationDispatch,
+    PendingGroup,
     Reminder,
 )
 from campus.modules.notifications.preferences import external_delivery_allowed
@@ -56,6 +62,10 @@ NOTIFICATION_TYPES = frozenset(
         "return.reminder",
     }
 )
+
+GROUP_RELEASE = "notifications.release_group"
+GROUPED_MESSAGES = N_("New chat messages: {count}")
+GROUPED_UPDATES = N_("Updates for this item: {count}")
 
 
 class NotificationEvent(BaseModel):
@@ -104,6 +114,134 @@ notification_consumers = EventConsumers(
 )
 
 
+async def save_notification(session: AsyncSession, notification: Notification) -> None:
+    """Allocate a feed sequence under the recipient lock, then queue the channels."""
+    sequence = await session.scalar(
+        update(Inbox)
+        .where(Inbox.user_id == notification.recipient_id)
+        .values(sequence=Inbox.sequence + 1)
+        .returning(Inbox.sequence)
+    )
+    assert sequence is not None  # noqa: S101 - locked inbox
+    notification.sequence = sequence
+    session.add(notification)
+    session.add(
+        OutboxMessage(
+            id=uuid5(notification.id, "saved"),
+            topic="notifications.saved",
+            payload={"notification_id": str(notification.id)},
+            available_at=clock.now(),
+        )
+    )
+
+
+async def group_event(
+    session: AsyncSession, notification: Notification, object_id: UUID, now: datetime
+) -> None:
+    window = get_settings().notification_group_window
+    occurred_at = notification.occurred_at
+    group = await session.scalar(
+        select(PendingGroup)
+        .where(
+            PendingGroup.recipient_id == notification.recipient_id,
+            PendingGroup.type == notification.type,
+            PendingGroup.object_id == object_id,
+            PendingGroup.window_end > occurred_at,
+            # A slightly older event may arrive after a newer one. It fits
+            # if moving the start still leaves the newest member inside.
+            PendingGroup.occurred_at
+            - (PendingGroup.window_end - PendingGroup.window_start)
+            < occurred_at,
+        )
+        .order_by(
+            (PendingGroup.window_start <= occurred_at).desc(),
+            PendingGroup.window_start.desc(),
+        )
+        .limit(1)
+    )
+    session.add(
+        GroupedEvent(
+            recipient_id=notification.recipient_id, event_id=notification.event_id
+        )
+    )
+    if group is not None:
+        group.event_count += 1
+        if occurred_at < group.window_start:
+            group.window_end = occurred_at + (group.window_end - group.window_start)
+            group.window_start = occurred_at
+        group.occurred_at = max(group.occurred_at, occurred_at)
+        return
+
+    session.add(
+        PendingGroup(
+            id=notification.id,
+            recipient_id=notification.recipient_id,
+            first_event_id=notification.event_id,
+            type=notification.type,
+            object_id=object_id,
+            window_start=occurred_at,
+            window_end=occurred_at + window,
+            occurred_at=occurred_at,
+            text=notification.text,
+            params=notification.params,
+            event_count=1,
+        )
+    )
+    session.add(
+        OutboxMessage(
+            id=uuid5(notification.id, "release"),
+            topic=GROUP_RELEASE,
+            payload={
+                "group_id": str(notification.id),
+                "recipient_id": str(notification.recipient_id),
+            },
+            # Give a catch-up batch the same opportunity to join after an outage.
+            available_at=max(now, occurred_at) + window,
+        )
+    )
+
+
+@outbox_handlers.register(GROUP_RELEASE)
+async def release_group(session: AsyncSession, job: JobInfo) -> None:
+    # Intake and release both take the recipient lock before touching the group.
+    recipient = UUID(job.payload["recipient_id"])
+    if await session.get(Inbox, recipient, with_for_update=True) is None:
+        return
+    group = await session.get(PendingGroup, UUID(job.payload["group_id"]))
+    if group is None:
+        return
+    text, params = group.text, group.params
+    if group.event_count > 1:
+        message = (
+            GROUPED_MESSAGES if group.type == "message.received" else GROUPED_UPDATES
+        )
+        text = {
+            locale: translate(message, locale, count=group.event_count)
+            for locale in ("en", "ru")
+        }
+        params = {
+            key: params[key]
+            for key in ("object_id", "chat_id", "listing_id", "event_id", "booking_id")
+            if str(params.get(key)) == str(group.object_id)
+        }
+    await save_notification(
+        session,
+        Notification(
+            id=group.id,
+            event_id=group.first_event_id,
+            recipient_id=recipient,
+            type=group.type,
+            object_id=group.object_id,
+            occurred_at=group.occurred_at,
+            text=text,
+            params=params,
+            event_count=group.event_count,
+            important=False,
+        ),
+    )
+    await session.delete(group)
+
+
 @source_consumers.register_handler("inbox")
 async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
     event = NotificationEvent.model_validate(job.payload)
@@ -124,6 +262,17 @@ async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
         ):
             return
     event_id = event.event_id or job.id
+    important = event.important or event.type in IMPORTANT_TYPES
+    now = clock.now()
+    object_value = next(
+        (
+            event.params[key]
+            for key in ("chat_id", "object_id", "listing_id", "event_id", "booking_id")
+            if event.params.get(key)
+        ),
+        None,
+    )
+    object_id = UUID(str(object_value)) if object_value else None
     # All transactions acquire recipient locks in the same order.
     for recipient in sorted(event.recipients):
         await session.execute(
@@ -131,57 +280,31 @@ async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
             .values(user_id=recipient, sequence=0, read_sequence=0)
             .on_conflict_do_nothing()
         )
-        inbox = await session.scalar(
-            select(Inbox).where(Inbox.user_id == recipient).with_for_update()
-        )
-        assert inbox is not None  # noqa: S101 - inserted above
+        await session.get(Inbox, recipient, with_for_update=True)
         existing = await session.scalar(
             select(Notification.id).where(
                 Notification.event_id == event_id,
                 Notification.recipient_id == recipient,
             )
         )
-        if existing is not None:
+        grouped = await session.get(GroupedEvent, (recipient, event_id))
+        if existing is not None or grouped is not None:
             continue
-        # The row lock is held through commit, including the channel jobs.
-        sequence = await session.scalar(
-            update(Inbox)
-            .where(Inbox.user_id == recipient)
-            .values(sequence=Inbox.sequence + 1)
-            .returning(Inbox.sequence)
+        notification = Notification(
+            id=uuid5(event_id, str(recipient)),
+            event_id=event_id,
+            recipient_id=recipient,
+            type=event.type,
+            object_id=object_id,
+            occurred_at=event.occurred_at or now,
+            text=event.text,
+            params=event.params,
+            important=important,
         )
-        assert sequence is not None  # noqa: S101 - locked inbox
-        object_value = next(
-            (
-                event.params[key]
-                for key in ("object_id", "listing_id", "event_id", "booking_id")
-                if event.params.get(key)
-            ),
-            None,
-        )
-        notification_id = uuid5(event_id, str(recipient))
-        session.add(
-            Notification(
-                id=notification_id,
-                event_id=event_id,
-                recipient_id=recipient,
-                sequence=sequence,
-                type=event.type,
-                object_id=UUID(str(object_value)) if object_value else None,
-                occurred_at=event.occurred_at or clock.now(),
-                text=event.text,
-                params=event.params,
-                important=event.important,
-            )
-        )
-        session.add(
-            OutboxMessage(
-                id=uuid5(notification_id, "saved"),
-                topic="notifications.saved",
-                payload={"notification_id": str(notification_id)},
-                available_at=clock.now(),
-            )
-        )
+        if object_id is not None and not important:
+            await group_event(session, notification, object_id, now)
+        else:
+            await save_notification(session, notification)
 
 
 type ChannelAdapter = Callable[[AsyncSession, Notification, UUID], Awaitable[None]]

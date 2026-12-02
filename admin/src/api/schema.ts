@@ -6820,6 +6820,12 @@ export interface components {
         [key: string]: unknown;
       };
       /**
+       * Event Count
+       * @description Number of distinct events in this notification.
+       * @default 1
+       */
+      event_count: number;
+      /**
        * Read
        * @default false
        */

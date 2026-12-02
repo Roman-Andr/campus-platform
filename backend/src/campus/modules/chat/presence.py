@@ -41,6 +41,7 @@ from campus.core.outbox import add_message
 from campus.core.web import ProblemError, ProblemType
 from campus.modules.chat.models import ChatMember
 from campus.modules.chat.service import PRESENCE_TOPIC, require_membership
+from campus.modules.identity import Session
 
 PRESENCE_UNAVAILABLE = ProblemType(
     "chat_presence_unavailable",
@@ -153,6 +154,27 @@ async def _member_ids(session: AsyncSession, chat_id: UUID) -> set[UUID]:
             )
         )
     )
+
+
+async def chat_is_open(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    chat_id: UUID,
+    user_id: UUID,
+    settings: Settings,
+) -> bool:
+    """Whether an unrevoked session of this member has a fresh open heartbeat."""
+    session_ids = await session.scalars(
+        select(Session.id).where(
+            Session.user_id == user_id, Session.revoked_at.is_(None)
+        )
+    )
+    fields = [_field(OPEN_PREFIX, user_id, session_id) for session_id in session_ids]
+    if not fields:
+        return False
+    stamps = await _read_fields(redis, presence_key(chat_id), fields, settings=settings)
+    return any(stamp is not None for stamp in stamps.values())
 
 
 async def heartbeat(  # noqa: PLR0913 - one field per heartbeat

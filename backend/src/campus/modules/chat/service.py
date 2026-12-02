@@ -54,6 +54,7 @@ from campus.modules.listings import (
     can_contact,
     readable,
 )
+from campus.modules.notifications import CHAT_MESSAGE_RECEIVED, notify
 from campus.modules.realtime import grant_chat_access, revoke_chat_access
 from campus.modules.university import AccountType
 
@@ -786,7 +787,7 @@ def replay_matches(
     )
 
 
-async def post_message(  # noqa: PLR0913 - message fields
+async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
     session: AsyncSession,
     *,
     chat_id: UUID,
@@ -921,6 +922,24 @@ async def post_message(  # noqa: PLR0913 - message fields
         file.message_id = message.id
         file.message_position = position
     add_message(session, MESSAGE_TOPIC, message_payload(message))
+    recipients = set(
+        await session.scalars(
+            select(ChatMember.user_id).where(
+                ChatMember.chat_id == chat_id,
+                ChatMember.left_at.is_(None),
+                ChatMember.user_id != sender_id,
+            )
+        )
+    )
+    if recipients:
+        notify(
+            session,
+            recipients,
+            "message.received",
+            {"chat_id": str(chat_id), "message_sequence": sequence},
+            message=CHAT_MESSAGE_RECEIVED,
+            event_id=message.id,
+        )
     return message, True
 
 

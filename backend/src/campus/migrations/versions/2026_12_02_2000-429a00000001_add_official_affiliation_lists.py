@@ -1,7 +1,7 @@
 """Add official affiliation lists and allow partial area prefill.
 
 Revision ID: 429a00000001
-Revises: 428a00000001
+Revises: 88a000000001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "429a00000001"
-down_revision = "428a00000001"
+down_revision = "88a000000001"
 branch_labels = None
 depends_on = None
 

@@ -62,6 +62,9 @@ class NotificationOutput(BaseModel):
     created_at: Instant
     text: dict[str, str]
     params: dict[str, Any]
+    event_count: int = Field(
+        default=1, ge=1, description="Number of distinct events in this notification."
+    )
     read: bool = False
 
 

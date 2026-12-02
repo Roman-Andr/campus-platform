@@ -515,6 +515,10 @@ msgstr ""
 msgid "Name changed recently"
 msgstr ""
 
+#, python-brace-format
+msgid "New chat messages: {count}"
+msgstr ""
+
 msgid "No such campus city."
 msgstr ""
 
@@ -1287,6 +1291,10 @@ msgstr ""
 msgid "Update required"
 msgstr ""
 
+#, python-brace-format
+msgid "Updates for this item: {count}"
+msgstr ""
+
 msgid "Upload the CSV file first."
 msgstr ""
 
@@ -1344,6 +1352,9 @@ msgstr ""
 msgid "You cannot complain about yourself"
 msgstr ""
 
+msgid "You have a new chat message."
+msgstr ""
+
 msgid "You have already reviewed the other participant of this interaction."
 msgstr ""
 
@@ -1351,6 +1362,9 @@ msgid "You have no offer of a place."
 msgstr ""
 
 msgid "You have no pending request to leave."
+msgstr ""
+
+msgid "You were selected to help with the request."
 msgstr ""
 
 msgid "Your Campus e-mail confirmation code"
