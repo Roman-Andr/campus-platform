@@ -2852,6 +2852,18 @@ abstract class AppLocalizations {
   /// **'Непрочитанное уведомление'**
   String get notificationsUnread;
 
+  /// Accessibility label for a notification with important status.
+  ///
+  /// In ru, this message translates to:
+  /// **'Важное уведомление'**
+  String get notificationsImportant;
+
+  /// Badge for a notification that groups several events.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сводка'**
+  String get notificationsGrouped;
+
   /// No description provided for @notificationsUnreadCount.
   ///
   /// In ru, this message translates to:

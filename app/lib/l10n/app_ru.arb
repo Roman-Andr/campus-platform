@@ -1931,6 +1931,14 @@
   },
   "notificationsUnread": "Непрочитанное уведомление",
   "@notificationsUnread": {},
+  "notificationsImportant": "Важное уведомление",
+  "@notificationsImportant": {
+    "description": "Accessibility label for a notification with important status."
+  },
+  "notificationsGrouped": "Сводка",
+  "@notificationsGrouped": {
+    "description": "Badge for a notification that groups several events."
+  },
   "notificationsUnreadCount": "Непрочитанные ({count})",
   "@notificationsUnreadCount": {
     "placeholders": {
