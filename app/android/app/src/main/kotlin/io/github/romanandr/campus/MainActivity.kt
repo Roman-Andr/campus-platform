@@ -44,6 +44,7 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "available" -> result.success(FirebaseApp.getApps(this).isNotEmpty())
             "permission" -> notificationPermission(result)
+            "notificationsEnabled" -> result.success(AndroidPushNotifications.notificationsEnabled(this))
             "token" -> {
                 if (FirebaseApp.getApps(this).isEmpty()) {
                     result.success(null)

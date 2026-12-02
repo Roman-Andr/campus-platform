@@ -46,6 +46,9 @@ class AndroidPush {
   Future<bool> permission() async =>
       await channel.invokeMethod<bool>('permission') ?? false;
 
+  Future<bool?> notificationsEnabled() =>
+      channel.invokeMethod<bool>('notificationsEnabled');
+
   Future<String?> token() => channel.invokeMethod<String>('token');
 
   Future<void> activate({

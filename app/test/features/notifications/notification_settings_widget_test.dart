@@ -6,6 +6,8 @@ import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,6 +78,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -150,6 +153,47 @@ void main() {
     expect(find.text('Quiet hours'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
     expect(find.text('Notifications'), findsOneWidget);
+  });
+
+  testWidgets('shows the Android block and rereads it on resume', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('campus/android_push');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var allowed = false;
+    final methods = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      methods.add(call.method);
+      return switch (call.method) {
+        'available' => true,
+        'notificationsEnabled' => allowed,
+        _ => throw StateError('Unexpected Android method: ${call.method}'),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await openSettings(tester);
+    expect(
+      find.textContaining('Push notifications are blocked'),
+      findsOneWidget,
+    );
+
+    allowed = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Push notifications are blocked'), findsNothing);
+    expect(find.text('System push notifications allowed'), findsOneWidget);
+    expect(methods, [
+      'available',
+      'notificationsEnabled',
+      'available',
+      'notificationsEnabled',
+    ]);
   });
 
   testWidgets('edits wall time and types and reloads saved values in Russian', (
