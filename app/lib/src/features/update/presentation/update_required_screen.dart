@@ -8,6 +8,7 @@ import '../../../core/api/client_update.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/update_check.dart';
 
 /// Shown instead of the app once the server stops supporting this
 /// version; offers the download page of the new one (ТЗ п. 4.6).
@@ -28,6 +29,14 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
     final l10n = context.l10n;
     final version = ref.watch(clientInfoProvider).version;
     final minVersion = ref.watch(clientUpdateRequiredProvider)?.minVersion;
+    final check = ref.watch(updateCheckProvider);
+    final checking = check == UpdateCheckStatus.checking;
+    final checkNotice = switch (check) {
+      UpdateCheckStatus.unsupported => l10n.updateCheckUnsupported,
+      UpdateCheckStatus.offline => l10n.errorNetwork,
+      UpdateCheckStatus.failed => l10n.updateCheckFailed,
+      UpdateCheckStatus.idle || UpdateCheckStatus.checking => null,
+    };
     return PopScope(
       canPop: false,
       child: FlowScaffold(
@@ -39,6 +48,15 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
             label: l10n.updateDownload,
             busy: _opening,
             onPressed: _download,
+          ),
+          Semantics(
+            liveRegion: checking,
+            child: OutlinedButton(
+              onPressed: checking
+                  ? null
+                  : ref.read(updateCheckProvider.notifier).check,
+              child: Text(checking ? l10n.updateChecking : l10n.updateRecheck),
+            ),
           ),
         ],
         children: [
@@ -55,6 +73,8 @@ class _UpdateRequiredScreenState extends ConsumerState<UpdateRequiredScreen> {
               message: l10n.updateDownloadFailed,
               tone: NoticeTone.error,
             ),
+          if (checkNotice != null)
+            InlineNotice(message: checkNotice, tone: NoticeTone.warning),
         ],
       ),
     );

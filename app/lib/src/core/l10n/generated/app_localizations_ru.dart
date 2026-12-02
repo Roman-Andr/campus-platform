@@ -123,6 +123,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updateDownloadFailed => 'Не удалось открыть страницу загрузки.';
 
   @override
+  String get updateRecheck => 'Повторить проверку';
+
+  @override
+  String get updateChecking => 'Проверяем версию…';
+
+  @override
+  String get updateCheckUnsupported =>
+      'Сервер по-прежнему требует более новую версию приложения.';
+
+  @override
+  String get updateCheckFailed =>
+      'Не удалось проверить версию. Попробуйте ещё раз.';
+
+  @override
   String get errorRateLimited =>
       'Слишком много запросов. Подождите немного и попробуйте ещё раз.';
 
