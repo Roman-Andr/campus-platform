@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
@@ -38,6 +41,7 @@ Future<void> mount(
   WidgetTester tester,
   FakeHttpAdapter server, {
   ThemeMode mode = ThemeMode.light,
+  PhotoImageFactory? photoImageFactory,
 }) async {
   await tester.binding.setSurfaceSize(const Size(390, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -45,6 +49,7 @@ Future<void> mount(
     overrides: apiOverrides(
       adapter: server,
       secure: signedInStorage,
+      photoImageFactory: photoImageFactory,
       settings: InMemorySettingsRepository(
         AppSettings(language: AppLanguage.russian, themeMode: mode),
       ),
@@ -91,8 +96,73 @@ void main() {
 
   testWidgets('home with a pin and regular cards', (tester) async {
     await mount(tester, FakeHttpAdapter(feed: pageJson([notice, desk, skill])));
+    Rect tile(String name) =>
+        tester.getRect(find.byKey(ValueKey('discovery-$name')));
+    expect(tile('things').top, tile('help').top);
+    expect(tile('things').right, lessThan(tile('help').left));
+    expect(tile('things').bottom, tile('skill').bottom);
+    expect(tile('event').top, greaterThan(tile('things').bottom));
+    expect(tile('event').top, tile('purchase').top);
     await capture('home_populated');
   });
+
+  for (final (mode, name) in [
+    (ThemeMode.light, 'home_photo'),
+    (ThemeMode.dark, 'home_photo_dark'),
+  ]) {
+    testWidgets('$name shows the visible listing photo in the tile and feed', (
+      tester,
+    ) async {
+      // Retro desk lamp by WANGYIFAN2024, CC0 1.0.
+      // https://commons.wikimedia.org/wiki/File:Retro_desk_lamp.jpg
+      final photo = MemoryImage(
+        File('test/features/listings/fixtures/desk_lamp.jpg').readAsBytesSync(),
+      );
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(key: frame),
+        ),
+      );
+      await tester.runAsync(
+        () => precacheImage(photo, tester.element(find.byKey(frame))),
+      );
+      final server = FakeHttpAdapter(
+        feed: pageJson([
+          {
+            ...listingJson(
+              id: 'private',
+              previewUrl: 'https://storage.test/preview/private',
+              previewFileId: 'private-photo',
+            ),
+            'title': 'Private listing',
+            'visibility': 'dormitory',
+            'dormitory_id': 'other-dormitory',
+          },
+          notice,
+          {
+            ...desk,
+            'preview_url': 'https://storage.test/preview/lamp',
+            'preview_file_id': 'lamp-photo',
+          },
+          skill,
+        ]),
+      );
+      await mount(
+        tester,
+        server,
+        mode: mode,
+        photoImageFactory: (url, {required cacheKey}) {
+          expect(cacheKey, 'preview:lamp-photo');
+          return photo;
+        },
+      );
+      expect(find.text('Private listing'), findsNothing);
+      expect(find.byType(CampusPhoto), findsNWidgets(2));
+      expect(server.sent.where((r) => r.path.endsWith('/photos')), isEmpty);
+      await capture(name);
+    });
+  }
 
   testWidgets('search results', (tester) async {
     await mount(tester, FakeHttpAdapter(feed: pageJson([desk])));

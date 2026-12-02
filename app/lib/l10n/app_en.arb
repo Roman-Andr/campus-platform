@@ -2327,6 +2327,30 @@
   "@discoveryAreaLimited": {
     "description": "Explains why a selected faculty or dormitory scope may have limited results."
   },
+  "discoveryExplore": "Explore campus",
+  "@discoveryExplore": {
+    "description": "Heading for the campus discovery grid."
+  },
+  "discoveryThingsHint": "Give, borrow or swap",
+  "@discoveryThingsHint": {
+    "description": "What students can do in the things catalog."
+  },
+  "discoverySkillsHint": "Share what you know",
+  "@discoverySkillsHint": {
+    "description": "What students can do in the skills catalog."
+  },
+  "discoveryHelpHint": "Ask or offer help",
+  "@discoveryHelpHint": {
+    "description": "What students can do in the help catalog."
+  },
+  "discoveryEventsHint": "Meetups, games, talks",
+  "@discoveryEventsHint": {
+    "description": "Examples of campus events."
+  },
+  "discoveryPurchasesHint": "Shop together",
+  "@discoveryPurchasesHint": {
+    "description": "What students can do in the group purchases catalog."
+  },
   "discoveryThings": "Things",
   "@discoveryThings": {
     "description": "Entry to giveaway, exchange and lending listings."

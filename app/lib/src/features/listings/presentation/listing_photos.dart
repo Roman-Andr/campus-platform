@@ -309,21 +309,42 @@ class ListingThumbnail extends StatelessWidget {
   const ListingThumbnail({required this.listing, super.key});
   final ListingOutput listing;
   @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 56,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: ListingPreview(
+        listing: listing,
+        imageKey: Key('listing-thumbnail-${listing.id}'),
+      ),
+    ),
+  );
+}
+
+class ListingPreview extends StatelessWidget {
+  const ListingPreview({
+    required this.listing,
+    this.imageKey,
+    this.fallback,
+    super.key,
+  });
+
+  final ListingOutput listing;
+  final Key? imageKey;
+  final Widget? fallback;
+
+  @override
   Widget build(BuildContext context) {
     final url = listing.previewUrl;
-    return SizedBox.square(
-      dimension: 56,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: url == null
-            ? const PhotoPlaceholder()
-            : CampusPhoto(
-                key: Key('listing-thumbnail-${listing.id}'),
-                url: url,
-                cacheKey: 'preview:${listing.previewFileId ?? listing.id}',
-                semanticLabel: context.l10n.photoPreview,
-              ),
-      ),
+    if (url == null || url.isEmpty) {
+      return fallback ?? const PhotoPlaceholder();
+    }
+    return CampusPhoto(
+      key: imageKey,
+      url: url,
+      cacheKey: 'preview:${listing.previewFileId ?? listing.id}',
+      semanticLabel: context.l10n.photoPreview,
+      fallback: fallback,
     );
   }
 }

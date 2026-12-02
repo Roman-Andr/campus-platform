@@ -4141,6 +4141,24 @@ class AppLocalizationsRu extends AppLocalizations {
       'В этой области вам доступны только объявления для всего университета.';
 
   @override
+  String get discoveryExplore => 'Всё рядом';
+
+  @override
+  String get discoveryThingsHint => 'Отдать, взять или обменять';
+
+  @override
+  String get discoverySkillsHint => 'Делиться знаниями';
+
+  @override
+  String get discoveryHelpHint => 'Поддержать или попросить';
+
+  @override
+  String get discoveryEventsHint => 'Встречи, игры, лекции';
+
+  @override
+  String get discoveryPurchasesHint => 'Покупать вместе';
+
+  @override
   String get discoveryThings => 'Вещи';
 
   @override

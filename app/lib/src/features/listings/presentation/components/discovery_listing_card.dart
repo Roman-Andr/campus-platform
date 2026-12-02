@@ -17,21 +17,28 @@ class DiscoveryListingCard extends StatelessWidget {
     required this.item,
     required this.onOpen,
     required this.saveAction,
+    this.compact = false,
     super.key,
   });
 
   final ListingOutput item;
   final VoidCallback onOpen;
   final Widget saveAction;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final typography = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final typography = theme.textTheme;
+    final colors = theme.colorScheme;
     final kind = FeedKind.fromApi(item.kind);
     final seats = eventSeatsText(l, item.remainingPlaces);
     final direction = skillDirectionOf(item);
     final pinned = isPinnedAt(item, clock.now());
+    final status = listingStatusLabel(l, item.status);
+    final hasPreview = item.previewUrl?.isNotEmpty ?? false;
+    final showStatus = !compact || item.status != ListingStatus.active;
     final details = [
       item.authorName,
       if (isPurchase(item)) purchaseCollectedLabel(l, item),
@@ -42,6 +49,13 @@ class DiscoveryListingCard extends StatelessWidget {
     ];
     return Card(
       clipBehavior: Clip.antiAlias,
+      color: compact ? colors.surface : null,
+      shape: compact
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
+              side: BorderSide(color: colors.outlineVariant),
+            )
+          : null,
       margin: const EdgeInsets.only(bottom: CampusSpace.sm),
       child: Row(
         children: [
@@ -52,11 +66,28 @@ class DiscoveryListingCard extends StatelessWidget {
                 padding: const EdgeInsets.all(CampusSpace.sm),
                 child: Row(
                   children: [
-                    ListingThumbnail(listing: item),
+                    if (!compact)
+                      ListingThumbnail(listing: item)
+                    else if (hasPreview)
+                      SizedBox(
+                        width: CampusSpace.xl * 3,
+                        height: CampusSpace.xl * 2 + CampusSpace.sm,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            CampusGeometry.controlRadius,
+                          ),
+                          child: ListingPreview(
+                            listing: item,
+                            imageKey: Key('listing-thumbnail-${item.id}'),
+                          ),
+                        ),
+                      )
+                    else
+                      _ListingKindIcon(kind: kind),
                     const SizedBox(width: CampusSpace.sm),
                     Expanded(
                       child: Column(
-                        spacing: CampusSpace.xs,
+                        spacing: compact ? 0 : CampusSpace.xs,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Wrap(
@@ -70,25 +101,48 @@ class DiscoveryListingCard extends StatelessWidget {
                                   size: CampusSpace.md,
                                   semanticLabel: l.feedPinned,
                                 ),
-                              StatusLabel(
-                                data: StatusViewData(
-                                  label: kind == null
-                                      ? listingStatusLabel(l, item.status)
+                              if (compact) ...[
+                                Text(
+                                  kind == null
+                                      ? status
                                       : listingKindName(l, kind.apiValue),
-                                ),
-                              ),
-                              if (kind != null)
-                                StatusLabel(
-                                  data: StatusViewData(
-                                    label: listingStatusLabel(l, item.status),
+                                  style: typography.labelMedium?.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                                if (kind != null && showStatus)
+                                  Text(status, style: typography.labelMedium),
+                              ] else ...[
+                                StatusLabel(
+                                  data: StatusViewData(
+                                    label: kind == null
+                                        ? status
+                                        : listingKindName(l, kind.apiValue),
+                                  ),
+                                ),
+                                if (kind != null)
+                                  StatusLabel(
+                                    data: StatusViewData(label: status),
+                                  ),
+                              ],
                             ],
                           ),
-                          Text(item.title, style: typography.titleSmall),
+                          Text(
+                            item.title,
+                            style: compact
+                                ? typography.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )
+                                : typography.titleSmall,
+                          ),
                           Text(
                             details.join(' · '),
-                            style: typography.bodySmall,
+                            style: compact
+                                ? typography.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  )
+                                : typography.bodySmall,
                           ),
                         ],
                       ),
@@ -100,6 +154,39 @@ class DiscoveryListingCard extends StatelessWidget {
           ),
           saveAction,
         ],
+      ),
+    );
+  }
+}
+
+class _ListingKindIcon extends StatelessWidget {
+  const _ListingKindIcon({required this.kind});
+
+  final FeedKind? kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final icon = switch (kind) {
+      FeedKind.giveaway ||
+      FeedKind.exchange ||
+      FeedKind.loan => Icons.inventory_2_outlined,
+      FeedKind.skill => Icons.school_outlined,
+      FeedKind.publication => Icons.campaign_outlined,
+      FeedKind.event => Icons.event_outlined,
+      FeedKind.help => Icons.volunteer_activism_outlined,
+      FeedKind.purchase => Icons.shopping_basket_outlined,
+      null => Icons.article_outlined,
+    };
+    return ExcludeSemantics(
+      child: Container(
+        width: CampusGeometry.target,
+        height: CampusGeometry.target,
+        decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(CampusGeometry.controlRadius),
+        ),
+        child: Icon(icon, color: colors.onSecondaryContainer),
       ),
     );
   }

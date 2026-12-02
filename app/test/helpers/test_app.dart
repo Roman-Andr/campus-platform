@@ -64,10 +64,19 @@ List<Override> apiOverrides({
   Stream<bool>? network,
   SettingsRepository? settings,
   FeedFiltersRepository? filters,
+  PhotoImageFactory? photoImageFactory,
   Map<String, String> secure = const {},
 }) {
   FlutterSecureStorage.setMockInitialValues(Map.of(secure));
-  return _overrides(adapter, network, settings, cache, myCache, filters);
+  return _overrides(
+    adapter,
+    network,
+    settings,
+    cache,
+    myCache,
+    filters,
+    photoImageFactory,
+  );
 }
 
 List<Override> _overrides(
@@ -77,6 +86,7 @@ List<Override> _overrides(
   ListingsCache? cache,
   MyCache? myCache,
   FeedFiltersRepository? filters,
+  PhotoImageFactory? photoImageFactory,
 ) => [
   listingsCacheProvider.overrideWithValue(cache ?? InMemoryListingsCache()),
   myCacheProvider.overrideWithValue(myCache ?? InMemoryMyCache()),
@@ -88,7 +98,8 @@ List<Override> _overrides(
   ),
   apiConfigProvider.overrideWithValue(testApiConfig),
   photoImageProvider.overrideWithValue(
-    (url, {required cacheKey}) => MemoryImage(transparentPng),
+    photoImageFactory ??
+        (url, {required cacheKey}) => MemoryImage(transparentPng),
   ),
   clientInfoProvider.overrideWithValue(testClientInfo),
   apiHttpAdapterProvider.overrideWithValue(adapter ?? FakeHttpAdapter()),
