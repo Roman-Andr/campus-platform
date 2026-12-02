@@ -6,6 +6,8 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/client_update.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
@@ -70,7 +72,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
 
   Future<void> _change(DocumentOutput document, bool accepted) async {
     if (!accepted) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showCampusDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(context.l10n.consentRevokeTitle),
@@ -112,74 +114,80 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
     final status = widget.requiredAcceptance
         ? const AsyncData(false)
         : ref.watch(consentStatusProvider);
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.requiredAcceptance,
-        title: Text(
-          widget.requiredAcceptance
-              ? context.l10n.consentUpdateTitle
-              : context.l10n.consentDocuments,
-        ),
-        actions: widget.requiredAcceptance
-            ? [
-                TextButton(
-                  onPressed: () async {
-                    final gate = ref.read(consentGateProvider.notifier);
-                    await ref.read(authServiceProvider).signOut();
-                    gate.finish(accepted: false);
-                  },
-                  child: Text(context.l10n.signOut),
-                ),
-              ]
-            : null,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.requiredAcceptance) Text(context.l10n.consentUpdateIntro),
-          const ConsentDocuments(),
-          if (widget.requiredAcceptance) ...[
-            ConsentCheckboxes(
-              requiredAccepted: _accepted,
-              crossBorderAccepted: _crossBorder,
-              onRequiredChanged: _busy || documents == null
-                  ? null
-                  : (value) => setState(() => _accepted = value),
-              onCrossBorderChanged: _busy || documents == null
-                  ? null
-                  : (value) => setState(() => _crossBorder = value),
-            ),
-            FilledButton(
-              key: const Key('consent-accept'),
-              onPressed:
-                  !_busy &&
-                      _accepted &&
-                      documents != null &&
-                      requiredDocumentIds(documents).isNotEmpty
-                  ? () => _accept(documents)
-                  : null,
-              child: Text(context.l10n.consentContinue),
-            ),
-          ] else if (crossBorder != null) ...[
-            if (status.hasError)
-              ApiErrorView(
-                error: status.error!,
-                onRetry: () => ref.invalidate(consentStatusProvider),
-              ),
-            SwitchListTile(
-              key: const Key('consent-transfer-switch'),
-              title: Text(context.l10n.consentCrossBorder),
-              subtitle: Text(context.l10n.consentCrossBorderEffects),
-              value: status.asData?.value ?? false,
-              onChanged: _busy || status.asData == null
-                  ? null
-                  : (value) => _change(crossBorder, value),
-            ),
-          ],
-          if (_error != null) Text(apiFailureMessage(context.l10n, _error!)),
-          if (_busy) const Center(child: CircularProgressIndicator()),
+    final l10n = context.l10n;
+    final canAccept =
+        documents != null && requiredDocumentIds(documents).isNotEmpty;
+    return FlowScaffold(
+      title: widget.requiredAcceptance
+          ? l10n.consentUpdateTitle
+          : l10n.consentDocuments,
+      automaticallyImplyLeading: !widget.requiredAcceptance,
+      footer: [
+        if (widget.requiredAcceptance) ...[
+          BusyAction(
+            key: const Key('consent-accept'),
+            busy: _busy,
+            onPressed: _accepted && canAccept ? () => _accept(documents) : null,
+            label: l10n.consentContinue,
+          ),
+          TextButton(
+            onPressed: () async {
+              final gate = ref.read(consentGateProvider.notifier);
+              await ref.read(authServiceProvider).signOut();
+              gate.finish(accepted: false);
+            },
+            child: Text(l10n.signOut),
+          ),
         ],
-      ),
+      ],
+      children: [
+        if (widget.requiredAcceptance) Text(l10n.consentUpdateIntro),
+        FormSection(
+          title: l10n.consentCurrentDocuments,
+          child: const ConsentDocuments(),
+        ),
+        if (widget.requiredAcceptance)
+          ConsentCheckboxes(
+            requiredAccepted: _accepted,
+            crossBorderAccepted: _crossBorder,
+            showCrossBorder: crossBorder != null,
+            onRequiredChanged: _busy || !canAccept
+                ? null
+                : (value) => setState(() => _accepted = value),
+            onCrossBorderChanged: _busy || !canAccept
+                ? null
+                : (value) => setState(() => _crossBorder = value),
+          )
+        else if (crossBorder != null)
+          Column(
+            children: [
+              if (status.hasError)
+                ApiErrorView(
+                  error: status.error!,
+                  onRetry: () => ref.invalidate(consentStatusProvider),
+                ),
+              Card(
+                margin: EdgeInsets.zero,
+                child: SwitchListTile(
+                  key: const Key('consent-transfer-switch'),
+                  title: Text(l10n.consentCrossBorder),
+                  subtitle: Text(l10n.consentCrossBorderEffects),
+                  value: status.asData?.value ?? false,
+                  onChanged: _busy || status.asData == null
+                      ? null
+                      : (value) => _change(crossBorder, value),
+                ),
+              ),
+            ],
+          ),
+        if (_error case final error?)
+          InlineNotice(
+            message: apiFailureMessage(l10n, error),
+            tone: NoticeTone.error,
+          ),
+        if (_busy && !widget.requiredAcceptance)
+          const Center(child: CircularProgressIndicator()),
+      ],
     );
   }
 }

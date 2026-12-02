@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
@@ -59,7 +62,15 @@ class _ProfilePhotoEditorState extends ConsumerState<ProfilePhotoEditor> {
   bool get _busy => _stage != _Stage.idle;
 
   Future<void> _pick(Future<XFile?> Function(PhotoPicker picker) pick) async {
-    final file = await pick(ref.read(photoPickerProvider));
+    final XFile? file;
+    try {
+      file = await pick(ref.read(photoPickerProvider));
+    } on PlatformException {
+      if (mounted) {
+        setState(() => _error = context.l10n.profilePhotoPickerFailed);
+      }
+      return;
+    }
     if (file == null || !mounted) return;
     setState(() {
       _stage = _Stage.uploading;
@@ -121,16 +132,16 @@ class _ProfilePhotoEditorState extends ConsumerState<ProfilePhotoEditor> {
     return Column(
       children: [
         ProfileAvatar(photo: current, radius: 56),
-        const SizedBox(height: 12),
+        const SizedBox(height: CampusSpace.md),
         if (_stage == _Stage.uploading || _stage == _Stage.processing) ...[
           SizedBox(
-            width: 200,
+            width: CampusGeometry.photoWidth,
             child: LinearProgressIndicator(
               key: const Key('profile-photo-progress'),
               value: _stage == _Stage.uploading ? _progress : null,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: CampusSpace.sm),
           Text(
             _stage == _Stage.uploading
                 ? l10n.profilePhotoUploading
@@ -139,18 +150,17 @@ class _ProfilePhotoEditorState extends ConsumerState<ProfilePhotoEditor> {
         ],
         if (error != null)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              error,
+            padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+            child: InlineNotice(
               key: const Key('profile-photo-error'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              message: error,
+              tone: NoticeTone.error,
             ),
           ),
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: CampusSpace.sm,
+          runSpacing: CampusSpace.sm,
           children: [
             OutlinedButton.icon(
               key: const Key('profile-photo-gallery'),

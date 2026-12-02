@@ -3253,5 +3253,47 @@
   "shellCreateUnavailable": "Создание доступно действующим студентам и сотрудникам.",
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
+  },
+  "signInCommunityTitle": "Закрытое сообщество вуза",
+  "@signInCommunityTitle": {
+    "description": "Introduces sign-in for the private university community."
+  },
+  "signInCodeDelivery": "Проверьте почту",
+  "@signInCodeDelivery": {
+    "description": "Introduces where the sign-in code was sent."
+  },
+  "signInPasteCode": "Вставить код",
+  "@signInPasteCode": {
+    "description": "Pastes a sign-in code from the clipboard."
+  },
+  "profileCampusDetails": "Данные кампуса",
+  "@profileCampusDetails": {
+    "description": "Heading above city, faculty, course and dormitory fields."
+  },
+  "consentCurrentDocuments": "Действующие документы",
+  "@consentCurrentDocuments": {
+    "description": "Heading for the current versions of legal documents."
+  },
+  "consentDocumentVersion": "Версия {version}",
+  "@consentDocumentVersion": {
+    "description": "Version of an individual legal document.",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstalledVersion": "Установленная версия: {version}",
+  "@updateInstalledVersion": {
+    "description": "Version of the application running on the device.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoPickerFailed": "Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.",
+  "@profilePhotoPickerFailed": {
+    "description": "Feedback after the platform could not open the photo picker."
   }
 }
