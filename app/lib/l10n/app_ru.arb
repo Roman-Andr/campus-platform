@@ -2559,6 +2559,8 @@
   "@chatTyping": {"description": "Typing status in a direct chat."},
   "chatGroupTyping": "Кто-то печатает…",
   "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsNoUnreadMessages": "Нет непрочитанных сообщений",
+  "@chatsNoUnreadMessages": {"description": "Accessible chat list status for a confirmed zero unread count."},
   "chatsUnreadCount": "{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}",
   "@chatsUnreadCount": {
     "description": "Accessible label for the number of unread messages.",

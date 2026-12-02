@@ -28,7 +28,7 @@ class User(Entity):
     """An account and its profile (specification, 5.1.1, module 2).
 
     The profile — campus city, faculty, course and an optional dormitory —
-    is filled in after the first sign-in; until then the city is empty.
+    is filled in after the first sign-in. An official list can prefill areas.
     The dormitory and the faculty must belong to the city: the composite
     foreign keys enforce it. An empty dormitory of a filled profile means
     "does not live in a dormitory".
@@ -37,12 +37,12 @@ class User(Entity):
     __tablename__ = "identity_user"
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
-        # The profile is saved whole: city and faculty together, the rest
-        # only with them.
+        # An official list can prefill one area before profile completion.
         CheckConstraint(
-            "(city_id IS NULL) = (faculty_id IS NULL)"
-            " AND (city_id IS NOT NULL OR (dormitory_id IS NULL AND course IS NULL))",
-            name="profile_whole",
+            "((city_id IS NOT NULL) ="
+            " (faculty_id IS NOT NULL OR dormitory_id IS NOT NULL))"
+            " AND (course IS NULL OR faculty_id IS NOT NULL)",
+            name="profile_areas",
         ),
         CheckConstraint("course >= 1", name="course_positive"),
         CheckConstraint("area_privacy IN ('students', 'related')", name="area_privacy"),
@@ -87,7 +87,7 @@ class User(Entity):
     @property
     def profile_complete(self) -> bool:
         """Whether the profile is filled in; required to publish and respond."""
-        return self.city_id is not None and (
+        return self.faculty_id is not None and (
             self.course is not None
             or self.account_type in (AccountType.EMPLOYEE, "former_employee")
         )

@@ -2312,6 +2312,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatGroupTyping => 'Кто-то печатает…';
 
   @override
+  String get chatsNoUnreadMessages => 'Нет непрочитанных сообщений';
+
+  @override
   String chatsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

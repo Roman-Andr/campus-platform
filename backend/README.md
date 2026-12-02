@@ -1206,3 +1206,28 @@ uv run python -m campus.worker.replay_notifications
 получает приоритет и срок жизни из `CAMPUS_FCM_ANDROID_PRIORITY` и
 `CAMPUS_FCM_ANDROID_TTL_SECONDS`. Отбор событий для показа выполняется
 до отправки по настройкам пользователя и правилам тихих часов.
+
+### Official affiliation lists
+
+Set the same dedicated `CAMPUS_AFFILIATION_LIST_SECRET` on the API and workers
+(`openssl rand -base64 32`). Keep this key stable. To change it, re-import
+each list to replace the old address digests. The private RustFS bucket must
+accept signed POSTs from the panel origin. Keep object versioning disabled for
+the temporary CSVs so deleting the object also deletes its contents.
+
+An administrator with a second-factor panel session can create an upload for
+one dormitory or faculty. Use a UTF-8 CSV with the header `email,area_id` and
+the selected area's UUID in the second column. A header-only CSV clears the
+list. Rejected uploads leave the previous list active. When an address is
+already listed for another area of the same kind, remove it from that area's
+list before adding it to the new one.
+
+The API returns a signed form for a short-lived S3 upload (5 MiB by default).
+Submit the file last, complete the upload, and poll its report. Counts are per
+distinct valid address. An address in the report can match an account without
+confirming it, for example when the account is already in another city or when
+an affiliation was revoked. Row errors contain line numbers and codes, and the
+report indicates how many details were omitted by the configured limit.
+The worker deletes the source after processing and the scheduler also cleans
+up at expiry. PostgreSQL retains HMACs for the current list and report metadata.
+Replacing a list does not revoke existing confirmations.
