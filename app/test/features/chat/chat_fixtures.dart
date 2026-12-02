@@ -9,6 +9,7 @@ import 'package:campus/src/core/realtime/realtime_models.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
+import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -69,6 +70,7 @@ ChatOutput chatJson({
   String? listingId = 'listing-1',
   String? listingTitle,
   DateTime? updatedAt,
+  ChatReadOutput? readState,
 }) => ChatOutput(
   id: id,
   kind: kind,
@@ -88,6 +90,7 @@ ChatOutput chatJson({
         ),
       ],
   lastMessage: lastMessage,
+  readState: readState,
 );
 
 /// An in-memory server of chat operations with controllable failures.
@@ -103,6 +106,66 @@ class FakeChatApi implements ChatApi {
   final List<ChatOutput> chats;
   final Map<String, List<MessageOutput>> messages;
   final List<ChatSearchResult> searchResults;
+
+  final readCalls = <({String chatId, String throughId, String key})>[];
+  final heartbeatCalls = <({String chatId, bool typing, String key})>[];
+  final presenceCloses = <String>[];
+  List<PresenceItemOutput> presence = [];
+  Object? markReadError;
+  DateTime? typingExpiry;
+
+  @override
+  Future<ReadReceiptOutput> markRead(
+    String chatId, {
+    required String throughId,
+    required String idempotencyKey,
+  }) async {
+    readCalls.add((chatId: chatId, throughId: throughId, key: idempotencyKey));
+    final error = markReadError;
+    markReadError = null;
+    if (error != null) throw error;
+    final through = messages[chatId]!.firstWhere(
+      (message) => message.id == throughId,
+    );
+    final index = chats.indexWhere((chat) => chat.id == chatId);
+    final state = ChatReadOutput(
+      lastReadSequence: through.sequence,
+      unreadCount: 0,
+    );
+    chats[index] = withChatReadState(chats[index], state);
+    return ReadReceiptOutput(
+      chatId: chatId,
+      lastReadSequence: state.lastReadSequence,
+      unreadCount: state.unreadCount,
+    );
+  }
+
+  @override
+  Future<PresenceOutput> readPresence(String chatId) async => PresenceOutput(
+    chatId: chatId,
+    items: presence,
+    heartbeatIntervalSeconds: 15,
+  );
+
+  @override
+  Future<PresenceStateOutput> heartbeat(
+    String chatId, {
+    required bool typing,
+    required String idempotencyKey,
+  }) async {
+    heartbeatCalls.add((chatId: chatId, typing: typing, key: idempotencyKey));
+    return PresenceStateOutput(
+      chatId: chatId,
+      typing: typing,
+      open: true,
+      typingExpiresAt: typing ? typingExpiry : null,
+      openExpiresAt: null,
+      heartbeatIntervalSeconds: 15,
+    );
+  }
+
+  @override
+  Future<void> closePresence(String chatId) async => presenceCloses.add(chatId);
 
   final searchCalls = <({String query, String? cursor})>[];
 

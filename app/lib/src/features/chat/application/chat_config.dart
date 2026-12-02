@@ -10,6 +10,8 @@ class ChatConfig {
   const ChatConfig({
     required this.maxMessageLength,
     this.maxPhotos = 10,
+    this.typingIdle = const Duration(seconds: 3),
+    this.typingPoll = const Duration(seconds: 2),
     this.retryDelays = const [
       Duration(seconds: 1),
       Duration(seconds: 2),
@@ -34,6 +36,13 @@ class ChatConfig {
   /// Photos in one message; the server's `CAMPUS_CHAT_PHOTO_LIMIT`
   /// (ТЗ, Приложение 4).
   final int maxPhotos;
+
+  /// Idle time before the composer clears its typing flag.
+  final Duration typingIdle;
+
+  /// Refresh cadence when typing expiration is unknown or already past.
+  /// The presence list contains flags without their expiration timestamps.
+  final Duration typingPoll;
 
   /// Pauses of the outgoing queue after a retryable failure; the last one
   /// repeats until the message is delivered or the user retries by hand.

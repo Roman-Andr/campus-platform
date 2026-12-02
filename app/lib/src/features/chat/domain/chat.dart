@@ -264,3 +264,20 @@ List<MessageOutput> mergeMessages(
   return byClient.values.toList()
     ..sort((a, b) => a.sequence.compareTo(b.sequence));
 }
+
+/// Copies a dialog with the authoritative read snapshot for this member.
+ChatOutput withChatReadState(ChatOutput chat, ChatReadOutput readState) =>
+    ChatOutput(
+      id: chat.id,
+      kind: chat.kind,
+      listingId: chat.listingId,
+      interactionId: chat.interactionId,
+      listingTitle: chat.listingTitle,
+      organizerId: chat.organizerId,
+      createdAt: chat.createdAt,
+      updatedAt: chat.updatedAt,
+      participants: chat.participants,
+      lastMessage: chat.lastMessage,
+      readState: readState,
+      additionalProperties: chat.additionalProperties,
+    );
