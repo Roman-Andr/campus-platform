@@ -5,8 +5,8 @@ import 'hide_source.dart';
 sealed class ComplaintCaseDetailOutHideSource {
   factory ComplaintCaseDetailOutHideSource.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches41(json)) "HideSource",
-      if (_matches43(json)) "Null",
+      if (_matches44(json)) "HideSource",
+      if (_matches46(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class ComplaintCaseDetailOutHideSourceNull
   Object? toJson() => value;
 }
 
-bool _matches41(Object? value) => (_matches42(value));
-bool _matches42(Object? value) =>
+bool _matches44(Object? value) => (_matches45(value));
+bool _matches45(Object? value) =>
     (const <Object?>["weight", "headman"].contains(value)) &&
     ((value is String));
-bool _matches43(Object? value) => ((value == null));
+bool _matches46(Object? value) => ((value == null));

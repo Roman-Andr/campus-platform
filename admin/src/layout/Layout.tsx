@@ -1,22 +1,41 @@
 import { ClientUpdateNotice } from './ClientUpdateNotice';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { authProvider, panelAuth } from '../providers';
-import { Layout as RaLayout, Menu as RaMenu, useLogout } from 'react-admin';
+import { Layout as RaLayout, Menu as RaMenu, useLogout, usePermissions } from 'react-admin';
 
-const Menu = () => (
-  <RaMenu>
-    <RaMenu.DashboardItem />
-    <RaMenu.ResourceItems />
-    <RaMenu.Item
-      to="/api-status"
-      primaryText="app.apiStatus.menu"
-      leftIcon={<MonitorHeartIcon />}
-    />
-  </RaMenu>
-);
+const Menu = () => {
+  const { permissions } = usePermissions<string[]>();
+  return (
+    <RaMenu>
+      <RaMenu.DashboardItem />
+      <RaMenu.ResourceItems />
+      {permissions?.includes('administrator') && (
+        <>
+          <RaMenu.Item
+            to="/official-affiliation-lists"
+            primaryText="app.officialLists.title"
+            leftIcon={<UploadFileIcon />}
+          />
+          <RaMenu.Item
+            to="/affiliation-cards"
+            primaryText="app.affiliations.title"
+            leftIcon={<FactCheckIcon />}
+          />
+        </>
+      )}
+      <RaMenu.Item
+        to="/api-status"
+        primaryText="app.apiStatus.menu"
+        leftIcon={<MonitorHeartIcon />}
+      />
+    </RaMenu>
+  );
+};
 
 export const Layout = ({ children }: { children: ReactNode }) => {
   const logout = useLogout();

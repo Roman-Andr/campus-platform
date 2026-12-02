@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 from collections.abc import Callable
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import boto3
@@ -57,12 +58,28 @@ class Storage:
         )
 
     def upload(self, key: str) -> dict[str, Any]:
+        return self.upload_form(
+            key, self.settings.photo_max_bytes, self.settings.photo_upload_ttl
+        )
+
+    def upload_form(self, key: str, max_bytes: int, ttl: timedelta) -> dict[str, Any]:
         return self.client.generate_presigned_post(
             self.settings.s3_bucket,
             key,
-            Conditions=[["content-length-range", 1, self.settings.photo_max_bytes]],
-            ExpiresIn=int(self.settings.photo_upload_ttl.total_seconds()),
+            Conditions=[["content-length-range", 1, max_bytes]],
+            ExpiresIn=int(ttl.total_seconds()),
         )
+
+    def object_metadata(self, key: str) -> tuple[int, str]:
+        response = self.client.head_object(Bucket=self.settings.s3_bucket, Key=key)
+        return response["ContentLength"], response["ETag"]
+
+    def read_version(self, key: str, etag: str, max_bytes: int) -> bytes:
+        response = self.client.get_object(
+            Bucket=self.settings.s3_bucket, Key=key, IfMatch=etag
+        )
+        with response["Body"] as stream:
+            return stream.read(max_bytes + 1)
 
     def read(self, key: str) -> bytes:
         response = self.client.get_object(Bucket=self.settings.s3_bucket, Key=key)
