@@ -2442,7 +2442,8 @@ export interface paths {
      *     return deadline becomes the handover plus the author's loan period. The
      *     code is validated exactly like a final confirmation: its signed payload,
      *     the time window, the device key and the one-time nonce. A repeated
-     *     handover and a non-loan interaction are refused.
+     *     handover while the loan is issued and a non-loan interaction are
+     *     refused. After QR completion a valid code returns the completed state.
      */
     post: operations['hand_over_loan'];
     delete?: never;
@@ -2464,11 +2465,10 @@ export interface paths {
      * Return Loan
      * @description Confirm the return of a lent item and complete the interaction.
      *
-     *     The action is possible only after the confirmed handover: a code
-     *     presented before the "issued" stage is refused, so a return never
-     *     replaces the handover. The same signed payload, time window, device key
-     *     and single-use nonce checks apply. A loan already marked "not returned"
-     *     is closed for QR returns; the disputed item is decided by the moderator.
+     *     If the handover has not reached the server yet, the return also confirms
+     *     it and records this in the journal. The same signed payload, time window,
+     *     device key and single-use nonce checks apply. A loan already marked
+     *     "not returned" is resolved through the dispute.
      */
     post: operations['return_loan'];
     delete?: never;
@@ -2494,9 +2494,10 @@ export interface paths {
      *     scanning device may deliver it later. The server accepts it when the
      *     Ed25519 signature is valid for the key that existed at ``issued_at``,
      *     the interaction was already accepted, ``issued_at`` is not later than
-     *     the receipt and the code is at most 24 hours old. The device-generated
-     *     ``confirmation_id`` makes a retry after the Idempotency-Key expiry
-     *     return the stored result; an altered payload with the same id conflicts.
+     *     the receipt and the code is at most 24 hours old. The action in the
+     *     signed payload determines the transition. On ``qr_already_confirmed``
+     *     the client treats the scan as already confirmed and clears it from the
+     *     queue. An altered payload with a reused confirmation ID conflicts.
      */
     post: operations['scan_offline_qr'];
     delete?: never;
@@ -2516,11 +2517,11 @@ export interface paths {
     put?: never;
     /**
      * Issue Code
-     * @description Issue a six-digit code for this participant to show to the other one.
+     * @description Issue a six-digit code for the selected action.
      *
-     *     The code has six decimal digits (leading zeroes included), lives for the
-     *     configured 30 seconds and carries the cumulative limit of incorrect
-     *     entries. Reissuing replaces the code but never resets that limit.
+     *     Both participants can request their own code. A new request replaces
+     *     only that presenter's code. Codes live for the configured 30 seconds
+     *     and share the interaction's cumulative limit of incorrect entries.
      */
     post: operations['issue_code'];
     delete?: never;
@@ -2540,7 +2541,7 @@ export interface paths {
     put?: never;
     /**
      * Confirm Code
-     * @description Complete an accepted interaction with the other participant's code.
+     * @description Apply the action bound to the other participant's code.
      *
      *     The server checks the code against a keyed hash and increments the
      *     counter in the request transaction. A wrong entry is returned as an
@@ -3632,12 +3633,23 @@ export interface components {
       completion_method: components['schemas']['CompletionMethod'] | null;
       /** Rating Weight */
       rating_weight: number | null;
+      /** Stage */
+      stage?: string | null;
+      /** Return Due At */
+      return_due_at?: string | null;
       /**
        * Server Time
        * Format: date-time
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /**
+     * CodeIssueInput
+     * @description The action authorized by the participant who requests a code.
+     */
+    CodeIssueInput: {
+      action: components['schemas']['ConfirmationAction'];
     };
     /**
      * CodeIssueOutput
@@ -3664,6 +3676,7 @@ export interface components {
        * @description Exactly six digits, including leading zeroes.
        */
       code: string;
+      action: components['schemas']['ConfirmationAction'];
       /**
        * Issued At
        * Format: date-time
@@ -3786,6 +3799,12 @@ export interface components {
       /** Code */
       code: string;
     };
+    /**
+     * ConfirmationAction
+     * @description The meeting or loan stage the participants are confirming.
+     * @enum {string}
+     */
+    ConfirmationAction: 'complete' | 'loan_handover' | 'loan_return';
     /** CrossBorderInput */
     CrossBorderInput: {
       /**
@@ -5414,7 +5433,7 @@ export interface components {
     OfflineQrScanInput: {
       /**
        * Payload
-       * @description Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device.
+       * @description Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device.
        */
       payload: string;
       /**
@@ -5467,6 +5486,10 @@ export interface components {
       completion_method: components['schemas']['CompletionMethod'] | null;
       /** Rating Weight */
       rating_weight: number | null;
+      /** Stage */
+      stage?: string | null;
+      /** Return Due At */
+      return_due_at?: string | null;
       /**
        * Nonce
        * Format: uuid
@@ -5486,7 +5509,9 @@ export interface components {
       received_at: string;
       /**
        * Replayed
-       * @description True when the same confirmation_id was already stored and the original result is returned without a second effect.
+       * @deprecated
+       * @description Always false. An already confirmed scan returns qr_already_confirmed.
+       * @default false
        */
       replayed: boolean;
       /**
@@ -6086,7 +6111,6 @@ export interface components {
         | 'qr_key_invalid'
         | 'qr_loan_action_required'
         | 'qr_loan_already_issued'
-        | 'qr_loan_not_handed_over'
         | 'qr_loan_return_marked'
         | 'qr_nonce_reused'
         | 'qr_not_accepted'
@@ -22327,7 +22351,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CodeIssueInput'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
