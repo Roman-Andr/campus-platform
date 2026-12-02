@@ -72,12 +72,14 @@ class FakePublicProfileApi implements PublicProfileApi {
   PublicProfile profile = fullProfile();
   DetailsPolicy policy = DetailsPolicy.students;
   Object? updateError;
+  Object? readError;
   final updateCalls = <({String userId, DetailsPolicy policy, String key})>[];
   final profileCalls = <String>[];
 
   @override
   Future<PublicProfile> getProfile(String userId) async {
     profileCalls.add(userId);
+    if (readError case final error?) throw error;
     return profile;
   }
 

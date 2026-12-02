@@ -1,4 +1,5 @@
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/profile/presentation/profile_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,8 +106,18 @@ void main() {
     tester,
   ) async {
     await open(tester, route: AppRoutes.profile);
+    expect(find.text('University email confirmed'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('profile-emails')));
+    final emails = find.byKey(const Key('profile-emails'));
+    await tester.scrollUntilVisible(
+      emails,
+      300,
+      scrollable: find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(emails);
     await tester.pumpAndSettle();
 
     expect(find.text('E-mail addresses'), findsOneWidget);
@@ -309,7 +320,16 @@ void main() {
     final container = await open(tester, route: AppRoutes.profile);
     expect(find.text('Employee'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('profile-emails')));
+    final emails = find.byKey(const Key('profile-emails'));
+    await tester.scrollUntilVisible(
+      emails,
+      300,
+      scrollable: find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(emails);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('emails-add-corporate')));
     await tester.pumpAndSettle();
@@ -319,6 +339,14 @@ void main() {
     container.read(appRouterProvider).pop();
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile-name')),
+      -300,
+      scrollable: find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(find.text('Student'), findsOneWidget);
     expect(find.text('Employee'), findsNothing);
   });

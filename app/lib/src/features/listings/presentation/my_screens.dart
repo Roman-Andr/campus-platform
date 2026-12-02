@@ -51,7 +51,9 @@ String mySectionName(AppLocalizations l, MySection section) =>
 
 /// The activity branch keeps the selected tab and filters on shell switches.
 class MyListingsScreen extends StatefulWidget {
-  const MyListingsScreen({super.key});
+  const MyListingsScreen({this.showOwn = false, super.key});
+
+  final bool showOwn;
 
   @override
   State<MyListingsScreen> createState() => _MyListingsScreenState();
@@ -72,8 +74,12 @@ class _MyListingsScreenState extends State<MyListingsScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: _ActivityTab.values.length, vsync: this)
-      ..addListener(_updateTab);
+    if (widget.showOwn) _active = _ActivityTab.own;
+    _tabs = TabController(
+      length: _ActivityTab.values.length,
+      initialIndex: _active.index,
+      vsync: this,
+    )..addListener(_updateTab);
   }
 
   void _updateTab() {

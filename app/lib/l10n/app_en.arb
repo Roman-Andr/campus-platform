@@ -2102,6 +2102,12 @@
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
   "profileReputationAndReviews": "Reputation and reviews",
   "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileOwnLimited": "Your public profile shows only your name, account type, rating and reviews.",
+  "@profileOwnLimited": {"description": "Visibility notice on the account owner’s own profile."},
+  "profileUnsavedChanges": "Unsaved campus details",
+  "@profileUnsavedChanges": {"description": "Pending city, faculty, course or dormitory edits on the profile form."},
+  "profileUniversityEmailConfirmed": "University email confirmed",
+  "@profileUniversityEmailConfirmed": {"description": "Confirmation of an email address issued by the university."},
   "profileReputationTitle": "Reputation",
   "@profileReputationTitle": {
     "description": "Heading of the profile reputation section."

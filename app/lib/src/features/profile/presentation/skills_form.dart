@@ -18,10 +18,14 @@ class SkillsForm extends ConsumerWidget {
   const SkillsForm({
     required this.submitLabel,
     required this.onSaved,
+    this.pageTitle,
     super.key,
   });
 
   final String submitLabel;
+
+  /// Standalone profile editor title. Onboarding embeds the same form.
+  final String? pageTitle;
 
   /// Called after the server saved the lists.
   final VoidCallback onSaved;
@@ -29,18 +33,24 @@ class SkillsForm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final skills = ref.watch(mySkillsProvider);
-    return switch (skills) {
-      AsyncValue(:final error?, hasValue: false) => ApiErrorView(
-        error: error,
-        onRetry: () => ref.invalidate(mySkillsProvider),
-      ),
-      AsyncValue(hasValue: true) => _SkillsEditor(
+    final title = pageTitle;
+    if (skills.hasValue) {
+      return _SkillsEditor(
         initial: skills.value,
         submitLabel: submitLabel,
         onSaved: onSaved,
-      ),
-      _ => const Center(child: CircularProgressIndicator()),
-    };
+        pageTitle: title,
+      );
+    }
+    final Widget status = skills.hasError
+        ? ApiErrorView(
+            error: skills.error!,
+            onRetry: () => ref.invalidate(mySkillsProvider),
+          )
+        : const Center(child: CircularProgressIndicator());
+    return title == null
+        ? status
+        : FlowScaffold(title: title, children: [status]);
   }
 }
 
@@ -49,11 +59,13 @@ class _SkillsEditor extends ConsumerStatefulWidget {
     required this.initial,
     required this.submitLabel,
     required this.onSaved,
+    required this.pageTitle,
   });
 
   final SkillsOutput? initial;
   final String submitLabel;
   final VoidCallback onSaved;
+  final String? pageTitle;
 
   @override
   ConsumerState<_SkillsEditor> createState() => _SkillsEditorState();
@@ -109,45 +121,56 @@ class _SkillsEditorState extends ConsumerState<_SkillsEditor> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final error = _error;
+    final sections = <Widget>[
+      _SkillSection(
+        key: const Key('skills-can'),
+        title: l10n.profileSkillsCan,
+        tags: _can,
+        enabled: !_busy,
+        onAdd: () => unawaited(_add(true)),
+        onRemove: (tag) => setState(
+          () => _can = [..._can.where((other) => other.id != tag.id)],
+        ),
+      ),
+      _SkillSection(
+        key: const Key('skills-wants'),
+        title: l10n.profileSkillsWants,
+        tags: _wants,
+        enabled: !_busy,
+        onAdd: () => unawaited(_add(false)),
+        onRemove: (tag) => setState(
+          () => _wants = [..._wants.where((other) => other.id != tag.id)],
+        ),
+      ),
+      if (error != null)
+        InlineNotice(
+          key: const Key('skills-error'),
+          message: error,
+          tone: NoticeTone.error,
+        ),
+    ];
+    final save = BusyAction(
+      key: const Key('skills-save'),
+      busy: _busy,
+      onPressed: () => unawaited(_save()),
+      label: widget.submitLabel,
+    );
+    if (widget.pageTitle case final title?) {
+      return FlowScaffold(
+        title: title,
+        pinFooter: true,
+        footer: [save],
+        children: sections,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.md,
       children: [
-        _SkillSection(
-          key: const Key('skills-can'),
-          title: l10n.profileSkillsCan,
-          tags: _can,
-          enabled: !_busy,
-          onAdd: () => unawaited(_add(true)),
-          onRemove: (tag) => setState(
-            () => _can = [..._can.where((other) => other.id != tag.id)],
-          ),
-        ),
-        const SizedBox(height: CampusSpace.md),
-        _SkillSection(
-          key: const Key('skills-wants'),
-          title: l10n.profileSkillsWants,
-          tags: _wants,
-          enabled: !_busy,
-          onAdd: () => unawaited(_add(false)),
-          onRemove: (tag) => setState(
-            () => _wants = [..._wants.where((other) => other.id != tag.id)],
-          ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: CampusSpace.md),
-            child: InlineNotice(
-              key: const Key('skills-error'),
-              message: error,
-              tone: NoticeTone.error,
-            ),
-          ),
-        const SizedBox(height: CampusSpace.lg),
-        BusyAction(
-          key: const Key('skills-save'),
-          busy: _busy,
-          onPressed: () => unawaited(_save()),
-          label: widget.submitLabel,
+        ...sections,
+        Padding(
+          padding: const EdgeInsets.only(top: CampusSpace.sm),
+          child: save,
         ),
       ],
     );

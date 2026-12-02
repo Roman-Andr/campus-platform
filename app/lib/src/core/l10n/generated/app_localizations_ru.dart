@@ -3907,6 +3907,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileReputationAndReviews => 'Репутация и отзывы';
 
   @override
+  String get profileOwnLimited =>
+      'В публичном профиле видны только имя, тип аккаунта, рейтинг и отзывы.';
+
+  @override
+  String get profileUnsavedChanges => 'Данные кампуса не сохранены';
+
+  @override
+  String get profileUniversityEmailConfirmed => 'Почта вуза подтверждена';
+
+  @override
   String get profileReputationTitle => 'Репутация';
 
   @override

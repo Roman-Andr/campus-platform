@@ -6896,6 +6896,24 @@ abstract class AppLocalizations {
   /// **'Репутация и отзывы'**
   String get profileReputationAndReviews;
 
+  /// Visibility notice on the account owner’s own profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'В публичном профиле видны только имя, тип аккаунта, рейтинг и отзывы.'**
+  String get profileOwnLimited;
+
+  /// Pending city, faculty, course or dormitory edits on the profile form.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные кампуса не сохранены'**
+  String get profileUnsavedChanges;
+
+  /// Подтверждение адреса электронной почты, выданного вузом.
+  ///
+  /// In ru, this message translates to:
+  /// **'Почта вуза подтверждена'**
+  String get profileUniversityEmailConfirmed;
+
   /// Heading of the profile reputation section.
   ///
   /// In ru, this message translates to:

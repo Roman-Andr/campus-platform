@@ -3746,6 +3746,12 @@
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
   "profileReputationAndReviews": "Репутация и отзывы",
   "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileOwnLimited": "В публичном профиле видны только имя, тип аккаунта, рейтинг и отзывы.",
+  "@profileOwnLimited": {"description": "Visibility notice on the account owner’s own profile."},
+  "profileUnsavedChanges": "Данные кампуса не сохранены",
+  "@profileUnsavedChanges": {"description": "Pending city, faculty, course or dormitory edits on the profile form."},
+  "profileUniversityEmailConfirmed": "Почта вуза подтверждена",
+  "@profileUniversityEmailConfirmed": {"description": "Подтверждение адреса электронной почты, выданного вузом."},
   "profileReputationTitle": "Репутация",
   "@profileReputationTitle": {
     "description": "Heading of the profile reputation section."
