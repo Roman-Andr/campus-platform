@@ -263,12 +263,23 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository());
     final things = find.byKey(const Key('discovery-things'));
     final skills = find.byKey(const Key('discovery-skill'));
+    final feed = find.descendant(
+      of: find.byKey(const PageStorageKey('discovery-feed')),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    await tester.scrollUntilVisible(skills, 100, scrollable: feed);
     expect(
       tester.getTopLeft(skills).dy,
       greaterThan(tester.getTopLeft(things).dy),
     );
 
-    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    final filters = find.byKey(const Key('feed-filters-open'));
+    await tester.scrollUntilVisible(filters, -100, scrollable: feed);
+    await tester.pumpAndSettle();
+    await tester.tap(filters);
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 240);
     addTearDown(tester.view.resetViewInsets);

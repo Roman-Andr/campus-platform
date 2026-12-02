@@ -3993,6 +3993,30 @@
   "@discoveryAreaLimited": {
     "description": "Explains why a selected faculty or dormitory scope may have limited results."
   },
+  "discoveryExplore": "Всё рядом",
+  "@discoveryExplore": {
+    "description": "Heading for the campus discovery grid."
+  },
+  "discoveryThingsHint": "Отдать, взять или обменять",
+  "@discoveryThingsHint": {
+    "description": "What students can do in the things catalog."
+  },
+  "discoverySkillsHint": "Делиться знаниями",
+  "@discoverySkillsHint": {
+    "description": "What students can do in the skills catalog."
+  },
+  "discoveryHelpHint": "Поддержать или попросить",
+  "@discoveryHelpHint": {
+    "description": "What students can do in the help catalog."
+  },
+  "discoveryEventsHint": "Встречи, игры, лекции",
+  "@discoveryEventsHint": {
+    "description": "Examples of campus events."
+  },
+  "discoveryPurchasesHint": "Покупать вместе",
+  "@discoveryPurchasesHint": {
+    "description": "What students can do in the group purchases catalog."
+  },
   "discoveryThings": "Вещи",
   "@discoveryThings": {
     "description": "Entry to giveaway, exchange and lending listings."

@@ -7262,6 +7262,42 @@ abstract class AppLocalizations {
   /// **'В этой области вам доступны только объявления для всего университета.'**
   String get discoveryAreaLimited;
 
+  /// Heading for the campus discovery grid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всё рядом'**
+  String get discoveryExplore;
+
+  /// What students can do in the things catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдать, взять или обменять'**
+  String get discoveryThingsHint;
+
+  /// What students can do in the skills catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Делиться знаниями'**
+  String get discoverySkillsHint;
+
+  /// What students can do in the help catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поддержать или попросить'**
+  String get discoveryHelpHint;
+
+  /// Examples of campus events.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встречи, игры, лекции'**
+  String get discoveryEventsHint;
+
+  /// What students can do in the group purchases catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покупать вместе'**
+  String get discoveryPurchasesHint;
+
   /// Entry to giveaway, exchange and lending listings.
   ///
   /// In ru, this message translates to:
