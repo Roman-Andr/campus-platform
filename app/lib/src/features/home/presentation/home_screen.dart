@@ -11,6 +11,8 @@ import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
+import '../../affiliations/domain/affiliation.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/domain/feed.dart';
@@ -54,7 +56,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _apply(DiscoverySelection selection) {
     final currentFilters = ref.read(feedFilterSelectionProvider).value;
     if (selection.area == area && selection.filters == currentFilters) return;
-    if (selection.area != area) setState(() => area = selection.area);
+    if (selection.area != area) {
+      if (affiliationKind(selection.area) != null) {
+        ref.invalidate(myProfileProvider);
+      }
+      setState(() => area = selection.area);
+    }
     if (scroll.hasClients) scroll.jumpTo(0);
     if (selection.filters != currentFilters) {
       unawaited(
@@ -117,19 +124,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final query = ref.watch(feedSearchProvider);
     final filters = ref.watch(feedFilterSelectionProvider).value;
     final showingResults = query.isNotEmpty || !(filters?.isEmpty ?? true);
-    final viewer = ref.watch(myProfileProvider).value;
-    final limitedArea =
-        viewer != null &&
-        switch (area) {
-          VisibilityKnown(value: VisibilityValue.faculty) =>
-            viewer.facultyId == null,
-          VisibilityKnown(value: VisibilityValue.dormitory) =>
-            viewer.accountType != UserOutputAccountType.student ||
-                viewer.dormitoryId == null,
-          _ => false,
-        };
+    final profile = ref.watch(myProfileProvider);
+    final kind = affiliationKind(area);
+    final viewer = profile.hasError || profile.isLoading ? null : profile.value;
+    final checkingArea = kind != null && profile.isLoading;
+    final limitedArea = kind != null && viewer?.confirmedAreaId(kind) == null;
     final provider = listingFeedProvider(area);
-    final feed = ref.watch(provider);
+    final feed = limitedArea || checkingArea ? null : ref.watch(provider);
     final online = ref.watch(networkStatusProvider);
 
     return Scaffold(
@@ -151,8 +152,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: RefreshIndicator(
           onRefresh: () async {
             try {
+              if (kind != null) {
+                ref.invalidate(myProfileProvider);
+                await ref.read(myProfileProvider.future);
+              }
               ref.invalidate(provider);
-              await ref.read(provider.future);
+              if (kind == null ||
+                  ref.read(myProfileProvider).value?.confirmedAreaId(kind) !=
+                      null) {
+                await ref.read(provider.future);
+              }
             } on Object {
               // Error and retry are rendered by the feed.
             }
@@ -233,17 +242,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ],
                   ),
                 ),
-              if (limitedArea)
+              if (limitedArea && viewer != null && !checkingArea)
                 InlineNotice(
-                  message: l.discoveryAreaLimited,
-                  action: TextButton(
-                    onPressed: filters == null
-                        ? null
-                        : () =>
+                  message: l.affiliationFeedLocked,
+                  action: Wrap(
+                    children: [
+                      TextButton(
+                        onPressed: () async {
+                          await context.push(AppRoutes.affiliationOf(kind));
+                          if (context.mounted) {
+                            ref.invalidate(myProfileProvider);
+                          }
+                        },
+                        child: Text(l.affiliationHowToVerify),
+                      ),
+                      if (filters != null)
+                        TextButton(
+                          onPressed: () =>
                               _apply((area: Visibility.city, filters: filters)),
-                    child: Text(l.discoveryCampus),
+                          child: Text(l.discoveryCampus),
+                        ),
+                    ],
                   ),
                 ),
+              if (checkingArea || (limitedArea && viewer == null))
+                if (profile.hasError)
+                  InlineNotice(
+                    message: apiFailureMessage(l, profile.error!),
+                    tone: NoticeTone.error,
+                    action: TextButton(
+                      onPressed: () => ref.invalidate(myProfileProvider),
+                      child: Text(l.errorRetry),
+                    ),
+                  )
+                else
+                  const Center(child: CircularProgressIndicator()),
               if (!showingResults && filters != null)
                 DiscoveryTiles(
                   onThings: () => _openThings(filters),
@@ -251,10 +284,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _apply((area: area, filters: filters.withKind(kind))),
                 ),
               const SizedBox(height: CampusSpace.sm),
-              SectionHeading(
-                title: showingResults ? l.discoveryResults : l.discoveryFeed,
-              ),
-              ...feed.when(
+              if (feed != null)
+                SectionHeading(
+                  title: showingResults ? l.discoveryResults : l.discoveryFeed,
+                ),
+              ...?feed?.when(
+                skipLoadingOnRefresh: kind == null,
                 loading: () => [
                   Center(
                     child: CircularProgressIndicator(
@@ -274,9 +309,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
                 data: (page) {
+                  final items = page.items.where((item) {
+                    final kind = affiliationKind(item.visibility);
+                    if (kind == null) return true;
+                    final confirmed = viewer?.confirmedAreaId(kind);
+                    if (confirmed == null) return false;
+                    return confirmed ==
+                        (kind == AreaKind.dormitory
+                            ? item.dormitoryId
+                            : item.facultyId);
+                  }).toList();
                   final (pinned: pinned, ordinary: ordinary) = query.isEmpty
-                      ? splitPinned(page.items, clock.now())
-                      : (pinned: <ListingOutput>[], ordinary: page.items);
+                      ? splitPinned(items, clock.now())
+                      : (pinned: <ListingOutput>[], ordinary: items);
                   final refreshing = feed.isRefreshing;
                   return [
                     if (!online)
@@ -297,7 +342,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (ordinary.isNotEmpty) const Divider(),
                     ],
                     for (final item in ordinary) _listingCard(context, item),
-                    if (page.items.isEmpty)
+                    if (items.isEmpty)
                       StatePanel(
                         title: showingResults
                             ? l.feedSearchEmpty

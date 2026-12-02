@@ -77,6 +77,8 @@ class _CreatePublicationScreenState
             api.editListing(listingId: item.id, body: body, options: options),
       );
     } else {
+      final user = ref.read(myProfileProvider).value;
+      if (!publicationScopes(user).contains(selected)) return;
       final body = PublicationInput(
         title: title.text.trim(),
         description: description.text.trim(),

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -17,6 +18,8 @@ class MyProfile extends _$MyProfile {
   Future<UserOutput?> build() async {
     final status = ref.watch(authStatusProvider.select((value) => value.value));
     if (status != AuthenticationStatus.authenticated) return null;
+    final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+    ref.onDispose(lifecycle.dispose);
     return ref.read(campusApiProvider).profile.getMe();
   }
 
