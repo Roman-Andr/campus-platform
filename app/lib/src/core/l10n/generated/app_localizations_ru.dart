@@ -1309,6 +1309,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'У вас новое уведомление.';
+
+  @override
   String get notificationsTitle => 'Уведомления';
 
   @override

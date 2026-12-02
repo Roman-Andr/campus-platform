@@ -767,6 +767,10 @@
   "realtimeNetworkLost": "No connection. Reconnecting…",
   "realtimeError": "Could not update realtime. Try again later.",
   "realtimeLastEvent": "Last event: {time}",
+  "pushGenericBody": "You have a new notification.",
+  "@pushGenericBody": {
+    "description": "Android system notification when personal text is unavailable"
+  },
   "notificationsTitle": "Notifications",
   "notificationsEmpty": "No notifications yet",
   "notificationsMarkAllRead": "Mark all as read",

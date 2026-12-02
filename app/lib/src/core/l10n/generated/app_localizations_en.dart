@@ -1318,6 +1318,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'You have a new notification.';
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override
