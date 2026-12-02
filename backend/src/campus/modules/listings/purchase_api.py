@@ -1,6 +1,5 @@
 """Group purchase publication, share collection and composition fixation."""
 
-from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -398,19 +397,20 @@ async def change_actual_purchase_price(
     return ListingOutput.model_validate(listing)
 
 
-async def set_purchase_pickup(  # noqa: PLR0913, PLR0917 - request context
+async def set_purchase_pickup(
     session: DbSession,
     listing: Listing,
     actor_id: UUID,
     data: PurchasePickupInput,
     settings: Settings,
-    previous_at: datetime | None,
 ) -> ListingOutput:
     location = validate_meeting(data.time, data.location, settings)
+    previous_at = listing.purchase_pickup_at
+    previous_location = listing.purchase_pickup_location
     details = {"time": data.time.isoformat(), "location": location}
     if previous_at is not None:
         details["previous_time"] = previous_at.isoformat()
-        details["previous_location"] = listing.purchase_pickup_location or ""
+        details["previous_location"] = previous_location or ""
     listing.purchase_pickup_at = data.time
     listing.purchase_pickup_location = location
     listing.version += 1
@@ -427,8 +427,7 @@ async def set_purchase_pickup(  # noqa: PLR0913, PLR0917 - request context
     )
     for share in await accepted_interactions(session, listing.id):
         if previous_at is not None and (
-            details["previous_time"] != details["time"]
-            or details["previous_location"] != location
+            previous_at != data.time or previous_location != location
         ):
             mark_conditions_changed(share, actor_id)
         await assign_purchase_pickup(session, listing, share, settings)
@@ -479,7 +478,6 @@ async def start_purchase_payment(
         principal.user_id,
         data,
         request.app.state.settings,
-        None,
     )
 
 
@@ -501,7 +499,6 @@ async def reschedule_purchase_pickup(
         principal.user_id,
         data,
         request.app.state.settings,
-        listing.purchase_pickup_at,
     )
 
 

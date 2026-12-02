@@ -14,14 +14,14 @@ from uuid import UUID, uuid4, uuid5
 import httpx2
 import pytest
 import time_machine
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus.core import clock
 from campus.core.audit import AuditRecord
 from campus.core.db import create_session_factory
 from campus.core.outbox import OutboxMessage, process_outbox
-from campus.modules.identity import Role, RoleAssignment
+from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import (
     Interaction,
     InteractionStatus,
@@ -1193,7 +1193,9 @@ async def test_loan_not_returned_dispute_completes_the_loan(
     assert stored.status == ListingStatus.CANCELLED.value
 
 
-@pytest.mark.parametrize("role", ["student", "staff", "headman", "moderator", "admin"])
+@pytest.mark.parametrize(
+    "role", ["student", "staff", "alumni", "headman", "moderator", "admin"]
+)
 async def test_nonorganisers_cannot_manage_another_purchase(  # noqa: PLR0913, PLR0917 - role fixtures
     role: str,
     owner: Account,
@@ -1214,10 +1216,21 @@ async def test_nonorganisers_cannot_manage_another_purchase(  # noqa: PLR0913, P
             await grant(outsider, Role.HEADMAN, places)
     deadline = clock.now() + timedelta(hours=2)
     listing = await publish_purchase(
-        owner, min_units=1, collection_deadline=instant(deadline)
+        owner, min_units=1, audience="community", collection_deadline=instant(deadline)
     )
     share = (await join(borrower, listing, 1)).json()
     route = f"/{listing['id']}"
+    claim_path = f"{route}/shares/me/payment/claims"
+    assert (await request(outsider, "POST", claim_path)).status_code == 404
+    own = await join(outsider, listing, 1)
+    assert own.status_code == 201, own.text
+    if role == "alumni":
+        await owner.auth.db.execute(
+            update(User)
+            .where(User.id == user_id(outsider))
+            .values(account_type="alumni")
+        )
+        await owner.auth.db.commit()
     price = {"price_per_unit": "15.00", "reason": "Supplier update"}
     pickup = {"time": instant(deadline + timedelta(days=2)), "location": "Library"}
     with at(deadline + timedelta(seconds=1)):
@@ -1235,8 +1248,9 @@ async def test_nonorganisers_cannot_manage_another_purchase(  # noqa: PLR0913, P
         assert (
             await open_payment(owner, listing, deadline + timedelta(days=2))
         ).status_code == 200
-        claim_path = f"{route}/shares/me/payment/claims"
-        assert (await request(outsider, "POST", claim_path)).status_code == 404
+        own_claim = await request(outsider, "POST", claim_path)
+        assert own_claim.status_code == 201, own_claim.text
+        assert own_claim.json()["interaction_id"] == own.json()["id"]
         assert (await request(owner, "POST", claim_path)).status_code == 404
         claimed = await request(borrower, "POST", claim_path)
         assert claimed.status_code == 201, claimed.text
