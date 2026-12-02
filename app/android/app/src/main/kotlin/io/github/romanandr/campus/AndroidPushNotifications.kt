@@ -53,6 +53,12 @@ internal object AndroidPushNotifications {
                 PackageManager.PERMISSION_GRANTED) &&
             manager(context).areNotificationsEnabled()
 
+    fun notificationsEnabled(context: Context): Boolean =
+        hasPermission(context) &&
+            (Build.VERSION.SDK_INT < 26 ||
+                manager(context).getNotificationChannel(CHANNEL_ID)?.importance !=
+                    NotificationManager.IMPORTANCE_NONE)
+
     fun rememberPermissionRequest(context: Context): Boolean {
         val prefs = preferences(context)
         if (prefs.getBoolean("permission_requested", false)) return false

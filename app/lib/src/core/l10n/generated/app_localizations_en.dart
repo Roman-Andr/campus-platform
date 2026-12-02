@@ -1562,6 +1562,85 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no screen for this notification in the app yet.';
 
   @override
+  String get notificationsUnread => 'Unread notification';
+
+  @override
+  String notificationsUnreadCount(int count) {
+    return 'Unread ($count)';
+  }
+
+  @override
+  String get notificationsEarlier => 'Read';
+
+  @override
+  String get notificationsReading => 'Marking as read';
+
+  @override
+  String get notificationsLoadFailed => 'Could not load notifications';
+
+  @override
+  String notificationsRefreshFailed(String reason) {
+    return 'Could not refresh notifications. $reason';
+  }
+
+  @override
+  String notificationsReadFailed(String reason) {
+    return 'Could not mark notifications as read. $reason';
+  }
+
+  @override
+  String get notificationsEmptyDescription =>
+      'New messages, responses and reminders will appear here.';
+
+  @override
+  String get notificationsLoadEarlier => 'Load earlier notifications';
+
+  @override
+  String get notificationsCategoryChat => 'Chats';
+
+  @override
+  String get notificationsCategoryOffers => 'Waitlist offers';
+
+  @override
+  String get notificationsCategoryMeetings => 'Meetings';
+
+  @override
+  String get notificationsCategoryListings => 'Listings';
+
+  @override
+  String get notificationsCategoryOther => 'Other notifications';
+
+  @override
+  String get notificationsOpenChat => 'Open chat';
+
+  @override
+  String get notificationsOpenOffer => 'View offer';
+
+  @override
+  String get notificationsOpenMeeting => 'View meeting';
+
+  @override
+  String get notificationsOpenInteraction => 'View interaction';
+
+  @override
+  String get notificationSettingsLoadFailed => 'Could not load settings';
+
+  @override
+  String get notificationSettingsInboxChannel => 'In-app inbox';
+
+  @override
+  String get notificationSettingsInboxChannelDescription =>
+      'All notifications are available';
+
+  @override
+  String get notificationSettingsPushAllowed =>
+      'System push notifications allowed';
+
+  @override
+  String get notificationSettingsPushBlocked =>
+      'Push notifications are blocked by Android. Allow Campus notifications in your device settings.';
+
+  @override
   String get notificationSettingsTitle => 'Notification settings';
 
   @override

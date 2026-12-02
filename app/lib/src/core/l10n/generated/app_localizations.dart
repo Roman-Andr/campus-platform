@@ -2834,6 +2834,144 @@ abstract class AppLocalizations {
   /// **'Для этого уведомления в приложении пока нет экрана.'**
   String get notificationsNoScreen;
 
+  /// No description provided for @notificationsUnread.
+  ///
+  /// In ru, this message translates to:
+  /// **'Непрочитанное уведомление'**
+  String get notificationsUnread;
+
+  /// No description provided for @notificationsUnreadCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Непрочитанные ({count})'**
+  String notificationsUnreadCount(int count);
+
+  /// No description provided for @notificationsEarlier.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитанные'**
+  String get notificationsEarlier;
+
+  /// No description provided for @notificationsReading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечаем прочитанными'**
+  String get notificationsReading;
+
+  /// No description provided for @notificationsLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить уведомления'**
+  String get notificationsLoadFailed;
+
+  /// No description provided for @notificationsRefreshFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить уведомления. {reason}'**
+  String notificationsRefreshFailed(String reason);
+
+  /// No description provided for @notificationsReadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось отметить уведомления прочитанными. {reason}'**
+  String notificationsReadFailed(String reason);
+
+  /// No description provided for @notificationsEmptyDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь появятся новые сообщения, отклики и напоминания.'**
+  String get notificationsEmptyDescription;
+
+  /// No description provided for @notificationsLoadEarlier.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузить более ранние уведомления'**
+  String get notificationsLoadEarlier;
+
+  /// No description provided for @notificationsCategoryChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чаты'**
+  String get notificationsCategoryChat;
+
+  /// No description provided for @notificationsCategoryOffers.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложения из очереди'**
+  String get notificationsCategoryOffers;
+
+  /// No description provided for @notificationsCategoryMeetings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встречи'**
+  String get notificationsCategoryMeetings;
+
+  /// No description provided for @notificationsCategoryListings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявления'**
+  String get notificationsCategoryListings;
+
+  /// No description provided for @notificationsCategoryOther.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другие уведомления'**
+  String get notificationsCategoryOther;
+
+  /// No description provided for @notificationsOpenChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть чат'**
+  String get notificationsOpenChat;
+
+  /// No description provided for @notificationsOpenOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть предложение'**
+  String get notificationsOpenOffer;
+
+  /// No description provided for @notificationsOpenMeeting.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть встречу'**
+  String get notificationsOpenMeeting;
+
+  /// No description provided for @notificationsOpenInteraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть взаимодействие'**
+  String get notificationsOpenInteraction;
+
+  /// No description provided for @notificationSettingsLoadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить настройки'**
+  String get notificationSettingsLoadFailed;
+
+  /// No description provided for @notificationSettingsInboxChannel.
+  ///
+  /// In ru, this message translates to:
+  /// **'В приложении'**
+  String get notificationSettingsInboxChannel;
+
+  /// No description provided for @notificationSettingsInboxChannelDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступны все уведомления'**
+  String get notificationSettingsInboxChannelDescription;
+
+  /// No description provided for @notificationSettingsPushAllowed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Системные push-уведомления разрешены'**
+  String get notificationSettingsPushAllowed;
+
+  /// No description provided for @notificationSettingsPushBlocked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.'**
+  String get notificationSettingsPushBlocked;
+
   /// No description provided for @notificationSettingsTitle.
   ///
   /// In ru, this message translates to:

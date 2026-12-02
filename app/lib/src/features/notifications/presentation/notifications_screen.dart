@@ -7,14 +7,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/router/notification_route.dart';
 import '../../../core/time/city_time.dart';
-import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/notifications.dart';
 import '../domain/notification_feed.dart';
+import 'notification_row.dart';
 
 /// The in-app notification centre (ТЗ п. 5.1.1, модуль 7).
 ///
@@ -32,6 +34,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     with WidgetsBindingObserver {
   final _scroll = ScrollController();
   late final NotificationsFeed _feed;
+  Object? _refreshError;
+  Object? _pageError;
+  ({NotificationOutput item, Object error})? _readFailure;
+  bool _reading = false;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -58,60 +65,61 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   }
 
   void _onScroll() {
-    if (_scroll.position.extentAfter > 240) return;
+    if (_pageError != null ||
+        _scroll.position.extentAfter > CampusGeometry.target * 5) {
+      return;
+    }
     unawaited(_loadMore());
   }
 
   Future<void> _loadMore() async {
+    if (_loadingMore ||
+        ref.read(notificationsFeedProvider).value?.nextPage == null) {
+      return;
+    }
+    setState(() {
+      _loadingMore = true;
+      _pageError = null;
+    });
     try {
       await _feed.more();
     } on Object catch (error) {
-      if (mounted) _showFailure(error);
+      if (mounted) setState(() => _pageError = error);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
   Future<void> _refresh() async {
+    setState(() => _refreshError = null);
     try {
       await _feed.refresh();
+      if (mounted) setState(() => _pageError = null);
     } on Object catch (error) {
-      if (mounted) _showFailure(error);
-    }
-  }
-
-  Future<void> _markAllRead() async {
-    try {
-      await _feed.markAllRead();
-    } on Object catch (error) {
-      if (mounted) _showFailure(error);
+      if (mounted) setState(() => _refreshError = error);
     }
   }
 
   Future<void> _markRead(NotificationOutput notification) async {
+    if (_reading) return;
+    setState(() {
+      _reading = true;
+      _readFailure = null;
+    });
     try {
       await _feed.markRead(notification);
     } on Object catch (error) {
-      if (mounted) _showFailure(error);
+      if (mounted) {
+        setState(() => _readFailure = (item: notification, error: error));
+      }
+    } finally {
+      if (mounted) setState(() => _reading = false);
     }
   }
 
-  Future<void> _open(NotificationOutput notification) async {
-    final route = notificationRoute(notification.type, notification.params);
-    if (route == null) {
-      _showMessage(context.l10n.notificationsNoScreen);
-      return;
-    }
+  void _open(NotificationOutput notification, String route) {
     if (!notification.read) unawaited(_markRead(notification));
-    await context.push(route);
-  }
-
-  void _showFailure(Object error) =>
-      _showMessage(apiFailureMessage(context.l10n, error));
-
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    unawaited(context.push(route));
   }
 
   @override
@@ -120,9 +128,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     final user = ref.watch(myProfileProvider).value;
     final feed = ref.watch(notificationsFeedProvider);
     final value = feed.value;
+    final newest = value?.items.firstOrNull;
+    final readFailure = _readFailure;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.notificationsTitle),
         actions: [
           IconButton(
             tooltip: l10n.notificationSettingsTitle,
@@ -131,168 +140,276 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
           ),
           IconButton(
             key: const Key('notifications-mark-all-read'),
-            tooltip: l10n.notificationsMarkAllRead,
-            onPressed: (value?.unreadCount ?? 0) == 0
+            tooltip: _reading
+                ? l10n.notificationsReading
+                : l10n.notificationsMarkAllRead,
+            onPressed: _reading || newest == null || value!.unreadCount == 0
                 ? null
-                : () => unawaited(_markAllRead()),
-            icon: const Icon(Icons.done_all),
+                : () => unawaited(_markRead(newest)),
+            icon: Icon(_reading ? Icons.hourglass_top : Icons.done_all),
           ),
         ],
       ),
-      body: switch (feed) {
-        AsyncValue(value: final feed?) => _Body(
-          feed: feed,
-          user: user,
-          scroll: _scroll,
-          onRefresh: _refresh,
-          onOpen: (notification) => unawaited(_open(notification)),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: CampusSpace.page,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.notificationsTitle,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: switch (feed) {
+                    AsyncValue(value: final feed?) => _Inbox(
+                      feed: feed,
+                      user: user,
+                      scroll: _scroll,
+                      reading: _reading,
+                      loadingMore: _loadingMore,
+                      pageError: _pageError,
+                      onRefresh: _refresh,
+                      onLoadMore: () => unawaited(_loadMore()),
+                      onOpen: _open,
+                      notices: [
+                        if (_refreshError case final error?)
+                          _InboxFailure(
+                            message: l10n.notificationsRefreshFailed(
+                              apiFailureMessage(l10n, error),
+                            ),
+                            onRetry: () => unawaited(_refresh()),
+                          ),
+                        if (readFailure != null)
+                          _InboxFailure(
+                            message: l10n.notificationsReadFailed(
+                              apiFailureMessage(l10n, readFailure.error),
+                            ),
+                            onRetry: () =>
+                                unawaited(_markRead(readFailure.item)),
+                          ),
+                      ],
+                    ),
+                    AsyncValue(:final error?) => ListView(
+                      children: [
+                        StatePanel(
+                          title: l10n.notificationsLoadFailed,
+                          description: apiFailureMessage(l10n, error),
+                          icon: Icons.error_outline,
+                          action: FilledButton.tonal(
+                            onPressed: () =>
+                                ref.invalidate(notificationsFeedProvider),
+                            child: Text(l10n.errorRetry),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _ => const Center(
+                      key: Key('notifications-loading'),
+                      child: CircularProgressIndicator(),
+                    ),
+                  },
+                ),
+              ],
+            ),
+          ),
         ),
-        AsyncValue(:final error?) => ApiErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(notificationsFeedProvider),
-        ),
-        _ => const Center(
-          key: Key('notifications-loading'),
-          child: CircularProgressIndicator(),
-        ),
-      },
+      ),
     );
   }
 }
 
-class _Body extends StatelessWidget {
-  const _Body({
+class _Inbox extends StatelessWidget {
+  const _Inbox({
     required this.feed,
     required this.user,
     required this.scroll,
+    required this.reading,
+    required this.loadingMore,
+    required this.pageError,
     required this.onRefresh,
+    required this.onLoadMore,
     required this.onOpen,
+    required this.notices,
   });
 
   final NotificationFeedState feed;
   final UserOutput? user;
   final ScrollController scroll;
+  final bool reading;
+  final bool loadingMore;
+  final Object? pageError;
   final Future<void> Function() onRefresh;
-  final void Function(NotificationOutput notification) onOpen;
+  final VoidCallback onLoadMore;
+  final void Function(NotificationOutput, String) onOpen;
+  final List<Widget> notices;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (feed.items.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.notifications_none,
-                    size: 48,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.notificationsEmpty,
-                    key: const Key('notifications-empty'),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     final language = Localizations.localeOf(context).languageCode;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView.builder(
+      child: CustomScrollView(
         key: const Key('notifications-list'),
         controller: scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: feed.items.length + 1,
-        itemBuilder: (context, index) {
-          if (index == feed.items.length) {
-            // The footer keeps the list scrollable above the pull-to-refresh
-            // threshold and shows that another page is on its way.
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: feed.nextPage == null
-                    ? const SizedBox.shrink()
-                    : const CircularProgressIndicator(),
-              ),
-            );
-          }
-          final notification = feed.items[index];
-          return _NotificationTile(
-            notification: notification,
-            language: language,
-            user: user,
-            onTap: () => onOpen(notification),
-          );
-        },
+        slivers: [
+          SliverPadding(
+            padding: CampusSpace.page.copyWith(top: 0),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final notice in notices)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+                      child: notice,
+                    ),
+                  ),
+                if (feed.items.isEmpty)
+                  SliverToBoxAdapter(
+                    child: StatePanel(
+                      key: const Key('notifications-empty'),
+                      title: l10n.notificationsEmpty,
+                      description: l10n.notificationsEmptyDescription,
+                      icon: Icons.notifications_none,
+                    ),
+                  ),
+                SliverList.builder(
+                  itemCount: feed.items.length,
+                  itemBuilder: (context, index) {
+                    final item = feed.items[index];
+                    final route = notificationRoute(item.type, item.params);
+                    final message = notificationText(item, language);
+                    final (category, icon, action) = _kind(l10n, item, route);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (index == 0 ||
+                              feed.items[index - 1].read != item.read)
+                            SectionHeading(
+                              title: item.read
+                                  ? l10n.notificationsEarlier
+                                  : l10n.notificationsUnreadCount(
+                                      feed.unreadCount,
+                                    ),
+                            ),
+                          NotificationRow(
+                            key: ValueKey('notification-${item.id}'),
+                            category: category,
+                            icon: icon,
+                            message: message.isEmpty ? category : message,
+                            time: notificationTime(item, user, l10n),
+                            unread: !item.read,
+                            detail: switch (item.type) {
+                              _ when route == null =>
+                                l10n.notificationsNoScreen,
+                              'listing.offer_expired' => l10n.offerUnavailable,
+                              _ => null,
+                            },
+                            action: action,
+                            onOpen: route == null || (reading && !item.read)
+                                ? null
+                                : () => onOpen(item, route),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                if (feed.nextPage != null)
+                  SliverToBoxAdapter(
+                    child: switch (pageError) {
+                      final error? => _InboxFailure(
+                        message: apiFailureMessage(l10n, error),
+                        onRetry: onLoadMore,
+                      ),
+                      _ => Center(
+                        child: BusyAction(
+                          label: l10n.notificationsLoadEarlier,
+                          busy: loadingMore,
+                          onPressed: onLoadMore,
+                        ),
+                      ),
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({
-    required this.notification,
-    required this.language,
-    required this.user,
-    required this.onTap,
-  });
+class _InboxFailure extends StatelessWidget {
+  const _InboxFailure({required this.message, required this.onRetry});
 
-  final NotificationOutput notification;
-  final String language;
-  final UserOutput? user;
-  final VoidCallback onTap;
+  final String message;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final colors = Theme.of(context).colorScheme;
-    return ListTile(
-      key: ValueKey('notification-${notification.id}'),
-      onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: notification.read
-            ? colors.surfaceContainerHighest
-            : colors.primaryContainer,
-        child: Icon(
-          notificationIcon(notification.type),
-          color: notification.read
-              ? colors.onSurfaceVariant
-              : colors.onPrimaryContainer,
-        ),
-      ),
-      title: Text(
-        notificationText(notification, language),
-        style: notification.read
-            ? null
-            : const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(notificationTime(notification, user, l10n)),
-      trailing: notification.read
-          ? null
-          : Icon(Icons.circle, size: 10, color: colors.primary),
-    );
-  }
+  Widget build(BuildContext context) => InlineNotice(
+    message: message,
+    tone: NoticeTone.error,
+    action: TextButton(
+      onPressed: onRetry,
+      child: Text(context.l10n.errorRetry),
+    ),
+  );
 }
 
-/// The icon of a notification kind; unknown kinds stay generic.
-IconData notificationIcon(String type) => switch (type) {
-  'listing.offer' || 'listing.offer_expired' => Icons.local_offer_outlined,
-  _ when type.startsWith('listing.meeting') => Icons.event_outlined,
-  _ when type.startsWith('listing.waitlist') => Icons.groups_outlined,
-  _ when type.startsWith('listing.event') => Icons.campaign_outlined,
-  _ when type.startsWith('listing.') => Icons.inventory_2_outlined,
-  _ => Icons.notifications_outlined,
+(String, IconData, String?) _kind(
+  AppLocalizations l10n,
+  NotificationOutput item,
+  String? route,
+) => switch (item.type) {
+  'message.received' => (
+    l10n.notificationsCategoryChat,
+    Icons.chat_bubble_outline,
+    route == null ? null : l10n.notificationsOpenChat,
+  ),
+  'listing.offer' || 'listing.offer_expired' => (
+    l10n.notificationsCategoryOffers,
+    Icons.local_offer_outlined,
+    route == null
+        ? null
+        : item.type == 'listing.offer'
+        ? l10n.notificationsOpenOffer
+        : l10n.offerOpenListing,
+  ),
+  _ when item.type.startsWith('listing.meeting.') => (
+    l10n.notificationsCategoryMeetings,
+    Icons.event_outlined,
+    route == null
+        ? null
+        : route.endsWith('/meeting')
+        ? l10n.notificationsOpenMeeting
+        : l10n.offerOpenListing,
+  ),
+  _ when item.type.startsWith('listing.') => (
+    l10n.notificationsCategoryListings,
+    Icons.inventory_2_outlined,
+    route == null
+        ? null
+        : route.contains('/interactions/')
+        ? l10n.notificationsOpenInteraction
+        : l10n.offerOpenListing,
+  ),
+  _ => (l10n.notificationsCategoryOther, Icons.notifications_outlined, null),
 };
 
 /// The moment of [notification] in the city zone of the user (ТЗ #44).

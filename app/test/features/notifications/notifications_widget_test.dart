@@ -18,12 +18,16 @@ void main() {
   late FakeHttpAdapter server;
   late FakeCentrifugeClient client;
   late int readSequence;
+  late int readStatus;
   late ResponseBody Function() listingResponse;
   ResponseBody Function()? notificationsFailure;
+  ResponseBody Function()? earlierPage;
 
   setUp(() {
     readSequence = 2;
+    readStatus = 200;
     notificationsFailure = null;
+    earlierPage = null;
     listingResponse = () => jsonBody(200, listingJson(kind: 'publication'));
     client = FakeCentrifugeClient();
     server = FakeHttpAdapter(
@@ -49,7 +53,9 @@ void main() {
         case '/api/v1/auth/token/refresh':
           return jsonBody(200, tokensJson(1));
         case '/api/v1/notifications/read':
-          return jsonBody(200, {'sequence': readSequence, 'unread_count': 0});
+          return readStatus == 200
+              ? jsonBody(200, {'sequence': readSequence, 'unread_count': 0})
+              : problemBody(readStatus, 'forbidden');
         case '/api/v1/realtime/subscription-token':
           return jsonBody(200, {
             'token': 'subscription-token',
@@ -75,6 +81,9 @@ void main() {
         case '/api/v1/listings/listing-1':
           return listingResponse();
         case '/api/v1/notifications':
+          if (options.queryParameters['cursor'] == 'older') {
+            return earlierPage!();
+          }
           final failure = notificationsFailure;
           if (failure != null) return failure();
           throw StateError('The inbox has its own answer');
@@ -129,14 +138,13 @@ void main() {
       expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('A place is free — book it now.'), findsOneWidget);
       expect(tile('n1'), findsOneWidget);
-      // The unread one is emphasised, the read one is not.
+      expect(find.text('Unread (1)'), findsOneWidget);
+      expect(find.text('Read'), findsOneWidget);
       expect(
-        tester
-            .widget<Text>(find.text('A place is free — book it now.'))
-            .style
-            ?.fontWeight,
-        FontWeight.w600,
+        find.descendant(of: tile('n2'), matching: find.byIcon(Icons.circle)),
+        findsOneWidget,
       );
+      expect(find.text('Listings'), findsWidgets);
       // 09:00 UTC in the Moscow zone of the profile.
       expect(
         find.descendant(of: tile('n2'), matching: find.textContaining('12:00')),
@@ -206,6 +214,92 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+  });
+
+  testWidgets(
+    'a failed read keeps the unread state and retries the same item',
+    (tester) async {
+      readStatus = 403;
+      await open(tester);
+      await openInbox(tester);
+
+      final mark = find.byKey(const Key('notifications-mark-all-read'));
+      await tester.tap(mark);
+      await tester.pump();
+      expect(tester.widget<IconButton>(mark).onPressed, isNull);
+      expect(find.text('Unread (1)'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Could not mark notifications'),
+        findsOneWidget,
+      );
+      expect(find.text('Unread (1)'), findsOneWidget);
+      expect(readRequests(), 1);
+
+      readStatus = 200;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unread (1)'), findsNothing);
+      expect(
+        server.sent
+            .where((request) => request.path == '/api/v1/notifications/read')
+            .map((request) => request.json),
+        [
+          {'through_id': 'n2'},
+          {'through_id': 'n2'},
+        ],
+      );
+    },
+  );
+
+  testWidgets('a failed next page leaves the inbox visible and can retry', (
+    tester,
+  ) async {
+    server.notifications = null;
+    notificationsFailure = () => jsonBody(
+      200,
+      notificationPage([
+        notificationJson(id: 'n2', sequence: 2),
+      ], next: 'older'),
+    );
+    earlierPage = () => problemBody(403, 'forbidden');
+    await open(tester, route: AppRoutes.notifications);
+
+    await tester.tap(find.text('Load earlier notifications'));
+    await tester.pumpAndSettle();
+    expect(tile('n2'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    earlierPage = () => jsonBody(
+      200,
+      notificationPage([
+        notificationJson(id: 'n1', sequence: 1, read: true),
+      ], unread: 1),
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(tile('n2'), findsOneWidget);
+    expect(tile('n1'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('an expired offer opens the listing', (tester) async {
+    server.notifications = notificationPage([
+      notificationJson(
+        id: 'expired',
+        sequence: 2,
+        type: 'listing.offer_expired',
+        en: 'Your waitlist offer expired.',
+      ),
+    ]);
+    await open(tester, route: AppRoutes.notifications);
+    expect(find.text('This offer is no longer available.'), findsOneWidget);
+    await tester.tap(find.text('Open listing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Listing'), findsOneWidget);
+    expect(readRequests(), 1);
   });
 
   testWidgets('an empty inbox explains itself', (tester) async {
@@ -344,18 +438,7 @@ void main() {
     expect(find.byIcon(Icons.circle), findsNothing);
     expect(find.byKey(const Key('notifications-list')), findsOneWidget);
     expect(tile('n2'), findsOneWidget);
-    expect(
-      tester
-          .widget<Text>(
-            find.descendant(
-              of: tile('n2'),
-              matching: find.text('A place is free — book it now.'),
-            ),
-          )
-          .style
-          ?.fontWeight,
-      isNot(FontWeight.w600),
-    );
+    expect(find.text('Unread (1)'), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
