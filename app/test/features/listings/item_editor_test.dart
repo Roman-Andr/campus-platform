@@ -193,6 +193,7 @@ void main() {
       );
       container.read(appRouterProvider).go(AppRoutes.tasks);
       await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('activity-tab-own')));
       await _tap(tester, find.byKey(const Key('my-section-drafts')));
       await _tap(tester, find.text('Edit draft'));
       await _fill(tester);
