@@ -3300,4 +3300,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReviewsMore => 'Show more';
+
+  @override
+  String get settingsPalette => 'Palette';
+
+  @override
+  String get paletteLavender => 'Lavender';
+
+  @override
+  String get paletteSage => 'Sage';
+
+  @override
+  String get paletteSky => 'Sky';
+
+  @override
+  String get palettePeach => 'Peach';
 }

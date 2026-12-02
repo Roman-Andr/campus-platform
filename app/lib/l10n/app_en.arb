@@ -1780,5 +1780,25 @@
   "profileReviewsEmpty": "No published reviews yet.",
   "@profileReviewsEmpty": {"description": "Пустой список публичных отзывов."},
   "profileReviewsMore": "Show more",
-  "@profileReviewsMore": {"description": "Кнопка следующей страницы публичных отзывов."}
+  "@profileReviewsMore": {"description": "Кнопка следующей страницы публичных отзывов."},
+  "settingsPalette": "Palette",
+  "@settingsPalette": {
+    "description": "Appearance palette label."
+  },
+  "paletteLavender": "Lavender",
+  "@paletteLavender": {
+    "description": "Appearance palette label."
+  },
+  "paletteSage": "Sage",
+  "@paletteSage": {
+    "description": "Appearance palette label."
+  },
+  "paletteSky": "Sky",
+  "@paletteSky": {
+    "description": "Appearance palette label."
+  },
+  "palettePeach": "Peach",
+  "@palettePeach": {
+    "description": "Appearance palette label."
+  }
 }
