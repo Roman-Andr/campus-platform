@@ -61,7 +61,9 @@ void main() {
       await tester.tap(find.byKey(const Key('meeting-change')));
       await tester.pumpAndSettle();
       await _snapshot('meeting_form');
-      await tester.tap(find.byKey(const Key('meeting-form-cancel')));
+      final dismiss = find.byKey(const Key('meeting-form-cancel'));
+      await tester.ensureVisible(dismiss);
+      await tester.tap(dismiss);
       await tester.pumpAndSettle();
 
       final cancel = find.byKey(const Key('meeting-cancel'));
@@ -129,6 +131,24 @@ void main() {
           await tester.pumpAndSettle();
           expect(send.hitTestable(), findsOneWidget);
           await _snapshot('meeting_form_ru_large_dark_actions');
+          for (final (key, dialog) in [
+            ('meeting-date', DatePickerDialog),
+            ('meeting-time', TimePickerDialog),
+          ]) {
+            final field = find.byKey(Key(key));
+            await tester.ensureVisible(field);
+            await tester.pumpAndSettle();
+            await tester.tap(field);
+            await tester.pumpAndSettle();
+            expect(find.byType(dialog), findsOneWidget);
+            final cancel = find.descendant(
+              of: find.byType(dialog),
+              matching: find.text('Отмена'),
+            );
+            expect(cancel.hitTestable(), findsOneWidget);
+            await tester.tap(cancel);
+            await tester.pumpAndSettle();
+          }
         } else {
           now = now.add(const Duration(days: 2));
           await tester.tap(send);

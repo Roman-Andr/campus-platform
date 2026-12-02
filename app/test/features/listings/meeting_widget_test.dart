@@ -1,18 +1,14 @@
 import 'dart:async';
 
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
-import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/features/listings/presentation/meeting_screen.dart';
 import 'package:clock/clock.dart';
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -291,137 +287,174 @@ void main() {
     expect(find.text('Place: Old place'), findsNothing);
   });
 
-  testWidgets('rescheduling sends a future proposal and shows it', (
+  testWidgets('rescheduling edits campus fields and sends the exact instant', (
     tester,
   ) async {
     english(tester);
-    final scheduled = futureAt(15);
+    final now = DateTime.utc(2026, 11, 16, 22);
+    final scheduled = DateTime.utc(2026, 11, 18, 22, 10, 35);
+    final changed = DateTime.utc(2026, 11, 19, 22, 45);
     var proposed = false;
+    Map<String, Object?> state() => meetingJson(
+      scheduledAt: scheduled.toIso8601String(),
+      location: 'Library',
+      scheduledBy: 'other',
+      proposedAt: proposed ? changed.toIso8601String() : null,
+      proposedLocation: proposed ? 'Cafe' : null,
+      proposedBy: proposed ? userJson['id']! as String : null,
+      version: proposed ? 2 : 1,
+    );
     final server = meetingServer(
-      participation: () => participationJson(
-        meeting: proposed
-            ? meetingJson(
-                scheduledAt: scheduled.toIso8601String(),
-                location: 'Library',
-                scheduledBy: 'other',
-                proposedAt: scheduled.toIso8601String(),
-                proposedLocation: 'Cafe',
-                proposedBy: userJson['id']! as String,
-                version: 2,
-              )
-            : meetingJson(
-                scheduledAt: scheduled.toIso8601String(),
-                location: 'Library',
-                scheduledBy: 'other',
-              ),
-      ),
+      participation: () => participationJson(meeting: state()),
       onPropose: (_) {
         proposed = true;
-        return jsonBody(
-          200,
-          meetingJson(
-            scheduledAt: scheduled.toIso8601String(),
-            location: 'Library',
-            scheduledBy: 'other',
-            proposedAt: scheduled.toIso8601String(),
-            proposedLocation: 'Cafe',
-            proposedBy: userJson['id']! as String,
-            version: 2,
-          ),
-        );
+        return jsonBody(200, state());
       },
     );
-    await openMeeting(tester, server);
-    await tester.tap(find.byKey(const Key('meeting-propose')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('meeting-place')), 'Cafe');
-    await tester.tap(find.byKey(const Key('meeting-send')));
-    await tester.pumpAndSettle();
-    final sent = server.sent.singleWhere(
-      (request) => request.path.endsWith('/meeting/proposals'),
-    );
-    expect(sent.json['location'], 'Cafe');
-    expect(
-      DateTime.parse(sent.json['time']! as String).isAfter(clock.now()),
-      isTrue,
-    );
-    expect(find.text('Proposal sent.'), findsOneWidget);
-    expect(find.text('Your proposal'), findsOneWidget);
-    expect(find.text('Place: Cafe'), findsOneWidget);
-    expect(
-      find.text('Waiting for the other participant to respond'),
-      findsOneWidget,
-    );
+
+    await withClock(Clock.fixed(now), () async {
+      await openMeeting(tester, server);
+      await _tapMeetingField(tester, 'meeting-propose');
+      expect(find.text('Current meeting'), findsOneWidget);
+      expect(find.text('Moscow · UTC+3'), findsOneWidget);
+      final place = find.byKey(const Key('meeting-place'));
+      await tester.enterText(place, '  Cafe  ');
+
+      await _tapMeetingField(tester, 'meeting-date');
+      final dateDialog = find.byType(DatePickerDialog);
+      final datePicker = tester.widget<DatePickerDialog>(dateDialog);
+      expect(datePicker.currentDate, DateTime(2026, 11, 17));
+      expect(datePicker.firstDate, DateTime(2026, 11, 17));
+      expect(datePicker.initialDate, DateTime(2026, 11, 19));
+      await tester.tap(find.text('20'));
+      await _finishPicker(tester, dateDialog, 'Cancel');
+      expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.text('Nov 19, 2026'), findsOneWidget);
+      expect(find.text('01:10'), findsOneWidget);
+
+      await _tapMeetingField(tester, 'meeting-date');
+      await tester.tap(find.text('20'));
+      await _finishPicker(tester, dateDialog, 'OK');
+      expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.text('Nov 20, 2026'), findsOneWidget);
+      expect(find.text('01:10'), findsOneWidget);
+
+      final timeDialog = find.byType(TimePickerDialog);
+      await _tapMeetingField(tester, 'meeting-time');
+      expect(
+        tester.widget<TimePickerDialog>(timeDialog).initialTime,
+        const TimeOfDay(hour: 1, minute: 10),
+      );
+      await _enterMinutes(tester, timeDialog, '45');
+      await _finishPicker(tester, timeDialog, 'Cancel');
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(find.text('01:10'), findsOneWidget);
+
+      await _tapMeetingField(tester, 'meeting-time');
+      await _enterMinutes(tester, timeDialog, '45');
+      await _finishPicker(tester, timeDialog, 'OK');
+      expect(find.text('Nov 20, 2026'), findsOneWidget);
+      expect(find.text('01:45'), findsOneWidget);
+      expect(tester.widget<TextField>(place).controller!.text, '  Cafe  ');
+
+      await _tapMeetingField(tester, 'meeting-send');
+      final sent = server.sent.singleWhere(
+        (request) => request.path.endsWith('/meeting/proposals'),
+      );
+      expect(sent.json, {
+        'location': 'Cafe',
+        'time': changed.toIso8601String(),
+      });
+      expect(find.text('Proposal sent.'), findsOneWidget);
+      expect(find.text('Current meeting'), findsOneWidget);
+      expect(find.text('Place: Library'), findsOneWidget);
+      expect(find.text('Your proposal'), findsOneWidget);
+      expect(find.text('Place: Cafe'), findsOneWidget);
+      expect(
+        find.text('Waiting for the other participant to respond'),
+        findsOneWidget,
+      );
+    });
   });
 
-  testWidgets('a time in the past is rejected by the proposal form', (
+  testWidgets('a time earlier today is rejected by the proposal form', (
     tester,
   ) async {
+    final now = DateTime.utc(2026, 11, 16, 15, 30);
     var submitted = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: MeetingProposalForm(
-            initialTime: clock.now().subtract(const Duration(hours: 1)),
-            timezone: 'Europe/Moscow',
-            city: 'Moscow',
-            onSubmit: (_, _) => submitted = true,
-            onCancel: () {},
+    await withClock(Clock.fixed(now), () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MeetingProposalForm(
+                initialTime: now.add(const Duration(minutes: 10)),
+                timezone: 'Europe/Moscow',
+                city: 'Moscow',
+                onSubmit: (_, _) => submitted = true,
+                onCancel: () {},
+              ),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.enterText(find.byKey(const Key('meeting-place')), 'Library');
-    await tester.tap(find.byKey(const Key('meeting-send')));
-    await tester.pumpAndSettle();
-    expect(find.text("The time can't be in the past."), findsOneWidget);
-    expect(submitted, isFalse);
+      );
+      await tester.enterText(find.byKey(const Key('meeting-place')), 'Library');
+      final timeDialog = find.byType(TimePickerDialog);
+      await _tapMeetingField(tester, 'meeting-time');
+      await _enterMinutes(tester, timeDialog, '15');
+      await _finishPicker(tester, timeDialog, 'OK');
+      expect(find.text('18:15'), findsOneWidget);
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(find.text("The time can't be in the past."), findsOneWidget);
+      expect(submitted, isFalse);
+    });
   });
 
-  testWidgets('the proposal date picker starts today', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: MeetingProposalForm(
-            initialTime: futureAt(12),
-            timezone: 'Europe/Moscow',
-            city: 'Moscow',
-            onSubmit: (_, _) {},
-            onCancel: () {},
+  testWidgets('confirming unchanged fields preserves a repeated instant', (
+    tester,
+  ) async {
+    final initial = DateTime.utc(2026, 10, 25, 1, 30, 45, 123);
+    final now = DateTime.utc(2026, 10, 24);
+    DateTime? submitted;
+    await withClock(Clock.fixed(now), () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MeetingProposalForm(
+                initialTime: initial,
+                timezone: 'Europe/Berlin',
+                city: 'Berlin',
+                onSubmit: (time, _) => submitted = time,
+                onCancel: () {},
+              ),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('Choose date and time'));
-    await tester.pumpAndSettle();
-    final dialog = tester.widget<DatePickerDialog>(
-      find.byType(DatePickerDialog),
-    );
-    final now = tz.TZDateTime.from(clock.now(), cityLocation('Europe/Moscow'));
-    expect(dialog.firstDate, DateTime(now.year, now.month, now.day));
-    await tester.tap(
-      find.descendant(
-        of: find.byType(DatePickerDialog),
-        matching: find.text('Cancel'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      expect(find.text('Berlin · UTC+1'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('meeting-place')), 'Library');
+      await _tapMeetingField(tester, 'meeting-date');
+      await _finishPicker(tester, find.byType(DatePickerDialog), 'OK');
+      await _tapMeetingField(tester, 'meeting-time');
+      await _finishPicker(tester, find.byType(TimePickerDialog), 'OK');
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(submitted, initial);
+
+      await _tapMeetingField(tester, 'meeting-date');
+      await tester.tap(find.text('26'));
+      await _finishPicker(tester, find.byType(DatePickerDialog), 'OK');
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(submitted, DateTime.utc(2026, 10, 26, 1, 30, 45, 123));
+    });
   });
 
   testWidgets('the participant can withdraw the interaction', (tester) async {
@@ -453,4 +486,34 @@ void main() {
     expect(sent.json, {'status': 'cancelled'});
     expect(find.byType(MeetingScreen), findsNothing);
   });
+}
+
+Future<void> _tapMeetingField(WidgetTester tester, String key) async {
+  final field = find.byKey(Key(key));
+  await tester.ensureVisible(field);
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _finishPicker(
+  WidgetTester tester,
+  Finder dialog,
+  String action,
+) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: dialog, matching: find.text(action)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enterMinutes(
+  WidgetTester tester,
+  Finder timeDialog,
+  String minutes,
+) async {
+  await tester.tap(find.byTooltip('Switch to text input mode'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(of: timeDialog, matching: find.byType(TextField)).last,
+    minutes,
+  );
 }

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/design_system/components/components.dart';
@@ -18,7 +20,6 @@ import '../application/meeting.dart';
 import '../domain/reservation.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
-import 'interaction_form_fields.dart';
 import 'lesson_widgets.dart';
 import 'loan_widgets.dart';
 import 'no_meeting_screen.dart';
@@ -520,9 +521,11 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
     }
     final proposal = meeting != null && meetingHasProposal(meeting);
     final mine = meeting != null && meetingProposalIsMine(meeting, me);
+    final textTheme = Theme.of(context).textTheme;
     return FlowScaffold(
-      title: l.meetingTitle,
-      icon: Icons.event_outlined,
+      title: _editing ? l.meetingFormTitle : l.meetingTitle,
+      titleStyle: _editing ? textTheme.titleLarge : null,
+      icon: _editing ? null : Icons.event_outlined,
       pinFooter: true,
       footer: [
         if (!_editing) ...[
@@ -559,7 +562,10 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         ],
       ],
       children: [
-        Text(listing.title, style: Theme.of(context).textTheme.titleLarge),
+        if (_editing)
+          InlineNotice(message: listing.title)
+        else
+          Text(listing.title, style: textTheme.titleLarge),
         if (_error != null)
           InlineNotice(
             message: _error!,
@@ -629,6 +635,10 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   final _place = TextEditingController();
   String? _timeError;
   String? _placeError;
+  bool _invalidCityTime = false;
+
+  tz.Location get _campus => cityLocation(widget.timezone);
+  tz.TZDateTime get _campusTime => tz.TZDateTime.from(_time, _campus);
 
   @override
   void dispose() {
@@ -648,60 +658,198 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     widget.onSubmit(_time, _place.text.trim());
   }
 
+  Future<void> _pickDate() async {
+    final local = _campusTime;
+    final now = tz.TZDateTime.from(clock.now(), _campus);
+    final today = DateTime(now.year, now.month, now.day);
+    final last = DateTime(now.year, now.month, now.day + 365);
+    final current = DateTime(local.year, local.month, local.day);
+    final date = await showDatePicker(
+      context: context,
+      currentDate: today,
+      initialDate: current.isBefore(today)
+          ? today
+          : current.isAfter(last)
+          ? last
+          : current,
+      firstDate: today,
+      lastDate: last,
+      helpText: '${context.l10n.meetingDateLabel} · ${widget.city}',
+    );
+    if (!mounted || date == null) return;
+    if (date == current) {
+      setState(() => _invalidCityTime = false);
+      return;
+    }
+    _updateTime(
+      date,
+      TimeOfDay.fromDateTime(local),
+      subminute: Duration(
+        seconds: local.second,
+        milliseconds: local.millisecond,
+        microseconds: local.microsecond,
+      ),
+    );
+  }
+
+  Future<void> _pickTime() async {
+    final local = _campusTime;
+    final current = TimeOfDay.fromDateTime(local);
+    final time = await showTimePicker(
+      context: context,
+      initialTime: current,
+      helpText: '${context.l10n.meetingTimeLabel} · ${widget.city}',
+    );
+    if (!mounted || time == null) return;
+    if (time == current) {
+      setState(() => _invalidCityTime = false);
+      return;
+    }
+    _updateTime(local, time);
+  }
+
+  void _updateTime(
+    DateTime date,
+    TimeOfDay time, {
+    Duration subminute = Duration.zero,
+  }) {
+    try {
+      final instant = cityTimeToUtc(
+        timezone: widget.timezone,
+        year: date.year,
+        month: date.month,
+        day: date.day,
+        hour: time.hour,
+        minute: time.minute,
+      );
+      setState(() {
+        _time = instant.add(subminute);
+        _timeError = null;
+        _invalidCityTime = false;
+      });
+    } on ArgumentError {
+      setState(() => _invalidCityTime = true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return FormSection(
-      title: l.meetingFormTitle,
-      description: l.meetingProposalNextStep,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CampusSpace.sm,
-        children: [
-          TextField(
+    final local = _campusTime;
+    final enabled = !widget.busy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.md,
+      children: [
+        _MeetingField(
+          label: l.meetingPlaceLabel,
+          child: TextField(
             key: const Key('meeting-place'),
             controller: _place,
-            enabled: !widget.busy,
+            enabled: enabled,
             decoration: InputDecoration(
-              labelText: l.meetingPlaceLabel,
+              prefixIcon: const Icon(Icons.place_outlined),
               errorText: _placeError,
+              errorMaxLines: 3,
             ),
             onChanged: (_) {
               if (_placeError != null) setState(() => _placeError = null);
             },
           ),
-          AgreementTimeField(
-            value: _time,
-            timezone: widget.timezone,
-            city: widget.city,
-            enabled: !widget.busy,
-            onChanged: (value) => setState(() {
-              _time = value;
-              _timeError = null;
-            }),
+        ),
+        _MeetingField(
+          label: l.meetingDateLabel,
+          child: _MeetingPickerButton(
+            key: const Key('meeting-date'),
+            icon: Icons.calendar_today_outlined,
+            value: DateFormat.yMMMd(l.localeName).format(local),
+            onPressed: enabled ? _pickDate : null,
           ),
-          if (_timeError != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _timeError!,
-                key: const Key('meeting-time-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          BusyAction(
-            key: const Key('meeting-send'),
-            onPressed: _submit,
-            busy: widget.busy,
-            label: l.meetingSaveProposal,
+        ),
+        _MeetingField(
+          label: l.meetingTimeLabel,
+          child: _MeetingPickerButton(
+            key: const Key('meeting-time'),
+            icon: Icons.schedule_outlined,
+            value: DateFormat.Hm(l.localeName).format(local),
+            onPressed: enabled ? _pickTime : null,
           ),
-          TextButton(
-            key: const Key('meeting-form-cancel'),
-            onPressed: widget.busy ? null : widget.onCancel,
-            child: Text(l.meetingDismiss),
+        ),
+        if (_timeError case final error?)
+          InlineNotice(
+            key: const Key('meeting-time-error'),
+            message: error,
+            tone: NoticeTone.error,
           ),
-        ],
-      ),
+        if (_invalidCityTime)
+          InlineNotice(message: l.cityTimeDoesNotExist, tone: NoticeTone.error),
+        _MeetingField(
+          label: l.meetingCampusZone,
+          child: InlineNotice(
+            message: '${widget.city} · ${utcOffset(local.timeZoneOffset)}',
+          ),
+        ),
+        Text(l.meetingProposalNextStep),
+        BusyAction(
+          key: const Key('meeting-send'),
+          onPressed: _submit,
+          busy: widget.busy,
+          label: l.meetingSaveProposal,
+        ),
+        TextButton(
+          key: const Key('meeting-form-cancel'),
+          onPressed: enabled ? widget.onCancel : null,
+          child: Text(l.meetingDismiss),
+        ),
+      ],
     );
   }
+}
+
+class _MeetingField extends StatelessWidget {
+  const _MeetingField({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.xs,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.titleSmall),
+        child,
+      ],
+    ),
+  );
+}
+
+class _MeetingPickerButton extends StatelessWidget {
+  const _MeetingPickerButton({
+    required this.icon,
+    required this.value,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String value;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
+    ),
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: CampusSpace.sm),
+        Expanded(child: Text(value)),
+        const Icon(Icons.expand_more),
+      ],
+    ),
+  );
 }

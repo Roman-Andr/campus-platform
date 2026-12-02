@@ -1028,13 +1028,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get meetingProposalNextStep =>
-      'Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.';
+      'Второй участник должен подтвердить предложение. До этого действует прежняя договорённость, если она есть.';
 
   @override
-  String get meetingFormTitle => 'Время и место';
+  String get meetingFormTitle => 'Предложить встречу';
 
   @override
   String get meetingPlaceLabel => 'Место встречи';
+
+  @override
+  String get meetingDateLabel => 'Дата';
+
+  @override
+  String get meetingTimeLabel => 'Время';
+
+  @override
+  String get meetingCampusZone => 'Часовой пояс кампуса';
 
   @override
   String get meetingPlaceRequired => 'Укажите место встречи.';
