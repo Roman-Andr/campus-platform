@@ -23,7 +23,8 @@ def upgrade() -> None:
     op.create_check_constraint(
         "profile_areas",
         USER,
-        "(city_id IS NOT NULL OR (faculty_id IS NULL AND dormitory_id IS NULL))"
+        "((city_id IS NOT NULL) ="
+        " (faculty_id IS NOT NULL OR dormitory_id IS NOT NULL))"
         " AND (course IS NULL OR faculty_id IS NOT NULL)",
     )
     op.create_table(

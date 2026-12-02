@@ -39,7 +39,8 @@ class User(Entity):
         CheckConstraint("email = lower(email)", name="email_lowercase"),
         # An official list can prefill one area before profile completion.
         CheckConstraint(
-            "(city_id IS NOT NULL OR (faculty_id IS NULL AND dormitory_id IS NULL))"
+            "((city_id IS NOT NULL) ="
+            " (faculty_id IS NOT NULL OR dormitory_id IS NOT NULL))"
             " AND (course IS NULL OR faculty_id IS NOT NULL)",
             name="profile_areas",
         ),
