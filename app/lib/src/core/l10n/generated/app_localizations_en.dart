@@ -3055,6 +3055,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineLoanReturned => 'Item return confirmed';
 
   @override
+  String get timelineHandoverConfirmedByReturn =>
+      'Handover confirmed by return';
+
+  @override
   String get timelineLoanNotReturned => 'Item marked as not returned';
 
   @override

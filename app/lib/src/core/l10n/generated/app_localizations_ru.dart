@@ -3044,6 +3044,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get timelineLoanReturned => 'Возврат вещи подтверждён';
 
   @override
+  String get timelineHandoverConfirmedByReturn =>
+      'Выдача подтверждена возвратом';
+
+  @override
   String get timelineLoanNotReturned => 'Вещь отмечена не возвращённой';
 
   @override

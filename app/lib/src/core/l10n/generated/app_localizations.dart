@@ -5366,6 +5366,12 @@ abstract class AppLocalizations {
   /// **'Возврат вещи подтверждён'**
   String get timelineLoanReturned;
 
+  /// Note on a return that also confirms the handover.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдача подтверждена возвратом'**
+  String get timelineHandoverConfirmedByReturn;
+
   /// Journal event of the owner's not-returned mark.
   ///
   /// In ru, this message translates to:

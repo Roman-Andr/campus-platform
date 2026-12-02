@@ -1633,6 +1633,8 @@
   "@timelineLoanHandedOver": {"description": "Journal event of a confirmed handover."},
   "timelineLoanReturned": "Item return confirmed",
   "@timelineLoanReturned": {"description": "Journal event of a confirmed return."},
+  "timelineHandoverConfirmedByReturn": "Handover confirmed by return",
+  "@timelineHandoverConfirmedByReturn": {"description": "Note on a return that also confirms the handover."},
   "timelineLoanNotReturned": "Item marked as not returned",
   "@timelineLoanNotReturned": {"description": "Journal event of the owner's not-returned mark."},
   "reviewSummaryTitle": "A review of the interaction",

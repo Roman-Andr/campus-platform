@@ -46,7 +46,7 @@ Future<QrSigningKey> _key(List<int> seed, String keyId) async {
 
 /// The state of one loan interaction as both participants change it.
 ///
-/// It plays the server of #214 for the client flow: the endpoints, the
+/// It models the server for the client flow: the endpoints, the
 /// signature and nonce checks of the two loan actions and the state of the
 /// interaction. The client code under test is the real one: the generated
 /// client, the signing of the showing side and the model parsing.
@@ -106,11 +106,17 @@ class _Scenario {
   }
 
   ResponseBody _handover(String userId, RequestOptions options) {
+    final error = _checkCode(userId, options, presenter: _owner);
+    if (error != null) return error;
+    if (status == 'completed') {
+      return jsonBody(
+        200,
+        _scanJson(handover: false, presenterId: _owner, scannerId: _borrower),
+      );
+    }
     if (status != 'accepted' || stage != null) {
       return problemBody(409, 'qr_loan_already_issued');
     }
-    final error = _checkCode(userId, options, presenter: _owner);
-    if (error != null) return error;
     stage = 'issued';
     returnDueAt = _now.add(const Duration(days: _loanDays));
     return jsonBody(
@@ -120,8 +126,8 @@ class _Scenario {
   }
 
   ResponseBody _return(String userId, RequestOptions options) {
-    if (status != 'accepted' || stage != 'issued') {
-      return problemBody(409, 'qr_loan_not_handed_over');
+    if (status != 'accepted') {
+      return problemBody(409, 'qr_not_accepted');
     }
     final error = _checkCode(userId, options, presenter: _borrower);
     if (error != null) return error;
@@ -134,7 +140,7 @@ class _Scenario {
     );
   }
 
-  /// The checks the server of #214 applies to a scanned online code.
+  /// The checks the server applies to a scanned online code.
   ResponseBody? _checkCode(
     String userId,
     RequestOptions options, {
@@ -371,47 +377,60 @@ void main() {
     },
   );
 
-  test(
-    'a return before the handover is refused with its loan reason',
-    () async {
-      final keys = _Keys(
-        await _key(List<int>.generate(32, (i) => i + 1), _ownerKey),
-        await _key(List<int>.generate(32, (i) => i + 41), _borrowerKey),
-      );
-      final scenario = _Scenario(keys: keys)..status = 'accepted';
-      final owner = ProviderContainer(
-        overrides: apiOverrides(adapter: scenario.adapter(_owner)),
-      );
-      addTearDown(owner.dispose);
-      final api = owner.read(campusApiProvider);
+  test('return and late handover both report the completed loan', () async {
+    final keys = _Keys(
+      await _key(List<int>.generate(32, (i) => i + 1), _ownerKey),
+      await _key(List<int>.generate(32, (i) => i + 41), _borrowerKey),
+    );
+    final scenario = _Scenario(keys: keys)..status = 'accepted';
+    final owner = ProviderContainer(
+      overrides: apiOverrides(adapter: scenario.adapter(_owner)),
+    );
+    final borrower = ProviderContainer(
+      overrides: apiOverrides(adapter: scenario.adapter(_borrower)),
+    );
+    addTearDown(owner.dispose);
+    addTearDown(borrower.dispose);
 
-      final returnCode = await _signed(
-        key: keys.borrower,
-        presenter: _borrower,
-        nonce: const Uuid().v4(),
-      );
-      final error = await _failureOf(
-        api.qr.returnLoan(
+    final returnCode = await _signed(
+      key: keys.borrower,
+      presenter: _borrower,
+      nonce: const Uuid().v4(),
+    );
+    final returned = await owner
+        .read(campusApiProvider)
+        .qr
+        .returnLoan(
           listingId: _listing,
           interactionId: _interaction,
           body: QrScanInput(
             payload: returnCode.payload,
             signature: returnCode.signature,
           ),
-        ),
-      );
-      expect(
-        error,
-        isA<ProblemFailure>().having(
-          (failure) => failure.code,
-          'code',
-          ProblemCode.qrLoanNotHandedOver,
-        ),
-      );
-      expect(scenario.status, 'accepted');
-      expect(scenario.stage, isNull);
-    },
-  );
+        );
+    expect(returned.completed, isTrue);
+    expect(returned.status, InteractionStatus.completed);
+
+    final handoverCode = await _signed(
+      key: keys.owner,
+      presenter: _owner,
+      nonce: const Uuid().v4(),
+    );
+    final handed = await borrower
+        .read(campusApiProvider)
+        .qr
+        .handOverLoan(
+          listingId: _listing,
+          interactionId: _interaction,
+          body: QrScanInput(
+            payload: handoverCode.payload,
+            signature: handoverCode.signature,
+          ),
+        );
+    expect(handed.completed, isTrue);
+    expect(handed.completedAt, returned.completedAt);
+    expect(handed.stage, isNull);
+  });
 
   test('a repeated handover is refused with its loan reason', () async {
     final keys = _Keys(

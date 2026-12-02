@@ -22274,7 +22274,7 @@
           "QR"
         ],
         "summary": "Hand Over Loan",
-        "description": "Confirm the handover of a lent item with a scanned online QR code.\n\nThe interaction stays accepted and moves to the \"issued\" stage; the\nreturn deadline becomes the handover plus the author's loan period. The\ncode is validated exactly like a final confirmation: its signed payload,\nthe time window, the device key and the one-time nonce. A repeated\nhandover and a non-loan interaction are refused.",
+        "description": "Confirm the handover of a lent item with a scanned online QR code.\n\nThe interaction stays accepted and moves to the \"issued\" stage; the\nreturn deadline becomes the handover plus the author's loan period. The\ncode is validated exactly like a final confirmation: its signed payload,\nthe time window, the device key and the one-time nonce. A repeated\nhandover while the loan is issued and a non-loan interaction are\nrefused. After QR completion a valid code returns the completed state.",
         "operationId": "hand_over_loan",
         "security": [
           {
@@ -22449,7 +22449,7 @@
           "QR"
         ],
         "summary": "Return Loan",
-        "description": "Confirm the return of a lent item and complete the interaction.\n\nThe action is possible only after the confirmed handover: a code\npresented before the \"issued\" stage is refused, so a return never\nreplaces the handover. The same signed payload, time window, device key\nand single-use nonce checks apply. A loan already marked \"not returned\"\nis closed for QR returns; the disputed item is decided by the moderator.",
+        "description": "Confirm the return of a lent item and complete the interaction.\n\nIf the handover has not reached the server yet, the return also confirms\nit and records this in the journal. The same signed payload, time window,\ndevice key and single-use nonce checks apply. A loan already marked\n\"not returned\" is resolved through the dispute.",
         "operationId": "return_loan",
         "security": [
           {
@@ -22624,7 +22624,7 @@
           "QR"
         ],
         "summary": "Scan Offline Qr",
-        "description": "Confirm an accepted interaction with a code stored while offline.\n\nThe showing device signs the version 2 payload once and keeps it; the\nscanning device may deliver it later. The server accepts it when the\nEd25519 signature is valid for the key that existed at ``issued_at``,\nthe interaction was already accepted, ``issued_at`` is not later than\nthe receipt and the code is at most 24 hours old. The device-generated\n``confirmation_id`` makes a retry after the Idempotency-Key expiry\nreturn the stored result; an altered payload with the same id conflicts.",
+        "description": "Confirm an accepted interaction with a code stored while offline.\n\nThe showing device signs the version 2 payload once and keeps it; the\nscanning device may deliver it later. The server accepts it when the\nEd25519 signature is valid for the key that existed at ``issued_at``,\nthe interaction was already accepted, ``issued_at`` is not later than\nthe receipt and the code is at most 24 hours old. The action in the\nsigned payload determines the transition. On ``qr_already_confirmed``\nthe client treats the scan as already confirmed and clears it from the\nqueue. An altered payload with a reused confirmation ID conflicts.",
         "operationId": "scan_offline_qr",
         "security": [
           {
@@ -22799,7 +22799,7 @@
           "Confirmation code"
         ],
         "summary": "Issue Code",
-        "description": "Issue a six-digit code for this participant to show to the other one.\n\nThe code has six decimal digits (leading zeroes included), lives for the\nconfigured 30 seconds and carries the cumulative limit of incorrect\nentries. Reissuing replaces the code but never resets that limit.",
+        "description": "Issue a six-digit code for the selected action.\n\nBoth participants can request their own code. A new request replaces\nonly that presenter's code. Codes live for the configured 30 seconds\nand share the interaction's cumulative limit of incorrect entries.",
         "operationId": "issue_code",
         "security": [
           {
@@ -22864,6 +22864,16 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIssueInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22974,7 +22984,7 @@
           "Confirmation code"
         ],
         "summary": "Confirm Code",
-        "description": "Complete an accepted interaction with the other participant's code.\n\nThe server checks the code against a keyed hash and increments the\ncounter in the request transaction. A wrong entry is returned as an\nidempotent 4xx response, so a retry with the same key neither changes\nthe counter nor opens a second database transaction. A successful\ncompletion updates the interaction, its journal event and its outbox\nmessage atomically; the code response never contains the plaintext.",
+        "description": "Apply the action bound to the other participant's code.\n\nThe server checks the code against a keyed hash and increments the\ncounter in the request transaction. A wrong entry is returned as an\nidempotent 4xx response, so a retry with the same key neither changes\nthe counter nor opens a second database transaction. A successful\ncompletion updates the interaction, its journal event and its outbox\nmessage atomically; the code response never contains the plaintext.",
         "operationId": "confirm_code",
         "security": [
           {
@@ -27538,6 +27548,22 @@
             ],
             "title": "Rating Weight"
           },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Stage"
+          },
+          "return_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Return Due At"
+          },
           "server_time": {
             "type": "string",
             "format": "date-time",
@@ -27560,6 +27586,20 @@
         ],
         "title": "CodeConfirmOutput",
         "description": "The interaction after a successful or replayed code confirmation."
+      },
+      "CodeIssueInput": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ConfirmationAction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "CodeIssueInput",
+        "description": "The action authorized by the participant who requests a code."
       },
       "CodeIssueOutput": {
         "properties": {
@@ -27585,6 +27625,9 @@
             "pattern": "^[0-9]{6}$",
             "title": "Code",
             "description": "Exactly six digits, including leading zeroes."
+          },
+          "action": {
+            "$ref": "#/components/schemas/ConfirmationAction"
           },
           "issued_at": {
             "type": "string",
@@ -27617,6 +27660,7 @@
           "interaction_id",
           "presenter_id",
           "code",
+          "action",
           "issued_at",
           "expires_at",
           "attempts_left",
@@ -27833,6 +27877,16 @@
           "code"
         ],
         "title": "ConfirmAddressInput"
+      },
+      "ConfirmationAction": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "loan_handover",
+          "loan_return"
+        ],
+        "title": "ConfirmationAction",
+        "description": "The meeting or loan stage the participants are confirming."
       },
       "CrossBorderInput": {
         "properties": {
@@ -31109,7 +31163,7 @@
             "type": "string",
             "maxLength": 4096,
             "title": "Payload",
-            "description": "Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device."
+            "description": "Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device."
           },
           "signature": {
             "type": "string",
@@ -31193,6 +31247,22 @@
             ],
             "title": "Rating Weight"
           },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Stage"
+          },
+          "return_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Return Due At"
+          },
           "nonce": {
             "type": "string",
             "format": "uuid",
@@ -31213,7 +31283,9 @@
           "replayed": {
             "type": "boolean",
             "title": "Replayed",
-            "description": "True when the same confirmation_id was already stored and the original result is returned without a second effect."
+            "description": "Always false. An already confirmed scan returns qr_already_confirmed.",
+            "default": false,
+            "deprecated": true
           },
           "server_time": {
             "type": "string",
@@ -31237,7 +31309,6 @@
           "nonce",
           "issued_at",
           "received_at",
-          "replayed",
           "server_time"
         ],
         "title": "OfflineQrScanOutput",
@@ -32353,7 +32424,6 @@
               "qr_key_invalid",
               "qr_loan_action_required",
               "qr_loan_already_issued",
-              "qr_loan_not_handed_over",
               "qr_loan_return_marked",
               "qr_nonce_reused",
               "qr_not_accepted",

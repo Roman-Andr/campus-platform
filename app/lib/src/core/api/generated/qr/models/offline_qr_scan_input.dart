@@ -3,7 +3,7 @@
 /// A stored offline QR code and its detached signature.
 class OfflineQrScanInput {
   const OfflineQrScanInput({
-    /// Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device.
+    /// Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device.
     required this.payload,
 
     /// Base64url-encoded 64-byte Ed25519 signature of the decoded payload bytes, made by the showing device.
@@ -20,7 +20,7 @@ class OfflineQrScanInput {
     );
   }
 
-  /// Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device.
+  /// Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device.
   final String payload;
 
   /// Base64url-encoded 64-byte Ed25519 signature of the decoded payload bytes, made by the showing device.
