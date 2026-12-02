@@ -160,6 +160,41 @@ void main() {
     expect(api.searchCalls, isEmpty);
   });
 
+  testWidgets('opens an anchor beyond tall messages on a narrow screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 680);
+    addTearDown(tester.view.reset);
+    final longText = List.filled(
+      100,
+      'A long message before the search hit.',
+    ).join(' ');
+    final api = FakeChatApi(
+      chats: [chatJson(id: testChatId)],
+      messages: {
+        testChatId: [
+          for (var sequence = 1; sequence <= 21; sequence++)
+            messageJson(
+              chatId: testChatId,
+              sequence: sequence,
+              text: sequence == 21 ? 'Deep linked after tall rows' : longText,
+            ),
+        ],
+      },
+    );
+    final container = await pumpChats(tester, api);
+    container
+        .read(appRouterProvider)
+        .go(AppRoutes.chatOf(testChatId, messageSequence: 21));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Deep linked after tall rows').hitTestable(),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('explains a deleted hit when its message is missing', (
     tester,
   ) async {

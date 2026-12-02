@@ -20,10 +20,14 @@ from campus.core.web import (
     CurrentUser,
     DbSession,
     Instant,
+    Page,
+    PageQuery,
     Problem,
     ProblemError,
     ProblemType,
     api_router,
+    paginate,
+    sort_by,
 )
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.files import ProfilePhoto, profile_photo
@@ -130,6 +134,12 @@ class AffiliationCard(AffiliationSummary):
     first_name: str
     last_name: str
     photo: ProfilePhoto | None
+
+
+class AffiliationMember(BaseModel):
+    id: UUID
+    first_name: str
+    last_name: str
 
 
 class AffiliationDocument(StrEnum):
@@ -377,6 +387,64 @@ async def confirm_affiliation_code(
             actor_id=permissions.user_id,
             settings=settings,
         )
+    )
+
+
+@router.get(
+    "/{kind}/{area_id}/members",
+    responses={
+        400: {"model": Problem, "description": "Invalid page cursor."},
+        403: {"model": Problem, "description": "No active headman scope here."},
+    },
+    dependencies=[Depends(require_roles(Role.HEADMAN))],
+)
+async def list_affiliation_members(  # noqa: PLR0913, PLR0917 - request parts
+    kind: AreaKind,
+    area_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    permissions: Permissions,
+    page: PageQuery,
+) -> Page[AffiliationMember]:
+    """List current confirmed members of a headman's own dormitory or faculty."""
+    actor = await lock_affiliation_user(session, permissions.user_id)
+    context = PermissionContext(
+        actor.id, actor.account_type, await user_roles(session, actor.id)
+    )
+    dormitory = kind == AreaKind.DORMITORY
+    context.require_scope(
+        dormitory_id=area_id if dormitory else None,
+        faculty_id=None if dormitory else area_id,
+    )
+    if (
+        actor.account_type != AccountType.STUDENT
+        or (await confirmed_areas(session, actor)).get(kind) != area_id
+    ):
+        raise ProblemError(FORBIDDEN)
+
+    claim_area = Affiliation.dormitory_id if dormitory else Affiliation.faculty_id
+    profile_area = User.dormitory_id if dormitory else User.faculty_id
+    query = (
+        select(User)
+        .join(Affiliation, Affiliation.user_id == User.id)
+        .where(
+            Affiliation.kind == kind,
+            claim_area == area_id,
+            profile_area == area_id,
+            Affiliation.state == AffiliationState.CONFIRMED,
+            or_(Affiliation.expires_at.is_(None), Affiliation.expires_at > clock.now()),
+        )
+    )
+    query = sort_by(query, "last_name", {"last_name": User.last_name}, User.id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await paginate(
+        session,
+        query,
+        page,
+        AffiliationMember,
+        settings=request.app.state.settings,
+        context=f"affiliation-members:{actor.id}:{kind}:{area_id}",
     )
 
 

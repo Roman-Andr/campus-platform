@@ -12,6 +12,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
@@ -814,6 +815,9 @@ class ListingOwnerActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final kind = affiliationKind(item.visibility);
+    final user = ref.watch(myProfileProvider).value;
+    final canPublish = kind == null || user?.confirmedAreaId(kind) != null;
     return Wrap(
       spacing: 8,
       children: [
@@ -830,6 +834,7 @@ class ListingOwnerActions extends ConsumerWidget {
         if (item.status == ListingStatus.draft ||
             item.status == ListingStatus.expired)
           ListingAction(
+            enabled: canPublish,
             label: item.status == ListingStatus.draft
                 ? l.listingPublish
                 : l.listingRepublish,

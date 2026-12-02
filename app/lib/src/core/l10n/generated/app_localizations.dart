@@ -4148,6 +4148,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}'**
   String chatsUnreadCount(int count);
 
+  /// Current member’s read cursor marker in the thread.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитано вами'**
+  String get chatIncomingRead;
+
+  /// Placeholder for the group conversation composer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение в группу'**
+  String get chatGroupInputHint;
+
+  /// Opens the listing linked to a group conversation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть связанное объявление'**
+  String get chatOpenContext;
+
+  /// Subtitle for the listing linked to a personal conversation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Связанное объявление'**
+  String get chatListingContext;
+
+  /// A photo in the message draft is ready to send.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото готово'**
+  String get chatPhotoReady;
+
   /// Пустая история личного чата.
   ///
   /// In ru, this message translates to:
@@ -7681,6 +7711,192 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Приложить выбранные'**
   String get complaintUseMessages;
+
+  /// Verified
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено'**
+  String get affiliationConfirmed;
+
+  /// Unverified
+  ///
+  /// In ru, this message translates to:
+  /// **'Не подтверждено'**
+  String get affiliationUnconfirmed;
+
+  /// Verification expired
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок подтверждения истёк'**
+  String get affiliationExpired;
+
+  /// Verification revoked
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение отозвано'**
+  String get affiliationRevoked;
+
+  /// Area not selected
+  ///
+  /// In ru, this message translates to:
+  /// **'Область не указана'**
+  String get affiliationNoArea;
+
+  /// Select your area in your profile to verify it.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите свою область в профиле, чтобы её подтвердить.'**
+  String get affiliationChooseArea;
+
+  /// Verification is automatic if your university email is on the official list. Otherwise, show your document and code to the headman. If your area has no headman, bring your document to a campus administrator.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если ваша университетская почта есть в официальном списке, принадлежность подтвердится автоматически. В остальных случаях покажите документ и код старосте. Если в вашей области нет старосты, покажите документ администратору.'**
+  String get affiliationMethods;
+
+  /// You can appeal this decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы можете обжаловать это решение.'**
+  String get affiliationAppealHint;
+
+  /// Show code to headman
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать код старосте'**
+  String get affiliationShowCode;
+
+  /// Show renewal code
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать код для продления'**
+  String get affiliationRenewalCode;
+
+  /// Show this code and your document to the headman. The code refreshes automatically.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажите этот код и документ старосте. Код обновляется автоматически.'**
+  String get affiliationCodeInstructions;
+
+  /// The code has expired. Ask the holder to show a new code and scan it again.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок действия кода истёк. Попросите показать новый код и отсканируйте его.'**
+  String get affiliationCodeExpired;
+
+  /// This code has already been used.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот код уже использован.'**
+  String get affiliationCodeUsed;
+
+  /// Scan a valid area verification code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отсканируйте действительный код подтверждения принадлежности.'**
+  String get affiliationInvalidCode;
+
+  /// Only the headman of this area can perform this action.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это действие доступно только старосте этой области.'**
+  String get affiliationWrongArea;
+
+  /// The holder’s claimed area has changed. Ask for a new code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявленная область изменилась. Попросите показать новый код.'**
+  String get affiliationClaimChanged;
+
+  /// Verification is unavailable for the current status. Check the profile for updates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение недоступно в текущем состоянии. Проверьте статус в профиле.'**
+  String get affiliationStateChanged;
+
+  /// Verify your affiliation to see this area’s feed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите принадлежность, чтобы открыть ленту этой области.'**
+  String get affiliationFeedLocked;
+
+  /// How to verify
+  ///
+  /// In ru, this message translates to:
+  /// **'Как подтвердить'**
+  String get affiliationHowToVerify;
+
+  /// Scan verification code
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать код подтверждения'**
+  String get affiliationScan;
+
+  /// Point the camera at the area verification code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наведите камеру на код подтверждения принадлежности.'**
+  String get affiliationScanInstructions;
+
+  /// Check the holder’s dormitory pass or student ID before confirming.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перед подтверждением проверьте пропуск в общежитие или студенческий билет.'**
+  String get affiliationCheckDocument;
+
+  /// I confirm
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждаю'**
+  String get affiliationConfirm;
+
+  /// Scan another code
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать другой код'**
+  String get affiliationScanAgain;
+
+  /// Verified in your areas
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждения в ваших областях'**
+  String get affiliationManagedClaims;
+
+  /// Revoke verification
+  ///
+  /// In ru, this message translates to:
+  /// **'Отозвать подтверждение'**
+  String get affiliationRevoke;
+
+  /// Reason for revocation
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина отзыва'**
+  String get affiliationReason;
+
+  /// Enter a reason for revocation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите причину отзыва.'**
+  String get affiliationReasonRequired;
+
+  /// Cancel
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get affiliationCancel;
+
+  /// The headman’s roster of verified area members.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённые участники'**
+  String get affiliationRoster;
+
+  /// Empty state of the verified area roster.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этой области нет подтверждённых участников.'**
+  String get affiliationRosterEmpty;
 }
 
 class _AppLocalizationsDelegate

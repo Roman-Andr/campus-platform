@@ -1,0 +1,265 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/l10n/l10n.dart';
+
+class ConversationView extends StatelessWidget {
+  const ConversationView({
+    required this.messages,
+    required this.composer,
+    this.contextCard,
+    this.notices = const [],
+    super.key,
+  });
+
+  final Widget messages;
+  final Widget composer;
+  final Widget? contextCard;
+  final List<Widget> notices;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: CampusGeometry.readingWidth,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (MediaQuery.viewInsetsOf(context).bottom == 0) ?contextCard,
+              Expanded(child: messages),
+              if (notices.isNotEmpty)
+                Flexible(
+                  child: SingleChildScrollView(
+                    primary: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpace.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CampusSpace.xs,
+                      children: notices,
+                    ),
+                  ),
+                ),
+              const Divider(height: 1),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 0.65,
+                ),
+                child: composer,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class ConversationContextCard extends StatelessWidget {
+  const ConversationContextCard({
+    required this.title,
+    required this.subtitle,
+    required this.onOpen,
+    super.key,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsetsDirectional.fromSTEB(
+      CampusSpace.md,
+      CampusSpace.sm,
+      CampusSpace.md,
+      0,
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      leading: const Icon(Icons.article_outlined),
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onOpen,
+    ),
+  );
+}
+
+class MessageList extends StatelessWidget {
+  const MessageList({
+    required this.scroll,
+    required this.messageIds,
+    required this.messageBuilder,
+    required this.onLoadOlder,
+    this.olderError,
+    this.searchCacheExtent,
+    super.key,
+  });
+
+  final ScrollController scroll;
+  final List<String> messageIds;
+  final IndexedWidgetBuilder messageBuilder;
+  final VoidCallback? onLoadOlder;
+  final String? olderError;
+  final double? searchCacheExtent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (messageIds.isEmpty) {
+      return Center(
+        key: const Key('chat-empty'),
+        child: Padding(
+          padding: CampusSpace.section,
+          child: Text(l10n.chatEmpty, textAlign: TextAlign.center),
+        ),
+      );
+    }
+    final indices = {
+      for (var i = 0; i < messageIds.length; i++) messageIds[i]: i + 1,
+    };
+    return ListView.builder(
+      key: const Key('chat-messages'),
+      controller: scroll,
+      // The search context is bounded by the history provider. Build the
+      // target before Scrollable.ensureVisible receives its key.
+      scrollCacheExtent: searchCacheExtent == null
+          ? null
+          : ScrollCacheExtent.pixels(searchCacheExtent!),
+      padding: const EdgeInsets.symmetric(
+        horizontal: CampusSpace.md,
+        vertical: CampusSpace.sm,
+      ),
+      itemCount: messageIds.length + 1,
+      findChildIndexCallback: (key) =>
+          key is ValueKey<String> ? indices[key.value] : null,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return onLoadOlder == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        key: const Key('chat-load-older'),
+                        onPressed: onLoadOlder,
+                        child: Text(l10n.chatLoadOlder),
+                      ),
+                      if (olderError case final error?)
+                        InlineNotice(
+                          key: const Key('chat-older-error'),
+                          message: error,
+                          tone: NoticeTone.error,
+                        ),
+                    ],
+                  ),
+                );
+        }
+        return KeyedSubtree(
+          key: ValueKey(messageIds[index - 1]),
+          child: messageBuilder(context, index - 1),
+        );
+      },
+    );
+  }
+}
+
+class ConversationHeader extends StatelessWidget
+    implements PreferredSizeWidget {
+  const ConversationHeader({
+    required this.title,
+    required this.height,
+    this.subtitle,
+    this.group = false,
+    this.onOpenContext,
+    this.onMembers,
+    this.onNotifications,
+    this.privacyAction,
+    super.key,
+  });
+
+  final String title;
+  final double height;
+  final String? subtitle;
+  final bool group;
+  final VoidCallback? onOpenContext;
+  final VoidCallback? onMembers;
+  final VoidCallback? onNotifications;
+  final Widget? privacyAction;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final heading = Row(
+      children: [
+        ExcludeSemantics(
+          child: group
+              ? const CircleAvatar(child: Icon(Icons.groups_outlined))
+              : CampusAvatar(label: title),
+        ),
+        const SizedBox(width: CampusSpace.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: subtitle == null ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (subtitle case final label?)
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return AppBar(
+      toolbarHeight: height,
+      titleSpacing: CampusSpace.sm,
+      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      title: onOpenContext == null
+          ? heading
+          : Tooltip(
+              message: l10n.chatOpenContext,
+              child: InkWell(onTap: onOpenContext, child: heading),
+            ),
+      actions: [
+        if (onMembers != null)
+          IconButton(
+            key: const Key('chat-group-members'),
+            tooltip: l10n.chatGroupMembers,
+            icon: const Icon(Icons.group_outlined),
+            onPressed: onMembers,
+          ),
+        if (onNotifications != null)
+          IconButton(
+            tooltip: l10n.notificationSettingsChatTitle,
+            onPressed: onNotifications,
+            icon: const Icon(Icons.notifications_outlined),
+          ),
+        ?privacyAction,
+      ],
+    );
+  }
+}

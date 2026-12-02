@@ -18,6 +18,7 @@ import '../application/listings.dart';
 import '../domain/event.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
+import 'components/listing_editor_binding.dart';
 import 'listings_screens.dart';
 import 'waitlist_widgets.dart';
 
@@ -111,9 +112,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             api.editEvent(listingId: item.id, body: body, options: options),
       );
     } else {
-      final employee =
-          ref.read(myProfileProvider).value?.accountType ==
-          UserOutputAccountType.employee;
+      final user = ref.read(myProfileProvider).value;
+      if (!listingEditorScopes(user).contains(scope)) return;
+      final employee = user?.accountType == UserOutputAccountType.employee;
       final body = EventInput(
         title: title.text.trim(),
         description: description.text.trim(),
@@ -191,6 +192,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
+    final scopes = listingEditorScopes(user);
+    final scopeAvailable = scopes.contains(scope);
     final categories = editing ? null : ref.watch(listingCategoriesProvider);
     final item = _current;
     final timezone = item?.cityTimezone ?? user?.cityTimezone ?? 'UTC';
@@ -207,7 +210,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       title: editing ? l.eventEdit : l.eventCreate,
       submitLabel: editing ? l.listingSaveChanges : l.listingPublish,
       submitKey: const Key('event-submit'),
-      enabled: user != null && allowed,
+      enabled: user != null && allowed && (editing || scopeAvailable),
       save: save,
       failureMessage: eventFailureMessage,
       isVersionConflict: isListingVersionConflict,
@@ -393,22 +396,22 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         ),
         if (!editing)
           FormSection(
+            key: ValueKey(('event-visibility', scopeAvailable)),
             title: l.listingEditorScopeAndAudience,
             child: EditorFieldGroup(
               children: [
                 DropdownButtonFormField<Visibility>(
                   key: const Key('event-scope'),
                   isExpanded: true,
-                  initialValue: scope,
-                  decoration: InputDecoration(labelText: l.listingScope),
+                  initialValue: scopeAvailable ? scope : null,
+                  decoration: InputDecoration(
+                    labelText: l.listingScope,
+                    errorText: scopeAvailable
+                        ? null
+                        : l.itemEditorUnavailableScope,
+                  ),
                   items: [
-                    for (final value in [
-                      Visibility.city,
-                      if (user?.facultyId != null) Visibility.faculty,
-                      if (user?.dormitoryId != null &&
-                          user?.accountType == UserOutputAccountType.student)
-                        Visibility.dormitory,
-                    ])
+                    for (final value in scopes)
                       DropdownMenuItem(
                         value: value,
                         child: Text(scopeName(l, value)),

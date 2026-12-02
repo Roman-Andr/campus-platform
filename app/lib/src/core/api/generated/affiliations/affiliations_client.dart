@@ -17,6 +17,9 @@ import '../administration/models/area_kind.dart' as models show AreaKind;
 import 'models/affiliation_card.dart' as models show AffiliationCard;
 import 'models/affiliation_code.dart' as models show AffiliationCode;
 import 'models/affiliation_scan_input.dart' as models show AffiliationScanInput;
+import 'models/page_affiliation_member.dart'
+    as models
+    show PageAffiliationMember;
 
 class AffiliationsClient {
   AffiliationsClient(this._transport);
@@ -141,6 +144,64 @@ class AffiliationsClient {
       cancelToken: cancelToken,
     );
     return models.AffiliationSummary.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Affiliation Members
+  ///
+  /// List current confirmed members of a headman's own dormitory or faculty.
+  Future<models.PageAffiliationMember> listAffiliationMembers({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AreaKind kind,
+    required String areaId,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((kind.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(areaId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/affiliations/" +
+          Uri.encodeComponent((kind.toJson()).toString()) +
+          "/" +
+          Uri.encodeComponent(areaId) +
+          "/members",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAffiliationMember.fromJson(
       response.data as Map<String, Object?>,
     );
   }

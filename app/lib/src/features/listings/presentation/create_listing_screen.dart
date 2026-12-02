@@ -21,6 +21,7 @@ import '../application/loan_config.dart';
 import '../domain/event.dart';
 import '../domain/loan.dart';
 import 'components/item_editor_fields.dart';
+import 'components/listing_editor_binding.dart';
 import 'listing_photos.dart';
 
 class CreateListingScreen extends StatelessWidget {
@@ -135,7 +136,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     final profile = ref.read(myProfileProvider).value;
     final categories = ref.read(listingCategoriesProvider).value;
     if (_accessReason(context.l10n, profile) != null ||
-        (!_committed && !draft && (categories?.isNotEmpty != true))) {
+        (!_committed &&
+            !draft &&
+            (!listingEditorScopes(profile).contains(_scope) ||
+                categories?.isNotEmpty != true))) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -356,16 +360,13 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     final photosBusy = _picking || photos.any((slot) => slot.busy);
     final accessReason = _accessReason(l, profile);
     final canSave = !_saving && !photosBusy && accessReason == null;
-    final canPublish = canSave && categories.value?.isNotEmpty == true;
+    final scopes = listingEditorScopes(profile);
+    final canPublish =
+        canSave &&
+        scopes.contains(_scope) &&
+        categories.value?.isNotEmpty == true;
     final employee = profile?.accountType == UserOutputAccountType.employee;
     final audience = _effectiveAudience(profile);
-    final scopes = [
-      Visibility.city,
-      if (profile?.facultyId != null) Visibility.faculty,
-      if (profile?.dormitoryId != null &&
-          profile?.accountType == UserOutputAccountType.student)
-        Visibility.dormitory,
-    ];
     final error = _error;
 
     return PopScope(
@@ -456,7 +457,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                     initial != null || _locked || employee || profile == null
                     ? null
                     : (value) => setState(() => _audience = value!),
-                notice: initial != null
+                notice: !scopes.contains(_scope)
+                    ? l.itemEditorUnavailableScope
+                    : initial != null
                     ? l.itemEditorVisibilityFixed
                     : employee
                     ? l.itemEditorEmployeeAudience
