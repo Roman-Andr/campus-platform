@@ -426,3 +426,36 @@ async def test_revocation_inbox_and_appeal(  # noqa: PLR0913, PLR0917, PLR0915
     current = await claim_of(db, account_id(owner), AreaKind.DORMITORY)
     assert current.id != UUID(revoked.json()["claim_id"])
     assert await db.get(Affiliation, UUID(revoked.json()["claim_id"])) is None
+
+
+async def test_stale_appeal_cannot_restore_replacement_claim(
+    owner: Account, borrower: Account, staff: Account, places: Places
+) -> None:
+    await assign(borrower, Role.ADMINISTRATOR)
+    await assign(staff, Role.ADMINISTRATOR)
+    await confirm_areas(owner, AreaKind.DORMITORY)
+    claim = await claim_of(owner.auth.db, account_id(owner), AreaKind.DORMITORY)
+    revoked = await post(borrower, panel_claim(owner, claim.id) + "/revoke", REASON)
+    assert revoked.status_code == 200, revoked.text
+    appeal = await post(
+        owner,
+        APPEALS,
+        {"decision_id": revoked.json()["decision_id"], "reason": "Please review"},
+    )
+    assert appeal.status_code == 201, appeal.text
+
+    assert (
+        await owner.put(moscow_profile(places, dormitory_id=None))
+    ).status_code == 200
+    assert (await owner.put(moscow_profile(places))).status_code == 200
+    decision = f"/admin/appeals/{appeal.json()['id']}/decision"
+    problem(
+        await post(staff, decision, {"outcome": "upheld", "reason": "Checked"}),
+        409,
+        "affiliation_changed",
+    )
+    result = await post(
+        staff, decision, {"outcome": "dismissed", "reason": "Claim changed"}
+    )
+    assert result.status_code == 200, result.text
+    assert (await owner.me()).json()["dormitory_affiliation"] == "claimed"
