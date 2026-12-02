@@ -60,3 +60,15 @@ String? interactionRejectionLabel(AppLocalizations l, String? reason) =>
       'listing_hidden' => l.timelineReasonHidden,
       _ => l.reservationRejectedOther,
     };
+
+String listingKindName(AppLocalizations l, String kind) => switch (kind) {
+  'giveaway' => l.listingKindGiveaway,
+  'exchange' => l.listingKindExchange,
+  'loan' => l.listingKindLoan,
+  'skill' => l.listingKindSkill,
+  'publication' => l.listingKindPublication,
+  'event' => l.listingKindEvent,
+  'help' => l.listingKindHelp,
+  'purchase' => l.listingKindPurchase,
+  _ => kind,
+};

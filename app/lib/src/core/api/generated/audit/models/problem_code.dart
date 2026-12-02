@@ -103,7 +103,10 @@ enum ProblemCodeValue {
     "listing_purchase_leave_requires_approval",
   ),
   listingPurchaseNotFixed("listing_purchase_not_fixed"),
+  listingPurchasePriceReasonInvalid("listing_purchase_price_reason_invalid"),
+  listingPurchaseRefundRequired("listing_purchase_refund_required"),
   listingPurchaseShareExists("listing_purchase_share_exists"),
+  listingPurchaseSharePaymentPending("listing_purchase_share_payment_pending"),
   listingPurchaseUnitsUnavailable("listing_purchase_units_unavailable"),
   listingPurchaseVolumeInvalid("listing_purchase_volume_invalid"),
   listingPurchaseWithdrawalExists("listing_purchase_withdrawal_exists"),
@@ -475,8 +478,17 @@ sealed class ProblemCode {
   static const listingPurchaseNotFixed = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseNotFixed,
   );
+  static const listingPurchasePriceReasonInvalid = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchasePriceReasonInvalid,
+  );
+  static const listingPurchaseRefundRequired = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchaseRefundRequired,
+  );
   static const listingPurchaseShareExists = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseShareExists,
+  );
+  static const listingPurchaseSharePaymentPending = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchaseSharePaymentPending,
   );
   static const listingPurchaseUnitsUnavailable = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseUnitsUnavailable,

@@ -79,11 +79,6 @@ msgstr ""
 msgid "A payment cannot be marked here"
 msgstr ""
 
-msgid ""
-"A payment is marked for a fixed purchase share with a positive number of "
-"units."
-msgstr ""
-
 msgid "A photo must be ready, belong to this chat and not be attached yet."
 msgstr ""
 
@@ -109,6 +104,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "A review is written within {days} days after the interaction is completed."
+msgstr ""
+
+msgid "A share with a recorded payment cannot be withdrawn."
 msgstr ""
 
 msgid "Accepted interactions can only be cancelled with a reason."
@@ -206,6 +204,9 @@ msgstr ""
 msgid "Client version missing"
 msgstr ""
 
+msgid "Confirm that all marked payments were refunded."
+msgstr ""
+
 msgid ""
 "Confirm the current scenario stage by its own action; a confirmation code"
 " completes only the final meeting."
@@ -273,6 +274,9 @@ msgid "E-mail domain does not match address kind"
 msgstr ""
 
 msgid "Employees have no course."
+msgstr ""
+
+msgid "Enter a reason for the price change."
 msgstr ""
 
 msgid "Fill in your profile first: campus city, faculty and course."
@@ -977,6 +981,9 @@ msgstr ""
 msgid "The organiser has no charged no-show at this event yet."
 msgstr ""
 
+msgid "The organiser must open payment for the fixed purchase share."
+msgstr ""
+
 msgid "The organiser rejected your payment mark."
 msgstr ""
 
@@ -1235,9 +1242,6 @@ msgid "You cannot block yourself."
 msgstr ""
 
 msgid "You cannot complain about yourself"
-msgstr ""
-
-msgid "You have a new notification."
 msgstr ""
 
 msgid "You have already reviewed the other participant of this interaction."

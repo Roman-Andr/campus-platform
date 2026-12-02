@@ -5,8 +5,8 @@ import 'dispute_action.dart';
 sealed class AdminDisputeSummaryOutAction {
   factory AdminDisputeSummaryOutAction.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches1(json)) "DisputeAction",
-      if (_matches3(json)) "Null",
+      if (_matches3(json)) "DisputeAction",
+      if (_matches5(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,8 +42,8 @@ class AdminDisputeSummaryOutActionNull implements AdminDisputeSummaryOutAction {
   Object? toJson() => value;
 }
 
-bool _matches1(Object? value) => (_matches2(value));
-bool _matches2(Object? value) =>
+bool _matches3(Object? value) => (_matches4(value));
+bool _matches4(Object? value) =>
     (const <Object?>[
       "keep",
       "lift_no_show",
@@ -54,4 +54,4 @@ bool _matches2(Object? value) =>
       "legacy",
     ].contains(value)) &&
     ((value is String));
-bool _matches3(Object? value) => ((value == null));
+bool _matches5(Object? value) => ((value == null));

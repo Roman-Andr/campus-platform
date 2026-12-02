@@ -2,15 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
-import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listings.dart';
 import '../domain/skills.dart';
-import 'listings_screens.dart';
+import 'components/listing_editor_binding.dart';
+import 'components/listing_editor_sections.dart';
+import 'listings_screens.dart' show listingFailureMessage, scopeName;
 
-/// The form of a skill listing: what the author can teach or wants to learn
-/// (ТЗ п. 5.1.1, модуль 4, п. 10).
+/// Composes the publication editor for a skill offer or learning request.
 class CreateSkillScreen extends ConsumerStatefulWidget {
   const CreateSkillScreen({super.key});
 
@@ -28,6 +31,7 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
   String? _categoryId;
   bool _busy = false;
   String? _error;
+  Map<String, String> _fieldErrors = {};
 
   @override
   void dispose() {
@@ -36,36 +40,26 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
     super.dispose();
   }
 
-  Future<void> _publish() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+  Future<void> _publish(SkillInput body) async {
+    if (_busy) return;
     final l = context.l10n;
-    final user = ref.read(myProfileProvider).value;
-    final employee = user?.accountType == UserOutputAccountType.employee;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() {
       _busy = true;
       _error = null;
+      _fieldErrors = {};
     });
     try {
-      final messenger = ScaffoldMessenger.maybeOf(context);
-      await ref
-          .read(campusApiProvider)
-          .listings
-          .publishSkill(
-            body: SkillInput(
-              title: _title.text.trim(),
-              description: _description.text.trim(),
-              direction: _direction,
-              visibility: _scope,
-              audience: employee ? Audience.community : _audience,
-              categoryId: _categoryId!,
-            ),
-          );
-      refreshListings(ref);
+      await ref.read(listingPublisherProvider).publishSkill(body);
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger?.showSnackBar(SnackBar(content: Text(l.skillPublished)));
-    } on Object catch (e) {
-      if (mounted) setState(() => _error = listingFailureMessage(l, e));
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = listingFailureMessage(l, error);
+        _fieldErrors = listingEditorFieldErrors(l, error);
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -76,138 +70,152 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final employee = user?.accountType == UserOutputAccountType.employee;
+    final audience = employee ? Audience.community : _audience;
+    final scopes = listingEditorScopes(user);
+    final scope = scopes.contains(_scope) ? _scope : Visibility.city;
     final categories = ref.watch(listingCategoriesProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.skillCreateTitle)),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            categories.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Column(
+    final items =
+        categories.whenOrNull(data: (items) => items) ??
+        const <CategoryOutput>[];
+    final canSubmit = !_busy && user != null && items.isNotEmpty;
+
+    SkillInput? validatedInput() {
+      FocusScope.of(context).unfocus();
+      if (!validateListingEditor(_form)) return null;
+      final categoryId = _categoryId;
+      if (!items.any((item) => item.id == categoryId)) return null;
+      return SkillInput(
+        title: _title.text.trim(),
+        description: _description.text.trim(),
+        direction: _direction,
+        visibility: scope,
+        audience: audience,
+        categoryId: categoryId!,
+      );
+    }
+
+    return ListingEditorFrame(
+      form: _form,
+      title: l.skillCreateTitle,
+      busy: _busy,
+      sections: [
+        FormSection(
+          title: l.skillDirection,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CampusSpace.sm,
+            children: [
+              Wrap(
+                spacing: CampusSpace.sm,
+                runSpacing: CampusSpace.xs,
                 children: [
-                  Text(apiFailureMessage(l, error)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(listingCategoriesProvider),
-                    child: Text(l.errorRetry),
-                  ),
+                  for (final direction in [
+                    SkillDirection.teach,
+                    SkillDirection.learn,
+                  ])
+                    ChoiceChip(
+                      label: Text(skillDirectionLabel(l, direction)),
+                      selected: _direction == direction,
+                      onSelected: (_) => setState(() {
+                        _direction = direction;
+                        _fieldErrors.remove('direction');
+                      }),
+                    ),
                 ],
               ),
-              data: (items) => items.isEmpty
-                  ? Text(l.listingCategoriesEmpty)
-                  : DropdownButtonFormField<String>(
-                      key: const Key('skill-category'),
-                      initialValue: items.any((item) => item.id == _categoryId)
-                          ? _categoryId
-                          : null,
-                      decoration: InputDecoration(labelText: l.listingCategory),
-                      items: [
-                        for (final item in items)
-                          DropdownMenuItem(
-                            value: item.id,
-                            child: Text(item.name),
-                          ),
-                      ],
-                      validator: (value) =>
-                          items.any((item) => item.id == value)
-                          ? null
-                          : l.profileChoose,
-                      onChanged: (value) => setState(() => _categoryId = value),
-                    ),
-            ),
-            DropdownButtonFormField<SkillDirection>(
-              key: const Key('skill-direction'),
-              initialValue: _direction,
-              decoration: InputDecoration(labelText: l.skillDirection),
-              items: [
-                for (final direction in const [
-                  SkillDirection.teach,
-                  SkillDirection.learn,
-                ])
-                  DropdownMenuItem(
-                    value: direction,
-                    child: Text(skillDirectionLabel(l, direction)),
-                  ),
-              ],
-              onChanged: (value) =>
-                  setState(() => _direction = value ?? _direction),
-            ),
-            TextFormField(
-              key: const Key('skill-title'),
-              controller: _title,
-              decoration: InputDecoration(labelText: l.listingTitle),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? l.signInNameRequired : null,
-            ),
-            TextFormField(
-              key: const Key('skill-description'),
-              controller: _description,
-              decoration: InputDecoration(labelText: l.listingDescription),
-              minLines: 3,
-              maxLines: null,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? l.signInNameRequired : null,
-            ),
-            DropdownButtonFormField<Visibility>(
-              key: const Key('skill-scope'),
-              initialValue: _scope,
-              decoration: InputDecoration(labelText: l.listingScope),
-              items: [
-                for (final scope in [
-                  Visibility.city,
-                  if (user?.facultyId != null) Visibility.faculty,
-                  if (user?.dormitoryId != null && !employee)
-                    Visibility.dormitory,
-                ])
-                  DropdownMenuItem(
-                    value: scope,
-                    child: Text(scopeName(l, scope)),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _scope = value ?? _scope),
-            ),
-            DropdownButtonFormField<Audience>(
-              key: const Key('skill-audience'),
-              initialValue: employee ? Audience.community : _audience,
-              decoration: InputDecoration(labelText: l.listingAudience),
-              items: [
-                DropdownMenuItem(
-                  value: Audience.students,
-                  child: Text(l.listingStudents),
-                ),
-                DropdownMenuItem(
-                  value: Audience.community,
-                  child: Text(l.listingCommunity),
-                ),
-              ],
-              onChanged: employee
-                  ? null
-                  : (value) => setState(() => _audience = value ?? _audience),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  key: const Key('skill-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton(
-              key: const Key('skill-publish'),
-              onPressed:
-                  _busy ||
-                      user == null ||
-                      !(categories.value?.isNotEmpty ?? false)
-                  ? null
-                  : _publish,
-              child: Text(l.listingPublish),
-            ),
-          ],
+              if (_fieldErrors['direction'] case final error?)
+                InlineNotice(message: error, tone: NoticeTone.error),
+            ],
+          ),
         ),
+        ListingDetailsSection(
+          editor: 'skill',
+          title: _title,
+          description: _description,
+          titleLabel: l.listingTitle,
+          descriptionLabel: l.listingDescription,
+          fieldErrors: _fieldErrors,
+          onEdit: (field) {
+            if (_fieldErrors.containsKey(field)) {
+              setState(() => _fieldErrors.remove(field));
+            }
+          },
+          category: listingEditorCategory(
+            l,
+            editor: 'skill',
+            categories: categories,
+            selected: _categoryId,
+            error: _fieldErrors['category_id'],
+            onChanged: (value) => setState(() {
+              _categoryId = value;
+              _fieldErrors.remove('category_id');
+            }),
+            onRetry: () => ref.invalidate(listingCategoriesProvider),
+          ),
+        ),
+        ListingVisibilitySection(
+          editor: 'skill',
+          scope: scope,
+          scopes: scopes,
+          audience: audience,
+          fieldErrors: _fieldErrors,
+          onScopeChanged: (value) => setState(() {
+            _scope = value ?? _scope;
+            _fieldErrors.remove('visibility');
+          }),
+          onAudienceChanged: employee
+              ? null
+              : (value) => setState(() {
+                  _audience = value ?? _audience;
+                  _fieldErrors.remove('audience');
+                }),
+        ),
+      ],
+      actions: ListingEditorActions(
+        publishKey: const Key('skill-publish'),
+        publishLabel: _error == null ? l.listingPublish : l.errorRetry,
+        busy: _busy,
+        error: _error == null
+            ? null
+            : InlineNotice(
+                key: const Key('skill-error'),
+                message: _error!,
+                tone: NoticeTone.error,
+              ),
+        onPublish: canSubmit
+            ? () async {
+                if (validatedInput() case final body?) await _publish(body);
+              }
+            : null,
+        onPreview: canSubmit
+            ? () async {
+                if (validatedInput() case final body?) {
+                  await showListingPreview(
+                    context,
+                    title: body.title,
+                    description: body.description,
+                    details: [
+                      (
+                        l.skillDirection,
+                        skillDirectionLabel(l, body.direction),
+                      ),
+                      (
+                        l.listingCategory,
+                        items
+                            .firstWhere((item) => item.id == body.categoryId)
+                            .name,
+                      ),
+                      (l.listingScope, scopeName(l, body.visibility)),
+                      (
+                        l.listingAudience,
+                        listingEditorAudience(l, body.audience),
+                      ),
+                      (l.listingEditorTerms, l.listingEditorFree),
+                    ],
+                  );
+                }
+              }
+            : null,
       ),
     );
   }

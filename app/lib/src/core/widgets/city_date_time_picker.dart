@@ -38,9 +38,15 @@ class _CityDateTimePickerState extends State<CityDateTimePicker> {
       widget.value,
       cityLocation(widget.timezone),
     );
+    final localDate = DateTime(local.year, local.month, local.day);
+    final initialDate = localDate.isBefore(widget.firstDate)
+        ? widget.firstDate
+        : localDate.isAfter(widget.lastDate)
+        ? widget.lastDate
+        : localDate;
     final date = await showDatePicker(
       context: context,
-      initialDate: DateTime(local.year, local.month, local.day),
+      initialDate: initialDate,
       firstDate: widget.firstDate,
       lastDate: widget.lastDate,
       helpText: context.l10n.cityDateTimeHelp(widget.city),
