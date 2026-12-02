@@ -1282,9 +1282,6 @@ msgstr "Вы не участник этого чата."
 msgid "You cannot block yourself."
 msgstr "Нельзя заблокировать себя."
 
-msgid "You have a new notification."
-msgstr "У вас новое уведомление."
-
 msgid "You have already reviewed the other participant of this interaction."
 msgstr "Вы уже оставили отзыв о втором участнике этого взаимодействия."
 
