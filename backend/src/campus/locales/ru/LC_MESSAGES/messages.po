@@ -1325,9 +1325,6 @@ msgstr "Нельзя заблокировать себя."
 msgid "You cannot complain about yourself"
 msgstr "Нельзя пожаловаться на себя"
 
-msgid "You have a new notification."
-msgstr "У вас новое уведомление."
-
 msgid "You have already reviewed the other participant of this interaction."
 msgstr "Вы уже оставили отзыв о втором участнике этого взаимодействия."
 
