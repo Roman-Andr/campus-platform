@@ -767,6 +767,10 @@
   "realtimeNetworkLost": "No connection. Reconnecting…",
   "realtimeError": "Could not update realtime. Try again later.",
   "realtimeLastEvent": "Last event: {time}",
+  "pushGenericBody": "You have a new notification.",
+  "@pushGenericBody": {
+    "description": "Android system notification when personal text is unavailable"
+  },
   "notificationsTitle": "Notifications",
   "notificationsEmpty": "No notifications yet",
   "notificationsMarkAllRead": "Mark all as read",
@@ -978,9 +982,19 @@
   "helpRelevantUntil": "Relevant until {date}",
   "@helpRelevantUntil": {"description": "Relevance deadline shown on a help request."},
 
+  "chatsEmptyTitle": "No chats yet",
+  "@chatsEmptyTitle": {"description": "Heading for the empty chats list."},
+  "chatsPhotoPreview": "Photo",
+  "@chatsPhotoPreview": {"description": "Preview for a message that contains only photos."},
+  "chatsReconnecting": "Reconnecting… Saved chats are still available.",
+  "@chatsReconnecting": {"description": "Shown while reloading saved chats after a connection is restored."},
+  "chatSearchUpdating": "Searching for messages…",
+  "@chatSearchUpdating": {"description": "Shown while waiting for results of the current query."},
+  "chatSearchAnotherQuery": "Try a different word or phrase.",
+  "@chatSearchAnotherQuery": {"description": "Guidance after a search returns no results."},
   "chatsTitle": "Chats",
   "@chatsTitle": {"description":  "Title of the personal chats list."},
-  "chatsEmpty": "No chats yet. Write to the author of a listing.",
+  "chatsEmpty": "Write to the author of a listing to start a chat.",
   "@chatsEmpty": {"description":  "Empty personal chats list."},
   "chatsNoMessages": "No messages yet",
   "@chatsNoMessages": {"description":  "The chat has no messages yet."},
@@ -1979,6 +1993,95 @@
   "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
+  },
+  "discoveryCampus": "Whole campus",
+  "@discoveryCampus": {
+    "description": "Label for the broadest existing campus feed area."
+  },
+  "discoveryArea": "Area",
+  "@discoveryArea": {
+    "description": "Label for the feed area selector."
+  },
+  "discoveryKind": "Listing type",
+  "@discoveryKind": {
+    "description": "Label for the listing type selector."
+  },
+  "discoveryCategory": "Category",
+  "@discoveryCategory": {
+    "description": "Label for the feed category selector."
+  },
+  "discoveryFilters": "Filters",
+  "@discoveryFilters": {
+    "description": "Title and action for the discovery filters sheet."
+  },
+  "discoveryApply": "Apply filters",
+  "@discoveryApply": {
+    "description": "Action to confirm pending filter changes."
+  },
+  "discoveryUnavailableFilter": "Unavailable option",
+  "@discoveryUnavailableFilter": {
+    "description": "Fallback when a saved filter is missing from the available options."
+  },
+  "discoveryAreaLimited": "This area shows only university-wide listings for your account.",
+  "@discoveryAreaLimited": {
+    "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryThings": "Things",
+  "@discoveryThings": {
+    "description": "Entry to giveaway, exchange and lending listings."
+  },
+  "discoverySkills": "Skills",
+  "@discoverySkills": {
+    "description": "Entry to skill listings."
+  },
+  "discoveryHelp": "Help",
+  "@discoveryHelp": {
+    "description": "Entry to help requests."
+  },
+  "discoveryEvents": "Events",
+  "@discoveryEvents": {
+    "description": "Entry to event listings."
+  },
+  "discoveryPurchases": "Group purchases",
+  "@discoveryPurchases": {
+    "description": "Entry to group purchase listings."
+  },
+  "discoveryFeed": "Latest listings",
+  "@discoveryFeed": {
+    "description": "Heading for the main feed."
+  },
+  "discoveryResults": "Results",
+  "@discoveryResults": {
+    "description": "Heading for search and filter results."
+  },
+  "discoveryLoading": "Loading listings",
+  "@discoveryLoading": {
+    "description": "Accessibility label for a listing progress indicator."
+  },
+  "discoveryLoadFailed": "Could not load listings",
+  "@discoveryLoadFailed": {
+    "description": "Heading for a listing load failure."
+  },
+  "discoveryMoreFailed": "Could not load more. {reason}",
+  "@discoveryMoreFailed": {
+    "description": "Pagination error shown after the existing results.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "discoveryEmptyFeed": "New listings will appear here.",
+  "@discoveryEmptyFeed": {
+    "description": "Explanation for an empty home feed."
+  },
+  "discoveryEmptyResults": "Try a different search or broaden your filters.",
+  "@discoveryEmptyResults": {
+    "description": "Suggestion for an empty set of search results."
+  },
+  "discoveryEmptyFavorites": "Save a listing to find it here later.",
+  "@discoveryEmptyFavorites": {
+    "description": "Explanation for an empty favorites list."
   },
   "collectiveEditorDetails": "Details",
   "@collectiveEditorDetails": {},

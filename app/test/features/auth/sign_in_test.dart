@@ -296,7 +296,7 @@ void main() {
         'personal_data_processing',
       ],
     });
-    expect(find.text('Пока ничего нет'), findsOneWidget);
+    expect(find.byKey(const Key('feed-search')), findsOneWidget);
   });
 
   testWidgets('registration requires a new decision after documents change', (

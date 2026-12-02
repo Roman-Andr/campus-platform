@@ -20,6 +20,7 @@ from campus.core.config import Settings
 from campus.core.i18n import N_
 from campus.core.web import ProblemError, ProblemType
 from campus.modules.listings.models import (
+    PURCHASE_PAID,
     Interaction,
     InteractionStatus,
     Listing,
@@ -46,10 +47,7 @@ PAYMENT_UNAVAILABLE = ProblemType(
     "purchase_payment_unavailable",
     409,
     N_("A payment cannot be marked here"),
-    N_(
-        "A payment is marked for a fixed purchase share with a positive number"
-        " of units."
-    ),
+    N_("The organiser must open payment for the fixed purchase share."),
 )
 PAYMENT_ALREADY_CONFIRMED = ProblemType(
     "purchase_payment_confirmed",
@@ -110,7 +108,10 @@ async def latest_claim(
     query = (
         select(PaymentClaim)
         .where(PaymentClaim.interaction_id == interaction_id)
-        .order_by(PaymentClaim.claimed_at.desc(), PaymentClaim.id.desc())
+        .order_by(
+            PaymentClaim.claimed_at.desc(),
+            PaymentClaim.id.desc(),
+        )
         .limit(1)
     )
     if for_update:
@@ -165,10 +166,7 @@ async def payment_state(
         claim=claim,
         can_claim=(
             participant
-            and interaction.status == InteractionStatus.ACCEPTED
-            and listing.kind == "purchase"
-            and listing.purchase_stage == PurchaseStage.FIXED.value
-            and listing.status != ListingStatus.CANCELLED
+            and is_claimable_share(listing, interaction)
             and (claim is None or claim.status == PaymentClaimStatus.REJECTED.value)
         ),
         can_respond=(
@@ -183,19 +181,15 @@ async def payment_state(
     )
 
 
-def _validate_claimable(
-    listing: Listing, interaction: Interaction, actor_id: UUID
-) -> None:
-    if (
-        listing.kind != "purchase"
-        or listing.purchase_stage != PurchaseStage.FIXED.value
-        or listing.status == ListingStatus.CANCELLED
-        or interaction.status != InteractionStatus.ACCEPTED
-        or (interaction.units or 0) < 1
-    ):
-        raise ProblemError(PAYMENT_UNAVAILABLE)
-    if actor_id != interaction.participant_id:
-        raise ProblemError(PAYMENT_FORBIDDEN)
+def is_claimable_share(listing: Listing, interaction: Interaction) -> bool:
+    return (
+        listing.kind == "purchase"
+        and listing.purchase_stage == PurchaseStage.FIXED
+        and listing.status != ListingStatus.CANCELLED
+        and listing.purchase_payment_started
+        and interaction.status == InteractionStatus.ACCEPTED
+        and (interaction.units or 0) > 0
+    )
 
 
 async def claim_payment(
@@ -209,7 +203,10 @@ async def claim_payment(
 
     The caller holds the listing lock, so a parallel claim leaves one row.
     """
-    _validate_claimable(listing, interaction, actor_id)
+    if actor_id != interaction.participant_id:
+        raise ProblemError(PAYMENT_FORBIDDEN)
+    if not is_claimable_share(listing, interaction):
+        raise ProblemError(PAYMENT_UNAVAILABLE)
     now = clock.now()
     claim = await latest_claim(session, interaction.id)
     if claim is not None:
@@ -230,7 +227,7 @@ async def claim_payment(
         claimed_at=now,
         responded_at=None,
         responded_by_id=None,
-        version=1,
+        version=1 if claim is None else claim.version + 1,
         created_at=now,
         updated_at=now,
     )
@@ -297,6 +294,8 @@ async def respond_payment(  # noqa: PLR0913 - the parts of an answer
         if approve
         else PaymentClaimStatus.REJECTED.value
     )
+    if approve:
+        interaction.stage = PURCHASE_PAID
     claim.responded_at = now
     claim.responded_by_id = actor_id
     claim.version += 1
@@ -362,6 +361,13 @@ async def resolve_payment_claim(
     claim.responded_by_id = actor_id
     claim.version += 1
     claim.updated_at = now
+    if approve:
+        interaction = await session.get(Interaction, claim.interaction_id)
+        if interaction is not None and interaction.status in (
+            InteractionStatus.ACCEPTED,
+            InteractionStatus.NO_SHOW,
+        ):
+            interaction.stage = PURCHASE_PAID
     await session.flush()
 
 

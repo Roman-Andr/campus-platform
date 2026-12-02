@@ -5,6 +5,15 @@ import 'app_router.dart';
 /// The server puts the object into `params` of the notification payload; the
 /// client only maps the known types, so a new type never opens a wrong screen.
 String? notificationRoute(String type, Map<String, Object?> data) {
+  if (type == 'message.received') {
+    final chatId = data['chat_id'];
+    if (chatId is! String || chatId.isEmpty) return null;
+    final sequence = data['message_sequence'];
+    return AppRoutes.chatOf(
+      chatId,
+      messageSequence: sequence is int && sequence > 0 ? sequence : null,
+    );
+  }
   final listingId = data['listing_id'];
   if (listingId is! String || listingId.isEmpty) return null;
   final listing = '/listings/${Uri.encodeComponent(listingId)}';
@@ -14,7 +23,9 @@ String? notificationRoute(String type, Map<String, Object?> data) {
       : null;
   return switch (type) {
     'listing.offer' => AppRoutes.placeOfferOf(listingId),
-    'listing.activity' => interaction ?? listing,
+    'listing.activity' ||
+    'listing.cancelled' ||
+    'listing.purchase.payment' => interaction ?? listing,
     'listing.meeting.proposed' ||
     'listing.meeting.scheduled' ||
     'listing.meeting.rescheduled' ||

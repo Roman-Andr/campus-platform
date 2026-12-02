@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
@@ -14,6 +16,8 @@ import '../domain/help.dart';
 import '../domain/loan.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
+import 'components/discovery_listing_card.dart';
+import 'components/discovery_pagination.dart';
 import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listings_screens.dart';
@@ -23,6 +27,8 @@ import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
 import 'waitlist_widgets.dart';
 
+export 'status_labels.dart' show listingKindName;
+
 String mySectionName(AppLocalizations l, MySection section) =>
     switch (section) {
       MySection.drafts => l.mySectionDrafts,
@@ -30,18 +36,6 @@ String mySectionName(AppLocalizations l, MySection section) =>
       MySection.busy => l.mySectionBusy,
       MySection.archive => l.listingsArchive,
     };
-
-String listingKindName(AppLocalizations l, String kind) => switch (kind) {
-  'giveaway' => l.listingKindGiveaway,
-  'exchange' => l.listingKindExchange,
-  loanKind => l.listingKindLoan,
-  'skill' => l.listingKindSkill,
-  'publication' => l.listingKindPublication,
-  'event' => l.listingKindEvent,
-  'help' => l.listingKindHelp,
-  'purchase' => l.listingKindPurchase,
-  _ => kind,
-};
 
 /// "Мои объявления и взаимодействия" (ТЗ п. 5.1.5): own listings grouped by
 /// status, own participation in listings of every kind, and active queues and
@@ -306,21 +300,97 @@ class FavoritesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final favorites = ref.watch(favoritesProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l.favoritesTitle)),
-      body: PagedSnapshot(
-        snapshot: ref.watch(favoritesProvider),
-        empty: l.favoritesEmpty,
-        rows: (page) => [
-          for (final item in page.items)
-            if (item.listing case final listing?)
-              ListingTile(item: listing)
-            else
-              UnavailableFavoriteTile(id: item.listingId),
-        ],
-        hasMore: (page) => page.nextPage != null,
-        more: () => ref.read(favoritesProvider.notifier).more(),
-        reload: () => ref.invalidate(favoritesProvider),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth,
+            ),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                try {
+                  ref.invalidate(favoritesProvider);
+                  await ref.read(favoritesProvider.future);
+                } on Object {
+                  // The error view provides its own retry action.
+                }
+              },
+              child: ListView(
+                key: const PageStorageKey('discovery-favorites'),
+                padding: CampusSpace.page,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: favorites.when(
+                  loading: () => [
+                    Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: l.discoveryLoading,
+                      ),
+                    ),
+                  ],
+                  error: (error, _) => [
+                    StatePanel(
+                      title: l.discoveryLoadFailed,
+                      description: apiFailureMessage(l, error),
+                      icon: Icons.error_outline,
+                      action: TextButton(
+                        onPressed: () => ref.invalidate(favoritesProvider),
+                        child: Text(l.errorRetry),
+                      ),
+                    ),
+                  ],
+                  data: (snapshot) => [
+                    if (snapshot.offline)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+                        child: InlineNotice(
+                          message: l.savedCopy,
+                          tone: NoticeTone.warning,
+                        ),
+                      ),
+                    if (favorites.isRefreshing)
+                      LinearProgressIndicator(
+                        semanticsLabel: l.discoveryLoading,
+                      ),
+                    if (snapshot.page.items.isEmpty)
+                      StatePanel(
+                        title: l.favoritesEmpty,
+                        description: l.discoveryEmptyFavorites,
+                        icon: Icons.star_border,
+                        action: TextButton(
+                          onPressed: () => context.go('/'),
+                          child: Text(l.shellHome),
+                        ),
+                      ),
+                    for (final item in snapshot.page.items)
+                      if (item.available && item.listing != null)
+                        DiscoveryListingCard(
+                          key: ValueKey(item.listingId),
+                          item: item.listing!,
+                          onOpen: () =>
+                              context.push('/listings/${item.listingId}'),
+                          saveAction: FavoriteButton(listing: item.listing!),
+                        )
+                      else
+                        UnavailableFavoriteTile(
+                          key: ValueKey(item.listingId),
+                          id: item.listingId,
+                        ),
+                    if (!snapshot.offline && snapshot.page.nextPage != null)
+                      DiscoveryPagination(
+                        loadMore: favorites.isRefreshing
+                            ? null
+                            : () => ref.read(favoritesProvider.notifier).more(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -334,14 +404,15 @@ class UnavailableFavoriteTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    return ListTile(
+    return Padding(
       key: Key('favorite-unavailable-$id'),
-      leading: const Icon(Icons.block),
-      title: Text(l.favoriteUnavailable),
-      trailing: IconButton(
-        icon: const Icon(Icons.delete_outline),
-        tooltip: l.favoriteRemove,
-        onPressed: () => _toggle(context, ref, id, favorite: false),
+      padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+      child: InlineNotice(
+        message: l.favoriteUnavailable,
+        action: TextButton(
+          onPressed: () => _toggle(context, ref, id, favorite: false),
+          child: Text(l.favoriteRemove),
+        ),
       ),
     );
   }

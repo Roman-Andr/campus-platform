@@ -1309,6 +1309,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'У вас новое уведомление.';
+
+  @override
   String get notificationsTitle => 'Уведомления';
 
   @override
@@ -1756,10 +1759,27 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get chatsTitle => 'Диалоги';
+  String get chatsEmptyTitle => 'Чатов пока нет';
 
   @override
-  String get chatsEmpty => 'Диалогов пока нет. Напишите автору объявления.';
+  String get chatsPhotoPreview => 'Фото';
+
+  @override
+  String get chatsReconnecting =>
+      'Восстанавливаем связь… Сохранённые чаты доступны.';
+
+  @override
+  String get chatSearchUpdating => 'Ищем сообщения…';
+
+  @override
+  String get chatSearchAnotherQuery => 'Попробуйте другое слово или фразу.';
+
+  @override
+  String get chatsTitle => 'Чаты';
+
+  @override
+  String get chatsEmpty =>
+      'Напишите автору объявления, чтобы начать переписку.';
 
   @override
   String get chatsNoMessages => 'Сообщений пока нет';
@@ -1877,7 +1897,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сообщение не отправлено. Попробуйте ещё раз.';
 
   @override
-  String get chatSearchTitle => 'Поиск по диалогам';
+  String get chatSearchTitle => 'Поиск в чатах';
 
   @override
   String get chatSearchHint => 'Слово или фраза';
@@ -3469,6 +3489,74 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get profilePhotoPickerFailed =>
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
+
+  @override
+  String get discoveryCampus => 'Весь кампус';
+
+  @override
+  String get discoveryArea => 'Область';
+
+  @override
+  String get discoveryKind => 'Тип объявления';
+
+  @override
+  String get discoveryCategory => 'Категория';
+
+  @override
+  String get discoveryFilters => 'Фильтры';
+
+  @override
+  String get discoveryApply => 'Применить фильтры';
+
+  @override
+  String get discoveryUnavailableFilter => 'Вариант недоступен';
+
+  @override
+  String get discoveryAreaLimited =>
+      'В этой области вам доступны только объявления для всего университета.';
+
+  @override
+  String get discoveryThings => 'Вещи';
+
+  @override
+  String get discoverySkills => 'Навыки';
+
+  @override
+  String get discoveryHelp => 'Помощь';
+
+  @override
+  String get discoveryEvents => 'События';
+
+  @override
+  String get discoveryPurchases => 'Закупки';
+
+  @override
+  String get discoveryFeed => 'Лента кампуса';
+
+  @override
+  String get discoveryResults => 'Результаты';
+
+  @override
+  String get discoveryLoading => 'Загружаем объявления';
+
+  @override
+  String get discoveryLoadFailed => 'Не удалось загрузить объявления';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Не удалось загрузить ещё. $reason';
+  }
+
+  @override
+  String get discoveryEmptyFeed => 'Здесь появятся новые объявления.';
+
+  @override
+  String get discoveryEmptyResults =>
+      'Попробуйте другой запрос или расширьте фильтры.';
+
+  @override
+  String get discoveryEmptyFavorites =>
+      'Сохраните объявление, чтобы найти его здесь позже.';
 
   @override
   String get collectiveEditorDetails => 'Содержание';
