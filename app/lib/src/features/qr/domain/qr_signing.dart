@@ -43,13 +43,27 @@ Future<QrScanDocument> signOnlineQr({
     issuedAt: issuedAt.toUtc(),
     nonce: nonce,
   );
-  final bytes = payload.bytes;
+  return signQrPayload(
+    key: key,
+    encodedPayload: base64UrlNoPadding(payload.bytes),
+    algorithm: algorithm,
+  );
+}
+
+/// Signs the exact bytes carried inside the QR document.
+Future<QrScanDocument> signQrPayload({
+  required QrSigningKey key,
+  required String encodedPayload,
+  Ed25519? algorithm,
+}) async {
+  final bytes = tryBase64UrlDecode(encodedPayload);
+  if (bytes == null) throw const FormatException('Invalid QR payload encoding');
   final signature = await (algorithm ?? Ed25519()).sign(
     bytes,
     keyPair: key.keyPair,
   );
   return QrScanDocument(
-    payload: base64UrlNoPadding(bytes),
+    payload: encodedPayload,
     signature: base64UrlNoPadding(signature.bytes),
   );
 }

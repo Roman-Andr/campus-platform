@@ -4253,4 +4253,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publicationEditorUnpinned => 'Unpinned';
+
+  @override
+  String get affiliationConfirmed => 'Verified';
+
+  @override
+  String get affiliationUnconfirmed => 'Unverified';
+
+  @override
+  String get affiliationExpired => 'Verification expired';
+
+  @override
+  String get affiliationRevoked => 'Verification revoked';
+
+  @override
+  String get affiliationNoArea => 'Area not selected';
+
+  @override
+  String get affiliationChooseArea =>
+      'Select your area in your profile to verify it.';
+
+  @override
+  String get affiliationMethods =>
+      'Verification is automatic if your university email is on the official list. Otherwise, show your document and code to the headman. If your area has no headman, bring your document to a campus administrator.';
+
+  @override
+  String get affiliationAppealHint => 'You can appeal this decision.';
+
+  @override
+  String get affiliationShowCode => 'Show code to headman';
+
+  @override
+  String get affiliationRenewalCode => 'Show renewal code';
+
+  @override
+  String get affiliationCodeInstructions =>
+      'Show this code and your document to the headman. The code refreshes automatically.';
+
+  @override
+  String get affiliationCodeExpired =>
+      'The code has expired. Ask the holder to show a new code and scan it again.';
+
+  @override
+  String get affiliationCodeUsed => 'This code has already been used.';
+
+  @override
+  String get affiliationInvalidCode => 'Scan a valid area verification code.';
+
+  @override
+  String get affiliationWrongArea =>
+      'Only the headman of this area can perform this action.';
+
+  @override
+  String get affiliationClaimChanged =>
+      'The holder’s claimed area has changed. Ask for a new code.';
+
+  @override
+  String get affiliationStateChanged =>
+      'Verification is unavailable for the current status. Check the profile for updates.';
+
+  @override
+  String get affiliationFeedLocked =>
+      'Verify your affiliation to see this area’s feed.';
+
+  @override
+  String get affiliationHowToVerify => 'How to verify';
+
+  @override
+  String get affiliationScan => 'Scan verification code';
+
+  @override
+  String get affiliationScanInstructions =>
+      'Point the camera at the area verification code.';
+
+  @override
+  String get affiliationCheckDocument =>
+      'Check the holder’s dormitory pass or student ID before confirming.';
+
+  @override
+  String get affiliationConfirm => 'I confirm';
+
+  @override
+  String get affiliationScanAgain => 'Scan another code';
+
+  @override
+  String get affiliationManagedClaims => 'Verified in your areas';
+
+  @override
+  String get affiliationRevoke => 'Revoke verification';
+
+  @override
+  String get affiliationReason => 'Reason for revocation';
+
+  @override
+  String get affiliationReasonRequired => 'Enter a reason for revocation.';
+
+  @override
+  String get affiliationCancel => 'Cancel';
 }

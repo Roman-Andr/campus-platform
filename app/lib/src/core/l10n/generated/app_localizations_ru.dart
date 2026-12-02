@@ -4247,4 +4247,102 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get publicationEditorUnpinned => 'Не закреплено';
+
+  @override
+  String get affiliationConfirmed => 'Подтверждено';
+
+  @override
+  String get affiliationUnconfirmed => 'Не подтверждено';
+
+  @override
+  String get affiliationExpired => 'Срок подтверждения истёк';
+
+  @override
+  String get affiliationRevoked => 'Подтверждение отозвано';
+
+  @override
+  String get affiliationNoArea => 'Область не указана';
+
+  @override
+  String get affiliationChooseArea =>
+      'Укажите свою область в профиле, чтобы её подтвердить.';
+
+  @override
+  String get affiliationMethods =>
+      'Если ваша университетская почта есть в официальном списке, принадлежность подтвердится автоматически. В остальных случаях покажите документ и код старосте. Если в вашей области нет старосты, покажите документ администратору.';
+
+  @override
+  String get affiliationAppealHint => 'Вы можете обжаловать это решение.';
+
+  @override
+  String get affiliationShowCode => 'Показать код старосте';
+
+  @override
+  String get affiliationRenewalCode => 'Показать код для продления';
+
+  @override
+  String get affiliationCodeInstructions =>
+      'Покажите этот код и документ старосте. Код обновляется автоматически.';
+
+  @override
+  String get affiliationCodeExpired =>
+      'Срок действия кода истёк. Попросите показать новый код и отсканируйте его.';
+
+  @override
+  String get affiliationCodeUsed => 'Этот код уже использован.';
+
+  @override
+  String get affiliationInvalidCode =>
+      'Отсканируйте действительный код подтверждения принадлежности.';
+
+  @override
+  String get affiliationWrongArea =>
+      'Это действие доступно только старосте этой области.';
+
+  @override
+  String get affiliationClaimChanged =>
+      'Заявленная область изменилась. Попросите показать новый код.';
+
+  @override
+  String get affiliationStateChanged =>
+      'Подтверждение недоступно в текущем состоянии. Проверьте статус в профиле.';
+
+  @override
+  String get affiliationFeedLocked =>
+      'Подтвердите принадлежность, чтобы открыть ленту этой области.';
+
+  @override
+  String get affiliationHowToVerify => 'Как подтвердить';
+
+  @override
+  String get affiliationScan => 'Сканировать код подтверждения';
+
+  @override
+  String get affiliationScanInstructions =>
+      'Наведите камеру на код подтверждения принадлежности.';
+
+  @override
+  String get affiliationCheckDocument =>
+      'Перед подтверждением проверьте пропуск в общежитие или студенческий билет.';
+
+  @override
+  String get affiliationConfirm => 'Подтверждаю';
+
+  @override
+  String get affiliationScanAgain => 'Сканировать другой код';
+
+  @override
+  String get affiliationManagedClaims => 'Подтверждения в ваших областях';
+
+  @override
+  String get affiliationRevoke => 'Отозвать подтверждение';
+
+  @override
+  String get affiliationReason => 'Причина отзыва';
+
+  @override
+  String get affiliationReasonRequired => 'Укажите причину отзыва.';
+
+  @override
+  String get affiliationCancel => 'Отмена';
 }

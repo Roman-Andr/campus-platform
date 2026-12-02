@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/account_emails/presentation/account_emails_screen.dart';
+import '../../features/affiliations/presentation/affiliation_screen.dart';
+import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
@@ -46,6 +48,7 @@ import '../../features/sessions/presentation/devices_screen.dart';
 import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
+import '../api/api_client.dart' show AreaKind;
 import '../api/client_update.dart';
 import '../auth/auth_session.dart';
 import '../design_system/motion/campus_motion.dart';
@@ -71,6 +74,14 @@ abstract final class AppRoutes {
   static const signInName = '/sign-in/name';
   static const profile = CampusDestination.profileLocation;
   static const profileEdit = '/profile/edit';
+  static const affiliationPath =
+      '/profile/affiliations/:kind(dormitory|faculty)';
+  static const affiliationScan = '/profile/affiliation-scan';
+
+  static String affiliationOf(AreaKind kind) =>
+      '/profile/affiliations/${kind.toJson()}';
+  static String affiliationCodeOf(AreaKind kind) =>
+      '${affiliationOf(kind)}/code';
   static const profileEmails = '/profile/emails';
   static const profileSkills = '/profile/skills';
   static const messagePolicy = '/profile/message-policy';
@@ -330,6 +341,24 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.profileSetupSkills,
         builder: (context, state) => const ProfileSkillsStepScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.affiliationPath,
+        builder: (context, state) => AffiliationScreen(
+          kind: AreaKind.fromJson(state.pathParameters['kind']),
+        ),
+        routes: [
+          GoRoute(
+            path: 'code',
+            builder: (context, state) => AffiliationCodeScreen(
+              kind: AreaKind.fromJson(state.pathParameters['kind']),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.affiliationScan,
+        builder: (context, state) => const HeadmanScanScreen(),
       ),
       GoRoute(
         path: AppRoutes.profileEmails,

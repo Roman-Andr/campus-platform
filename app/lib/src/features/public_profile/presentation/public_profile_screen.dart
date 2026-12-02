@@ -2,11 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/api_client.dart' show AffiliationState;
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../affiliations/application/affiliations.dart';
+import '../../affiliations/presentation/affiliation_screen.dart';
+import '../../affiliations/presentation/headman_affiliations.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../reviews/domain/review.dart';
 import '../application/public_profile.dart';
@@ -31,7 +35,11 @@ class PublicProfileScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.publicProfileTitle)),
       body: switch (profile) {
         AsyncValue(value: final value?) => RefreshIndicator(
-          onRefresh: () => ref.refresh(publicProfileProvider(userId).future),
+          onRefresh: () async {
+            ref.invalidate(headmanAffiliationsProvider(userId));
+            ref.invalidate(publicProfileProvider(userId));
+            await ref.read(publicProfileProvider(userId).future);
+          },
           child: _ProfileView(value),
         ),
         AsyncValue(:final error?) => ApiErrorView(
@@ -151,6 +159,7 @@ class _ProfileView extends StatelessWidget {
           _Skills(label: l10n.profileSkillsCan, names: profile.canSkills),
           _Skills(label: l10n.profileSkillsWants, names: profile.wantsSkills),
         ],
+        HeadmanAffiliations(userId: profile.id),
         const SizedBox(height: CampusSpace.sm),
         ListTile(
           key: const Key('public-profile-reviews'),
@@ -209,10 +218,15 @@ class _Details extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Line(label: l10n.profileCity, value: details.city),
-        _Line(label: l10n.profileFaculty, value: details.faculty),
+        _Line(
+          label: l10n.profileFaculty,
+          value: details.faculty,
+          affiliation: details.facultyAffiliation,
+        ),
         _Line(
           label: l10n.profileDormitory,
           value: details.dormitory ?? l10n.profileNoDormitory,
+          affiliation: details.dormitoryAffiliation,
         ),
         if (course != null)
           _Line(
@@ -225,10 +239,11 @@ class _Details extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value});
+  const _Line({required this.label, required this.value, this.affiliation});
 
   final String label;
   final String value;
+  final AffiliationState? affiliation;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -238,6 +253,7 @@ class _Line extends StatelessWidget {
       children: [
         Text(label, style: Theme.of(context).textTheme.bodySmall),
         Text(value),
+        if (affiliation != null) AffiliationStatus(state: affiliation),
       ],
     ),
   );

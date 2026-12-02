@@ -7,6 +7,8 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../affiliations/domain/affiliation.dart';
+import '../../affiliations/presentation/affiliation_screen.dart';
 import '../../privacy/domain/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../public_profile/domain/public_profile.dart';
@@ -51,8 +53,12 @@ class ProfileScreen extends ConsumerWidget {
           onRefresh: () async {
             final reputation = profileReputationProvider(user.id);
             ref.invalidate(reputation);
+            ref.invalidate(myProfileProvider);
             try {
-              await ref.read(reputation.future);
+              await Future.wait([
+                ref.read(reputation.future),
+                ref.read(myProfileProvider.future),
+              ]);
             } on Object {
               // The reputation section displays the request failure.
             }
@@ -109,7 +115,6 @@ class _ProfileDetails extends ConsumerWidget {
       UserOutputAccountType.employee => l10n.profileAccountEmployee,
       UserOutputAccountType.alumni => l10n.profileAccountAlumni,
       UserOutputAccountType.formerEmployee => l10n.profileAccountFormerEmployee,
-      UserOutputAccountType.alumni => l10n.profileAccountAlumni,
       _ => l10n.profileAccountStudent,
     };
 
@@ -164,12 +169,31 @@ class _ProfileDetails extends ConsumerWidget {
           icon: Icons.apartment_outlined,
           label: l10n.profileDormitory,
           value: dormitory,
+          affiliation: user.dormitoryId == null
+              ? null
+              : AffiliationStatus(
+                  state: user.affiliationState(AreaKind.dormitory),
+                ),
+          onTap: () =>
+              context.push(AppRoutes.affiliationOf(AreaKind.dormitory)),
         ),
         _Detail(
           icon: Icons.school_outlined,
           label: l10n.profileFaculty,
           value: nameOf(faculties, user.facultyId),
+          affiliation: user.facultyId == null
+              ? null
+              : AffiliationStatus(
+                  state: user.affiliationState(AreaKind.faculty),
+                ),
+          onTap: () => context.push(AppRoutes.affiliationOf(AreaKind.faculty)),
         ),
+        if (user.canVerifyAffiliations)
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: Text(l10n.affiliationScan),
+            onTap: () => context.push(AppRoutes.affiliationScan),
+          ),
         if (hasCourse(user.accountType))
           _Detail(
             icon: Icons.timeline_outlined,
@@ -281,16 +305,30 @@ class _Skills extends ConsumerWidget {
 
 /// One item of the profile; `null` [value] while it loads.
 class _Detail extends StatelessWidget {
-  const _Detail({required this.icon, required this.label, this.value});
+  const _Detail({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.affiliation,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
   final String? value;
+  final Widget? affiliation;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => ListTile(
     leading: Icon(icon),
     title: Text(label),
-    subtitle: Text(value ?? '…'),
+    subtitle: affiliation == null
+        ? Text(value ?? '…')
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [if (value != null) Text(value!), affiliation!],
+          ),
+    onTap: onTap,
   );
 }

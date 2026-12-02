@@ -47,6 +47,11 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
   Future<void> _publish(HelpRequestInput body) async {
     if (_busy) return;
     final l = context.l10n;
+    final viewer = ref.read(myProfileProvider).value;
+    if (!listingEditorScopes(viewer).contains(body.visibility)) {
+      setState(() => _error = l.itemEditorUnavailableScope);
+      return;
+    }
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() {
       _busy = true;
