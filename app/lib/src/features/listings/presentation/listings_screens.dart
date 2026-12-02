@@ -593,23 +593,21 @@ class ListingScreen extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(child: Text(l.listingAuthor(item.authorName))),
-                      if (user != null && item.authorId != user.id)
+                      if (user != null && item.authorId != user.id) ...[
+                        IconButton(
+                          icon: const Icon(Icons.rate_review_outlined),
+                          tooltip: l.profileReputationAndReviews,
+                          onPressed: () => context.push(
+                            AppRoutes.userReviewsOf(item.authorId),
+                          ),
+                        ),
                         ListingChatButton(
                           recipientId: item.authorId,
                           listingId: id,
                         ),
+                      ],
                     ],
                   ),
-                  if (user != null && item.authorId != user.id)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(
-                        onPressed: () => context.push(
-                          AppRoutes.userReviewsOf(item.authorId),
-                        ),
-                        child: Text(l.profileReputationAndReviews),
-                      ),
-                    ),
                   if (event) ...[
                     Text(listingKindName(l, item.kind)),
                     EventSummary(

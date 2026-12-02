@@ -238,7 +238,7 @@ void main() {
         viewer: reviewParticipantId,
       );
 
-      await tester.tap(find.text('Reputation and reviews'));
+      await tester.tap(find.byTooltip('Reputation and reviews'));
       await settle(tester);
 
       expect(find.text('Rating 4.67'), findsOneWidget);
