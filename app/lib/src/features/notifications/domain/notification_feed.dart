@@ -64,6 +64,7 @@ NotificationOutput withRead(NotificationOutput row, {required bool read}) =>
       createdAt: row.createdAt,
       text: row.text,
       params: row.params,
+      eventCount: row.eventCount,
       read: read,
       additionalProperties: row.additionalProperties,
     );

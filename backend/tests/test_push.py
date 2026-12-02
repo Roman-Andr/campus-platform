@@ -2,9 +2,11 @@
 
 import asyncio
 import json
+from datetime import timedelta
 from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import httpx2
 import jwt
@@ -34,6 +36,9 @@ from campus.modules.notifications.fcm import (
     FcmTemporaryError,
     FcmTokenInvalidError,
 )
+from tests.test_chat import create_chat, send_message
+from tests.test_chat_presence import close_presence, heartbeat, second_device
+from tests.test_chat_read import mark_read
 from tests.test_identity import Auth
 from tests.test_listings import auth, borrower, owner, places
 from tests.test_profile import Account
@@ -154,6 +159,118 @@ def fcm(monkeypatch: pytest.MonkeyPatch) -> FakeFcm:
     fake = FakeFcm()
     monkeypatch.setattr("campus.modules.notifications.fcm.send_message", fake)
     return fake
+
+
+@pytest.mark.parametrize("open_state", ["other_device", "closed", "expired", "revoked"])
+async def test_grouped_chat_push_uses_live_presence_of_all_devices(  # noqa: PLR0913, PLR0917
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    engine: AsyncEngine,
+    fcm: FakeFcm,
+    monkeypatch: pytest.MonkeyPatch,
+    open_state: str,
+) -> None:
+    monkeypatch.setattr(fcm_module, "get_settings", lambda: auth.settings)
+    chat_id = (await create_chat(borrower, owner)).json()["id"]
+    second = await second_device(auth, owner)
+    assert (await put_token(owner, "android")).status_code == 204
+    window = auth.settings.notification_group_window
+    with time_machine.travel(clock.now(), tick=False) as timer:
+        for text in ("Hello", "Are you there?"):
+            message = await send_message(borrower, chat_id, text)
+            assert message.status_code == 201, message.text
+        assert (
+            await mark_read(owner, chat_id, message.json()["id"])
+        ).status_code == 200
+        await drain(engine, auth)
+        assert (await feed(owner))["items"] == []
+
+        near_release = window - timedelta(seconds=1)
+        if open_state != "expired":
+            timer.shift(near_release)
+        assert (await heartbeat(owner, chat_id, open_=True)).status_code == 200
+        assert (await heartbeat(second, chat_id, open_=True)).status_code == 200
+        assert (await close_presence(owner, chat_id)).status_code == 204
+        if open_state == "closed":
+            assert (await close_presence(second, chat_id)).status_code == 204
+        if open_state == "revoked":
+            second_session = jwt.decode(
+                second.tokens["access_token"], options={"verify_signature": False}
+            )["sid"]
+            await auth.db.execute(
+                update(Session)
+                .where(Session.id == UUID(second_session))
+                .values(revoked_at=clock.now())
+            )
+            await auth.db.commit()
+        timer.shift(window if open_state == "expired" else timedelta(seconds=1))
+        await drain(engine, auth)
+        items = (await feed(owner))["items"]
+        assert [item["event_count"] for item in items] == [2]
+        assert items[0]["params"] == {"chat_id": chat_id}
+        assert items[0]["text"]["ru"] == "Новых сообщений в чате: 2"
+        assert (await feed(borrower))["items"] == []
+        assert len(fcm.calls) == (0 if open_state == "other_device" else 1)
+        if fcm.calls:
+            data = fcm.calls[0][1]["data"]
+            assert data["type"] == "generic"
+            assert data["localization_args"] == "{}"
+
+
+async def test_queue_offer_bypasses_quiet_hours_but_respects_type_and_consent(
+    auth: Auth,
+    owner: Account,
+    engine: AsyncEngine,
+    fcm: FakeFcm,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "campus.modules.notifications.preferences.get_settings", lambda: auth.settings
+    )
+    assert (await put_token(owner, "android")).status_code == 204
+    recipient = UUID(owner.tokens["user"]["id"])
+    listing = {"listing_id": str(uuid4())}
+    now = clock.now()
+    local = now.astimezone(ZoneInfo("Europe/Moscow"))
+    hour = timedelta(hours=1)
+    quiet = {
+        "start": (local - hour).time().isoformat(),
+        "end": (local + hour).time().isoformat(),
+    }
+    with time_machine.travel(now, tick=False):
+        response = await auth.client.patch(
+            "/api/v1/notifications/settings",
+            json={"quiet_hours": quiet},
+            headers={**owner.headers, "Idempotency-Key": str(uuid4())},
+        )
+        assert response.status_code == 200, response.text
+        for _ in range(2):
+            notify(
+                auth.db, {recipient}, "listing.offer", listing, message="Private name"
+            )
+        await auth.db.commit()
+        await drain(engine, auth)
+        assert len(fcm.calls) == 2
+        for _, payload in fcm.calls:
+            assert payload["data"]["type"] == "generic"
+            assert "Private name" not in repr(payload)
+
+        response = await auth.client.patch(
+            "/api/v1/notifications/settings",
+            json={"types": {"listing.offer": False}},
+            headers={**owner.headers, "Idempotency-Key": str(uuid4())},
+        )
+        assert response.status_code == 200, response.text
+        notify(auth.db, {recipient}, "listing.offer", listing)
+        await auth.db.commit()
+        await drain(engine, auth)
+        assert len(fcm.calls) == 2
+        assert [item["event_count"] for item in (await feed(owner))["items"]] == [
+            1,
+            1,
+            1,
+        ]
 
 
 class FakeResponse:
