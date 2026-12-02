@@ -24,6 +24,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/users/{user_id}/login-recovery': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recover Login
+     * @description Recover the user's login after checking their document in person.
+     */
+    post: operations['recover_login'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users/{user_id}/roles': {
     parameters: {
       query?: never;
@@ -5435,6 +5455,21 @@ export interface components {
        */
       loan_days: number;
     };
+    /** LoginRecoveryInput */
+    LoginRecoveryInput: {
+      /**
+       * New Email
+       * Format: email
+       */
+      new_email: string;
+      /**
+       * Replaced Email
+       * Format: email
+       */
+      replaced_email: string;
+      /** @description Document the administrator checked in person. */
+      document_type: components['schemas']['RecoveryDocument'];
+    };
     /** MeetingAcceptInput */
     MeetingAcceptInput: {
       /** Version */
@@ -6696,6 +6731,7 @@ export interface components {
         | 'review_window_closed'
         | 'role_already_assigned'
         | 'role_assignment_not_found'
+        | 'self_login_recovery'
         | 'session_not_found'
         | 'sign_in_code_attempts_exceeded'
         | 'sign_in_code_expired'
@@ -7275,6 +7311,11 @@ export interface components {
       /** Publications */
       publications?: components['schemas']['PublicationOutput'][];
     };
+    /**
+     * RecoveryDocument
+     * @enum {string}
+     */
+    RecoveryDocument: 'student_id' | 'pass';
     /** RefreshInput */
     RefreshInput: {
       /** Refresh Token */
@@ -7847,7 +7888,7 @@ export interface components {
        * Account Type
        * @enum {string}
        */
-      account_type: 'student' | 'employee' | 'former_employee';
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
       /**
        * City Id
        * @description Campus city; empty until filled in.
@@ -8039,6 +8080,109 @@ export interface operations {
         };
       };
       /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  recover_login: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoginRecoveryInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description An administrator other than the user is required. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such user or address on the account. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The new address is in use or is the replaced address. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request, address domain or reused Idempotency-Key. */
       422: {
         headers: {
           [name: string]: unknown;

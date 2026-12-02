@@ -111,13 +111,20 @@ async def revoke_all_sessions(
     await session.scalar(
         select(User).where(User.id == principal.user_id).with_for_update()
     )
+    await revoke_user_sessions(request, session, principal.user_id)
+    return Response(status_code=204)
+
+
+async def revoke_user_sessions(
+    request: Request, session: AsyncSession, user_id: UUID
+) -> None:
+    """Revoke all active sessions with the account row lock held."""
     devices = (
         await session.scalars(
             select(Session)
-            .where(Session.user_id == principal.user_id, Session.revoked_at.is_(None))
+            .where(Session.user_id == user_id, Session.revoked_at.is_(None))
             .order_by(Session.id)
             .with_for_update()
         )
     ).all()
     await revoke_sessions(request, session, devices)
-    return Response(status_code=204)

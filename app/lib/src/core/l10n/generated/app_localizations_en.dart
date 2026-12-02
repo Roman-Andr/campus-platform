@@ -285,6 +285,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountEmployee => 'Employee';
 
   @override
+  String get profileAccountAlumni => 'Alumnus';
+
+  @override
   String get profileAccountFormerEmployee => 'Former employee';
 
   @override
