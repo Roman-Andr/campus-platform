@@ -5,8 +5,8 @@ import 'purchase_stage.dart';
 sealed class ListingOutputPurchaseStage {
   factory ListingOutputPurchaseStage.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches107(json)) "PurchaseStage",
-      if (_matches109(json)) "Null",
+      if (_matches110(json)) "PurchaseStage",
+      if (_matches112(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,8 +42,8 @@ class ListingOutputPurchaseStageNull implements ListingOutputPurchaseStage {
   Object? toJson() => value;
 }
 
-bool _matches107(Object? value) => (_matches108(value));
-bool _matches108(Object? value) =>
+bool _matches110(Object? value) => (_matches111(value));
+bool _matches111(Object? value) =>
     (const <Object?>["collecting", "fixed", "cancelled"].contains(value)) &&
     ((value is String));
-bool _matches109(Object? value) => ((value == null));
+bool _matches112(Object? value) => ((value == null));

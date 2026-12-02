@@ -5,8 +5,8 @@ import 'appeal_outcome.dart';
 sealed class AppealOutputOutcome {
   factory AppealOutputOutcome.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches13(json)) "AppealOutcome",
-      if (_matches15(json)) "Null",
+      if (_matches16(json)) "AppealOutcome",
+      if (_matches18(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -39,8 +39,8 @@ class AppealOutputOutcomeNull implements AppealOutputOutcome {
   Object? toJson() => value;
 }
 
-bool _matches13(Object? value) => (_matches14(value));
-bool _matches14(Object? value) =>
+bool _matches16(Object? value) => (_matches17(value));
+bool _matches17(Object? value) =>
     (const <Object?>["upheld", "dismissed"].contains(value)) &&
     ((value is String));
-bool _matches15(Object? value) => ((value == null));
+bool _matches18(Object? value) => ((value == null));

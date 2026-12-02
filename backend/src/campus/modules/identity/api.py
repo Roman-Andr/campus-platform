@@ -41,6 +41,10 @@ from campus.modules.identity.models import (
     User,
     UserEmail,
 )
+from campus.modules.identity.official_lists import (
+    confirm_from_address,
+    lock_official_lists,
+)
 from campus.modules.identity.panel import panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
 from campus.modules.identity.sessions import revoke_sessions
@@ -299,6 +303,8 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
+    if settings.affiliation_list_secret is not None:
+        await lock_official_lists(session)
     user = await lock_sign_in_account(session, data.email)
     challenge_id, expected = await count_attempt(
         request, data.email, user_id=user.id if user is not None else None
@@ -350,6 +356,7 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
             raise ProblemError(EMAIL_CONFLICT) from None
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
+        await confirm_from_address(session, user, data.email, settings)
     challenge.consumed_at = clock.now()
     old_devices = (
         await session.scalars(

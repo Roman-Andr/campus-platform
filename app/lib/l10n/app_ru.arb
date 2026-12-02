@@ -2567,6 +2567,8 @@
   "@chatTyping": {"description": "Typing status in a direct chat."},
   "chatGroupTyping": "Кто-то печатает…",
   "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsNoUnreadMessages": "Нет непрочитанных сообщений",
+  "@chatsNoUnreadMessages": {"description": "Accessible chat list status for a confirmed zero unread count."},
   "chatsUnreadCount": "{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}",
   "@chatsUnreadCount": {
     "description": "Accessible label for the number of unread messages.",
@@ -4000,6 +4002,30 @@
   "discoveryAreaLimited": "В этой области вам доступны только объявления для всего университета.",
   "@discoveryAreaLimited": {
     "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryExplore": "Всё рядом",
+  "@discoveryExplore": {
+    "description": "Heading for the campus discovery grid."
+  },
+  "discoveryThingsHint": "Отдать, взять или обменять",
+  "@discoveryThingsHint": {
+    "description": "What students can do in the things catalog."
+  },
+  "discoverySkillsHint": "Делиться знаниями",
+  "@discoverySkillsHint": {
+    "description": "What students can do in the skills catalog."
+  },
+  "discoveryHelpHint": "Поддержать или попросить",
+  "@discoveryHelpHint": {
+    "description": "What students can do in the help catalog."
+  },
+  "discoveryEventsHint": "Встречи, игры, лекции",
+  "@discoveryEventsHint": {
+    "description": "Examples of campus events."
+  },
+  "discoveryPurchasesHint": "Покупать вместе",
+  "@discoveryPurchasesHint": {
+    "description": "What students can do in the group purchases catalog."
   },
   "discoveryThings": "Вещи",
   "@discoveryThings": {

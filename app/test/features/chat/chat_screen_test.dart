@@ -159,6 +159,11 @@ void main() {
       await tester.pump();
       api.chats[0] = chatJson(
         id: testChatId,
+        lastMessage: messageJson(
+          chatId: testChatId,
+          sequence: 3,
+          senderId: otherId,
+        ),
         readState: const ChatReadOutput(lastReadSequence: 1, unreadCount: 2),
       );
       await realtime.reconnect();

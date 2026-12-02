@@ -50,6 +50,21 @@ from campus.modules.identity.models import (
     UserEmail,
     UserSkill,
 )
+from campus.modules.identity.official_lists import (
+    EXPIRE as EXPIRE_OFFICIAL_LIST,
+)
+from campus.modules.identity.official_lists import (
+    PROCESS as PROCESS_OFFICIAL_LIST,
+)
+from campus.modules.identity.official_lists import (
+    ListFailure,
+    ListStatus,
+    OfficialListUpload,
+    RowFailure,
+    audit_official_list,
+    lock_official_lists,
+    locked_upload,
+)
 from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
 from campus.modules.identity.profile import (
     AccountKind,
@@ -100,10 +115,12 @@ from campus.modules.identity.skills import router as skills_router
 
 __all__ = [
     "AFFILIATION_CHANGED",
+    "EXPIRE_OFFICIAL_LIST",
     "FORBIDDEN",
     "INACTIVE_ACCOUNT_TYPES",
     "LAST_ADMINISTRATOR",
     "MANUAL_REVOCATION",
+    "PROCESS_OFFICIAL_LIST",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
     "AccountKind",
@@ -119,7 +136,10 @@ __all__ = [
     "DocumentKind",
     "DocumentVersion",
     "FirstAdminInput",
+    "ListFailure",
+    "ListStatus",
     "NameChange",
+    "OfficialListUpload",
     "PermissionContext",
     "Permissions",
     "ProfiledUser",
@@ -128,6 +148,7 @@ __all__ = [
     "RemovedRole",
     "Role",
     "RoleAssignment",
+    "RowFailure",
     "SecondFactor",
     "Session",
     "SessionsRevoked",
@@ -140,6 +161,7 @@ __all__ = [
     "admin_router",
     "area_profile_output",
     "assign_role",
+    "audit_official_list",
     "blocked_between",
     "check_consents",
     "confirm_affiliation",
@@ -153,6 +175,8 @@ __all__ = [
     "email_router",
     "lock_affiliation_user",
     "lock_consent_state",
+    "lock_official_lists",
+    "locked_upload",
     "notify_account_security",
     "privacy_router",
     "profile_router",

@@ -132,10 +132,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final provider = listingFeedProvider(area);
     final feed = limitedArea || checkingArea ? null : ref.watch(provider);
     final online = ref.watch(networkStatusProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final home = !showingResults;
+    final compactHeader =
+        home &&
+        MediaQuery.sizeOf(context).width >= 380 &&
+        MediaQuery.textScalerOf(context).scale(CampusSpace.md) <=
+            CampusSpace.md * 1.15;
+    final scopeAction = filters == null
+        ? null
+        : ActionChip(
+            avatar: const Icon(Icons.place_outlined),
+            label: Text(discoveryAreaLabel(l, area)),
+            backgroundColor: home ? colors.secondaryContainer : null,
+            shape: home ? const StadiumBorder() : null,
+            side: home ? BorderSide.none : null,
+            onPressed: () => _openFilters(filters),
+          );
+    bool canShowListing(ListingOutput item) {
+      final itemArea = affiliationKind(item.visibility);
+      if (itemArea == null) return true;
+      final confirmed = viewer?.confirmedAreaId(itemArea);
+      if (confirmed == null) return false;
+      return confirmed ==
+          (itemArea == AreaKind.dormitory ? item.dormitoryId : item.facultyId);
+    }
+
+    final thingsPreview = home && feed?.hasError == false
+        ? feed?.value?.items.where((item) {
+            final itemKind = FeedKind.fromApi(item.kind);
+            return thingKinds.contains(itemKind) &&
+                (item.previewUrl?.isNotEmpty ?? false) &&
+                canShowListing(item);
+          }).firstOrNull
+        : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.appTitle),
+        title: Row(
+          spacing: CampusSpace.sm,
+          children: [
+            Flexible(
+              child: Text(
+                l.appTitle,
+                style: home
+                    ? theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      )
+                    : null,
+              ),
+            ),
+            if (compactHeader) ?scopeAction,
+          ],
+        ),
         actions: [
           const NotificationsButton(),
           IconButton(
@@ -169,53 +219,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: ListView(
             key: const PageStorageKey('discovery-feed'),
             controller: scroll,
-            padding: CampusSpace.page,
+            padding: EdgeInsets.fromLTRB(
+              CampusSpace.md,
+              home ? CampusSpace.xs : CampusSpace.md,
+              CampusSpace.md,
+              CampusSpace.md,
+            ),
             physics: const AlwaysScrollableScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
-              TextField(
-                key: const Key('feed-search'),
-                controller: search,
-                textInputAction: TextInputAction.search,
-                onChanged: (value) {
-                  debounce?.cancel();
-                  debounce = Timer(
-                    const Duration(milliseconds: 300),
-                    () => _submitSearch(value),
-                  );
-                },
-                onSubmitted: _submitSearch,
-                decoration: InputDecoration(
-                  labelText: l.feedSearch,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: ValueListenableBuilder(
-                    valueListenable: search,
-                    builder: (_, value, _) => value.text.isEmpty
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            key: const Key('feed-search-clear'),
-                            tooltip: l.feedSearchClear,
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              search.clear();
-                              _submitSearch('');
-                            },
-                          ),
+              Row(
+                spacing: CampusSpace.sm,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('feed-search'),
+                      controller: search,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (value) {
+                        debounce?.cancel();
+                        debounce = Timer(
+                          const Duration(milliseconds: 300),
+                          () => _submitSearch(value),
+                        );
+                      },
+                      onSubmitted: _submitSearch,
+                      decoration: InputDecoration(
+                        labelText: l.feedSearch,
+                        prefixIcon: const Icon(Icons.search),
+                        isDense: home,
+                        constraints: home
+                            ? const BoxConstraints(
+                                minHeight: CampusGeometry.target,
+                              )
+                            : null,
+                        enabledBorder: home
+                            ? OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  CampusGeometry.controlRadius,
+                                ),
+                                borderSide: BorderSide.none,
+                              )
+                            : null,
+                        suffixIcon: ValueListenableBuilder(
+                          valueListenable: search,
+                          builder: (_, value, _) => value.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  key: const Key('feed-search-clear'),
+                                  tooltip: l.feedSearchClear,
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    search.clear();
+                                    _submitSearch('');
+                                  },
+                                ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  if (compactHeader)
+                    IconButton.filledTonal(
+                      key: const Key('feed-filters-open'),
+                      tooltip: l.discoveryFilters,
+                      icon: const Icon(Icons.tune),
+                      onPressed: filters == null
+                          ? null
+                          : () => _openFilters(filters),
+                    ),
+                ],
               ),
-              if (filters != null)
+              if (filters != null && !compactHeader)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
                   child: Wrap(
                     spacing: CampusSpace.sm,
                     runSpacing: CampusSpace.xs,
                     children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.place_outlined),
-                        label: Text(discoveryAreaLabel(l, area)),
-                        onPressed: () => _openFilters(filters),
-                      ),
+                      ?scopeAction,
                       ActionChip(
                         key: const Key('feed-filters-open'),
                         avatar: Icon(
@@ -277,17 +358,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   )
                 else
                   const Center(child: CircularProgressIndicator()),
-              if (!showingResults && filters != null)
+              if (home && filters != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l.discoveryExplore,
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                ),
                 DiscoveryTiles(
                   onThings: () => _openThings(filters),
                   onKind: (kind) =>
                       _apply((area: area, filters: filters.withKind(kind))),
+                  thingsPreview: thingsPreview,
                 ),
+              ],
               const SizedBox(height: CampusSpace.sm),
-              if (feed != null)
-                SectionHeading(
-                  title: showingResults ? l.discoveryResults : l.discoveryFeed,
-                ),
+              if (home && feed != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l.discoveryFeed,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                )
+              else if (feed != null)
+                SectionHeading(title: l.discoveryResults),
               ...?feed?.when(
                 skipLoadingOnRefresh: kind == null,
                 loading: () => [
@@ -309,16 +413,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
                 data: (page) {
-                  final items = page.items.where((item) {
-                    final kind = affiliationKind(item.visibility);
-                    if (kind == null) return true;
-                    final confirmed = viewer?.confirmedAreaId(kind);
-                    if (confirmed == null) return false;
-                    return confirmed ==
-                        (kind == AreaKind.dormitory
-                            ? item.dormitoryId
-                            : item.facultyId);
-                  }).toList();
+                  final items = page.items.where(canShowListing).toList();
                   final (pinned: pinned, ordinary: ordinary) = query.isEmpty
                       ? splitPinned(items, clock.now())
                       : (pinned: <ListingOutput>[], ordinary: items);
@@ -334,14 +429,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         semanticsLabel: l.discoveryLoading,
                       ),
                     if (pinned.isNotEmpty) ...[
-                      SectionHeading(
-                        key: const Key('feed-pinned-header'),
-                        title: l.feedPinned,
-                      ),
-                      for (final item in pinned) _listingCard(context, item),
-                      if (ordinary.isNotEmpty) const Divider(),
+                      if (home)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: CampusSpace.xs,
+                          ),
+                          child: Semantics(
+                            key: const Key('feed-pinned-header'),
+                            header: true,
+                            child: Text(
+                              l.feedPinned,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        SectionHeading(
+                          key: const Key('feed-pinned-header'),
+                          title: l.feedPinned,
+                        ),
+                      for (final item in pinned)
+                        _listingCard(context, item, compact: home),
+                      if (!home && ordinary.isNotEmpty) const Divider(),
                     ],
-                    for (final item in ordinary) _listingCard(context, item),
+                    for (final item in ordinary)
+                      _listingCard(context, item, compact: home),
                     if (items.isEmpty)
                       StatePanel(
                         title: showingResults
@@ -380,11 +494,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _listingCard(BuildContext context, ListingOutput item) =>
-      DiscoveryListingCard(
-        key: ValueKey(item.id),
-        item: item,
-        onOpen: () => context.push('/listings/${item.id}'),
-        saveAction: FavoriteButton(listing: item),
-      );
+  Widget _listingCard(
+    BuildContext context,
+    ListingOutput item, {
+    required bool compact,
+  }) => DiscoveryListingCard(
+    compact: compact,
+    key: ValueKey(item.id),
+    item: item,
+    onOpen: () => context.push('/listings/${item.id}'),
+    saveAction: FavoriteButton(listing: item),
+  );
 }

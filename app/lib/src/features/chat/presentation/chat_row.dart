@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/l10n/l10n.dart';
 
 @immutable
 class ChatRowData {
@@ -12,8 +13,7 @@ class ChatRowData {
     this.isGroup = false,
     this.listing,
     this.time,
-    this.unreadCount = 0,
-    this.unreadLabel,
+    this.unreadCount,
   });
 
   final String id;
@@ -22,8 +22,9 @@ class ChatRowData {
   final bool isGroup;
   final String? listing;
   final String? time;
-  final int unreadCount;
-  final String? unreadLabel;
+
+  /// Null when the list has no confirmed read state for this row.
+  final int? unreadCount;
 }
 
 class ChatRow extends StatelessWidget {
@@ -41,8 +42,17 @@ class ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final supporting = theme.textTheme.bodySmall;
+    final unread = data.unreadCount;
+    final hasUnread = unread != null && unread > 0;
     return Card(
+      color: hasUnread
+          ? Color.alphaBlend(
+              colors.primary.withValues(alpha: 0.10),
+              theme.cardTheme.color ?? colors.surfaceContainerLow,
+            )
+          : null,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -59,46 +69,60 @@ class ChatRow extends StatelessWidget {
               ),
               const SizedBox(width: CampusSpace.md),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: data.unreadCount > 0
-                            ? FontWeight.bold
-                            : null,
+                child: Semantics(
+                  label: switch (unread) {
+                    null => null,
+                    0 => context.l10n.chatsNoUnreadMessages,
+                    final count => context.l10n.chatsUnreadCount(count),
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: hasUnread ? FontWeight.bold : null,
+                        ),
                       ),
-                    ),
-                    if (data.listing case final listing?)
-                      Text(listing, style: supporting),
-                    const SizedBox(height: CampusSpace.xs),
-                    Text.rich(
-                      _preview(theme.colorScheme),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (data.time case final time?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: CampusSpace.xs),
-                        child: Text(time, style: supporting),
+                      if (data.listing case final listing?)
+                        Text(listing, style: supporting),
+                      const SizedBox(height: CampusSpace.xs),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text.rich(
+                              _preview(colors),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (hasUnread) ...[
+                            const SizedBox(width: CampusSpace.sm),
+                            ExcludeSemantics(
+                              child: Badge.count(
+                                key: const Key('chat-unread-count'),
+                                count: unread,
+                                largeSize: CampusSpace.lg,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: CampusSpace.xs,
+                                ),
+                                textStyle: theme.textTheme.labelMedium,
+                                backgroundColor: colors.primary,
+                                textColor: colors.onPrimary,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                  ],
-                ),
-              ),
-              if (data.unreadCount > 0) ...[
-                const SizedBox(width: CampusSpace.sm),
-                Semantics(
-                  label: data.unreadLabel,
-                  excludeSemantics: data.unreadLabel != null,
-                  child: Badge.count(
-                    key: const Key('chat-unread-count'),
-                    count: data.unreadCount,
-                    backgroundColor: theme.colorScheme.primary,
-                    textColor: theme.colorScheme.onPrimary,
+                      if (data.time case final time?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: CampusSpace.xs),
+                          child: Text(time, style: supporting),
+                        ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),

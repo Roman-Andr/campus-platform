@@ -27,6 +27,7 @@ from campus.core.web import (
     ProblemType,
     api_router,
     paginate,
+    request_locale,
     sort_by,
 )
 from campus.core.web.problems import NOT_FOUND
@@ -64,7 +65,7 @@ from campus.modules.reputation import (
     decode_signed_payload,
     verify_signature,
 )
-from campus.modules.university import AccountType
+from campus.modules.university import AccountType, Dormitory, Faculty
 
 HEADMAN_AVAILABLE = ProblemType(
     "affiliation_headman_available",
@@ -169,6 +170,20 @@ class AffiliationRevokeInput(BaseModel):
 
 class AffiliationRevocation(AffiliationSummary):
     decision_id: UUID
+
+
+class AdminAffiliationDetails(AffiliationSummary):
+    area_name: str
+    channel: ConfirmationChannel | None
+    expires_at: Instant | None
+    can_confirm: bool
+    can_revoke: bool
+
+
+class AdminAffiliationCard(BaseModel):
+    first_name: str
+    last_name: str
+    affiliations: list[AdminAffiliationDetails]
 
 
 def _summary(row: Affiliation) -> AffiliationSummary:
@@ -500,6 +515,59 @@ async def headman_revoke_affiliation(
         reason=data.reason,
     )
     return AffiliationRevocation(**_summary(row).model_dump(), decision_id=decision.id)
+
+
+@admin_router.get("/card", responses={404: {"model": Problem}})
+async def admin_affiliation_card(
+    user_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    permissions: Permissions,
+) -> AdminAffiliationCard:
+    """Read only the identity and proof details needed by the affiliation panel."""
+    user = await session.get(User, user_id)
+    if user is None:
+        raise ProblemError(NOT_FOUND)
+    locale = request_locale(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Content-Language"] = locale
+    affiliations = []
+    for row in await user_affiliations(session, user_id):
+        area = (
+            await session.get(Dormitory, row.area_id)
+            if row.kind == AreaKind.DORMITORY
+            else await session.get(Faculty, row.area_id)
+        )
+        assert area is not None  # noqa: S101 - constrained by the affiliation FK
+        can_confirm = can_revoke = False
+        if permissions.user_id != user.id:
+            try:
+                await current_affiliation(session, user, row.id)
+                can_revoke = row.effective_state() == AffiliationState.CONFIRMED
+                await require_confirmable(
+                    session, user, row, request.app.state.settings
+                )
+                await _require_no_headman(session, row)
+            except ProblemError:
+                pass
+            else:
+                can_confirm = True
+        affiliations.append(
+            AdminAffiliationDetails(
+                **_summary(row).model_dump(),
+                area_name=area.name_in(locale),
+                channel=ConfirmationChannel(row.channel)
+                if row.channel is not None
+                else None,
+                expires_at=row.expires_at,
+                can_confirm=can_confirm,
+                can_revoke=can_revoke,
+            )
+        )
+    return AdminAffiliationCard(
+        first_name=user.first_name, last_name=user.last_name, affiliations=affiliations
+    )
 
 
 @admin_router.get("", responses={404: {"model": Problem}})

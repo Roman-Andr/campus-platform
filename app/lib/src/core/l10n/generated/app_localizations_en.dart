@@ -2319,6 +2319,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatGroupTyping => 'Someone is typing…';
 
   @override
+  String get chatsNoUnreadMessages => 'No unread messages';
+
+  @override
   String chatsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4159,6 +4162,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoveryAreaLimited =>
       'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryExplore => 'Explore campus';
+
+  @override
+  String get discoveryThingsHint => 'Give, borrow or swap';
+
+  @override
+  String get discoverySkillsHint => 'Share what you know';
+
+  @override
+  String get discoveryHelpHint => 'Ask or offer help';
+
+  @override
+  String get discoveryEventsHint => 'Meetups, games, talks';
+
+  @override
+  String get discoveryPurchasesHint => 'Shop together';
 
   @override
   String get discoveryThings => 'Things';
