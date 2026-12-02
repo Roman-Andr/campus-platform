@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 
 class ConversationView extends StatelessWidget {
@@ -19,7 +20,27 @@ class ConversationView extends StatelessWidget {
   final List<Widget> notices;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [
+                  colors.surfaceContainerLow,
+                  Color.lerp(colors.surfaceContainerLow, colors.surface, 0.45)!,
+                ]
+              : [colors.surface, colors.surfaceContainerLow],
+        ),
+      ),
+      child: _layout(),
+    );
+  }
+
+  Widget _layout() => SafeArea(
     top: false,
     bottom: false,
     child: Center(
@@ -31,22 +52,40 @@ class ConversationView extends StatelessWidget {
           builder: (context, constraints) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (MediaQuery.viewInsetsOf(context).bottom == 0) ?contextCard,
-              Expanded(child: messages),
-              if (notices.isNotEmpty)
-                Flexible(
-                  child: SingleChildScrollView(
-                    primary: false,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: CampusSpace.md,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: CampusSpace.xs,
-                      children: notices,
-                    ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, thread) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (contextCard case final card?)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: thread.maxHeight / 2,
+                          ),
+                          child: card,
+                        ),
+                      Expanded(child: messages),
+                      if (notices.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: thread.maxHeight / 4,
+                          ),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: CampusSpace.md,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: CampusSpace.xs,
+                              children: notices,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+              ),
               const Divider(height: 1),
               ConstrainedBox(
                 constraints: BoxConstraints(
@@ -67,29 +106,63 @@ class ConversationContextCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onOpen,
+    this.group = false,
+    this.icon = Icons.article_outlined,
     super.key,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback onOpen;
+  final bool group;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsetsDirectional.fromSTEB(
-      CampusSpace.md,
-      CampusSpace.sm,
-      CampusSpace.md,
-      0,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      leading: const Icon(Icons.article_outlined),
-      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onOpen,
-    ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
+      final compact =
+          constraints.maxHeight <
+          MediaQuery.textScalerOf(context).scale(2 * CampusGeometry.target);
+      return SingleChildScrollView(
+        primary: false,
+        child: Card(
+          color: group
+              ? CampusColors.of(context).highlightSurface
+              : Color.alphaBlend(
+                  colors.primary.withValues(alpha: 0.1),
+                  colors.surfaceContainerLow,
+                ),
+          margin: const EdgeInsetsDirectional.fromSTEB(
+            CampusSpace.md,
+            CampusSpace.sm,
+            CampusSpace.md,
+            0,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            minVerticalPadding: compact ? CampusSpace.xs : null,
+            leading: Icon(icon, color: colors.onSurface),
+            titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            title: Text(
+              title,
+              maxLines: compact ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              subtitle,
+              maxLines: compact ? 1 : null,
+              overflow: compact ? TextOverflow.ellipsis : null,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onOpen,
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -237,7 +310,13 @@ class ConversationHeader extends StatelessWidget
     return AppBar(
       toolbarHeight: height,
       titleSpacing: CampusSpace.sm,
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
+      titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+      backgroundColor: theme.brightness == Brightness.dark
+          ? theme.colorScheme.surfaceContainerLow
+          : theme.colorScheme.surface,
       title: onOpenContext == null
           ? heading
           : Tooltip(
