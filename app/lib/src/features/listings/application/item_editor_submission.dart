@@ -25,7 +25,7 @@ class ItemEditorSubmission {
     );
   }
 
-  Future<ListingOutput> save({
+  Future<void> save({
     required CampusApi api,
     required String kind,
     required GiveawayInput fields,
@@ -55,7 +55,6 @@ class ItemEditorSubmission {
         options: _options('photos:$_photoOrderRevision', order.toJson()),
       );
     }
-    return listing;
   }
 
   Future<ListingOutput> _saveListing(

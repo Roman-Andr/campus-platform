@@ -145,7 +145,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       _error = null;
     });
     try {
-      final listing = await _submission.save(
+      await _submission.save(
         api: ref.read(campusApiProvider),
         kind: _kind,
         fields: GiveawayInput(
@@ -163,7 +163,6 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       );
       if (!mounted) return;
       refreshListings(ref);
-      ref.invalidate(listingPhotosProvider(listing.id));
       _close();
     } catch (error) {
       if (!mounted) return;
@@ -204,11 +203,17 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       : _audience;
 
   void _close() {
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
+    // Routed entries also need to update the router's location. Drafts open
+    // as ordinary Navigator routes from the owner's actions.
+    final router = GoRouter.maybeOf(context);
+    if (ModalRoute.of(context)?.settings is Page && router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(CampusDestination.homeLocation);
+      }
     } else {
-      context.go(CampusDestination.homeLocation);
+      Navigator.of(context).pop();
     }
   }
 

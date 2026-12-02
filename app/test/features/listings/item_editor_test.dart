@@ -252,15 +252,15 @@ void main() {
           : 'retry after a photo attach failure only retries the photo order',
       (tester) async {
         final photos = PhotoServer();
-        var attachAttempts = 0;
+        var loseResponse = true;
         final server = _server((request) {
           if (request.path.endsWith('/giveaways')) {
             return jsonBody(201, listingJson());
           }
           if (request.method == 'PUT' &&
               request.path.endsWith('/photos') &&
-              ++attachAttempts <= 4) {
-            if (attachAttempts == 1) photos.handle(request);
+              loseResponse) {
+            if (photos.attached.isEmpty) photos.handle(request);
             throw DioException.connectionError(
               requestOptions: request,
               reason: 'Connection reset after attaching photo',
@@ -292,10 +292,15 @@ void main() {
           tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
           'Desk lamp',
         );
+        loseResponse = false;
         if (removePhoto) {
           await _tap(tester, find.byKey(const Key('photo-remove-0')));
         }
         await _tap(tester, find.text('Save photos'));
+        expect(photos.attached, [
+          ['file-1'],
+          if (removePhoto) <String>[] else ['file-1'],
+        ]);
         expect(find.byKey(_title), findsNothing);
         expect(
           server.sent.where((request) => request.path.endsWith('/giveaways')),
@@ -305,13 +310,11 @@ void main() {
           (request) =>
               request.method == 'PUT' && request.path.endsWith('/photos'),
         );
-        expect(requests, hasLength(5));
+        expect(requests.length, greaterThanOrEqualTo(2));
         expect(
           requests.map((r) => r.headers[idempotencyKeyHeader]).toSet(),
           hasLength(removePhoto ? 2 : 1),
         );
-        expect(photos.attached.first, ['file-1']);
-        expect(photos.attached.last, removePhoto ? isEmpty : ['file-1']);
       },
     );
   }
