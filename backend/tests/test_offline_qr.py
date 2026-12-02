@@ -89,6 +89,7 @@ def offline_body(  # noqa: PLR0913 - a test payload builder
         raise AssertionError("register the signer first")
     document: dict[str, Any] = {
         "v": 2,
+        "action": "complete",
         "confirmation_id": str(confirmation_id or uuid4()),
         "listing_id": str(listing_id),
         "interaction_id": str(interaction_id),
@@ -219,7 +220,7 @@ async def test_offline_qr_completes_and_records_offline_chronology(
     assert after[2:] == (1, 1)
 
 
-async def test_replay_after_idempotency_ttl_returns_stored_result(
+async def test_replay_after_idempotency_ttl_is_already_confirmed(
     owner: Account, borrower: Account
 ) -> None:
     fixed = FIXED
@@ -246,10 +247,8 @@ async def test_replay_after_idempotency_ttl_returns_stored_result(
             borrower, listing, interaction, body, key=str(uuid4())
         )
 
-    assert replay.status_code == 200, replay.text
-    assert replay.json()["replayed"] is True
-    assert replay.json()["confirmation_id"] == first.json()["confirmation_id"]
-    assert replay.json()["completed_at"] == first.json()["completed_at"]
+    assert replay.status_code == 409, replay.text
+    assert replay.json()["code"] == "qr_already_confirmed"
     assert replay.headers.get("Idempotent-Replayed") != "true"
     assert await counts(owner, UUID(interaction["id"])) == before
 
@@ -322,11 +321,9 @@ async def test_parallel_same_submission_completes_once(
             offline_scan(borrower, listing, interaction, body),
         )
 
-    assert [response.status_code for response in responses] == [200, 200]
-    assert sorted(response.json()["replayed"] for response in responses) == [
-        False,
-        True,
-    ]
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    rejected = next(response for response in responses if response.status_code == 409)
+    assert rejected.json()["code"] == "qr_already_confirmed"
     after = await counts(owner, UUID(interaction["id"]))
     assert after[0] == before[0] + 1
     # Listing closed, completion recorded, profile aggregates refreshed.
@@ -1051,11 +1048,9 @@ async def test_intermediate_stage_is_refused_and_the_final_stage_completes(
     assert final.json()["status"] == "completed"
 
 
-async def test_a_loan_is_not_completed_by_a_stored_offline_code(
+async def test_a_loan_is_not_completed_by_the_plain_offline_action(
     owner: Account, borrower: Account
 ) -> None:
-    """#214: a stored code cannot name the handover or the return, so a loan
-    fails closed here and stays accepted."""
     fixed = FIXED
     signer = Signer.generate()
     await register_at(owner, signer, fixed - timedelta(hours=1))

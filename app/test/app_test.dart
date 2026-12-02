@@ -47,9 +47,9 @@ void main() {
     await tester.pumpCampusApp(repository);
     expect(_brightness(tester), Brightness.light);
 
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-settings')));
+    await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
     expect(find.text('Язык'), findsOneWidget);
 
@@ -63,6 +63,9 @@ void main() {
     expect(_brightness(tester), Brightness.dark);
 
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-settings')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shell-home')));
     await tester.pumpAndSettle();
     expect(find.text('Nothing here yet'), findsOneWidget);
     expect(_brightness(tester), Brightness.dark);

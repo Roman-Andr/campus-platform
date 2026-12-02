@@ -61,7 +61,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(container: next, child: const CampusApp()),
       );
-      await until(find.byIcon(Icons.add));
+      await until(find.byKey(const Key('shell-create')));
       await tester.pumpAndSettle();
       return savedToken();
     }
@@ -72,17 +72,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// A phone may not fit the exchange action in the app bar, so the create
-    /// form is opened from the overflow menu there.
     Future<void> openExchangeForm() async {
-      final direct = find.byKey(const Key('feed-create-exchange'));
-      if (direct.evaluate().isNotEmpty) {
-        await tester.tap(direct);
-      } else {
-        await tester.tap(find.byKey(const Key('home-menu')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('home-create-exchange')));
-      }
+      await tester.tap(find.byKey(const Key('shell-create')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('create-/exchange/new'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
       await tester.pumpAndSettle();
     }
 

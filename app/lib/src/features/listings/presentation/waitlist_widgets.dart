@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/my_listings.dart';
 import '../application/waitlist.dart';
@@ -179,7 +180,7 @@ class ListingWaitlistSection extends ConsumerWidget {
                   .listings
                   .reserveGiveaway(listingId: listing.id);
             },
-            after: () => context.push('/my-listings'),
+            after: () => context.go(AppRoutes.tasks),
           ),
           ListingStatus.busy => WaitlistAction(
             label: l.waitlistJoin,

@@ -65,9 +65,12 @@ async def issue(
     listing: dict[str, Any],
     interaction: dict[str, Any],
     key: str | None = None,
+    *,
+    action: str = "complete",
 ) -> httpx2.Response:
     return await account.auth.client.post(
         code_path(listing, interaction),
+        json={"action": action},
         headers={"Idempotency-Key": key or str(uuid4()), **account.headers},
     )
 

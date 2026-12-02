@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../chat/chat_fixtures.dart' show chatJson, testChatId;
 import 'fixtures.dart';
 
 const organizerId = '01890a5d-ac96-774b-bcce-b302099a8058';
@@ -124,6 +125,20 @@ class FakePurchaseBackend {
   ResponseBody reply(RequestOptions options) {
     final path = options.path;
     final method = options.method;
+    if (method == 'GET' && path == '/api/v1/chats') {
+      return jsonBody(
+        200,
+        pageJson([
+          if (shares.containsKey(viewer))
+            chatJson(
+              id: testChatId,
+              kind: 'purchase',
+              listingId: id,
+              listingTitle: title,
+            ).toJson(),
+        ]),
+      );
+    }
     final me = shares[viewer];
     if (path.endsWith('/token/refresh')) {
       return jsonBody(200, tokensJson(1));
@@ -258,7 +273,7 @@ Future<void> fillCategory(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('a narrow phone opens the purchase form from the menu', (
+  testWidgets('a narrow phone opens the purchase form from the Create sheet', (
     tester,
   ) async {
     english(tester);
@@ -269,11 +284,12 @@ void main() {
     final server = FakeHttpAdapter(feed: pageJson([]));
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
 
-    expect(find.byKey(const Key('feed-create-purchase')), findsNothing);
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-create')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('home-create-purchase')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('home-create-purchase')));
+    expect(find.byKey(const Key('create-/purchase/new')), findsOneWidget);
+    final action = find.byKey(const Key('create-/purchase/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('purchase-category')), findsOneWidget);
   });
@@ -352,6 +368,15 @@ void main() {
 
     expect(backend.shares[participantId]!.units, 2);
     expect(find.text('Share: 2 units'), findsOneWidget);
+    expect(find.byKey(const Key('listing-group-chat')), findsOneWidget);
+    expect(
+      server.sent.any(
+        (request) =>
+            request.path == '/api/v1/chats' &&
+            request.query['kind'] == 'purchase',
+      ),
+      isTrue,
+    );
     expect(find.text('Amount: ₽25.00'), findsOneWidget);
     final post = server.sent.singleWhere(
       (request) => request.method == 'POST' && request.path.endsWith('/shares'),
@@ -415,6 +440,7 @@ void main() {
     await tester.tap(find.byKey(const Key('purchase-share-leave')));
     await tester.pumpAndSettle();
     expect(backend.shares, isEmpty);
+    expect(find.byKey(const Key('listing-group-chat')), findsNothing);
     expect(
       server.sent.where((request) => request.method == 'DELETE'),
       isNotEmpty,

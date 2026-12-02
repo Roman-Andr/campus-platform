@@ -2459,6 +2459,529 @@
         }
       }
     },
+    "/api/v1/admin/complaint-cases": {
+      "get": {
+        "tags": [
+          "Complaints admin"
+        ],
+        "summary": "Admin List Complaint Cases",
+        "description": "The queue: hidden and other priority cases first, then oldest first.",
+        "operationId": "admin_list_complaint_cases",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ComplaintCaseStatus",
+              "default": "open",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "target_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ComplaintTargetType",
+              "title": "Target Type"
+            }
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Author Id"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration.",
+              "title": "Size"
+            },
+            "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`next_page` of the previous page.",
+              "title": "Cursor"
+            },
+            "description": "`next_page` of the previous page."
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ComplaintCaseOut_"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaint-cases/{case_id}": {
+      "get": {
+        "tags": [
+          "Complaints admin"
+        ],
+        "summary": "Admin Get Complaint Case",
+        "description": "One case with every complaint, its weight and reason snapshot.",
+        "operationId": "admin_get_complaint_case",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintCaseDetailOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/complaint-cases/{case_id}/decision": {
+      "post": {
+        "tags": [
+          "Complaints admin"
+        ],
+        "summary": "Admin Decide Complaint Case",
+        "description": "Uphold or dismiss every open complaint of the case once.\n\nDismissing restores the content the case hid; both decisions update the\ncomplainants' weights. A stale version is a 409 with the current one.",
+        "operationId": "admin_decide_complaint_case",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseDecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintCaseDetailOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -5891,6 +6414,645 @@
               }
             },
             "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/complaints": {
+      "post": {
+        "tags": [
+          "Complaints"
+        ],
+        "summary": "File My Complaint",
+        "description": "File a complaint about an object the caller can read.\n\nAn object the caller cannot read is a 404. A repeated complaint about\nan object whose case is still open returns the first complaint with\n200 and adds no weight; ``Idempotency-Key`` replays the stored answer.",
+        "operationId": "file_my_complaint",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Complaints"
+        ],
+        "summary": "List My Complaints",
+        "description": "The caller's complaints, newest first by default.",
+        "operationId": "list_my_complaints",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "created_at",
+                "-created_at"
+              ],
+              "type": "string",
+              "default": "-created_at",
+              "title": "Order By"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration.",
+              "title": "Size"
+            },
+            "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`next_page` of the previous page.",
+              "title": "Cursor"
+            },
+            "description": "`next_page` of the previous page."
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ComplaintOut_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/complaints/{complaint_id}": {
+      "get": {
+        "tags": [
+          "Complaints"
+        ],
+        "summary": "Get My Complaint",
+        "description": "One complaint of the caller; somebody else's is a 404.",
+        "operationId": "get_my_complaint",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/me/hidden-content": {
+      "get": {
+        "tags": [
+          "Complaints"
+        ],
+        "summary": "List My Hidden Content",
+        "description": "The caller's content hidden until a decision, with the reasons.\n\nComplainants are never named; the reasons are the distinct reasons of\nthe complaints in the request language.",
+        "operationId": "list_my_hidden_content",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HiddenContentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         }
       }
@@ -22432,7 +23594,7 @@
           "QR"
         ],
         "summary": "Hand Over Loan",
-        "description": "Confirm the handover of a lent item with a scanned online QR code.\n\nThe interaction stays accepted and moves to the \"issued\" stage; the\nreturn deadline becomes the handover plus the author's loan period. The\ncode is validated exactly like a final confirmation: its signed payload,\nthe time window, the device key and the one-time nonce. A repeated\nhandover and a non-loan interaction are refused.",
+        "description": "Confirm the handover of a lent item with a scanned online QR code.\n\nThe interaction stays accepted and moves to the \"issued\" stage; the\nreturn deadline becomes the handover plus the author's loan period. The\ncode is validated exactly like a final confirmation: its signed payload,\nthe time window, the device key and the one-time nonce. A repeated\nhandover while the loan is issued and a non-loan interaction are\nrefused. After QR completion a valid code returns the completed state.",
         "operationId": "hand_over_loan",
         "security": [
           {
@@ -22607,7 +23769,7 @@
           "QR"
         ],
         "summary": "Return Loan",
-        "description": "Confirm the return of a lent item and complete the interaction.\n\nThe action is possible only after the confirmed handover: a code\npresented before the \"issued\" stage is refused, so a return never\nreplaces the handover. The same signed payload, time window, device key\nand single-use nonce checks apply. A loan already marked \"not returned\"\nis closed for QR returns; the disputed item is decided by the moderator.",
+        "description": "Confirm the return of a lent item and complete the interaction.\n\nIf the handover has not reached the server yet, the return also confirms\nit and records this in the journal. The same signed payload, time window,\ndevice key and single-use nonce checks apply. A loan already marked\n\"not returned\" is resolved through the dispute.",
         "operationId": "return_loan",
         "security": [
           {
@@ -22782,7 +23944,7 @@
           "QR"
         ],
         "summary": "Scan Offline Qr",
-        "description": "Confirm an accepted interaction with a code stored while offline.\n\nThe showing device signs the version 2 payload once and keeps it; the\nscanning device may deliver it later. The server accepts it when the\nEd25519 signature is valid for the key that existed at ``issued_at``,\nthe interaction was already accepted, ``issued_at`` is not later than\nthe receipt and the code is at most 24 hours old. The device-generated\n``confirmation_id`` makes a retry after the Idempotency-Key expiry\nreturn the stored result; an altered payload with the same id conflicts.",
+        "description": "Confirm an accepted interaction with a code stored while offline.\n\nThe showing device signs the version 2 payload once and keeps it; the\nscanning device may deliver it later. The server accepts it when the\nEd25519 signature is valid for the key that existed at ``issued_at``,\nthe interaction was already accepted, ``issued_at`` is not later than\nthe receipt and the code is at most 24 hours old. The action in the\nsigned payload determines the transition. On ``qr_already_confirmed``\nthe client treats the scan as already confirmed and clears it from the\nqueue. An altered payload with a reused confirmation ID conflicts.",
         "operationId": "scan_offline_qr",
         "security": [
           {
@@ -22957,7 +24119,7 @@
           "Confirmation code"
         ],
         "summary": "Issue Code",
-        "description": "Issue a six-digit code for this participant to show to the other one.\n\nThe code has six decimal digits (leading zeroes included), lives for the\nconfigured 30 seconds and carries the cumulative limit of incorrect\nentries. Reissuing replaces the code but never resets that limit.",
+        "description": "Issue a six-digit code for the selected action.\n\nBoth participants can request their own code. A new request replaces\nonly that presenter's code. Codes live for the configured 30 seconds\nand share the interaction's cumulative limit of incorrect entries.",
         "operationId": "issue_code",
         "security": [
           {
@@ -23022,6 +24184,16 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIssueInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -23132,7 +24304,7 @@
           "Confirmation code"
         ],
         "summary": "Confirm Code",
-        "description": "Complete an accepted interaction with the other participant's code.\n\nThe server checks the code against a keyed hash and increments the\ncounter in the request transaction. A wrong entry is returned as an\nidempotent 4xx response, so a retry with the same key neither changes\nthe counter nor opens a second database transaction. A successful\ncompletion updates the interaction, its journal event and its outbox\nmessage atomically; the code response never contains the plaintext.",
+        "description": "Apply the action bound to the other participant's code.\n\nThe server checks the code against a keyed hash and increments the\ncounter in the request transaction. A wrong entry is returned as an\nidempotent 4xx response, so a retry with the same key neither changes\nthe counter nor opens a second database transaction. A successful\ncompletion updates the interaction, its journal event and its outbox\nmessage atomically; the code response never contains the plaintext.",
         "operationId": "confirm_code",
         "security": [
           {
@@ -26528,6 +27700,118 @@
         ],
         "title": "AddressOutput"
       },
+      "AdminComplaintOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "case_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Case Id"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "reason_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reason Id"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "rules_clause": {
+            "type": "string",
+            "title": "Rules Clause"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Comment"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus"
+          },
+          "message_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Message Ids"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "reviewed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Reviewed At"
+          },
+          "reporter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reporter Id"
+          },
+          "reason_name_ru": {
+            "type": "string",
+            "title": "Reason Name Ru"
+          },
+          "reason_name_en": {
+            "type": "string",
+            "title": "Reason Name En"
+          },
+          "rules_document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rules Document Id"
+          },
+          "weight": {
+            "type": "string",
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "case_id",
+          "target_type",
+          "target_id",
+          "reason_id",
+          "reason_code",
+          "rules_clause",
+          "comment",
+          "status",
+          "message_ids",
+          "created_at",
+          "reviewed_at",
+          "reporter_id",
+          "reason_name_ru",
+          "reason_name_en",
+          "rules_document_id",
+          "weight"
+        ],
+        "title": "AdminComplaintOut",
+        "description": "A complaint in the moderator's case view."
+      },
       "AdminDisputeSummaryOut": {
         "properties": {
           "id": {
@@ -27188,6 +28472,41 @@
         "title": "CancellationActor",
         "description": "Who ended an interaction: its author, participant or the server."
       },
+      "CaseDecision": {
+        "type": "string",
+        "enum": [
+          "uphold",
+          "dismiss"
+        ],
+        "title": "CaseDecision",
+        "description": "``uphold`` confirms the complaints; ``dismiss`` rejects them."
+      },
+      "CaseDecisionInput": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/CaseDecision"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason",
+            "description": "The justification recorded in the audit journal."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "decision",
+          "reason"
+        ],
+        "title": "CaseDecisionInput"
+      },
       "CategoryList": {
         "properties": {
           "items": {
@@ -27696,6 +29015,22 @@
             ],
             "title": "Rating Weight"
           },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Stage"
+          },
+          "return_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Return Due At"
+          },
           "server_time": {
             "type": "string",
             "format": "date-time",
@@ -27718,6 +29053,20 @@
         ],
         "title": "CodeConfirmOutput",
         "description": "The interaction after a successful or replayed code confirmation."
+      },
+      "CodeIssueInput": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ConfirmationAction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "CodeIssueInput",
+        "description": "The action authorized by the participant who requests a code."
       },
       "CodeIssueOutput": {
         "properties": {
@@ -27743,6 +29092,9 @@
             "pattern": "^[0-9]{6}$",
             "title": "Code",
             "description": "Exactly six digits, including leading zeroes."
+          },
+          "action": {
+            "$ref": "#/components/schemas/ConfirmationAction"
           },
           "issued_at": {
             "type": "string",
@@ -27775,6 +29127,7 @@
           "interaction_id",
           "presenter_id",
           "code",
+          "action",
           "issued_at",
           "expires_at",
           "attempts_left",
@@ -27782,6 +29135,390 @@
         ],
         "title": "CodeIssueOutput",
         "description": "A freshly issued code; only its requester receives the plaintext."
+      },
+      "ComplaintCaseDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintCaseStatus"
+          },
+          "weight": {
+            "type": "string",
+            "title": "Weight"
+          },
+          "priority": {
+            "type": "boolean",
+            "title": "Priority"
+          },
+          "prioritized_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Prioritized At"
+          },
+          "hidden_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Hidden At"
+          },
+          "hide_source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HideSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hidden_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Hidden By Id"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Decided At"
+          },
+          "decided_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Decided By Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "decision_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Decision Reason"
+          },
+          "complaints": {
+            "items": {
+              "$ref": "#/components/schemas/AdminComplaintOut"
+            },
+            "type": "array",
+            "title": "Complaints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target_type",
+          "target_id",
+          "author_id",
+          "status",
+          "weight",
+          "priority",
+          "prioritized_at",
+          "hidden_at",
+          "hide_source",
+          "hidden_by_id",
+          "opened_at",
+          "decided_at",
+          "decided_by_id",
+          "version",
+          "decision_reason",
+          "complaints"
+        ],
+        "title": "ComplaintCaseDetailOut"
+      },
+      "ComplaintCaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintCaseStatus"
+          },
+          "weight": {
+            "type": "string",
+            "title": "Weight"
+          },
+          "priority": {
+            "type": "boolean",
+            "title": "Priority"
+          },
+          "prioritized_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Prioritized At"
+          },
+          "hidden_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Hidden At"
+          },
+          "hide_source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HideSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hidden_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Hidden By Id"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Decided At"
+          },
+          "decided_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Decided By Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target_type",
+          "target_id",
+          "author_id",
+          "status",
+          "weight",
+          "priority",
+          "prioritized_at",
+          "hidden_at",
+          "hide_source",
+          "hidden_by_id",
+          "opened_at",
+          "decided_at",
+          "decided_by_id",
+          "version"
+        ],
+        "title": "ComplaintCaseOut",
+        "description": "A queue row; priority cases come first."
+      },
+      "ComplaintCaseStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "upheld",
+          "dismissed"
+        ],
+        "title": "ComplaintCaseStatus"
+      },
+      "ComplaintInput": {
+        "properties": {
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "reason_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reason Id"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Comment",
+            "description": "Optional details; the configured length limit applies."
+          },
+          "message_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Message Ids",
+            "description": "Further messages of the same chat attached to a message complaint; the reported message is always attached."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_type",
+          "target_id",
+          "reason_id"
+        ],
+        "title": "ComplaintInput",
+        "description": "One complaint about one object with a reason of the catalogue."
+      },
+      "ComplaintOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "case_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Case Id"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "reason_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reason Id"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "rules_clause": {
+            "type": "string",
+            "title": "Rules Clause"
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Comment"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus"
+          },
+          "message_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Message Ids"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "reviewed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "case_id",
+          "target_type",
+          "target_id",
+          "reason_id",
+          "reason_code",
+          "rules_clause",
+          "comment",
+          "status",
+          "message_ids",
+          "created_at",
+          "reviewed_at"
+        ],
+        "title": "ComplaintOut",
+        "description": "The complainant's view: never the weight or other complainants."
       },
       "ComplaintReasonEdit": {
         "properties": {
@@ -27952,6 +29689,27 @@
         "title": "ComplaintReasonOut",
         "description": "A complaint reason with both languages and its rules basis."
       },
+      "ComplaintStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "confirmed",
+          "rejected"
+        ],
+        "title": "ComplaintStatus",
+        "description": "A complaint is open until its case is decided."
+      },
+      "ComplaintTargetType": {
+        "type": "string",
+        "enum": [
+          "listing",
+          "message",
+          "review",
+          "profile"
+        ],
+        "title": "ComplaintTargetType",
+        "description": "What a complaint is about; the typed extension point of #91.\n\n``listing`` covers every kind of the shared feed aggregate, including\ninformational publications. Forum topics, page posts, polls and\ncomments of modules 16 and 20 are added here together with a check\nconstraint migration and a :class:`ComplaintTarget` adapter."
+      },
       "CompletionMethod": {
         "type": "string",
         "enum": [
@@ -27991,6 +29749,16 @@
           "code"
         ],
         "title": "ConfirmAddressInput"
+      },
+      "ConfirmationAction": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "loan_handover",
+          "loan_return"
+        ],
+        "title": "ConfirmationAction",
+        "description": "The meeting or loan stage the participants are confirming."
       },
       "CrossBorderInput": {
         "properties": {
@@ -29477,6 +31245,98 @@
         ],
         "title": "HelpRequestInput",
         "description": "A help request stays relevant only until its author-set deadline."
+      },
+      "HiddenContentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HiddenContentOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "HiddenContentList"
+      },
+      "HiddenContentOut": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Case Id"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ComplaintTargetType"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "hidden_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Hidden At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "source": {
+            "$ref": "#/components/schemas/HideSource"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/HiddenReasonOut"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "target_type",
+          "target_id",
+          "hidden_at",
+          "source",
+          "reasons"
+        ],
+        "title": "HiddenContentOut",
+        "description": "The author's own hidden content and why it is hidden."
+      },
+      "HiddenReasonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rules_clause": {
+            "type": "string",
+            "title": "Rules Clause"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "rules_clause"
+        ],
+        "title": "HiddenReasonOut"
+      },
+      "HideSource": {
+        "type": "string",
+        "enum": [
+          "weight",
+          "headman"
+        ],
+        "title": "HideSource",
+        "description": "Why the content of a case was hidden until the decision."
       },
       "InteractionCancellationPreview": {
         "properties": {
@@ -31293,7 +33153,7 @@
             "type": "string",
             "maxLength": 4096,
             "title": "Payload",
-            "description": "Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device."
+            "description": "Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device."
           },
           "signature": {
             "type": "string",
@@ -31377,6 +33237,22 @@
             ],
             "title": "Rating Weight"
           },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Stage"
+          },
+          "return_due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Return Due At"
+          },
           "nonce": {
             "type": "string",
             "format": "uuid",
@@ -31397,7 +33273,9 @@
           "replayed": {
             "type": "boolean",
             "title": "Replayed",
-            "description": "True when the same confirmation_id was already stored and the original result is returned without a second effect."
+            "description": "Always false. An already confirmed scan returns qr_already_confirmed.",
+            "default": false,
+            "deprecated": true
           },
           "server_time": {
             "type": "string",
@@ -31421,7 +33299,6 @@
           "nonce",
           "issued_at",
           "received_at",
-          "replayed",
           "server_time"
         ],
         "title": "OfflineQrScanOutput",
@@ -31551,6 +33428,56 @@
           "next_page"
         ],
         "title": "Page[ChatSearchResult]"
+      },
+      "Page_ComplaintCaseOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComplaintCaseOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Next Page",
+            "description": "Cursor of the next page; null on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_page"
+        ],
+        "title": "Page[ComplaintCaseOut]"
+      },
+      "Page_ComplaintOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComplaintOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Next Page",
+            "description": "Cursor of the next page; null on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_page"
+        ],
+        "title": "Page[ComplaintOut]"
       },
       "Page_ComplaintReasonOut_": {
         "properties": {
@@ -32411,7 +34338,15 @@
               "client_update_required",
               "client_version_invalid",
               "client_version_missing",
+              "complaint_case_decided",
+              "complaint_case_version_conflict",
+              "complaint_comment_invalid",
+              "complaint_decision_reason_invalid",
+              "complaint_messages_invalid",
+              "complaint_own_content",
+              "complaint_rate_limited",
               "complaint_reason_code_conflict",
+              "complaint_reason_invalid",
               "complaint_reason_rules_invalid",
               "complaint_reason_version_conflict",
               "confirmation_code_already_completed",
@@ -32537,7 +34472,6 @@
               "qr_key_invalid",
               "qr_loan_action_required",
               "qr_loan_already_issued",
-              "qr_loan_not_handed_over",
               "qr_loan_return_marked",
               "qr_nonce_reused",
               "qr_not_accepted",

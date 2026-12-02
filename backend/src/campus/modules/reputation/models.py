@@ -72,9 +72,9 @@ class QrScan(Entity):
     are stored, so a rejected request leaves no journal entry either.
 
     An offline code also carries a device-generated ``confirmation_id``.
-    It is unique, so a retry after the idempotency key expired returns the
-    stored result instead of completing the interaction twice, and an
-    altered payload reusing the id is rejected. ``payload_hash`` makes that
+    It is unique, so a retry after the idempotency key expires can report
+    that the scan already succeeded. An altered payload reusing the id is
+    rejected. ``payload_hash`` makes that
     comparison exact.
     """
 
@@ -116,11 +116,10 @@ class QrScan(Entity):
 
 
 class ConfirmationCode(Entity):
-    """The server-issued six-digit code of one interaction.
+    """One presenter's six-digit code and action for an interaction.
 
-    A single row per interaction keeps the lifetime and the cumulative
-    counter of incorrect attempts across reissues. Only a keyed hash of the
-    code is stored; the plaintext exists in the issuing response only.
+    Reissue preserves the row's attempt counter. The sum across both rows
+    limits guesses on the interaction. Only a keyed hash of the code is stored.
     """
 
     __tablename__ = "reputation_confirmation_code"
@@ -128,7 +127,14 @@ class ConfirmationCode(Entity):
         CheckConstraint("attempts >= 0", name="attempts"),
         CheckConstraint("char_length(code_hash) = 64", name="code_hash"),
         CheckConstraint("expires_at > issued_at", name="validity"),
-        UniqueConstraint("interaction_id"),
+        CheckConstraint(
+            "action IN ('complete','loan_handover','loan_return')", name="action"
+        ),
+        UniqueConstraint(
+            "interaction_id",
+            "presenter_id",
+            name="uq_reputation_confirmation_code_interaction_presenter",
+        ),
     )
 
     listing_id: Mapped[UUID] = mapped_column(
@@ -138,6 +144,7 @@ class ConfirmationCode(Entity):
         ForeignKey("listing_interaction.id", ondelete="CASCADE")
     )
     presenter_id: Mapped[UUID] = mapped_column(ForeignKey("identity_user.id"))
+    action: Mapped[str] = mapped_column(String(16))
     code_hash: Mapped[str] = mapped_column(String(64))
     issued_at: Mapped[datetime]
     expires_at: Mapped[datetime]
@@ -343,8 +350,10 @@ class Review(Entity):
         CheckConstraint("rating BETWEEN 1 AND 5", name="rating"),
         CheckConstraint("author_id <> subject_id", name="distinct_people"),
         CheckConstraint("text IS NULL OR char_length(text) > 0", name="text_not_empty"),
+        # The weighted automatic hiding of #91 has no actor, so only an
+        # actor without a hiding moment is refused.
         CheckConstraint(
-            "(hidden_at IS NULL) = (hidden_by_id IS NULL)", name="hidden_complete"
+            "hidden_by_id IS NULL OR hidden_at IS NOT NULL", name="hidden_complete"
         ),
         Index(
             "uq_reputation_review_interaction_author",
@@ -389,7 +398,8 @@ class Review(Entity):
     reveal_at: Mapped[datetime]
     # When the review became readable; empty until the reveal.
     published_at: Mapped[datetime | None]
-    # Set by a moderator decision (#94); the primary fields stay untouched.
+    # Set by a moderator decision (#94) or a complaint hold (#91, without an
+    # actor for the weighted hiding); the primary fields stay untouched.
     hidden_at: Mapped[datetime | None]
     hidden_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     tags: Mapped[list[ReviewTag]] = relationship(

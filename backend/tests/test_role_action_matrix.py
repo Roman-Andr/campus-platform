@@ -7,7 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from campus.modules.identity import Role, RoleAssignment, User
+from campus.modules.identity import (
+    DocumentKind,
+    DocumentVersion,
+    Role,
+    RoleAssignment,
+    User,
+)
+from campus.modules.moderation import ComplaintCase, ComplaintReason
 from tests.role_action_matrix import (
     ALIASES,
     COLUMNS,
@@ -328,6 +335,74 @@ async def messaging(case: Case, actor: Account, owner: Account) -> None:
     assert_status(response, 201)
 
 
+async def complaint_reason(actor: Account) -> str:
+    """A reason of the catalogue bound to the current community rules."""
+    db = actor.auth.db
+    rules = await db.scalar(
+        select(DocumentVersion.id)
+        .where(DocumentVersion.kind == DocumentKind.RULES)
+        .order_by(DocumentVersion.version.desc())
+        .limit(1)
+    )
+    assert rules is not None
+    reason = ComplaintReason(
+        code="matrix",
+        name_ru="Матрица",
+        name_en="Matrix",
+        rules_document_id=rules,
+        rules_clause="1",
+    )
+    db.add(reason)
+    await db.commit()
+    return str(reason.id)
+
+
+async def file_complaint(
+    account: Account, target_type: str, target_id: str, reason_id: str
+) -> httpx2.Response:
+    return await account.auth.client.post(
+        "/api/v1/complaints",
+        json={
+            "target_type": target_type,
+            "target_id": target_id,
+            "reason_id": reason_id,
+        },
+        headers={"Idempotency-Key": str(uuid4()), **account.headers},
+    )
+
+
+async def complain(case: Case, actor: Account, owner: Account) -> None:
+    """Every column files a complaint about content it can read (#91)."""
+    assert case.probe == "complain"
+    reason_id = await complaint_reason(actor)
+    listing = await publish(owner, audience="community")
+    response = await file_complaint(actor, "listing", listing["id"], reason_id)
+    assert_status(response, 201 if case.grant == Grant.YES else 403)
+
+
+async def moderate_complaint(case: Case, actor: Account, owner: Account) -> None:
+    """Only moderators and administrators decide a complaint case (#91)."""
+    assert case.probe == "complaint"
+    reason_id = await complaint_reason(actor)
+    filed = await file_complaint(
+        owner, "profile", actor.tokens["user"]["id"], reason_id
+    )
+    assert_status(filed, 201)
+    db = actor.auth.db
+    await db.rollback()
+    version = await db.scalar(
+        select(ComplaintCase.version).where(
+            ComplaintCase.id == UUID(filed.json()["case_id"])
+        )
+    )
+    response = await actor.auth.client.post(
+        f"/api/v1/admin/complaint-cases/{filed.json()['case_id']}/decision",
+        json={"version": version, "decision": "dismiss", "reason": "Matrix"},
+        headers={"Idempotency-Key": str(uuid4()), **actor.headers},
+    )
+    assert_status(response, 200 if case.grant == Grant.YES else 403)
+
+
 async def administrate(case: Case, actor: Account, owner: Account) -> None:
     response = await actor.auth.client.post(
         f"/api/v1/admin/users/{owner.tokens['user']['id']}/roles",
@@ -373,6 +448,8 @@ async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
         "finish_review": finish_review,
         "message": messaging,
         "administrate": administrate,
+        "complain_dispute_appeal": complain,
+        "moderate": moderate_complaint,
         "audit_dashboard_export": audit_journal,
     }
     await probes[case.action](case, actor, owner)

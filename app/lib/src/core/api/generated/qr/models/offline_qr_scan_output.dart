@@ -21,6 +21,10 @@ class OfflineQrScanOutput {
     required this.completedAt,
     required this.completionMethod,
     required this.ratingWeight,
+    this.stage,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.returnDueAt,
     required this.nonce,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -29,8 +33,8 @@ class OfflineQrScanOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.receivedAt,
 
-    /// True when the same confirmation_id was already stored and the original result is returned without a second effect.
-    required this.replayed,
+    /// Always false. An already confirmed scan returns qr_already_confirmed.
+    @Deprecated('Deprecated in the API specification.') this.replayed = false,
 
     /// Current server time, so the client can correct its clock.
     required this.serverTime,
@@ -63,10 +67,16 @@ class OfflineQrScanOutput {
         json["completion_method"],
       ),
       ratingWeight: json["rating_weight"] as num?,
+      stage: json.containsKey("stage") ? json["stage"] as String? : null,
+      returnDueAt: json.containsKey("return_due_at")
+          ? json["return_due_at"] == null
+                ? null
+                : DateTime.parse(json["return_due_at"] as String).toUtc()
+          : null,
       nonce: json["nonce"] as String,
       issuedAt: DateTime.parse(json["issued_at"] as String).toUtc(),
       receivedAt: DateTime.parse(json["received_at"] as String).toUtc(),
-      replayed: json["replayed"] as bool,
+      replayed: json.containsKey("replayed") ? json["replayed"] as bool : false,
       serverTime: DateTime.parse(json["server_time"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -99,6 +109,11 @@ class OfflineQrScanOutput {
 
   final num? ratingWeight;
 
+  final String? stage;
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? returnDueAt;
+
   final String nonce;
 
   /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -107,7 +122,8 @@ class OfflineQrScanOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime receivedAt;
 
-  /// True when the same confirmation_id was already stored and the original result is returned without a second effect.
+  /// Always false. An already confirmed scan returns qr_already_confirmed.
+  @Deprecated('Deprecated in the API specification.')
   final bool replayed;
 
   /// Current server time, so the client can correct its clock.
@@ -125,6 +141,8 @@ class OfflineQrScanOutput {
     "completed_at",
     "completion_method",
     "rating_weight",
+    "stage",
+    "return_due_at",
     "nonce",
     "issued_at",
     "received_at",
@@ -148,6 +166,9 @@ class OfflineQrScanOutput {
     "completed_at": this.completedAt?.toUtc().toIso8601String(),
     "completion_method": this.completionMethod.toJson(),
     "rating_weight": this.ratingWeight,
+    if (this.stage != null) "stage": this.stage,
+    if (this.returnDueAt != null)
+      "return_due_at": this.returnDueAt?.toUtc().toIso8601String(),
     "nonce": this.nonce,
     "issued_at": this.issuedAt.toUtc().toIso8601String(),
     "received_at": this.receivedAt.toUtc().toIso8601String(),

@@ -12,6 +12,7 @@ import '../../../core/auth/auth_session.dart';
 import '../data/chat_api.dart';
 import '../data/chat_store.dart';
 import '../domain/chat.dart';
+import 'chat_access.dart';
 import 'chat_config.dart';
 
 part 'chat_queue.g.dart';
@@ -85,6 +86,13 @@ class ChatQueue extends _$ChatQueue {
       _retryTimer?.cancel();
       unawaited(_delivered.close());
     });
+    ref.listen(chatAccessProvider, (previous, next) {
+      // A newly permitted thread must show the durable state of its drafts.
+      if (previous != null &&
+          previous.keys.any((id) => !next.containsKey(id))) {
+        unawaited(_reload());
+      }
+    });
     ref.listen(networkStatusProvider, (_, online) {
       if (!online) return;
       _retryStep = 0;
@@ -150,6 +158,9 @@ class ChatQueue extends _$ChatQueue {
     }
     final owner = _owner;
     if (owner == null) throw const ChatQueueUnauthorized();
+    if (ref.read(chatAccessProvider).containsKey(chatId)) {
+      throw const ChatAccessLost();
+    }
     final now = clock.now().toUtc();
     final message = await _store!.enqueue(
       owner: owner,
@@ -170,7 +181,9 @@ class ChatQueue extends _$ChatQueue {
   Future<void> retry(String chatId, String clientId) async {
     await future;
     final owner = _owner;
-    if (owner == null) return;
+    if (owner == null || ref.read(chatAccessProvider).containsKey(chatId)) {
+      return;
+    }
     final message = state.value?.messages
         .where((row) => row.chatId == chatId && row.clientId == clientId)
         .firstOrNull;
@@ -233,6 +246,11 @@ class ChatQueue extends _$ChatQueue {
         _sending.add(localId);
         await _publish(owner, generation, await store.loadOutbox(owner));
         if (!_isCurrent(owner, generation)) break;
+        if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
+          _sending.remove(localId);
+          await _publish(owner, generation, await store.loadOutbox(owner));
+          continue;
+        }
         final quoteRevision = store.beginQuoteRequest();
         try {
           final delivered = await api.sendMessage(
@@ -244,6 +262,11 @@ class ChatQueue extends _$ChatQueue {
             photoIds: next.photoIds,
           );
           if (!_isCurrent(owner, generation)) return;
+          if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
+            _sending.remove(localId);
+            await _publish(owner, generation, await store.loadOutbox(owner));
+            continue;
+          }
           await store.complete(
             owner: owner,
             message: next,
@@ -259,6 +282,16 @@ class ChatQueue extends _$ChatQueue {
         } on Object catch (error) {
           if (!_isCurrent(owner, generation)) return;
           _sending.remove(localId);
+          if (chatAccessDenied(error)) {
+            await ref
+                .read(chatAccessProvider.notifier)
+                .revoke(next.chatId, owner: owner, reason: error);
+          }
+          if (!_isCurrent(owner, generation)) return;
+          if (ref.read(chatAccessProvider).containsKey(next.chatId)) {
+            await _publish(owner, generation, await store.loadOutbox(owner));
+            continue;
+          }
           final failure = _classify(error);
           if (failure.retryable) {
             await store.markAttempt(
@@ -300,8 +333,11 @@ class ChatQueue extends _$ChatQueue {
   /// The oldest pending row whose chat has no earlier blocked row.
   Future<OutgoingChatMessage?> _next(String owner, ChatStore store) async {
     final ordered = await store.loadOutbox(owner);
+    if (_disposed) return null;
+    final denied = ref.read(chatAccessProvider);
     final byChat = <String, List<OutgoingChatMessage>>{};
     for (final message in ordered) {
+      if (denied.containsKey(message.chatId)) continue;
       byChat.putIfAbsent(message.chatId, () => []).add(message);
     }
     final heads = <OutgoingChatMessage>[];

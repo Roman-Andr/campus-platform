@@ -298,9 +298,7 @@ void main() {
       return pageJson([listingJson(status: 'expired')]);
     });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-my-listings')));
+    await tester.tap(find.byKey(const Key('shell-tasks')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-archive')));
     await tester.pumpAndSettle();

@@ -95,7 +95,11 @@ void main() {
       });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
 
-    await tester.tap(find.byKey(const Key('feed-create-exchange')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/exchange/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.text('New exchange listing'), findsOneWidget);
     await tester.tap(find.byKey(const Key('listing-category')));
@@ -122,7 +126,7 @@ void main() {
     expect(published.json['description'], 'I want to swap it for a chair');
   });
 
-  testWidgets('a compact phone opens the exchange form from the menu', (
+  testWidgets('a compact phone opens the exchange form from the Create sheet', (
     tester,
   ) async {
     english(tester);
@@ -139,10 +143,11 @@ void main() {
       });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
 
-    expect(find.byKey(const Key('feed-create-exchange')), findsNothing);
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-create')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-create-exchange')));
+    final action = find.byKey(const Key('create-/exchange/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.text('New exchange listing'), findsOneWidget);
   });

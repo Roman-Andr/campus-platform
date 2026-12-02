@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/auth/auth_config.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../application/sign_in_flow.dart';
 import 'auth_failure_message.dart';
-import 'auth_layout.dart';
 
 /// Second step of signing in: the code from the e-mail, with a timer
 /// before the code can be sent again.
@@ -29,6 +32,7 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
   Timer? _timer;
   var _resendIn = Duration.zero;
   var _busy = false;
+  var _resent = false;
   String? _error;
 
   @override
@@ -51,8 +55,9 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
     _timer?.cancel();
     setState(() => _resendIn = wait);
     if (wait <= Duration.zero) return;
+    final deadline = clock.now().add(wait);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      final left = _resendIn - const Duration(seconds: 1);
+      final left = deadline.difference(clock.now());
       setState(() => _resendIn = left > Duration.zero ? left : Duration.zero);
       if (_resendIn == Duration.zero) timer.cancel();
     });
@@ -64,6 +69,7 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _resent = false;
     });
     try {
       await ref.read(authServiceProvider).signIn(email: _email, code: code);
@@ -82,18 +88,35 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
     }
   }
 
+  Future<void> _paste() async {
+    final before = _code.value;
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted || _busy || _code.value != before) return;
+    final digits = clipboard?.text?.trim().replaceAll(RegExp(r'[\s-]'), '');
+    if (digits == null ||
+        digits.length != signInCodeLength ||
+        !RegExp(r'^\d+$').hasMatch(digits)) {
+      setState(() => _error = context.l10n.signInCodeIncomplete);
+      return;
+    }
+    _code.text = digits;
+    await _submit();
+  }
+
   Future<void> _resend() async {
+    if (_busy || _resendIn > Duration.zero) return;
     final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _busy = true;
       _error = null;
+      _resent = false;
     });
     try {
       await ref.read(authServiceProvider).requestCode(_email);
+      if (!mounted) return;
       _code.clear();
       _startTimer(ref.read(authConfigProvider).resendDelay);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.signInResent)));
+      setState(() => _resent = true);
     } on Object catch (error) {
       if (!mounted) return;
       if (ApiFailure.from(error) case ProblemFailure(:final retryAfter?)) {
@@ -109,12 +132,44 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final email = ref.watch(signInFlowProvider).email ?? '';
-    return AuthLayout(
+    return FlowScaffold(
+      scrollKey: const Key('auth-scroll'),
       title: l10n.signInCodeTitle,
       leading: BackButton(onPressed: () => context.go(AppRoutes.signIn)),
+      footer: [
+        BusyAction(
+          key: const Key('sign-in-submit'),
+          busy: _busy,
+          onPressed: _submit,
+          label: l10n.signInSubmit,
+        ),
+        if (_resendIn > Duration.zero)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: CampusSpace.md),
+            child: Text(
+              l10n.signInResendIn(_countdown(_resendIn)),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          TextButton(
+            key: const Key('sign-in-resend'),
+            onPressed: _busy ? null : _resend,
+            child: Text(l10n.signInResend),
+          ),
+      ],
       children: [
-        Text(l10n.signInCodeSent(email)),
-        authGap,
+        FormSection(
+          title: l10n.signInCodeDelivery,
+          description: l10n.signInCodeSent(email),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: _busy ? null : () => context.go(AppRoutes.signIn),
+              child: Text(l10n.signInChangeEmail),
+            ),
+          ),
+        ),
         Form(
           key: _form,
           child: TextFormField(
@@ -128,7 +183,12 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(signInCodeLength),
             ],
-            decoration: InputDecoration(labelText: l10n.signInCodeLabel),
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: l10n.signInCodeLabel,
+              prefixIcon: const Icon(Icons.lock_outline),
+              errorMaxLines: 3,
+            ),
             validator: (value) => (value ?? '').length == signInCodeLength
                 ? null
                 : l10n.signInCodeIncomplete,
@@ -138,34 +198,30 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
             onFieldSubmitted: (_) => _submit(),
           ),
         ),
-        AuthError(_error),
-        authGap,
-        FilledButton(
-          key: const Key('sign-in-submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l10n.signInSubmit),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const Key('sign-in-resend'),
-          onPressed: _busy || _resendIn > Duration.zero ? null : _resend,
-          child: Text(
-            _resendIn > Duration.zero
-                ? l10n.signInResendIn(_countdown(_resendIn))
-                : l10n.signInResend,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('sign-in-paste'),
+            onPressed: _busy ? null : _paste,
+            icon: const Icon(Icons.content_paste),
+            label: Text(l10n.signInPasteCode),
           ),
         ),
-        TextButton(
-          onPressed: _busy ? null : () => context.go(AppRoutes.signIn),
-          child: Text(l10n.signInChangeEmail),
-        ),
+        if (_error case final error?)
+          InlineNotice(
+            key: const Key('auth-error'),
+            message: error,
+            tone: NoticeTone.error,
+          )
+        else if (_resent)
+          InlineNotice(message: l10n.signInResent, tone: NoticeTone.success),
       ],
     );
   }
 
   /// `m:ss`, as on a timer.
   static String _countdown(Duration left) {
-    final seconds = left.inSeconds;
+    final seconds = (left.inMilliseconds + 999) ~/ 1000;
     return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
   }
 }

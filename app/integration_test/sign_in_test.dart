@@ -243,11 +243,11 @@ void main() {
         await tester.tap(skip);
         await tester.pumpAndSettle();
       }
-      final menu = find.byKey(const Key('home-menu'));
-      await pumpUntil(tester, menu);
-      await tester.tap(menu);
+      final profile = find.byKey(const Key('shell-profile'));
+      await pumpUntil(tester, profile);
+      await tester.tap(profile);
       await tester.pumpAndSettle();
-      final settings = find.byKey(const Key('home-settings'));
+      final settings = find.byKey(const Key('profile-settings'));
       await pumpUntil(tester, settings);
       expect(
         container.read(authStatusProvider).value,

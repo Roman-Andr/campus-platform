@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
-import '../../auth/presentation/auth_layout.dart';
 import '../application/my_profile.dart';
 import '../application/profile_config.dart';
 
@@ -148,86 +150,94 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
         ? null
         : ref.watch(facultiesProvider(cityId));
     final maxCourse = ref.watch(profileConfigProvider).maxCourse;
-    return AuthLayout(
+    return FlowScaffold(
       title: title,
-      actions: _actions(l10n),
+      appBarActions: _actions(l10n),
+      footer: [
+        BusyAction(
+          key: const Key('profile-save'),
+          busy: _busy,
+          onPressed: () => unawaited(_submit(withCourse)),
+          label: widget.onboarding ? l10n.profileContinue : l10n.profileSave,
+        ),
+      ],
       children: [
-        if (widget.onboarding) ...[Text(l10n.profileSetupIntro), authGap],
-        Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                key: const Key('profile-city'),
-                initialValue: _cityId,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.profileCity),
-                items: [
-                  for (final city in cities.requireValue)
-                    DropdownMenuItem(value: city.id, child: Text(city.name)),
-                ],
-                onChanged: _busy ? null : _chooseCity,
-                validator: (value) => _validate('city_id', value),
-              ),
-              authGap,
-              _PlaceField(
-                key: Key('profile-dormitory-$cityId'),
-                label: l10n.profileDormitory,
-                places: dormitories,
-                initialValue: _dormitoryId,
-                extra: DropdownMenuItem(
-                  value: noDormitory,
-                  child: Text(l10n.profileNoDormitory),
-                ),
-                enabled: !_busy,
-                onChanged: (value) => setState(() => _dormitoryId = value),
-                validator: (value) => _validate('dormitory_id', value),
-              ),
-              authGap,
-              _PlaceField(
-                key: Key('profile-faculty-$cityId'),
-                label: l10n.profileFaculty,
-                places: faculties,
-                initialValue: _facultyId,
-                enabled: !_busy,
-                onChanged: (value) => setState(() => _facultyId = value),
-                validator: (value) => _validate('faculty_id', value),
-              ),
-              if (withCourse) ...[
-                authGap,
-                DropdownButtonFormField<int>(
-                  key: const Key('profile-course'),
-                  initialValue: _course != null && _course! <= maxCourse
-                      ? _course
-                      : null,
+        if (widget.onboarding) Text(l10n.profileSetupIntro),
+        FormSection(
+          title: l10n.profileCampusDetails,
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  key: const Key('profile-city'),
+                  initialValue: _cityId,
                   isExpanded: true,
-                  decoration: InputDecoration(labelText: l10n.profileCourse),
+                  decoration: InputDecoration(labelText: l10n.profileCity),
                   items: [
-                    for (var course = 1; course <= maxCourse; course++)
-                      DropdownMenuItem(
-                        value: course,
-                        child: Text(l10n.profileCourseValue(course)),
-                      ),
+                    for (final city in cities.requireValue)
+                      DropdownMenuItem(value: city.id, child: Text(city.name)),
                   ],
-                  onChanged: _busy
-                      ? null
-                      : (value) => setState(() => _course = value),
-                  validator: (value) => _validate('course', value),
+                  onChanged: _busy ? null : _chooseCity,
+                  validator: (value) => _validate('city_id', value),
+                ),
+                const SizedBox(height: CampusSpace.md),
+                _PlaceField(
+                  key: Key('profile-faculty-$cityId'),
+                  label: l10n.profileFaculty,
+                  places: faculties,
+                  initialValue: _facultyId,
+                  enabled: !_busy,
+                  onChanged: (value) => setState(() => _facultyId = value),
+                  validator: (value) => _validate('faculty_id', value),
+                ),
+                if (withCourse) ...[
+                  const SizedBox(height: CampusSpace.md),
+                  DropdownButtonFormField<int>(
+                    key: const Key('profile-course'),
+                    initialValue: _course != null && _course! <= maxCourse
+                        ? _course
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l10n.profileCourse),
+                    items: [
+                      for (var course = 1; course <= maxCourse; course++)
+                        DropdownMenuItem(
+                          value: course,
+                          child: Text(l10n.profileCourseValue(course)),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _course = value),
+                    validator: (value) => _validate('course', value),
+                  ),
+                ],
+                const SizedBox(height: CampusSpace.md),
+                _PlaceField(
+                  key: Key('profile-dormitory-$cityId'),
+                  label: l10n.profileDormitory,
+                  places: dormitories,
+                  initialValue: _dormitoryId,
+                  extra: DropdownMenuItem(
+                    value: noDormitory,
+                    child: Text(l10n.profileNoDormitory),
+                  ),
+                  enabled: !_busy,
+                  onChanged: (value) => setState(() => _dormitoryId = value),
+                  validator: (value) => _validate('dormitory_id', value),
                 ),
               ],
-            ],
+            ),
           ),
         ),
-        AuthError(_error),
-        authGap,
-        FilledButton(
-          key: const Key('profile-save'),
-          onPressed: _busy ? null : () => unawaited(_submit(withCourse)),
-          child: Text(
-            widget.onboarding ? l10n.profileContinue : l10n.profileSave,
+        if (_error case final error?)
+          InlineNotice(
+            key: const Key('auth-error'),
+            message: error,
+            tone: NoticeTone.error,
           ),
-        ),
       ],
     );
   }
@@ -283,6 +293,7 @@ class _PlaceField extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
+        errorMaxLines: 3,
         errorText: places?.hasError ?? false
             ? apiFailureMessage(context.l10n, places!.error!)
             : null,
