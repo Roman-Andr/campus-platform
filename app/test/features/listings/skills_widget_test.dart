@@ -317,8 +317,7 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await openSkillListing(tester);
     expect(find.byKey(const Key('lesson-option-option-1')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('lesson-accept-option-2')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('lesson-accept-option-2')));
     final sent = server.sent.singleWhere(
       (request) => request.path.endsWith('/lesson/accept'),
     );
