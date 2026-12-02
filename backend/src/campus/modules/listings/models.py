@@ -208,6 +208,11 @@ class Listing(Entity):
             "visibility IN ('city','faculty','dormitory','university')",
             name="visibility",
         ),
+        CheckConstraint(
+            "held_status IS NULL OR (status = 'hidden' AND held_status IN "
+            "('active','busy','completed','cancelled','expired'))",
+            name="held_status",
+        ),
         CheckConstraint("audience IN ('students','community')", name="audience"),
         CheckConstraint(
             "(visibility IN ('city','university') AND dormitory_id IS NULL "
@@ -325,6 +330,9 @@ class Listing(Entity):
 
     pinned_until: Mapped[datetime | None]
     hidden_reason: Mapped[str | None] = mapped_column(Text)
+    # The status before a moderation hold (#91): set only while the listing
+    # is hidden until a decision, so the hold can be released without loss.
+    held_status: Mapped[str | None] = mapped_column(String(16))
     # When the listing last entered the archive (expired, completed or
     # cancelled); cleared when it leaves it. Retention counts from here.
     archived_at: Mapped[datetime | None]
