@@ -8,6 +8,7 @@ import 'package:campus/src/features/listings/application/feed_filters.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:campus/src/features/listings/data/feed_filters_repository.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
+import 'package:campus/src/features/profile/application/my_profile.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,7 +146,16 @@ void main() {
 
   test('feed requests send filters and cache every selection apart', () async {
     final cache = InMemoryListingsCache();
-    final server = FakeHttpAdapter(feed: pageJson([listingJson()]));
+    final server = FakeHttpAdapter(
+      feed: pageJson([
+        listingJson(id: 'public'),
+        {
+          ...listingJson(id: 'closed'),
+          'visibility': 'dormitory',
+          'dormitory_id': 'dorm-dubki',
+        },
+      ]),
+    );
     final container = ProviderContainer(
       overrides: [
         ...apiOverrides(adapter: server, cache: cache, secure: signedInStorage),
@@ -174,10 +184,9 @@ void main() {
       'category_id': 'category-items',
       'dormitory_id': 'dorm-dubki',
     });
-    expect(
-      cache.pages.keys,
-      contains('test-session-cache/${feedCacheKey(Visibility.city, filters)}'),
-    );
+    final stored = cache
+        .pages['test-session-cache/${feedCacheKey(Visibility.city, filters)}'];
+    expect(stored?.items.map((item) => item.id), ['public']);
 
     await container
         .read(feedFilterSelectionProvider.notifier)
@@ -201,12 +210,18 @@ void main() {
   test('pagination keeps the selected filters and the cursor', () async {
     final server = FakeHttpAdapter(
       feed: pageJson([listingJson()], next: 'next'),
+      me: {
+        ...userJson,
+        ...filledProfileJson,
+        'faculty_affiliation': 'confirmed',
+      },
     );
     final container = ProviderContainer(
       overrides: [...apiOverrides(adapter: server, secure: signedInStorage)],
     );
     addTearDown(container.dispose);
     await container.read(authStatusProvider.future);
+    await container.read(myProfileProvider.future);
     const filters = FeedFilters(kind: FeedKind.publication);
     await container.read(feedFilterSelectionProvider.notifier).apply(filters);
     final provider = listingFeedProvider(Visibility.faculty);

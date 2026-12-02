@@ -48,7 +48,7 @@ final class MyProfileProvider
   MyProfile create() => MyProfile();
 }
 
-String _$myProfileHash() => r'99fccae11dfa86aa1603cff168d9adcddedd6f76';
+String _$myProfileHash() => r'6b9832f1aae41189c59a7749d8f67484d744be94';
 
 /// The signed-in user's account and profile, as the server keeps it;
 /// `null` when nobody is signed in.

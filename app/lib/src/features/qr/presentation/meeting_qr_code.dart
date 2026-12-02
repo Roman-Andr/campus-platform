@@ -12,10 +12,16 @@ import '../domain/qr_document.dart';
 /// further transformation. The light background and the low error-correction
 /// level keep a dense payload readable.
 class MeetingQrCode extends ConsumerWidget {
-  const MeetingQrCode({required this.document, this.size = 300, super.key});
+  const MeetingQrCode({
+    required this.document,
+    this.size = 300,
+    this.semanticsLabel,
+    super.key,
+  });
 
   final QrScanDocument document;
   final double size;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Center(
@@ -30,7 +36,7 @@ class MeetingQrCode extends ConsumerWidget {
         data: document.encode(),
         size: size,
         backgroundColor: Colors.white,
-        semanticsLabel: context.l10n.qrConfirmationTitle,
+        semanticsLabel: semanticsLabel ?? context.l10n.qrConfirmationTitle,
       ),
     ),
   );

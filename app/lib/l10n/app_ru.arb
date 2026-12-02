@@ -4221,5 +4221,129 @@
   "complaintChooseMessages": "Выбрать ещё сообщения",
   "@complaintChooseMessages": {},
   "complaintUseMessages": "Приложить выбранные",
-  "@complaintUseMessages": {}
+  "@complaintUseMessages": {},
+  "affiliationConfirmed": "Подтверждено",
+  "@affiliationConfirmed": {
+    "description": "Verified"
+  },
+  "affiliationUnconfirmed": "Не подтверждено",
+  "@affiliationUnconfirmed": {
+    "description": "Unverified"
+  },
+  "affiliationExpired": "Срок подтверждения истёк",
+  "@affiliationExpired": {
+    "description": "Verification expired"
+  },
+  "affiliationRevoked": "Подтверждение отозвано",
+  "@affiliationRevoked": {
+    "description": "Verification revoked"
+  },
+  "affiliationNoArea": "Область не указана",
+  "@affiliationNoArea": {
+    "description": "Area not selected"
+  },
+  "affiliationChooseArea": "Укажите свою область в профиле, чтобы её подтвердить.",
+  "@affiliationChooseArea": {
+    "description": "Select your area in your profile to verify it."
+  },
+  "affiliationMethods": "Если ваша университетская почта есть в официальном списке, принадлежность подтвердится автоматически. В остальных случаях покажите документ и код старосте. Если в вашей области нет старосты, покажите документ администратору.",
+  "@affiliationMethods": {
+    "description": "Verification is automatic if your university email is on the official list. Otherwise, show your document and code to the headman. If your area has no headman, bring your document to a campus administrator."
+  },
+  "affiliationAppealHint": "Вы можете обжаловать это решение.",
+  "@affiliationAppealHint": {
+    "description": "You can appeal this decision."
+  },
+  "affiliationShowCode": "Показать код старосте",
+  "@affiliationShowCode": {
+    "description": "Show code to headman"
+  },
+  "affiliationRenewalCode": "Показать код для продления",
+  "@affiliationRenewalCode": {
+    "description": "Show renewal code"
+  },
+  "affiliationCodeInstructions": "Покажите этот код и документ старосте. Код обновляется автоматически.",
+  "@affiliationCodeInstructions": {
+    "description": "Show this code and your document to the headman. The code refreshes automatically."
+  },
+  "affiliationCodeExpired": "Срок действия кода истёк. Попросите показать новый код и отсканируйте его.",
+  "@affiliationCodeExpired": {
+    "description": "The code has expired. Ask the holder to show a new code and scan it again."
+  },
+  "affiliationCodeUsed": "Этот код уже использован.",
+  "@affiliationCodeUsed": {
+    "description": "This code has already been used."
+  },
+  "affiliationInvalidCode": "Отсканируйте действительный код подтверждения принадлежности.",
+  "@affiliationInvalidCode": {
+    "description": "Scan a valid area verification code."
+  },
+  "affiliationWrongArea": "Это действие доступно только старосте этой области.",
+  "@affiliationWrongArea": {
+    "description": "Only the headman of this area can perform this action."
+  },
+  "affiliationClaimChanged": "Заявленная область изменилась. Попросите показать новый код.",
+  "@affiliationClaimChanged": {
+    "description": "The holder’s claimed area has changed. Ask for a new code."
+  },
+  "affiliationStateChanged": "Подтверждение недоступно в текущем состоянии. Проверьте статус в профиле.",
+  "@affiliationStateChanged": {
+    "description": "Verification is unavailable for the current status. Check the profile for updates."
+  },
+  "affiliationFeedLocked": "Подтвердите принадлежность, чтобы открыть ленту этой области.",
+  "@affiliationFeedLocked": {
+    "description": "Verify your affiliation to see this area’s feed."
+  },
+  "affiliationHowToVerify": "Как подтвердить",
+  "@affiliationHowToVerify": {
+    "description": "How to verify"
+  },
+  "affiliationScan": "Сканировать код подтверждения",
+  "@affiliationScan": {
+    "description": "Scan verification code"
+  },
+  "affiliationScanInstructions": "Наведите камеру на код подтверждения принадлежности.",
+  "@affiliationScanInstructions": {
+    "description": "Point the camera at the area verification code."
+  },
+  "affiliationCheckDocument": "Перед подтверждением проверьте пропуск в общежитие или студенческий билет.",
+  "@affiliationCheckDocument": {
+    "description": "Check the holder’s dormitory pass or student ID before confirming."
+  },
+  "affiliationConfirm": "Подтверждаю",
+  "@affiliationConfirm": {
+    "description": "I confirm"
+  },
+  "affiliationScanAgain": "Сканировать другой код",
+  "@affiliationScanAgain": {
+    "description": "Scan another code"
+  },
+  "affiliationManagedClaims": "Подтверждения в ваших областях",
+  "@affiliationManagedClaims": {
+    "description": "Verified in your areas"
+  },
+  "affiliationRevoke": "Отозвать подтверждение",
+  "@affiliationRevoke": {
+    "description": "Revoke verification"
+  },
+  "affiliationReason": "Причина отзыва",
+  "@affiliationReason": {
+    "description": "Reason for revocation"
+  },
+  "affiliationReasonRequired": "Укажите причину отзыва.",
+  "@affiliationReasonRequired": {
+    "description": "Enter a reason for revocation."
+  },
+  "affiliationCancel": "Отмена",
+  "@affiliationCancel": {
+    "description": "Cancel"
+  },
+  "affiliationRoster": "Подтверждённые участники",
+  "@affiliationRoster": {
+    "description": "The headman’s roster of verified area members."
+  },
+  "affiliationRosterEmpty": "В этой области нет подтверждённых участников.",
+  "@affiliationRosterEmpty": {
+    "description": "Empty state of the verified area roster."
+  }
 }

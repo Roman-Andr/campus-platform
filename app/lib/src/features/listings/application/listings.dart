@@ -7,7 +7,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../affiliations/domain/affiliation.dart';
 import '../../chat/application/chats.dart';
+import '../../profile/application/my_profile.dart';
 import '../data/listings_repository.dart';
 import '../domain/feed.dart';
 import 'feed_filters.dart';
@@ -43,24 +45,31 @@ class ListingFeed extends _$ListingFeed {
     ref.watch(authStatusProvider.select((s) => s.value));
     final search = ref.watch(feedSearchProvider);
     final online = ref.watch(networkStatusProvider);
+    final kind = affiliationKind(area);
+    if (kind != null) {
+      final membership = ref.watch(
+        myProfileProvider.select((profile) {
+          final user = profile.value;
+          return (user?.id, user?.confirmedAreaId(kind));
+        }),
+      );
+      if (membership.$2 == null) {
+        return const PageListingOutput(items: [], nextPage: null);
+      }
+    }
     final filters = await ref.watch(feedFilterSelectionProvider.future);
+    // Scoped results require a fresh server authorization. In particular,
+    // a former member must not be shown another area's cached results.
+    if (kind != null) return _fetch(filters, search);
     final owner = await ref.read(authStorageProvider).cacheNamespace();
     final cache = ref.read(listingsCacheProvider);
     final key = searchCacheKey(area, filters, search);
-    final cached = await cache.load(owner, key);
+    final stored = await cache.load(owner, key);
+    final cached = stored == null ? null : _cacheableFeed(stored);
     if (!online && cached != null) return cached;
     try {
-      final page = await ref
-          .read(campusApiProvider)
-          .listings
-          .listingFeed(
-            area: area,
-            q: search.isEmpty ? null : search,
-            kind: filters.kind?.apiValue,
-            categoryId: filters.categoryId,
-            dormitoryId: filters.dormitoryId,
-          );
-      await cache.save(owner, key, page);
+      final page = await _fetch(filters, search);
+      await cache.save(owner, key, _cacheableFeed(page));
       return page;
     } catch (error) {
       if (ApiFailure.from(error) is NetworkFailure && cached != null) {
@@ -70,9 +79,30 @@ class ListingFeed extends _$ListingFeed {
     }
   }
 
+  Future<PageListingOutput> _fetch(
+    FeedFilters filters,
+    String search, {
+    String? cursor,
+  }) => ref
+      .read(campusApiProvider)
+      .listings
+      .listingFeed(
+        area: area,
+        q: search.isEmpty ? null : search,
+        kind: filters.kind?.apiValue,
+        categoryId: filters.categoryId,
+        dormitoryId: filters.dormitoryId,
+        cursor: cursor,
+      );
+
   Future<void> more() async {
     final previous = state.value;
-    if (_loading || previous == null || previous.nextPage == null) return;
+    if (_loading ||
+        state.isLoading ||
+        previous == null ||
+        previous.nextPage == null) {
+      return;
+    }
     _loading = true;
     final search = ref.read(feedSearchProvider);
     final generation = Object();
@@ -80,17 +110,7 @@ class ListingFeed extends _$ListingFeed {
     try {
       final filters =
           ref.read(feedFilterSelectionProvider).value ?? FeedFilters.none;
-      final page = await ref
-          .read(campusApiProvider)
-          .listings
-          .listingFeed(
-            area: area,
-            q: search.isEmpty ? null : search,
-            kind: filters.kind?.apiValue,
-            categoryId: filters.categoryId,
-            dormitoryId: filters.dormitoryId,
-            cursor: previous.nextPage,
-          );
+      final page = await _fetch(filters, search, cursor: previous.nextPage);
       if (!ref.mounted || _generation != generation) return;
       final combined = PageListingOutput(
         items: {
@@ -98,10 +118,16 @@ class ListingFeed extends _$ListingFeed {
         }.values.toList(),
         nextPage: page.nextPage,
       );
-      final owner = await ref.read(authStorageProvider).cacheNamespace();
-      await ref
-          .read(listingsCacheProvider)
-          .save(owner, searchCacheKey(area, filters, search), combined);
+      if (affiliationKind(area) == null) {
+        final owner = await ref.read(authStorageProvider).cacheNamespace();
+        await ref
+            .read(listingsCacheProvider)
+            .save(
+              owner,
+              searchCacheKey(area, filters, search),
+              _cacheableFeed(combined),
+            );
+      }
       if (ref.mounted && _generation == generation) state = AsyncData(combined);
     } finally {
       if (_generation == generation) _loading = false;
@@ -145,6 +171,14 @@ Future<List<PhotoOutput>> listingPhotos(Ref ref, String id) async {
   }
   return photos;
 }
+
+PageListingOutput _cacheableFeed(PageListingOutput page) => PageListingOutput(
+  items: [
+    for (final item in page.items)
+      if (affiliationKind(item.visibility) == null) item,
+  ],
+  nextPage: page.nextPage,
+);
 
 /// A participation row as the plain interaction shared with other views.
 InteractionOutput asInteraction(ParticipationOutput item) =>
