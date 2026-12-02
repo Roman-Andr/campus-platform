@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../auth/application/sign_in_flow.dart';
@@ -20,23 +23,26 @@ class AccountEmailsScreen extends ConsumerStatefulWidget {
 
 class _AccountEmailsScreenState extends ConsumerState<AccountEmailsScreen> {
   var _busy = false;
+  Object? _error;
 
   Future<void> _add(AddressInputKind kind, {required bool replacing}) async {
-    final added = await showDialog<bool>(
+    final added = await showCampusDialog<bool>(
       context: context,
       builder: (context) => _AddEmailDialog(kind: kind, replacing: replacing),
     );
     if (added != true || !mounted) return;
+    setState(() => _error = null);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(context.l10n.emailsSaved)));
   }
 
   Future<void> _delete(AddressOutput address) async {
     final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showCampusDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.emailsDelete),
+        scrollable: true,
         content: Text(l10n.emailsDeleteConfirm(address.email)),
         actions: [
           TextButton(
@@ -51,8 +57,11 @@ class _AccountEmailsScreenState extends ConsumerState<AccountEmailsScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
+    if (confirmed != true || !mounted || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await ref.read(accountEmailActionsProvider.notifier).delete(address);
       if (mounted) {
@@ -60,15 +69,19 @@ class _AccountEmailsScreenState extends ConsumerState<AccountEmailsScreen> {
             .showSnackBar(SnackBar(content: Text(context.l10n.emailsDeleted)));
       }
     } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(accountEmailFailureMessage(context.l10n, error)),
-          ),
-        );
-      }
+      if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    try {
+      ref.invalidate(accountEmailsProvider);
+      await ref.read(accountEmailsProvider.future);
+      if (mounted) setState(() => _error = null);
+    } on Object {
+      // The provider's error is rendered with the retained list.
     }
   }
 
@@ -78,114 +91,152 @@ class _AccountEmailsScreenState extends ConsumerState<AccountEmailsScreen> {
     final emails = ref.watch(accountEmailsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileEmails)),
-      body: switch (emails) {
-        AsyncValue(value: final addresses?) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(accountEmailsProvider);
-            await ref.read(accountEmailsProvider.future);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              if (_busy) const LinearProgressIndicator(),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.info_outline),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(l10n.emailsBackupHint)),
-                      ],
-                    ),
-                  ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth,
+            ),
+            child: switch (emails) {
+              AsyncValue(value: final addresses?) => RefreshIndicator(
+                onRefresh: _refresh,
+                child: _addresses(
+                  addresses,
+                  loading: emails.isLoading,
+                  error: emails.error,
                 ),
               ),
-              for (final address in addresses)
-                ListTile(
-                  key: ValueKey('email-${address.id}'),
-                  leading: Icon(
-                    address.kind == AddressOutputKind.backup
-                        ? Icons.alternate_email
-                        : Icons.school_outlined,
-                  ),
-                  title: Text(address.email),
-                  subtitle: Text(
-                    address.kind == AddressOutputKind.backup
-                        ? l10n.emailsKindBackup
-                        : l10n.emailsKindCorporate,
-                  ),
-                  trailing: canDeleteAddress(address, addresses)
-                      ? IconButton(
-                          key: ValueKey('email-delete-${address.id}'),
-                          tooltip: l10n.emailsDelete,
-                          onPressed: _busy ? null : () => _delete(address),
-                          icon: const Icon(Icons.delete_outline),
-                        )
-                      : null,
-                ),
-              if (addresses
-                      .where((row) => row.kind == AddressOutputKind.corporate)
-                      .length ==
-                  1)
-                ListTile(
-                  leading: const Icon(Icons.lock_outline),
-                  title: Text(l10n.emailsLastCorporateNote),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton.tonal(
-                      key: const Key('emails-add-corporate'),
-                      onPressed: _busy
-                          ? null
-                          : () => _add(
-                              AddressInputKind.corporate,
-                              replacing: false,
-                            ),
-                      child: Text(l10n.emailsAddCorporate),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton.tonal(
-                      key:
-                          addresses.any(
-                            (row) => row.kind == AddressOutputKind.backup,
-                          )
-                          ? const Key('emails-replace-backup')
-                          : const Key('emails-add-backup'),
-                      onPressed: _busy
-                          ? null
-                          : () => _add(
-                              AddressInputKind.backup,
-                              replacing: addresses.any(
-                                (row) => row.kind == AddressOutputKind.backup,
-                              ),
-                            ),
-                      child: Text(
-                        addresses.any(
-                              (row) => row.kind == AddressOutputKind.backup,
-                            )
-                            ? l10n.emailsReplaceBackup
-                            : l10n.emailsAddBackup,
-                      ),
-                    ),
-                  ],
-                ),
+              AsyncValue(:final error?) => ApiErrorView(
+                error: error,
+                onRetry: _refresh,
               ),
-            ],
+              _ => const CircularProgressIndicator(),
+            },
           ),
         ),
-        AsyncValue(:final error?) => ApiErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(accountEmailsProvider),
+      ),
+    );
+  }
+
+  Widget _addresses(
+    List<AddressOutput> addresses, {
+    required bool loading,
+    required Object? error,
+  }) {
+    final l10n = context.l10n;
+    final hasBackup = addresses.any(
+      (row) => row.kind == AddressOutputKind.backup,
+    );
+    final lastCorporate =
+        addresses
+            .where((row) => row.kind == AddressOutputKind.corporate)
+            .length ==
+        1;
+    final failure = _error ?? error;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: CampusSpace.page,
+      children: [
+        if (failure != null) ...[
+          InlineNotice(
+            message: accountEmailFailureMessage(l10n, failure),
+            tone: NoticeTone.error,
+            action: error == null
+                ? null
+                : TextButton(onPressed: _refresh, child: Text(l10n.errorRetry)),
+          ),
+          const SizedBox(height: CampusSpace.sm),
+        ],
+        if (_busy || loading) const LinearProgressIndicator(),
+        if (addresses.isEmpty)
+          StatePanel(
+            title: l10n.emailsEmpty,
+            description: l10n.emailsEmptyHint,
+            icon: Icons.alternate_email,
+          ),
+        for (final address in addresses)
+          Padding(
+            padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+            child: _EmailCard(
+              key: ValueKey('email-${address.id}'),
+              email: address.email,
+              isBackup: address.kind == AddressOutputKind.backup,
+              deleteAction: canDeleteAddress(address, addresses)
+                  ? IconButton(
+                      key: ValueKey('email-delete-${address.id}'),
+                      tooltip: l10n.emailsDelete,
+                      onPressed: _busy ? null : () => _delete(address),
+                      icon: const Icon(Icons.delete_outline),
+                    )
+                  : null,
+            ),
+          ),
+        if (lastCorporate) ...[
+          InlineNotice(message: l10n.emailsLastCorporateNote),
+          const SizedBox(height: CampusSpace.sm),
+        ],
+        InlineNotice(message: l10n.emailsBackupHint),
+        const SizedBox(height: CampusSpace.md),
+        FilledButton.tonal(
+          key: const Key('emails-add-corporate'),
+          onPressed: _busy
+              ? null
+              : () => _add(AddressInputKind.corporate, replacing: false),
+          child: Text(l10n.emailsAddCorporate),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+        const SizedBox(height: CampusSpace.sm),
+        FilledButton.tonal(
+          key: hasBackup
+              ? const Key('emails-replace-backup')
+              : const Key('emails-add-backup'),
+          onPressed: _busy
+              ? null
+              : () => _add(AddressInputKind.backup, replacing: hasBackup),
+          child: Text(
+            hasBackup ? l10n.emailsReplaceBackup : l10n.emailsAddBackup,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmailCard extends StatelessWidget {
+  const _EmailCard({
+    required this.email,
+    required this.isBackup,
+    this.deleteAction,
+    super.key,
+  });
+
+  final String email;
+  final bool isBackup;
+  final Widget? deleteAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(isBackup ? Icons.alternate_email : Icons.school_outlined),
+        title: Text(email),
+        subtitle: Wrap(
+          spacing: CampusSpace.sm,
+          runSpacing: CampusSpace.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(isBackup ? l10n.emailsKindBackup : l10n.emailsKindCorporate),
+            StatusLabel(
+              data: StatusViewData(
+                label: l10n.emailsVerified,
+                tone: NoticeTone.success,
+              ),
+            ),
+          ],
+        ),
+        trailing: deleteAction,
+      ),
     );
   }
 }
@@ -312,18 +363,22 @@ class _AddEmailDialogState extends ConsumerState<_AddEmailDialog> {
         : l10n.emailsAddCorporate;
     return AlertDialog(
       title: Text(title),
+      scrollable: true,
       content: SizedBox(
-        width: 360,
+        width: CampusGeometry.readingWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_awaitingCode) ...[
               Text(l10n.emailsCodeSent(_email.text)),
-              const SizedBox(height: 16),
+              const SizedBox(height: CampusSpace.md),
               TextField(
                 key: const Key('email-code-input'),
                 controller: _code,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
                 enabled: !_busy,
                 autofocus: true,
                 keyboardType: TextInputType.number,
@@ -334,8 +389,7 @@ class _AddEmailDialogState extends ConsumerState<_AddEmailDialog> {
                 ],
                 decoration: InputDecoration(
                   labelText: l10n.signInCodeLabel,
-                  errorText: _codeError,
-                  errorMaxLines: 3,
+                  error: _codeError == null ? null : Text(_codeError!),
                 ),
                 onChanged: (_) {
                   if (_codeError != null) setState(() => _codeError = null);
@@ -354,8 +408,7 @@ class _AddEmailDialogState extends ConsumerState<_AddEmailDialog> {
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   labelText: l10n.emailsEmailLabel,
-                  errorText: _emailError,
-                  errorMaxLines: 3,
+                  error: _emailError == null ? null : Text(_emailError!),
                 ),
                 onChanged: (_) {
                   if (_emailError != null) setState(() => _emailError = null);
@@ -377,16 +430,18 @@ class _AddEmailDialogState extends ConsumerState<_AddEmailDialog> {
             onPressed: _busy ? null : _changeEmail,
             child: Text(l10n.signInChangeEmail),
           ),
-          FilledButton(
+          BusyAction(
             key: const Key('email-confirm'),
-            onPressed: _busy ? null : _confirm,
-            child: Text(l10n.emailsConfirm),
+            onPressed: _confirm,
+            busy: _busy,
+            label: l10n.emailsConfirm,
           ),
         ] else
-          FilledButton(
+          BusyAction(
             key: const Key('email-get-code'),
-            onPressed: _busy ? null : _sendCode,
-            child: Text(l10n.emailsGetCode),
+            onPressed: _sendCode,
+            busy: _busy,
+            label: l10n.emailsGetCode,
           ),
       ],
     );

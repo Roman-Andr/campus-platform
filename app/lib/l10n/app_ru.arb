@@ -3297,5 +3297,80 @@
   "profilePhotoPickerFailed": "Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
+  },
+  "settingsAppearance": "Оформление",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Лента уведомлений",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Приватность",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
+  "devicesConfirmCurrent": "Выйти на этом устройстве?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
+  "emailsEmpty": "Нет связанных адресов",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Подтверждён",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
+  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
+  "consentOptionalTitle": "Дополнительное согласие",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "Нет доступных документов",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
   }
 }

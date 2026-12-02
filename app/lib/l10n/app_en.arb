@@ -1864,5 +1864,80 @@
   "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Notification inbox",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Privacy",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Couldn't save your preference on this device.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Couldn't load preferences from this device.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
+  "devicesConfirmCurrent": "Sign out of this device?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "You will return to the sign-in screen.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "You will stay signed in on this device.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Pull to refresh the list of sessions.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
+  "emailsEmpty": "No linked addresses",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Add an address and confirm it with the code we send you.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Verified",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
+  "blockedUsersHint": "When you unblock someone, your message settings apply again.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
+  "consentOptionalTitle": "Optional consent",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "No documents available",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Try loading the current versions again.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
   }
 }

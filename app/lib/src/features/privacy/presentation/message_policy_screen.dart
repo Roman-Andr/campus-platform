@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
@@ -65,71 +67,58 @@ class _MessagePolicyScreenState extends ConsumerState<MessagePolicyScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final policy = ref.watch(messagePolicyControllerProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.messagePolicyTitle)),
-      body: switch (policy) {
-        AsyncValue(value: final current?) => _body(l10n, current),
-        AsyncValue(:final error?) => ApiErrorView(
-          error: error,
-          message: privacyFailureMessage,
-          onRetry: () => ref.invalidate(messagePolicyControllerProvider),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+    final current = policy.value;
+    return FlowScaffold(
+      title: l10n.messagePolicyTitle,
+      children: [
+        if (current != null) ...[
+          if (_error case final error?)
+            InlineNotice(
+              key: const Key('policy-error'),
+              message: error,
+              tone: NoticeTone.error,
+              action: _failedPolicy == null
+                  ? null
+                  : TextButton(
+                      key: const Key('policy-retry'),
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_save(_failedPolicy!)),
+                      child: Text(l10n.errorRetry),
+                    ),
+            ),
+          if (_busy || policy.isLoading) const LinearProgressIndicator(),
+          Card(
+            margin: EdgeInsets.zero,
+            child: RadioGroup<MessagePolicy>(
+              groupValue: current,
+              onChanged: (value) {
+                if (value != null) unawaited(_save(value));
+              },
+              child: Column(
+                children: [
+                  for (final option in MessagePolicy.values)
+                    RadioListTile<MessagePolicy>(
+                      key: ValueKey('policy-${option.name}'),
+                      enabled: !_busy,
+                      value: option,
+                      title: Text(messagePolicyLabel(l10n, option)),
+                      subtitle: Text(messagePolicyHint(l10n, option)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Text(l10n.messagePolicyIntro),
+        ] else if (policy.error case final error?)
+          ApiErrorView(
+            error: error,
+            message: privacyFailureMessage,
+            onRetry: () => ref.invalidate(messagePolicyControllerProvider),
+          )
+        else
+          const Center(child: CircularProgressIndicator()),
+      ],
     );
   }
-
-  Widget _body(AppLocalizations l10n, MessagePolicy current) => ListView(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Text(l10n.messagePolicyIntro),
-      ),
-      RadioGroup<MessagePolicy>(
-        groupValue: current,
-        onChanged: (value) {
-          if (!_busy && value != null) unawaited(_save(value));
-        },
-        child: Column(
-          children: [
-            for (final option in MessagePolicy.values)
-              RadioListTile<MessagePolicy>(
-                key: ValueKey('policy-${option.name}'),
-                value: option,
-                title: Text(messagePolicyLabel(l10n, option)),
-                subtitle: Text(messagePolicyHint(l10n, option)),
-              ),
-          ],
-        ),
-      ),
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Column(
-            key: const Key('policy-error'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              if (_failedPolicy != null)
-                TextButton(
-                  key: const Key('policy-retry'),
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_save(_failedPolicy!)),
-                  child: Text(l10n.errorRetry),
-                ),
-            ],
-          ),
-        ),
-      if (_busy)
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-    ],
-  );
 }
