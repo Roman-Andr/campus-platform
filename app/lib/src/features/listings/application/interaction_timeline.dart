@@ -42,7 +42,7 @@ class InteractionTimeline extends _$InteractionTimeline {
     _loading = true;
     try {
       final page = await _fetch(previous.nextPage);
-      if (!ref.mounted) return;
+      if (!ref.mounted || state.isLoading || state.value != previous) return;
       final seen = {for (final event in previous.events) event.id};
       state = AsyncData(
         TimelinePage([

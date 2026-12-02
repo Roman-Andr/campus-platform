@@ -1424,6 +1424,38 @@
   "@mySectionBusy": {
     "description": "Own listings filter: reserved (busy) listings."
   },
+  "activityAll": "Все",
+  "@activityAll": {},
+  "activityNext": "Ближайшее дело",
+  "@activityNext": {},
+  "activityParticipationEmpty": "В этом разделе пока нет участий.",
+  "@activityParticipationEmpty": {},
+  "activityEmptyPage": "На этой странице нет подходящих дел.",
+  "@activityEmptyPage": {},
+  "activityMeetingAt": "Встреча: {time}",
+  "@activityMeetingAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHoldUntil": "Бронь действует до {time}",
+  "@activityHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityResponseBy": "Срок ответа: {time}",
+  "@activityResponseBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindGiveaway": "Отдам даром",
   "@listingKindGiveaway": {
     "description": "Listing kind name: giveaway."
@@ -1463,6 +1495,8 @@
   },
   "timelineTitle": "История взаимодействия",
   "@timelineTitle": {},
+  "activityHistory": "Хронология",
+  "@activityHistory": {},
   "timelineOpen": "История",
   "@timelineOpen": {},
   "timelineEmpty": "Событий пока нет",
@@ -1483,6 +1517,12 @@
   "@timelineAutoRejected": {},
   "timelineStageChanged": "Этап изменён",
   "@timelineStageChanged": {},
+  "timelineMeetingProposed": "Предложено время",
+  "@timelineMeetingProposed": {},
+  "timelineMeetingScheduled": "Время согласовано",
+  "@timelineMeetingScheduled": {},
+  "timelineMeetingRescheduled": "Время изменено",
+  "@timelineMeetingRescheduled": {},
   "timelineOther": "Действие",
   "@timelineOther": {},
   "timelineStatusChange": "{from} → {to}",
@@ -1691,6 +1731,14 @@
   "@waitlistSection": {
     "description": "Heading of active queues in the My tab."
   },
+  "activityQueueError": "Не удалось загрузить очередь.",
+  "@activityQueueError": {},
+  "activityQueueLeft": "Вы вышли из очереди",
+  "@activityQueueLeft": {},
+  "activityQueueRemoved": "Запись снята с очереди",
+  "@activityQueueRemoved": {},
+  "activityQueueArchiveEmpty": "В архиве очереди пока нет записей.",
+  "@activityQueueArchiveEmpty": {},
   "waitlistFree": "Место уже свободно: забронируйте вещь.",
   "@waitlistFree": {
     "description": "The listing has a free place, so a queue is not available."
@@ -1768,6 +1816,14 @@
   "@offerOpenListing": {
     "description": "Opens the listing of an unavailable place offer."
   },
+  "activityOfferClaimed": "Предложение принято",
+  "@activityOfferClaimed": {},
+  "activityOfferBy": "Подтвердите до {time}",
+  "@activityOfferBy": {"placeholders": {"time": {"type": "String"}}},
+  "activityOfferHint": "Подтвердите место, пока действует предложение.",
+  "@activityOfferHint": {},
+  "activityOfferOffline": "Подключитесь к сети, чтобы ответить на предложение.",
+  "@activityOfferOffline": {},
   "realtimeConnecting": "Подключение к реальному времени…",
   "@realtimeConnecting": {
     "description": "Shown while the realtime client connects."

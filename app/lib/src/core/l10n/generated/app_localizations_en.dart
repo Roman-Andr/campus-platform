@@ -1140,6 +1140,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mySectionBusy => 'Reserved';
 
   @override
+  String get activityAll => 'All';
+
+  @override
+  String get activityNext => 'Next up';
+
+  @override
+  String get activityParticipationEmpty => 'No participation in this section.';
+
+  @override
+  String get activityEmptyPage => 'No matching tasks on this page.';
+
+  @override
+  String activityMeetingAt(String time) {
+    return 'Meeting: $time';
+  }
+
+  @override
+  String activityHoldUntil(String time) {
+    return 'Reservation ends: $time';
+  }
+
+  @override
+  String activityResponseBy(String time) {
+    return 'Response due: $time';
+  }
+
+  @override
   String get listingKindGiveaway => 'Giveaway';
 
   @override
@@ -1167,6 +1194,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineTitle => 'Interaction history';
+
+  @override
+  String get activityHistory => 'History';
 
   @override
   String get timelineOpen => 'History';
@@ -1198,6 +1228,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineStageChanged => 'Stage changed';
+
+  @override
+  String get timelineMeetingProposed => 'Time proposed';
+
+  @override
+  String get timelineMeetingScheduled => 'Time agreed';
+
+  @override
+  String get timelineMeetingRescheduled => 'Time changed';
 
   @override
   String get timelineOther => 'Action';
@@ -1356,6 +1395,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitlistSection => 'Your queues';
 
   @override
+  String get activityQueueError => 'The queue could not be loaded.';
+
+  @override
+  String get activityQueueLeft => 'You left the queue';
+
+  @override
+  String get activityQueueRemoved => 'Removed from the queue';
+
+  @override
+  String get activityQueueArchiveEmpty => 'No archived queue entries.';
+
+  @override
   String get waitlistFree =>
       'A place is already free: reserve the item instead.';
 
@@ -1414,6 +1465,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerOpenListing => 'Open listing';
+
+  @override
+  String get activityOfferClaimed => 'Offer accepted';
+
+  @override
+  String activityOfferBy(String time) {
+    return 'Confirm by $time';
+  }
+
+  @override
+  String get activityOfferHint =>
+      'Confirm your place before the offer expires.';
+
+  @override
+  String get activityOfferOffline => 'Connect to respond to the offer.';
 
   @override
   String get realtimeConnecting => 'Connecting to realtime…';

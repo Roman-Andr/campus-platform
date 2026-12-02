@@ -2084,6 +2084,48 @@ abstract class AppLocalizations {
   /// **'Занятые'**
   String get mySectionBusy;
 
+  /// No description provided for @activityAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get activityAll;
+
+  /// No description provided for @activityNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшее дело'**
+  String get activityNext;
+
+  /// No description provided for @activityParticipationEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом разделе пока нет участий.'**
+  String get activityParticipationEmpty;
+
+  /// No description provided for @activityEmptyPage.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой странице нет подходящих дел.'**
+  String get activityEmptyPage;
+
+  /// No description provided for @activityMeetingAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встреча: {time}'**
+  String activityMeetingAt(String time);
+
+  /// No description provided for @activityHoldUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бронь действует до {time}'**
+  String activityHoldUntil(String time);
+
+  /// No description provided for @activityResponseBy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок ответа: {time}'**
+  String activityResponseBy(String time);
+
   /// Listing kind name: giveaway.
   ///
   /// In ru, this message translates to:
@@ -2137,6 +2179,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'История взаимодействия'**
   String get timelineTitle;
+
+  /// No description provided for @activityHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хронология'**
+  String get activityHistory;
 
   /// No description provided for @timelineOpen.
   ///
@@ -2197,6 +2245,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Этап изменён'**
   String get timelineStageChanged;
+
+  /// No description provided for @timelineMeetingProposed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложено время'**
+  String get timelineMeetingProposed;
+
+  /// No description provided for @timelineMeetingScheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время согласовано'**
+  String get timelineMeetingScheduled;
+
+  /// No description provided for @timelineMeetingRescheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время изменено'**
+  String get timelineMeetingRescheduled;
 
   /// No description provided for @timelineOther.
   ///
@@ -2468,6 +2534,30 @@ abstract class AppLocalizations {
   /// **'Ваши очереди'**
   String get waitlistSection;
 
+  /// No description provided for @activityQueueError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить очередь.'**
+  String get activityQueueError;
+
+  /// No description provided for @activityQueueLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вышли из очереди'**
+  String get activityQueueLeft;
+
+  /// No description provided for @activityQueueRemoved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись снята с очереди'**
+  String get activityQueueRemoved;
+
+  /// No description provided for @activityQueueArchiveEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В архиве очереди пока нет записей.'**
+  String get activityQueueArchiveEmpty;
+
   /// The listing has a free place, so a queue is not available.
   ///
   /// In ru, this message translates to:
@@ -2575,6 +2665,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть объявление'**
   String get offerOpenListing;
+
+  /// No description provided for @activityOfferClaimed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложение принято'**
+  String get activityOfferClaimed;
+
+  /// No description provided for @activityOfferBy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите до {time}'**
+  String activityOfferBy(String time);
+
+  /// No description provided for @activityOfferHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите место, пока действует предложение.'**
+  String get activityOfferHint;
+
+  /// No description provided for @activityOfferOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к сети, чтобы ответить на предложение.'**
+  String get activityOfferOffline;
 
   /// Shown while the realtime client connects.
   ///
