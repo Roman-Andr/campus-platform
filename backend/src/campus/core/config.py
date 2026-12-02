@@ -732,6 +732,16 @@ class Settings(BaseSettings):
         default=5.0, gt=0, description="Seconds to wait for FCM or its OAuth endpoint."
     )
 
+    fcm_android_priority: Literal["high", "normal"] = Field(
+        default="high", description="FCM delivery priority for Android alerts."
+    )
+    fcm_android_ttl_seconds: int = Field(
+        default=300,
+        ge=0,
+        le=2_419_200,
+        description="Maximum lifetime of an Android push in the FCM queue.",
+    )
+
     # Centrifugo (specification, 4.4, 4.6): the API issues JWT tokens signed
     # with the shared HMAC secret and talks to the server API for history and
     # forced unsubscribe. Clients reach only the public transports.
