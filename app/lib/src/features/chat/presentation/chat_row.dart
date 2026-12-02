@@ -43,7 +43,9 @@ class ChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final supporting = theme.textTheme.bodySmall;
+    final supporting = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
     final unread = data.unreadCount;
     final hasUnread = unread != null && unread > 0;
     return Card(
@@ -58,16 +60,18 @@ class ChatRow extends StatelessWidget {
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: CampusSpace.page,
+          padding: const EdgeInsets.symmetric(
+            horizontal: CampusSpace.sm + CampusSpace.xs,
+            vertical: CampusSpace.sm,
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
                 child: data.isGroup
                     ? const CircleAvatar(child: Icon(Icons.groups_outlined))
                     : CampusAvatar(label: data.title),
               ),
-              const SizedBox(width: CampusSpace.md),
+              const SizedBox(width: CampusSpace.sm + CampusSpace.xs),
               Expanded(
                 child: Semantics(
                   label: switch (unread) {
@@ -78,15 +82,25 @@ class ChatRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        data.title,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                      _heading(
+                        theme.textTheme.titleMedium?.copyWith(
                           fontWeight: hasUnread ? FontWeight.bold : null,
                         ),
+                        supporting,
                       ),
                       if (data.listing case final listing?)
-                        Text(listing, style: supporting),
-                      const SizedBox(height: CampusSpace.xs),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.article_outlined,
+                              size: CampusSpace.md,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: CampusSpace.xs),
+                            Expanded(child: Text(listing, style: supporting)),
+                          ],
+                        ),
                       Row(
                         children: [
                           Expanded(
@@ -114,11 +128,6 @@ class ChatRow extends StatelessWidget {
                           ],
                         ],
                       ),
-                      if (data.time case final time?)
-                        Padding(
-                          padding: const EdgeInsets.only(top: CampusSpace.xs),
-                          child: Text(time, style: supporting),
-                        ),
                     ],
                   ),
                 ),
@@ -126,6 +135,26 @@ class ChatRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _heading(TextStyle? titleStyle, TextStyle? timeStyle) {
+    final title = Text(data.title, style: titleStyle);
+    final time = data.time;
+    if (time == null) return title;
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(child: title),
+          const SizedBox(width: CampusSpace.sm),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
+            child: Text(time, style: timeStyle, textAlign: TextAlign.end),
+          ),
+        ],
       ),
     );
   }
