@@ -212,6 +212,8 @@ class TimelineEventTile extends ConsumerWidget {
                   ),
           ),
           if (reason != null) Text(l.timelineReason(reason)),
+          if (event.details?['handover_confirmed_by_return'] == true)
+            Text(l.timelineHandoverConfirmedByReturn),
           if (event.viaAssistant || event.offlineQr)
             Wrap(
               spacing: 8,

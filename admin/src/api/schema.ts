@@ -239,6 +239,69 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/complaint-cases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin List Complaint Cases
+     * @description The queue: hidden and other priority cases first, then oldest first.
+     */
+    get: operations['admin_list_complaint_cases'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/complaint-cases/{case_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Get Complaint Case
+     * @description One case with every complaint, its weight and reason snapshot.
+     */
+    get: operations['admin_get_complaint_case'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/complaint-cases/{case_id}/decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin Decide Complaint Case
+     * @description Uphold or dismiss every open complaint of the case once.
+     *
+     *     Dismissing restores the content the case hid; both decisions update the
+     *     complainants' weights. A stale version is a 409 with the current one.
+     */
+    post: operations['admin_decide_complaint_case'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/health': {
     parameters: {
       query?: never;
@@ -702,6 +765,77 @@ export interface paths {
      * @description One case of the caller with its chronology and current subject.
      */
     get: operations['get_my_dispute'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/complaints': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List My Complaints
+     * @description The caller's complaints, newest first by default.
+     */
+    get: operations['list_my_complaints'];
+    put?: never;
+    /**
+     * File My Complaint
+     * @description File a complaint about an object the caller can read.
+     *
+     *     An object the caller cannot read is a 404. A repeated complaint about
+     *     an object whose case is still open returns the first complaint with
+     *     200 and adds no weight; ``Idempotency-Key`` replays the stored answer.
+     */
+    post: operations['file_my_complaint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/complaints/{complaint_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get My Complaint
+     * @description One complaint of the caller; somebody else's is a 404.
+     */
+    get: operations['get_my_complaint'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/me/hidden-content': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List My Hidden Content
+     * @description The caller's content hidden until a decision, with the reasons.
+     *
+     *     Complainants are never named; the reasons are the distinct reasons of
+     *     the complaints in the request language.
+     */
+    get: operations['list_my_hidden_content'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2442,7 +2576,8 @@ export interface paths {
      *     return deadline becomes the handover plus the author's loan period. The
      *     code is validated exactly like a final confirmation: its signed payload,
      *     the time window, the device key and the one-time nonce. A repeated
-     *     handover and a non-loan interaction are refused.
+     *     handover while the loan is issued and a non-loan interaction are
+     *     refused. After QR completion a valid code returns the completed state.
      */
     post: operations['hand_over_loan'];
     delete?: never;
@@ -2464,11 +2599,10 @@ export interface paths {
      * Return Loan
      * @description Confirm the return of a lent item and complete the interaction.
      *
-     *     The action is possible only after the confirmed handover: a code
-     *     presented before the "issued" stage is refused, so a return never
-     *     replaces the handover. The same signed payload, time window, device key
-     *     and single-use nonce checks apply. A loan already marked "not returned"
-     *     is closed for QR returns; the disputed item is decided by the moderator.
+     *     If the handover has not reached the server yet, the return also confirms
+     *     it and records this in the journal. The same signed payload, time window,
+     *     device key and single-use nonce checks apply. A loan already marked
+     *     "not returned" is resolved through the dispute.
      */
     post: operations['return_loan'];
     delete?: never;
@@ -2494,9 +2628,10 @@ export interface paths {
      *     scanning device may deliver it later. The server accepts it when the
      *     Ed25519 signature is valid for the key that existed at ``issued_at``,
      *     the interaction was already accepted, ``issued_at`` is not later than
-     *     the receipt and the code is at most 24 hours old. The device-generated
-     *     ``confirmation_id`` makes a retry after the Idempotency-Key expiry
-     *     return the stored result; an altered payload with the same id conflicts.
+     *     the receipt and the code is at most 24 hours old. The action in the
+     *     signed payload determines the transition. On ``qr_already_confirmed``
+     *     the client treats the scan as already confirmed and clears it from the
+     *     queue. An altered payload with a reused confirmation ID conflicts.
      */
     post: operations['scan_offline_qr'];
     delete?: never;
@@ -2516,11 +2651,11 @@ export interface paths {
     put?: never;
     /**
      * Issue Code
-     * @description Issue a six-digit code for this participant to show to the other one.
+     * @description Issue a six-digit code for the selected action.
      *
-     *     The code has six decimal digits (leading zeroes included), lives for the
-     *     configured 30 seconds and carries the cumulative limit of incorrect
-     *     entries. Reissuing replaces the code but never resets that limit.
+     *     Both participants can request their own code. A new request replaces
+     *     only that presenter's code. Codes live for the configured 30 seconds
+     *     and share the interaction's cumulative limit of incorrect entries.
      */
     post: operations['issue_code'];
     delete?: never;
@@ -2540,7 +2675,7 @@ export interface paths {
     put?: never;
     /**
      * Confirm Code
-     * @description Complete an accepted interaction with the other participant's code.
+     * @description Apply the action bound to the other participant's code.
      *
      *     The server checks the code against a keyed hash and increments the
      *     counter in the request transaction. A wrong entry is returned as an
@@ -3014,6 +3149,66 @@ export interface components {
       verified_at: string;
     };
     /**
+     * AdminComplaintOut
+     * @description A complaint in the moderator's case view.
+     */
+    AdminComplaintOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Case Id
+       * Format: uuid
+       */
+      case_id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Reason Id
+       * Format: uuid
+       */
+      reason_id: string;
+      /** Reason Code */
+      reason_code: string;
+      /** Rules Clause */
+      rules_clause: string;
+      /** Comment */
+      comment: string | null;
+      status: components['schemas']['ComplaintStatus'];
+      /** Message Ids */
+      message_ids: string[];
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /**
+       * Reporter Id
+       * Format: uuid
+       */
+      reporter_id: string;
+      /** Reason Name Ru */
+      reason_name_ru: string;
+      /** Reason Name En */
+      reason_name_en: string;
+      /**
+       * Rules Document Id
+       * Format: uuid
+       */
+      rules_document_id: string;
+      /** Weight */
+      weight: string;
+    };
+    /**
      * AdminDisputeSummaryOut
      * @description A queue row with the target-time marker of the panel.
      */
@@ -3366,6 +3561,23 @@ export interface components {
      * @enum {string}
      */
     CancellationActor: 'author' | 'participant' | 'system';
+    /**
+     * CaseDecision
+     * @description ``uphold`` confirms the complaints; ``dismiss`` rejects them.
+     * @enum {string}
+     */
+    CaseDecision: 'uphold' | 'dismiss';
+    /** CaseDecisionInput */
+    CaseDecisionInput: {
+      /** Version */
+      version: number;
+      decision: components['schemas']['CaseDecision'];
+      /**
+       * Reason
+       * @description The justification recorded in the audit journal.
+       */
+      reason: string;
+    };
     /** CategoryList */
     CategoryList: {
       /** Items */
@@ -3632,12 +3844,23 @@ export interface components {
       completion_method: components['schemas']['CompletionMethod'] | null;
       /** Rating Weight */
       rating_weight: number | null;
+      /** Stage */
+      stage?: string | null;
+      /** Return Due At */
+      return_due_at?: string | null;
       /**
        * Server Time
        * Format: date-time
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /**
+     * CodeIssueInput
+     * @description The action authorized by the participant who requests a code.
+     */
+    CodeIssueInput: {
+      action: components['schemas']['ConfirmationAction'];
     };
     /**
      * CodeIssueOutput
@@ -3664,6 +3887,7 @@ export interface components {
        * @description Exactly six digits, including leading zeroes.
        */
       code: string;
+      action: components['schemas']['ConfirmationAction'];
       /**
        * Issued At
        * Format: date-time
@@ -3687,6 +3911,175 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /** ComplaintCaseDetailOut */
+    ComplaintCaseDetailOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Author Id
+       * Format: uuid
+       */
+      author_id: string;
+      status: components['schemas']['ComplaintCaseStatus'];
+      /** Weight */
+      weight: string;
+      /** Priority */
+      priority: boolean;
+      /** Prioritized At */
+      prioritized_at: string | null;
+      /** Hidden At */
+      hidden_at: string | null;
+      hide_source: components['schemas']['HideSource'] | null;
+      /** Hidden By Id */
+      hidden_by_id: string | null;
+      /**
+       * Opened At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      opened_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By Id */
+      decided_by_id: string | null;
+      /** Version */
+      version: number;
+      /** Decision Reason */
+      decision_reason: string | null;
+      /** Complaints */
+      complaints: components['schemas']['AdminComplaintOut'][];
+    };
+    /**
+     * ComplaintCaseOut
+     * @description A queue row; priority cases come first.
+     */
+    ComplaintCaseOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Author Id
+       * Format: uuid
+       */
+      author_id: string;
+      status: components['schemas']['ComplaintCaseStatus'];
+      /** Weight */
+      weight: string;
+      /** Priority */
+      priority: boolean;
+      /** Prioritized At */
+      prioritized_at: string | null;
+      /** Hidden At */
+      hidden_at: string | null;
+      hide_source: components['schemas']['HideSource'] | null;
+      /** Hidden By Id */
+      hidden_by_id: string | null;
+      /**
+       * Opened At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      opened_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By Id */
+      decided_by_id: string | null;
+      /** Version */
+      version: number;
+    };
+    /**
+     * ComplaintCaseStatus
+     * @enum {string}
+     */
+    ComplaintCaseStatus: 'open' | 'upheld' | 'dismissed';
+    /**
+     * ComplaintInput
+     * @description One complaint about one object with a reason of the catalogue.
+     */
+    ComplaintInput: {
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Reason Id
+       * Format: uuid
+       */
+      reason_id: string;
+      /**
+       * Comment
+       * @description Optional details; the configured length limit applies.
+       */
+      comment?: string | null;
+      /**
+       * Message Ids
+       * @description Further messages of the same chat attached to a message complaint; the reported message is always attached.
+       */
+      message_ids?: string[];
+    };
+    /**
+     * ComplaintOut
+     * @description The complainant's view: never the weight or other complainants.
+     */
+    ComplaintOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Case Id
+       * Format: uuid
+       */
+      case_id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Reason Id
+       * Format: uuid
+       */
+      reason_id: string;
+      /** Reason Code */
+      reason_code: string;
+      /** Rules Clause */
+      rules_clause: string;
+      /** Comment */
+      comment: string | null;
+      status: components['schemas']['ComplaintStatus'];
+      /** Message Ids */
+      message_ids: string[];
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
+      /** Reviewed At */
+      reviewed_at: string | null;
     };
     /** ComplaintReasonEdit */
     ComplaintReasonEdit: {
@@ -3762,6 +4155,23 @@ export interface components {
       updated_at: string;
     };
     /**
+     * ComplaintStatus
+     * @description A complaint is open until its case is decided.
+     * @enum {string}
+     */
+    ComplaintStatus: 'open' | 'confirmed' | 'rejected';
+    /**
+     * ComplaintTargetType
+     * @description What a complaint is about; the typed extension point of #91.
+     *
+     *     ``listing`` covers every kind of the shared feed aggregate, including
+     *     informational publications. Forum topics, page posts, polls and
+     *     comments of modules 16 and 20 are added here together with a check
+     *     constraint migration and a :class:`ComplaintTarget` adapter.
+     * @enum {string}
+     */
+    ComplaintTargetType: 'listing' | 'message' | 'review' | 'profile';
+    /**
      * CompletionMethod
      * @description How an accepted interaction reached the completed status.
      *
@@ -3786,6 +4196,12 @@ export interface components {
       /** Code */
       code: string;
     };
+    /**
+     * ConfirmationAction
+     * @description The meeting or loan stage the participants are confirming.
+     * @enum {string}
+     */
+    ConfirmationAction: 'complete' | 'loan_handover' | 'loan_return';
     /** CrossBorderInput */
     CrossBorderInput: {
       /**
@@ -4534,6 +4950,52 @@ export interface components {
        */
       actual_until: string;
     };
+    /** HiddenContentList */
+    HiddenContentList: {
+      /** Items */
+      items: components['schemas']['HiddenContentOut'][];
+    };
+    /**
+     * HiddenContentOut
+     * @description The author's own hidden content and why it is hidden.
+     */
+    HiddenContentOut: {
+      /**
+       * Case Id
+       * Format: uuid
+       */
+      case_id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      /**
+       * Target Id
+       * Format: uuid
+       */
+      target_id: string;
+      /**
+       * Hidden At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      hidden_at: string;
+      source: components['schemas']['HideSource'];
+      /** Reasons */
+      reasons: components['schemas']['HiddenReasonOut'][];
+    };
+    /** HiddenReasonOut */
+    HiddenReasonOut: {
+      /** Code */
+      code: string;
+      /** Name */
+      name: string;
+      /** Rules Clause */
+      rules_clause: string;
+    };
+    /**
+     * HideSource
+     * @description Why the content of a case was hidden until the decision.
+     * @enum {string}
+     */
+    HideSource: 'weight' | 'headman';
     /**
      * InteractionCancellationPreview
      * @description What a participant sees before cancelling an accepted interaction.
@@ -5414,7 +5876,7 @@ export interface components {
     OfflineQrScanInput: {
       /**
        * Payload
-       * @description Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at and nonce. The private key never leaves the showing device.
+       * @description Base64url-encoded UTF-8 JSON with v=2, confirmation_id, listing_id, interaction_id, presenter_id, key_id, issued_at, nonce and action (complete, loan_handover or loan_return). The private key never leaves the showing device.
        */
       payload: string;
       /**
@@ -5467,6 +5929,10 @@ export interface components {
       completion_method: components['schemas']['CompletionMethod'] | null;
       /** Rating Weight */
       rating_weight: number | null;
+      /** Stage */
+      stage?: string | null;
+      /** Return Due At */
+      return_due_at?: string | null;
       /**
        * Nonce
        * Format: uuid
@@ -5486,7 +5952,9 @@ export interface components {
       received_at: string;
       /**
        * Replayed
-       * @description True when the same confirmation_id was already stored and the original result is returned without a second effect.
+       * @deprecated
+       * @description Always false. An already confirmed scan returns qr_already_confirmed.
+       * @default false
        */
       replayed: boolean;
       /**
@@ -5540,6 +6008,26 @@ export interface components {
     Page_ChatSearchResult_: {
       /** Items */
       items: components['schemas']['ChatSearchResult'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[ComplaintCaseOut] */
+    Page_ComplaintCaseOut_: {
+      /** Items */
+      items: components['schemas']['ComplaintCaseOut'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[ComplaintOut] */
+    Page_ComplaintOut_: {
+      /** Items */
+      items: components['schemas']['ComplaintOut'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -5960,7 +6448,15 @@ export interface components {
         | 'client_update_required'
         | 'client_version_invalid'
         | 'client_version_missing'
+        | 'complaint_case_decided'
+        | 'complaint_case_version_conflict'
+        | 'complaint_comment_invalid'
+        | 'complaint_decision_reason_invalid'
+        | 'complaint_messages_invalid'
+        | 'complaint_own_content'
+        | 'complaint_rate_limited'
         | 'complaint_reason_code_conflict'
+        | 'complaint_reason_invalid'
         | 'complaint_reason_rules_invalid'
         | 'complaint_reason_version_conflict'
         | 'confirmation_code_already_completed'
@@ -6086,7 +6582,6 @@ export interface components {
         | 'qr_key_invalid'
         | 'qr_loan_action_required'
         | 'qr_loan_already_issued'
-        | 'qr_loan_not_handed_over'
         | 'qr_loan_return_marked'
         | 'qr_nonce_reused'
         | 'qr_not_accepted'
@@ -8753,6 +9248,342 @@ export interface operations {
       };
     };
   };
+  admin_list_complaint_cases: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ComplaintCaseStatus'] | null;
+        target_type?: components['schemas']['ComplaintTargetType'] | null;
+        author_id?: string | null;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_ComplaintCaseOut_'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  admin_get_complaint_case: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ComplaintCaseDetailOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  admin_decide_complaint_case: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CaseDecisionInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ComplaintCaseDetailOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   get_health: {
     parameters: {
       query?: never;
@@ -11018,6 +11849,444 @@ export interface operations {
       };
       /** @description The client version is too old (client_update_required). */
       426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_my_complaints: {
+    parameters: {
+      query?: {
+        order_by?: 'created_at' | '-created_at';
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_ComplaintOut_'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  file_my_complaint: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ComplaintInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ComplaintOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_my_complaint: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        complaint_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ComplaintOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_my_hidden_content: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiddenContentList'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -22327,7 +23596,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CodeIssueInput'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

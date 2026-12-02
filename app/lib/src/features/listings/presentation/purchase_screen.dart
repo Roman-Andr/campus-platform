@@ -8,6 +8,7 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/city_date_time_picker.dart';
+import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
 import '../application/listings.dart';
@@ -580,6 +581,9 @@ class _PurchaseOwnShare extends ConsumerWidget {
                     .read(campusApiProvider)
                     .listings
                     .leaveMyPurchaseShare(listingId: listing.id);
+                if (context.mounted) {
+                  revokeListingGroup(ref, listing.id, ListChatsKind.purchase);
+                }
               },
               after: () => ScaffoldMessenger.maybeOf(context)
                   ?.showSnackBar(SnackBar(content: Text(l.purchaseShareLeft))),

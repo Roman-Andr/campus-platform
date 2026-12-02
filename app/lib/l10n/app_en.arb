@@ -1002,6 +1002,20 @@
   "@chatLoadOlder": {"description":  "Loads the previous page of the history."},
   "chatStart": "Write a message",
   "@chatStart": {"description":  "Opens a personal chat with the author of a listing."},
+  "chatGroupOpen": "Open group chat",
+  "@chatGroupOpen": {"description": "Opens the group chat linked to a listing."},
+  "chatGroupMembers": "Members",
+  "@chatGroupMembers": {"description": "Opens the list of active group members."},
+  "chatGroupOrganizer": "Organizer",
+  "@chatGroupOrganizer": {"description": "Role of the organizer in the group member list."},
+  "chatEventGroup": "Event group chat",
+  "@chatEventGroup": {"description": "Fallback title for an event group chat."},
+  "chatPurchaseGroup": "Purchase group chat",
+  "@chatPurchaseGroup": {"description": "Fallback title for a purchase group chat."},
+  "chatGroupFormerMember": "Former member",
+  "@chatGroupFormerMember": {"description": "Author label for a message from a former group member."},
+  "chatGroupLoadFailed": "Could not load the group chat. {error}",
+  "@chatGroupLoadFailed": {"description": "A listing group could not be loaded.", "placeholders": {"error": {"type": "String"}}},
   "chatNotFound": "Chat unavailable",
   "@chatNotFound": {"description":  "The chat does not exist or is not available."},
   "chatForbiddenAlumni": "Alumni can write only in existing chats.",
@@ -1633,6 +1647,8 @@
   "@timelineLoanHandedOver": {"description": "Journal event of a confirmed handover."},
   "timelineLoanReturned": "Item return confirmed",
   "@timelineLoanReturned": {"description": "Journal event of a confirmed return."},
+  "timelineHandoverConfirmedByReturn": "Handover confirmed by return",
+  "@timelineHandoverConfirmedByReturn": {"description": "Note on a return that also confirms the handover."},
   "timelineLoanNotReturned": "Item marked as not returned",
   "@timelineLoanNotReturned": {"description": "Journal event of the owner's not-returned mark."},
   "reviewSummaryTitle": "A review of the interaction",
@@ -1820,5 +1836,47 @@
   "shellCreateUnavailable": "Creation is available to current students and employees.",
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
+  },
+  "signInCommunityTitle": "A private campus community",
+  "@signInCommunityTitle": {
+    "description": "Introduces sign-in for the private university community."
+  },
+  "signInCodeDelivery": "Check your inbox",
+  "@signInCodeDelivery": {
+    "description": "Introduces where the sign-in code was sent."
+  },
+  "signInPasteCode": "Paste code",
+  "@signInPasteCode": {
+    "description": "Pastes a sign-in code from the clipboard."
+  },
+  "profileCampusDetails": "Campus details",
+  "@profileCampusDetails": {
+    "description": "Heading above city, faculty, course and dormitory fields."
+  },
+  "consentCurrentDocuments": "Current documents",
+  "@consentCurrentDocuments": {
+    "description": "Heading for the current versions of legal documents."
+  },
+  "consentDocumentVersion": "Version {version}",
+  "@consentDocumentVersion": {
+    "description": "Version of an individual legal document.",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstalledVersion": "Installed version: {version}",
+  "@updateInstalledVersion": {
+    "description": "Version of the application running on the device.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
+  "@profilePhotoPickerFailed": {
+    "description": "Feedback after the platform could not open the photo picker."
   }
 }

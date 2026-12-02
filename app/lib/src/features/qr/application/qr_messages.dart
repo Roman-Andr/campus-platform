@@ -91,7 +91,7 @@ String qrScanFailureMessage(AppLocalizations l, Object error) =>
       ) =>
         l.qrScannerAfterNoShow,
       ProblemFailure(
-        code: ProblemCodeKnown(value: ProblemCodeValue.qrLoanNotHandedOver),
+        code: ProblemCodeUnknown(rawValue: 'qr_loan_not_handed_over'),
       ) =>
         l.qrScannerLoanNotHandedOver,
       ProblemFailure(

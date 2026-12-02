@@ -31,10 +31,17 @@ PAYMENT_REJECTED = N_("The organiser rejected your payment mark.")
 PAYMENT_DECIDED = N_("The moderator decided the payment dispute.")
 DISPUTE_OPENED = N_("A dispute about your interaction was opened.")
 DISPUTE_RESOLVED = N_("The moderator decided the dispute.")
+CONTENT_HIDDEN = N_("Your content is hidden until a moderator reviews the complaints.")
+CONTENT_RESTORED = N_("The moderator restored your hidden content.")
 
 # Important notifications are not grouped and pass through quiet hours (#88).
 IMPORTANT_TYPES = frozenset(
-    {"listing.offer", "listing.purchase.payment", "moderation.decided"}
+    {
+        "listing.offer",
+        "listing.purchase.payment",
+        "moderation.decided",
+        "moderation.hidden",
+    }
 )
 
 

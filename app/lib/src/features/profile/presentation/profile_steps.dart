@@ -1,9 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
-import '../../auth/presentation/auth_layout.dart';
 import 'profile_photo_editor.dart';
 import 'skills_form.dart';
 
@@ -15,13 +16,9 @@ class ProfilePhotoStepScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AuthLayout(
+    return FlowScaffold(
       title: l10n.profilePhoto,
-      children: [
-        Text(l10n.profileSetupPhotoIntro),
-        authGap,
-        const ProfilePhotoEditor(),
-        authGap,
+      footer: [
         FilledButton(
           key: const Key('profile-step-next'),
           onPressed: () => context.go(AppRoutes.profileSetupSkills),
@@ -31,6 +28,16 @@ class ProfilePhotoStepScreen extends StatelessWidget {
           key: const Key('profile-step-skip'),
           onPressed: () => context.go(AppRoutes.profileSetupSkills),
           child: Text(l10n.profileSkip),
+        ),
+      ],
+      children: [
+        Text(l10n.profileSetupPhotoIntro),
+        const Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: CampusSpace.section,
+            child: ProfilePhotoEditor(),
+          ),
         ),
       ],
     );
@@ -45,19 +52,20 @@ class ProfileSkillsStepScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AuthLayout(
+    return FlowScaffold(
       title: l10n.profileSkills,
+      footer: [
+        TextButton(
+          key: const Key('profile-step-skip'),
+          onPressed: () => context.go(AppRoutes.home),
+          child: Text(l10n.profileSkip),
+        ),
+      ],
       children: [
         Text(l10n.profileSetupSkillsIntro),
-        authGap,
         SkillsForm(
           submitLabel: l10n.profileDone,
           onSaved: () => context.go(AppRoutes.home),
-          secondary: TextButton(
-            key: const Key('profile-step-skip'),
-            onPressed: () => context.go(AppRoutes.home),
-            child: Text(l10n.profileSkip),
-          ),
         ),
       ],
     );

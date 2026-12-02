@@ -8,7 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/chat.dart';
 
-/// Local state of personal chats: cached dialogs, server messages and the
+/// Local state of chats: cached dialogs, server messages and the
 /// durable outgoing queue.
 ///
 /// Every row belongs to an owner — the local identity of the signed-in
@@ -66,6 +66,31 @@ class ChatStore {
           payload: jsonEncode(chat.toJson()),
         ),
       );
+
+  /// Drops a revoked dialog and prevents automatic delivery of its drafts.
+  Future<void> revokeAccess(
+    String owner,
+    String chatId,
+  ) => db.transaction(() async {
+    await (db.delete(db.chatDialogs)
+          ..where((row) => row.owner.equals(owner) & row.chatId.equals(chatId)))
+        .go();
+    await (db.delete(db.chatMessages)
+          ..where((row) => row.owner.equals(owner) & row.chatId.equals(chatId)))
+        .go();
+    await (db.update(db.chatOutbox)..where(
+          (row) =>
+              row.owner.equals(owner) &
+              row.chatId.equals(chatId) &
+              row.status.equals('pending'),
+        ))
+        .write(
+          const ChatOutboxCompanion(
+            status: Value('failed'),
+            failure: Value('notFound'),
+          ),
+        );
+  });
 
   /// Stored messages of a chat, ordered by the server sequence.
   Future<List<MessageOutput>> loadMessages(String owner, String chatId) async {

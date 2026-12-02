@@ -2183,6 +2183,7 @@ async def hand_over_loan(  # noqa: PLR0913 - the parts of a trusted action
     *,
     settings: Settings,
     details: dict[str, Any] | None = None,
+    offline_qr: bool = False,
 ) -> None:
     """Trusted handover: the item is with the borrower and the loan continues.
 
@@ -2226,6 +2227,7 @@ async def hand_over_loan(  # noqa: PLR0913 - the parts of a trusted action
         InteractionStatus.ACCEPTED.value,
         interaction,
         details=event_details,
+        offline_qr=offline_qr,
     )
     await schedule_return_reminder(session, settings, listing, interaction)
     await session.flush()
@@ -3205,6 +3207,47 @@ async def hide(
     change_listing(session, listing, ListingStatus.HIDDEN, actor_id, "hidden")
     await reject_pending(session, listing, "listing_hidden")
     await clear_waitlist(session, listing, "listing_hidden")
+
+
+def hold(
+    session: AsyncSession, listing: Listing, actor_id: UUID | None, reason: str
+) -> bool:
+    """Hide a locked listing until a moderator decision (#91).
+
+    Unlike :func:`hide`, the hold is reversible and destroys nothing: the
+    previous status is kept in ``held_status``, pending applications, the
+    waitlist and every interaction keep their state, so a completed
+    interaction stays completed. ``actor_id`` is empty for the weighted
+    automatic hiding. Returns ``False`` for a listing that is already
+    hidden or never published; the caller locks it with :func:`locked`.
+    """
+    if listing.status in (ListingStatus.HIDDEN, ListingStatus.DRAFT):
+        return False
+    previous = listing.status
+    listing.held_status = previous
+    listing.hidden_reason = reason
+    listing.status = ListingStatus.HIDDEN
+    listing.version += 1
+    append_event(session, listing, actor_id, "held", previous, reason=reason)
+    return True
+
+
+def release(session: AsyncSession, listing: Listing, actor_id: UUID | None) -> bool:
+    """Return a held listing to the status it had before :func:`hold`.
+
+    A listing hidden by a final measure has no ``held_status`` and is left
+    alone. Expiry is enforced on read and by the deadline, so a listing
+    whose term ended while it was held expires as usual.
+    """
+    if listing.status != ListingStatus.HIDDEN or listing.held_status is None:
+        return False
+    previous = listing.status
+    listing.status = listing.held_status
+    listing.held_status = None
+    listing.hidden_reason = None
+    listing.version += 1
+    append_event(session, listing, actor_id, "released", previous)
+    return True
 
 
 async def rate_limit(
