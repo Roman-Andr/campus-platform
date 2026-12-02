@@ -2396,6 +2396,12 @@ abstract class AppLocalizations {
   /// **'Последнее событие: {time}'**
   String realtimeLastEvent(String time);
 
+  /// Android system notification when personal text is unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас новое уведомление.'**
+  String get pushGenericBody;
+
   /// Title of the in-app notification centre.
   ///
   /// In ru, this message translates to:

@@ -1648,6 +1648,10 @@
       }
     }
   },
+  "pushGenericBody": "У вас новое уведомление.",
+  "@pushGenericBody": {
+    "description": "Android system notification when personal text is unavailable"
+  },
   "notificationsTitle": "Уведомления",
   "@notificationsTitle": {
     "description": "Title of the in-app notification centre."

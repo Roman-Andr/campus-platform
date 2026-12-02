@@ -4,16 +4,22 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'src/app.dart';
 import 'src/core/api/client_info.dart';
+import 'src/core/auth/auth_service.dart';
 import 'src/core/auth/auth_session.dart';
 import 'src/features/chat/application/chat_queue.dart';
+import 'src/features/notifications/application/android_push_runtime.dart';
 import 'src/features/settings/application/settings_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final package = await PackageInfo.fromPlatform();
+  AndroidPushRuntime? push;
   final container = ProviderContainer(
     overrides: [
       clientInfoProvider.overrideWithValue(ClientInfo.current(package)),
+      beforeSignOutProvider.overrideWithValue(() async {
+        await push?.signingOut();
+      }),
     ],
   );
   // Load language and theme before the first frame to avoid a flash of
@@ -30,4 +36,7 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(container: container, child: const CampusApp()),
   );
+  if (supportsAndroidPush) {
+    push = AndroidPushRuntime(container)..start();
+  }
 }
