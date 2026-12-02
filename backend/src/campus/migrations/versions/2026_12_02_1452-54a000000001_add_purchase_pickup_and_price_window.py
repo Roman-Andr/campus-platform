@@ -1,8 +1,8 @@
 """add purchase pickup and price window
 
 Revision ID: 54a000000001
-Revises: 427a00000001
-Create Date: 2026-12-02 14:31:28.110692+00:00
+Revises: 91a000000001
+Create Date: 2026-12-02 14:52:43.917020+00:00
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "54a000000001"
-down_revision: str | Sequence[str] | None = "427a00000001"
+down_revision: str | Sequence[str] | None = "91a000000001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
