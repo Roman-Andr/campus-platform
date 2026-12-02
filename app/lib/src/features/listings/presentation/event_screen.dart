@@ -9,6 +9,7 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/city_date_time_picker.dart';
+import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/events.dart';
 import '../application/listings.dart';
@@ -464,6 +465,13 @@ class EventSeatSection extends ConsumerWidget {
                             status: InteractionStatus.cancelled,
                           ),
                         );
+                    if (context.mounted) {
+                      revokeListingGroup(
+                        ref,
+                        seat.listing.id,
+                        ListChatsKind.event,
+                      );
+                    }
                   },
                 ),
               );

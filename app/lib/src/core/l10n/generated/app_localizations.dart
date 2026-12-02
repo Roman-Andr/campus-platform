@@ -3248,6 +3248,48 @@ abstract class AppLocalizations {
   /// **'Написать сообщение'**
   String get chatStart;
 
+  /// Открывает групповой чат объявления.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть групповой чат'**
+  String get chatGroupOpen;
+
+  /// Открывает список действующих участников.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники'**
+  String get chatGroupMembers;
+
+  /// Роль организатора в списке участников.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор'**
+  String get chatGroupOrganizer;
+
+  /// Резервный заголовок чата мероприятия.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат мероприятия'**
+  String get chatEventGroup;
+
+  /// Резервный заголовок чата закупки.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат закупки'**
+  String get chatPurchaseGroup;
+
+  /// Подпись к сообщению бывшего участника.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бывший участник'**
+  String get chatGroupFormerMember;
+
+  /// Ошибка загрузки группового чата объявления.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить групповой чат. {error}'**
+  String chatGroupLoadFailed(String error);
+
   /// Диалог не существует или недоступен.
   ///
   /// In ru, this message translates to:

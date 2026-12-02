@@ -85,7 +85,7 @@ final class ChatMessagePhotosProvider
   }
 }
 
-String _$chatMessagePhotosHash() => r'c00ae5ce9d1b6dbdf41d57b41a6053f8e168418a';
+String _$chatMessagePhotosHash() => r'de9c5d263fd9c9946638ad222984333326737a0c';
 
 /// Signed short-lived links of the ready photos of one visible message.
 ///

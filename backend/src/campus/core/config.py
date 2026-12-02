@@ -623,6 +623,66 @@ class Settings(BaseSettings):
             " a case overdue after it."
         ),
     )
+    # Complaints and the weighted hiding (#91, appendix 4). A complainant's
+    # weight is scale * (confirmed + prior_confirmed) / (reviewed +
+    # prior_reviewed), bounded by the maximum; with the defaults it is
+    # 2 * (a + 1) / (n + 2). Before any review the initial weight applies,
+    # and the configured run of rejected complaints in a row zeroes it.
+    complaint_initial_weight: float = Field(
+        default=1.0,
+        ge=0,
+        description="Weight of a complainant without reviewed complaints.",
+    )
+    complaint_weight_scale: float = Field(
+        default=2.0,
+        ge=0,
+        description="Factor of the complainant weight formula.",
+    )
+    complaint_weight_prior_confirmed: float = Field(
+        default=1.0,
+        ge=0,
+        description="Prior confirmed complaints added to the weight numerator.",
+    )
+    complaint_weight_prior_reviewed: float = Field(
+        default=2.0,
+        gt=0,
+        description="Prior reviewed complaints added to the weight denominator.",
+    )
+    complaint_weight_max: float = Field(
+        default=2.0,
+        ge=0,
+        description="Upper bound of a complainant weight; the lower bound is 0.",
+    )
+    complaint_false_streak: int = Field(
+        default=3,
+        ge=1,
+        description="Rejected complaints in a row that zero the weight.",
+    )
+    complaint_hide_threshold: float = Field(
+        default=3.0,
+        gt=0,
+        description="Sum of complaint weights that hides content until a decision.",
+    )
+    complaint_limit: int = Field(
+        default=20,
+        ge=1,
+        description="Complaints one user may file per window.",
+    )
+    complaint_window: timedelta = Field(
+        default=timedelta(days=1),
+        gt=timedelta(0),
+        description="Window of the complaint rate limit.",
+    )
+    complaint_comment_max_length: int = Field(
+        default=1000,
+        ge=1,
+        description="Longest optional comment of a complaint, in characters.",
+    )
+    complaint_message_limit: int = Field(
+        default=20,
+        ge=1,
+        description="Most chat messages one complaint may attach.",
+    )
     event_no_show_after: timedelta = Field(
         default=timedelta(hours=24),
         ge=timedelta(0),

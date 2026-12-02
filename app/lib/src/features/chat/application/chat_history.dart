@@ -1,17 +1,21 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/realtime/realtime_channel.dart';
+import '../../../core/realtime/realtime_failure.dart';
 import '../../../core/realtime/realtime_models.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../data/chat_api.dart';
 import '../data/chat_store.dart';
 import '../domain/chat.dart';
+import 'chat_access.dart';
 import 'chat_queue.dart';
 import 'chats.dart';
 
@@ -42,7 +46,7 @@ class ChatHistoryState {
   final Object? syncError;
 }
 
-/// Loads and reconciles the history of one personal dialog.
+/// Loads and reconciles the history of one dialog.
 ///
 /// The stored messages open the screen offline. Realtime is only a wakeup:
 /// a publication carries the action, the server sequence and the version,
@@ -67,6 +71,7 @@ class ChatHistory extends _$ChatHistory {
   int _generation = 0;
   int _realtimeGeneration = 0;
   RealtimeSubscription? _subscription;
+  bool _startingRealtime = false;
   final _events = <StreamSubscription<Object?>>[];
 
   /// Serialized reconciliation of realtime publications.
@@ -86,8 +91,12 @@ class ChatHistory extends _$ChatHistory {
     _pendingEvents.clear();
     _reconcile = null;
     ref.onDispose(() {
-      unawaited(_stopRealtime());
+      unawaited(unwatchRealtime());
     });
+    final denial = ref.watch(
+      chatAccessProvider.select((denials) => denials[chatId]),
+    );
+    if (denial != null) throw denial.reason;
     final status = ref.watch(authStatusProvider).value;
     if (status != AuthenticationStatus.authenticated) {
       return const ChatHistoryState();
@@ -125,9 +134,12 @@ class ChatHistory extends _$ChatHistory {
       if (!_isCurrent(generation, owner)) return const ChatHistoryState();
       return ChatHistoryState(messages: messages, nextPage: page.nextPage);
     } on Object catch (error) {
-      if (ApiFailure.from(error) is NetworkFailure &&
-          _isCurrent(generation, owner)) {
-        return ChatHistoryState(messages: cached);
+      if (_isCurrent(generation, owner)) {
+        if (chatAccessDenied(error, membershipCheck: true)) {
+          await _loseAccess(owner, reason: error);
+        } else if (ApiFailure.from(error) is NetworkFailure) {
+          return ChatHistoryState(messages: cached);
+        }
       }
       rethrow;
     }
@@ -190,6 +202,12 @@ class ChatHistory extends _$ChatHistory {
           syncError: latest.syncError,
         ),
       );
+    } on Object catch (error) {
+      if (_isCurrent(generation, owner) &&
+          chatAccessDenied(error, membershipCheck: true)) {
+        await _loseAccess(owner, reason: error);
+      }
+      rethrow;
     } finally {
       if (_generation == generation) _loadingOlder = false;
     }
@@ -210,14 +228,23 @@ class ChatHistory extends _$ChatHistory {
     if (owner == null || store == null || current == null) return;
     final lower = math.max(0, sequence - _jumpBefore);
     final quoteRevision = store.beginQuoteRequest();
-    final page = await ref
-        .read(chatApiProvider)
-        .listMessages(
-          chatId,
-          afterSequence: lower,
-          ascending: true,
-          size: _jumpBefore * 2 + 1,
-        );
+    final PageMessageOutput page;
+    try {
+      page = await ref
+          .read(chatApiProvider)
+          .listMessages(
+            chatId,
+            afterSequence: lower,
+            ascending: true,
+            size: _jumpBefore * 2 + 1,
+          );
+    } on Object catch (error) {
+      if (_isCurrent(generation, owner) &&
+          chatAccessDenied(error, membershipCheck: true)) {
+        await _loseAccess(owner, reason: error);
+      }
+      rethrow;
+    }
     if (!_isCurrent(generation, owner)) return;
     if (!page.items.any((message) => message.sequence == sequence)) {
       throw const ChatMessageContextUnavailable();
@@ -418,18 +445,19 @@ class ChatHistory extends _$ChatHistory {
 
   /// Starts live updates while the dialog is open.
   Future<void> watchRealtime(ChatRealtime realtime) async {
-    if (_subscription != null) return;
+    if (_subscription != null || _startingRealtime || !_hasAccess) return;
     if (ref.read(authStatusProvider).value !=
         AuthenticationStatus.authenticated) {
       return;
     }
     final generation = ++_realtimeGeneration;
+    _startingRealtime = true;
     try {
       final subscription = await realtime.subscribe(
         RealtimeChannel.chat(chatId),
         reload: _syncFromEvent,
       );
-      if (!ref.mounted || generation != _realtimeGeneration) {
+      if (!ref.mounted || generation != _realtimeGeneration || !_hasAccess) {
         await subscription.close();
         return;
       }
@@ -437,10 +465,43 @@ class ChatHistory extends _$ChatHistory {
         subscription.events.listen((event) => unawaited(_onEvent(event))),
       );
       _subscription = subscription;
-    } on Object {
-      // Realtime is a wakeup only: the history still loads and refreshes
-      // through the API, and the global realtime banner explains failures.
+      _events.add(subscription.status.listen(_checkChannelAccess));
+      _checkChannelAccess(subscription.currentStatus);
+    } on Object catch (error) {
+      if (ref.mounted &&
+          generation == _realtimeGeneration &&
+          RealtimeFailure.from(error).kind == RealtimeFailureKind.forbidden) {
+        final owner = _owner;
+        if (owner != null) await _loseAccess(owner);
+      }
+    } finally {
+      if (generation == _realtimeGeneration) _startingRealtime = false;
     }
+  }
+
+  void _checkChannelAccess(RealtimeChannelStatus status) {
+    final owner = _owner;
+    if (owner != null &&
+        status.failure?.kind == RealtimeFailureKind.forbidden) {
+      unawaited(_loseAccess(owner));
+    }
+  }
+
+  /// Handles a chat-level denial from a message action.
+  bool reportAccessDenial(Object error) {
+    final owner = _owner;
+    if (owner == null || !chatAccessDenied(error)) return false;
+    unawaited(_loseAccess(owner, reason: error));
+    return true;
+  }
+
+  Future<void> _loseAccess(String owner, {Object? reason}) async {
+    if (!_hasAccess) return;
+    final revoked = ref
+        .read(chatAccessProvider.notifier)
+        .revoke(chatId, owner: owner, reason: reason);
+    await unwatchRealtime();
+    await revoked;
   }
 
   /// Handles a publication: the payload itself never carries message text.
@@ -456,6 +517,7 @@ class ChatHistory extends _$ChatHistory {
   /// Stops live updates when the screen closes.
   Future<void> unwatchRealtime() {
     _realtimeGeneration++;
+    _startingRealtime = false;
     return _stopRealtime();
   }
 
@@ -464,10 +526,10 @@ class ChatHistory extends _$ChatHistory {
     final subscription = _subscription;
     _events.clear();
     _subscription = null;
-    for (final listener in events) {
-      await listener.cancel();
-    }
-    await subscription?.close();
+    await Future.wait([
+      for (final listener in events) listener.cancel(),
+      if (subscription != null) subscription.close(),
+    ]);
   }
 
   /// Serializes publications and full reconciliations into one pass.
@@ -526,7 +588,14 @@ class ChatHistory extends _$ChatHistory {
         }
       }
     } on Object catch (error) {
-      if (_isGeneration(generation)) _setSyncError(error);
+      final owner = _owner;
+      if (owner != null && _isCurrent(generation, owner)) {
+        if (chatAccessDenied(error, membershipCheck: true)) {
+          await _loseAccess(owner, reason: error);
+        } else {
+          _setSyncError(error);
+        }
+      }
     } finally {
       if (identical(_reconcile, done)) _reconcile = null;
       if (!done.isCompleted) done.complete();
@@ -774,8 +843,11 @@ class ChatHistory extends _$ChatHistory {
       if (!_isCurrent(generation, owner) || !notify) return;
       ref.invalidate(chatDialogsProvider);
       ref.invalidate(chatProvider(chatId));
-    } on Object {
-      // The history is still correct; the next list refresh updates the row.
+    } on Object catch (error) {
+      if (_isCurrent(generation, owner) &&
+          chatAccessDenied(error, membershipCheck: true)) {
+        await _loseAccess(owner, reason: error);
+      }
     }
   }
 
@@ -826,8 +898,10 @@ class ChatHistory extends _$ChatHistory {
       ? value.toInt()
       : null;
 
-  bool _isGeneration(int generation) =>
-      ref.mounted && _generation == generation;
+  bool get _hasAccess =>
+      ref.mounted && !ref.read(chatAccessProvider).containsKey(chatId);
+
+  bool _isGeneration(int generation) => _hasAccess && _generation == generation;
 
   bool _isCurrent(int generation, String owner) =>
       _isGeneration(generation) && _owner == owner;

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/generated/campus_api.dart';
+import '../../../core/design_system/components/components.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
@@ -89,5 +91,45 @@ class _ListingChatButtonState extends ConsumerState<ListingChatButton> {
           ),
       ],
     );
+  }
+}
+
+/// Opens the server-created group when the viewer is an active member.
+class ListingGroupChatButton extends ConsumerWidget {
+  const ListingGroupChatButton({
+    required this.listingId,
+    required this.kind,
+    super.key,
+  });
+
+  final String listingId;
+  final ListChatsKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final provider = listingGroupChatProvider((listingId, kind));
+    final group = ref.watch(provider);
+    if (group.isLoading) return const SizedBox.shrink();
+    return switch (group) {
+      AsyncData(value: final chat?) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: BusyAction(
+          key: const Key('listing-group-chat'),
+          label: l10n.chatGroupOpen,
+          onPressed: () =>
+              unawaited(context.push<void>(AppRoutes.chatOf(chat.id))),
+        ),
+      ),
+      AsyncError(:final error) => InlineNotice(
+        message: l10n.chatGroupLoadFailed(chatFailureMessage(l10n, error)),
+        tone: NoticeTone.error,
+        action: TextButton(
+          onPressed: () => ref.invalidate(provider),
+          child: Text(l10n.errorRetry),
+        ),
+      ),
+      _ => const SizedBox.shrink(),
+    };
   }
 }
