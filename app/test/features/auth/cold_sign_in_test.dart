@@ -45,7 +45,9 @@ void main() {
       find.byKey(const Key('sign-in-email')),
       'it@edu.hse.ru',
     );
-    await tester.tap(find.byKey(const Key('sign-in-get-code')));
+    final getCode = find.byKey(const Key('sign-in-get-code'));
+    await tester.ensureVisible(getCode);
+    await tester.tap(getCode);
     await tester.pumpAndSettle();
 
     EditableText editable() => tester.widget<EditableText>(

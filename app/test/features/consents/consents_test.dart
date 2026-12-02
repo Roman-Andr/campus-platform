@@ -278,7 +278,7 @@ void main() {
     await tester.tap(signOut);
     await tester.pumpAndSettle();
     expect(rejected, isTrue);
-    expect(find.text('Вход'), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-email')), findsOneWidget);
     expect(server.sent.where((r) => r.path == '/operation'), hasLength(1));
   });
 
