@@ -15,7 +15,7 @@ from uuid import UUID
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -524,7 +524,11 @@ async def offline_signing_key(
     key = await session.scalar(
         select(DeviceKey).where(DeviceKey.id == payload.key_id).with_for_update()
     )
-    if key is None or key.user_id != payload.presenter_id:
+    if (
+        key is None
+        or key.user_id != payload.presenter_id
+        or key.invalidated_by_recovery
+    ):
         raise ProblemError(QR_KEY_INVALID)
     if payload.issued_at < key.created_at:
         raise ProblemError(QR_KEY_INVALID)
@@ -626,6 +630,28 @@ async def revoke_device_key(session: AsyncSession, session_id: UUID) -> None:
     )
     if key is not None:
         key.revoked_at = clock.now()
+
+
+async def invalidate_recovered_device_keys(
+    session: AsyncSession, user_id: UUID
+) -> None:
+    """Invalidate all keys, including older keys still in the offline window.
+
+    The caller has revoked the user's sessions and holds their row locks.
+    This prevents an old session from registering a key after invalidation.
+    """
+    now = clock.now()
+    await session.execute(
+        update(DeviceKey)
+        .where(
+            DeviceKey.user_id == user_id, DeviceKey.invalidated_by_recovery.is_(False)
+        )
+        .values(
+            revoked_at=func.coalesce(DeviceKey.revoked_at, now),
+            invalidated_by_recovery=True,
+            updated_at=now,
+        )
+    )
 
 
 def _two_participants(

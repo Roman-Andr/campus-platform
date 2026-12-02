@@ -21,6 +21,7 @@ from campus.core.web.routing import (
     ApiRoute,
     DbSession,
     api_router,
+    replayed_response,
     response_keyring,
 )
 
@@ -40,6 +41,7 @@ __all__ = [
     "api_router",
     "install_problem_handlers",
     "paginate",
+    "replayed_response",
     "request_locale",
     "response_keyring",
     "sort_by",

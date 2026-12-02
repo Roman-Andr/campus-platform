@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'Сотрудник'**
   String get profileAccountEmployee;
 
+  /// Account type label of university graduates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выпускник'**
+  String get profileAccountAlumni;
+
   /// Account type label of former university employees.
   ///
   /// In ru, this message translates to:

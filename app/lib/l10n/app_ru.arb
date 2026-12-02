@@ -334,6 +334,10 @@
   "@profileAccountEmployee": {
     "description": "Account type label of university employees."
   },
+  "profileAccountAlumni": "Выпускник",
+  "@profileAccountAlumni": {
+    "description": "Account type label of university graduates."
+  },
   "profileAccountFormerEmployee": "Бывший сотрудник",
   "@profileAccountFormerEmployee": {
     "description": "Account type label of former university employees."

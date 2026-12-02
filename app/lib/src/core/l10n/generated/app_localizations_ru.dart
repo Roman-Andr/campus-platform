@@ -263,6 +263,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileAccountEmployee => 'Сотрудник';
 
   @override
+  String get profileAccountAlumni => 'Выпускник';
+
+  @override
   String get profileAccountFormerEmployee => 'Бывший сотрудник';
 
   @override

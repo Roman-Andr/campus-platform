@@ -75,6 +75,7 @@
   "profileEmail": "E-mail",
   "profileAccountStudent": "Student",
   "profileAccountEmployee": "Employee",
+  "profileAccountAlumni": "Alumnus",
   "profileAccountFormerEmployee": "Former employee",
   "profileCourseValue": "Year {course}",
   "profileEmails": "E-mail addresses",

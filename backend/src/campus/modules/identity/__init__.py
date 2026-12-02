@@ -34,6 +34,7 @@ from campus.modules.identity.models import (
 from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
 from campus.modules.identity.profile import ProfiledUser
 from campus.modules.identity.profile import router as profile_router
+from campus.modules.identity.recovery import recover_login_email
 from campus.modules.identity.retention import delete_expired_credentials
 from campus.modules.identity.role_management import (
     LAST_ADMINISTRATOR,
@@ -58,6 +59,7 @@ from campus.modules.identity.session_events import (
     replay_session_events,
     session_consumers,
 )
+from campus.modules.identity.sessions import revoke_user_sessions
 from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
 from campus.modules.identity.skills import router as skills_router
@@ -101,11 +103,13 @@ __all__ = [
     "notify_account_security",
     "profile_router",
     "publish_document",
+    "recover_login_email",
     "replay_consent_events",
     "replay_session_events",
     "require_roles",
     "revoke_role",
     "revoke_user_roles",
+    "revoke_user_sessions",
     "router",
     "seed_documents",
     "seed_skill_tags",

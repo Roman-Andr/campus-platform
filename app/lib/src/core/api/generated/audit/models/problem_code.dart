@@ -178,6 +178,7 @@ enum ProblemCodeValue {
   reviewWindowClosed("review_window_closed"),
   roleAlreadyAssigned("role_already_assigned"),
   roleAssignmentNotFound("role_assignment_not_found"),
+  selfLoginRecovery("self_login_recovery"),
   sessionNotFound("session_not_found"),
   signInCodeAttemptsExceeded("sign_in_code_attempts_exceeded"),
   signInCodeExpired("sign_in_code_expired"),
@@ -663,6 +664,9 @@ sealed class ProblemCode {
   );
   static const roleAssignmentNotFound = ProblemCodeKnown(
     ProblemCodeValue.roleAssignmentNotFound,
+  );
+  static const selfLoginRecovery = ProblemCodeKnown(
+    ProblemCodeValue.selfLoginRecovery,
   );
   static const sessionNotFound = ProblemCodeKnown(
     ProblemCodeValue.sessionNotFound,

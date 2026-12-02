@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 03:33+0300\n"
+"POT-Creation-Date: 2026-12-02 16:47+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -149,6 +149,9 @@ msgstr ""
 
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr "Принятые взаимодействия можно отменить только с указанием причины."
+
+msgid "Administrators cannot recover their own login"
+msgstr "Администратор не может восстановить вход в свой аккаунт"
 
 msgid "An event is reviewed by its participants; the organiser answers."
 msgstr "Мероприятие оценивают его участники, а организатор отвечает."

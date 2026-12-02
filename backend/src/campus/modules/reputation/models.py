@@ -53,6 +53,7 @@ class DeviceKey(Entity):
     )
     public_key: Mapped[bytes] = mapped_column(LargeBinary(32))
     revoked_at: Mapped[datetime | None]
+    invalidated_by_recovery: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class QrMode(StrEnum):

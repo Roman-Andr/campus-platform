@@ -111,6 +111,9 @@ msgstr ""
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr ""
 
+msgid "Administrators cannot recover their own login"
+msgstr ""
+
 msgid "An event is reviewed by its participants; the organiser answers."
 msgstr ""
 
