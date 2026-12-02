@@ -43,6 +43,7 @@ class EditorScaffold extends StatelessWidget {
     required this.actions,
     this.leading,
     this.titleInBody = false,
+    this.titleStyle,
     super.key,
   });
 
@@ -53,6 +54,7 @@ class EditorScaffold extends StatelessWidget {
 
   /// Allows a long title to wrap and the actions to scroll at small heights.
   final bool titleInBody;
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -121,9 +123,11 @@ class EditorScaffold extends StatelessWidget {
                                 header: true,
                                 child: Text(
                                   title,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium,
+                                  style:
+                                      titleStyle ??
+                                      Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium,
                                 ),
                               ),
                               ...sections,

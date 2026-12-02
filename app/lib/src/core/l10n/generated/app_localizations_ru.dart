@@ -1539,6 +1539,85 @@ class AppLocalizationsRu extends AppLocalizations {
       'Для этого уведомления в приложении пока нет экрана.';
 
   @override
+  String get notificationsUnread => 'Непрочитанное уведомление';
+
+  @override
+  String notificationsUnreadCount(int count) {
+    return 'Непрочитанные ($count)';
+  }
+
+  @override
+  String get notificationsEarlier => 'Прочитанные';
+
+  @override
+  String get notificationsReading => 'Отмечаем прочитанными';
+
+  @override
+  String get notificationsLoadFailed => 'Не удалось загрузить уведомления';
+
+  @override
+  String notificationsRefreshFailed(String reason) {
+    return 'Не удалось обновить уведомления. $reason';
+  }
+
+  @override
+  String notificationsReadFailed(String reason) {
+    return 'Не удалось отметить уведомления прочитанными. $reason';
+  }
+
+  @override
+  String get notificationsEmptyDescription =>
+      'Здесь появятся новые сообщения, отклики и напоминания.';
+
+  @override
+  String get notificationsLoadEarlier => 'Загрузить более ранние уведомления';
+
+  @override
+  String get notificationsCategoryChat => 'Чаты';
+
+  @override
+  String get notificationsCategoryOffers => 'Предложения из очереди';
+
+  @override
+  String get notificationsCategoryMeetings => 'Встречи';
+
+  @override
+  String get notificationsCategoryListings => 'Объявления';
+
+  @override
+  String get notificationsCategoryOther => 'Другие уведомления';
+
+  @override
+  String get notificationsOpenChat => 'Открыть чат';
+
+  @override
+  String get notificationsOpenOffer => 'Посмотреть предложение';
+
+  @override
+  String get notificationsOpenMeeting => 'Открыть встречу';
+
+  @override
+  String get notificationsOpenInteraction => 'Открыть взаимодействие';
+
+  @override
+  String get notificationSettingsLoadFailed => 'Не удалось загрузить настройки';
+
+  @override
+  String get notificationSettingsInboxChannel => 'В приложении';
+
+  @override
+  String get notificationSettingsInboxChannelDescription =>
+      'Доступны все уведомления';
+
+  @override
+  String get notificationSettingsPushAllowed =>
+      'Системные push-уведомления разрешены';
+
+  @override
+  String get notificationSettingsPushBlocked =>
+      'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.';
+
+  @override
   String get notificationSettingsTitle => 'Настройки уведомлений';
 
   @override

@@ -1903,6 +1903,70 @@
   "@notificationsNoScreen": {
     "description": "The notification type has no known destination; the app does not open a wrong screen."
   },
+  "notificationsUnread": "Непрочитанное уведомление",
+  "@notificationsUnread": {},
+  "notificationsUnreadCount": "Непрочитанные ({count})",
+  "@notificationsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsEarlier": "Прочитанные",
+  "@notificationsEarlier": {},
+  "notificationsReading": "Отмечаем прочитанными",
+  "@notificationsReading": {},
+  "notificationsLoadFailed": "Не удалось загрузить уведомления",
+  "@notificationsLoadFailed": {},
+  "notificationsRefreshFailed": "Не удалось обновить уведомления. {reason}",
+  "@notificationsRefreshFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsReadFailed": "Не удалось отметить уведомления прочитанными. {reason}",
+  "@notificationsReadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsEmptyDescription": "Здесь появятся новые сообщения, отклики и напоминания.",
+  "@notificationsEmptyDescription": {},
+  "notificationsLoadEarlier": "Загрузить более ранние уведомления",
+  "@notificationsLoadEarlier": {},
+  "notificationsCategoryChat": "Чаты",
+  "@notificationsCategoryChat": {},
+  "notificationsCategoryOffers": "Предложения из очереди",
+  "@notificationsCategoryOffers": {},
+  "notificationsCategoryMeetings": "Встречи",
+  "@notificationsCategoryMeetings": {},
+  "notificationsCategoryListings": "Объявления",
+  "@notificationsCategoryListings": {},
+  "notificationsCategoryOther": "Другие уведомления",
+  "@notificationsCategoryOther": {},
+  "notificationsOpenChat": "Открыть чат",
+  "@notificationsOpenChat": {},
+  "notificationsOpenOffer": "Посмотреть предложение",
+  "@notificationsOpenOffer": {},
+  "notificationsOpenMeeting": "Открыть встречу",
+  "@notificationsOpenMeeting": {},
+  "notificationsOpenInteraction": "Открыть взаимодействие",
+  "@notificationsOpenInteraction": {},
+  "notificationSettingsLoadFailed": "Не удалось загрузить настройки",
+  "@notificationSettingsLoadFailed": {},
+  "notificationSettingsInboxChannel": "В приложении",
+  "@notificationSettingsInboxChannel": {},
+  "notificationSettingsInboxChannelDescription": "Доступны все уведомления",
+  "@notificationSettingsInboxChannelDescription": {},
+  "notificationSettingsPushAllowed": "Системные push-уведомления разрешены",
+  "@notificationSettingsPushAllowed": {},
+  "notificationSettingsPushBlocked": "Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.",
+  "@notificationSettingsPushBlocked": {},
   "notificationSettingsTitle": "Настройки уведомлений",
   "@notificationSettingsTitle": {},
   "notificationSettingsChatTitle": "Уведомления чата",

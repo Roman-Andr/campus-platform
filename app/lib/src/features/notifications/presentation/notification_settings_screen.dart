@@ -7,10 +7,12 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/design_system/components/components.dart';
-import '../../../core/design_system/patterns/form.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../application/notification_settings.dart';
+import '../application/push_permission.dart';
 import 'notification_settings_labels.dart';
 
 /// Account delivery preferences, or the preference for a single chat.
@@ -61,9 +63,9 @@ class _NotificationSettingsScreenState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_dirty && !_pickingTime) {
-      unawaited(_controller.reload());
-    }
+    if (state != AppLifecycleState.resumed) return;
+    if (widget.chatId == null) ref.invalidate(pushPermissionProvider);
+    if (!_dirty && !_pickingTime) unawaited(_controller.reload());
   }
 
   void _edit(VoidCallback change) => setState(() {
@@ -151,10 +153,14 @@ class _NotificationSettingsScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final titleStyle = Theme.of(context).textTheme.headlineSmall;
     final chatId = widget.chatId;
     final title = chatId == null
         ? l10n.notificationSettingsTitle
         : l10n.notificationSettingsChatTitle;
+    final pushAllowed = chatId == null
+        ? ref.watch(pushPermissionProvider).value
+        : null;
     final value = ref.watch(notificationSettingsProvider);
     ref.listen(notificationSettingsProvider, (previous, next) {
       if (next.value case (:final settings, busy: false)) {
@@ -171,21 +177,23 @@ class _NotificationSettingsScreenState
     final current = value.value?.settings;
     if (current == null || value.isLoading) {
       final loadError = value.error;
-      return Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: Center(
-          child: loadError == null || value.isLoading
-              ? const CircularProgressIndicator()
-              : StatePanel(
-                  title: title,
-                  description: notificationSettingsFailure(l10n, loadError),
-                  icon: Icons.error_outline,
-                  action: FilledButton.tonal(
-                    onPressed: () => unawaited(_controller.reload()),
-                    child: Text(l10n.errorRetry),
-                  ),
-                ),
-        ),
+      return FlowScaffold(
+        title: title,
+        titleStyle: titleStyle,
+        children: [
+          if (loadError == null || value.isLoading)
+            const LinearProgressIndicator()
+          else
+            StatePanel(
+              title: l10n.notificationSettingsLoadFailed,
+              description: notificationSettingsFailure(l10n, loadError),
+              icon: Icons.error_outline,
+              action: FilledButton.tonal(
+                onPressed: () => unawaited(_controller.reload()),
+                child: Text(l10n.errorRetry),
+              ),
+            ),
+        ],
       );
     }
 
@@ -199,10 +207,17 @@ class _NotificationSettingsScreenState
 
     return EditorScaffold(
       title: title,
+      titleInBody: true,
+      titleStyle: titleStyle,
       sections: [
         if (chatId != null)
           _chatSection(l10n, current.mutedChatIds.contains(chatId), busy)
         else ...[
+          if (pushAllowed == false)
+            InlineNotice(
+              message: l10n.notificationSettingsPushBlocked,
+              tone: NoticeTone.warning,
+            ),
           _quietSection(
             context,
             current,
@@ -213,7 +228,7 @@ class _NotificationSettingsScreenState
             end: end,
             invalid: invalid,
           ),
-          _typesSection(l10n, current.types, busy),
+          _typesSection(l10n, current.types, busy, pushAllowed),
         ],
       ],
       actions: [
@@ -229,12 +244,15 @@ class _NotificationSettingsScreenState
             message: l10n.notificationSettingsSaved,
             tone: NoticeTone.success,
           ),
-        BusyAction(
-          label: l10n.notificationSettingsSave,
-          busy: _saving,
-          onPressed: busy || !_dirty || invalid
-              ? null
-              : () => unawaited(_save(current)),
+        SizedBox(
+          width: CampusGeometry.readingWidth,
+          child: BusyAction(
+            label: l10n.notificationSettingsSave,
+            busy: _saving,
+            onPressed: busy || !_dirty || invalid
+                ? null
+                : () => unawaited(_save(current)),
+          ),
         ),
       ],
     );
@@ -246,6 +264,7 @@ class _NotificationSettingsScreenState
         description: l10n.notificationSettingsChatDescription,
         child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.notifications_off_outlined),
           title: Text(l10n.notificationSettingsMute),
           value: _muted ?? confirmed,
           onChanged: busy
@@ -259,11 +278,25 @@ class _NotificationSettingsScreenState
     AppLocalizations l10n,
     Map<String, bool> confirmed,
     bool busy,
+    bool? pushAllowed,
   ) => FormSection(
     title: l10n.notificationSettingsTypes,
     description: l10n.notificationSettingsTypesDescription,
     child: Column(
       children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.notifications_outlined),
+          title: Text(l10n.notificationSettingsInboxChannel),
+          subtitle: Text(l10n.notificationSettingsInboxChannelDescription),
+        ),
+        if (pushAllowed == true)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.phone_android_outlined),
+            title: Text(l10n.notificationSettingsPushAllowed),
+          ),
+        const Divider(),
         for (final entry in confirmed.entries)
           SwitchListTile(
             key: ValueKey(entry.key),
@@ -306,13 +339,12 @@ class _NotificationSettingsScreenState
     );
     return FormSection(
       title: l10n.notificationSettingsQuiet,
-      description: l10n.notificationSettingsQuietDescription,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.notificationSettingsZone(_zoneLabel(current.timezone))),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.bedtime_outlined),
             title: Text(l10n.notificationSettingsQuietEnabled),
             value: enabled,
             onChanged: busy
@@ -327,24 +359,47 @@ class _NotificationSettingsScreenState
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule),
             title: Text(l10n.notificationSettingsStart),
             subtitle: Text(startText),
+            trailing: const Icon(Icons.chevron_right),
             enabled: enabled && !busy,
-            onTap: () => unawaited(
-              _pickTime(start: true, initial: start, confirmed: currentStart),
-            ),
+            onTap: enabled && !busy
+                ? () => unawaited(
+                    _pickTime(
+                      start: true,
+                      initial: start,
+                      confirmed: currentStart,
+                    ),
+                  )
+                : null,
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule),
             title: Text(l10n.notificationSettingsEnd),
             subtitle: Text(
               end.isBefore(start)
                   ? l10n.notificationSettingsNextDay(endText)
                   : endText,
             ),
+            trailing: const Icon(Icons.chevron_right),
             enabled: enabled && !busy,
-            onTap: () => unawaited(
-              _pickTime(start: false, initial: end, confirmed: currentEnd),
+            onTap: enabled && !busy
+                ? () => unawaited(
+                    _pickTime(
+                      start: false,
+                      initial: end,
+                      confirmed: currentEnd,
+                    ),
+                  )
+                : null,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.public),
+            title: Text(
+              l10n.notificationSettingsZone(_zoneLabel(current.timezone)),
             ),
           ),
           if (invalid)
@@ -352,6 +407,8 @@ class _NotificationSettingsScreenState
               message: l10n.notificationSettingsEqualTimes,
               tone: NoticeTone.error,
             ),
+          const SizedBox(height: CampusSpace.sm),
+          InlineNotice(message: l10n.notificationSettingsQuietDescription),
         ],
       ),
     );
