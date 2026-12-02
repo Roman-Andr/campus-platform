@@ -1,3 +1,4 @@
+import 'package:campus/src/core/api/api_failure.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
@@ -55,6 +56,84 @@ void main() {
       expect(request.json['text'], 'hello');
     },
   );
+
+  test(
+    'uses the read and presence contract with explicit mutation keys',
+    () async {
+      const key = '01890a5d-ac96-774b-bcce-b302099a8061';
+      const heartbeatKey = '01890a5d-ac96-774b-bcce-b302099a8062';
+      const receipt = ReadReceiptOutput(
+        chatId: testChatId,
+        lastReadSequence: 5,
+        unreadCount: 2,
+      );
+      const heartbeat = PresenceStateOutput(
+        chatId: testChatId,
+        typing: true,
+        open: true,
+        typingExpiresAt: null,
+        openExpiresAt: null,
+        heartbeatIntervalSeconds: 15,
+      );
+      server.route(
+        (options) => switch ((options.method, options.path)) {
+          ('POST', '/api/v1/chats/$testChatId/read') => jsonBody(
+            200,
+            receipt.toJson(),
+          ),
+          ('POST', '/api/v1/chats/$testChatId/presence') => jsonBody(
+            200,
+            heartbeat.toJson(),
+          ),
+          ('DELETE', '/api/v1/chats/$testChatId/presence') => jsonBody(204, {}),
+          _ => jsonBody(200, tokensJson(1)),
+        },
+      );
+
+      final read = await api.markRead(
+        testChatId,
+        throughId: 'message-id',
+        idempotencyKey: key,
+      );
+      expect(read.lastReadSequence, 5);
+      expect(read.unreadCount, 2);
+      expect(server.sent.last.headers['Idempotency-Key'], key);
+      expect(server.sent.last.json, {'through_id': 'message-id'});
+
+      final presence = await api.heartbeat(
+        testChatId,
+        typing: true,
+        idempotencyKey: heartbeatKey,
+      );
+      expect(presence.heartbeatIntervalSeconds, 15);
+      expect(server.sent.last.headers['Idempotency-Key'], heartbeatKey);
+      expect(server.sent.last.json, {'open': true, 'typing': true});
+
+      await api.closePresence(testChatId);
+      expect(server.sent.last.method, 'DELETE');
+      expect(server.sent.last.headers['Idempotency-Key'], isA<String>());
+    },
+  );
+
+  test('classifies a denied presence request as Problem Details', () async {
+    server.route(
+      (options) => options.path == '/api/v1/chats/$testChatId/presence'
+          ? problemBody(404, 'chat_not_found')
+          : jsonBody(200, tokensJson(1)),
+    );
+
+    await expectLater(
+      api.readPresence(testChatId),
+      throwsA(
+        predicate<Object>((error) {
+          final failure = ApiFailure.from(error);
+          return failure is ProblemFailure &&
+              failure.status == 404 &&
+              failure.code == ProblemCode.chatNotFound;
+        }),
+      ),
+    );
+  });
 
   test('passes the query, cursor and size to chat search', () async {
     final result = ChatSearchResult(

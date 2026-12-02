@@ -2199,6 +2199,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatTitle => 'Чат';
 
   @override
+  String get chatTyping => 'Печатает…';
+
+  @override
+  String get chatGroupTyping => 'Кто-то печатает…';
+
+  @override
+  String chatsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count непрочитанных сообщений',
+      many: '$count непрочитанных сообщений',
+      few: '$count непрочитанных сообщения',
+      one: '$count непрочитанное сообщение',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chatEmpty => 'Сообщений пока нет. Напишите первым.';
 
   @override

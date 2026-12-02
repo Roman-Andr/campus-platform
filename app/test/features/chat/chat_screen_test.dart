@@ -6,6 +6,7 @@ import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/realtime/realtime_failure.dart';
 import 'package:campus/src/core/realtime/realtime_models.dart';
+import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
@@ -19,6 +20,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/realtime/fake_centrifuge.dart';
+import '../../core/realtime/realtime_test_server.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../listings/fixtures.dart';
@@ -72,6 +75,202 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-tile-$testChatId')));
     await tester.pumpAndSettle();
   }
+
+  FakeChatApi unreadApi() {
+    final message = messageJson(
+      chatId: testChatId,
+      sequence: 1,
+      senderId: otherId,
+    );
+    return FakeChatApi(
+      chats: [
+        chatJson(
+          id: testChatId,
+          lastMessage: message,
+          readState: const ChatReadOutput(lastReadSequence: 0, unreadCount: 1),
+        ),
+      ],
+      messages: {
+        testChatId: [message],
+      },
+    );
+  }
+
+  const unreadBadge = Key('chat-unread-count');
+
+  testWidgets('marks the visible latest message and clears the unread badge', (
+    tester,
+  ) async {
+    final api = unreadApi();
+    await pumpChats(tester, api: api);
+    await openChats(tester);
+    expect(find.byKey(unreadBadge), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('chat-tile-$testChatId')));
+    await tester.pumpAndSettle();
+    expect(api.readCalls.single.throughId, 'server-1');
+
+    final context = tester.element(find.byKey(const Key('chat-input')));
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(appRouterProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(unreadBadge), findsNothing);
+  });
+
+  testWidgets(
+    'reloads another device read and reconciles on socket reconnect',
+    (tester) async {
+      final api = unreadApi();
+      final realtime = FakeCentrifugeClient();
+      final server = RealtimeTestServer();
+      await pumpChats(
+        tester,
+        api: api,
+        server: server.adapter,
+        extraOverrides: [realtimeClientProvider.overrideWithValue(realtime)],
+      );
+      await openChats(tester);
+      expect(find.byKey(unreadBadge), findsOneWidget);
+
+      await api.markRead(
+        testChatId,
+        throughId: 'server-1',
+        idempotencyKey: 'device-2',
+      );
+      final personal =
+          realtime.getSubscription('user#${userJson['id']}')!
+              as FakeSubscription;
+      personal.addPublication(
+        offset: 1,
+        data: {
+          'chat_id': testChatId,
+          'last_read_sequence': 1,
+          'unread_count': 0,
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(unreadBadge), findsNothing);
+
+      realtime.dropConnection();
+      await tester.pump();
+      api.chats[0] = chatJson(
+        id: testChatId,
+        readState: const ChatReadOutput(lastReadSequence: 1, unreadCount: 2),
+      );
+      await realtime.reconnect();
+      await tester.pumpAndSettle();
+      expect(find.byKey(unreadBadge), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+    },
+  );
+
+  testWidgets('retries a read with the same key after network recovery', (
+    tester,
+  ) async {
+    final api = unreadApi()..markReadError = const NetworkFailure();
+    final network = StreamController<bool>();
+    addTearDown(network.close);
+    await pumpChats(tester, api: api, network: network.stream);
+    await openChat(tester);
+    expect(find.byKey(const Key('chat-read-error')), findsOneWidget);
+    final failed = api.readCalls.single;
+
+    network.add(false);
+    await tester.pumpAndSettle();
+    network.add(true);
+    await tester.pumpAndSettle();
+
+    expect(api.readCalls, [failed, failed]);
+    expect(find.byKey(const Key('chat-read-error')), findsNothing);
+  });
+
+  testWidgets(
+    'a typing disconnect and leaving clear presence without background reads',
+    (tester) async {
+      final api = unreadApi();
+      final (:realtime, api: _) = await pumpChats(tester, api: api);
+      await openChat(tester);
+      final subscription = realtime.subscription!;
+      api.presence = [
+        const PresenceItemOutput(userId: otherId, typing: true, open: true),
+      ];
+      realtime.emit(
+        data: {'chat_id': testChatId, 'typing': true, 'open': true},
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Typing…'), findsOneWidget);
+
+      subscription.emitStatus(
+        RealtimeChannelStatus(
+          channel: subscription.channel,
+          phase: RealtimeSubscriptionPhase.subscribing,
+          stale: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Typing…'), findsNothing);
+
+      api.presence = [];
+      subscription.emitStatus(subscription.currentStatus);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('chat-input')), 'draft');
+      await tester.pumpAndSettle();
+      expect(api.heartbeatCalls.last.typing, isTrue);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      final beats = api.heartbeatCalls.length;
+      expect(api.presenceCloses, [testChatId]);
+      api.messages[testChatId]!.add(
+        messageJson(chatId: testChatId, senderId: otherId, sequence: 2),
+      );
+      realtime.emit(
+        offset: 2,
+        data: {
+          'chat_id': testChatId,
+          'action': 'created',
+          'message_id': 'server-2',
+          'sequence': 2,
+          'version': 1,
+        },
+      );
+      await tester.pump(const Duration(seconds: 20));
+      expect(api.heartbeatCalls, hasLength(beats));
+      expect(api.readCalls.map((call) => call.throughId), ['server-1']);
+
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(api.readCalls.map((call) => call.throughId), [
+        'server-1',
+        'server-2',
+      ]);
+
+      final context = tester.element(find.byKey(const Key('chat-input')));
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(appRouterProvider).pop();
+      await tester.pumpAndSettle();
+      final closedBeats = api.heartbeatCalls.length;
+      await tester.pump(const Duration(seconds: 20));
+      expect(api.heartbeatCalls, hasLength(closedBeats));
+      expect(api.presenceCloses, [testChatId, testChatId]);
+    },
+  );
 
   testWidgets('lists dialogs and shows history in server order', (
     tester,

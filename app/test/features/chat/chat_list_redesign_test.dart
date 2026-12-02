@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
@@ -11,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/realtime/fake_centrifuge.dart';
+import '../../core/realtime/realtime_test_server.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'chat_fixtures.dart';
@@ -66,17 +69,22 @@ void main() {
     ThemeMode themeMode = ThemeMode.light,
     Stream<bool>? network,
   }) async {
+    final server = RealtimeTestServer();
+    server.adapter.me = {
+      ...userJson,
+      ...filledProfileJson,
+      'city_timezone': null,
+    };
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(
         AppSettings(language: language, themeMode: themeMode),
       ),
-      adapter: FakeHttpAdapter(
-        me: {...userJson, ...filledProfileJson, 'city_timezone': null},
-      ),
+      adapter: server.adapter,
       network: network,
       overrides: [
         appDatabaseProvider.overrideWithValue(createTestDatabase()),
         chatApiProvider.overrideWithValue(api),
+        realtimeClientProvider.overrideWithValue(FakeCentrifugeClient()),
       ],
     );
     await tester.tap(find.byKey(const Key('shell-chats')));

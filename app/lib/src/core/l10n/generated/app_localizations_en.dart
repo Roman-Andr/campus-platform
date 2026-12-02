@@ -2201,6 +2201,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Chat';
 
   @override
+  String get chatTyping => 'Typing…';
+
+  @override
+  String get chatGroupTyping => 'Someone is typing…';
+
+  @override
+  String chatsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '$count unread message',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chatEmpty => 'No messages yet. Say hello.';
 
   @override
