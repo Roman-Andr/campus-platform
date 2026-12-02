@@ -1,6 +1,6 @@
 """Panel features attach their routers here to inherit the role check."""
 
-from campus.modules import administration, moderation
+from campus.modules import administration, moderation, profiles
 from campus.modules.identity import admin_router
 
 router = admin_router()
@@ -10,3 +10,5 @@ router.include_router(administration.roles_router)
 router.include_router(moderation.admin_router)
 router.include_router(moderation.disputes_admin_router)
 router.include_router(moderation.complaints_admin_router)
+router.include_router(profiles.affiliation_admin_router)
+router.include_router(moderation.appeals_admin_router)

@@ -64,6 +64,9 @@ msgstr ""
 msgid "A headman has a single scope; both cannot be given."
 msgstr "У старосты одна область: общежитие или факультет, но не обе."
 
+msgid "A headman is available to confirm this area affiliation."
+msgstr "Принадлежность к этой области может подтвердить её староста."
+
 msgid "A headman needs a dormitory or a faculty."
 msgstr "Старосте нужна область: общежитие или факультет."
 
@@ -142,6 +145,9 @@ msgid "A review is written within {days} days after the interaction is completed
 msgstr ""
 "Отзыв можно оставить в течение {days} дней после завершения "
 "взаимодействия."
+
+msgid "A reviewer decided your appeal."
+msgstr "По вашей апелляции принято решение."
 
 msgid "A share with a recorded payment cannot be withdrawn."
 msgstr "Из доли с отметкой об оплате нельзя выйти."
@@ -787,6 +793,9 @@ msgstr "Действие не подходит к предмету спора."
 msgid "The addressee answers a review once."
 msgstr "Адресат отвечает на отзыв один раз."
 
+msgid "The affiliation cannot be changed in its current state."
+msgstr "Принадлежность нельзя изменить в текущем состоянии."
+
 msgid "The area claim has changed."
 msgstr "Заявленная принадлежность к области изменилась."
 
@@ -1236,8 +1245,14 @@ msgstr "Этот Idempotency-Key уже использован для друго
 msgid "This action is not allowed."
 msgstr "Это действие запрещено."
 
+msgid "This appeal already has a final decision."
+msgstr "По этой апелляции уже принято окончательное решение."
+
 msgid "This code belongs to the other attendance mode of the event."
 msgstr "Код относится к другому режиму отметки мероприятия."
+
+msgid "This decision already has an appeal."
+msgstr "На это решение уже подана апелляция."
 
 msgid "This device confirmation ID was already used for a different payload."
 msgstr ""
@@ -1371,6 +1386,9 @@ msgid ""
 msgstr ""
 "Адреса электронной почты вашего аккаунта изменены. Если это сделали не "
 "вы, обратитесь в поддержку."
+
+msgid "Your area affiliation was revoked. You can appeal the decision."
+msgstr "Ваше подтверждение принадлежности отозвано. Можно подать апелляцию."
 
 msgid "Your content is hidden until a moderator reviews the complaints."
 msgstr "Ваш контент скрыт до рассмотрения жалоб модератором."

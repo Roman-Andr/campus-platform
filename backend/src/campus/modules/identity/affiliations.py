@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core import clock
-from campus.core.audit import record_action
+from campus.core.audit import AuditRecord, record_action
 from campus.core.config import Settings
 from campus.core.db import Entity
 from campus.core.deadlines import deadline_handlers, schedule_deadline
@@ -35,6 +35,16 @@ AFFILIATION_REQUIRED = ProblemType(
 )
 AFFILIATION_CHANGED = ProblemType(
     "affiliation_changed", 409, N_("The area claim has changed.")
+)
+AFFILIATION_STATE_CONFLICT = ProblemType(
+    "affiliation_state_conflict",
+    409,
+    N_("The affiliation cannot be changed in its current state."),
+)
+MANUAL_REVOCATION = "identity.affiliation.revoked"
+REVOCATION_NOTIFICATION = "identity.affiliation_revoked"
+AFFILIATION_REVOKED = N_(
+    "Your area affiliation was revoked. You can appeal the decision."
 )
 REMIND = "identity.affiliation.remind"
 EXPIRE = "identity.affiliation.expire"
@@ -110,6 +120,7 @@ class Affiliation(Entity):
     expires_at: Mapped[datetime | None]
     reminded_for: Mapped[datetime | None]
     revocation_reason: Mapped[str | None] = mapped_column(String(1000))
+    revocation_audit_id: Mapped[UUID | None]
 
     @property
     def area_id(self) -> UUID:
@@ -165,18 +176,20 @@ async def confirmed_areas(session: AsyncSession, user: User) -> dict[AreaKind, U
     return {AreaKind(row.kind): row.area_id for row in rows}
 
 
-async def _record(
+async def _record(  # noqa: PLR0913 - audit metadata
     session: AsyncSession,
     row: Affiliation,
     state: AffiliationState,
     *,
     actor_id: UUID | None,
     reason: str | None = None,
-) -> None:
+    details: Mapping[str, str] | None = None,
+) -> AuditRecord:
     before = {"state": row.state} if row.state != state else None
     row.state = state
     row.revocation_reason = reason
-    await record_action(
+    row.revocation_audit_id = None
+    return await record_action(
         session,
         actor_id=actor_id,
         action=f"identity.affiliation.{state}",
@@ -194,6 +207,7 @@ async def _record(
             "expires_at": row.expires_at,
         },
         reason=reason,
+        details=details,
     )
 
 
@@ -260,6 +274,41 @@ def _renewal_window(
     return start, end
 
 
+async def current_affiliation(
+    session: AsyncSession, user: User, claim_id: UUID
+) -> Affiliation:
+    row = await session.get(Affiliation, claim_id, populate_existing=True)
+    if (
+        row is None
+        or row.user_id != user.id
+        or row.area_id != getattr(user, f"{row.kind}_id")
+        or user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE)
+    ):
+        raise ProblemError(AFFILIATION_CHANGED)
+    return row
+
+
+async def _dormitory_window(
+    session: AsyncSession, user: User, now: datetime, settings: Settings
+) -> tuple[datetime, datetime]:
+    city = await session.get(City, user.city_id)
+    assert city is not None  # noqa: S101 - a dormitory belongs to the profile city
+    return _renewal_window(now, city.timezone, settings)
+
+
+async def require_confirmable(
+    session: AsyncSession, user: User, row: Affiliation, settings: Settings
+) -> None:
+    state = row.effective_state()
+    if state in (AffiliationState.CLAIMED, AffiliationState.EXPIRED):
+        return
+    if state == AffiliationState.CONFIRMED and row.kind == AreaKind.DORMITORY:
+        _, expires_at = await _dormitory_window(session, user, clock.now(), settings)
+        if expires_at != row.expires_at:
+            return
+    raise ProblemError(AFFILIATION_STATE_CONFLICT)
+
+
 async def confirm_affiliation(  # noqa: PLR0913 - identification and trusted evidence
     session: AsyncSession,
     *,
@@ -268,24 +317,20 @@ async def confirm_affiliation(  # noqa: PLR0913 - identification and trusted evi
     channel: ConfirmationChannel,
     actor_id: UUID | None,
     settings: Settings,
+    document_type: str | None = None,
+    appeal_decision_id: UUID | None = None,
 ) -> Affiliation:
     """Apply trusted proof to a specific current claim; channel checks are upstream."""
     user = await lock_affiliation_user(session, user_id)
-    row = await session.get(Affiliation, claim_id, populate_existing=True)
-    if (
-        row is None
-        or row.user_id != user_id
-        or (row.dormitory_id is not None and row.dormitory_id != user.dormitory_id)
-        or (row.faculty_id is not None and row.faculty_id != user.faculty_id)
-        or user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE)
+    row = await current_affiliation(session, user, claim_id)
+    if (appeal_decision_id != row.revocation_audit_id) or (
+        row.state == AffiliationState.REVOKED and appeal_decision_id is None
     ):
-        raise ProblemError(AFFILIATION_CHANGED)
+        raise ProblemError(AFFILIATION_STATE_CONFLICT)
     now = clock.now()
     window = None
     if row.kind == AreaKind.DORMITORY:
-        city = await session.get(City, user.city_id)
-        assert city is not None  # noqa: S101 - a dormitory belongs to the profile city
-        window = _renewal_window(now, city.timezone, settings)
+        window = await _dormitory_window(session, user, now, settings)
         if row.state == AffiliationState.CONFIRMED and row.expires_at == window[1]:
             return row
         row.expires_at = window[1]
@@ -294,7 +339,13 @@ async def confirm_affiliation(  # noqa: PLR0913 - identification and trusted evi
     row.confirmed_at = now
     row.confirmed_by = actor_id
     row.channel = channel
-    await _record(session, row, AffiliationState.CONFIRMED, actor_id=actor_id)
+    await _record(
+        session,
+        row,
+        AffiliationState.CONFIRMED,
+        actor_id=actor_id,
+        details={"document_type": document_type} if document_type is not None else None,
+    )
     if window is not None:
         start, end = window
         payload = {
@@ -305,6 +356,64 @@ async def confirm_affiliation(  # noqa: PLR0913 - identification and trusted evi
         await schedule_deadline(session, REMIND, start, payload)
         await schedule_deadline(session, EXPIRE, end, payload)
     return row
+
+
+async def revoke_affiliation(
+    session: AsyncSession,
+    row: Affiliation,
+    *,
+    actor_id: UUID,
+    channel: ConfirmationChannel,
+    reason: str,
+) -> AuditRecord:
+    """Revoke a current proof while the caller holds the user's lock."""
+    from campus.modules.notifications import notify  # noqa: PLC0415 - identity is imported there
+
+    if row.effective_state() != AffiliationState.CONFIRMED:
+        raise ProblemError(AFFILIATION_STATE_CONFLICT)
+    decision = await _record(
+        session,
+        row,
+        AffiliationState.REVOKED,
+        actor_id=actor_id,
+        reason=reason,
+        details={"channel": channel},
+    )
+    row.revocation_audit_id = decision.id
+    notify(
+        session,
+        {row.user_id},
+        REVOCATION_NOTIFICATION,
+        {
+            "decision_id": str(decision.id),
+            "kind": row.kind,
+            "area_id": str(row.area_id),
+        },
+        AFFILIATION_REVOKED,
+        event_id=decision.id,
+    )
+    return decision
+
+
+async def restore_affiliation(
+    session: AsyncSession, decision: AuditRecord, reviewer_id: UUID, settings: Settings
+) -> None:
+    """Restore the same claim only while this is still its active revocation."""
+    if decision.object_id is None:
+        raise ProblemError(AFFILIATION_CHANGED)
+    user = await lock_affiliation_user(session, decision.participant_ids[0])
+    row = await current_affiliation(session, user, decision.object_id)
+    if row.channel is None:
+        raise ProblemError(AFFILIATION_STATE_CONFLICT)
+    await confirm_affiliation(
+        session,
+        user_id=user.id,
+        claim_id=row.id,
+        channel=ConfirmationChannel(row.channel),
+        actor_id=reviewer_id,
+        settings=settings,
+        appeal_decision_id=decision.id,
+    )
 
 
 async def _due_claim(session: AsyncSession, job: JobInfo) -> Affiliation | None:

@@ -8,7 +8,7 @@ import json
 import re
 import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
@@ -360,22 +360,23 @@ def public_key_bytes(value: str) -> bytes:
     return raw
 
 
-class QrPayload(BaseModel):
-    """The JSON document signed by the showing device.
-
-    ``version`` is ``1`` for online codes. The signature covers the exact
-    UTF-8 bytes of this document, so any field change invalidates it.
-    """
+class SignedOnlinePayload(BaseModel):
+    """Fields shared by device-signed online codes."""
 
     model_config = ConfigDict(extra="forbid")
 
-    version: Literal[1] = Field(alias="v")
-    listing_id: UUID
-    interaction_id: UUID
     presenter_id: UUID
     key_id: UUID
     issued_at: Instant
     nonce: UUID
+
+
+class QrPayload(SignedOnlinePayload):
+    """The version 1 meeting code, signed over its exact UTF-8 bytes."""
+
+    version: Literal[1] = Field(alias="v")
+    listing_id: UUID
+    interaction_id: UUID
 
 
 class ConfirmationAction(StrEnum):
@@ -444,15 +445,20 @@ class CodeResult:
     scanner_id: UUID
 
 
-def decode_payload(encoded: str) -> tuple[bytes, QrPayload]:
-    """Decode and validate the signed payload, keeping its exact bytes."""
+def decode_signed_payload[Payload: BaseModel](
+    encoded: str, model: type[Payload]
+) -> tuple[bytes, Payload]:
+    """Decode the document without transforming the bytes used for signature checks."""
     try:
         raw = base64url_decode(encoded)
-        document: Any = json.loads(raw)
-        payload = QrPayload.model_validate(document)
-    except ValueError, UnicodeDecodeError, json.JSONDecodeError, ValidationError:
+        payload = model.model_validate(json.loads(raw))
+    except ValueError:
         raise ProblemError(QR_PAYLOAD_INVALID) from None
     return raw, payload
+
+
+def decode_payload(encoded: str) -> tuple[bytes, QrPayload]:
+    return decode_signed_payload(encoded, QrPayload)
 
 
 def decode_offline_payload(encoded: str) -> tuple[bytes, OfflineQrPayload]:
@@ -482,7 +488,9 @@ def verify_signature(key: DeviceKey, raw: bytes, encoded: str) -> None:
         raise ProblemError(QR_SIGNATURE_INVALID) from None
 
 
-async def active_signing_key(session: AsyncSession, payload: QrPayload) -> DeviceKey:
+async def active_signing_key(
+    session: AsyncSession, payload: SignedOnlinePayload
+) -> DeviceKey:
     """Lock and return the payload's active key of an active session.
 
     The row lock serializes verification with key replacement and
@@ -662,13 +670,15 @@ def _two_participants(
         raise ProblemError(QR_SAME_PARTICIPANT)
 
 
-def _check_time(payload: QrPayload, settings: Settings) -> datetime:
+def check_online_time(
+    payload: SignedOnlinePayload, *, ttl: timedelta, clock_skew: timedelta
+) -> datetime:
     """Accept ``-clock_skew <= now - issued_at <= ttl``, bounds included."""
     now = clock.now()
     delta = now - payload.issued_at
-    if delta > settings.qr_online_ttl:
+    if delta > ttl:
         raise ProblemError(QR_EXPIRED)
-    if delta < -settings.qr_clock_skew:
+    if delta < -clock_skew:
         raise ProblemError(QR_NOT_YET_VALID)
     return now
 
@@ -1037,7 +1047,9 @@ async def verify_online_code(  # noqa: PLR0913, PLR0917 - request parts
     raw, payload = decode_payload(payload_encoded)
     if payload.listing_id != listing_id or payload.interaction_id != interaction_id:
         raise ProblemError(QR_PAYLOAD_INVALID)
-    now = _check_time(payload, settings)
+    now = check_online_time(
+        payload, ttl=settings.qr_online_ttl, clock_skew=settings.qr_clock_skew
+    )
     listing, interaction = await _load_interaction(session, listing_id, interaction_id)
     _two_participants(listing, interaction, payload.presenter_id, scanner_id)
     key = await active_signing_key(session, payload)
