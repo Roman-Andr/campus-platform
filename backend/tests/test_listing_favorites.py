@@ -11,6 +11,7 @@ from sqlalchemy import func, select, update
 from campus.core import clock
 from campus.modules.listings import Favorite, Listing, ListingStatus
 from campus.modules.university import Faculty
+from tests.affiliation_helpers import confirm_areas
 from tests.test_listings import (
     borrower,
     owner,
@@ -62,6 +63,8 @@ async def test_repeated_and_parallel_adds_keep_one(
 async def test_unavailable_favorites_hide_content(
     owner: Account, borrower: Account, places: Places
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     hidden = await publish(owner, title="Hidden")
     expired = await publish(owner, title="Expired")
     closed = await publish(owner, title="Closed")

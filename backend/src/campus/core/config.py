@@ -3,7 +3,7 @@
 import base64
 import binascii
 import math
-from datetime import time, timedelta
+from datetime import date, time, timedelta
 from enum import StrEnum
 from functools import lru_cache
 from ipaddress import ip_address, ip_network
@@ -132,6 +132,23 @@ class Settings(BaseSettings):
     database_pool_timeout: float = Field(
         default=30.0, gt=0, description="Seconds to wait for a free connection."
     )
+
+    status_window_start: tuple[int, int] = Field(
+        default=(9, 1), description="Annual confirmation opens: [month, day]."
+    )
+    status_window_end: tuple[int, int] = Field(
+        default=(10, 31), description="Last day of annual confirmation: [month, day]."
+    )
+
+    @model_validator(mode="after")
+    def _check_status_window(self) -> Self:
+        start = date(2001, *self.status_window_start)
+        end = date(2001, *self.status_window_end)
+        if start > end:
+            raise ValueError(
+                "The annual confirmation window must end in the same year."
+            )
+        return self
 
     default_locale: Locale = Field(
         default="ru",

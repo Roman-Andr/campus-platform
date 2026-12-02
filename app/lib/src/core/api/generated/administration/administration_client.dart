@@ -53,9 +53,10 @@ class AdministrationClient {
   ///
   /// Assign the role with its scope to the user.
   ///
-  /// A headman must be a student with exactly one existing dormitory or
-  /// faculty; a moderator or an administrator is a student or an employee
-  /// without a scope; a graduate and a former employee hold no roles.
+  /// A headman must be a student with confirmed affiliation to the
+  /// selected dormitory or faculty. A moderator or administrator can be a
+  /// student or an employee without a scope. Graduates and former employees
+  /// hold no roles.
   Future<models.RoleAssignmentOut> createUserRole({
     Map<String, Object?> extra = const {
       "openapi.security": [

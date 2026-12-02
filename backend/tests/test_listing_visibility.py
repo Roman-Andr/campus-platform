@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import update
 
 from campus.modules.identity import User
+from tests.affiliation_helpers import confirm_areas
 from tests.test_listings import (
     borrower,
     move,
@@ -41,6 +42,8 @@ async def test_downgrade_preserves_only_existing_interactions(
     account_type: str,
     scope: tuple[str, str],
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     visibility, audience = scope
     listing = await publish(owner, visibility=visibility, audience=audience)
     other = await publish(owner, visibility=visibility, audience=audience)
@@ -59,6 +62,7 @@ async def test_downgrade_preserves_only_existing_interactions(
             }
         )
     ).status_code == 200
+    await confirm_areas(visitor)
     old = (await reserve(visitor, listing)).json()
     assert (await move(visitor, listing, old, "cancelled")).status_code == 200
     interaction = (await reserve(borrower, listing)).json()

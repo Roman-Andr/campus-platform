@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
-from sqlalchemy import and_, func, or_, select, text
+from sqlalchemy import ColumnElement, and_, func, or_, select, text, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -18,8 +18,12 @@ from campus.core.jobs import JobInfo
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import (
+    AreaKind,
+    Role,
+    RoleAssignment,
     User,
     blocked_between,
+    confirmed_areas,
     serialize_contact_pair,
 )
 from campus.modules.listings.models import (
@@ -399,21 +403,107 @@ RELATED_INTERACTION_STATUSES = (
 )
 
 
-def visible(listing: Listing, user: User) -> bool:
+AREA_KINDS = {
+    Visibility.DORMITORY: AreaKind.DORMITORY,
+    Visibility.FACULTY: AreaKind.FACULTY,
+}
+
+
+@dataclass(frozen=True)
+class ListingAccess:
+    areas: dict[AreaKind, UUID]
+    administrator: bool
+
+    def feed_scope(self, user: User) -> ColumnElement[bool]:
+        same_city = Listing.city_id == user.city_id
+        audience = (
+            Listing.audience == Audience.COMMUNITY
+            if user.account_type != AccountType.STUDENT
+            else true()
+        )
+        scopes = [
+            and_(
+                audience,
+                or_(
+                    Listing.visibility == Visibility.UNIVERSITY,
+                    and_(same_city, Listing.visibility == Visibility.CITY),
+                ),
+            ),
+        ]
+        if self.administrator:
+            scopes.append(Listing.visibility.in_(AREA_KINDS))
+        else:
+            for visibility, kind in AREA_KINDS.items():
+                area_id = self.areas.get(kind)
+                if area_id is not None:
+                    column = (
+                        Listing.dormitory_id
+                        if kind == AreaKind.DORMITORY
+                        else Listing.faculty_id
+                    )
+                    scopes.append(
+                        and_(
+                            same_city,
+                            Listing.visibility == visibility,
+                            column == area_id,
+                        )
+                    )
+        return or_(*scopes)
+
+
+async def listing_access(session: AsyncSession, user: User) -> ListingAccess:
+    administrator = await session.scalar(
+        select(RoleAssignment.id).where(
+            RoleAssignment.user_id == user.id, RoleAssignment.role == Role.ADMINISTRATOR
+        )
+    )
+    return ListingAccess(
+        await confirmed_areas(session, user)
+        if user.account_type == AccountType.STUDENT
+        else {},
+        administrator is not None,
+    )
+
+
+def _visible(
+    listing: Listing, user: User, access: ListingAccess, *, read_only: bool
+) -> bool:
     if listing.status in (ListingStatus.DRAFT, ListingStatus.HIDDEN):
         return False
+    kind = AREA_KINDS.get(Visibility(listing.visibility))
+    if kind is not None:
+        if read_only and access.administrator:
+            return True
+        area_id = (
+            listing.dormitory_id if kind == AreaKind.DORMITORY else listing.faculty_id
+        )
+        return (
+            listing.city_id == user.city_id
+            and area_id is not None
+            and access.areas.get(kind) == area_id
+        )
     if listing.visibility != Visibility.UNIVERSITY and listing.city_id != user.city_id:
         return False
-    if user.account_type != AccountType.STUDENT and (
-        listing.audience == Audience.STUDENTS
-        or listing.visibility == Visibility.DORMITORY
-    ):
-        return False
-    if listing.visibility == Visibility.DORMITORY:
-        return listing.dormitory_id == user.dormitory_id
-    if listing.visibility == Visibility.FACULTY:
-        return listing.faculty_id == user.faculty_id
-    return True
+    return (
+        user.account_type == AccountType.STUDENT
+        or listing.audience == Audience.COMMUNITY
+    )
+
+
+async def visible(
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    access: ListingAccess | None = None,
+    *,
+    read_only: bool = True,
+) -> bool:
+    return _visible(
+        listing,
+        user,
+        access or await listing_access(session, user),
+        read_only=read_only,
+    )
 
 
 async def locked(session: AsyncSession, listing_id: UUID) -> Listing:
@@ -467,6 +557,30 @@ async def no_showed_at(session: AsyncSession, interaction_id: UUID) -> datetime 
             ListingEvent.interaction_id == interaction_id,
             ListingEvent.status == InteractionStatus.NO_SHOW.value,
         )
+    )
+
+
+async def accepted_between(session: AsyncSession, first: UUID, second: UUID) -> bool:
+    """Whether either user accepted an interaction with the other."""
+    return (
+        await session.scalar(
+            select(Interaction.id)
+            .join(Listing, Listing.id == Interaction.listing_id)
+            .join(ListingEvent, ListingEvent.interaction_id == Interaction.id)
+            .where(
+                or_(
+                    and_(
+                        Interaction.participant_id == first, Listing.author_id == second
+                    ),
+                    and_(
+                        Interaction.participant_id == second, Listing.author_id == first
+                    ),
+                ),
+                ListingEvent.status == InteractionStatus.ACCEPTED,
+            )
+            .limit(1)
+        )
+        is not None
     )
 
 

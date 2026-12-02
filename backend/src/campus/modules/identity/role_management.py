@@ -43,6 +43,12 @@ from campus.core.config import Locale
 from campus.core.i18n import N_, translate
 from campus.core.web import FieldError, ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND, VALIDATION_FAILED
+from campus.modules.identity.affiliations import (
+    AFFILIATION_REQUIRED,
+    AreaKind,
+    confirmed_areas,
+    lock_affiliation_user,
+)
 from campus.modules.identity.models import User
 from campus.modules.identity.roles import Role, RoleAssignment
 from campus.modules.university import AccountType, Dormitory, Faculty
@@ -82,24 +88,6 @@ SCOPE_NOT_FOUND = N_("No such dormitory or faculty.")
 
 def _field(locale: Locale, pointer: str, code: str, message: str) -> FieldError:
     return FieldError(detail=translate(message, locale), code=code, pointer=pointer)
-
-
-async def _lock_user(session: AsyncSession, user_id: UUID) -> User:
-    """Lock the account row for the whole operation and return fresh values.
-
-    ``populate_existing`` replaces the attributes of a user already loaded
-    in this transaction (for example the actor) with the row read under the
-    lock, so the account type checked below is the one that will hold.
-    """
-    user = await session.scalar(
-        select(User)
-        .where(User.id == user_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if user is None:
-        raise ProblemError(NOT_FOUND)
-    return user
 
 
 async def _locked_administrators(session: AsyncSession) -> Sequence[RoleAssignment]:
@@ -259,7 +247,7 @@ async def assign_role(  # noqa: PLR0913 - the fields of an assignment
     user row lock; a duplicate assignment is a conflict, and the change and
     its audit record commit together.
     """
-    user = await _lock_user(session, user_id)
+    user = await lock_affiliation_user(session, user_id)
     errors = await _assignment_errors(
         session,
         user=user,
@@ -270,6 +258,15 @@ async def assign_role(  # noqa: PLR0913 - the fields of an assignment
     )
     if errors:
         raise ProblemError(VALIDATION_FAILED, errors=errors)
+    if role == Role.HEADMAN:
+        areas = await confirmed_areas(session, user)
+        kind, area_id = (
+            (AreaKind.DORMITORY, dormitory_id)
+            if dormitory_id is not None
+            else (AreaKind.FACULTY, faculty_id)
+        )
+        if area_id is None or areas.get(kind) != area_id:
+            raise ProblemError(AFFILIATION_REQUIRED)
     assignment = RoleAssignment(
         user_id=user.id,
         role=role,
@@ -335,7 +332,7 @@ async def revoke_role(
     the administrator assignment row locks. ``actor_id`` is empty when the
     system revokes roles itself (#73), which still writes the journal.
     """
-    user = await _lock_user(session, user_id)
+    user = await lock_affiliation_user(session, user_id)
     assignment = await session.scalar(
         select(RoleAssignment).where(
             RoleAssignment.id == assignment_id,
@@ -367,7 +364,7 @@ async def revoke_user_roles(
     caller can postpone the transition of that account (#209) and retry
     later. The returned roles are snapshots, usable after the commit.
     """
-    user = await _lock_user(session, user_id)
+    user = await lock_affiliation_user(session, user_id)
     assignments = (
         await session.scalars(
             select(RoleAssignment)

@@ -14,6 +14,7 @@ from campus.core import clock
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import Item
 from campus.modules.publications import Publication
+from tests.affiliation_helpers import confirm_areas
 from tests.test_listings import borrower, owner, publish, request, reserve
 from tests.test_profile import Account, Places, auth, places
 
@@ -77,6 +78,7 @@ async def test_denied_publish_roles(
 
 @pytest.mark.parametrize("scope", ["faculty", "dormitory"])
 async def test_headman_scope(owner: Account, places: Places, scope: str) -> None:
+    await confirm_areas(owner)
     own = places.dubki if scope == "dormitory" else places.economics
     other = places.perm_dormitory if scope == "dormitory" else places.perm_faculty
     await grant(owner, Role.HEADMAN, **{f"{scope}_id": own})
@@ -112,15 +114,31 @@ async def test_pins_visibility_expiry_and_interactions(
     borrower: Account,
     places: Places,
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     await grant(owner, Role.HEADMAN, dormitory_id=places.dubki)
-    await grant(owner, Role.HEADMAN, dormitory_id=places.perm_dormitory)
+    outsider = Account(
+        owner.auth, await owner.auth.login(email="foreign@university.example")
+    )
+    assert (
+        await outsider.put(
+            {
+                "city_id": str(places.perm),
+                "faculty_id": str(places.perm_faculty),
+                "dormitory_id": str(places.perm_dormitory),
+                "course": 2,
+            }
+        )
+    ).status_code == 200
+    await confirm_areas(outsider)
+    await grant(outsider, Role.HEADMAN, dormitory_id=places.perm_dormitory)
     await grant(owner, Role.ADMINISTRATOR)
     with time_machine.travel(clock.now(), tick=False) as traveller:
         pin = await notice(
             owner, visibility="dormitory", dormitory_id=str(places.dubki)
         )
         foreign = await notice(
-            owner, visibility="dormitory", dormitory_id=str(places.perm_dormitory)
+            outsider, visibility="dormitory", dormitory_id=str(places.perm_dormitory)
         )
         university = await notice(
             owner, visibility="university", city_id=str(places.perm)
@@ -147,6 +165,7 @@ async def test_edit_unpin_and_cancel(
     places: Places,
     admin: bool,
 ) -> None:
+    await confirm_areas(owner)
     await grant(owner, Role.HEADMAN, dormitory_id=places.dubki)
     pin = await notice(owner, visibility="dormitory", dormitory_id=str(places.dubki))
     for path, data in [
@@ -338,6 +357,8 @@ async def test_filter_combinations_and_scope(
     borrower: Account,
     places: Places,
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     categories = (await request(owner, "GET", "/categories")).json()["items"]
     wanted, other = categories[0]["id"], categories[1]["id"]
     city = await publish(owner, category_id=wanted)

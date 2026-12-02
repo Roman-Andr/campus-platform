@@ -116,8 +116,8 @@ class MessageOutput implements ChatOutputLastMessage {
 sealed class ChatOutputLastMessage {
   factory ChatOutputLastMessage.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches4(json)) "MessageOutput",
-      if (_matches25(json)) "Null",
+      if (_matches9(json)) "MessageOutput",
+      if (_matches30(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -142,8 +142,8 @@ class ChatOutputLastMessageNull implements ChatOutputLastMessage {
   Object? toJson() => value;
 }
 
-bool _matches4(Object? value) => (_matches5(value));
-bool _matches5(Object? value) =>
+bool _matches9(Object? value) => (_matches10(value));
+bool _matches10(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("chat_id")) &&
     (value is! Map<String, Object?> || value.containsKey("sender_id")) &&
@@ -153,82 +153,82 @@ bool _matches5(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("created_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches6(value["id"])) &&
+        _matches11(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("chat_id") ||
-        _matches7(value["chat_id"])) &&
+        _matches12(value["chat_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("sender_id") ||
-        _matches8(value["sender_id"])) &&
+        _matches13(value["sender_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("client_id") ||
-        _matches9(value["client_id"])) &&
+        _matches14(value["client_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("sequence") ||
-        _matches10(value["sequence"])) &&
+        _matches15(value["sequence"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches11(value["text"])) &&
+        _matches16(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reply_to_id") ||
-        _matches12(value["reply_to_id"])) &&
+        _matches17(value["reply_to_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reply_to") ||
-        _matches13(value["reply_to"])) &&
+        _matches18(value["reply_to"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("version") ||
-        _matches14(value["version"])) &&
+        _matches19(value["version"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("photo_ids") ||
-        _matches15(value["photo_ids"])) &&
+        _matches20(value["photo_ids"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches16(value["created_at"])) &&
+        _matches21(value["created_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches6(Object? value) => ((value is String));
-bool _matches7(Object? value) => ((value is String));
-bool _matches8(Object? value) => ((value is String));
-bool _matches9(Object? value) => ((value is String));
-bool _matches10(Object? value) =>
+bool _matches11(Object? value) => ((value is String));
+bool _matches12(Object? value) => ((value is String));
+bool _matches13(Object? value) => ((value is String));
+bool _matches14(Object? value) => ((value is String));
+bool _matches15(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches11(Object? value) => ((value is String));
-bool _matches12(Object? value) => ((value is String) || (value == null));
-bool _matches13(Object? value) =>
-    ([if (_matches17(value)) 1, if (_matches18(value)) 1].length == 1);
-bool _matches17(Object? value) => (_matches20(value));
-bool _matches20(Object? value) =>
+bool _matches16(Object? value) => ((value is String));
+bool _matches17(Object? value) => ((value is String) || (value == null));
+bool _matches18(Object? value) =>
+    ([if (_matches22(value)) 1, if (_matches23(value)) 1].length == 1);
+bool _matches22(Object? value) => (_matches25(value));
+bool _matches25(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("sender_id")) &&
     (value is! Map<String, Object?> || value.containsKey("text")) &&
     (value is! Map<String, Object?> || value.containsKey("created_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches21(value["id"])) &&
+        _matches26(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("sender_id") ||
-        _matches22(value["sender_id"])) &&
+        _matches27(value["sender_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches23(value["text"])) &&
+        _matches28(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches24(value["created_at"])) &&
+        _matches29(value["created_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches21(Object? value) => ((value is String));
-bool _matches22(Object? value) => ((value is String));
-bool _matches23(Object? value) => ((value is String));
-bool _matches24(Object? value) => ((value is String));
-bool _matches18(Object? value) => ((value == null));
-bool _matches14(Object? value) =>
+bool _matches26(Object? value) => ((value is String));
+bool _matches27(Object? value) => ((value is String));
+bool _matches28(Object? value) => ((value is String));
+bool _matches29(Object? value) => ((value is String));
+bool _matches23(Object? value) => ((value == null));
+bool _matches19(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches15(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches19)) &&
+bool _matches20(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches24)) &&
     ((value is List<Object?>));
-bool _matches19(Object? value) => ((value is String));
-bool _matches16(Object? value) => ((value is String));
-bool _matches25(Object? value) => ((value == null));
+bool _matches24(Object? value) => ((value is String));
+bool _matches21(Object? value) => ((value is String));
+bool _matches30(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;
