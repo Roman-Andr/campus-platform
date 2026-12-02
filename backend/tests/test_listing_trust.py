@@ -135,14 +135,14 @@ async def test_manual_acceptance_and_author_only_summary(
 
 
 async def test_owner_sees_the_published_profile_rating(
-    owner: Account, borrower: Account
+    owner: Account, borrower: Account, staff: Account
 ) -> None:
     listing = await publish(owner, trust_min_completed=3)
     reviewed_at = clock.now() - timedelta(hours=1)
-    for _ in range(owner.auth.settings.rating_pair_monthly_limit):
+    for reviewer in (owner, owner, staff, staff):
         history, interaction = await seed_interaction(
             owner,
-            author_id=user_id(owner),
+            author_id=user_id(reviewer),
             participant_id=user_id(borrower),
             city_id=UUID(listing["city_id"]),
             completed_at=reviewed_at,
@@ -151,7 +151,7 @@ async def test_owner_sees_the_published_profile_rating(
             owner,
             history,
             interaction,
-            author_id=user_id(owner),
+            author_id=user_id(reviewer),
             subject_id=user_id(borrower),
             rating=4,
             published_at=reviewed_at,
@@ -162,7 +162,7 @@ async def test_owner_sees_the_published_profile_rating(
     incoming = await request(owner, "GET", f"/{listing['id']}/interactions")
     trust = incoming.json()["items"][0]["applicant_trust"]
     assert trust["rating"] == pytest.approx(4.0)
-    assert trust["completed_interactions"] == 3
+    assert trust["completed_interactions"] == 4
     assert trust["meets_threshold"] is True
 
 
