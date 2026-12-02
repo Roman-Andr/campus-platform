@@ -186,6 +186,20 @@ void main() {
     expect(find.byKey(const Key('chat-read-error')), findsNothing);
   });
 
+  testWidgets('an expired typing response keeps a bounded heartbeat', (
+    tester,
+  ) async {
+    final api = unreadApi()..typingExpiry = DateTime.utc(2000);
+    await pumpChats(tester, api: api);
+    await openChat(tester);
+
+    await tester.enterText(find.byKey(const Key('chat-input')), 'draft');
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.heartbeatCalls.where((call) => call.typing), hasLength(1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.heartbeatCalls.where((call) => call.typing), hasLength(2));
+  });
+
   testWidgets(
     'a typing disconnect and leaving clear presence without background reads',
     (tester) async {

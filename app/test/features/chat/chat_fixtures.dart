@@ -112,6 +112,7 @@ class FakeChatApi implements ChatApi {
   final presenceCloses = <String>[];
   List<PresenceItemOutput> presence = [];
   Object? markReadError;
+  DateTime? typingExpiry;
 
   @override
   Future<ReadReceiptOutput> markRead(
@@ -157,7 +158,7 @@ class FakeChatApi implements ChatApi {
       chatId: chatId,
       typing: typing,
       open: true,
-      typingExpiresAt: null,
+      typingExpiresAt: typing ? typingExpiry : null,
       openExpiresAt: null,
       heartbeatIntervalSeconds: 15,
     );

@@ -328,14 +328,11 @@ class ChatActivity extends ChangeNotifier {
         if (!_active || _presenceDirty || _closePending) continue;
         var delay = _heartbeatInterval ?? config.typingPoll;
         if (_typing) {
-          // Refresh typing within its own TTL, which can be shorter than
-          // the open-chat interval. A replay may contain a past expiration.
-          final next = typingRemaining == null
-              ? config.typingPoll
-              : typingRemaining.isNegative
-              ? Duration.zero
-              : typingRemaining ~/ 2;
-          if (next < delay) delay = next;
+          // The server can advertise a shorter typing TTL. Bound the
+          // cadence even when the device clock or a replay skews the expiry.
+          if (config.typingPoll < delay) delay = config.typingPoll;
+          final lead = (typingRemaining ?? Duration.zero) ~/ 2;
+          if (lead > Duration.zero && lead < delay) delay = lead;
         }
         _heartbeatTimer = Timer(delay, _requestHeartbeat);
       }

@@ -40,8 +40,8 @@ class ChatConfig {
   /// Idle time before the composer clears its typing flag.
   final Duration typingIdle;
 
-  /// Refresh cadence while another member is typing. The presence list
-  /// contains flags without their expiration timestamps.
+  /// Refresh cadence when typing expiration is unknown or already past.
+  /// The presence list contains flags without their expiration timestamps.
   final Duration typingPoll;
 
   /// Pauses of the outgoing queue after a retryable failure; the last one
