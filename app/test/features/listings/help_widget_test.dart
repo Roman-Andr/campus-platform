@@ -107,7 +107,12 @@ void main() {
   ) async {
     english(tester);
     tallScreen(tester);
-    final server = helpServer();
+    var attempts = 0;
+    final server = helpServer(
+      onPublish: (_) => ++attempts == 1
+          ? problemBody(422, 'help_deadline_invalid')
+          : jsonBody(201, helpListingJson(author: 'author')),
+    );
     await tester.pumpCampusApp(
       InMemorySettingsRepository(),
       adapter: server,
@@ -130,15 +135,13 @@ void main() {
       cityLocation('Europe/Moscow'),
     );
     final firstDate = DateTime(today.year, today.month, today.day);
-    final picker = tester.widget<CityDateTimePicker>(
-      find.byKey(const Key('help-deadline')),
-    );
+    final deadline = find.byKey(const Key('help-deadline'));
+    final picker = tester.widget<CityDateTimePicker>(deadline);
     expect(picker.firstDate, firstDate);
     expect(picker.lastDate, firstDate.add(const Duration(days: 10)));
     expect(picker.value.isAfter(clock.now()), isTrue);
 
-    await tester.tap(find.byKey(const Key('help-category')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('help-category')));
     await tester.tap(find.text('Items').last);
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -149,18 +152,41 @@ void main() {
       find.byKey(const Key('help-description')),
       'Two floors, no elevator.',
     );
-    await tapVisible(tester, find.byKey(const Key('help-publish')));
-
-    final sent = server.sent.singleWhere(
-      (request) => request.path == '/api/v1/listings/help-requests',
+    final renderedDeadline = tester
+        .widget<Text>(
+          find.descendant(of: deadline, matching: find.byType(Text)).first,
+        )
+        .data!;
+    await tapVisible(tester, find.text('Preview'));
+    final preview = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: preview, matching: find.text(renderedDeadline)),
+      findsOneWidget,
     );
+    expect(attempts, 0);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    final publish = find.byKey(const Key('help-publish'));
+    await tapVisible(tester, publish);
+    expect(find.byKey(const Key('help-deadline-error')), findsOneWidget);
+    expect(find.text('Two floors, no elevator.'), findsOneWidget);
+    await tapVisible(tester, publish);
+
+    final requests = server.sent
+        .where((request) => request.path == '/api/v1/listings/help-requests')
+        .toList();
+    expect(requests, hasLength(2));
+    final sent = requests.last;
+    expect(sent.json, requests.first.json);
     expect(sent.json['title'], 'Help to move a couch');
     expect(sent.json['description'], 'Two floors, no elevator.');
     expect(sent.json['category_id'], 'category-items');
     expect(sent.json['visibility'], 'city');
     expect(sent.json['audience'], 'students');
     expect(
-      DateTime.parse(sent.json['actual_until']! as String).isAfter(clock.now()),
+      DateTime.parse(sent.json['actual_until']! as String)
+          .isAtSameMomentAs(picker.value),
       isTrue,
     );
     expect(sent.headers['Idempotency-Key'], isNotEmpty);

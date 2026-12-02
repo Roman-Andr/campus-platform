@@ -47,6 +47,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeDark => 'Dark';
 
   @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Notification inbox';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsSaveError =>
+      'Couldn\'t save your preference on this device.';
+
+  @override
+  String get settingsLoadError =>
+      'Couldn\'t load preferences from this device.';
+
+  @override
   String get errorNetwork =>
       'Can\'t reach the server. Check your internet connection and try again.';
 
@@ -328,6 +350,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The only corporate address cannot be deleted.';
 
   @override
+  String get emailsEmpty => 'No linked addresses';
+
+  @override
+  String get emailsEmptyHint =>
+      'Add an address and confirm it with the code we send you.';
+
+  @override
+  String get emailsVerified => 'Verified';
+
+  @override
   String get emailsErrorTaken =>
       'This address is already in use. Use another one.';
 
@@ -524,6 +556,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentDocuments => 'Consents and documents';
 
   @override
+  String get consentOptionalTitle => 'Optional consent';
+
+  @override
+  String get consentDocumentsEmpty => 'No documents available';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Try loading the current versions again.';
+
+  @override
   String get consentRules => 'Community rules';
 
   @override
@@ -609,6 +651,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'No active sessions';
+
+  @override
+  String get devicesConfirmCurrent => 'Sign out of this device?';
+
+  @override
+  String get devicesCurrentEffect => 'You will return to the sign-in screen.';
+
+  @override
+  String get devicesOtherEffect => 'You will stay signed in on this device.';
+
+  @override
+  String get devicesEmptyHint => 'Pull to refresh the list of sessions.';
 
   @override
   String devicesPlatform(String platform) {
@@ -1510,6 +1564,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingKindSkill => 'Skill';
 
   @override
+  String get listingEditorDetails => 'Details';
+
+  @override
+  String get listingEditorVisibility => 'Who can see it';
+
+  @override
+  String get listingEditorPreview => 'Preview';
+
+  @override
+  String get listingEditorTerms => 'Participation';
+
+  @override
+  String get listingEditorFree => 'Free';
+
+  @override
+  String get listingEditorCheckField => 'Check this value.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Choose an available category.';
+
+  @override
+  String get helpEditorTask => 'What needs to be done?';
+
+  @override
   String get skillDirection => 'Direction';
 
   @override
@@ -2134,6 +2212,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'No one is blocked yet.';
+
+  @override
+  String get blockedUsersHint =>
+      'When you unblock someone, your message settings apply again.';
 
   @override
   String blockedUsersBlockedAt(String date) {
@@ -3316,6 +3398,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReviews => 'Reviews';
 
   @override
+  String get profileReputationAndReviews => 'Reputation and reviews';
+
+  @override
+  String get profileReputationTitle => 'Reputation';
+
+  @override
+  String get profileReputationFewRatings => 'Few ratings';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Rating unavailable';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Completed interactions: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'No-shows: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Cancelled after acceptance: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Late cancellations: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Review tags';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
+
+  @override
   String get profileReviewsTitle => 'Reviews about me';
 
   @override
@@ -3390,60 +3544,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not open the photo picker. Check permissions and try again.';
 
   @override
-  String get settingsAppearance => 'Appearance';
+  String get discoveryCampus => 'Whole campus';
 
   @override
-  String settingsAppearanceSummary(String palette, String mode) {
-    return '$palette · $mode';
+  String get discoveryArea => 'Area';
+
+  @override
+  String get discoveryKind => 'Listing type';
+
+  @override
+  String get discoveryCategory => 'Category';
+
+  @override
+  String get discoveryFilters => 'Filters';
+
+  @override
+  String get discoveryApply => 'Apply filters';
+
+  @override
+  String get discoveryUnavailableFilter => 'Unavailable option';
+
+  @override
+  String get discoveryAreaLimited =>
+      'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryThings => 'Things';
+
+  @override
+  String get discoverySkills => 'Skills';
+
+  @override
+  String get discoveryHelp => 'Help';
+
+  @override
+  String get discoveryEvents => 'Events';
+
+  @override
+  String get discoveryPurchases => 'Group purchases';
+
+  @override
+  String get discoveryFeed => 'Latest listings';
+
+  @override
+  String get discoveryResults => 'Results';
+
+  @override
+  String get discoveryLoading => 'Loading listings';
+
+  @override
+  String get discoveryLoadFailed => 'Could not load listings';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Could not load more. $reason';
   }
 
   @override
-  String get settingsNotificationInbox => 'Notification inbox';
+  String get discoveryEmptyFeed => 'New listings will appear here.';
 
   @override
-  String get settingsPrivacy => 'Privacy';
+  String get discoveryEmptyResults =>
+      'Try a different search or broaden your filters.';
 
   @override
-  String get settingsSaveError =>
-      'Couldn\'t save your preference on this device.';
-
-  @override
-  String get settingsLoadError =>
-      'Couldn\'t load preferences from this device.';
-
-  @override
-  String get devicesConfirmCurrent => 'Sign out of this device?';
-
-  @override
-  String get devicesCurrentEffect => 'You will return to the sign-in screen.';
-
-  @override
-  String get devicesOtherEffect => 'You will stay signed in on this device.';
-
-  @override
-  String get devicesEmptyHint => 'Pull to refresh the list of sessions.';
-
-  @override
-  String get emailsEmpty => 'No linked addresses';
-
-  @override
-  String get emailsEmptyHint =>
-      'Add an address and confirm it with the code we send you.';
-
-  @override
-  String get emailsVerified => 'Verified';
-
-  @override
-  String get blockedUsersHint =>
-      'When you unblock someone, your message settings apply again.';
-
-  @override
-  String get consentOptionalTitle => 'Optional consent';
-
-  @override
-  String get consentDocumentsEmpty => 'No documents available';
-
-  @override
-  String get consentDocumentsEmptyHint =>
-      'Try loading the current versions again.';
+  String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
 }

@@ -48,6 +48,37 @@
   "@settingsThemeDark": {
     "description": "Dark theme option."
   },
+  "settingsAppearance": "Оформление",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Лента уведомлений",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Приватность",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.",
   "@errorNetwork": {
     "description": "Request failed because the server could not be reached or did not answer in time."
@@ -427,6 +458,18 @@
   "@emailsLastCorporateNote": {
     "description": "Note that the last corporate address cannot be deleted."
   },
+  "emailsEmpty": "Нет связанных адресов",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Подтверждён",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "Этот адрес уже занят. Укажите другой.",
   "@emailsErrorTaken": {
     "description": "The address belongs to another account."
@@ -693,6 +736,18 @@
   "@consentDocuments": {
     "description": "Consents and documents"
   },
+  "consentOptionalTitle": "Дополнительное согласие",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "Нет доступных документов",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Правила сообщества",
   "@consentRules": {
     "description": "Community rules"
@@ -784,6 +839,22 @@
     }
   },
   "devicesEmpty": "Нет активных сессий",
+  "devicesConfirmCurrent": "Выйти на этом устройстве?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Браузер} desktop{Компьютер} telegram{Telegram} admin{Панель администратора} other{Другая платформа}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -1914,6 +1985,22 @@
 
   "listingKindSkill": "Навык",
   "@listingKindSkill": {"description": "Название вида объявления: навык."},
+  "listingEditorDetails": "Подробности",
+  "@listingEditorDetails": {"description": "Section heading for a listing title, description, and category."},
+  "listingEditorVisibility": "Кто увидит объявление",
+  "@listingEditorVisibility": {"description": "Section heading for controls for a listing visibility and audience."},
+  "listingEditorPreview": "Предпросмотр",
+  "@listingEditorPreview": {"description": "Action and dialog title to review a listing before publishing."},
+  "listingEditorTerms": "Условия участия",
+  "@listingEditorTerms": {"description": "Label for terms such as free participation in a listing preview."},
+  "listingEditorFree": "Безвозмездно",
+  "@listingEditorFree": {"description": "Current free participation terms for skill and help listings."},
+  "listingEditorCheckField": "Проверьте значение.",
+  "@listingEditorCheckField": {"description": "Field message when the server rejects a form value."},
+  "listingEditorCategoryInvalid": "Выберите доступную категорию.",
+  "@listingEditorCategoryInvalid": {"description": "Field message when the server rejects the selected category."},
+  "helpEditorTask": "Что нужно сделать?",
+  "@helpEditorTask": {"description": "Label for the help request description field."},
   "skillDirection": "Направление",
   "@skillDirection": {"description": "Поле направления объявления о навыке."},
   "skillCreateTitle": "Новое объявление о навыке",
@@ -2281,6 +2368,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "В чёрном списке пока никого нет.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "В чёрном списке с {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Загрузить ещё",
@@ -3222,6 +3313,91 @@
   "@reviewErrorNotFound": {"description": "Отказ not_found: отзыв скрыт или ещё не раскрыт."},
   "profileReviews": "Отзывы",
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
+  "profileReputationAndReviews": "Репутация и отзывы",
+  "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileReputationTitle": "Репутация",
+  "@profileReputationTitle": {
+    "description": "Heading of the profile reputation section."
+  },
+  "profileReputationFewRatings": "Мало оценок",
+  "@profileReputationFewRatings": {
+    "description": "Label for the server state few_reviews."
+  },
+  "profileReputationRating": "Рейтинг {rating}",
+  "@profileReputationRating": {
+    "description": "Server-computed rating out of five.",
+    "placeholders": {
+      "rating": {
+        "type": "num",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        }
+      }
+    }
+  },
+  "profileReputationRatingUnavailable": "Рейтинг недоступен",
+  "@profileReputationRatingUnavailable": {
+    "description": "Shown when a numeric rating cannot be displayed."
+  },
+  "profileReputationCompleted": "Завершённые взаимодействия: {count}",
+  "@profileReputationCompleted": {
+    "description": "Count of completed interactions.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationNoShows": "Неявки: {count}",
+  "@profileReputationNoShows": {
+    "description": "Count of undisputed no-shows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationCancelled": "Отмены после принятия: {count}",
+  "@profileReputationCancelled": {
+    "description": "Count of cancellations after acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationLateCancellations": "Поздние отмены: {count}",
+  "@profileReputationLateCancellations": {
+    "description": "Count of late cancellations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationTags": "Теги отзывов",
+  "@profileReputationTags": {
+    "description": "Heading of tag counters from published reviews."
+  },
+  "profileReputationTagCount": "{tag} · {count}",
+  "@profileReputationTagCount": {
+    "description": "A localized review tag and its count.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+
   "profileReviewsTitle": "Отзывы обо мне",
   "@profileReviewsTitle": {"description": "Заголовок списка опубликованных отзывов о себе."},
   "profileReviewsIntro": "Опубликованные отзывы о вас. Скрытые и нераскрытые отзывы здесь не показываются.",
@@ -3312,79 +3488,93 @@
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
   },
-  "settingsAppearance": "Оформление",
-  "@settingsAppearance": {
-    "description": "settingsAppearance"
+  "discoveryCampus": "Весь кампус",
+  "@discoveryCampus": {
+    "description": "Label for the broadest existing campus feed area."
   },
-  "settingsAppearanceSummary": "{palette} · {mode}",
-  "@settingsAppearanceSummary": {
+  "discoveryArea": "Область",
+  "@discoveryArea": {
+    "description": "Label for the feed area selector."
+  },
+  "discoveryKind": "Тип объявления",
+  "@discoveryKind": {
+    "description": "Label for the listing type selector."
+  },
+  "discoveryCategory": "Категория",
+  "@discoveryCategory": {
+    "description": "Label for the feed category selector."
+  },
+  "discoveryFilters": "Фильтры",
+  "@discoveryFilters": {
+    "description": "Title and action for the discovery filters sheet."
+  },
+  "discoveryApply": "Применить фильтры",
+  "@discoveryApply": {
+    "description": "Action to confirm pending filter changes."
+  },
+  "discoveryUnavailableFilter": "Вариант недоступен",
+  "@discoveryUnavailableFilter": {
+    "description": "Fallback when a saved filter is missing from the available options."
+  },
+  "discoveryAreaLimited": "В этой области вам доступны только объявления для всего университета.",
+  "@discoveryAreaLimited": {
+    "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryThings": "Вещи",
+  "@discoveryThings": {
+    "description": "Entry to giveaway, exchange and lending listings."
+  },
+  "discoverySkills": "Навыки",
+  "@discoverySkills": {
+    "description": "Entry to skill listings."
+  },
+  "discoveryHelp": "Помощь",
+  "@discoveryHelp": {
+    "description": "Entry to help requests."
+  },
+  "discoveryEvents": "События",
+  "@discoveryEvents": {
+    "description": "Entry to event listings."
+  },
+  "discoveryPurchases": "Закупки",
+  "@discoveryPurchases": {
+    "description": "Entry to group purchase listings."
+  },
+  "discoveryFeed": "Лента кампуса",
+  "@discoveryFeed": {
+    "description": "Heading for the main feed."
+  },
+  "discoveryResults": "Результаты",
+  "@discoveryResults": {
+    "description": "Heading for search and filter results."
+  },
+  "discoveryLoading": "Загружаем объявления",
+  "@discoveryLoading": {
+    "description": "Accessibility label for a listing progress indicator."
+  },
+  "discoveryLoadFailed": "Не удалось загрузить объявления",
+  "@discoveryLoadFailed": {
+    "description": "Heading for a listing load failure."
+  },
+  "discoveryMoreFailed": "Не удалось загрузить ещё. {reason}",
+  "@discoveryMoreFailed": {
+    "description": "Pagination error shown after the existing results.",
     "placeholders": {
-      "palette": {
-        "type": "String"
-      },
-      "mode": {
+      "reason": {
         "type": "String"
       }
     }
   },
-  "settingsNotificationInbox": "Лента уведомлений",
-  "@settingsNotificationInbox": {
-    "description": "settingsNotificationInbox"
+  "discoveryEmptyFeed": "Здесь появятся новые объявления.",
+  "@discoveryEmptyFeed": {
+    "description": "Explanation for an empty home feed."
   },
-  "settingsPrivacy": "Приватность",
-  "@settingsPrivacy": {
-    "description": "settingsPrivacy"
+  "discoveryEmptyResults": "Попробуйте другой запрос или расширьте фильтры.",
+  "@discoveryEmptyResults": {
+    "description": "Suggestion for an empty set of search results."
   },
-  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
-  "@settingsSaveError": {
-    "description": "settingsSaveError"
-  },
-  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
-  "@settingsLoadError": {
-    "description": "settingsLoadError"
-  },
-  "devicesConfirmCurrent": "Выйти на этом устройстве?",
-  "@devicesConfirmCurrent": {
-    "description": "devicesConfirmCurrent"
-  },
-  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
-  "@devicesCurrentEffect": {
-    "description": "devicesCurrentEffect"
-  },
-  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
-  "@devicesOtherEffect": {
-    "description": "devicesOtherEffect"
-  },
-  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
-  "@devicesEmptyHint": {
-    "description": "devicesEmptyHint"
-  },
-  "emailsEmpty": "Нет связанных адресов",
-  "@emailsEmpty": {
-    "description": "emailsEmpty"
-  },
-  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
-  "@emailsEmptyHint": {
-    "description": "emailsEmptyHint"
-  },
-  "emailsVerified": "Подтверждён",
-  "@emailsVerified": {
-    "description": "emailsVerified"
-  },
-  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
-  "@blockedUsersHint": {
-    "description": "blockedUsersHint"
-  },
-  "consentOptionalTitle": "Дополнительное согласие",
-  "@consentOptionalTitle": {
-    "description": "consentOptionalTitle"
-  },
-  "consentDocumentsEmpty": "Нет доступных документов",
-  "@consentDocumentsEmpty": {
-    "description": "consentDocumentsEmpty"
-  },
-  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
-  "@consentDocumentsEmptyHint": {
-    "description": "consentDocumentsEmptyHint"
+  "discoveryEmptyFavorites": "Сохраните объявление, чтобы найти его здесь позже.",
+  "@discoveryEmptyFavorites": {
+    "description": "Explanation for an empty favorites list."
   }
 }

@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
+import '../../profile/application/profile_reputation.dart';
+import '../../profile/presentation/profile_reputation_section.dart';
 import '../application/review.dart';
 import '../domain/review.dart';
 import 'review_view.dart';
@@ -35,6 +38,7 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
 
   Future<void> _refresh() async {
     setState(() => _moreError = null);
+    ref.invalidate(profileReputationProvider(widget.userId));
     await ref.read(_provider.notifier).sync();
   }
 
@@ -60,6 +64,9 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
     final me = ref.watch(myProfileProvider).value;
     final own = me != null && me.id == widget.userId;
     final reviews = ref.watch(_provider);
+    final published = reviews.value?.items.where(
+      (review) => !review.hidden && review.publishedAt != null,
+    );
     final timezone = me?.cityTimezone;
     final city = ref
         .watch(citiesProvider)
@@ -71,7 +78,9 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
         reviewTimeLabel(l, instant, timezone: timezone, city: city);
     return Scaffold(
       appBar: AppBar(
-        title: Text(own ? l.profileReviewsTitle : l.profileReviews),
+        title: Text(
+          own ? l.profileReviewsTitle : l.profileReputationAndReviews,
+        ),
       ),
       body: switch (reviews) {
         AsyncData(value: final page) => RealtimeStatusBanner(
@@ -79,17 +88,24 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: CampusSpace.page,
               children: [
-                Text(l.profileReviewsIntro),
-                const SizedBox(height: 12),
-                if (page.items.isEmpty)
+                if (me != null && !own)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: CampusSpace.md),
+                    child: ProfileReputationSection(userId: widget.userId),
+                  ),
+                if (own) ...[
+                  Text(l.profileReviewsIntro),
+                  const SizedBox(height: CampusSpace.sm),
+                ],
+                if (published == null || published.isEmpty)
                   Text(
                     l.profileReviewsEmpty,
                     key: const Key('profile-reviews-empty'),
                   )
                 else
-                  for (final review in page.items)
+                  for (final review in published)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: ReviewView(

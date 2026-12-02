@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' hide Visibility;
+
+import '../../../../core/api/api_client.dart';
+import '../../../../core/api/api_failure_message.dart';
+import '../../../../core/design_system/components/components.dart';
+import '../../../../core/l10n/l10n.dart';
+import 'listing_editor_sections.dart';
+
+List<Visibility> listingEditorScopes(UserOutput? user) => [
+  Visibility.city,
+  if (user?.facultyId != null) Visibility.faculty,
+  if (user?.dormitoryId != null &&
+      user?.accountType != UserOutputAccountType.employee)
+    Visibility.dormitory,
+];
+
+String listingEditorAudience(AppLocalizations l, Audience audience) =>
+    audience == Audience.community ? l.listingCommunity : l.listingStudents;
+
+Widget listingEditorCategory(
+  AppLocalizations l, {
+  required String editor,
+  required AsyncValue<List<CategoryOutput>> categories,
+  required String? selected,
+  required ValueChanged<String?> onChanged,
+  required VoidCallback onRetry,
+  String? error,
+}) => categories.when(
+  loading: () => LinearProgressIndicator(semanticsLabel: l.listingCategory),
+  error: (error, _) => InlineNotice(
+    message: apiFailureMessage(l, error),
+    tone: NoticeTone.error,
+    action: TextButton(onPressed: onRetry, child: Text(l.errorRetry)),
+  ),
+  data: (items) => ListingCategoryField(
+    key: Key('$editor-category'),
+    items: items,
+    value: selected,
+    onChanged: onChanged,
+    error: error,
+  ),
+);
+
+Map<String, String> listingEditorFieldErrors(AppLocalizations l, Object error) {
+  if (ApiFailure.from(error) case ProblemFailure(
+    :final code,
+    :final fieldErrors,
+  )) {
+    return {
+      for (final field in fieldErrors)
+        ?field.pointer?.split('/').last: l.listingEditorCheckField,
+      if (code == ProblemCode.listingCategoryInvalid)
+        'category_id': l.listingEditorCategoryInvalid,
+      if (code == ProblemCode.helpDeadlineInvalid)
+        'actual_until': l.helpDeadlineInvalid,
+    };
+  }
+  return {};
+}
+
+bool validateListingEditor(GlobalKey<FormState> form) {
+  final invalid = form.currentState!.validateGranularly();
+  if (invalid.isEmpty) return true;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final field = invalid.first;
+    if (field.mounted) Scrollable.ensureVisible(field.context, alignment: 0.1);
+  });
+  return false;
+}

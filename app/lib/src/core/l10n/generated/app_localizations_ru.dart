@@ -47,6 +47,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsThemeDark => 'Тёмная';
 
   @override
+  String get settingsAppearance => 'Оформление';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Лента уведомлений';
+
+  @override
+  String get settingsPrivacy => 'Приватность';
+
+  @override
+  String get settingsSaveError =>
+      'Не удалось сохранить настройку на этом устройстве.';
+
+  @override
+  String get settingsLoadError =>
+      'Не удалось загрузить настройки с этого устройства.';
+
+  @override
   String get errorNetwork =>
       'Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.';
 
@@ -328,6 +350,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Единственный корпоративный адрес нельзя удалить.';
 
   @override
+  String get emailsEmpty => 'Нет связанных адресов';
+
+  @override
+  String get emailsEmptyHint =>
+      'Добавьте адрес и подтвердите его кодом из письма.';
+
+  @override
+  String get emailsVerified => 'Подтверждён';
+
+  @override
   String get emailsErrorTaken => 'Этот адрес уже занят. Укажите другой.';
 
   @override
@@ -522,6 +554,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentDocuments => 'Согласия и документы';
 
   @override
+  String get consentOptionalTitle => 'Дополнительное согласие';
+
+  @override
+  String get consentDocumentsEmpty => 'Нет доступных документов';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Попробуйте снова загрузить актуальные версии.';
+
+  @override
   String get consentRules => 'Правила сообщества';
 
   @override
@@ -606,6 +648,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'Нет активных сессий';
+
+  @override
+  String get devicesConfirmCurrent => 'Выйти на этом устройстве?';
+
+  @override
+  String get devicesCurrentEffect => 'Вы вернётесь на экран входа.';
+
+  @override
+  String get devicesOtherEffect =>
+      'На этом устройстве вы останетесь в аккаунте.';
+
+  @override
+  String get devicesEmptyHint =>
+      'Потяните вниз, чтобы обновить список сеансов.';
 
   @override
   String devicesPlatform(String platform) {
@@ -1505,6 +1561,30 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingKindSkill => 'Навык';
 
   @override
+  String get listingEditorDetails => 'Подробности';
+
+  @override
+  String get listingEditorVisibility => 'Кто увидит объявление';
+
+  @override
+  String get listingEditorPreview => 'Предпросмотр';
+
+  @override
+  String get listingEditorTerms => 'Условия участия';
+
+  @override
+  String get listingEditorFree => 'Безвозмездно';
+
+  @override
+  String get listingEditorCheckField => 'Проверьте значение.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Выберите доступную категорию.';
+
+  @override
+  String get helpEditorTask => 'Что нужно сделать?';
+
+  @override
   String get skillDirection => 'Направление';
 
   @override
@@ -2126,6 +2206,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'В чёрном списке пока никого нет.';
+
+  @override
+  String get blockedUsersHint =>
+      'После разблокировки снова действуют ваши настройки сообщений.';
 
   @override
   String blockedUsersBlockedAt(String date) {
@@ -3301,6 +3385,78 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileReviews => 'Отзывы';
 
   @override
+  String get profileReputationAndReviews => 'Репутация и отзывы';
+
+  @override
+  String get profileReputationTitle => 'Репутация';
+
+  @override
+  String get profileReputationFewRatings => 'Мало оценок';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Рейтинг $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Рейтинг недоступен';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Завершённые взаимодействия: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Неявки: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Отмены после принятия: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Поздние отмены: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Теги отзывов';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
+
+  @override
   String get profileReviewsTitle => 'Отзывы обо мне';
 
   @override
@@ -3375,62 +3531,70 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
 
   @override
-  String get settingsAppearance => 'Оформление';
+  String get discoveryCampus => 'Весь кампус';
 
   @override
-  String settingsAppearanceSummary(String palette, String mode) {
-    return '$palette · $mode';
+  String get discoveryArea => 'Область';
+
+  @override
+  String get discoveryKind => 'Тип объявления';
+
+  @override
+  String get discoveryCategory => 'Категория';
+
+  @override
+  String get discoveryFilters => 'Фильтры';
+
+  @override
+  String get discoveryApply => 'Применить фильтры';
+
+  @override
+  String get discoveryUnavailableFilter => 'Вариант недоступен';
+
+  @override
+  String get discoveryAreaLimited =>
+      'В этой области вам доступны только объявления для всего университета.';
+
+  @override
+  String get discoveryThings => 'Вещи';
+
+  @override
+  String get discoverySkills => 'Навыки';
+
+  @override
+  String get discoveryHelp => 'Помощь';
+
+  @override
+  String get discoveryEvents => 'События';
+
+  @override
+  String get discoveryPurchases => 'Закупки';
+
+  @override
+  String get discoveryFeed => 'Лента кампуса';
+
+  @override
+  String get discoveryResults => 'Результаты';
+
+  @override
+  String get discoveryLoading => 'Загружаем объявления';
+
+  @override
+  String get discoveryLoadFailed => 'Не удалось загрузить объявления';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Не удалось загрузить ещё. $reason';
   }
 
   @override
-  String get settingsNotificationInbox => 'Лента уведомлений';
+  String get discoveryEmptyFeed => 'Здесь появятся новые объявления.';
 
   @override
-  String get settingsPrivacy => 'Приватность';
+  String get discoveryEmptyResults =>
+      'Попробуйте другой запрос или расширьте фильтры.';
 
   @override
-  String get settingsSaveError =>
-      'Не удалось сохранить настройку на этом устройстве.';
-
-  @override
-  String get settingsLoadError =>
-      'Не удалось загрузить настройки с этого устройства.';
-
-  @override
-  String get devicesConfirmCurrent => 'Выйти на этом устройстве?';
-
-  @override
-  String get devicesCurrentEffect => 'Вы вернётесь на экран входа.';
-
-  @override
-  String get devicesOtherEffect =>
-      'На этом устройстве вы останетесь в аккаунте.';
-
-  @override
-  String get devicesEmptyHint =>
-      'Потяните вниз, чтобы обновить список сеансов.';
-
-  @override
-  String get emailsEmpty => 'Нет связанных адресов';
-
-  @override
-  String get emailsEmptyHint =>
-      'Добавьте адрес и подтвердите его кодом из письма.';
-
-  @override
-  String get emailsVerified => 'Подтверждён';
-
-  @override
-  String get blockedUsersHint =>
-      'После разблокировки снова действуют ваши настройки сообщений.';
-
-  @override
-  String get consentOptionalTitle => 'Дополнительное согласие';
-
-  @override
-  String get consentDocumentsEmpty => 'Нет доступных документов';
-
-  @override
-  String get consentDocumentsEmptyHint =>
-      'Попробуйте снова загрузить актуальные версии.';
+  String get discoveryEmptyFavorites =>
+      'Сохраните объявление, чтобы найти его здесь позже.';
 }

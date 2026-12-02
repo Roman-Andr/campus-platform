@@ -170,6 +170,42 @@ abstract class AppLocalizations {
   /// **'Тёмная'**
   String get settingsThemeDark;
 
+  /// settingsAppearance
+  ///
+  /// In ru, this message translates to:
+  /// **'Оформление'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAppearanceSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{palette} · {mode}'**
+  String settingsAppearanceSummary(String palette, String mode);
+
+  /// settingsNotificationInbox
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента уведомлений'**
+  String get settingsNotificationInbox;
+
+  /// settingsPrivacy
+  ///
+  /// In ru, this message translates to:
+  /// **'Приватность'**
+  String get settingsPrivacy;
+
+  /// settingsSaveError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку на этом устройстве.'**
+  String get settingsSaveError;
+
+  /// settingsLoadError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить настройки с этого устройства.'**
+  String get settingsLoadError;
+
   /// Request failed because the server could not be reached or did not answer in time.
   ///
   /// In ru, this message translates to:
@@ -662,6 +698,24 @@ abstract class AppLocalizations {
   /// **'Единственный корпоративный адрес нельзя удалить.'**
   String get emailsLastCorporateNote;
 
+  /// emailsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связанных адресов'**
+  String get emailsEmpty;
+
+  /// emailsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте адрес и подтвердите его кодом из письма.'**
+  String get emailsEmptyHint;
+
+  /// emailsVerified
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждён'**
+  String get emailsVerified;
+
   /// The address belongs to another account.
   ///
   /// In ru, this message translates to:
@@ -1022,6 +1076,24 @@ abstract class AppLocalizations {
   /// **'Согласия и документы'**
   String get consentDocuments;
 
+  /// consentOptionalTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительное согласие'**
+  String get consentOptionalTitle;
+
+  /// consentDocumentsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных документов'**
+  String get consentDocumentsEmpty;
+
+  /// consentDocumentsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте снова загрузить актуальные версии.'**
+  String get consentDocumentsEmptyHint;
+
   /// Community rules
   ///
   /// In ru, this message translates to:
@@ -1171,6 +1243,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Нет активных сессий'**
   String get devicesEmpty;
+
+  /// devicesConfirmCurrent
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти на этом устройстве?'**
+  String get devicesConfirmCurrent;
+
+  /// devicesCurrentEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вернётесь на экран входа.'**
+  String get devicesCurrentEffect;
+
+  /// devicesOtherEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesOtherEffect;
+
+  /// devicesEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Потяните вниз, чтобы обновить список сеансов.'**
+  String get devicesEmptyHint;
 
   /// No description provided for @devicesPlatform.
   ///
@@ -2720,6 +2816,54 @@ abstract class AppLocalizations {
   /// **'Навык'**
   String get listingKindSkill;
 
+  /// Section heading for a listing title, description, and category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подробности'**
+  String get listingEditorDetails;
+
+  /// Section heading for controls for a listing visibility and audience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто увидит объявление'**
+  String get listingEditorVisibility;
+
+  /// Action and dialog title to review a listing before publishing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get listingEditorPreview;
+
+  /// Label for terms such as free participation in a listing preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия участия'**
+  String get listingEditorTerms;
+
+  /// Current free participation terms for skill and help listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безвозмездно'**
+  String get listingEditorFree;
+
+  /// Field message when the server rejects a form value.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте значение.'**
+  String get listingEditorCheckField;
+
+  /// Field message when the server rejects the selected category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите доступную категорию.'**
+  String get listingEditorCategoryInvalid;
+
+  /// Label for the help request description field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что нужно сделать?'**
+  String get helpEditorTask;
+
   /// Поле направления объявления о навыке.
   ///
   /// In ru, this message translates to:
@@ -3811,6 +3955,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В чёрном списке пока никого нет.'**
   String get blockedUsersEmpty;
+
+  /// blockedUsersHint
+  ///
+  /// In ru, this message translates to:
+  /// **'После разблокировки снова действуют ваши настройки сообщений.'**
+  String get blockedUsersHint;
 
   /// When a user was blocked.
   ///
@@ -5834,6 +5984,72 @@ abstract class AppLocalizations {
   /// **'Отзывы'**
   String get profileReviews;
 
+  /// Opens the public reputation and reviews of the listing author.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация и отзывы'**
+  String get profileReputationAndReviews;
+
+  /// Heading of the profile reputation section.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация'**
+  String get profileReputationTitle;
+
+  /// Label for the server state few_reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало оценок'**
+  String get profileReputationFewRatings;
+
+  /// Server-computed rating out of five.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг {rating}'**
+  String profileReputationRating(num rating);
+
+  /// Shown when a numeric rating cannot be displayed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг недоступен'**
+  String get profileReputationRatingUnavailable;
+
+  /// Count of completed interactions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые взаимодействия: {count}'**
+  String profileReputationCompleted(int count);
+
+  /// Count of undisputed no-shows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявки: {count}'**
+  String profileReputationNoShows(int count);
+
+  /// Count of cancellations after acceptance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмены после принятия: {count}'**
+  String profileReputationCancelled(int count);
+
+  /// Count of late cancellations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздние отмены: {count}'**
+  String profileReputationLateCancellations(int count);
+
+  /// Heading of tag counters from published reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Теги отзывов'**
+  String get profileReputationTags;
+
+  /// A localized review tag and its count.
+  ///
+  /// In ru, this message translates to:
+  /// **'{tag} · {count}'**
+  String profileReputationTagCount(String tag, int count);
+
   /// Заголовок списка опубликованных отзывов о себе.
   ///
   /// In ru, this message translates to:
@@ -5966,107 +6182,131 @@ abstract class AppLocalizations {
   /// **'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.'**
   String get profilePhotoPickerFailed;
 
-  /// settingsAppearance
+  /// Label for the broadest existing campus feed area.
   ///
   /// In ru, this message translates to:
-  /// **'Оформление'**
-  String get settingsAppearance;
+  /// **'Весь кампус'**
+  String get discoveryCampus;
 
-  /// No description provided for @settingsAppearanceSummary.
+  /// Label for the feed area selector.
   ///
   /// In ru, this message translates to:
-  /// **'{palette} · {mode}'**
-  String settingsAppearanceSummary(String palette, String mode);
+  /// **'Область'**
+  String get discoveryArea;
 
-  /// settingsNotificationInbox
+  /// Label for the listing type selector.
   ///
   /// In ru, this message translates to:
-  /// **'Лента уведомлений'**
-  String get settingsNotificationInbox;
+  /// **'Тип объявления'**
+  String get discoveryKind;
 
-  /// settingsPrivacy
+  /// Label for the feed category selector.
   ///
   /// In ru, this message translates to:
-  /// **'Приватность'**
-  String get settingsPrivacy;
+  /// **'Категория'**
+  String get discoveryCategory;
 
-  /// settingsSaveError
+  /// Title and action for the discovery filters sheet.
   ///
   /// In ru, this message translates to:
-  /// **'Не удалось сохранить настройку на этом устройстве.'**
-  String get settingsSaveError;
+  /// **'Фильтры'**
+  String get discoveryFilters;
 
-  /// settingsLoadError
+  /// Action to confirm pending filter changes.
   ///
   /// In ru, this message translates to:
-  /// **'Не удалось загрузить настройки с этого устройства.'**
-  String get settingsLoadError;
+  /// **'Применить фильтры'**
+  String get discoveryApply;
 
-  /// devicesConfirmCurrent
+  /// Fallback when a saved filter is missing from the available options.
   ///
   /// In ru, this message translates to:
-  /// **'Выйти на этом устройстве?'**
-  String get devicesConfirmCurrent;
+  /// **'Вариант недоступен'**
+  String get discoveryUnavailableFilter;
 
-  /// devicesCurrentEffect
+  /// Explains why a selected faculty or dormitory scope may have limited results.
   ///
   /// In ru, this message translates to:
-  /// **'Вы вернётесь на экран входа.'**
-  String get devicesCurrentEffect;
+  /// **'В этой области вам доступны только объявления для всего университета.'**
+  String get discoveryAreaLimited;
 
-  /// devicesOtherEffect
+  /// Entry to giveaway, exchange and lending listings.
   ///
   /// In ru, this message translates to:
-  /// **'На этом устройстве вы останетесь в аккаунте.'**
-  String get devicesOtherEffect;
+  /// **'Вещи'**
+  String get discoveryThings;
 
-  /// devicesEmptyHint
+  /// Entry to skill listings.
   ///
   /// In ru, this message translates to:
-  /// **'Потяните вниз, чтобы обновить список сеансов.'**
-  String get devicesEmptyHint;
+  /// **'Навыки'**
+  String get discoverySkills;
 
-  /// emailsEmpty
+  /// Entry to help requests.
   ///
   /// In ru, this message translates to:
-  /// **'Нет связанных адресов'**
-  String get emailsEmpty;
+  /// **'Помощь'**
+  String get discoveryHelp;
 
-  /// emailsEmptyHint
+  /// Entry to event listings.
   ///
   /// In ru, this message translates to:
-  /// **'Добавьте адрес и подтвердите его кодом из письма.'**
-  String get emailsEmptyHint;
+  /// **'События'**
+  String get discoveryEvents;
 
-  /// emailsVerified
+  /// Entry to group purchase listings.
   ///
   /// In ru, this message translates to:
-  /// **'Подтверждён'**
-  String get emailsVerified;
+  /// **'Закупки'**
+  String get discoveryPurchases;
 
-  /// blockedUsersHint
+  /// Heading for the main feed.
   ///
   /// In ru, this message translates to:
-  /// **'После разблокировки снова действуют ваши настройки сообщений.'**
-  String get blockedUsersHint;
+  /// **'Лента кампуса'**
+  String get discoveryFeed;
 
-  /// consentOptionalTitle
+  /// Heading for search and filter results.
   ///
   /// In ru, this message translates to:
-  /// **'Дополнительное согласие'**
-  String get consentOptionalTitle;
+  /// **'Результаты'**
+  String get discoveryResults;
 
-  /// consentDocumentsEmpty
+  /// Accessibility label for a listing progress indicator.
   ///
   /// In ru, this message translates to:
-  /// **'Нет доступных документов'**
-  String get consentDocumentsEmpty;
+  /// **'Загружаем объявления'**
+  String get discoveryLoading;
 
-  /// consentDocumentsEmptyHint
+  /// Heading for a listing load failure.
   ///
   /// In ru, this message translates to:
-  /// **'Попробуйте снова загрузить актуальные версии.'**
-  String get consentDocumentsEmptyHint;
+  /// **'Не удалось загрузить объявления'**
+  String get discoveryLoadFailed;
+
+  /// Pagination error shown after the existing results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить ещё. {reason}'**
+  String discoveryMoreFailed(String reason);
+
+  /// Explanation for an empty home feed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь появятся новые объявления.'**
+  String get discoveryEmptyFeed;
+
+  /// Suggestion for an empty set of search results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте другой запрос или расширьте фильтры.'**
+  String get discoveryEmptyResults;
+
+  /// Explanation for an empty favorites list.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните объявление, чтобы найти его здесь позже.'**
+  String get discoveryEmptyFavorites;
 }
 
 class _AppLocalizationsDelegate

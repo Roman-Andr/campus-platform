@@ -118,6 +118,8 @@ void main() {
       filters: filters,
     );
 
+    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('feed-filter-category')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stationery').last);
@@ -126,12 +128,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Notice').last);
     await tester.pumpAndSettle();
-    // The bar is horizontally scrollable; the extra kind widened it.
     await tester.ensureVisible(find.byKey(const Key('feed-filter-dormitory')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('feed-filter-dormitory')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dubki').last);
+    await tester.pumpAndSettle();
+
+    expect(filters.saved, FeedFilters.none);
+    await tester.tap(find.byKey(const Key('feed-filters-apply')));
     await tester.pumpAndSettle();
 
     expect(filters.saved.categoryId, 'category-study');
@@ -161,6 +166,124 @@ void main() {
     expect(restored.query['kind'], 'publication');
     expect(restored.query['dormitory_id'], 'dorm-dubki');
     expect(filters.saved.kind, FeedKind.publication);
+  });
+
+  testWidgets('the five tiles open their existing catalogs', (tester) async {
+    english(tester);
+    final server = FakeHttpAdapter();
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+
+    String? requestedKind() =>
+        server.sent
+                .lastWhere((request) => request.path == '/api/v1/listings')
+                .query['kind']
+            as String?;
+
+    await tester.tap(find.byKey(const Key('discovery-things')));
+    await tester.pumpAndSettle();
+    expect(find.text('Giveaway'), findsOneWidget);
+    expect(find.text('Exchange'), findsOneWidget);
+    await tester.tap(find.text('Lending'));
+    await tester.pumpAndSettle();
+    expect(requestedKind(), 'loan');
+
+    for (final kind in ['skill', 'help', 'event', 'purchase']) {
+      await tester.tap(find.byKey(const Key('feed-filters-reset')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('discovery-$kind')));
+      await tester.pumpAndSettle();
+      expect(requestedKind(), kind);
+    }
+  });
+
+  for (final account in ['employee', 'former_employee']) {
+    testWidgets('$account can return from a limited dormitory area', (
+      tester,
+    ) async {
+      english(tester);
+      final server = FakeHttpAdapter(
+        me: {...userJson, ...filledProfileJson, 'account_type': account},
+        feed: pageJson([
+          {...pinnedNotice(), 'title': 'University notice'},
+        ]),
+      );
+      await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+
+      await tester.tap(find.byKey(const Key('feed-filters-open')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('feed-filter-area')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dormitory').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('feed-filters-apply')));
+      await tester.pumpAndSettle();
+
+      final request = server.sent.lastWhere(
+        (request) => request.path == '/api/v1/listings',
+      );
+      expect(request.query['area'], 'dormitory');
+      expect(
+        find.text(
+          'This area shows only university-wide listings for your account.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('University notice'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('shell-tasks')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('shell-home')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This area shows only university-wide listings for your account.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Whole campus'));
+      await tester.pumpAndSettle();
+      expect(
+        server.sent
+            .lastWhere((request) => request.path == '/api/v1/listings')
+            .query['area'],
+        'city',
+      );
+    });
+  }
+
+  testWidgets('filters remain actionable at 200% with a keyboard inset', (
+    tester,
+  ) async {
+    english(tester);
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpCampusApp(InMemorySettingsRepository());
+    final things = find.byKey(const Key('discovery-things'));
+    final skills = find.byKey(const Key('discovery-skill'));
+    expect(
+      tester.getTopLeft(skills).dy,
+      greaterThan(tester.getTopLeft(things).dy),
+    );
+
+    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    final apply = find.byKey(const Key('feed-filters-apply'));
+    await tester.ensureVisible(apply);
+    await tester.pumpAndSettle();
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(apply, findsNothing);
   });
 
   testWidgets('the create-notice action belongs to headmen only', (
