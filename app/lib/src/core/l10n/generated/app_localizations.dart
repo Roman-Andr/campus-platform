@@ -4148,6 +4148,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} непрочитанное сообщение} few{{count} непрочитанных сообщения} many{{count} непрочитанных сообщений} other{{count} непрочитанных сообщений}}'**
   String chatsUnreadCount(int count);
 
+  /// Current member’s read cursor marker in the thread.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитано вами'**
+  String get chatIncomingRead;
+
+  /// Placeholder for the group conversation composer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение в группу'**
+  String get chatGroupInputHint;
+
+  /// Opens the listing linked to a group conversation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть связанное объявление'**
+  String get chatOpenContext;
+
+  /// Subtitle for the listing linked to a personal conversation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Связанное объявление'**
+  String get chatListingContext;
+
+  /// A photo in the message draft is ready to send.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото готово'**
+  String get chatPhotoReady;
+
   /// Пустая история личного чата.
   ///
   /// In ru, this message translates to:

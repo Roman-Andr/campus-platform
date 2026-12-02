@@ -110,6 +110,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('chat-tile-$testChatId')));
     await tester.pumpAndSettle();
     expect(api.readCalls.single.throughId, 'server-1');
+    expect(find.text('Read by you'), findsOneWidget);
 
     final context = tester.element(find.byKey(const Key('chat-input')));
     ProviderScope.containerOf(
@@ -741,7 +742,7 @@ void main() {
     expect(find.text('Oldest'), findsOneWidget);
   });
 
-  testWidgets('loading an older page keeps the reader near the top', (
+  testWidgets('older history and realtime keep the viewport and draft', (
     tester,
   ) async {
     final api = FakeChatApi(
@@ -757,9 +758,11 @@ void main() {
         ],
       },
     )..pageLimit = 20;
-    await pumpChats(tester, api: api);
+    final (:realtime, api: _) = await pumpChats(tester, api: api);
     await openChat(tester);
 
+    final input = find.byKey(const Key('chat-input'));
+    await tester.enterText(input, 'A draft stays mine');
     final list = find.byKey(const Key('chat-messages'));
     await tester.drag(list, const Offset(0, 10000));
     await tester.pumpAndSettle();
@@ -778,6 +781,19 @@ void main() {
     expect(after.pixels, greaterThan(0));
     expect(after.pixels, lessThan(after.maxScrollExtent));
     expect(find.text('Message 10'), findsOneWidget);
+    final anchoredPixels = after.pixels;
+
+    api.messages[testChatId]!.add(
+      messageJson(chatId: testChatId, sequence: 31, text: 'A new message'),
+    );
+    realtime.emit();
+    await tester.pumpAndSettle();
+
+    expect(after.pixels, anchoredPixels);
+    expect(
+      tester.widget<TextField>(input).controller!.text,
+      'A draft stays mine',
+    );
   });
 
   testWidgets('a failed realtime refresh offers a stale-state retry', (
@@ -1318,7 +1334,10 @@ void main() {
     await tester.tap(find.byKey(const Key('chat-attach-gallery')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('chat-photo-status-0')), findsOneWidget);
+    expect(
+      find.text('The photo was not processed or expired. Add it again.'),
+      findsOneWidget,
+    );
     await tester.enterText(find.byKey(const Key('chat-input')), 'With photo');
     await tester.tap(find.byKey(const Key('chat-send')));
     await tester.pumpAndSettle();

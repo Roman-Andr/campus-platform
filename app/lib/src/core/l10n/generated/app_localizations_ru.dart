@@ -2319,6 +2319,21 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get chatIncomingRead => 'Прочитано вами';
+
+  @override
+  String get chatGroupInputHint => 'Сообщение в группу';
+
+  @override
+  String get chatOpenContext => 'Открыть связанное объявление';
+
+  @override
+  String get chatListingContext => 'Связанное объявление';
+
+  @override
+  String get chatPhotoReady => 'Фото готово';
+
+  @override
   String get chatEmpty => 'Сообщений пока нет. Напишите первым.';
 
   @override
