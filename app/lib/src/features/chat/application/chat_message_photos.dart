@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../data/chat_api.dart';
+import 'chat_access.dart';
 
 part 'chat_message_photos.g.dart';
 
@@ -20,8 +21,15 @@ Future<List<ChatPhotoOutput>> chatMessagePhotos(
 ) async {
   final cancel = CancelToken();
   ref.onDispose(cancel.cancel);
-  final photos = await ref
-      .read(chatApiProvider)
-      .listMessagePhotos(chatId, messageId, cancel: cancel);
-  return photos.items;
+  try {
+    final photos = await ref
+        .read(chatApiProvider)
+        .listMessagePhotos(chatId, messageId, cancel: cancel);
+    return photos.items;
+  } on Object catch (error) {
+    if (ref.mounted && chatAccessDenied(error)) {
+      await ref.read(chatAccessProvider.notifier).revoke(chatId, reason: error);
+    }
+    rethrow;
+  }
 }

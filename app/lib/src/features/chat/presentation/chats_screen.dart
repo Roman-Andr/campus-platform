@@ -6,11 +6,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/generated/campus_api.dart';
+import '../../../core/design_system/components/components.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/chat_access.dart';
 import '../application/chats.dart';
 import '../domain/chat.dart';
 import 'chat_labels.dart';
@@ -101,6 +103,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final l10n = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final dialogs = ref.watch(chatDialogsProvider);
+    final denials = ref.watch(chatAccessProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.chatsTitle),
@@ -115,7 +118,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       ),
       body: switch (dialogs) {
         AsyncValue(value: final value?) => _Body(
-          state: value,
+          state: dialogs.isLoading || dialogs.hasError
+              ? ChatDialogsState(
+                  items: value.items
+                      .where((chat) => !denials.containsKey(chat.id))
+                      .toList(),
+                  nextPage: value.nextPage,
+                )
+              : value,
           user: user,
           scroll: _scroll,
           onRefresh: _refresh,
@@ -257,14 +267,17 @@ class _ChatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final other = otherParticipant(chat, user?.id);
-    final name = other == null ? l10n.chatsUnnamed : participantName(other);
+    final name = chatDisplayName(l10n, chat, user?.id);
     final last = lastMessageOf(chat);
     return ListTile(
       key: ValueKey('chat-tile-${chat.id}'),
-      leading: CircleAvatar(
-        child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase()),
-      ),
+      leading: isGroupChat(chat)
+          ? CampusAvatar(label: name)
+          : CircleAvatar(
+              child: Text(
+                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              ),
+            ),
       title: Text(name),
       subtitle: Text(
         last == null ? l10n.chatsNoMessages : last.text,
