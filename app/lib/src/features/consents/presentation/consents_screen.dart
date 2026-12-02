@@ -7,10 +7,10 @@ import '../../../core/api/client_update.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/consents.dart';
 import 'consent_documents.dart';
@@ -76,6 +76,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(context.l10n.consentRevokeTitle),
+          scrollable: true,
           content: Text(context.l10n.consentRevokeEffects),
           actions: [
             TextButton(
@@ -121,6 +122,12 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
       title: widget.requiredAcceptance
           ? l10n.consentUpdateTitle
           : l10n.consentDocuments,
+      titleStyle:
+          !widget.requiredAcceptance &&
+              MediaQuery.textScalerOf(context).scale(CampusSpace.md) >
+                  CampusSpace.lg
+          ? Theme.of(context).textTheme.titleLarge
+          : null,
       automaticallyImplyLeading: !widget.requiredAcceptance,
       footer: [
         if (widget.requiredAcceptance) ...[
@@ -159,34 +166,39 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
                 : (value) => setState(() => _crossBorder = value),
           )
         else if (crossBorder != null)
-          Column(
-            children: [
-              if (status.hasError)
-                ApiErrorView(
-                  error: status.error!,
-                  onRetry: () => ref.invalidate(consentStatusProvider),
-                ),
-              Card(
-                margin: EdgeInsets.zero,
-                child: SwitchListTile(
+          FormSection(
+            title: l10n.consentOptionalTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_busy || status.isLoading) const LinearProgressIndicator(),
+                if (status.error case final error?)
+                  InlineNotice(
+                    message: apiFailureMessage(l10n, error),
+                    tone: NoticeTone.error,
+                    action: TextButton(
+                      onPressed: () => ref.invalidate(consentStatusProvider),
+                      child: Text(l10n.errorRetry),
+                    ),
+                  ),
+                SwitchListTile(
                   key: const Key('consent-transfer-switch'),
+                  contentPadding: EdgeInsets.zero,
                   title: Text(l10n.consentCrossBorder),
                   subtitle: Text(l10n.consentCrossBorderEffects),
-                  value: status.asData?.value ?? false,
+                  value: status.value ?? false,
                   onChanged: _busy || status.asData == null
                       ? null
                       : (value) => _change(crossBorder, value),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         if (_error case final error?)
           InlineNotice(
             message: apiFailureMessage(l10n, error),
             tone: NoticeTone.error,
           ),
-        if (_busy && !widget.requiredAcceptance)
-          const Center(child: CircularProgressIndicator()),
       ],
     );
   }

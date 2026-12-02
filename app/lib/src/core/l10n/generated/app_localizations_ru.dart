@@ -47,6 +47,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsThemeDark => 'Тёмная';
 
   @override
+  String get settingsAppearance => 'Оформление';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Лента уведомлений';
+
+  @override
+  String get settingsPrivacy => 'Приватность';
+
+  @override
+  String get settingsSaveError =>
+      'Не удалось сохранить настройку на этом устройстве.';
+
+  @override
+  String get settingsLoadError =>
+      'Не удалось загрузить настройки с этого устройства.';
+
+  @override
   String get errorNetwork =>
       'Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.';
 
@@ -328,6 +350,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Единственный корпоративный адрес нельзя удалить.';
 
   @override
+  String get emailsEmpty => 'Нет связанных адресов';
+
+  @override
+  String get emailsEmptyHint =>
+      'Добавьте адрес и подтвердите его кодом из письма.';
+
+  @override
+  String get emailsVerified => 'Подтверждён';
+
+  @override
   String get emailsErrorTaken => 'Этот адрес уже занят. Укажите другой.';
 
   @override
@@ -522,6 +554,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentDocuments => 'Согласия и документы';
 
   @override
+  String get consentOptionalTitle => 'Дополнительное согласие';
+
+  @override
+  String get consentDocumentsEmpty => 'Нет доступных документов';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Попробуйте снова загрузить актуальные версии.';
+
+  @override
   String get consentRules => 'Правила сообщества';
 
   @override
@@ -606,6 +648,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'Нет активных сессий';
+
+  @override
+  String get devicesConfirmCurrent => 'Выйти на этом устройстве?';
+
+  @override
+  String get devicesCurrentEffect => 'Вы вернётесь на экран входа.';
+
+  @override
+  String get devicesOtherEffect =>
+      'На этом устройстве вы останетесь в аккаунте.';
+
+  @override
+  String get devicesEmptyHint =>
+      'Потяните вниз, чтобы обновить список сеансов.';
 
   @override
   String devicesPlatform(String platform) {
@@ -2258,6 +2314,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'В чёрном списке пока никого нет.';
+
+  @override
+  String get blockedUsersHint =>
+      'После разблокировки снова действуют ваши настройки сообщений.';
 
   @override
   String blockedUsersBlockedAt(String date) {

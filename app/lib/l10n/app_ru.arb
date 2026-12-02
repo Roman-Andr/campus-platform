@@ -48,6 +48,37 @@
   "@settingsThemeDark": {
     "description": "Dark theme option."
   },
+  "settingsAppearance": "Оформление",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Лента уведомлений",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Приватность",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.",
   "@errorNetwork": {
     "description": "Request failed because the server could not be reached or did not answer in time."
@@ -427,6 +458,18 @@
   "@emailsLastCorporateNote": {
     "description": "Note that the last corporate address cannot be deleted."
   },
+  "emailsEmpty": "Нет связанных адресов",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Подтверждён",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "Этот адрес уже занят. Укажите другой.",
   "@emailsErrorTaken": {
     "description": "The address belongs to another account."
@@ -693,6 +736,18 @@
   "@consentDocuments": {
     "description": "Consents and documents"
   },
+  "consentOptionalTitle": "Дополнительное согласие",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "Нет доступных документов",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Правила сообщества",
   "@consentRules": {
     "description": "Community rules"
@@ -784,6 +839,22 @@
     }
   },
   "devicesEmpty": "Нет активных сессий",
+  "devicesConfirmCurrent": "Выйти на этом устройстве?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Браузер} desktop{Компьютер} telegram{Telegram} admin{Панель администратора} other{Другая платформа}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -2417,6 +2488,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "В чёрном списке пока никого нет.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "В чёрном списке с {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Загрузить ещё",

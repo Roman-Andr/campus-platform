@@ -47,6 +47,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeDark => 'Dark';
 
   @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Notification inbox';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsSaveError =>
+      'Couldn\'t save your preference on this device.';
+
+  @override
+  String get settingsLoadError =>
+      'Couldn\'t load preferences from this device.';
+
+  @override
   String get errorNetwork =>
       'Can\'t reach the server. Check your internet connection and try again.';
 
@@ -328,6 +350,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The only corporate address cannot be deleted.';
 
   @override
+  String get emailsEmpty => 'No linked addresses';
+
+  @override
+  String get emailsEmptyHint =>
+      'Add an address and confirm it with the code we send you.';
+
+  @override
+  String get emailsVerified => 'Verified';
+
+  @override
   String get emailsErrorTaken =>
       'This address is already in use. Use another one.';
 
@@ -524,6 +556,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentDocuments => 'Consents and documents';
 
   @override
+  String get consentOptionalTitle => 'Optional consent';
+
+  @override
+  String get consentDocumentsEmpty => 'No documents available';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Try loading the current versions again.';
+
+  @override
   String get consentRules => 'Community rules';
 
   @override
@@ -609,6 +651,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'No active sessions';
+
+  @override
+  String get devicesConfirmCurrent => 'Sign out of this device?';
+
+  @override
+  String get devicesCurrentEffect => 'You will return to the sign-in screen.';
+
+  @override
+  String get devicesOtherEffect => 'You will stay signed in on this device.';
+
+  @override
+  String get devicesEmptyHint => 'Pull to refresh the list of sessions.';
 
   @override
   String devicesPlatform(String platform) {
@@ -2265,6 +2319,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'No one is blocked yet.';
+
+  @override
+  String get blockedUsersHint =>
+      'When you unblock someone, your message settings apply again.';
 
   @override
   String blockedUsersBlockedAt(String date) {

@@ -170,6 +170,42 @@ abstract class AppLocalizations {
   /// **'Тёмная'**
   String get settingsThemeDark;
 
+  /// settingsAppearance
+  ///
+  /// In ru, this message translates to:
+  /// **'Оформление'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAppearanceSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{palette} · {mode}'**
+  String settingsAppearanceSummary(String palette, String mode);
+
+  /// settingsNotificationInbox
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента уведомлений'**
+  String get settingsNotificationInbox;
+
+  /// settingsPrivacy
+  ///
+  /// In ru, this message translates to:
+  /// **'Приватность'**
+  String get settingsPrivacy;
+
+  /// settingsSaveError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку на этом устройстве.'**
+  String get settingsSaveError;
+
+  /// settingsLoadError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить настройки с этого устройства.'**
+  String get settingsLoadError;
+
   /// Request failed because the server could not be reached or did not answer in time.
   ///
   /// In ru, this message translates to:
@@ -662,6 +698,24 @@ abstract class AppLocalizations {
   /// **'Единственный корпоративный адрес нельзя удалить.'**
   String get emailsLastCorporateNote;
 
+  /// emailsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связанных адресов'**
+  String get emailsEmpty;
+
+  /// emailsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте адрес и подтвердите его кодом из письма.'**
+  String get emailsEmptyHint;
+
+  /// emailsVerified
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждён'**
+  String get emailsVerified;
+
   /// The address belongs to another account.
   ///
   /// In ru, this message translates to:
@@ -1022,6 +1076,24 @@ abstract class AppLocalizations {
   /// **'Согласия и документы'**
   String get consentDocuments;
 
+  /// consentOptionalTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительное согласие'**
+  String get consentOptionalTitle;
+
+  /// consentDocumentsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных документов'**
+  String get consentDocumentsEmpty;
+
+  /// consentDocumentsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте снова загрузить актуальные версии.'**
+  String get consentDocumentsEmptyHint;
+
   /// Community rules
   ///
   /// In ru, this message translates to:
@@ -1171,6 +1243,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Нет активных сессий'**
   String get devicesEmpty;
+
+  /// devicesConfirmCurrent
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти на этом устройстве?'**
+  String get devicesConfirmCurrent;
+
+  /// devicesCurrentEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вернётесь на экран входа.'**
+  String get devicesCurrentEffect;
+
+  /// devicesOtherEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesOtherEffect;
+
+  /// devicesEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Потяните вниз, чтобы обновить список сеансов.'**
+  String get devicesEmptyHint;
 
   /// No description provided for @devicesPlatform.
   ///
@@ -4057,6 +4153,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В чёрном списке пока никого нет.'**
   String get blockedUsersEmpty;
+
+  /// blockedUsersHint
+  ///
+  /// In ru, this message translates to:
+  /// **'После разблокировки снова действуют ваши настройки сообщений.'**
+  String get blockedUsersHint;
 
   /// When a user was blocked.
   ///
