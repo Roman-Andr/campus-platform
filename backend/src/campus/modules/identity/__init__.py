@@ -1,12 +1,19 @@
 """Public interface of the identity module."""
 
 from campus.modules.identity.affiliations import (
+    AFFILIATION_CHANGED,
+    MANUAL_REVOCATION,
     Affiliation,
+    AffiliationState,
     AreaKind,
     ConfirmationChannel,
     confirm_affiliation,
     confirmed_areas,
+    current_affiliation,
     lock_affiliation_user,
+    require_confirmable,
+    restore_affiliation,
+    revoke_affiliation,
     revoke_user_affiliations,
     user_affiliations,
 )
@@ -67,12 +74,14 @@ from campus.modules.identity.role_management import (
     user_role_assignments,
 )
 from campus.modules.identity.roles import (
+    FORBIDDEN,
     PermissionContext,
     Permissions,
     Role,
     RoleAssignment,
     admin_router,
     require_roles,
+    user_roles,
 )
 from campus.modules.identity.second_factor import (
     admin_router as second_factor_admin_router,
@@ -90,12 +99,16 @@ from campus.modules.identity.skills import SkillsOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
 
 __all__ = [
+    "AFFILIATION_CHANGED",
+    "FORBIDDEN",
     "INACTIVE_ACCOUNT_TYPES",
     "LAST_ADMINISTRATOR",
+    "MANUAL_REVOCATION",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
     "AccountKind",
     "Affiliation",
+    "AffiliationState",
     "AreaKind",
     "AreaProfileOutput",
     "Block",
@@ -135,6 +148,7 @@ __all__ = [
     "consent_router",
     "create_first_admin",
     "cross_border_allowed",
+    "current_affiliation",
     "delete_expired_credentials",
     "email_router",
     "lock_affiliation_user",
@@ -146,7 +160,10 @@ __all__ = [
     "recover_login_email",
     "replay_consent_events",
     "replay_session_events",
+    "require_confirmable",
     "require_roles",
+    "restore_affiliation",
+    "revoke_affiliation",
     "revoke_role",
     "revoke_user_affiliations",
     "revoke_user_roles",
@@ -162,5 +179,6 @@ __all__ = [
     "skills_router",
     "user_affiliations",
     "user_role_assignments",
+    "user_roles",
     "user_skills",
 ]

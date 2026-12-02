@@ -6,8 +6,8 @@ import 'skill_direction.dart';
 sealed class ListingOutputDirection {
   factory ListingOutputDirection.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches91(json)) "SkillDirection",
-      if (_matches93(json)) "Null",
+      if (_matches101(json)) "SkillDirection",
+      if (_matches103(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,7 +42,7 @@ class ListingOutputDirectionNull implements ListingOutputDirection {
   Object? toJson() => value;
 }
 
-bool _matches91(Object? value) => (_matches92(value));
-bool _matches92(Object? value) =>
+bool _matches101(Object? value) => (_matches102(value));
+bool _matches102(Object? value) =>
     (const <Object?>["teach", "learn"].contains(value)) && ((value is String));
-bool _matches93(Object? value) => ((value == null));
+bool _matches103(Object? value) => ((value == null));

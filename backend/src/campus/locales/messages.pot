@@ -41,6 +41,9 @@ msgstr ""
 msgid "A headman has a single scope; both cannot be given."
 msgstr ""
 
+msgid "A headman is available to confirm this area affiliation."
+msgstr ""
+
 msgid "A headman needs a dormitory or a faculty."
 msgstr ""
 
@@ -104,6 +107,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "A review is written within {days} days after the interaction is completed."
+msgstr ""
+
+msgid "A reviewer decided your appeal."
 msgstr ""
 
 msgid "A share with a recorded payment cannot be withdrawn."
@@ -763,6 +769,9 @@ msgstr ""
 msgid "The addressee answers a review once."
 msgstr ""
 
+msgid "The affiliation cannot be changed in its current state."
+msgstr ""
+
 msgid "The area claim has changed."
 msgstr ""
 
@@ -1196,7 +1205,13 @@ msgstr ""
 msgid "This action is not allowed."
 msgstr ""
 
+msgid "This appeal already has a final decision."
+msgstr ""
+
 msgid "This code belongs to the other attendance mode of the event."
+msgstr ""
+
+msgid "This decision already has an appeal."
 msgstr ""
 
 msgid "This device confirmation ID was already used for a different payload."
@@ -1331,6 +1346,9 @@ msgstr ""
 msgid ""
 "Your account e-mail addresses have changed. If this was not you, contact "
 "support."
+msgstr ""
+
+msgid "Your area affiliation was revoked. You can appeal the decision."
 msgstr ""
 
 msgid "Your content is hidden until a moderator reviews the complaints."

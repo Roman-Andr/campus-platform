@@ -4,6 +4,16 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/affiliation_document_input.dart'
+    as models
+    show AffiliationDocumentInput;
+import 'models/affiliation_revocation.dart'
+    as models
+    show AffiliationRevocation;
+import 'models/affiliation_revoke_input.dart'
+    as models
+    show AffiliationRevokeInput;
+import 'models/affiliation_summary.dart' as models show AffiliationSummary;
 import 'models/login_recovery_input.dart' as models show LoginRecoveryInput;
 import 'models/role_assignment_input.dart' as models show RoleAssignmentInput;
 import 'models/role_assignment_list.dart' as models show RoleAssignmentList;
@@ -210,6 +220,149 @@ class AdministrationClient {
       "/api/v1/admin/users/" + Uri.encodeComponent(userId) + "/second-factor",
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Admin User Affiliations
+  ///
+  /// List the current claims for a user's panel card.
+  Future<List<models.AffiliationSummary>> adminUserAffiliations({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/users/" + Uri.encodeComponent(userId) + "/affiliations",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) =>
+              models.AffiliationSummary.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  /// Admin Confirm Affiliation
+  ///
+  /// Confirm a claim in an area without a headman after checking a document.
+  Future<models.AffiliationSummary> adminConfirmAffiliation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+    required String claimId,
+    required models.AffiliationDocumentInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(claimId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/users/" +
+          Uri.encodeComponent(userId) +
+          "/affiliations/" +
+          Uri.encodeComponent(claimId) +
+          "/confirm",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AffiliationSummary.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Admin Revoke Affiliation
+  ///
+  /// Revoke a confirmed claim from the administrative panel.
+  Future<models.AffiliationRevocation> adminRevokeAffiliation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+    required String claimId,
+    required models.AffiliationRevokeInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(claimId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/users/" +
+          Uri.encodeComponent(userId) +
+          "/affiliations/" +
+          Uri.encodeComponent(claimId) +
+          "/revoke",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AffiliationRevocation.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 }

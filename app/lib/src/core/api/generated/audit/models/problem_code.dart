@@ -2,7 +2,11 @@
 
 enum ProblemCodeValue {
   affiliationChanged("affiliation_changed"),
+  affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
+  affiliationStateConflict("affiliation_state_conflict"),
+  appealDecided("appeal_decided"),
+  appealExists("appeal_exists"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   chatForbidden("chat_forbidden"),
@@ -217,9 +221,17 @@ sealed class ProblemCode {
   static const affiliationChanged = ProblemCodeKnown(
     ProblemCodeValue.affiliationChanged,
   );
+  static const affiliationHeadmanAvailable = ProblemCodeKnown(
+    ProblemCodeValue.affiliationHeadmanAvailable,
+  );
   static const affiliationRequired = ProblemCodeKnown(
     ProblemCodeValue.affiliationRequired,
   );
+  static const affiliationStateConflict = ProblemCodeKnown(
+    ProblemCodeValue.affiliationStateConflict,
+  );
+  static const appealDecided = ProblemCodeKnown(ProblemCodeValue.appealDecided);
+  static const appealExists = ProblemCodeKnown(ProblemCodeValue.appealExists);
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
   static const chatForbidden = ProblemCodeKnown(ProblemCodeValue.chatForbidden);
