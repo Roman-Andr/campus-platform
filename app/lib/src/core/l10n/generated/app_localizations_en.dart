@@ -1510,6 +1510,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingKindSkill => 'Skill';
 
   @override
+  String get listingEditorDetails => 'Details';
+
+  @override
+  String get listingEditorVisibility => 'Who can see it';
+
+  @override
+  String get listingEditorPreview => 'Preview';
+
+  @override
+  String get listingEditorTerms => 'Participation';
+
+  @override
+  String get listingEditorFree => 'Free';
+
+  @override
+  String get listingEditorCheckField => 'Check this value.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Choose an available category.';
+
+  @override
+  String get helpEditorTask => 'What needs to be done?';
+
+  @override
   String get skillDirection => 'Direction';
 
   @override

@@ -1505,6 +1505,30 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingKindSkill => 'Навык';
 
   @override
+  String get listingEditorDetails => 'Подробности';
+
+  @override
+  String get listingEditorVisibility => 'Кто увидит объявление';
+
+  @override
+  String get listingEditorPreview => 'Предпросмотр';
+
+  @override
+  String get listingEditorTerms => 'Условия участия';
+
+  @override
+  String get listingEditorFree => 'Безвозмездно';
+
+  @override
+  String get listingEditorCheckField => 'Проверьте значение.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Выберите доступную категорию.';
+
+  @override
+  String get helpEditorTask => 'Что нужно сделать?';
+
+  @override
   String get skillDirection => 'Направление';
 
   @override
