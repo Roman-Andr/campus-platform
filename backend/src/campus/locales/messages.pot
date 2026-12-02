@@ -243,6 +243,9 @@ msgstr ""
 msgid "Confirmation code rejected"
 msgstr ""
 
+msgid "Confirmed area affiliation is required."
+msgstr ""
+
 msgid "Current documents must be accepted"
 msgstr ""
 
@@ -647,6 +650,9 @@ msgstr ""
 msgid "Reload the settings. Their current version is {version}."
 msgstr ""
 
+msgid "Renew your dormitory affiliation before the confirmation window closes."
+msgstr ""
+
 msgid "Request a new chat photo upload."
 msgstr ""
 
@@ -712,6 +718,9 @@ msgid "The action does not fit the subject"
 msgstr ""
 
 msgid "The addressee answers a review once."
+msgstr ""
+
+msgid "The area claim has changed."
 msgstr ""
 
 #, python-brace-format

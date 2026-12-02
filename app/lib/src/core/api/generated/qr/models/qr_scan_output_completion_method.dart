@@ -5,8 +5,8 @@ import '../../listings/models/completion_method.dart';
 sealed class QrScanOutputCompletionMethod {
   factory QrScanOutputCompletionMethod.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches179(json)) "CompletionMethod",
-      if (_matches180(json)) "Null",
+      if (_matches184(json)) "CompletionMethod",
+      if (_matches185(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,8 +42,8 @@ class QrScanOutputCompletionMethodNull implements QrScanOutputCompletionMethod {
   Object? toJson() => value;
 }
 
-bool _matches179(Object? value) => (_matches27(value));
+bool _matches184(Object? value) => (_matches27(value));
 bool _matches27(Object? value) =>
     (const <Object?>["qr", "no_meeting", "moderator"].contains(value)) &&
     ((value is String));
-bool _matches180(Object? value) => ((value == null));
+bool _matches185(Object? value) => ((value == null));

@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import '../authentication/models/user_output.dart' as models show UserOutput;
+import 'models/area_privacy.dart' as models show AreaPrivacy;
 import 'models/block_input.dart' as models show BlockInput;
 import 'models/blocked_user_output.dart' as models show BlockedUserOutput;
 import 'models/message_policy_input.dart' as models show MessagePolicyInput;
@@ -330,6 +331,74 @@ class ProfileClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// Get Area Privacy
+  ///
+  /// Return who may see the owner's dormitory, faculty and course.
+  Future<models.AreaPrivacy> getAreaPrivacy({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/area-privacy",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AreaPrivacy.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Update Area Privacy
+  ///
+  /// Change who may see both the area values and their affiliation states.
+  Future<models.AreaPrivacy> updateAreaPrivacy({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AreaPrivacy body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/area-privacy",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AreaPrivacy.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Get Privacy

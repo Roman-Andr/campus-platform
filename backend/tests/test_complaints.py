@@ -34,6 +34,7 @@ from campus.modules.moderation import (
     reporter_weight,
 )
 from campus.modules.reputation import Review
+from tests.affiliation_helpers import confirm_areas
 from tests.test_chat import create_chat, send_message
 from tests.test_chat_message_admin import edit
 from tests.test_disputes import administrator, grant, moderator, new_student
@@ -397,6 +398,8 @@ async def test_headman_hides_own_area_at_once_and_elsewhere_by_weight(  # noqa: 
     reason: str,
 ) -> None:
     headman = await new_student(auth, places, 950)
+    await confirm_areas(headman)
+    await confirm_areas(owner)
     await grant(headman, Role.HEADMAN, places)
     dormitory = await publish(owner, visibility="dormitory")
     city = await publish(owner)

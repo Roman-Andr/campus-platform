@@ -292,6 +292,9 @@ msgstr "Подтверждение кодом недоступно"
 msgid "Confirmation code rejected"
 msgstr "Код подтверждения отклонён"
 
+msgid "Confirmed area affiliation is required."
+msgstr "Требуется подтверждённая принадлежность к области."
+
 msgid "Current documents must be accepted"
 msgstr "Необходимо принять актуальные документы"
 
@@ -706,6 +709,9 @@ msgstr "Обновите отметку об оплате. Её текущая �
 msgid "Reload the settings. Their current version is {version}."
 msgstr "Обновите настройки. Их текущая версия: {version}."
 
+msgid "Renew your dormitory affiliation before the confirmation window closes."
+msgstr "Подтвердите проживание в общежитии до конца окна подтверждения."
+
 msgid "Request a new chat photo upload."
 msgstr "Запросите новую загрузку фото в чат."
 
@@ -772,6 +778,9 @@ msgstr "Действие не подходит к предмету спора."
 
 msgid "The addressee answers a review once."
 msgstr "Адресат отвечает на отзыв один раз."
+
+msgid "The area claim has changed."
+msgstr "Заявленная принадлежность к области изменилась."
 
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"

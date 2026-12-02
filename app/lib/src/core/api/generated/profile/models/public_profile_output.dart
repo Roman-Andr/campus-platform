@@ -3,12 +3,22 @@
 import '../../reputation/models/profile_reputation_output.dart';
 import 'public_profile_output_account_type.dart';
 import 'public_profile_output_details.dart';
+import 'public_profile_output_dormitory_affiliation.dart';
+import 'public_profile_output_faculty_affiliation.dart';
 import 'public_profile_output_photo.dart';
 import 'public_profile_output_skills.dart';
 
 /// What another user sees on a profile page; never an e-mail address.
 class PublicProfileOutput {
   const PublicProfileOutput({
+    /// Empty when there is no visible dormitory.
+    this.dormitoryId,
+    this.facultyId,
+    this.dormitoryAffiliation,
+    this.facultyAffiliation,
+
+    /// Year of study.
+    this.course,
     required this.id,
     required this.firstName,
     required this.lastName,
@@ -47,6 +57,31 @@ class PublicProfileOutput {
       throw ArgumentError("Missing required property: details");
     }
     return PublicProfileOutput(
+      dormitoryId: json.containsKey("dormitory_id")
+          ? json["dormitory_id"] as String?
+          : null,
+      facultyId: json.containsKey("faculty_id")
+          ? json["faculty_id"] as String?
+          : null,
+      dormitoryAffiliation: json.containsKey("dormitory_affiliation")
+          ? json["dormitory_affiliation"] == null
+                ? null
+                : PublicProfileOutputDormitoryAffiliation.fromJson(
+                    json["dormitory_affiliation"],
+                  )
+          : null,
+      facultyAffiliation: json.containsKey("faculty_affiliation")
+          ? json["faculty_affiliation"] == null
+                ? null
+                : PublicProfileOutputFacultyAffiliation.fromJson(
+                    json["faculty_affiliation"],
+                  )
+          : null,
+      course: json.containsKey("course")
+          ? json["course"] == null
+                ? null
+                : _readJsonInteger(json["course"])
+          : null,
       id: json["id"] as String,
       firstName: json["first_name"] as String,
       lastName: json["last_name"] as String,
@@ -67,6 +102,18 @@ class PublicProfileOutput {
       },
     );
   }
+
+  /// Empty when there is no visible dormitory.
+  final String? dormitoryId;
+
+  final String? facultyId;
+
+  final PublicProfileOutputDormitoryAffiliation? dormitoryAffiliation;
+
+  final PublicProfileOutputFacultyAffiliation? facultyAffiliation;
+
+  /// Year of study.
+  final int? course;
 
   final String id;
 
@@ -96,6 +143,11 @@ class PublicProfileOutput {
   final bool detailsHidden;
 
   static const _knownKeys = <String>{
+    "dormitory_id",
+    "faculty_id",
+    "dormitory_affiliation",
+    "faculty_affiliation",
+    "course",
     "id",
     "first_name",
     "last_name",
@@ -113,6 +165,13 @@ class PublicProfileOutput {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.dormitoryId != null) "dormitory_id": this.dormitoryId,
+    if (this.facultyId != null) "faculty_id": this.facultyId,
+    if (this.dormitoryAffiliation != null)
+      "dormitory_affiliation": this.dormitoryAffiliation?.toJson(),
+    if (this.facultyAffiliation != null)
+      "faculty_affiliation": this.facultyAffiliation?.toJson(),
+    if (this.course != null) "course": this.course,
     "id": this.id,
     "first_name": this.firstName,
     "last_name": this.lastName,
@@ -124,4 +183,14 @@ class PublicProfileOutput {
     "details": this.details.toJson(),
     "details_hidden": this.detailsHidden,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

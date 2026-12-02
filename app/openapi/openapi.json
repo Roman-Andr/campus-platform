@@ -371,7 +371,7 @@
           "administration"
         ],
         "summary": "Create User Role",
-        "description": "Assign the role with its scope to the user.\n\nA headman must be a student with exactly one existing dormitory or\nfaculty; a moderator or an administrator is a student or an employee\nwithout a scope; a graduate and a former employee hold no roles.",
+        "description": "Assign the role with its scope to the user.\n\nA headman must be a student with confirmed affiliation to the\nselected dormitory or faculty. A moderator or administrator can be a\nstudent or an employee without a scope. Graduates and former employees\nhold no roles.",
         "operationId": "create_user_role",
         "security": [
           {
@@ -448,7 +448,7 @@
             }
           },
           "403": {
-            "description": "Administrator role required (forbidden).",
+            "description": "Permission denied, or the headman lacks confirmed affiliation to the scope (affiliation_required).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5201,6 +5201,252 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/area-privacy": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Get Area Privacy",
+        "description": "Return who may see the owner's dormitory, faculty and course.",
+        "operationId": "get_area_privacy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaPrivacy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Update Area Privacy",
+        "description": "Change who may see both the area values and their affiliation states.",
+        "operationId": "update_area_privacy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaPrivacy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaPrivacy"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
@@ -28163,6 +28409,34 @@
         "title": "AdminDisputeSummaryOut",
         "description": "A queue row with the target-time marker of the panel."
       },
+      "AffiliationState": {
+        "type": "string",
+        "enum": [
+          "claimed",
+          "confirmed",
+          "expired",
+          "revoked"
+        ],
+        "title": "AffiliationState"
+      },
+      "AreaPrivacy": {
+        "properties": {
+          "policy": {
+            "type": "string",
+            "enum": [
+              "students",
+              "related"
+            ],
+            "title": "Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy"
+        ],
+        "title": "AreaPrivacy"
+      },
       "AttendanceCodeInput": {
         "properties": {
           "code": {
@@ -34595,6 +34869,8 @@
             "title": "Code",
             "description": "Machine-readable error code.",
             "enum": [
+              "affiliation_changed",
+              "affiliation_required",
               "bad_request",
               "block_self",
               "chat_forbidden",
@@ -35112,6 +35388,51 @@
       },
       "PublicProfileOutput": {
         "properties": {
+          "dormitory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Dormitory Id",
+            "description": "Empty when there is no visible dormitory."
+          },
+          "faculty_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Faculty Id"
+          },
+          "dormitory_affiliation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AffiliationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faculty_affiliation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AffiliationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Course",
+            "description": "Year of study."
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -37135,6 +37456,26 @@
             ],
             "title": "Course",
             "description": "Year of study; employees have none."
+          },
+          "dormitory_affiliation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AffiliationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faculty_affiliation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AffiliationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "profile_complete": {
             "type": "boolean",

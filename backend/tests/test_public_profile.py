@@ -210,6 +210,14 @@ async def test_limited_profile_shows_name_label_rating_only(
         assert body["skills"] is None
         assert body["details"] is None
         assert body["details_hidden"] is False
+        for field in (
+            "dormitory_id",
+            "faculty_id",
+            "course",
+            "dormitory_affiliation",
+            "faculty_affiliation",
+        ):
+            assert body[field] is None
         reputation = body["reputation"]
         assert reputation["rating_state"] == "few_reviews"
         assert reputation["rating_count"] == 0
@@ -301,6 +309,18 @@ async def test_privacy_defaults_and_is_in_me(owner: Account) -> None:
     assert read.json() == {"details_policy": "students"}
     assert (await set_privacy(owner, "related")).status_code == 200
     assert (await owner.me()).json()["details_policy"] == "related"
+    area_privacy = "/api/v1/me/area-privacy"
+    client = owner.auth.client
+    assert (await client.get(area_privacy, headers=owner.headers)).json() == {
+        "policy": "related"
+    }
+    updated = await client.put(
+        area_privacy,
+        headers={"Idempotency-Key": str(uuid4()), **owner.headers},
+        json={"policy": "students"},
+    )
+    assert updated.status_code == 200
+    assert (await owner.me()).json()["details_policy"] == "students"
     invalid = await set_privacy(owner, "nobody")
     assert invalid.status_code == 422
 

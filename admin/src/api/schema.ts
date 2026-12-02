@@ -41,9 +41,10 @@ export interface paths {
      * Create User Role
      * @description Assign the role with its scope to the user.
      *
-     *     A headman must be a student with exactly one existing dormitory or
-     *     faculty; a moderator or an administrator is a student or an employee
-     *     without a scope; a graduate and a former employee hold no roles.
+     *     A headman must be a student with confirmed affiliation to the
+     *     selected dormitory or faculty. A moderator or administrator can be a
+     *     student or an employee without a scope. Graduates and former employees
+     *     hold no roles.
      */
     post: operations['create_user_role'];
     delete?: never;
@@ -655,6 +656,30 @@ export interface paths {
      * @description Remove a block; absent blocks and repeats are no-ops.
      */
     delete: operations['unblock_user'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/me/area-privacy': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Area Privacy
+     * @description Return who may see the owner's dormitory, faculty and course.
+     */
+    get: operations['get_area_privacy'];
+    /**
+     * Update Area Privacy
+     * @description Change who may see both the area values and their affiliation states.
+     */
+    put: operations['update_area_privacy'];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -3313,6 +3338,19 @@ export interface components {
        * @default false
        */
       overdue: boolean;
+    };
+    /**
+     * AffiliationState
+     * @enum {string}
+     */
+    AffiliationState: 'claimed' | 'confirmed' | 'expired' | 'revoked';
+    /** AreaPrivacy */
+    AreaPrivacy: {
+      /**
+       * Policy
+       * @enum {string}
+       */
+      policy: 'students' | 'related';
     };
     /** AttendanceCodeInput */
     AttendanceCodeInput: {
@@ -6517,6 +6555,8 @@ export interface components {
        * @enum {string}
        */
       code:
+        | 'affiliation_changed'
+        | 'affiliation_required'
         | 'bad_request'
         | 'block_self'
         | 'chat_forbidden'
@@ -6883,6 +6923,20 @@ export interface components {
      * @description What another user sees on a profile page; never an e-mail address.
      */
     PublicProfileOutput: {
+      /**
+       * Dormitory Id
+       * @description Empty when there is no visible dormitory.
+       */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
+      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
+      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
+      /**
+       * Course
+       * @description Year of study.
+       */
+      course?: number | null;
       /**
        * Id
        * Format: uuid
@@ -7908,6 +7962,8 @@ export interface components {
        * @description Year of study; employees have none.
        */
       course: number | null;
+      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
+      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
       /**
        * Profile Complete
        * @description Whether the profile is filled in; publishing and responding need it.
@@ -8254,7 +8310,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Administrator role required (forbidden). */
+      /** @description Permission denied, or the headman lacks confirmed affiliation to the scope (affiliation_required). */
       403: {
         headers: {
           [name: string]: unknown;
@@ -11320,6 +11376,170 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_area_privacy: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AreaPrivacy'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  update_area_privacy: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AreaPrivacy'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AreaPrivacy'];
+        };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
       400: {

@@ -3,6 +3,8 @@
 import 'role_output.dart';
 import 'user_output_account_type.dart';
 import 'user_output_details_policy.dart';
+import 'user_output_dormitory_affiliation.dart';
+import 'user_output_faculty_affiliation.dart';
 import 'user_output_message_policy.dart';
 
 /// The user's account and profile.
@@ -26,6 +28,8 @@ class UserOutput {
 
     /// Year of study; employees have none.
     required this.course,
+    this.dormitoryAffiliation,
+    this.facultyAffiliation,
 
     /// Whether the profile is filled in; publishing and responding need it.
     required this.profileComplete,
@@ -80,6 +84,20 @@ class UserOutput {
       dormitoryId: json["dormitory_id"] as String?,
       facultyId: json["faculty_id"] as String?,
       course: json["course"] == null ? null : _readJsonInteger(json["course"]),
+      dormitoryAffiliation: json.containsKey("dormitory_affiliation")
+          ? json["dormitory_affiliation"] == null
+                ? null
+                : UserOutputDormitoryAffiliation.fromJson(
+                    json["dormitory_affiliation"],
+                  )
+          : null,
+      facultyAffiliation: json.containsKey("faculty_affiliation")
+          ? json["faculty_affiliation"] == null
+                ? null
+                : UserOutputFacultyAffiliation.fromJson(
+                    json["faculty_affiliation"],
+                  )
+          : null,
       profileComplete: json["profile_complete"] as bool,
       nameChangeAvailableAt: json["name_change_available_at"] == null
           ? null
@@ -124,6 +142,10 @@ class UserOutput {
   /// Year of study; employees have none.
   final int? course;
 
+  final UserOutputDormitoryAffiliation? dormitoryAffiliation;
+
+  final UserOutputFacultyAffiliation? facultyAffiliation;
+
   /// Whether the profile is filled in; publishing and responding need it.
   final bool profileComplete;
 
@@ -149,6 +171,8 @@ class UserOutput {
     "dormitory_id",
     "faculty_id",
     "course",
+    "dormitory_affiliation",
+    "faculty_affiliation",
     "profile_complete",
     "name_change_available_at",
     "message_policy",
@@ -172,6 +196,10 @@ class UserOutput {
     "dormitory_id": this.dormitoryId,
     "faculty_id": this.facultyId,
     "course": this.course,
+    if (this.dormitoryAffiliation != null)
+      "dormitory_affiliation": this.dormitoryAffiliation?.toJson(),
+    if (this.facultyAffiliation != null)
+      "faculty_affiliation": this.facultyAffiliation?.toJson(),
     "profile_complete": this.profileComplete,
     "name_change_available_at": this.nameChangeAvailableAt
         ?.toUtc()

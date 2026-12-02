@@ -43,8 +43,10 @@ from campus.modules.files import ProfilePhoto, profile_photo
 from campus.modules.identity import (
     INACTIVE_ACCOUNT_TYPES,
     AccountKind,
+    AreaProfileOutput,
     SkillsOutput,
     User,
+    area_profile_output,
     user_skills,
 )
 from campus.modules.listings import shared_interaction
@@ -79,7 +81,7 @@ class ProfileDetailsOutput(BaseModel):
     course: int | None = Field(description="Year of study; employees have none.")
 
 
-class PublicProfileOutput(BaseModel):
+class PublicProfileOutput(AreaProfileOutput):
     """What another user sees on a profile page; never an e-mail address."""
 
     id: UUID
@@ -114,7 +116,7 @@ async def details_visible(session: AsyncSession, owner: User, reader: User) -> b
     ``owner``'s profile under its privacy setting."""
     if owner.id == reader.id:
         return True
-    if owner.details_policy == "students" and reader.account_type == (
+    if owner.area_privacy == "students" and reader.account_type == (
         AccountType.STUDENT
     ):
         return True
@@ -154,8 +156,12 @@ async def public_profile(
     if user is None or reader is None:
         raise ProblemError(NOT_FOUND)
     limited = user.account_type in INACTIVE_ACCOUNT_TYPES
-    details = None if limited else await _details(session, user, locale)
-    hidden = details is not None and not await details_visible(session, user, reader)
+    show_details = not limited and await details_visible(session, user, reader)
+    areas = (
+        await area_profile_output(session, user)
+        if show_details
+        else AreaProfileOutput()
+    )
     return PublicProfileOutput(
         id=user.id,
         first_name=user.first_name,
@@ -165,8 +171,9 @@ async def public_profile(
         photo=None if limited else await profile_photo(session, settings, user.id),
         skills=None if limited else await user_skills(session, user.id, locale),
         reputation=await public_reputation(session, user.id, settings),
-        details=None if hidden else details,
-        details_hidden=hidden,
+        details=await _details(session, user, locale) if show_details else None,
+        details_hidden=not limited and user.city_id is not None and not show_details,
+        **areas.model_dump(),
     )
 
 

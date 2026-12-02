@@ -184,8 +184,8 @@ class ParticipationOutputMeetingNull implements ParticipationOutputMeeting {
 sealed class PurchaseShareOutputMeeting {
   factory PurchaseShareOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches170(json)) "MeetingOutput",
-      if (_matches171(json)) "Null",
+      if (_matches175(json)) "MeetingOutput",
+      if (_matches176(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -272,8 +272,8 @@ bool _matches84(Object? value) => ((value is String) || (value == null));
 bool _matches86(Object? value) => ((value == null));
 bool _matches112(Object? value) => (_matches74(value));
 bool _matches113(Object? value) => ((value == null));
-bool _matches170(Object? value) => (_matches74(value));
-bool _matches171(Object? value) => ((value == null));
+bool _matches175(Object? value) => (_matches74(value));
+bool _matches176(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;
