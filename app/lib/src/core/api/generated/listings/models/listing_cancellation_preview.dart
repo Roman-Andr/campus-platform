@@ -6,6 +6,7 @@ class ListingCancellationPreview {
     required this.reasonRequired,
     required this.canCancel,
     required this.reasonMaxLength,
+    this.refundsRequired = false,
     this.additionalProperties = const {},
   });
 
@@ -15,6 +16,9 @@ class ListingCancellationPreview {
         reasonRequired: json["reason_required"] as bool,
         canCancel: json["can_cancel"] as bool,
         reasonMaxLength: _readJsonInteger(json["reason_max_length"]),
+        refundsRequired: json.containsKey("refunds_required")
+            ? json["refunds_required"] as bool
+            : false,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,11 +33,14 @@ class ListingCancellationPreview {
 
   final int reasonMaxLength;
 
+  final bool refundsRequired;
+
   static const _knownKeys = <String>{
     "accepted_interactions",
     "reason_required",
     "can_cancel",
     "reason_max_length",
+    "refunds_required",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -45,6 +52,7 @@ class ListingCancellationPreview {
     "reason_required": this.reasonRequired,
     "can_cancel": this.canCancel,
     "reason_max_length": this.reasonMaxLength,
+    "refunds_required": this.refundsRequired,
   };
 }
 

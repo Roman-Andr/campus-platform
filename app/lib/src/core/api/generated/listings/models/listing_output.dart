@@ -64,6 +64,9 @@ class ListingOutput {
     this.purchaseCollectionDeadline,
     this.purchaseStage,
 
+    /// Whether the organiser opened payment and set pickup.
+    this.purchasePaymentStarted = false,
+
     /// Whether the current user bookmarked it.
     this.favorite = false,
 
@@ -205,6 +208,9 @@ class ListingOutput {
                 ? null
                 : ListingOutputPurchaseStage.fromJson(json["purchase_stage"])
           : null,
+      purchasePaymentStarted: json.containsKey("purchase_payment_started")
+          ? json["purchase_payment_started"] as bool
+          : false,
       favorite: json.containsKey("favorite") ? json["favorite"] as bool : false,
       archivedAt: json["archived_at"] == null
           ? null
@@ -308,6 +314,9 @@ class ListingOutput {
 
   final ListingOutputPurchaseStage? purchaseStage;
 
+  /// Whether the organiser opened payment and set pickup.
+  final bool purchasePaymentStarted;
+
   /// Whether the current user bookmarked it.
   final bool favorite;
 
@@ -361,6 +370,7 @@ class ListingOutput {
     "purchase_fixed_units",
     "purchase_collection_deadline",
     "purchase_stage",
+    "purchase_payment_started",
     "favorite",
     "archived_at",
     "purged_at",
@@ -420,6 +430,7 @@ class ListingOutput {
           .toIso8601String(),
     if (this.purchaseStage != null)
       "purchase_stage": this.purchaseStage?.toJson(),
+    "purchase_payment_started": this.purchasePaymentStarted,
     "favorite": this.favorite,
     "archived_at": this.archivedAt?.toUtc().toIso8601String(),
     "purged_at": this.purgedAt?.toUtc().toIso8601String(),

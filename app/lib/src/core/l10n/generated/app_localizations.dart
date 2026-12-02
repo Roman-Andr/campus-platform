@@ -2558,6 +2558,12 @@ abstract class AppLocalizations {
   /// **'Последнее событие: {time}'**
   String realtimeLastEvent(String time);
 
+  /// Android system notification when personal text is unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас новое уведомление.'**
+  String get pushGenericBody;
+
   /// Title of the in-app notification centre.
   ///
   /// In ru, this message translates to:
@@ -3332,16 +3338,46 @@ abstract class AppLocalizations {
   /// **'Актуален до {date}'**
   String helpRelevantUntil(String date);
 
+  /// Heading for the empty chats list.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чатов пока нет'**
+  String get chatsEmptyTitle;
+
+  /// Preview for a message that contains only photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото'**
+  String get chatsPhotoPreview;
+
+  /// Shown while reloading saved chats after a connection is restored.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстанавливаем связь… Сохранённые чаты доступны.'**
+  String get chatsReconnecting;
+
+  /// Shown while waiting for results of the current query.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ищем сообщения…'**
+  String get chatSearchUpdating;
+
+  /// Guidance after a search returns no results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте другое слово или фразу.'**
+  String get chatSearchAnotherQuery;
+
   /// Заголовок списка личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалоги'**
+  /// **'Чаты'**
   String get chatsTitle;
 
   /// Пустой список личных диалогов.
   ///
   /// In ru, this message translates to:
-  /// **'Диалогов пока нет. Напишите автору объявления.'**
+  /// **'Напишите автору объявления, чтобы начать переписку.'**
   String get chatsEmpty;
 
   /// В диалоге ещё нет сообщений.
@@ -3557,7 +3593,7 @@ abstract class AppLocalizations {
   /// Заголовок экрана поиска по сообщениям.
   ///
   /// In ru, this message translates to:
-  /// **'Поиск по диалогам'**
+  /// **'Поиск в чатах'**
   String get chatSearchTitle;
 
   /// Подсказка поля поиска по диалогам.

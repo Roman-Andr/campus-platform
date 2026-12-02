@@ -1397,6 +1397,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get pushGenericBody => 'У вас новое уведомление.';
+
+  @override
   String get notificationsTitle => 'Уведомления';
 
   @override
@@ -1844,10 +1847,27 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get chatsTitle => 'Диалоги';
+  String get chatsEmptyTitle => 'Чатов пока нет';
 
   @override
-  String get chatsEmpty => 'Диалогов пока нет. Напишите автору объявления.';
+  String get chatsPhotoPreview => 'Фото';
+
+  @override
+  String get chatsReconnecting =>
+      'Восстанавливаем связь… Сохранённые чаты доступны.';
+
+  @override
+  String get chatSearchUpdating => 'Ищем сообщения…';
+
+  @override
+  String get chatSearchAnotherQuery => 'Попробуйте другое слово или фразу.';
+
+  @override
+  String get chatsTitle => 'Чаты';
+
+  @override
+  String get chatsEmpty =>
+      'Напишите автору объявления, чтобы начать переписку.';
 
   @override
   String get chatsNoMessages => 'Сообщений пока нет';
@@ -1965,7 +1985,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сообщение не отправлено. Попробуйте ещё раз.';
 
   @override
-  String get chatSearchTitle => 'Поиск по диалогам';
+  String get chatSearchTitle => 'Поиск в чатах';
 
   @override
   String get chatSearchHint => 'Слово или фраза';

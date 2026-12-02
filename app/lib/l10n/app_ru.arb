@@ -1754,6 +1754,10 @@
       }
     }
   },
+  "pushGenericBody": "У вас новое уведомление.",
+  "@pushGenericBody": {
+    "description": "Android system notification when personal text is unavailable"
+  },
   "notificationsTitle": "Уведомления",
   "@notificationsTitle": {
     "description": "Title of the in-app notification centre."
@@ -2172,9 +2176,19 @@
   "helpRelevantUntil": "Актуален до {date}",
   "@helpRelevantUntil": {"description": "Relevance deadline shown on a help request.", "placeholders": {"date": {"type": "String"}}},
 
-  "chatsTitle": "Диалоги",
+  "chatsEmptyTitle": "Чатов пока нет",
+  "@chatsEmptyTitle": {"description": "Heading for the empty chats list."},
+  "chatsPhotoPreview": "Фото",
+  "@chatsPhotoPreview": {"description": "Preview for a message that contains only photos."},
+  "chatsReconnecting": "Восстанавливаем связь… Сохранённые чаты доступны.",
+  "@chatsReconnecting": {"description": "Shown while reloading saved chats after a connection is restored."},
+  "chatSearchUpdating": "Ищем сообщения…",
+  "@chatSearchUpdating": {"description": "Shown while waiting for results of the current query."},
+  "chatSearchAnotherQuery": "Попробуйте другое слово или фразу.",
+  "@chatSearchAnotherQuery": {"description": "Guidance after a search returns no results."},
+  "chatsTitle": "Чаты",
   "@chatsTitle": {"description":  "Заголовок списка личных диалогов."},
-  "chatsEmpty": "Диалогов пока нет. Напишите автору объявления.",
+  "chatsEmpty": "Напишите автору объявления, чтобы начать переписку.",
   "@chatsEmpty": {"description":  "Пустой список личных диалогов."},
   "chatsNoMessages": "Сообщений пока нет",
   "@chatsNoMessages": {"description":  "В диалоге ещё нет сообщений."},
@@ -2246,7 +2260,7 @@
   "@chatFailureServer": {"description":  "Временная ошибка сервера при отправке."},
   "chatFailureUnexpected": "Сообщение не отправлено. Попробуйте ещё раз.",
   "@chatFailureUnexpected": {"description":  "Неизвестная ошибка отправки."},
-  "chatSearchTitle": "Поиск по диалогам",
+  "chatSearchTitle": "Поиск в чатах",
   "@chatSearchTitle": {"description":  "Заголовок экрана поиска по сообщениям."},
   "chatSearchHint": "Слово или фраза",
   "@chatSearchHint": {"description":  "Подсказка поля поиска по диалогам."},
