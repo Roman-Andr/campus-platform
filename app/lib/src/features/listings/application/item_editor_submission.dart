@@ -10,7 +10,11 @@ import '../domain/loan.dart';
 /// Keeps request identity and the committed listing for one open editor.
 class ItemEditorSubmission {
   final _keys = <String, String>{};
-  ListingOutput? committed;
+  ListingOutput? _committed;
+  String? _lastPhotoOrder;
+  int _photoOrderRevision = 0;
+
+  bool get listingCommitted => _committed != null;
 
   Options _options(String operation, Map<String, Object?> body) {
     final intent = jsonEncode([operation, body]);
@@ -21,29 +25,37 @@ class ItemEditorSubmission {
     );
   }
 
-  Future<void> save({
+  Future<ListingOutput> save({
     required CampusApi api,
     required String kind,
     required GiveawayInput fields,
     required int loanDays,
     required ListingOutput? initial,
-    required List<String>? photoIds,
+    required List<String> photoIds,
+    required bool photosChanged,
   }) async {
-    final listing = committed ??= await _saveListing(
+    final listing = _committed ??= await _saveListing(
       api,
       kind,
       fields,
       loanDays,
       initial,
     );
-    if (photoIds != null) {
+    // An earlier order may have reached the server even if its reply was lost.
+    if (photosChanged || _lastPhotoOrder != null) {
       final order = PhotoOrder(fileIds: photoIds);
+      final orderIntent = jsonEncode(photoIds);
+      if (_lastPhotoOrder != orderIntent) {
+        _lastPhotoOrder = orderIntent;
+        _photoOrderRevision++;
+      }
       await api.photos.setListingPhotos(
         listingId: listing.id,
         body: order,
-        options: _options('photos', order.toJson()),
+        options: _options('photos:$_photoOrderRevision', order.toJson()),
       );
     }
+    return listing;
   }
 
   Future<ListingOutput> _saveListing(

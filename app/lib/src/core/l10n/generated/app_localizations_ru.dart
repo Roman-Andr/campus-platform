@@ -3355,15 +3355,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemEditorNew => 'Новая вещь';
 
   @override
-  String get itemEditorPublished => 'Объявление опубликовано.';
-
-  @override
-  String get itemEditorDraftSaved => 'Черновик сохранён.';
-
-  @override
-  String get itemEditorChangesSaved => 'Изменения сохранены.';
-
-  @override
   String get itemEditorFormat => 'Формат';
 
   @override

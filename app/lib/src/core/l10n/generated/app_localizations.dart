@@ -5930,24 +5930,6 @@ abstract class AppLocalizations {
   /// **'Новая вещь'**
   String get itemEditorNew;
 
-  /// Confirms successful item publication.
-  ///
-  /// In ru, this message translates to:
-  /// **'Объявление опубликовано.'**
-  String get itemEditorPublished;
-
-  /// Confirms that an item draft was saved.
-  ///
-  /// In ru, this message translates to:
-  /// **'Черновик сохранён.'**
-  String get itemEditorDraftSaved;
-
-  /// Confirms that changes to the item draft were saved.
-  ///
-  /// In ru, this message translates to:
-  /// **'Изменения сохранены.'**
-  String get itemEditorChangesSaved;
-
   /// Item editor: Format.
   ///
   /// In ru, this message translates to:

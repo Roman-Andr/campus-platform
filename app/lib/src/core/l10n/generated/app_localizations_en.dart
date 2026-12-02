@@ -3370,15 +3370,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemEditorNew => 'New item';
 
   @override
-  String get itemEditorPublished => 'Listing published.';
-
-  @override
-  String get itemEditorDraftSaved => 'Draft saved.';
-
-  @override
-  String get itemEditorChangesSaved => 'Changes saved.';
-
-  @override
   String get itemEditorFormat => 'Format';
 
   @override

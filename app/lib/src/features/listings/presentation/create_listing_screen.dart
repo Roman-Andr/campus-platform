@@ -71,7 +71,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   Object? _error;
 
   bool get _saving => _savingDraft != null;
-  bool get _committed => _submission.committed != null;
+  bool get _committed => _submission.listingCommitted;
   bool get _locked => _saving || _committed;
 
   bool _dirty(List<PhotoSlot> photos) =>
@@ -145,7 +145,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       _error = null;
     });
     try {
-      await _submission.save(
+      final listing = await _submission.save(
         api: ref.read(campusApiProvider),
         kind: _kind,
         fields: GiveawayInput(
@@ -158,20 +158,12 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
         ),
         loanDays: int.tryParse(_loanDays.text.trim()) ?? defaultLoanPeriodDays,
         initial: widget.initial,
-        photoIds: listEquals(_originalPhotoIds, photoIds) ? null : photoIds,
+        photoIds: photoIds,
+        photosChanged: !listEquals(_originalPhotoIds, photoIds),
       );
       if (!mounted) return;
       refreshListings(ref);
-      final listing = _submission.committed!;
       ref.invalidate(listingPhotosProvider(listing.id));
-      final l = context.l10n;
-      final message = widget.initial != null
-          ? l.itemEditorChangesSaved
-          : listing.status == ListingStatus.draft
-          ? l.itemEditorDraftSaved
-          : l.itemEditorPublished;
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(message)));
       _close();
     } catch (error) {
       if (!mounted) return;

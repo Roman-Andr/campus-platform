@@ -1866,9 +1866,6 @@
     "description": "Feedback after the platform could not open the photo picker."
   },
   "itemEditorNew": "New item",
-  "itemEditorPublished": "Listing published.",
-  "itemEditorDraftSaved": "Draft saved.",
-  "itemEditorChangesSaved": "Changes saved.",
   "itemEditorFormat": "Format",
   "itemEditorGiveaway": "Give away",
   "itemEditorExchange": "Exchange",

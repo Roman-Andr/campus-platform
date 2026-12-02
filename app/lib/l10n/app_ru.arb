@@ -3300,12 +3300,6 @@
   },
   "itemEditorNew": "Новая вещь",
   "@itemEditorNew": {"description": "Title of the item creation screen."},
-  "itemEditorPublished": "Объявление опубликовано.",
-  "@itemEditorPublished": {"description": "Confirms successful item publication."},
-  "itemEditorDraftSaved": "Черновик сохранён.",
-  "@itemEditorDraftSaved": {"description": "Confirms that an item draft was saved."},
-  "itemEditorChangesSaved": "Изменения сохранены.",
-  "@itemEditorChangesSaved": {"description": "Confirms that changes to the item draft were saved."},
   "itemEditorFormat": "Формат",
   "@itemEditorFormat": {
     "description": "Item editor: Format."

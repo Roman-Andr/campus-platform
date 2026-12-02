@@ -245,62 +245,74 @@ void main() {
     },
   );
 
-  testWidgets(
-    'retry after a photo attach failure only retries the photo order',
-    (tester) async {
-      final photos = PhotoServer();
-      var attachAttempts = 0;
-      final server = _server((request) {
-        if (request.path.endsWith('/giveaways')) {
-          return jsonBody(201, listingJson());
-        }
-        if (request.method == 'PUT' &&
-            request.path.endsWith('/photos') &&
-            ++attachAttempts == 1) {
-          return problemBody(500, 'internal_error');
-        }
-        return photos.handle(request);
-      });
-      final container = await tester.pumpCampusApp(
-        InMemorySettingsRepository(),
-        adapter: server,
-        overrides: [
-          photoPickerProvider.overrideWithValue(
-            FakePhotoPicker(files: [photoFile('lamp.png')]),
-          ),
-          photoConfigProvider.overrideWithValue(testPhotoConfig),
-        ],
-      );
-      await _open(tester, container);
-      await _fill(tester);
-      await _chooseCategory(tester);
-      await _tap(tester, find.byKey(const Key('photo-gallery')));
-      await _tap(tester, find.text('Publish'));
+  for (final removePhoto in [false, true]) {
+    testWidgets(
+      removePhoto
+          ? 'retry can clear a photo order after a lost response'
+          : 'retry after a photo attach failure only retries the photo order',
+      (tester) async {
+        final photos = PhotoServer();
+        var attachAttempts = 0;
+        final server = _server((request) {
+          if (request.path.endsWith('/giveaways')) {
+            return jsonBody(201, listingJson());
+          }
+          if (request.method == 'PUT' &&
+              request.path.endsWith('/photos') &&
+              ++attachAttempts <= 4) {
+            if (attachAttempts == 1) photos.handle(request);
+            throw DioException.connectionError(
+              requestOptions: request,
+              reason: 'Connection reset after attaching photo',
+            );
+          }
+          return photos.handle(request);
+        });
+        final container = await tester.pumpCampusApp(
+          InMemorySettingsRepository(),
+          adapter: server,
+          overrides: [
+            photoPickerProvider.overrideWithValue(
+              FakePhotoPicker(files: [photoFile('lamp.png')]),
+            ),
+            photoConfigProvider.overrideWithValue(testPhotoConfig),
+          ],
+        );
+        await _open(tester, container);
+        await _fill(tester);
+        await _chooseCategory(tester);
+        await _tap(tester, find.byKey(const Key('photo-gallery')));
+        await _tap(tester, find.text('Publish'));
 
-      expect(
-        find.text('The listing was saved. Photos still need to be attached.'),
-        findsOneWidget,
-      );
-      expect(
-        tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
-        'Desk lamp',
-      );
-      await _tap(tester, find.text('Save photos'));
-      expect(find.byKey(_title), findsNothing);
-      expect(
-        server.sent.where((request) => request.path.endsWith('/giveaways')),
-        hasLength(1),
-      );
-      final requests = server.sent.where(
-        (request) =>
-            request.method == 'PUT' && request.path.endsWith('/photos'),
-      );
-      expect(requests, hasLength(2));
-      expect(
-        requests.map((r) => r.headers[idempotencyKeyHeader]).toSet(),
-        hasLength(1),
-      );
-      expect(photos.attached.single, ['file-1']);
-    },
-  );
+        expect(
+          find.text('The listing was saved. Photos still need to be attached.'),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
+          'Desk lamp',
+        );
+        if (removePhoto) {
+          await _tap(tester, find.byKey(const Key('photo-remove-0')));
+        }
+        await _tap(tester, find.text('Save photos'));
+        expect(find.byKey(_title), findsNothing);
+        expect(
+          server.sent.where((request) => request.path.endsWith('/giveaways')),
+          hasLength(1),
+        );
+        final requests = server.sent.where(
+          (request) =>
+              request.method == 'PUT' && request.path.endsWith('/photos'),
+        );
+        expect(requests, hasLength(5));
+        expect(
+          requests.map((r) => r.headers[idempotencyKeyHeader]).toSet(),
+          hasLength(removePhoto ? 2 : 1),
+        );
+        expect(photos.attached.first, ['file-1']);
+        expect(photos.attached.last, removePhoto ? isEmpty : ['file-1']);
+      },
+    );
+  }
 }
