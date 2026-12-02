@@ -151,6 +151,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
                   city: city,
                   l10n: l,
                   includeDate: true,
+                  alwaysShowZone: true,
                 ),
               ),
             ),
