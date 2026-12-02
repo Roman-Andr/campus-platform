@@ -1668,11 +1668,11 @@
   "@listingKindEvent": {
     "description": "Listing kind name: event with seats."
   },
-  "eventCreate": "Новое мероприятие",
+  "eventCreate": "Новое событие",
   "@eventCreate": {
     "description": "Tooltip and title of the event creation screen."
   },
-  "eventEdit": "Редактировать мероприятие",
+  "eventEdit": "Изменить событие",
   "@eventEdit": {
     "description": "Title of the event edit screen and its action."
   },
@@ -3311,5 +3311,65 @@
   "profilePhotoPickerFailed": "Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
-  }
+  },
+  "listingEditorDetails": "Содержание",
+  "@listingEditorDetails": {},
+  "listingEditorVisibility": "Видимость и аудитория",
+  "@listingEditorVisibility": {},
+  "listingEditorRequired": "Заполните это поле.",
+  "@listingEditorRequired": {},
+  "listingEditorPreview": "Предпросмотр",
+  "@listingEditorPreview": {},
+  "listingEditorDraftRetained": "{message} Введённые данные сохранены в форме.",
+  "@listingEditorDraftRetained": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditorVersionChanged": "Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.",
+  "@listingEditorVersionChanged": {},
+  "listingEditorViewVersion": "Посмотреть актуальную версию",
+  "@listingEditorViewVersion": {},
+  "listingEditorLoadingVersion": "Загружаем актуальную версию…",
+  "@listingEditorLoadingVersion": {},
+  "listingEditorCurrentVersion": "Актуальная версия",
+  "@listingEditorCurrentVersion": {},
+  "listingEditorKeepDraft": "Продолжить со своими правками",
+  "@listingEditorKeepDraft": {},
+  "listingEditorReviewHint": "Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.",
+  "@listingEditorReviewHint": {},
+  "eventEditorSchedule": "Расписание",
+  "@eventEditorSchedule": {},
+  "eventEditorVenue": "Место проведения",
+  "@eventEditorVenue": {},
+  "eventEditorCapacity": "Вместимость",
+  "@eventEditorCapacity": {},
+  "eventEditorRegistered": "Записано участников: {count}",
+  "@eventEditorRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEditorReadOnly": "Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.",
+  "@eventEditorReadOnly": {},
+  "purchaseEditorTerms": "Цена и объём",
+  "@purchaseEditorTerms": {},
+  "purchaseEditorDirectPayment": "Участники платят организатору напрямую.",
+  "@purchaseEditorDirectPayment": {},
+  "publicationEditorScope": "Роль и область публикации",
+  "@publicationEditorScope": {},
+  "publicationEditorRole": "Старосты могут публиковать и закреплять объявления в назначенных областях.",
+  "@publicationEditorRole": {},
+  "publicationEditorFixedScope": "Публикация остаётся в исходной области.",
+  "@publicationEditorFixedScope": {},
+  "publicationEditorPermissionChanged": "У вас больше нет права публиковать и закреплять объявления в этой области.",
+  "@publicationEditorPermissionChanged": {},
+  "publicationEditorPin": "Закрепление",
+  "@publicationEditorPin": {},
+  "publicationEditorUnpinned": "Не закреплено",
+  "@publicationEditorUnpinned": {}
 }

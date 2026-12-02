@@ -1878,5 +1878,65 @@
   "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
-  }
+  },
+  "listingEditorDetails": "Details",
+  "@listingEditorDetails": {},
+  "listingEditorVisibility": "Visibility and audience",
+  "@listingEditorVisibility": {},
+  "listingEditorRequired": "Fill in this field.",
+  "@listingEditorRequired": {},
+  "listingEditorPreview": "Preview",
+  "@listingEditorPreview": {},
+  "listingEditorDraftRetained": "{message} Your draft is still here.",
+  "@listingEditorDraftRetained": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditorVersionChanged": "This listing has changed. Review the current version before saving. Your draft is still here.",
+  "@listingEditorVersionChanged": {},
+  "listingEditorViewVersion": "View current version",
+  "@listingEditorViewVersion": {},
+  "listingEditorLoadingVersion": "Loading current version…",
+  "@listingEditorLoadingVersion": {},
+  "listingEditorCurrentVersion": "Current version",
+  "@listingEditorCurrentVersion": {},
+  "listingEditorKeepDraft": "Continue with my draft",
+  "@listingEditorKeepDraft": {},
+  "listingEditorReviewHint": "If you continue with your draft, the next save will replace the editable fields shown here.",
+  "@listingEditorReviewHint": {},
+  "eventEditorSchedule": "Schedule",
+  "@eventEditorSchedule": {},
+  "eventEditorVenue": "Venue",
+  "@eventEditorVenue": {},
+  "eventEditorCapacity": "Capacity",
+  "@eventEditorCapacity": {},
+  "eventEditorRegistered": "Registered participants: {count}",
+  "@eventEditorRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEditorReadOnly": "The title, description and audience are fixed. Participants are notified if the time or location changes.",
+  "@eventEditorReadOnly": {},
+  "purchaseEditorTerms": "Price and quantity",
+  "@purchaseEditorTerms": {},
+  "purchaseEditorDirectPayment": "Participants pay the organiser directly.",
+  "@purchaseEditorDirectPayment": {},
+  "publicationEditorScope": "Role and scope",
+  "@publicationEditorScope": {},
+  "publicationEditorRole": "Headmen can publish and pin notices in their assigned areas.",
+  "@publicationEditorRole": {},
+  "publicationEditorFixedScope": "The publication stays in its original area.",
+  "@publicationEditorFixedScope": {},
+  "publicationEditorPermissionChanged": "You no longer have permission to publish and pin in this area.",
+  "@publicationEditorPermissionChanged": {},
+  "publicationEditorPin": "Pinning",
+  "@publicationEditorPin": {},
+  "publicationEditorUnpinned": "Unpinned",
+  "@publicationEditorUnpinned": {}
 }

@@ -69,6 +69,7 @@ String formatCityTime(
   required String city,
   required AppLocalizations l10n,
   bool includeDate = false,
+  bool alwaysShowZone = false,
   tz.Location? deviceLocation,
 }) {
   final local = tz.TZDateTime.from(instant, cityLocation(timezone));
@@ -79,7 +80,7 @@ String formatCityTime(
   final text = includeDate
       ? '${DateFormat.yMd(l10n.localeName).format(local)}, $time'
       : time;
-  return local.timeZoneOffset == deviceOffset
+  return !alwaysShowZone && local.timeZoneOffset == deviceOffset
       ? text
       : l10n.cityTimeZone(text, city, utcOffset(local.timeZoneOffset));
 }

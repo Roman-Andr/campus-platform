@@ -48,26 +48,59 @@ class EditorScaffold extends StatelessWidget {
   final List<Widget> actions;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: CampusGeometry.readingWidth,
-        ),
-        child: ListView(
-          padding: CampusSpace.page,
-          children: [
-            for (final section in sections)
-              Padding(
-                padding: const EdgeInsets.only(bottom: CampusSpace.md),
-                child: section,
+    appBar: (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
+        ? AppBar()
+        : null,
+    body: SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final inlineActions =
+              constraints.maxHeight < CampusGeometry.target * 5;
+          return Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: CampusGeometry.readingWidth,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: CampusSpace.page,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: CampusSpace.md,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium,
+                                  ),
+                                ),
+                                ...sections,
+                              ],
+                            ),
+                          ),
+                          if (inlineActions) BottomActions(children: actions),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-          ],
-        ),
+              if (!inlineActions) BottomActions(children: actions),
+            ],
+          );
+        },
       ),
     ),
-    bottomNavigationBar: BottomActions(children: actions),
   );
 }
 
