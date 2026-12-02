@@ -77,6 +77,7 @@ void main() {
       isNull,
     );
     available = true;
+    await tester.ensureVisible(find.text('Try again'));
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('listing-category')), findsOneWidget);
@@ -140,6 +141,7 @@ void main() {
       find.byKey(const Key('listing-description')),
       'Collect on campus',
     );
+    await tester.ensureVisible(find.byKey(const Key('listing-category')));
     await tester.tap(find.byKey(const Key('listing-category')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Items').last);

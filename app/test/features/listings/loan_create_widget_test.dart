@@ -104,7 +104,13 @@ void main() {
     await tester.tap(action);
     await tester.pumpAndSettle();
 
-    expect(find.text('New loan listing'), findsOneWidget);
+    expect(find.text('New item'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Lend'))
+          .selected,
+      isTrue,
+    );
     expect(find.byKey(const Key('loan-days')), findsOneWidget);
     expect(find.text('From 1 to 90 days'), findsOneWidget);
   });
