@@ -108,13 +108,6 @@ msgstr "Участник отметил свою долю закупки как 
 msgid "A payment cannot be marked here"
 msgstr "Здесь нельзя отметить оплату."
 
-msgid ""
-"A payment is marked for a fixed purchase share with a positive number of "
-"units."
-msgstr ""
-"Отметка об оплате ставится по зафиксированной доле закупки с "
-"положительным числом единиц."
-
 msgid "A photo must be ready, belong to this chat and not be attached yet."
 msgstr ""
 "Фото должно быть готово, принадлежать этому чату и ещё не быть "
@@ -149,6 +142,9 @@ msgid "A review is written within {days} days after the interaction is completed
 msgstr ""
 "Отзыв можно оставить в течение {days} дней после завершения "
 "взаимодействия."
+
+msgid "A share with a recorded payment cannot be withdrawn."
+msgstr "Из доли с отметкой об оплате нельзя выйти."
 
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr "Принятые взаимодействия можно отменить только с указанием причины."
@@ -246,6 +242,9 @@ msgstr "Выберите одну из действующих причин по 
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
 
+msgid "Confirm that all marked payments were refunded."
+msgstr "Подтвердите возврат денег по всем отмеченным оплатам."
+
 msgid ""
 "Confirm the current scenario stage by its own action; a confirmation code"
 " completes only the final meeting."
@@ -320,6 +319,9 @@ msgstr "Домен электронной почты не соответству
 
 msgid "Employees have no course."
 msgstr "У сотрудников нет курса."
+
+msgid "Enter a reason for the price change."
+msgstr "Укажите причину изменения цены."
 
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr "Сначала заполните профиль: город-кампус, факультет и курс."
@@ -1046,6 +1048,9 @@ msgstr "Организатор принял решение по вашему з�
 
 msgid "The organiser has no charged no-show at this event yet."
 msgstr "У организатора пока нет начисленной неявки на мероприятии."
+
+msgid "The organiser must open payment for the fixed purchase share."
+msgstr "Организатор должен открыть оплату зафиксированной доли закупки."
 
 msgid "The organiser rejected your payment mark."
 msgstr "Организатор отклонил вашу отметку об оплате."
