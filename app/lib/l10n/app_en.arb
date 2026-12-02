@@ -2374,6 +2374,14 @@
   "@discoveryEmptyFavorites": {
     "description": "Explanation for an empty favorites list."
   },
+  "favoritesFilterEmpty": "No favorites of this type",
+  "@favoritesFilterEmpty": {
+    "description": "Title when the selected favorites type has no results."
+  },
+  "favoritesFilterEmptyDescription": "Switch to All types to manage unavailable listings.",
+  "@favoritesFilterEmptyDescription": {
+    "description": "Explains where to find unavailable bookmarks."
+  },
   "collectiveEditorDetails": "Details",
   "@collectiveEditorDetails": {},
   "listingEditorScopeAndAudience": "Visibility and audience",

@@ -225,34 +225,79 @@ abstract class _$MyWaitlist
 }
 
 @ProviderFor(Favorites)
-final favoritesProvider = FavoritesProvider._();
+final favoritesProvider = FavoritesFamily._();
 
 final class FavoritesProvider
     extends $AsyncNotifierProvider<Favorites, Snapshot<PageFavoriteOutput>> {
-  FavoritesProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: listingRetry,
-        name: r'favoritesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  FavoritesProvider._({
+    required FavoritesFamily super.from,
+    required FeedKind? super.argument,
+  }) : super(
+         retry: listingRetry,
+         name: r'favoritesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$favoritesHash();
 
+  @override
+  String toString() {
+    return r'favoritesProvider'
+        ''
+        '($argument)';
+  }
+
   @$internal
   @override
   Favorites create() => Favorites();
+
+  @override
+  bool operator ==(Object other) {
+    return other is FavoritesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
-String _$favoritesHash() => r'2c506941ff4ed6697b2dd5aaf23abb3e7efd5648';
+String _$favoritesHash() => r'25e269e6c49b768d7901c86793718bd3812e07d9';
+
+final class FavoritesFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          Favorites,
+          AsyncValue<Snapshot<PageFavoriteOutput>>,
+          Snapshot<PageFavoriteOutput>,
+          FutureOr<Snapshot<PageFavoriteOutput>>,
+          FeedKind?
+        > {
+  FavoritesFamily._()
+    : super(
+        retry: listingRetry,
+        name: r'favoritesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  FavoritesProvider call({FeedKind? kind}) =>
+      FavoritesProvider._(argument: kind, from: this);
+
+  @override
+  String toString() => r'favoritesProvider';
+}
 
 abstract class _$Favorites
     extends $AsyncNotifier<Snapshot<PageFavoriteOutput>> {
-  FutureOr<Snapshot<PageFavoriteOutput>> build();
+  late final _$args = ref.$arg as FeedKind?;
+  FeedKind? get kind => _$args;
+
+  FutureOr<Snapshot<PageFavoriteOutput>> build({FeedKind? kind});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -273,7 +318,7 @@ abstract class _$Favorites
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, build);
+    return element.handleCreate(ref, () => build(kind: _$args));
   }
 }
 
