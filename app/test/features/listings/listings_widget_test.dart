@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/api_failure_message.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_ru.dart';
 import 'package:campus/src/core/router/app_router.dart';
@@ -39,6 +40,25 @@ void main() {
     expect(
       interactionName(en, InteractionStatus.fromJson('future')),
       'Status unavailable',
+    );
+  });
+
+  test('trust threshold problem has a message in both locales', () {
+    final problem = Problem.fromJson({
+      'type': 'urn:test',
+      'title': 'Technical title',
+      'status': 409,
+      'code': 'trust_threshold',
+    });
+    expect(problem.code, ProblemCode.trustThreshold);
+    final failure = ProblemFailure(problem);
+    expect(
+      apiFailureMessage(AppLocalizationsEn(), failure),
+      'You do not meet this listing’s trust requirements.',
+    );
+    expect(
+      apiFailureMessage(AppLocalizationsRu(), failure),
+      'Вы не проходите порог доверия для этого объявления.',
     );
   });
 
