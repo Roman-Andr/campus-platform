@@ -141,11 +141,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Слишком много запросов. Подождите немного и попробуйте ещё раз.';
 
   @override
-  String get signInAccessTitle => 'Вход по почте';
+  String get signInAccessTitle => 'Только для нашего вуза';
 
   @override
-  String get signInEmailIntro =>
-      'Войдите с почтой вуза или привязанным резервным адресом.';
+  String get signInEmailIntro => 'Почта вуза или привязанный резервный адрес.';
 
   @override
   String get signInEmailLabel => 'Электронная почта';
@@ -154,7 +153,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get signInEmailHint => 'name@edu.ru';
 
   @override
-  String get signInEmailHelp => 'Пришлём код для входа на этот адрес.';
+  String get signInEmailHelp =>
+      'Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.';
 
   @override
   String get signInEmailInvalid =>
