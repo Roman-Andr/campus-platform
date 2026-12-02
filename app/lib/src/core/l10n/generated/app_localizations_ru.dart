@@ -47,6 +47,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsThemeDark => 'Тёмная';
 
   @override
+  String get settingsAppearance => 'Оформление';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Лента уведомлений';
+
+  @override
+  String get settingsPrivacy => 'Приватность';
+
+  @override
+  String get settingsSaveError =>
+      'Не удалось сохранить настройку на этом устройстве.';
+
+  @override
+  String get settingsLoadError =>
+      'Не удалось загрузить настройки с этого устройства.';
+
+  @override
   String get errorNetwork =>
       'Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.';
 
@@ -328,6 +350,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Единственный корпоративный адрес нельзя удалить.';
 
   @override
+  String get emailsEmpty => 'Нет связанных адресов';
+
+  @override
+  String get emailsEmptyHint =>
+      'Добавьте адрес и подтвердите его кодом из письма.';
+
+  @override
+  String get emailsVerified => 'Подтверждён';
+
+  @override
   String get emailsErrorTaken => 'Этот адрес уже занят. Укажите другой.';
 
   @override
@@ -522,6 +554,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentDocuments => 'Согласия и документы';
 
   @override
+  String get consentOptionalTitle => 'Дополнительное согласие';
+
+  @override
+  String get consentDocumentsEmpty => 'Нет доступных документов';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Попробуйте снова загрузить актуальные версии.';
+
+  @override
   String get consentRules => 'Правила сообщества';
 
   @override
@@ -606,6 +648,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'Нет активных сессий';
+
+  @override
+  String get devicesConfirmCurrent => 'Выйти на этом устройстве?';
+
+  @override
+  String get devicesCurrentEffect => 'Вы вернётесь на экран входа.';
+
+  @override
+  String get devicesOtherEffect =>
+      'На этом устройстве вы останетесь в аккаунте.';
+
+  @override
+  String get devicesEmptyHint =>
+      'Потяните вниз, чтобы обновить список сеансов.';
 
   @override
   String devicesPlatform(String platform) {
@@ -698,6 +754,94 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get listingEditDraft => 'Редактировать черновик';
+
+  @override
+  String get itemEditorNew => 'Новая вещь';
+
+  @override
+  String get itemEditorFormat => 'Формат';
+
+  @override
+  String get itemEditorGiveaway => 'Отдам';
+
+  @override
+  String get itemEditorExchange => 'Обменяю';
+
+  @override
+  String get itemEditorLoan => 'Одолжу';
+
+  @override
+  String get itemEditorDetails => 'О вещи';
+
+  @override
+  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+
+  @override
+  String get itemEditorLoanTerms => 'Условия возврата';
+
+  @override
+  String get itemEditorArea => 'Область';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'Эта область недоступна. Выберите другую.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Область и аудитория задаются при создании.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Сотрудники публикуют для всего сообщества.';
+
+  @override
+  String get itemEditorPhotos => 'Фотографии';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Загружаем прикреплённые фотографии…';
+
+  @override
+  String get itemEditorCover => 'Обложка';
+
+  @override
+  String get itemEditorPhotoReady => 'Фото готово';
+
+  @override
+  String get itemEditorPhotoLater => 'Переместить фото дальше';
+
+  @override
+  String get itemEditorLoadingCategories => 'Загружаем категории…';
+
+  @override
+  String get itemEditorOffline =>
+      'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.';
+
+  @override
+  String get itemEditorPreview => 'Предпросмотр';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Так объявление будет выглядеть перед публикацией.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Сохранить изменения?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.';
+
+  @override
+  String get itemEditorKeepEditing => 'Продолжить редактирование';
+
+  @override
+  String get itemEditorDiscard => 'Выйти без сохранения';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'Объявление сохранено. Осталось прикрепить фотографии.';
+
+  @override
+  String get itemEditorSavePhotos => 'Сохранить фотографии';
 
   @override
   String get listingRepublish => 'Опубликовать снова';
@@ -2334,6 +2478,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'В чёрном списке пока никого нет.';
+
+  @override
+  String get blockedUsersHint =>
+      'После разблокировки снова действуют ваши настройки сообщений.';
 
   @override
   String blockedUsersBlockedAt(String date) {

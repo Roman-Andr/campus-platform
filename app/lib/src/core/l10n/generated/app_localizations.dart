@@ -170,6 +170,42 @@ abstract class AppLocalizations {
   /// **'Тёмная'**
   String get settingsThemeDark;
 
+  /// settingsAppearance
+  ///
+  /// In ru, this message translates to:
+  /// **'Оформление'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAppearanceSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{palette} · {mode}'**
+  String settingsAppearanceSummary(String palette, String mode);
+
+  /// settingsNotificationInbox
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента уведомлений'**
+  String get settingsNotificationInbox;
+
+  /// settingsPrivacy
+  ///
+  /// In ru, this message translates to:
+  /// **'Приватность'**
+  String get settingsPrivacy;
+
+  /// settingsSaveError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку на этом устройстве.'**
+  String get settingsSaveError;
+
+  /// settingsLoadError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить настройки с этого устройства.'**
+  String get settingsLoadError;
+
   /// Request failed because the server could not be reached or did not answer in time.
   ///
   /// In ru, this message translates to:
@@ -662,6 +698,24 @@ abstract class AppLocalizations {
   /// **'Единственный корпоративный адрес нельзя удалить.'**
   String get emailsLastCorporateNote;
 
+  /// emailsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связанных адресов'**
+  String get emailsEmpty;
+
+  /// emailsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте адрес и подтвердите его кодом из письма.'**
+  String get emailsEmptyHint;
+
+  /// emailsVerified
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждён'**
+  String get emailsVerified;
+
   /// The address belongs to another account.
   ///
   /// In ru, this message translates to:
@@ -1022,6 +1076,24 @@ abstract class AppLocalizations {
   /// **'Согласия и документы'**
   String get consentDocuments;
 
+  /// consentOptionalTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительное согласие'**
+  String get consentOptionalTitle;
+
+  /// consentDocumentsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных документов'**
+  String get consentDocumentsEmpty;
+
+  /// consentDocumentsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте снова загрузить актуальные версии.'**
+  String get consentDocumentsEmptyHint;
+
   /// Community rules
   ///
   /// In ru, this message translates to:
@@ -1172,6 +1244,30 @@ abstract class AppLocalizations {
   /// **'Нет активных сессий'**
   String get devicesEmpty;
 
+  /// devicesConfirmCurrent
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти на этом устройстве?'**
+  String get devicesConfirmCurrent;
+
+  /// devicesCurrentEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вернётесь на экран входа.'**
+  String get devicesCurrentEffect;
+
+  /// devicesOtherEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesOtherEffect;
+
+  /// devicesEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Потяните вниз, чтобы обновить список сеансов.'**
+  String get devicesEmptyHint;
+
   /// No description provided for @devicesPlatform.
   ///
   /// In ru, this message translates to:
@@ -1303,6 +1399,168 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Редактировать черновик'**
   String get listingEditDraft;
+
+  /// Title of the item creation screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая вещь'**
+  String get itemEditorNew;
+
+  /// Item editor: Format.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат'**
+  String get itemEditorFormat;
+
+  /// Item editor: Giveaway.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдам'**
+  String get itemEditorGiveaway;
+
+  /// Item editor: Exchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обменяю'**
+  String get itemEditorExchange;
+
+  /// Item editor: Loan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Одолжу'**
+  String get itemEditorLoan;
+
+  /// Item editor: Details.
+  ///
+  /// In ru, this message translates to:
+  /// **'О вещи'**
+  String get itemEditorDetails;
+
+  /// Item editor: ExchangeHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите в описании, что хотите взамен.'**
+  String get itemEditorExchangeHint;
+
+  /// Item editor: LoanTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия возврата'**
+  String get itemEditorLoanTerms;
+
+  /// Item editor: Area.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область'**
+  String get itemEditorArea;
+
+  /// Item editor: UnavailableScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта область недоступна. Выберите другую.'**
+  String get itemEditorUnavailableScope;
+
+  /// Item editor: VisibilityFixed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область и аудитория задаются при создании.'**
+  String get itemEditorVisibilityFixed;
+
+  /// Item editor: EmployeeAudience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудники публикуют для всего сообщества.'**
+  String get itemEditorEmployeeAudience;
+
+  /// Item editor: Photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотографии'**
+  String get itemEditorPhotos;
+
+  /// Item editor: LoadingPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем прикреплённые фотографии…'**
+  String get itemEditorLoadingPhotos;
+
+  /// Item editor: Cover.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get itemEditorCover;
+
+  /// Item editor: PhotoReady.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото готово'**
+  String get itemEditorPhotoReady;
+
+  /// Item editor: PhotoLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить фото дальше'**
+  String get itemEditorPhotoLater;
+
+  /// Item editor: LoadingCategories.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем категории…'**
+  String get itemEditorLoadingCategories;
+
+  /// Item editor: Offline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.'**
+  String get itemEditorOffline;
+
+  /// Item editor: Preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get itemEditorPreview;
+
+  /// Item editor: PreviewNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так объявление будет выглядеть перед публикацией.'**
+  String get itemEditorPreviewNotice;
+
+  /// Item editor: UnsavedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения?'**
+  String get itemEditorUnsavedTitle;
+
+  /// Item editor: UnsavedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.'**
+  String get itemEditorUnsavedBody;
+
+  /// Item editor: KeepEditing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить редактирование'**
+  String get itemEditorKeepEditing;
+
+  /// Item editor: Discard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти без сохранения'**
+  String get itemEditorDiscard;
+
+  /// Item editor: PhotosUnsaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление сохранено. Осталось прикрепить фотографии.'**
+  String get itemEditorPhotosUnsaved;
+
+  /// Item editor: SavePhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить фотографии'**
+  String get itemEditorSavePhotos;
 
   /// No description provided for @listingRepublish.
   ///
@@ -4183,6 +4441,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В чёрном списке пока никого нет.'**
   String get blockedUsersEmpty;
+
+  /// blockedUsersHint
+  ///
+  /// In ru, this message translates to:
+  /// **'После разблокировки снова действуют ваши настройки сообщений.'**
+  String get blockedUsersHint;
 
   /// When a user was blocked.
   ///

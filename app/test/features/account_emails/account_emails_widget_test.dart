@@ -145,7 +145,21 @@ void main() {
       'kind': 'corporate',
     });
 
-    await confirmCode(tester);
+    final semantics = tester.ensureSemantics();
+    try {
+      const code = '123456';
+      await tester.enterText(find.byKey(const Key('email-code-input')), code);
+      await tester.pump();
+      final field = tester
+          .getSemantics(find.byType(EditableText))
+          .getSemanticsData();
+      expect(field.flagsCollection.isObscured, isTrue);
+      expect(field.value, isNot(contains(code)));
+    } finally {
+      semantics.dispose();
+    }
+    await tester.tap(find.byKey(const Key('email-confirm')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Address added'), findsOneWidget);
     expect(find.byKey(const ValueKey('email-new-1')), findsOneWidget);

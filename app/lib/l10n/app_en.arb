@@ -12,6 +12,37 @@
   "settingsThemeSystem": "System default",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Notification inbox",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Privacy",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Couldn't save your preference on this device.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Couldn't load preferences from this device.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Can't reach the server. Check your internet connection and try again.",
   "errorServer": "Something went wrong on the server. Please try again later.",
   "errorRequest": "Couldn't complete the action. Please try again.",
@@ -94,6 +125,18 @@
   "emailsDeleted": "Address deleted",
   "emailsSaved": "Address added",
   "emailsLastCorporateNote": "The only corporate address cannot be deleted.",
+  "emailsEmpty": "No linked addresses",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Add an address and confirm it with the code we send you.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Verified",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "This address is already in use. Use another one.",
   "emailsErrorCorporateDomain": "Use an address in a university domain.",
   "emailsErrorBackupDomain": "A backup address must not be in a university domain.",
@@ -223,6 +266,18 @@
   "@chooseCityDateTime": {},
   "@cityTimeDoesNotExist": {},
   "consentDocuments": "Consents and documents",
+  "consentOptionalTitle": "Optional consent",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "No documents available",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Try loading the current versions again.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Community rules",
   "consentPrivacy": "Privacy policy",
   "consentProcessing": "Personal data processing consent",
@@ -269,6 +324,22 @@
     }
   },
   "devicesEmpty": "No active sessions",
+  "devicesConfirmCurrent": "Sign out of this device?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "You will return to the sign-in screen.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "You will stay signed in on this device.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Pull to refresh the list of sessions.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Web browser} desktop{Desktop} telegram{Telegram} admin{Admin panel} other{Other platform}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -319,6 +390,33 @@
   "listingSaveDraft": "Save draft",
   "listingSaveChanges": "Save changes",
   "listingEditDraft": "Edit draft",
+  "itemEditorNew": "New item",
+  "itemEditorFormat": "Format",
+  "itemEditorGiveaway": "Give away",
+  "itemEditorExchange": "Exchange",
+  "itemEditorLoan": "Lend",
+  "itemEditorDetails": "About the item",
+  "itemEditorExchangeHint": "Include what you would like in return.",
+  "itemEditorLoanTerms": "Return terms",
+  "itemEditorArea": "Area",
+  "itemEditorUnavailableScope": "This area is unavailable. Choose another one.",
+  "itemEditorVisibilityFixed": "Area and audience are set when you create the listing.",
+  "itemEditorEmployeeAudience": "Staff listings are visible to the whole community.",
+  "itemEditorPhotos": "Photos",
+  "itemEditorLoadingPhotos": "Loading attached photos…",
+  "itemEditorCover": "Cover photo",
+  "itemEditorPhotoReady": "Photo ready",
+  "itemEditorPhotoLater": "Move photo later",
+  "itemEditorLoadingCategories": "Loading categories…",
+  "itemEditorOffline": "You can keep editing offline. Connect to save or publish.",
+  "itemEditorPreview": "Preview",
+  "itemEditorPreviewNotice": "Review your listing before publishing.",
+  "itemEditorUnsavedTitle": "Save your changes?",
+  "itemEditorUnsavedBody": "Save your changes to return to them later. Leaving without saving discards your edits.",
+  "itemEditorKeepEditing": "Keep editing",
+  "itemEditorDiscard": "Leave without saving",
+  "itemEditorPhotosUnsaved": "The listing was saved. Photos still need to be attached.",
+  "itemEditorSavePhotos": "Save photos",
   "listingRepublish": "Publish again",
   "listingExtend": "Extend listing",
   "listingsArchive": "Archive",
@@ -1271,6 +1369,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "No one is blocked yet.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "When you unblock someone, your message settings apply again.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "Blocked on {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Load more",

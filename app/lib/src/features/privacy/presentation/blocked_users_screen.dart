@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/generated/campus_api.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../listings/application/listings.dart';
@@ -96,94 +98,81 @@ class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
     final signedIn = ref.watch(myProfileProvider).value;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.blockedUsersTitle)),
-      body: switch (blocked) {
-        AsyncValue(value: final state?) => Column(
-          children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  _error!,
-                  key: const Key('blocked-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth,
+            ),
+            child: switch (blocked) {
+              AsyncValue(value: final state?) => _list(state, signedIn),
+              AsyncValue(:final error?) => ApiErrorView(
+                error: error,
+                message: privacyFailureMessage,
+                onRetry: () => ref.invalidate(blockedUsersProvider),
               ),
-            Expanded(child: _list(state, signedIn)),
-          ],
+              _ => const CircularProgressIndicator(),
+            },
+          ),
         ),
-        AsyncValue(:final error?) => ApiErrorView(
-          error: error,
-          message: privacyFailureMessage,
-          onRetry: () => ref.invalidate(blockedUsersProvider),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      ),
     );
   }
 
   Widget _list(BlockedUsersState state, UserOutput? signedIn) {
     final l10n = context.l10n;
-    if (state.items.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          key: const Key('blocked-list'),
-          children: [
-            const SizedBox(height: 120),
-            Icon(
-              Icons.shield_outlined,
-              size: 48,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                l10n.blockedUsersEmpty,
-                key: const Key('blocked-empty'),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     final hasMore = state.nextPage != null;
+    final summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_error case final error?) ...[
+          InlineNotice(
+            key: const Key('blocked-error'),
+            message: error,
+            tone: NoticeTone.error,
+          ),
+          const SizedBox(height: CampusSpace.sm),
+        ],
+        if (state.items.isEmpty)
+          StatePanel(
+            key: const Key('blocked-empty'),
+            title: l10n.blockedUsersEmpty,
+            description: l10n.blockedUsersHint,
+            icon: Icons.shield_outlined,
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(bottom: CampusSpace.md),
+            child: Text(l10n.blockedUsersHint),
+          ),
+      ],
+    );
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView.builder(
         key: const Key('blocked-list'),
-        controller: _scroll,
-        itemCount: state.items.length + (hasMore ? 1 : 0),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: CampusSpace.page,
+        controller: state.items.isEmpty ? null : _scroll,
+        itemCount: 1 + state.items.length + (hasMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index == state.items.length) return _moreFooter(state);
-          final entry = state.items[index];
-          final name = blockedUserName(entry);
-          final busy = _busyId == entry.id;
-          return ListTile(
-            key: ValueKey('blocked-user-${entry.id}'),
-            leading: CircleAvatar(
-              child: Text(
-                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+          if (index == 0) return summary;
+          if (index > state.items.length) return _moreFooter(state);
+          final entry = state.items[index - 1];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+            child: _BlockedUserCard(
+              key: ValueKey('blocked-user-${entry.id}'),
+              actionKey: ValueKey('blocked-unblock-${entry.id}'),
+              name: blockedUserName(entry),
+              accountLabel: blockedAccountLabel(l10n, entry.accountType),
+              blockedAt: l10n.blockedUsersBlockedAt(
+                blockedAtText(entry.blockedAt, signedIn, l10n),
               ),
-            ),
-            title: Text(name),
-            subtitle: Text(
-              '${blockedAccountLabel(l10n, entry.accountType)}\n'
-              '${l10n.blockedUsersBlockedAt(blockedAtText(entry.blockedAt, signedIn, l10n))}',
-            ),
-            isThreeLine: true,
-            trailing: TextButton(
-              key: ValueKey('blocked-unblock-${entry.id}'),
-              onPressed: _busyId == null
+              busy: _busyId == entry.id,
+              onUnblock: _busyId == null
                   ? () => unawaited(_unblock(entry))
                   : null,
-              child: busy
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.blockedUsersUnblock),
             ),
           );
         },
@@ -197,29 +186,21 @@ class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
     final l10n = context.l10n;
     final error = state.moreError;
     if (error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              privacyFailureMessage(l10n, error),
-              key: const Key('blocked-more-error'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            TextButton(
-              key: const Key('blocked-more-retry'),
-              onPressed: () =>
-                  unawaited(ref.read(blockedUsersProvider.notifier).more()),
-              child: Text(l10n.errorRetry),
-            ),
-          ],
+      return InlineNotice(
+        key: const Key('blocked-more-error'),
+        message: privacyFailureMessage(l10n, error),
+        tone: NoticeTone.error,
+        action: TextButton(
+          key: const Key('blocked-more-retry'),
+          onPressed: () =>
+              unawaited(ref.read(blockedUsersProvider.notifier).more()),
+          child: Text(l10n.errorRetry),
         ),
       );
     }
     if (!state.loadingMore) {
       return Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(CampusSpace.sm),
         child: TextButton(
           key: const Key('blocked-more'),
           onPressed: () =>
@@ -230,8 +211,73 @@ class _BlockedUsersScreenState extends ConsumerState<BlockedUsersScreen> {
     }
     return const Padding(
       key: Key('blocked-more-loading'),
-      padding: EdgeInsets.all(16),
+      padding: CampusSpace.page,
       child: Center(child: CircularProgressIndicator()),
     );
   }
+}
+
+class _BlockedUserCard extends StatelessWidget {
+  const _BlockedUserCard({
+    required this.actionKey,
+    required this.name,
+    required this.accountLabel,
+    required this.blockedAt,
+    required this.busy,
+    required this.onUnblock,
+    super.key,
+  });
+
+  final Key actionKey;
+  final String name;
+  final String accountLabel;
+  final String blockedAt;
+  final bool busy;
+  final VoidCallback? onUnblock;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          leading: ExcludeSemantics(
+            child: CircleAvatar(
+              child: Text(
+                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              ),
+            ),
+          ),
+          title: Text(name),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(accountLabel), Text(blockedAt)],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CampusSpace.md),
+          child: TextButton(
+            key: actionKey,
+            onPressed: onUnblock,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (busy) ...[
+                  SizedBox.square(
+                    dimension: CampusSpace.md,
+                    child: CampusMotion.reduced(context)
+                        ? const Icon(Icons.hourglass_top, size: CampusSpace.md)
+                        : const CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: CampusSpace.sm),
+                ],
+                Flexible(child: Text(context.l10n.blockedUsersUnblock)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

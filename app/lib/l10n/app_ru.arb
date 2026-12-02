@@ -48,6 +48,37 @@
   "@settingsThemeDark": {
     "description": "Dark theme option."
   },
+  "settingsAppearance": "Оформление",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Лента уведомлений",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Приватность",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.",
   "@errorNetwork": {
     "description": "Request failed because the server could not be reached or did not answer in time."
@@ -427,6 +458,18 @@
   "@emailsLastCorporateNote": {
     "description": "Note that the last corporate address cannot be deleted."
   },
+  "emailsEmpty": "Нет связанных адресов",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Подтверждён",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "Этот адрес уже занят. Укажите другой.",
   "@emailsErrorTaken": {
     "description": "The address belongs to another account."
@@ -693,6 +736,18 @@
   "@consentDocuments": {
     "description": "Consents and documents"
   },
+  "consentOptionalTitle": "Дополнительное согласие",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "Нет доступных документов",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Правила сообщества",
   "@consentRules": {
     "description": "Community rules"
@@ -784,6 +839,22 @@
     }
   },
   "devicesEmpty": "Нет активных сессий",
+  "devicesConfirmCurrent": "Выйти на этом устройстве?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Браузер} desktop{Компьютер} telegram{Telegram} admin{Панель администратора} other{Другая платформа}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -932,6 +1003,112 @@
   "listingSaveDraft": "Сохранить черновик",
   "listingSaveChanges": "Сохранить изменения",
   "listingEditDraft": "Редактировать черновик",
+  "itemEditorNew": "Новая вещь",
+  "@itemEditorNew": {"description": "Title of the item creation screen."},
+  "itemEditorFormat": "Формат",
+  "@itemEditorFormat": {
+    "description": "Item editor: Format."
+  },
+  "itemEditorGiveaway": "Отдам",
+  "@itemEditorGiveaway": {
+    "description": "Item editor: Giveaway."
+  },
+  "itemEditorExchange": "Обменяю",
+  "@itemEditorExchange": {
+    "description": "Item editor: Exchange."
+  },
+  "itemEditorLoan": "Одолжу",
+  "@itemEditorLoan": {
+    "description": "Item editor: Loan."
+  },
+  "itemEditorDetails": "О вещи",
+  "@itemEditorDetails": {
+    "description": "Item editor: Details."
+  },
+  "itemEditorExchangeHint": "Укажите в описании, что хотите взамен.",
+  "@itemEditorExchangeHint": {
+    "description": "Item editor: ExchangeHint."
+  },
+  "itemEditorLoanTerms": "Условия возврата",
+  "@itemEditorLoanTerms": {
+    "description": "Item editor: LoanTerms."
+  },
+  "itemEditorArea": "Область",
+  "@itemEditorArea": {
+    "description": "Item editor: Area."
+  },
+  "itemEditorUnavailableScope": "Эта область недоступна. Выберите другую.",
+  "@itemEditorUnavailableScope": {
+    "description": "Item editor: UnavailableScope."
+  },
+  "itemEditorVisibilityFixed": "Область и аудитория задаются при создании.",
+  "@itemEditorVisibilityFixed": {
+    "description": "Item editor: VisibilityFixed."
+  },
+  "itemEditorEmployeeAudience": "Сотрудники публикуют для всего сообщества.",
+  "@itemEditorEmployeeAudience": {
+    "description": "Item editor: EmployeeAudience."
+  },
+  "itemEditorPhotos": "Фотографии",
+  "@itemEditorPhotos": {
+    "description": "Item editor: Photos."
+  },
+  "itemEditorLoadingPhotos": "Загружаем прикреплённые фотографии…",
+  "@itemEditorLoadingPhotos": {
+    "description": "Item editor: LoadingPhotos."
+  },
+  "itemEditorCover": "Обложка",
+  "@itemEditorCover": {
+    "description": "Item editor: Cover."
+  },
+  "itemEditorPhotoReady": "Фото готово",
+  "@itemEditorPhotoReady": {
+    "description": "Item editor: PhotoReady."
+  },
+  "itemEditorPhotoLater": "Переместить фото дальше",
+  "@itemEditorPhotoLater": {
+    "description": "Item editor: PhotoLater."
+  },
+  "itemEditorLoadingCategories": "Загружаем категории…",
+  "@itemEditorLoadingCategories": {
+    "description": "Item editor: LoadingCategories."
+  },
+  "itemEditorOffline": "Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.",
+  "@itemEditorOffline": {
+    "description": "Item editor: Offline."
+  },
+  "itemEditorPreview": "Предпросмотр",
+  "@itemEditorPreview": {
+    "description": "Item editor: Preview."
+  },
+  "itemEditorPreviewNotice": "Так объявление будет выглядеть перед публикацией.",
+  "@itemEditorPreviewNotice": {
+    "description": "Item editor: PreviewNotice."
+  },
+  "itemEditorUnsavedTitle": "Сохранить изменения?",
+  "@itemEditorUnsavedTitle": {
+    "description": "Item editor: UnsavedTitle."
+  },
+  "itemEditorUnsavedBody": "Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.",
+  "@itemEditorUnsavedBody": {
+    "description": "Item editor: UnsavedBody."
+  },
+  "itemEditorKeepEditing": "Продолжить редактирование",
+  "@itemEditorKeepEditing": {
+    "description": "Item editor: KeepEditing."
+  },
+  "itemEditorDiscard": "Выйти без сохранения",
+  "@itemEditorDiscard": {
+    "description": "Item editor: Discard."
+  },
+  "itemEditorPhotosUnsaved": "Объявление сохранено. Осталось прикрепить фотографии.",
+  "@itemEditorPhotosUnsaved": {
+    "description": "Item editor: PhotosUnsaved."
+  },
+  "itemEditorSavePhotos": "Сохранить фотографии",
+  "@itemEditorSavePhotos": {
+    "description": "Item editor: SavePhotos."
+  },
   "listingRepublish": "Опубликовать снова",
   "listingExtend": "Продлить объявление",
   "listingsArchive": "Архив",
@@ -2431,6 +2608,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "В чёрном списке пока никого нет.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "В чёрном списке с {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Загрузить ещё",

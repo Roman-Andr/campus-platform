@@ -41,6 +41,7 @@ import '../../features/qr/presentation/qr_scanner_screen.dart';
 import '../../features/reviews/presentation/profile_reviews_screen.dart';
 import '../../features/reviews/presentation/review_screen.dart';
 import '../../features/sessions/presentation/devices_screen.dart';
+import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/client_update.dart';
@@ -57,6 +58,8 @@ abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
   static const settings = '/settings';
+  static const appearance = '/settings/appearance';
+  static const settingsLanguage = '/settings/language';
   static const devices = '/settings/devices';
   static const consents = '/settings/consents';
   static const notificationSettings = '/settings/notifications';
@@ -373,6 +376,20 @@ GoRoute _branchRoute(
         path: AppRoutes.settings.substring(1),
         builder: (context, state) => const SettingsScreen(),
         routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'appearance',
+            builder: (context, state) => const SettingsPreferenceScreen(
+              preference: SettingsPreference.appearance,
+            ),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'language',
+            builder: (context, state) => const SettingsPreferenceScreen(
+              preference: SettingsPreference.language,
+            ),
+          ),
           GoRoute(
             parentNavigatorKey: rootNavigator,
             path: 'devices',

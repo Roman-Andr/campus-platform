@@ -25,7 +25,7 @@ void main() {
   setUp(() {
     settings = notificationSettingsJson();
     rejection = null;
-    server = FakeHttpAdapter()
+    server = FakeHttpAdapter(notifications: notificationPage([]))
       ..route((options) {
         if (options.path == '/api/v1/auth/token/refresh') {
           return jsonBody(200, tokensJson(1));
@@ -110,6 +110,28 @@ void main() {
       if (request.path == notificationSettingsPath && request.method == method)
         request,
   ];
+
+  testWidgets('the settings hub opens the inbox and preferences separately', (
+    tester,
+  ) async {
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: server,
+      overrides: [
+        realtimeClientProvider.overrideWithValue(FakeCentrifugeClient()),
+      ],
+    );
+    container.read(appRouterProvider).go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+
+    await tap(tester, find.text('Notification inbox'));
+    expect(find.text('No notifications yet'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await openFromAccount(tester, russian: false);
+    expect(find.text('Quiet hours'), findsOneWidget);
+  });
 
   testWidgets('opens settings from the inbox and returns to the inbox', (
     tester,

@@ -1,0 +1,321 @@
+import 'dart:async';
+
+import 'package:campus/src/core/api/interceptors.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
+import 'package:campus/src/core/router/app_router.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
+import 'fixtures.dart';
+import 'photo_fixtures.dart';
+
+const _title = Key('listing-title');
+const _description = Key('listing-description');
+const _category = Key('listing-category');
+const _exchangePath = '/api/v1/listings/exchanges';
+
+FakeHttpAdapter _server(ResponseBody? Function(RequestOptions) mutation) =>
+    FakeHttpAdapter()..route((request) {
+      if (request.path.endsWith('/token/refresh')) {
+        return jsonBody(200, tokensJson(1));
+      }
+      return mutation(request) ?? jsonBody(200, pageJson([]));
+    });
+
+Future<void> _open(
+  WidgetTester tester,
+  ProviderContainer container, [
+  String path = '/giveaway/new',
+]) async {
+  unawaited(container.read(appRouterProvider).push(path));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _fill(WidgetTester tester) async {
+  await tester.enterText(find.byKey(_title), 'Desk lamp');
+  await tester.enterText(find.byKey(_description), 'Looking for a floor lamp');
+}
+
+Future<void> _chooseCategory(WidgetTester tester) async {
+  await _tap(tester, find.byKey(_category));
+  await _tap(tester, find.text('Items').last);
+}
+
+void main() {
+  setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .localesTestValue = const [
+      Locale('en'),
+    ];
+  });
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocalesTestValue();
+  });
+
+  testWidgets('format switches in place and preview publishes exchange', (
+    tester,
+  ) async {
+    final server = _server(
+      (request) => request.path == _exchangePath
+          ? jsonBody(201, listingJson(kind: 'exchange'))
+          : null,
+    );
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    await _open(tester, container);
+    await _fill(tester);
+    await _tap(tester, find.widgetWithText(ChoiceChip, 'Lend'));
+    expect(find.byKey(const Key('loan-days')), findsOneWidget);
+    await _tap(tester, find.widgetWithText(ChoiceChip, 'Exchange'));
+    expect(find.byKey(const Key('loan-days')), findsNothing);
+    expect(find.text('Include what you would like in return.'), findsOneWidget);
+    await _chooseCategory(tester);
+    await _tap(tester, find.widgetWithText(TextButton, 'Preview'));
+    expect(find.text('Looking for a floor lamp'), findsWidgets);
+    expect(
+      server.sent.where((request) => request.path == _exchangePath),
+      isEmpty,
+    );
+    await _tap(
+      tester,
+      find.widgetWithText(FilledButton, 'Publish').hitTestable().last,
+    );
+    final sent = server.sent.singleWhere(
+      (request) => request.path == _exchangePath,
+    );
+    expect(sent.headers[idempotencyKeyHeader], isNotEmpty);
+    expect(sent.json, {
+      'title': 'Desk lamp',
+      'description': 'Looking for a floor lamp',
+      'visibility': 'city',
+      'audience': 'students',
+      'category_id': 'category-items',
+      'draft': false,
+    });
+  });
+
+  testWidgets('system Back keeps edits, then the dialog saves a draft', (
+    tester,
+  ) async {
+    final server = _server(
+      (request) => request.path.endsWith('/giveaways')
+          ? jsonBody(201, listingJson(status: 'draft'))
+          : null,
+    );
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    await _open(tester, container);
+    await _fill(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await _tap(tester, find.text('Keep editing'));
+    expect(
+      tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
+      'Desk lamp',
+    );
+
+    await _tap(tester, find.byType(BackButton));
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Save draft'),
+      ),
+    );
+    expect(find.byKey(_title), findsNothing);
+    final sent = server.sent.singleWhere(
+      (request) => request.path.endsWith('/giveaways'),
+    );
+    expect(sent.json['draft'], isTrue);
+    expect(sent.json['category_id'], isNull);
+  });
+
+  testWidgets('discard exits without a write or stale form state', (
+    tester,
+  ) async {
+    final server = FakeHttpAdapter();
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    await _open(tester, container);
+    await _fill(tester);
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.text('Leave without saving'));
+    expect(
+      server.sent.where((request) => request.path.endsWith('/giveaways')),
+      isEmpty,
+    );
+    await _open(tester, container, '/loan/new');
+    expect(
+      tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    'version conflict retains draft and does not overwrite newer version',
+    (tester) async {
+      final server = _server((request) {
+        if (request.path.endsWith('/mine')) {
+          return jsonBody(200, pageJson([listingJson(status: 'draft')]));
+        }
+        if (request.method == 'PATCH' && request.path.endsWith('/listing-1')) {
+          return problemBody(
+            409,
+            'listing_version_conflict',
+            extra: {'current_version': 2},
+          );
+        }
+        return null;
+      });
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+      );
+      container.read(appRouterProvider).go(AppRoutes.tasks);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('my-section-drafts')));
+      await _tap(tester, find.text('Edit draft'));
+      await _fill(tester);
+      await _tap(tester, find.text('Save changes'));
+
+      expect(
+        find.text('The listing changed. Reopen it before editing.'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<TextFormField>(find.byKey(_description)).controller!.text,
+        'Looking for a floor lamp',
+      );
+      final sent = server.sent.singleWhere(
+        (request) => request.method == 'PATCH',
+      );
+      expect(sent.json['version'], 1);
+    },
+  );
+
+  testWidgets(
+    'a former employee sees the restriction on a direct creation route',
+    (tester) async {
+      final server = FakeHttpAdapter(
+        me: {
+          ...userJson,
+          ...filledProfileJson,
+          'account_type': 'former_employee',
+        },
+      );
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+      );
+      await _open(tester, container, '/exchange/new');
+      expect(
+        find.text('This action is unavailable for your account.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Publish'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        server.sent.where((request) => request.path == _exchangePath),
+        isEmpty,
+      );
+    },
+  );
+
+  for (final removePhoto in [false, true]) {
+    testWidgets(
+      removePhoto
+          ? 'retry can clear a photo order after a lost response'
+          : 'retry after a photo attach failure only retries the photo order',
+      (tester) async {
+        final photos = PhotoServer();
+        var loseResponse = true;
+        final server = _server((request) {
+          if (request.path.endsWith('/giveaways')) {
+            return jsonBody(201, listingJson());
+          }
+          if (request.method == 'PUT' &&
+              request.path.endsWith('/photos') &&
+              loseResponse) {
+            if (photos.attached.isEmpty) photos.handle(request);
+            throw DioException.connectionError(
+              requestOptions: request,
+              reason: 'Connection reset after attaching photo',
+            );
+          }
+          return photos.handle(request);
+        });
+        final container = await tester.pumpCampusApp(
+          InMemorySettingsRepository(),
+          adapter: server,
+          overrides: [
+            photoPickerProvider.overrideWithValue(
+              FakePhotoPicker(files: [photoFile('lamp.png')]),
+            ),
+            photoConfigProvider.overrideWithValue(testPhotoConfig),
+          ],
+        );
+        await _open(tester, container);
+        await _fill(tester);
+        await _chooseCategory(tester);
+        await _tap(tester, find.byKey(const Key('photo-gallery')));
+        await _tap(tester, find.text('Publish'));
+
+        expect(
+          find.text('The listing was saved. Photos still need to be attached.'),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
+          'Desk lamp',
+        );
+        loseResponse = false;
+        if (removePhoto) {
+          await _tap(tester, find.byKey(const Key('photo-remove-0')));
+        }
+        await _tap(tester, find.text('Save photos'));
+        expect(photos.attached, [
+          ['file-1'],
+          if (removePhoto) <String>[] else ['file-1'],
+        ]);
+        expect(find.byKey(_title), findsNothing);
+        expect(
+          server.sent.where((request) => request.path.endsWith('/giveaways')),
+          hasLength(1),
+        );
+        final requests = server.sent.where(
+          (request) =>
+              request.method == 'PUT' && request.path.endsWith('/photos'),
+        );
+        expect(requests.length, greaterThanOrEqualTo(2));
+        expect(
+          requests.map((r) => r.headers[idempotencyKeyHeader]).toSet(),
+          hasLength(removePhoto ? 2 : 1),
+        );
+      },
+    );
+  }
+}
