@@ -30,6 +30,7 @@ from campus.modules.notifications import (
     schedule_reminders,
 )
 from campus.modules.notifications.delivery import (
+    GROUP_RELEASE,
     NOTIFICATION_TYPES,
     persist_notifications,
 )
@@ -37,6 +38,7 @@ from campus.modules.notifications.reminders import remind
 from campus.modules.realtime import personal_channel
 from tests.test_identity import Auth
 from tests.test_listings import auth, borrower, move, owner, places, publish, reserve
+from tests.test_listings_help import help_request, respond_ok
 from tests.test_listings_meeting import accept, accepted, propose
 from tests.test_profile import Account
 
@@ -87,7 +89,7 @@ async def enqueue(auth: Auth, account: Account, **kwargs: Any) -> UUID:
         auth.db,
         {UUID(account.tokens["user"]["id"])},
         "status.changed",
-        {"object_id": str(uuid4())},
+        {},
         event_id=event_id,
         **kwargs,
     )
@@ -164,6 +166,171 @@ async def test_concurrent_duplicate_and_late_event(
     recovered = await feed(owner, ascending=True, after_sequence=first["sequence"])
     assert len(recovered["items"]) == 1
     assert recovered["items"][0]["sequence"] == 2
+
+
+async def test_group_window_isolates_keys_and_survives_worker_downtime(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    engine: AsyncEngine,
+    realtime: list[Any],
+) -> None:
+    start = clock.now()
+    window = auth.settings.notification_group_window
+    first, second = uuid4(), uuid4()
+    owner_id, borrower_id = (
+        UUID(account.tokens["user"]["id"]) for account in (owner, borrower)
+    )
+
+    with time_machine.travel(start, tick=False) as timer:
+        notify(
+            auth.db,
+            {owner_id, borrower_id},
+            "status.changed",
+            {"object_id": str(first)},
+        )
+        notify(auth.db, {owner_id}, "status.changed", {"object_id": str(second)})
+        notify(auth.db, {owner_id}, "booking.changed", {"object_id": str(first)})
+        await auth.db.commit()
+        await drain(engine, auth)
+        timer.shift(window - timedelta(microseconds=1))
+        event_id = uuid4()
+        for _ in range(2):
+            notify(
+                auth.db,
+                {owner_id},
+                "status.changed",
+                {"object_id": str(first)},
+                event_id=event_id,
+            )
+        await auth.db.commit()
+        await drain(engine, auth)
+        assert (await feed(owner))["items"] == []
+        assert not realtime
+
+        timer.shift(timedelta(microseconds=1))
+        notify(auth.db, {owner_id}, "status.changed", {"object_id": str(first)})
+        await auth.db.commit()
+        await drain(engine, auth)
+        groups = {
+            (item["type"], item["object_id"]): item
+            for item in (await feed(owner))["items"]
+        }
+        assert {key: item["event_count"] for key, item in groups.items()} == {
+            ("status.changed", str(first)): 2,
+            ("status.changed", str(second)): 1,
+            ("booking.changed", str(first)): 1,
+        }
+        assert groups["status.changed", str(first)]["text"] == {
+            "en": "Updates for this item: 2",
+            "ru": "Обновлений по этому объекту: 2",
+        }
+        assert [item["event_count"] for item in (await feed(borrower))["items"]] == [1]
+
+        timer.shift(timedelta(hours=1))
+        notify(
+            auth.db,
+            {owner_id},
+            "status.changed",
+            {"object_id": str(first)},
+            event_id=event_id,
+        )
+        await auth.db.commit()
+        await drain(engine, auth)
+        assert sorted(item["event_count"] for item in (await feed(owner))["items"]) == [
+            1,
+            1,
+            1,
+            2,
+        ]
+        assert len(realtime) == 5
+
+
+async def test_group_intake_release_race_and_rollback(
+    auth: Auth, owner: Account, engine: AsyncEngine, realtime: list[Any]
+) -> None:
+    start = clock.now()
+    window = auth.settings.notification_group_window
+    sessions = create_session_factory(engine)
+    payload = {
+        "recipients": [owner.tokens["user"]["id"]],
+        "type": "response.created",
+        "params": {"object_id": str(uuid4())},
+        "text": {"en": "Updated", "ru": "Обновлено"},
+    }
+
+    async def intake(event_id: UUID, occurred_at: datetime) -> None:
+        async with sessions() as session, session.begin():
+            await persist_notifications(
+                session,
+                JobInfo(
+                    event_id,
+                    "test",
+                    {
+                        **payload,
+                        "occurred_at": occurred_at.isoformat(),
+                    },
+                    1,
+                ),
+            )
+
+    with time_machine.travel(start, tick=False) as timer:
+        await persist_notifications(auth.db, JobInfo(uuid4(), "test", payload, 1))
+        await auth.db.rollback()
+        assert (
+            await auth.db.scalar(
+                select(func.count())
+                .select_from(OutboxMessage)
+                .where(OutboxMessage.topic == GROUP_RELEASE)
+            )
+            == 0
+        )
+        first, late = uuid4(), uuid4()
+        await asyncio.gather(intake(first, start), intake(first, start))
+        await intake(uuid4(), start - timedelta(seconds=1))
+        timer.shift(window)
+        await asyncio.gather(
+            drain(engine, auth), intake(late, start), intake(late, start)
+        )
+        timer.shift(window)
+        await drain(engine, auth)
+        items = (await feed(owner))["items"]
+        assert sum(item["event_count"] for item in items) == 3
+        assert max(item["event_count"] for item in items) >= 2
+        assert len(realtime) == len(items)
+        await intake(late, start)
+        await drain(engine, auth)
+        assert (await feed(owner))["items"] == items
+        assert len(realtime) == len(items)
+
+
+@pytest.mark.parametrize(("actor", "status"), [("borrower", 403), ("owner", 200)])
+async def test_executor_choice_is_important_only_for_selected_participant(  # noqa: PLR0913, PLR0917
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    engine: AsyncEngine,
+    realtime: list[Any],
+    actor: str,
+    status: int,
+) -> None:
+    del realtime
+    listing = await help_request(owner)
+    interaction = await respond_ok(borrower, listing)
+    response = await move(
+        {"owner": owner, "borrower": borrower}[actor], listing, interaction, "accepted"
+    )
+    assert response.status_code == status, response.text
+    await drain(engine, auth)
+    assert not (await feed(owner))["items"]
+    items = (await feed(borrower))["items"]
+    if status == 403:
+        assert response.headers["content-type"] == "application/problem+json"
+        assert not items
+    else:
+        assert len(items) == 1
+        assert items[0]["event_count"] == 1
+        assert items[0]["text"]["en"] == "You were selected to help with the request."
 
 
 async def test_permissions_pagination_read_cursor_and_idempotency(
@@ -266,6 +433,10 @@ async def test_reminders_repetition_reschedule_cancel(
         await schedule(starts_at)
         assert await process_due_deadlines(sessions, settings) == 0
         await drain(engine, auth)
+        with time_machine.travel(
+            clock.now() + settings.notification_group_window, tick=False
+        ):
+            await drain(engine, auth)
         assert len((await feed(owner))["items"]) == 1
         # A queued old reminder cannot become a new notification after a move.
         await schedule(starts_at + timedelta(days=1))
@@ -293,6 +464,10 @@ async def test_available_listing_producer_contract(
     interaction = (await reserve(borrower, listing)).json()
     assert (await move(owner, listing, interaction, "accepted")).status_code == 200
     await drain(engine, auth)
+    with time_machine.travel(
+        clock.now() + auth.settings.notification_group_window, tick=False
+    ):
+        await drain(engine, auth)
     items = (await feed(borrower))["items"]
     assert items
     assert {item["type"] for item in items} == {"listing.activity"}
@@ -310,7 +485,7 @@ async def test_registered_contracts(auth: Auth, owner: Account, kind: str) -> No
             "event_id": str(uuid4()),
             "recipients": [owner.tokens["user"]["id"]],
             "type": kind,
-            "params": {"object_id": str(uuid4())},
+            "params": {},
             "text": {"ru": "Обновлено", "en": "Updated"},
         },
         1,
@@ -530,4 +705,10 @@ async def test_each_reminder_offset_and_deadline_replay(  # noqa: PLR0913, PLR09
             await remind(auth.db, JobInfo(job.id, job.topic, job.payload, 1))
         await auth.db.commit()
         await drain(engine, auth)
-        assert len((await feed(owner))["items"]) == expected
+        with time_machine.travel(
+            clock.now() + auth.settings.notification_group_window, tick=False
+        ):
+            await drain(engine, auth)
+        assert [item["event_count"] for item in (await feed(owner))["items"]] == [
+            expected
+        ]

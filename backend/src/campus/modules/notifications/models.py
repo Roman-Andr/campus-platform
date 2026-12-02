@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     ForeignKey,
+    Index,
     String,
     Time,
     UniqueConstraint,
@@ -39,6 +40,7 @@ class Inbox(Base):
 class Notification(Entity):
     __tablename__ = "notification"
     __table_args__ = (
+        CheckConstraint("event_count >= 1", name="event_count_positive"),
         UniqueConstraint("event_id", "recipient_id"),
         UniqueConstraint("recipient_id", "sequence"),
     )
@@ -53,9 +55,50 @@ class Notification(Entity):
     occurred_at: Mapped[datetime]
     text: Mapped[dict[str, str]] = mapped_column(JSONB)
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    # Important events pass through quiet hours; grouping is a separate
-    # policy (#88). Producers set the flag on the event.
+    event_count: Mapped[int] = mapped_column(BigInteger, default=1, server_default="1")
+    # Important events bypass grouping, quiet hours and open-chat suppression.
     important: Mapped[bool] = mapped_column(default=False)
+
+
+class PendingGroup(Base):
+    """An unpublished group. Its release job and its first member commit together."""
+
+    __tablename__ = "notification_pending_group"
+    __table_args__ = (
+        Index(
+            "ix_notification_pending_group_lookup",
+            "recipient_id",
+            "type",
+            "object_id",
+            "window_start",
+        ),
+        CheckConstraint("event_count >= 1", name="event_count_positive"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    recipient_id: Mapped[UUID] = mapped_column(
+        ForeignKey("notification_inbox.user_id", ondelete="CASCADE")
+    )
+    first_event_id: Mapped[UUID]
+    type: Mapped[str] = mapped_column(String(80))
+    object_id: Mapped[UUID]
+    window_start: Mapped[datetime]
+    window_end: Mapped[datetime]
+    occurred_at: Mapped[datetime]
+    text: Mapped[dict[str, str]] = mapped_column(JSONB)
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    event_count: Mapped[int] = mapped_column(BigInteger)
+
+
+class GroupedEvent(Base):
+    """Permanent per-recipient deduplication of members, including after release."""
+
+    __tablename__ = "notification_grouped_event"
+
+    recipient_id: Mapped[UUID] = mapped_column(
+        ForeignKey("notification_inbox.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
 
 
 class PushToken(Entity):

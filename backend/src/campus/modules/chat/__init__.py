@@ -25,6 +25,7 @@ from campus.modules.chat.models import (
     ChatMessageVersion,
     ChatReadState,
 )
+from campus.modules.chat.presence import chat_is_open
 from campus.modules.chat.retention import purge_message_versions
 from campus.modules.chat.service import (
     MESSAGE_TOPIC,
@@ -62,6 +63,7 @@ __all__ = [
     "ChatMessageSnapshotPhoto",
     "ChatMessageVersion",
     "ChatReadState",
+    "chat_is_open",
     "chat_read_states",
     "check_link",
     "create_personal_chat",

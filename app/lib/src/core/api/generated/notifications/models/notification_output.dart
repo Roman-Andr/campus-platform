@@ -14,6 +14,9 @@ class NotificationOutput {
     required this.createdAt,
     required this.text,
     required this.params,
+
+    /// Number of distinct events in this notification.
+    this.eventCount = 1,
     this.read = false,
     this.additionalProperties = const {},
   });
@@ -35,6 +38,9 @@ class NotificationOutput {
       params: (json["params"] as Map<String, Object?>).map(
         (key, item) => MapEntry(key, item),
       ),
+      eventCount: json.containsKey("event_count")
+          ? _readJsonInteger(json["event_count"])
+          : 1,
       read: json.containsKey("read") ? json["read"] as bool : false,
       additionalProperties: {
         for (final entry in json.entries)
@@ -61,6 +67,9 @@ class NotificationOutput {
 
   final Map<String, Object?> params;
 
+  /// Number of distinct events in this notification.
+  final int eventCount;
+
   final bool read;
 
   static const _knownKeys = <String>{
@@ -72,6 +81,7 @@ class NotificationOutput {
     "created_at",
     "text",
     "params",
+    "event_count",
     "read",
   };
 
@@ -88,6 +98,7 @@ class NotificationOutput {
     "created_at": this.createdAt.toUtc().toIso8601String(),
     "text": this.text.map((key, item) => MapEntry(key, item)),
     "params": this.params.map((key, item) => MapEntry(key, item)),
+    "event_count": this.eventCount,
     "read": this.read,
   };
 }

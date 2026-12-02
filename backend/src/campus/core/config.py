@@ -858,6 +858,11 @@ class Settings(BaseSettings):
     # Notification settings (specification, 5.1.1, module 7): the defaults
     # for a user who has not changed them. Quiet hours are wall-clock times
     # of the user's city; the fallback zone is used until the profile has one.
+    notification_group_window: timedelta = Field(
+        default=timedelta(minutes=5),
+        gt=timedelta(0),
+        description="Grouping window for ordinary notifications (appendix 4).",
+    )
     notification_quiet_hours_enabled: bool = Field(
         default=True,
         description="Quiet hours are on by default (specification, appendix 4).",
