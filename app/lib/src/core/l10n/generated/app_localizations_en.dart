@@ -3332,4 +3332,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shellCreateUnavailable =>
       'Creation is available to current students and employees.';
+
+  @override
+  String get signInCommunityTitle => 'A private campus community';
+
+  @override
+  String get signInCodeDelivery => 'Check your inbox';
+
+  @override
+  String get signInPasteCode => 'Paste code';
+
+  @override
+  String get profileCampusDetails => 'Campus details';
+
+  @override
+  String get consentCurrentDocuments => 'Current documents';
+
+  @override
+  String consentDocumentVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String updateInstalledVersion(String version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String get profilePhotoPickerFailed =>
+      'Could not open the photo picker. Check permissions and try again.';
 }

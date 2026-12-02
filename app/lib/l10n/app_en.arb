@@ -1820,5 +1820,47 @@
   "shellCreateUnavailable": "Creation is available to current students and employees.",
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
+  },
+  "signInCommunityTitle": "A private campus community",
+  "@signInCommunityTitle": {
+    "description": "Introduces sign-in for the private university community."
+  },
+  "signInCodeDelivery": "Check your inbox",
+  "@signInCodeDelivery": {
+    "description": "Introduces where the sign-in code was sent."
+  },
+  "signInPasteCode": "Paste code",
+  "@signInPasteCode": {
+    "description": "Pastes a sign-in code from the clipboard."
+  },
+  "profileCampusDetails": "Campus details",
+  "@profileCampusDetails": {
+    "description": "Heading above city, faculty, course and dormitory fields."
+  },
+  "consentCurrentDocuments": "Current documents",
+  "@consentCurrentDocuments": {
+    "description": "Heading for the current versions of legal documents."
+  },
+  "consentDocumentVersion": "Version {version}",
+  "@consentDocumentVersion": {
+    "description": "Version of an individual legal document.",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstalledVersion": "Installed version: {version}",
+  "@updateInstalledVersion": {
+    "description": "Version of the application running on the device.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
+  "@profilePhotoPickerFailed": {
+    "description": "Feedback after the platform could not open the photo picker."
   }
 }
