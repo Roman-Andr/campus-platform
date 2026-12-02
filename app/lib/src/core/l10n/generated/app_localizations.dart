@@ -584,6 +584,12 @@ abstract class AppLocalizations {
   /// **'Сотрудник'**
   String get profileAccountEmployee;
 
+  /// Account type label of university graduates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выпускник'**
+  String get profileAccountAlumni;
+
   /// Account type label of former university employees.
   ///
   /// In ru, this message translates to:
@@ -3095,13 +3101,13 @@ abstract class AppLocalizations {
   /// Tooltip and title of the event creation screen.
   ///
   /// In ru, this message translates to:
-  /// **'Новое мероприятие'**
+  /// **'Новое событие'**
   String get eventCreate;
 
   /// Title of the event edit screen and its action.
   ///
   /// In ru, this message translates to:
-  /// **'Редактировать мероприятие'**
+  /// **'Изменить событие'**
   String get eventEdit;
 
   /// Label of the event start field.
@@ -6907,6 +6913,144 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сохраните объявление, чтобы найти его здесь позже.'**
   String get discoveryEmptyFavorites;
+
+  /// No description provided for @collectiveEditorDetails.
+  ///
+  /// In ru, this message translates to:
+  /// **'Содержание'**
+  String get collectiveEditorDetails;
+
+  /// No description provided for @listingEditorScopeAndAudience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видимость и аудитория'**
+  String get listingEditorScopeAndAudience;
+
+  /// No description provided for @listingEditorRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполните это поле.'**
+  String get listingEditorRequired;
+
+  /// No description provided for @listingEditorDraftRetained.
+  ///
+  /// In ru, this message translates to:
+  /// **'{message} Введённые данные сохранены в форме.'**
+  String listingEditorDraftRetained(String message);
+
+  /// No description provided for @listingEditorVersionChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.'**
+  String get listingEditorVersionChanged;
+
+  /// No description provided for @listingEditorViewVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть актуальную версию'**
+  String get listingEditorViewVersion;
+
+  /// No description provided for @listingEditorLoadingVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем актуальную версию…'**
+  String get listingEditorLoadingVersion;
+
+  /// No description provided for @listingEditorCurrentVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Актуальная версия'**
+  String get listingEditorCurrentVersion;
+
+  /// No description provided for @listingEditorKeepDraft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить со своими правками'**
+  String get listingEditorKeepDraft;
+
+  /// No description provided for @listingEditorReviewHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.'**
+  String get listingEditorReviewHint;
+
+  /// No description provided for @eventEditorSchedule.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расписание'**
+  String get eventEditorSchedule;
+
+  /// No description provided for @eventEditorVenue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место проведения'**
+  String get eventEditorVenue;
+
+  /// No description provided for @eventEditorCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вместимость'**
+  String get eventEditorCapacity;
+
+  /// No description provided for @eventEditorRegistered.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записано участников: {count}'**
+  String eventEditorRegistered(int count);
+
+  /// No description provided for @eventEditorReadOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.'**
+  String get eventEditorReadOnly;
+
+  /// No description provided for @purchaseEditorTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена и объём'**
+  String get purchaseEditorTerms;
+
+  /// No description provided for @purchaseEditorDirectPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники платят организатору напрямую.'**
+  String get purchaseEditorDirectPayment;
+
+  /// No description provided for @publicationEditorScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Роль и область публикации'**
+  String get publicationEditorScope;
+
+  /// No description provided for @publicationEditorRole.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старосты могут публиковать и закреплять объявления в назначенных областях.'**
+  String get publicationEditorRole;
+
+  /// No description provided for @publicationEditorFixedScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Публикация остаётся в исходной области.'**
+  String get publicationEditorFixedScope;
+
+  /// No description provided for @publicationEditorPermissionChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас больше нет права публиковать и закреплять объявления в этой области.'**
+  String get publicationEditorPermissionChanged;
+
+  /// No description provided for @publicationEditorPin.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепление'**
+  String get publicationEditorPin;
+
+  /// No description provided for @publicationEditorUnpinned.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не закреплено'**
+  String get publicationEditorUnpinned;
 }
 
 class _AppLocalizationsDelegate

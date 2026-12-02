@@ -89,7 +89,7 @@ class UserOutput(BaseModel):
     email: str
     first_name: str
     last_name: str
-    account_type: Literal["student", "employee", "former_employee"]
+    account_type: Literal["student", "employee", "alumni", "former_employee"]
     city_id: UUID | None = Field(description="Campus city; empty until filled in.")
     city_timezone: str | None
     dormitory_id: UUID | None = Field(

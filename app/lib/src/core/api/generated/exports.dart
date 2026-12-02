@@ -8,6 +8,8 @@ export 'account_emails/models/address_output_kind.dart';
 export 'account_emails/models/confirm_address_input.dart';
 export 'account_emails/models/confirm_address_input_kind.dart';
 export 'administration/administration_client.dart';
+export 'administration/models/login_recovery_input.dart';
+export 'administration/models/recovery_document.dart';
 export 'administration/models/role.dart';
 export 'administration/models/role_assignment_input.dart';
 export 'administration/models/role_assignment_list.dart';

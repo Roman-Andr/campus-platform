@@ -42,40 +42,106 @@ class EditorScaffold extends StatelessWidget {
     required this.sections,
     required this.actions,
     this.leading,
+    this.titleInBody = false,
     super.key,
   });
+
   final String title;
   final List<Widget> sections;
   final List<Widget> actions;
   final Widget? leading;
+
+  /// Allows a long title to wrap and the actions to scroll at small heights.
+  final bool titleInBody;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), leading: leading),
-    body: Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: CampusGeometry.readingWidth,
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: CampusSpace.page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final section in sections)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: CampusSpace.md),
-                    child: section,
-                  ),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final showAppBar =
+        !titleInBody ||
+        leading != null ||
+        (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
+    return Scaffold(
+      appBar: showAppBar
+          ? AppBar(title: titleInBody ? null : Text(title), leading: leading)
+          : null,
+      body: titleInBody ? _adaptiveBody() : _body(),
+      bottomNavigationBar: titleInBody
+          ? null
+          : BottomActions(children: actions),
+    );
+  }
+
+  Widget _body() => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: CampusGeometry.readingWidth),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: CampusSpace.page,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final section in sections)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: CampusSpace.md),
+                  child: section,
+                ),
+            ],
           ),
         ),
       ),
     ),
-    bottomNavigationBar: BottomActions(children: actions),
+  );
+
+  Widget _adaptiveBody() => SafeArea(
+    bottom: false,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final inlineActions = constraints.maxHeight < CampusGeometry.target * 5;
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: CampusGeometry.readingWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: CampusSpace.page,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: CampusSpace.md,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium,
+                                ),
+                              ),
+                              ...sections,
+                            ],
+                          ),
+                        ),
+                        if (inlineActions) BottomActions(children: actions),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (!inlineActions) BottomActions(children: actions),
+          ],
+        );
+      },
+    ),
   );
 }
 
