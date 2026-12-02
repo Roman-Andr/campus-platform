@@ -7298,6 +7298,18 @@ abstract class AppLocalizations {
   /// **'Сохраните объявление, чтобы найти его здесь позже.'**
   String get discoveryEmptyFavorites;
 
+  /// Title when the selected favorites type has no results.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет сохранённых объявлений этого типа'**
+  String get favoritesFilterEmpty;
+
+  /// Explains where to find unavailable bookmarks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите «Все типы», чтобы удалить недоступные объявления из избранного.'**
+  String get favoritesFilterEmptyDescription;
+
   /// No description provided for @collectiveEditorDetails.
   ///
   /// In ru, this message translates to:

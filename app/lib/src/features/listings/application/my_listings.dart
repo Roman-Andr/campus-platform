@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
 import '../data/my_cache.dart';
+import '../domain/feed.dart';
 import 'listings.dart';
 import 'waitlist.dart';
 
@@ -39,15 +40,16 @@ enum MySection {
 /// otherwise fetches the first page and refreshes the cache.
 Future<Snapshot<P>> _cachedFirstPage<P>(
   Ref ref,
-  String key, {
+  String? key, {
   required Future<P> Function() fetch,
   required P Function(Map<String, Object?> json) decode,
   required Map<String, Object?> Function(P page) encode,
 }) async {
   ref.watch(authStatusProvider.select((s) => s.value));
   final online = ref.watch(networkStatusProvider);
-  final owner = await ref.read(authStorageProvider).cacheNamespace();
+  if (key == null) return Snapshot(await fetch());
   final cache = ref.read(myCacheProvider);
+  final owner = await ref.read(authStorageProvider).cacheNamespace();
   P? cached;
   try {
     final json = await cache.load(owner, key);
@@ -58,7 +60,7 @@ Future<Snapshot<P>> _cachedFirstPage<P>(
   if (!online && cached != null) return Snapshot(cached, offline: true);
   try {
     final page = await fetch();
-    await cache.save(owner, key, encode(page));
+    if (ref.mounted) await cache.save(owner, key, encode(page));
     return Snapshot(page);
   } catch (error) {
     if (ApiFailure.from(error) is NetworkFailure && cached != null) {
@@ -75,24 +77,35 @@ mixin _Paged<P> {
   set state(AsyncValue<Snapshot<P>> value);
 
   bool _loading = false;
-  String get cacheKey;
+  String? get cacheKey;
   String? nextOf(P page);
   Future<P> fetchAfter(String cursor);
   P merge(P loaded, P next);
   Map<String, Object?> encode(P page);
 
   Future<void> more() async {
+    final operation = ref;
     final previous = state.value;
     final cursor = previous == null ? null : nextOf(previous.page);
-    if (_loading || previous == null || previous.offline || cursor == null) {
+    if (_loading ||
+        state.isLoading ||
+        previous == null ||
+        previous.offline ||
+        cursor == null) {
       return;
     }
     _loading = true;
     try {
+      final key = cacheKey;
       final combined = merge(previous.page, await fetchAfter(cursor));
-      final owner = await ref.read(authStorageProvider).cacheNamespace();
-      await ref.read(myCacheProvider).save(owner, cacheKey, encode(combined));
-      state = AsyncData(Snapshot(combined));
+      if (key != null && operation.mounted) {
+        final cache = operation.read(myCacheProvider);
+        final owner = await operation
+            .read(authStorageProvider)
+            .cacheNamespace();
+        if (operation.mounted) await cache.save(owner, key, encode(combined));
+      }
+      if (operation.mounted) state = AsyncData(Snapshot(combined));
     } finally {
       _loading = false;
     }
@@ -216,21 +229,29 @@ class MyWaitlist extends _$MyWaitlist with _Paged<PageWaitlistEntryOutput> {
 @Riverpod(retry: listingRetry)
 class Favorites extends _$Favorites with _Paged<PageFavoriteOutput> {
   @override
-  Future<Snapshot<PageFavoriteOutput>> build() => _cachedFirstPage(
-    ref,
-    cacheKey,
-    fetch: () => ref.read(campusApiProvider).listings.myFavorites(),
-    decode: PageFavoriteOutput.fromJson,
-    encode: encode,
-  );
+  Future<Snapshot<PageFavoriteOutput>> build({FeedKind? kind}) =>
+      _cachedFirstPage(
+        ref,
+        cacheKey,
+        fetch: () => ref
+            .read(campusApiProvider)
+            .listings
+            .myFavorites(kind: kind?.apiValue),
+        decode: PageFavoriteOutput.fromJson,
+        encode: encode,
+      );
 
   @override
-  String get cacheKey => 'favorites';
+  // Keep one offline snapshot so a redacted bookmark cannot be restored
+  // locally from a different filter's older copy.
+  String? get cacheKey => kind == null ? 'favorites' : null;
   @override
   String? nextOf(PageFavoriteOutput page) => page.nextPage;
   @override
-  Future<PageFavoriteOutput> fetchAfter(String cursor) =>
-      ref.read(campusApiProvider).listings.myFavorites(cursor: cursor);
+  Future<PageFavoriteOutput> fetchAfter(String cursor) => ref
+      .read(campusApiProvider)
+      .listings
+      .myFavorites(cursor: cursor, kind: kind?.apiValue);
   @override
   PageFavoriteOutput merge(
     PageFavoriteOutput loaded,
