@@ -1234,9 +1234,6 @@ msgstr ""
 msgid "You cannot complain about yourself"
 msgstr ""
 
-msgid "You have a new notification."
-msgstr ""
-
 msgid "You have already reviewed the other participant of this interaction."
 msgstr ""
 

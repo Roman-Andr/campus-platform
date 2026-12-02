@@ -48,4 +48,4 @@ final class AuthServiceProvider
   }
 }
 
-String _$authServiceHash() => r'adf9e7cd7d84cc62063084e7f19b46e580ff46cb';
+String _$authServiceHash() => r'00a36c85db7e44a3d499a4858e9884391033112e';

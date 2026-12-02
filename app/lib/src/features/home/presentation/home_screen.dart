@@ -1,31 +1,345 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Visibility;
 
+import '../../../core/api/api_client.dart';
+import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../listings/presentation/listings_screens.dart';
+import '../../listings/application/feed_filters.dart';
+import '../../listings/application/listings.dart';
+import '../../listings/domain/feed.dart';
+import '../../listings/presentation/components/discovery_listing_card.dart';
+import '../../listings/presentation/components/discovery_pagination.dart';
+import '../../listings/presentation/my_screens.dart';
 import '../../notifications/presentation/notifications_button.dart';
+import '../../profile/application/my_profile.dart';
+import 'discovery_filters.dart';
+import 'discovery_tiles.dart';
 
-/// Listings feed with its notifications and favorites entry points.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  Visibility area = Visibility.city;
+  final scroll = ScrollController();
+  late final search = TextEditingController(text: ref.read(feedSearchProvider));
+  Timer? debounce;
+
+  @override
+  void dispose() {
+    debounce?.cancel();
+    search.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void _submitSearch(String value) {
+    debounce?.cancel();
+    if (ref.read(feedSearchProvider) != value.trim() && scroll.hasClients) {
+      scroll.jumpTo(0);
+    }
+    ref.read(feedSearchProvider.notifier).search(value);
+  }
+
+  void _apply(DiscoverySelection selection) {
+    final currentFilters = ref.read(feedFilterSelectionProvider).value;
+    if (selection.area == area && selection.filters == currentFilters) return;
+    if (selection.area != area) setState(() => area = selection.area);
+    if (scroll.hasClients) scroll.jumpTo(0);
+    if (selection.filters != currentFilters) {
+      unawaited(
+        ref.read(feedFilterSelectionProvider.notifier).apply(selection.filters),
+      );
+    }
+  }
+
+  Future<void> _openFilters(FeedFilters filters) async {
+    final selection = await showCampusSheet<DiscoverySelection>(
+      context: context,
+      builder: (_) => Consumer(
+        builder: (_, ref, _) {
+          final categories = ref.watch(listingCategoriesProvider).value ?? [];
+          final city = ref.watch(myProfileProvider).value?.cityId;
+          final dormitories = city == null
+              ? const <CityPlaceOut>[]
+              : ref.watch(dormitoriesProvider(city)).value ?? [];
+          return DiscoveryFiltersSheet(
+            selection: (area: area, filters: filters),
+            categories: {for (final item in categories) item.id: item.name},
+            dormitories: {for (final item in dormitories) item.id: item.name},
+          );
+        },
+      ),
+    );
+    if (mounted && selection != null) _apply(selection);
+  }
+
+  Future<void> _openThings(FeedFilters filters) async {
+    final kind = await showCampusSheet<FeedKind>(
+      context: context,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: CampusSpace.page,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeading(title: context.l10n.discoveryThings),
+              for (final kind in thingKinds)
+                ListTile(
+                  title: Text(listingKindName(context.l10n, kind.apiValue)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(context, kind),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted && kind != null) {
+      _apply((area: area, filters: filters.withKind(kind)));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l = context.l10n;
+    final query = ref.watch(feedSearchProvider);
+    final filters = ref.watch(feedFilterSelectionProvider).value;
+    final showingResults = query.isNotEmpty || !(filters?.isEmpty ?? true);
+    final viewer = ref.watch(myProfileProvider).value;
+    final limitedArea =
+        viewer != null &&
+        switch (area) {
+          VisibilityKnown(value: VisibilityValue.faculty) =>
+            viewer.facultyId == null,
+          VisibilityKnown(value: VisibilityValue.dormitory) =>
+            viewer.accountType != UserOutputAccountType.student ||
+                viewer.dormitoryId == null,
+          _ => false,
+        };
+    final provider = listingFeedProvider(area);
+    final feed = ref.watch(provider);
+    final online = ref.watch(networkStatusProvider);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(l.appTitle),
         actions: [
           const NotificationsButton(),
           IconButton(
             key: const Key('home-favorites'),
             icon: const Icon(Icons.star_border),
-            tooltip: l10n.favoritesTitle,
+            tooltip: l.favoritesTitle,
             onPressed: () => context.push('/favorites'),
           ),
         ],
       ),
-      body: const FeedBody(),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            try {
+              ref.invalidate(provider);
+              await ref.read(provider.future);
+            } on Object {
+              // Error and retry are rendered by the feed.
+            }
+          },
+          child: ListView(
+            key: const PageStorageKey('discovery-feed'),
+            controller: scroll,
+            padding: CampusSpace.page,
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              TextField(
+                key: const Key('feed-search'),
+                controller: search,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) {
+                  debounce?.cancel();
+                  debounce = Timer(
+                    const Duration(milliseconds: 300),
+                    () => _submitSearch(value),
+                  );
+                },
+                onSubmitted: _submitSearch,
+                decoration: InputDecoration(
+                  labelText: l.feedSearch,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: ValueListenableBuilder(
+                    valueListenable: search,
+                    builder: (_, value, _) => value.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            key: const Key('feed-search-clear'),
+                            tooltip: l.feedSearchClear,
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              search.clear();
+                              _submitSearch('');
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              if (filters != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+                  child: Wrap(
+                    spacing: CampusSpace.sm,
+                    runSpacing: CampusSpace.xs,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.place_outlined),
+                        label: Text(discoveryAreaLabel(l, area)),
+                        onPressed: () => _openFilters(filters),
+                      ),
+                      ActionChip(
+                        key: const Key('feed-filters-open'),
+                        avatar: Icon(
+                          filters.isEmpty ? Icons.tune : Icons.filter_alt,
+                        ),
+                        label: Text(l.discoveryFilters),
+                        onPressed: () => _openFilters(filters),
+                      ),
+                      if (filters.kind case final kind?)
+                        InputChip(
+                          label: Text(listingKindName(l, kind.apiValue)),
+                          onDeleted: () => _apply((
+                            area: area,
+                            filters: filters.withKind(null),
+                          )),
+                        ),
+                      if (!filters.isEmpty)
+                        TextButton(
+                          key: const Key('feed-filters-reset'),
+                          onPressed: () =>
+                              _apply((area: area, filters: FeedFilters.none)),
+                          child: Text(l.feedFiltersReset),
+                        ),
+                    ],
+                  ),
+                ),
+              if (limitedArea)
+                InlineNotice(
+                  message: l.discoveryAreaLimited,
+                  action: TextButton(
+                    onPressed: filters == null
+                        ? null
+                        : () =>
+                              _apply((area: Visibility.city, filters: filters)),
+                    child: Text(l.discoveryCampus),
+                  ),
+                ),
+              if (!showingResults && filters != null)
+                DiscoveryTiles(
+                  onThings: () => _openThings(filters),
+                  onKind: (kind) =>
+                      _apply((area: area, filters: filters.withKind(kind))),
+                ),
+              const SizedBox(height: CampusSpace.sm),
+              SectionHeading(
+                title: showingResults ? l.discoveryResults : l.discoveryFeed,
+              ),
+              ...feed.when(
+                loading: () => [
+                  Center(
+                    child: CircularProgressIndicator(
+                      semanticsLabel: l.discoveryLoading,
+                    ),
+                  ),
+                ],
+                error: (error, _) => [
+                  StatePanel(
+                    title: l.discoveryLoadFailed,
+                    description: apiFailureMessage(l, error),
+                    icon: Icons.error_outline,
+                    action: TextButton(
+                      onPressed: () => ref.invalidate(provider),
+                      child: Text(l.errorRetry),
+                    ),
+                  ),
+                ],
+                data: (page) {
+                  final (pinned: pinned, ordinary: ordinary) = query.isEmpty
+                      ? splitPinned(page.items, clock.now())
+                      : (pinned: <ListingOutput>[], ordinary: page.items);
+                  final refreshing = feed.isRefreshing;
+                  return [
+                    if (!online)
+                      InlineNotice(
+                        message: l.savedCopy,
+                        tone: NoticeTone.warning,
+                      ),
+                    if (refreshing)
+                      LinearProgressIndicator(
+                        semanticsLabel: l.discoveryLoading,
+                      ),
+                    if (pinned.isNotEmpty) ...[
+                      SectionHeading(
+                        key: const Key('feed-pinned-header'),
+                        title: l.feedPinned,
+                      ),
+                      for (final item in pinned) _listingCard(context, item),
+                      if (ordinary.isNotEmpty) const Divider(),
+                    ],
+                    for (final item in ordinary) _listingCard(context, item),
+                    if (page.items.isEmpty)
+                      StatePanel(
+                        title: showingResults
+                            ? l.feedSearchEmpty
+                            : l.listingsEmpty,
+                        description: showingResults
+                            ? l.discoveryEmptyResults
+                            : l.discoveryEmptyFeed,
+                        icon: showingResults
+                            ? Icons.search_off
+                            : Icons.inbox_outlined,
+                        action: filters != null && !filters.isEmpty
+                            ? TextButton(
+                                onPressed: () => _apply((
+                                  area: area,
+                                  filters: FeedFilters.none,
+                                )),
+                                child: Text(l.feedFiltersReset),
+                              )
+                            : null,
+                      ),
+                    if (page.nextPage != null)
+                      DiscoveryPagination(
+                        key: ValueKey((area, filters, query)),
+                        loadMore: refreshing
+                            ? null
+                            : () => ref.read(provider.notifier).more(),
+                      ),
+                  ];
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
+
+  Widget _listingCard(BuildContext context, ListingOutput item) =>
+      DiscoveryListingCard(
+        key: ValueKey(item.id),
+        item: item,
+        onOpen: () => context.push('/listings/${item.id}'),
+        saveAction: FavoriteButton(listing: item),
+      );
 }
