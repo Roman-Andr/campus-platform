@@ -185,9 +185,11 @@ void main() {
   });
 
   test(
-    'a lost response is retried with the same key and stores one message',
+    'a lost group response is retried with the same key and stores one message',
     () async {
-      await create();
+      await create(
+        chatApi: FakeChatApi(chats: [chatJson(kind: 'event')]),
+      );
       final queue = container.read(chatQueueProvider.notifier);
       api.loseNextResponse = true;
 

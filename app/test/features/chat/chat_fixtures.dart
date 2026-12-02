@@ -67,12 +67,14 @@ ChatOutput chatJson({
   List<ParticipantOutput>? participants,
   MessageOutput? lastMessage,
   String? listingId = 'listing-1',
+  String? listingTitle,
   DateTime? updatedAt,
 }) => ChatOutput(
   id: id,
   kind: kind,
   listingId: listingId,
   interactionId: null,
+  listingTitle: listingTitle,
   createdAt: DateTime.utc(2026, 11, 14, 10),
   updatedAt: updatedAt ?? DateTime.utc(2026, 11, 14, 12),
   participants:
@@ -211,9 +213,14 @@ class FakeChatApi implements ChatApi {
   int _serverSequence = 100;
 
   @override
-  Future<PageChatOutput> listChats({String? cursor}) async {
+  Future<PageChatOutput> listChats({
+    String? cursor,
+    ListChatsKind? kind,
+  }) async {
     listChatsCalls.add(cursor);
-    final snapshot = List<ChatOutput>.of(chats);
+    final snapshot = chats
+        .where((chat) => kind == null || chat.kind == kind.toJson())
+        .toList();
     final gate = listChatsGate;
     if (gate != null) await gate.future;
     final error = listChatsError;
@@ -296,9 +303,21 @@ class FakeChatApi implements ChatApi {
     return chats.first;
   }
 
+  final members = <MemberOutput>[];
+  Object? membersError;
+  Object? readError;
+
   @override
-  Future<ChatOutput> readChat(String chatId) async =>
-      chats.firstWhere((chat) => chat.id == chatId);
+  Future<List<MemberOutput>> listMembers(String chatId) async {
+    if (membersError case final error?) throw error;
+    return List.of(members);
+  }
+
+  @override
+  Future<ChatOutput> readChat(String chatId) async {
+    if (readError case final error?) throw error;
+    return chats.firstWhere((chat) => chat.id == chatId);
+  }
 
   @override
   Future<PageMessageOutput> listMessages(
@@ -644,6 +663,8 @@ class FakeChatSubscription implements RealtimeSubscription {
   );
 
   void emit(RealtimeEvent event) => _events.add(event);
+
+  void emitStatus(RealtimeChannelStatus status) => _statuses.add(status);
 
   @override
   Future<void> close() async {

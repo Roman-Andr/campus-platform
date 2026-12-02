@@ -8,6 +8,8 @@ import 'exports.dart'
         AccountEmailsClient,
         AuthenticationClient,
         ChatsClient,
+        ComplaintsClient,
+        ComplaintsAdminClient,
         ConfirmationCodeClient,
         ConsentsClient,
         DeviceKeysClient,
@@ -55,6 +57,11 @@ final class CampusApi {
   late final clients.AuthenticationClient authentication =
       clients.AuthenticationClient(_client);
   late final clients.ChatsClient chats = clients.ChatsClient(_client);
+  late final clients.ComplaintsClient complaints = clients.ComplaintsClient(
+    _client,
+  );
+  late final clients.ComplaintsAdminClient complaintsAdmin =
+      clients.ComplaintsAdminClient(_client);
   late final clients.ConfirmationCodeClient confirmationCode =
       clients.ConfirmationCodeClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);

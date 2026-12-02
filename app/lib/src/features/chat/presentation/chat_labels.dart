@@ -2,6 +2,7 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/generated/campus_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/chat_access.dart';
 import '../domain/chat.dart';
 
 /// A message for a failed chat request, with texts from the localization.
@@ -14,6 +15,7 @@ String chatFailureMessage(
   Object error, {
   bool alumni = false,
 }) {
+  if (error is ChatAccessLost) return l10n.chatNotFound;
   final failure = ApiFailure.from(error);
   if (failure is ProblemFailure) {
     return switch (failure.code) {
@@ -73,3 +75,13 @@ String outgoingFailureMessage(
   OutgoingChatFailure.photo => l10n.chatPhotoInvalid,
   OutgoingChatFailure.unexpected => l10n.chatFailureUnexpected,
 };
+
+String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
+  if (isGroupChat(chat)) {
+    final title = chat.listingTitle?.trim();
+    if (title != null && title.isNotEmpty) return title;
+    return chat.kind == 'event' ? l10n.chatEventGroup : l10n.chatPurchaseGroup;
+  }
+  final other = otherParticipant(chat, myId);
+  return other == null ? l10n.chatsUnnamed : participantName(other);
+}

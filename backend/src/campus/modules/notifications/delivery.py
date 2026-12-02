@@ -49,6 +49,7 @@ NOTIFICATION_TYPES = frozenset(
         "message.received",
         "deadline.reminder",
         "moderation.decided",
+        "moderation.hidden",
         "event.reminder",
         "return.reminder",
     }
