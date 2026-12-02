@@ -223,7 +223,7 @@ describe('official list uploads', () => {
     expect(screen.getByText(lists.failure.invalid_csv)).toBeInTheDocument();
     expect(screen.getByText('Row 2: Invalid email address')).toBeInTheDocument();
     expect(screen.getByText('Additional row errors: 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: lists.upload })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: lists.upload })).toBeDisabled();
     expect(startKeys).toHaveLength(3);
     expect(completeKeys).toHaveLength(3);
     expect(startKeys[0]).toEqual(expect.any(String));
@@ -332,7 +332,7 @@ describe('affiliation card', () => {
     expect(screen.getByText(/Expires .* \(UTC\)/)).toBeInTheDocument();
     await browser.click(screen.getByRole('button', { name: affiliations.revoke }));
     const revoke = within(screen.getByRole('dialog'));
-    await browser.type(revoke.getByLabelText(affiliations.reason), 'Moved out');
+    await browser.type(revoke.getByRole('textbox', { name: affiliations.reason }), 'Moved out');
     await browser.click(revoke.getByRole('button', { name: affiliations.revoke }));
     expect(await screen.findByText(affiliations.state.revoked)).toBeInTheDocument();
     expect(confirmBodies).toEqual([{ document_type: 'pass' }, { document_type: 'pass' }]);
