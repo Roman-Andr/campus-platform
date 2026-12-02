@@ -67,11 +67,13 @@ ChatOutput chatJson({
   List<ParticipantOutput>? participants,
   MessageOutput? lastMessage,
   String? listingId = 'listing-1',
+  String? listingTitle,
   DateTime? updatedAt,
 }) => ChatOutput(
   id: id,
   kind: kind,
   listingId: listingId,
+  listingTitle: listingTitle,
   interactionId: null,
   createdAt: DateTime.utc(2026, 11, 14, 10),
   updatedAt: updatedAt ?? DateTime.utc(2026, 11, 14, 12),

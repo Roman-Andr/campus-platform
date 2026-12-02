@@ -1,7 +1,10 @@
+import 'package:intl/intl.dart';
+
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/generated/campus_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/time/city_time.dart';
 import '../domain/chat.dart';
 
 /// A message for a failed chat request, with texts from the localization.
@@ -73,3 +76,32 @@ String outgoingFailureMessage(
   OutgoingChatFailure.photo => l10n.chatPhotoInvalid,
   OutgoingChatFailure.unexpected => l10n.chatFailureUnexpected,
 };
+
+bool isGroupChat(ChatOutput chat) =>
+    chat.kind == 'event' || chat.kind == 'purchase';
+
+/// A group uses its listing title, while a personal chat uses its peer.
+String chatDisplayName(ChatOutput chat, String? myId, AppLocalizations l10n) {
+  final listing = chat.listingTitle;
+  final other = otherParticipant(chat, myId);
+  final name = switch (chat.kind) {
+    _ when isGroupChat(chat) => listing,
+    'personal' when other != null => participantName(other),
+    _ => null,
+  };
+  return name == null || name.isEmpty ? l10n.chatsUnnamed : name;
+}
+
+/// The moment of a chat message in the city zone of the user (ТЗ #44).
+String chatTime(DateTime instant, UserOutput? user, AppLocalizations l10n) {
+  final timezone = user?.cityTimezone;
+  if (timezone == null) {
+    return DateFormat.Hm(l10n.localeName).format(instant.toLocal());
+  }
+  return formatCityTime(
+    instant,
+    timezone: timezone,
+    city: timezone,
+    l10n: l10n,
+  );
+}
