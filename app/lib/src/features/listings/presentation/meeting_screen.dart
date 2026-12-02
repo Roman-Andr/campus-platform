@@ -631,14 +631,29 @@ class MeetingProposalForm extends StatefulWidget {
 }
 
 class _MeetingProposalFormState extends State<MeetingProposalForm> {
-  late DateTime _time = widget.initialTime;
+  late DateTime? _instant = widget.initialTime;
+  late DateTime _wallTime = _initialWallTime();
   final _place = TextEditingController();
   String? _timeError;
   String? _placeError;
-  bool _invalidCityTime = false;
 
   tz.Location get _campus => cityLocation(widget.timezone);
-  tz.TZDateTime get _campusTime => tz.TZDateTime.from(_time, _campus);
+
+  DateTime _initialWallTime() {
+    final local = tz.TZDateTime.from(widget.initialTime, _campus);
+    // UTC here stores calendar fields, including selections that have no
+    // corresponding instant in the campus zone.
+    return DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+      local.millisecond,
+      local.microsecond,
+    );
+  }
 
   @override
   void dispose() {
@@ -647,19 +662,21 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   }
 
   void _submit() {
+    final instant = _instant;
+    if (instant == null) return;
     final l = context.l10n;
-    final timeError = meetingTimeError(l, _time);
+    final timeError = meetingTimeError(l, instant);
     final placeError = meetingPlaceError(l, _place.text);
     setState(() {
       _timeError = timeError;
       _placeError = placeError;
     });
     if (timeError != null || placeError != null) return;
-    widget.onSubmit(_time, _place.text.trim());
+    widget.onSubmit(instant, _place.text.trim());
   }
 
   Future<void> _pickDate() async {
-    final local = _campusTime;
+    final local = _wallTime;
     final now = tz.TZDateTime.from(clock.now(), _campus);
     final today = DateTime(now.year, now.month, now.day);
     final last = DateTime(now.year, now.month, now.day + 365);
@@ -676,11 +693,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
       lastDate: last,
       helpText: '${context.l10n.meetingDateLabel} · ${widget.city}',
     );
-    if (!mounted || date == null) return;
-    if (date == current) {
-      setState(() => _invalidCityTime = false);
-      return;
-    }
+    if (!mounted || date == null || date == current) return;
     _updateTime(
       date,
       TimeOfDay.fromDateTime(local),
@@ -693,18 +706,14 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   }
 
   Future<void> _pickTime() async {
-    final local = _campusTime;
+    final local = _wallTime;
     final current = TimeOfDay.fromDateTime(local);
     final time = await showTimePicker(
       context: context,
       initialTime: current,
       helpText: '${context.l10n.meetingTimeLabel} · ${widget.city}',
     );
-    if (!mounted || time == null) return;
-    if (time == current) {
-      setState(() => _invalidCityTime = false);
-      return;
-    }
+    if (!mounted || time == null || time == current) return;
     _updateTime(local, time);
   }
 
@@ -713,29 +722,41 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
     TimeOfDay time, {
     Duration subminute = Duration.zero,
   }) {
+    final wallTime = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    ).add(subminute);
+    DateTime? instant;
     try {
-      final instant = cityTimeToUtc(
+      instant = cityTimeToUtc(
         timezone: widget.timezone,
         year: date.year,
         month: date.month,
         day: date.day,
         hour: time.hour,
         minute: time.minute,
-      );
-      setState(() {
-        _time = instant.add(subminute);
-        _timeError = null;
-        _invalidCityTime = false;
-      });
+      ).add(subminute);
     } on ArgumentError {
-      setState(() => _invalidCityTime = true);
+      // Keep the wall time editable when it falls in a daylight-saving gap.
     }
+    setState(() {
+      _wallTime = wallTime;
+      _instant = instant;
+      _timeError = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final local = _campusTime;
+    final instant = _instant;
+    final timeError = instant == null ? l.cityTimeDoesNotExist : _timeError;
+    final offset = instant == null
+        ? null
+        : utcOffset(tz.TZDateTime.from(instant, _campus).timeZoneOffset);
     final enabled = !widget.busy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -762,7 +783,7 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           child: _MeetingPickerButton(
             key: const Key('meeting-date'),
             icon: Icons.calendar_today_outlined,
-            value: DateFormat.yMMMd(l.localeName).format(local),
+            value: DateFormat.yMMMd(l.localeName).format(_wallTime),
             onPressed: enabled ? _pickDate : null,
           ),
         ),
@@ -771,28 +792,26 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
           child: _MeetingPickerButton(
             key: const Key('meeting-time'),
             icon: Icons.schedule_outlined,
-            value: DateFormat.Hm(l.localeName).format(local),
+            value: DateFormat.Hm(l.localeName).format(_wallTime),
             onPressed: enabled ? _pickTime : null,
           ),
         ),
-        if (_timeError case final error?)
+        if (timeError != null)
           InlineNotice(
             key: const Key('meeting-time-error'),
-            message: error,
+            message: timeError,
             tone: NoticeTone.error,
           ),
-        if (_invalidCityTime)
-          InlineNotice(message: l.cityTimeDoesNotExist, tone: NoticeTone.error),
         _MeetingField(
           label: l.meetingCampusZone,
           child: InlineNotice(
-            message: '${widget.city} · ${utcOffset(local.timeZoneOffset)}',
+            message: offset == null ? widget.city : '${widget.city} · $offset',
           ),
         ),
         Text(l.meetingProposalNextStep),
         BusyAction(
           key: const Key('meeting-send'),
-          onPressed: _submit,
+          onPressed: instant == null ? null : _submit,
           busy: widget.busy,
           label: l.meetingSaveProposal,
         ),

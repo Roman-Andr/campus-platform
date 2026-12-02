@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
@@ -6,7 +7,11 @@ import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/listings/presentation/meeting_screen.dart';
 import 'package:clock/clock.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -421,25 +426,7 @@ void main() {
     final now = DateTime.utc(2026, 10, 24);
     DateTime? submitted;
     await withClock(Clock.fixed(now), () async {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: MeetingProposalForm(
-                initialTime: initial,
-                timezone: 'Europe/Berlin',
-                city: 'Berlin',
-                onSubmit: (time, _) => submitted = time,
-                onCancel: () {},
-              ),
-            ),
-          ),
-        ),
-      );
+      await _pumpBerlinProposal(tester, initial, (time) => submitted = time);
       expect(find.text('Berlin · UTC+1'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('meeting-place')), 'Library');
       await _tapMeetingField(tester, 'meeting-date');
@@ -456,6 +443,87 @@ void main() {
       expect(submitted, DateTime.utc(2026, 10, 26, 1, 30, 45, 123));
     });
   });
+
+  testWidgets('a DST gap cannot submit the previous UTC instant', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 3, 27);
+    final initial = DateTime.utc(2026, 3, 28, 1, 30);
+    final submissions = <DateTime>[];
+    await withClock(Clock.fixed(now), () async {
+      await _pumpBerlinProposal(tester, initial, submissions.add);
+      await tester.enterText(find.byKey(const Key('meeting-place')), 'Library');
+
+      await _tapMeetingField(tester, 'meeting-date');
+      await tester.tap(find.text('29'));
+      await _finishPicker(tester, find.byType(DatePickerDialog), 'OK');
+      final l = AppLocalizations.of(
+        tester.element(find.byType(MeetingProposalForm)),
+      );
+      expect(find.text(l.cityTimeDoesNotExist), findsOneWidget);
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(submissions, isEmpty);
+      expect(find.text('Mar 29, 2026'), findsOneWidget);
+      expect(find.text('02:30'), findsOneWidget);
+
+      final timeDialog = find.byType(TimePickerDialog);
+      await _tapMeetingField(tester, 'meeting-time');
+      await _finishPicker(tester, timeDialog, 'Cancel');
+      expect(find.text(l.cityTimeDoesNotExist), findsOneWidget);
+      await _tapMeetingField(tester, 'meeting-time');
+      await _finishPicker(tester, timeDialog, 'OK');
+      expect(find.text(l.cityTimeDoesNotExist), findsOneWidget);
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(submissions, isEmpty);
+
+      await _tapMeetingField(tester, 'meeting-time');
+      await tester.tap(find.byTooltip('Switch to text input mode'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: timeDialog, matching: find.byType(TextField)).first,
+        '3',
+      );
+      await _finishPicker(tester, timeDialog, 'OK');
+      expect(find.text(l.cityTimeDoesNotExist), findsNothing);
+      expect(find.text('Berlin · UTC+2'), findsOneWidget);
+      await _tapMeetingField(tester, 'meeting-send');
+      expect(submissions, [DateTime.utc(2026, 3, 29, 1, 30)]);
+    });
+  });
+
+  testWidgets('the Android accessibility nodes pair labels with controls', (
+    tester,
+  ) async {
+    await _pumpBerlinProposal(
+      tester,
+      DateTime.utc(2026, 10, 25, 1, 30),
+      (_) {},
+      locale: const Locale('ru'),
+    );
+
+    final place = find.byKey(const Key('meeting-place'));
+    await tester.enterText(place, 'Библиотека');
+    await tester.pumpAndSettle();
+    final placeNode = tester.getSemantics(place).getSemanticsData();
+    expect(placeNode.label, 'Место встречи');
+    expect(placeNode.value, 'Библиотека');
+    expect(placeNode.flagsCollection.isTextField, isTrue);
+    expect(placeNode.hasAction(SemanticsAction.setText), isTrue);
+
+    for (final (key, label) in [
+      ('meeting-date', 'Дата'),
+      ('meeting-time', 'Время'),
+    ]) {
+      final button = find.byKey(Key(key));
+      final value = tester.widget<Text>(
+        find.descendant(of: button, matching: find.byType(Text)),
+      );
+      final node = tester.getSemantics(button).getSemanticsData();
+      expect(node.label, '$label\n${value.data}');
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.hasAction(SemanticsAction.tap), isTrue);
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('the participant can withdraw the interaction', (tester) async {
     english(tester);
@@ -487,6 +555,36 @@ void main() {
     expect(find.byType(MeetingScreen), findsNothing);
   });
 }
+
+Future<void> _pumpBerlinProposal(
+  WidgetTester tester,
+  DateTime initial,
+  ValueChanged<DateTime> onSubmit, {
+  Locale locale = const Locale('en'),
+}) => tester.pumpWidget(
+  MaterialApp(
+    locale: locale,
+    theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: MeetingProposalForm(
+          initialTime: initial,
+          timezone: 'Europe/Berlin',
+          city: 'Berlin',
+          onSubmit: (time, _) => onSubmit(time),
+          onCancel: () {},
+        ),
+      ),
+    ),
+  ),
+);
 
 Future<void> _tapMeetingField(WidgetTester tester, String key) async {
   final field = find.byKey(Key(key));
