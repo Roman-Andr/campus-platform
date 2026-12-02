@@ -189,7 +189,16 @@ async def _own_complaint(
     return complaint
 
 
-@complaints_router.post("/complaints", status_code=201)
+@complaints_router.post(
+    "/complaints",
+    status_code=201,
+    responses={
+        200: {
+            "model": ComplaintOut,
+            "description": "Existing complaint about the same open case.",
+        }
+    },
+)
 async def file_my_complaint(
     data: ComplaintInput,
     response: Response,
