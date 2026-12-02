@@ -8,6 +8,27 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
 void main() {
+  testWidgets('the settings route still redirects guests to sign-in', (
+    tester,
+  ) async {
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      secure: const {},
+    );
+    final router = container.read(appRouterProvider)..go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      AppRoutes.signIn,
+    );
+    expect(find.byKey(const Key('devices')), findsNothing);
+    expect(find.byKey(const Key('consents')), findsNothing);
+    expect(find.byKey(const Key('sign-out')), findsNothing);
+  });
+
   testWidgets('appearance and language update independently through the hub', (
     tester,
   ) async {
