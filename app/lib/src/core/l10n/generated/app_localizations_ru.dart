@@ -1539,10 +1539,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingKindEvent => 'Мероприятие';
 
   @override
-  String get eventCreate => 'Новое мероприятие';
+  String get eventCreate => 'Новое событие';
 
   @override
-  String get eventEdit => 'Редактировать мероприятие';
+  String get eventEdit => 'Изменить событие';
 
   @override
   String get eventStartsAt => 'Начало';
@@ -3772,4 +3772,84 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get discoveryEmptyFavorites =>
       'Сохраните объявление, чтобы найти его здесь позже.';
+
+  @override
+  String get collectiveEditorDetails => 'Содержание';
+
+  @override
+  String get listingEditorScopeAndAudience => 'Видимость и аудитория';
+
+  @override
+  String get listingEditorRequired => 'Заполните это поле.';
+
+  @override
+  String listingEditorDraftRetained(String message) {
+    return '$message Введённые данные сохранены в форме.';
+  }
+
+  @override
+  String get listingEditorVersionChanged =>
+      'Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.';
+
+  @override
+  String get listingEditorViewVersion => 'Посмотреть актуальную версию';
+
+  @override
+  String get listingEditorLoadingVersion => 'Загружаем актуальную версию…';
+
+  @override
+  String get listingEditorCurrentVersion => 'Актуальная версия';
+
+  @override
+  String get listingEditorKeepDraft => 'Продолжить со своими правками';
+
+  @override
+  String get listingEditorReviewHint =>
+      'Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.';
+
+  @override
+  String get eventEditorSchedule => 'Расписание';
+
+  @override
+  String get eventEditorVenue => 'Место проведения';
+
+  @override
+  String get eventEditorCapacity => 'Вместимость';
+
+  @override
+  String eventEditorRegistered(int count) {
+    return 'Записано участников: $count';
+  }
+
+  @override
+  String get eventEditorReadOnly =>
+      'Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.';
+
+  @override
+  String get purchaseEditorTerms => 'Цена и объём';
+
+  @override
+  String get purchaseEditorDirectPayment =>
+      'Участники платят организатору напрямую.';
+
+  @override
+  String get publicationEditorScope => 'Роль и область публикации';
+
+  @override
+  String get publicationEditorRole =>
+      'Старосты могут публиковать и закреплять объявления в назначенных областях.';
+
+  @override
+  String get publicationEditorFixedScope =>
+      'Публикация остаётся в исходной области.';
+
+  @override
+  String get publicationEditorPermissionChanged =>
+      'У вас больше нет права публиковать и закреплять объявления в этой области.';
+
+  @override
+  String get publicationEditorPin => 'Закрепление';
+
+  @override
+  String get publicationEditorUnpinned => 'Не закреплено';
 }

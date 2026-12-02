@@ -3782,4 +3782,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
+
+  @override
+  String get collectiveEditorDetails => 'Details';
+
+  @override
+  String get listingEditorScopeAndAudience => 'Visibility and audience';
+
+  @override
+  String get listingEditorRequired => 'Fill in this field.';
+
+  @override
+  String listingEditorDraftRetained(String message) {
+    return '$message Your draft is still here.';
+  }
+
+  @override
+  String get listingEditorVersionChanged =>
+      'This listing has changed. Review the current version before saving. Your draft is still here.';
+
+  @override
+  String get listingEditorViewVersion => 'View current version';
+
+  @override
+  String get listingEditorLoadingVersion => 'Loading current version…';
+
+  @override
+  String get listingEditorCurrentVersion => 'Current version';
+
+  @override
+  String get listingEditorKeepDraft => 'Continue with my draft';
+
+  @override
+  String get listingEditorReviewHint =>
+      'If you continue with your draft, the next save will replace the editable fields shown here.';
+
+  @override
+  String get eventEditorSchedule => 'Schedule';
+
+  @override
+  String get eventEditorVenue => 'Venue';
+
+  @override
+  String get eventEditorCapacity => 'Capacity';
+
+  @override
+  String eventEditorRegistered(int count) {
+    return 'Registered participants: $count';
+  }
+
+  @override
+  String get eventEditorReadOnly =>
+      'The title, description and audience are fixed. Participants are notified if the time or location changes.';
+
+  @override
+  String get purchaseEditorTerms => 'Price and quantity';
+
+  @override
+  String get purchaseEditorDirectPayment =>
+      'Participants pay the organiser directly.';
+
+  @override
+  String get publicationEditorScope => 'Role and scope';
+
+  @override
+  String get publicationEditorRole =>
+      'Headmen can publish and pin notices in their assigned areas.';
+
+  @override
+  String get publicationEditorFixedScope =>
+      'The publication stays in its original area.';
+
+  @override
+  String get publicationEditorPermissionChanged =>
+      'You no longer have permission to publish and pin in this area.';
+
+  @override
+  String get publicationEditorPin => 'Pinning';
+
+  @override
+  String get publicationEditorUnpinned => 'Unpinned';
 }

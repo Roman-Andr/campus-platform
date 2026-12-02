@@ -6,15 +6,18 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
-import '../../../core/widgets/city_date_time_picker.dart';
 import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/events.dart';
+import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
 import '../domain/event.dart';
 import 'cancellation.dart';
+import 'components/listing_editor.dart';
 import 'listings_screens.dart';
 import 'waitlist_widgets.dart';
 
@@ -48,7 +51,8 @@ class CreateEventScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
-  final form = GlobalKey<FormState>();
+  final _mutation = ListingEditorMutation();
+  ListingOutput? _current;
   final title = TextEditingController();
   final description = TextEditingController();
   final location = TextEditingController();
@@ -59,14 +63,13 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   Visibility scope = Visibility.city;
   Audience audience = Audience.students;
   String? categoryId;
-  String? scheduleError;
 
   bool get editing => widget.initial != null;
 
   @override
   void initState() {
     super.initState();
-    final item = widget.initial;
+    final item = _current = widget.initial;
     final now = clock.now();
     title.text = item?.title ?? '';
     description.text = item?.description ?? '';
@@ -91,236 +94,356 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   }
 
   Future<void> save() async {
-    final l = context.l10n;
-    if (!form.currentState!.validate()) throw const InvalidListingForm();
-    final schedule = eventScheduleError(
-      l,
-      startsAt: startsAt,
-      endsAt: endsAt,
-      now: clock.now(),
-    );
-    if (schedule != null) {
-      setState(() => scheduleError = schedule);
-      throw const InvalidListingForm();
-    }
-    setState(() => scheduleError = null);
+    final api = ref.read(campusApiProvider).listings;
+    final item = _current;
     final seats = int.parse(capacity.text.trim());
-    final api = ref.read(campusApiProvider);
-    final item = widget.initial;
     if (item != null) {
-      await api.listings.editEvent(
-        listingId: item.id,
-        body: EventEdit(
-          version: item.version,
-          startsAt: startsAt,
-          endsAt: endsAt,
-          location: location.text.trim(),
-          capacity: seats,
-        ),
+      final body = EventEdit(
+        version: item.version,
+        startsAt: startsAt,
+        endsAt: endsAt,
+        location: location.text.trim(),
+        capacity: seats,
+      );
+      await _mutation.save(
+        body,
+        (options) =>
+            api.editEvent(listingId: item.id, body: body, options: options),
       );
     } else {
       final employee =
           ref.read(myProfileProvider).value?.accountType ==
           UserOutputAccountType.employee;
-      await api.listings.publishEvent(
-        body: EventInput(
-          title: title.text.trim(),
-          description: description.text.trim(),
-          visibility: scope,
-          audience: employee ? Audience.community : audience,
-          categoryId: categoryId,
-          startsAt: startsAt,
-          endsAt: endsAt,
-          location: location.text.trim(),
-          capacity: seats,
-        ),
+      final body = EventInput(
+        title: title.text.trim(),
+        description: description.text.trim(),
+        visibility: scope,
+        audience: employee ? Audience.community : audience,
+        categoryId: categoryId,
+        startsAt: startsAt,
+        endsAt: endsAt,
+        location: location.text.trim(),
+        capacity: seats,
+      );
+      await _mutation.save(
+        body,
+        (options) => api.publishEvent(body: body, options: options),
       );
     }
+    if (!mounted) return;
+    refreshListings(ref);
+    Navigator.of(context).pop();
   }
+
+  List<Widget> _scheduleAndPlace({
+    required String timezone,
+    required DateTime? start,
+    required DateTime? end,
+    required String? place,
+    required String? seats,
+  }) {
+    final l = context.l10n;
+    return [
+      if (start != null)
+        EditorSnapshotValue(
+          l.eventStartsAt,
+          editorCityTime(l, start, timezone),
+        ),
+      if (end != null)
+        EditorSnapshotValue(l.eventEndsAt, editorCityTime(l, end, timezone)),
+      if (place != null) EditorSnapshotValue(l.eventLocation, place),
+      if (seats != null) EditorSnapshotValue(l.eventCapacity, seats),
+    ];
+  }
+
+  Future<bool> _reviewVersion() async {
+    final api = ref.read(campusApiProvider).listings;
+    final latest = await api.getListing(listingId: _current!.id);
+    if (!mounted) return false;
+    final l = context.l10n;
+    final editable = _editable(latest);
+    final accepted = await showEditorSnapshot(
+      context,
+      title: l.listingEditorCurrentVersion,
+      confirmLabel: editable ? l.listingEditorKeepDraft : null,
+      children: [
+        Text(latest.title),
+        Text(listingName(l, latest.status)),
+        if (editable) Text(l.listingEditorReviewHint),
+        ..._scheduleAndPlace(
+          timezone: latest.cityTimezone,
+          start: latest.eventStartsAt,
+          end: latest.eventEndsAt,
+          place: latest.eventLocation,
+          seats: latest.eventCapacity?.toString(),
+        ),
+      ],
+    );
+    if (!mounted) return false;
+    if (accepted || !editable) setState(() => _current = latest);
+    return accepted || !editable;
+  }
+
+  bool _editable(ListingOutput item) =>
+      item.status == ListingStatus.active || item.status == ListingStatus.busy;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
-    final categories = ref.watch(listingCategoriesProvider);
-    final timezone = user?.cityTimezone ?? 'UTC';
+    final categories = editing ? null : ref.watch(listingCategoriesProvider);
+    final item = _current;
+    final timezone = item?.cityTimezone ?? user?.cityTimezone ?? 'UTC';
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(const Duration(days: 365));
-    final registered = editing ? eventRegisteredCount(widget.initial!) : null;
-    return Scaffold(
-      appBar: AppBar(title: Text(editing ? l.eventEdit : l.eventCreate)),
-      body: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              key: const Key('event-title'),
-              controller: title,
-              enabled: !editing,
-              decoration: InputDecoration(labelText: l.listingTitle),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l.signInNameRequired
-                  : null,
-            ),
-            TextFormField(
-              key: const Key('event-description'),
-              controller: description,
-              enabled: !editing,
-              minLines: 3,
-              maxLines: null,
-              decoration: InputDecoration(labelText: l.listingDescription),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l.signInNameRequired
-                  : null,
-            ),
-            if (!editing)
-              categories.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (error, _) => Column(
-                  children: [
-                    Text(apiFailureMessage(l, error)),
-                    TextButton(
-                      onPressed: () =>
-                          ref.invalidate(listingCategoriesProvider),
-                      child: Text(l.errorRetry),
-                    ),
-                  ],
-                ),
-                data: (items) => items.isEmpty
-                    ? Text(l.listingCategoriesEmpty)
-                    : DropdownButtonFormField<String>(
-                        key: const Key('event-category'),
-                        initialValue: items.any((item) => item.id == categoryId)
-                            ? categoryId
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l.listingCategory,
-                        ),
-                        items: [
-                          for (final item in items)
-                            DropdownMenuItem(
-                              value: item.id,
-                              child: Text(item.name),
-                            ),
-                        ],
-                        validator: (value) =>
-                            items.any((item) => item.id == value)
-                            ? null
-                            : l.profileChoose,
-                        onChanged: (value) =>
-                            setState(() => categoryId = value),
-                      ),
+    final registered = item == null ? null : eventRegisteredCount(item);
+    final employee = user?.accountType == UserOutputAccountType.employee;
+    final allowed = editing
+        ? item != null && _editable(item)
+        : canCreateEvent(user);
+
+    return ListingEditorFrame(
+      title: editing ? l.eventEdit : l.eventCreate,
+      submitLabel: editing ? l.listingSaveChanges : l.listingPublish,
+      submitKey: const Key('event-submit'),
+      enabled: user != null && allowed,
+      save: save,
+      failureMessage: eventFailureMessage,
+      isVersionConflict: isListingVersionConflict,
+      reviewVersion: editing ? _reviewVersion : null,
+      preview: editing
+          ? null
+          : () => [
+              Text(
+                title.text.trim(),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            if (!editing) ...[
-              DropdownButtonFormField<Visibility>(
-                key: const Key('event-scope'),
-                initialValue: scope,
-                decoration: InputDecoration(labelText: l.listingScope),
-                items: [
-                  for (final value in [
-                    Visibility.city,
-                    if (user?.facultyId != null) Visibility.faculty,
-                    if (user?.dormitoryId != null &&
-                        user?.accountType == UserOutputAccountType.student)
-                      Visibility.dormitory,
-                  ])
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(scopeName(l, value)),
-                    ),
-                ],
-                onChanged: (value) => setState(() => scope = value!),
+              Text(description.text.trim()),
+              ..._scheduleAndPlace(
+                timezone: timezone,
+                start: startsAt,
+                end: endsAt,
+                place: location.text.trim(),
+                seats: capacity.text.trim(),
               ),
-              DropdownButtonFormField<Audience>(
-                key: const Key('event-audience'),
-                initialValue:
-                    user?.accountType == UserOutputAccountType.employee
-                    ? Audience.community
-                    : audience,
-                decoration: InputDecoration(labelText: l.listingAudience),
-                items: [
-                  DropdownMenuItem(
-                    value: Audience.students,
-                    child: Text(l.listingStudents),
-                  ),
-                  DropdownMenuItem(
-                    value: Audience.community,
-                    child: Text(l.listingCommunity),
-                  ),
-                ],
-                onChanged:
-                    user == null ||
-                        user.accountType == UserOutputAccountType.employee
-                    ? null
-                    : (value) => setState(() => audience = value!),
+              EditorSnapshotValue(l.listingScope, scopeName(l, scope)),
+              EditorSnapshotValue(
+                l.listingAudience,
+                employee || audience == Audience.community
+                    ? l.listingCommunity
+                    : l.listingStudents,
               ),
             ],
-            const SizedBox(height: 16),
-            Text(
-              l.eventStartsAt,
-              style: Theme.of(context).textTheme.titleSmall,
+      sections: [
+        if (!allowed && (user != null || editing))
+          InlineNotice(
+            message: item == null
+                ? l.listingForbidden
+                : l.listingTransitionConflict,
+            tone: NoticeTone.warning,
+          ),
+        if (item != null)
+          FormSection(
+            title: item.title,
+            description: l.eventEditorReadOnly,
+            child: EditorFieldGroup(
+              children: [
+                Text(item.description),
+                EditorSnapshotValue(
+                  l.listingScope,
+                  scopeName(l, item.visibility),
+                ),
+                EditorSnapshotValue(
+                  l.listingAudience,
+                  item.audience == Audience.community
+                      ? l.listingCommunity
+                      : l.listingStudents,
+                ),
+              ],
             ),
-            CityDateTimePicker(
-              value: startsAt,
-              timezone: timezone,
-              city: timezone,
-              firstDate: firstDate,
-              lastDate: lastDate,
-              onChanged: (value) => setState(() {
-                startsAt = value;
-                if (!endsAt.isAfter(startsAt)) {
-                  endsAt = startsAt.add(const Duration(hours: 2));
-                }
-                scheduleError = null;
-              }),
+          )
+        else
+          FormSection(
+            title: l.collectiveEditorDetails,
+            child: EditorFieldGroup(
+              children: [
+                TextFormField(
+                  key: const Key('event-title'),
+                  controller: title,
+                  decoration: InputDecoration(labelText: l.listingTitle),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? l.listingEditorRequired
+                      : null,
+                ),
+                TextFormField(
+                  key: const Key('event-description'),
+                  controller: description,
+                  minLines: 3,
+                  maxLines: null,
+                  decoration: InputDecoration(labelText: l.listingDescription),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? l.listingEditorRequired
+                      : null,
+                ),
+                categories!.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Column(
+                    children: [
+                      Text(apiFailureMessage(l, error)),
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(listingCategoriesProvider),
+                        child: Text(l.errorRetry),
+                      ),
+                    ],
+                  ),
+                  data: (items) => items.isEmpty
+                      ? Text(l.listingCategoriesEmpty)
+                      : DropdownButtonFormField<String>(
+                          key: const Key('event-category'),
+                          isExpanded: true,
+                          initialValue:
+                              items.any((item) => item.id == categoryId)
+                              ? categoryId
+                              : null,
+                          decoration: InputDecoration(
+                            labelText: l.listingCategory,
+                          ),
+                          items: [
+                            for (final item in items)
+                              DropdownMenuItem(
+                                value: item.id,
+                                child: Text(item.name),
+                              ),
+                          ],
+                          validator: (value) =>
+                              items.any((item) => item.id == value)
+                              ? null
+                              : l.profileChoose,
+                          onChanged: (value) =>
+                              setState(() => categoryId = value),
+                        ),
+                ),
+              ],
             ),
-            Text(l.eventEndsAt, style: Theme.of(context).textTheme.titleSmall),
-            CityDateTimePicker(
-              value: endsAt,
-              timezone: timezone,
-              city: timezone,
-              firstDate: firstDate,
-              lastDate: lastDate,
-              onChanged: (value) => setState(() {
-                endsAt = value;
-                scheduleError = null;
-              }),
-            ),
-            if (scheduleError != null)
-              Text(scheduleError!, key: const Key('event-schedule-error')),
-            TextFormField(
-              key: const Key('event-location'),
-              controller: location,
-              decoration: InputDecoration(labelText: l.eventLocation),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l.signInNameRequired
-                  : null,
-            ),
-            TextFormField(
-              key: const Key('event-capacity'),
-              controller: capacity,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.eventCapacity),
-              validator: (value) => eventCapacityError(
-                l,
-                capacity: int.tryParse(value?.trim() ?? ''),
-                registered: registered,
+          ),
+        FormSection(
+          title: l.eventEditorSchedule,
+          child: EditorFieldGroup(
+            children: [
+              EditorDateTimeField(
+                label: l.eventStartsAt,
+                value: startsAt,
+                timezone: timezone,
+                firstDate: firstDate,
+                lastDate: lastDate,
+                validator: () =>
+                    startsAt.isAfter(clock.now()) ? null : l.eventTimeInvalid,
+                onChanged: (value) => setState(() {
+                  startsAt = value;
+                  if (!endsAt.isAfter(startsAt)) {
+                    endsAt = startsAt.add(const Duration(hours: 2));
+                  }
+                }),
               ),
-            ),
-            const SizedBox(height: 16),
-            ListingAction(
-              key: const Key('event-submit'),
-              label: editing ? l.listingSaveChanges : l.listingPublish,
-              failureMessage: eventFailureMessage,
-              enabled: user != null,
-              run: save,
-              after: () => context.pop(),
-            ),
-          ],
+              EditorDateTimeField(
+                label: l.eventEndsAt,
+                value: endsAt,
+                timezone: timezone,
+                firstDate: firstDate,
+                lastDate: lastDate,
+                validator: () =>
+                    endsAt.isAfter(startsAt) ? null : l.eventTimeInvalid,
+                onChanged: (value) => setState(() => endsAt = value),
+              ),
+            ],
+          ),
         ),
-      ),
+        FormSection(
+          title: l.eventEditorVenue,
+          child: TextFormField(
+            key: const Key('event-location'),
+            controller: location,
+            decoration: InputDecoration(labelText: l.eventLocation),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? l.listingEditorRequired
+                : null,
+          ),
+        ),
+        FormSection(
+          title: l.eventEditorCapacity,
+          description: registered == null
+              ? null
+              : l.eventEditorRegistered(registered),
+          child: TextFormField(
+            key: const Key('event-capacity'),
+            controller: capacity,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: l.eventCapacity,
+              errorMaxLines: 6,
+            ),
+            validator: (value) => eventCapacityError(
+              l,
+              capacity: int.tryParse(value?.trim() ?? ''),
+              registered: registered,
+            ),
+          ),
+        ),
+        if (!editing)
+          FormSection(
+            title: l.listingEditorScopeAndAudience,
+            child: EditorFieldGroup(
+              children: [
+                DropdownButtonFormField<Visibility>(
+                  key: const Key('event-scope'),
+                  isExpanded: true,
+                  initialValue: scope,
+                  decoration: InputDecoration(labelText: l.listingScope),
+                  items: [
+                    for (final value in [
+                      Visibility.city,
+                      if (user?.facultyId != null) Visibility.faculty,
+                      if (user?.dormitoryId != null &&
+                          user?.accountType == UserOutputAccountType.student)
+                        Visibility.dormitory,
+                    ])
+                      DropdownMenuItem(
+                        value: value,
+                        child: Text(scopeName(l, value)),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => scope = value!),
+                ),
+                DropdownButtonFormField<Audience>(
+                  key: const Key('event-audience'),
+                  isExpanded: true,
+                  initialValue:
+                      user?.accountType == UserOutputAccountType.employee
+                      ? Audience.community
+                      : audience,
+                  decoration: InputDecoration(labelText: l.listingAudience),
+                  items: [
+                    DropdownMenuItem(
+                      value: Audience.students,
+                      child: Text(l.listingStudents),
+                    ),
+                    DropdownMenuItem(
+                      value: Audience.community,
+                      child: Text(l.listingCommunity),
+                    ),
+                  ],
+                  onChanged:
+                      user == null ||
+                          user.accountType == UserOutputAccountType.employee
+                      ? null
+                      : (value) => setState(() => audience = value!),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
