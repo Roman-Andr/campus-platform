@@ -66,7 +66,7 @@ const backend = ({
 };
 
 const click = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(await screen.findByRole('button', { name, exact: true }));
+  user.click(await screen.findByRole('button', { name }));
 
 const enterEmailCode = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(await screen.findByRole('textbox', { name: login.email }), 'staff@example.edu');
