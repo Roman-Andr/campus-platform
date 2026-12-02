@@ -44,9 +44,7 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-chats')));
+    await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
   }
 

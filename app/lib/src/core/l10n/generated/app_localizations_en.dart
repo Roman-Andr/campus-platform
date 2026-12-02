@@ -1802,6 +1802,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStart => 'Write a message';
 
   @override
+  String get chatGroupOpen => 'Open group chat';
+
+  @override
+  String get chatGroupMembers => 'Members';
+
+  @override
+  String get chatGroupOrganizer => 'Organizer';
+
+  @override
+  String get chatEventGroup => 'Event group chat';
+
+  @override
+  String get chatPurchaseGroup => 'Purchase group chat';
+
+  @override
+  String get chatGroupFormerMember => 'Former member';
+
+  @override
+  String chatGroupLoadFailed(String error) {
+    return 'Could not load the group chat. $error';
+  }
+
+  @override
   String get chatNotFound => 'Chat unavailable';
 
   @override
@@ -3055,6 +3078,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineLoanReturned => 'Item return confirmed';
 
   @override
+  String get timelineHandoverConfirmedByReturn =>
+      'Handover confirmed by return';
+
+  @override
   String get timelineLoanNotReturned => 'Item marked as not returned';
 
   @override
@@ -3300,4 +3327,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReviewsMore => 'Show more';
+
+  @override
+  String get settingsPalette => 'Palette';
+
+  @override
+  String get paletteLavender => 'Lavender';
+
+  @override
+  String get paletteSage => 'Sage';
+
+  @override
+  String get paletteSky => 'Sky';
+
+  @override
+  String get palettePeach => 'Peach';
+
+  @override
+  String get shellHome => 'Home';
+
+  @override
+  String get shellTasks => 'My tasks';
+
+  @override
+  String get shellCreate => 'Create';
+
+  @override
+  String get shellCreateLoading =>
+      'Profile is not available yet. Try again after it loads.';
+
+  @override
+  String get shellCreateUnavailable =>
+      'Creation is available to current students and employees.';
+
+  @override
+  String get signInCommunityTitle => 'A private campus community';
+
+  @override
+  String get signInCodeDelivery => 'Check your inbox';
+
+  @override
+  String get signInPasteCode => 'Paste code';
+
+  @override
+  String get profileCampusDetails => 'Campus details';
+
+  @override
+  String get consentCurrentDocuments => 'Current documents';
+
+  @override
+  String consentDocumentVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String updateInstalledVersion(String version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String get profilePhotoPickerFailed =>
+      'Could not open the photo picker. Check permissions and try again.';
 }

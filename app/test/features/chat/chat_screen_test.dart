@@ -4,6 +4,9 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
+import 'package:campus/src/core/realtime/realtime_failure.dart';
+import 'package:campus/src/core/realtime/realtime_models.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_config.dart';
 import 'package:campus/src/features/chat/application/chat_history.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
@@ -11,6 +14,7 @@ import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/data/chat_store.dart';
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,9 +63,7 @@ void main() {
   }
 
   Future<void> openChats(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-chats')));
+    await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
   }
 
@@ -108,6 +110,133 @@ void main() {
         .map((text) => text.data)
         .toList();
     expect(texts, ['First', 'Second', 'Third']);
+  });
+
+  const groupDenied = ProblemFailure(
+    Problem(
+      type: 'urn:problem:campus:chat_not_found',
+      title: 'Chat not found',
+      status: 404,
+      code: ProblemCode.chatNotFound,
+    ),
+  );
+
+  FakeChatApi groupApi({String kind = 'event'}) => FakeChatApi(
+    chats: [
+      chatJson(id: testChatId, kind: kind, listingTitle: 'Campus concert'),
+    ],
+    messages: {
+      testChatId: [
+        messageJson(
+          chatId: testChatId,
+          sequence: 1,
+          text: 'Meet in the hall',
+          senderId: otherId,
+        ),
+      ],
+    },
+  );
+
+  testWidgets('a group uses the listing title and loads its active members', (
+    tester,
+  ) async {
+    final api = groupApi()
+      ..membersError = const NetworkFailure()
+      ..members.add(
+        MemberOutput(
+          id: otherId,
+          firstName: 'Maria',
+          lastName: 'Petrova',
+          accountType: 'student',
+          joinedAt: DateTime.utc(2026, 11, 14),
+          isOrganizer: true,
+        ),
+      );
+    await pumpChats(tester, api: api);
+    await openChat(tester);
+
+    expect(find.text('Campus concert'), findsOneWidget);
+    expect(find.text('Meet in the hall'), findsOneWidget);
+    expect(find.text('Мария Петрова'), findsOneWidget);
+    expect(find.byKey(const Key('chat-menu')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('chat-group-members')));
+    await tester.pumpAndSettle();
+    expect(find.text('Members'), findsOneWidget);
+    expect(find.text('Organizer'), findsNothing);
+    api.membersError = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria Petrova'), findsOneWidget);
+    expect(find.text('Organizer'), findsOneWidget);
+  });
+
+  testWidgets('forced unsubscribe hides the thread and blocks direct reentry', (
+    tester,
+  ) async {
+    final api = groupApi();
+    final (:realtime, api: _) = await pumpChats(tester, api: api);
+    await openChat(tester);
+    final subscription = realtime.subscription!;
+    final context = tester.element(find.byKey(const Key('chat-input')));
+    final router = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(appRouterProvider);
+
+    api
+      ..chats.clear()
+      ..readError = groupDenied
+      ..listError = groupDenied;
+    subscription.emitStatus(
+      RealtimeChannelStatus(
+        channel: subscription.channel,
+        phase: RealtimeSubscriptionPhase.unsubscribed,
+        failure: const RealtimeFailure(RealtimeFailureKind.forbidden),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(subscription.closed, isTrue);
+    expect(find.text('Chat unavailable'), findsOneWidget);
+    expect(find.text('Meet in the hall'), findsNothing);
+    expect(find.byKey(const Key('chat-input')), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-tile-$testChatId')), findsNothing);
+
+    unawaited(router.push<void>(AppRoutes.chatOf(testChatId)));
+    await tester.pumpAndSettle();
+    expect(find.text('Chat unavailable'), findsOneWidget);
+    expect(find.byKey(const Key('chat-input')), findsNothing);
+    expect(realtime.subscribeCalls, 1);
+
+    api
+      ..readError = null
+      ..listError = null
+      ..chats.add(groupApi().chats.single);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-input')), findsOneWidget);
+    expect(realtime.subscribeCalls, 2);
+  });
+
+  testWidgets('a purchase group stops sending after an API denial', (
+    tester,
+  ) async {
+    final api = groupApi(kind: 'purchase')..sendError = groupDenied;
+    final (:realtime, api: _) = await pumpChats(tester, api: api);
+    await openChat(tester);
+    final subscription = realtime.subscription!;
+
+    await tester.enterText(find.byKey(const Key('chat-input')), 'My order');
+    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.pumpAndSettle();
+
+    expect(api.sendCalls, hasLength(1));
+    expect(subscription.closed, isTrue);
+    expect(find.text('Chat unavailable'), findsOneWidget);
+    expect(find.byKey(const Key('chat-input')), findsNothing);
   });
 
   testWidgets('a long city time wraps inside the message bubble', (
@@ -639,17 +768,15 @@ void main() {
     expect(find.byKey(const Key('chat-input')), findsOneWidget);
   });
 
-  testWidgets('the profile leads to the chats list', (tester) async {
+  testWidgets('the Chats destination opens from the Profile branch', (
+    tester,
+  ) async {
     await pumpChats(tester);
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-profile')));
+    await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('profile-chats')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('profile-chats')));
-    await tester.pumpAndSettle();
-    expect(find.text('Chats'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Chats'), findsOneWidget);
   });
 
   testWidgets('replies with a visible quote and clears it after sending', (

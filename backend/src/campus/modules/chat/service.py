@@ -381,52 +381,31 @@ async def unread_messages(
 async def chat_read_states(
     session: AsyncSession, *, chat_ids: Sequence[UUID], user_id: UUID
 ) -> dict[UUID, tuple[int, int]]:
-    """Cursor and unread count of ``user_id`` for every chat of ``chat_ids``.
-
-    Two queries per page: the stored cursors and one grouped count. A chat
-    without a stored row has the cursor zero, so its whole visible history
-    from other members is unread.
-    """
+    """Read the cursor and the corresponding count in the same SQL snapshot."""
     if not chat_ids:
         return {}
-    cursors = dict.fromkeys(chat_ids, 0)
+    cursor = func.coalesce(ChatReadState.last_read_sequence, 0)
     rows = await session.execute(
-        select(ChatReadState.chat_id, ChatReadState.last_read_sequence).where(
-            ChatReadState.user_id == user_id,
-            ChatReadState.chat_id.in_(chat_ids),
+        select(Chat.id, cursor, func.count(ChatMessageHistory.id))
+        .outerjoin(
+            ChatReadState,
+            (ChatReadState.chat_id == Chat.id) & (ChatReadState.user_id == user_id),
         )
+        .outerjoin(
+            ChatMessageHistory,
+            (ChatMessageHistory.chat_id == Chat.id)
+            & (ChatMessageHistory.sequence > cursor)
+            & (ChatMessageHistory.sender_id != user_id)
+            & ChatMessageHistory.deleted_at.is_(None),
+        )
+        .where(Chat.id.in_(chat_ids))
+        .group_by(Chat.id, ChatReadState.last_read_sequence)
     )
-    cursors.update((row.chat_id, int(row.last_read_sequence)) for row in rows)
-    cursors_query = (
-        select(ChatReadState.chat_id, ChatReadState.last_read_sequence)
-        .where(
-            ChatReadState.user_id == user_id,
-            ChatReadState.chat_id.in_(chat_ids),
-        )
-        .subquery()
+    states = dict.fromkeys(chat_ids, (0, 0))
+    states.update(
+        (chat_id, (int(position), int(unread))) for chat_id, position, unread in rows
     )
-    unread = {
-        row.chat_id: int(row.total)
-        for row in await session.execute(
-            select(
-                ChatMessageHistory.chat_id,
-                func.count().label("total"),
-            )
-            .select_from(ChatMessageHistory)
-            .outerjoin(
-                cursors_query, cursors_query.c.chat_id == ChatMessageHistory.chat_id
-            )
-            .where(
-                ChatMessageHistory.chat_id.in_(chat_ids),
-                ChatMessageHistory.sequence
-                > func.coalesce(cursors_query.c.last_read_sequence, 0),
-                ChatMessageHistory.sender_id != user_id,
-                ChatMessageHistory.deleted_at.is_(None),
-            )
-            .group_by(ChatMessageHistory.chat_id)
-        )
-    }
-    return {chat_id: (cursors[chat_id], unread.get(chat_id, 0)) for chat_id in chat_ids}
+    return states
 
 
 async def mark_chat_read(

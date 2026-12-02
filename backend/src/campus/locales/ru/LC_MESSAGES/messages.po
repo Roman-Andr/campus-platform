@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 03:59+0300\n"
+"POT-Creation-Date: 2026-12-02 16:34+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -25,6 +25,12 @@ msgstr "Отменённая закупка сохраняет отметку о
 
 msgid "A chat must have two different members."
 msgstr "В чате должно быть два разных участника."
+
+msgid "A complaint is filed about somebody else's content or profile."
+msgstr "Жалобу подают на чужой контент или профиль."
+
+msgid "A decided case cannot be decided again."
+msgstr "По рассмотренным жалобам нельзя принять решение повторно."
 
 msgid "A decided dispute cannot be decided again."
 msgstr "По решённому спору нельзя принять решение повторно."
@@ -124,9 +130,6 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr "Оценка — целое число звёзд от 1 до 5."
 
-msgid "A return can be confirmed only after the handover of the item."
-msgstr "Возврат можно подтвердить только после выдачи вещи."
-
 msgid "A review cannot be changed after it is revealed."
 msgstr "Отзыв нельзя изменить после раскрытия."
 
@@ -166,6 +169,14 @@ msgstr "Попросите организатора перед выходом и
 #, python-brace-format
 msgid "At most {max} skills."
 msgstr "Не больше {max} навыков."
+
+#, python-brace-format
+msgid ""
+"Attach up to {max} messages of the same chat, and only to a complaint "
+"about a message."
+msgstr ""
+"Приложите не больше {max} сообщений одного чата и только к жалобе на "
+"сообщение."
 
 msgid "Attendance code expired"
 msgstr "Срок кода отметки истёк"
@@ -220,6 +231,9 @@ msgstr "Чат недоступен"
 msgid "Chat not found"
 msgstr "Чат не найден"
 
+msgid "Choose a complaint reason"
+msgstr "Выберите причину жалобы"
+
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
 
@@ -228,6 +242,9 @@ msgstr "Выберите опубликованную версию правил 
 
 msgid "Choose an action that applies to this kind of dispute."
 msgstr "Выберите действие, подходящее для этого вида спора."
+
+msgid "Choose one of the active reasons of the community rules."
+msgstr "Выберите одну из действующих причин по правилам сообщества."
 
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
@@ -337,6 +354,9 @@ msgstr "Взаимодействие уже подтверждено"
 msgid "Internal error"
 msgstr "Внутренняя ошибка"
 
+msgid "Invalid attached messages"
+msgstr "Некорректные приложенные сообщения"
+
 msgid "Invalid cancellation reason."
 msgstr "Некорректная причина отмены."
 
@@ -345,6 +365,9 @@ msgstr "Некорректное фото для чата."
 
 msgid "Invalid client version"
 msgstr "Неверная версия клиента"
+
+msgid "Invalid complaint comment"
+msgstr "Некорректный комментарий к жалобе"
 
 msgid "Invalid consent decision"
 msgstr "Недопустимое решение по согласию"
@@ -659,6 +682,10 @@ msgid "Realtime is unavailable"
 msgstr "Реальное время недоступно"
 
 #, python-brace-format
+msgid "Reload the case. Its current version is {version}."
+msgstr "Обновите дело. Его текущая версия: {version}."
+
+#, python-brace-format
 msgid "Reload the complaint reason. Its current version is {version}."
 msgstr "Обновите причину жалобы. Её текущая версия: {version}."
 
@@ -706,6 +733,10 @@ msgstr "Укажите текущую версию настроек, чтобы 
 msgid "Session not found"
 msgstr "Сессия не найдена"
 
+#, python-brace-format
+msgid "Shorten the comment to {max} characters."
+msgstr "Сократите комментарий до {max} символов."
+
 msgid "Sign-in attempts exceeded"
 msgstr "Превышено число попыток входа"
 
@@ -752,6 +783,9 @@ msgstr "Автор отменил объявление: {reason}"
 msgid "The capacity cannot be less than the number registered."
 msgstr "Лимит мест не может быть меньше числа записавшихся."
 
+msgid "The case was changed by someone else"
+msgstr "Дело изменил кто-то другой"
+
 msgid "The channel name is not a Campus realtime channel."
 msgstr "Имя канала не является каналом реального времени Кампуса."
 
@@ -777,6 +811,9 @@ msgstr "Код причины жалобы уже используется"
 
 msgid "The complaint reason was edited"
 msgstr "Причина жалобы была изменена"
+
+msgid "The complaints are already decided"
+msgstr "Решение по жалобам уже принято"
 
 msgid "The composition is fixed."
 msgstr "Состав закупки зафиксирован."
@@ -847,13 +884,6 @@ msgstr "Нельзя отметить неявку по этому взаимо�
 msgid "The interaction cannot be reviewed"
 msgstr "Взаимодействие нельзя оценить"
 
-msgid ""
-"The interaction is already completed by a stored QR confirmation; this "
-"offline confirmation was not stored."
-msgstr ""
-"Взаимодействие уже завершено сохранённым QR-подтверждением; это "
-"офлайн-подтверждение не сохранено."
-
 msgid "The interaction is not accepted and cannot be completed."
 msgstr "Взаимодействие не принято и не может быть завершено."
 
@@ -882,9 +912,6 @@ msgid ""
 "The item was handed over; the loan ends with its return or the owner's "
 "'not returned' mark."
 msgstr "Вещь выдана: займ завершается возвратом или отметкой «не возвращено»."
-
-msgid "The item was not handed over yet"
-msgstr "Вещь ещё не выдана"
 
 msgid "The listing and the interaction do not belong together."
 msgstr "Объявление и взаимодействие не относятся друг к другу."
@@ -934,6 +961,13 @@ msgstr "Встреча перенесена."
 msgid "The meeting is scheduled."
 msgstr "Встреча назначена."
 
+msgid ""
+"The meeting or stage is already confirmed. The client should treat this "
+"as 'already confirmed' and remove the offline code from its queue."
+msgstr ""
+"Встреча или этап уже подтверждены. Клиент должен обработать это как «уже "
+"подтверждено» и удалить офлайн-код из очереди."
+
 msgid "The meeting place must not be empty or too long."
 msgstr "Место встречи не должно быть пустым или слишком длинным."
 
@@ -968,6 +1002,9 @@ msgstr "Модератор принял решение по спору об оп
 
 msgid "The moderator decides the payment dispute before either side answers."
 msgstr "Спор об оплате решает модератор, пока ни одна из сторон не ответила."
+
+msgid "The moderator restored your hidden content."
+msgstr "Модератор восстановил ваш скрытый контент."
 
 #, python-brace-format
 msgid "The name can be changed once in {days} days; see available_at."
@@ -1228,6 +1265,9 @@ msgstr ""
 "Эта версия приложения больше не поддерживается. Обновите его до версии "
 "{version} или новее."
 
+msgid "Too many complaints. Try again later."
+msgstr "Слишком много жалоб. Попробуйте позже."
+
 msgid "Too many listing actions. Try again later."
 msgstr "Слишком много действий с объявлениями. Попробуйте позже."
 
@@ -1290,6 +1330,9 @@ msgstr "Вы не участник этого чата."
 msgid "You cannot block yourself."
 msgstr "Нельзя заблокировать себя."
 
+msgid "You cannot complain about yourself"
+msgstr "Нельзя пожаловаться на себя"
+
 msgid "You have a new notification."
 msgstr "У вас новое уведомление."
 
@@ -1314,6 +1357,9 @@ msgid ""
 msgstr ""
 "Адреса электронной почты вашего аккаунта изменены. Если это сделали не "
 "вы, обратитесь в поддержку."
+
+msgid "Your content is hidden until a moderator reviews the complaints."
+msgstr "Ваш контент скрыт до рассмотрения жалоб модератором."
 
 msgid "Your meeting starts soon."
 msgstr "Скоро встреча."

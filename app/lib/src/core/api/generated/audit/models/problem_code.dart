@@ -19,7 +19,15 @@ enum ProblemCodeValue {
   clientUpdateRequired("client_update_required"),
   clientVersionInvalid("client_version_invalid"),
   clientVersionMissing("client_version_missing"),
+  complaintCaseDecided("complaint_case_decided"),
+  complaintCaseVersionConflict("complaint_case_version_conflict"),
+  complaintCommentInvalid("complaint_comment_invalid"),
+  complaintDecisionReasonInvalid("complaint_decision_reason_invalid"),
+  complaintMessagesInvalid("complaint_messages_invalid"),
+  complaintOwnContent("complaint_own_content"),
+  complaintRateLimited("complaint_rate_limited"),
   complaintReasonCodeConflict("complaint_reason_code_conflict"),
+  complaintReasonInvalid("complaint_reason_invalid"),
   complaintReasonRulesInvalid("complaint_reason_rules_invalid"),
   complaintReasonVersionConflict("complaint_reason_version_conflict"),
   confirmationCodeAlreadyCompleted("confirmation_code_already_completed"),
@@ -147,7 +155,6 @@ enum ProblemCodeValue {
   qrKeyInvalid("qr_key_invalid"),
   qrLoanActionRequired("qr_loan_action_required"),
   qrLoanAlreadyIssued("qr_loan_already_issued"),
-  qrLoanNotHandedOver("qr_loan_not_handed_over"),
   qrLoanReturnMarked("qr_loan_return_marked"),
   qrNonceReused("qr_nonce_reused"),
   qrNotAccepted("qr_not_accepted"),
@@ -236,8 +243,32 @@ sealed class ProblemCode {
   static const clientVersionMissing = ProblemCodeKnown(
     ProblemCodeValue.clientVersionMissing,
   );
+  static const complaintCaseDecided = ProblemCodeKnown(
+    ProblemCodeValue.complaintCaseDecided,
+  );
+  static const complaintCaseVersionConflict = ProblemCodeKnown(
+    ProblemCodeValue.complaintCaseVersionConflict,
+  );
+  static const complaintCommentInvalid = ProblemCodeKnown(
+    ProblemCodeValue.complaintCommentInvalid,
+  );
+  static const complaintDecisionReasonInvalid = ProblemCodeKnown(
+    ProblemCodeValue.complaintDecisionReasonInvalid,
+  );
+  static const complaintMessagesInvalid = ProblemCodeKnown(
+    ProblemCodeValue.complaintMessagesInvalid,
+  );
+  static const complaintOwnContent = ProblemCodeKnown(
+    ProblemCodeValue.complaintOwnContent,
+  );
+  static const complaintRateLimited = ProblemCodeKnown(
+    ProblemCodeValue.complaintRateLimited,
+  );
   static const complaintReasonCodeConflict = ProblemCodeKnown(
     ProblemCodeValue.complaintReasonCodeConflict,
+  );
+  static const complaintReasonInvalid = ProblemCodeKnown(
+    ProblemCodeValue.complaintReasonInvalid,
   );
   static const complaintReasonRulesInvalid = ProblemCodeKnown(
     ProblemCodeValue.complaintReasonRulesInvalid,
@@ -587,9 +618,6 @@ sealed class ProblemCode {
   );
   static const qrLoanAlreadyIssued = ProblemCodeKnown(
     ProblemCodeValue.qrLoanAlreadyIssued,
-  );
-  static const qrLoanNotHandedOver = ProblemCodeKnown(
-    ProblemCodeValue.qrLoanNotHandedOver,
   );
   static const qrLoanReturnMarked = ProblemCodeKnown(
     ProblemCodeValue.qrLoanReturnMarked,

@@ -67,19 +67,17 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(container: next, child: const CampusApp()),
       );
-      await until(find.byIcon(Icons.add));
+      await until(find.byKey(const Key('shell-create')));
       await tester.pumpAndSettle();
     }
 
     try {
       await start(ownerRefresh);
-      var create = find.byKey(const Key('feed-create-purchase'));
-      if (create.evaluate().isEmpty) {
-        await tester.tap(find.byKey(const Key('home-menu')));
-        await tester.pumpAndSettle();
-        create = find.byKey(const Key('home-create-purchase'));
-      }
-      await tester.tap(create);
+      await tester.tap(find.byKey(const Key('shell-create')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('create-/purchase/new'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
       await tester.pumpAndSettle();
       await until(find.byKey(const Key('purchase-category')));
       await tester.tap(find.byKey(const Key('purchase-category')));

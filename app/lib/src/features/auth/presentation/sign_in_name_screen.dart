@@ -4,13 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../consents/application/consents.dart';
 import '../../consents/presentation/consent_documents.dart';
 import '../application/sign_in_flow.dart';
 import 'auth_failure_message.dart';
-import 'auth_layout.dart';
 
 /// Last step for a new user: first and last names to create the account.
 class SignInNameScreen extends ConsumerStatefulWidget {
@@ -115,12 +117,20 @@ class _SignInNameScreenState extends ConsumerState<SignInNameScreen> {
         !_busy &&
         documents != null &&
         requiredDocumentIds(documents).isNotEmpty;
-    return AuthLayout(
+    return FlowScaffold(
+      scrollKey: const Key('auth-scroll'),
       title: l10n.signInNameTitle,
       leading: BackButton(onPressed: () => context.go(AppRoutes.signIn)),
+      footer: [
+        BusyAction(
+          key: const Key('sign-in-finish'),
+          busy: _busy,
+          onPressed: _submit,
+          label: l10n.signInFinish,
+        ),
+      ],
       children: [
         Text(l10n.signInNameIntro),
-        authGap,
         Form(
           key: _form,
           child: Column(
@@ -133,10 +143,13 @@ class _SignInNameScreenState extends ConsumerState<SignInNameScreen> {
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.givenName],
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: l10n.signInFirstName),
+                decoration: InputDecoration(
+                  labelText: l10n.signInFirstName,
+                  errorMaxLines: 3,
+                ),
                 validator: (value) => _validate('first_name', value),
               ),
-              authGap,
+              const SizedBox(height: CampusSpace.md),
               TextFormField(
                 key: const Key('sign-in-last-name'),
                 controller: _lastName,
@@ -144,31 +157,42 @@ class _SignInNameScreenState extends ConsumerState<SignInNameScreen> {
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.familyName],
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(labelText: l10n.signInLastName),
+                decoration: InputDecoration(
+                  labelText: l10n.signInLastName,
+                  errorMaxLines: 3,
+                ),
                 validator: (value) => _validate('last_name', value),
                 onFieldSubmitted: (_) => _submit(),
               ),
             ],
           ),
         ),
-        const ConsentDocuments(),
-        ConsentCheckboxes(
-          requiredAccepted: _accepted,
-          crossBorderAccepted: _crossBorder,
-          onRequiredChanged: !canDecide
-              ? null
-              : (value) => setState(() => _accepted = value),
-          onCrossBorderChanged: !canDecide
-              ? null
-              : (value) => setState(() => _crossBorder = value),
+        FormSection(
+          title: l10n.consentDocuments,
+          child: Column(
+            children: [
+              const ConsentDocuments(collapsible: true),
+              ConsentCheckboxes(
+                requiredAccepted: _accepted,
+                crossBorderAccepted: _crossBorder,
+                showCrossBorder:
+                    documents != null && crossBorderDocument(documents) != null,
+                onRequiredChanged: !canDecide
+                    ? null
+                    : (value) => setState(() => _accepted = value),
+                onCrossBorderChanged: !canDecide
+                    ? null
+                    : (value) => setState(() => _crossBorder = value),
+              ),
+            ],
+          ),
         ),
-        AuthError(_error),
-        authGap,
-        FilledButton(
-          key: const Key('sign-in-finish'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l10n.signInFinish),
-        ),
+        if (_error case final error?)
+          InlineNotice(
+            key: const Key('auth-error'),
+            message: error,
+            tone: NoticeTone.error,
+          ),
       ],
     );
   }

@@ -85,7 +85,7 @@ void main() {
           InMemorySettingsRepository(),
           adapter: server,
         );
-        unawaited(container.read(appRouterProvider).push('/my-listings'));
+        container.read(appRouterProvider).go(AppRoutes.tasks);
         await tester.pumpAndSettle();
         await tester.tap(find.text(l.listingsReservations));
         await tester.pumpAndSettle();
@@ -139,7 +139,9 @@ void main() {
       InMemorySettingsRepository(),
       adapter: server,
     );
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('listing-title')), 'A desk');
     await tester.enterText(
@@ -155,7 +157,7 @@ void main() {
           .json['draft'],
       true,
     );
-    unawaited(container.read(appRouterProvider).push('/my-listings'));
+    container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-drafts')));
     await tester.pumpAndSettle();
@@ -204,7 +206,9 @@ void main() {
               : jsonBody(201, listingJson(status: 'draft')),
         );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     final dropdown = tester.widget<DropdownButtonFormField<Audience>>(
       find.byType(DropdownButtonFormField<Audience>),
@@ -250,7 +254,7 @@ void main() {
       InMemorySettingsRepository(),
       adapter: server,
     );
-    unawaited(container.read(appRouterProvider).push('/my-listings'));
+    container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-archive')));
     await tester.pumpAndSettle();
