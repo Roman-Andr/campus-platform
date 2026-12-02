@@ -2,16 +2,19 @@
 
 import asyncio
 from datetime import timedelta
-from typing import Any
-from uuid import uuid4
+from typing import Any, NamedTuple
+from uuid import UUID, uuid4
 
+import pytest
 import time_machine
 from sqlalchemy import func, select, update
 
 from campus.core import clock
+from campus.modules.identity import Role, RoleAssignment
 from campus.modules.listings import Favorite, Listing, ListingStatus
 from campus.modules.university import Faculty
-from tests.affiliation_helpers import confirm_areas
+from tests.affiliation_helpers import account_id, confirm_areas
+from tests.test_chat_blocklist import block
 from tests.test_listings import (
     borrower,
     owner,
@@ -20,6 +23,7 @@ from tests.test_listings import (
     reserve,
     staff,
 )
+from tests.test_listings_skills import publish_skill
 from tests.test_profile import Account, Places, auth, moscow_profile, places
 
 __all__ = ["auth", "borrower", "owner", "places", "staff"]
@@ -95,6 +99,10 @@ async def test_unavailable_favorites_hide_content(
     items = {item["listing_id"]: item for item in await favorites(borrower)}
     assert items[alive["id"]]["available"] is True
     assert items[alive["id"]]["listing"]["title"] == "Alive"
+    filtered = await request(borrower, "GET", "/favorites?kind=giveaway&size=1")
+    assert filtered.status_code == 200
+    assert [item["listing_id"] for item in filtered.json()["items"]] == [alive["id"]]
+    assert filtered.json()["next_page"] is None
     for listing in (hidden, expired, closed, faculty):
         item = items[listing["id"]]
         assert item == {
@@ -155,6 +163,140 @@ async def test_favorites_paginate_newest_first(
     ).json()
     assert [item["listing_id"] for item in second["items"]] == [listings[0]["id"]]
     assert second["next_page"] is None
+
+
+async def test_kind_filters_before_favorite_pagination(
+    owner: Account, borrower: Account
+) -> None:
+    older, newer = [await publish(owner, title=f"Item {i}") for i in range(2)]
+    skill = await publish_skill(owner)
+    hidden = await publish(owner, title="Hidden")
+    now = clock.now()
+    for offset, listing in enumerate((newer, older, skill, hidden)):
+        with time_machine.travel(now + timedelta(seconds=offset), tick=False):
+            response = await request(borrower, "PUT", f"/{listing['id']}/favorite")
+            assert response.status_code == 204
+    db = owner.auth.db
+    await db.execute(
+        update(Listing)
+        .where(Listing.id == hidden["id"])
+        .values(status=ListingStatus.HIDDEN)
+    )
+    await db.commit()
+
+    all_types = (await request(borrower, "GET", "/favorites?size=1")).json()
+    assert all_types["items"][0]["listing_id"] == hidden["id"]
+    page = "/favorites?kind=giveaway&size=1"
+    first = (await request(borrower, "GET", page)).json()
+    assert [item["listing_id"] for item in first["items"]] == [older["id"]]
+    cursor = first["next_page"]
+    assert cursor
+    second = (await request(borrower, "GET", f"{page}&cursor={cursor}")).json()
+    assert [item["listing_id"] for item in second["items"]] == [newer["id"]]
+    assert second["next_page"] is None
+    skills = (await request(borrower, "GET", "/favorites?kind=skill")).json()
+    assert [item["listing_id"] for item in skills["items"]] == [skill["id"]]
+    unknown = await request(borrower, "GET", "/favorites?kind=unknown")
+    assert unknown.status_code == 200
+    assert unknown.json()["items"] == []
+    assert (await request(owner, "GET", page)).json()["items"] == []
+    for account, path in (
+        (borrower, f"/favorites?kind=skill&cursor={cursor}"),
+        (borrower, f"/favorites?cursor={cursor}"),
+        (borrower, f"{page}&cursor={all_types['next_page']}"),
+        (owner, f"{page}&cursor={cursor}"),
+    ):
+        response = await request(account, "GET", path)
+        assert response.status_code == 400
+        assert response.headers["content-type"].startswith("application/problem+json")
+        assert response.json()["code"] == "invalid_cursor"
+
+
+class FacultyViewer(NamedTuple):
+    employee: bool
+    role: Role | None
+    confirmed: bool
+    shown: bool
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(FacultyViewer(False, None, True, True), id="student-confirmed"),
+        pytest.param(
+            FacultyViewer(False, None, False, False), id="student-unconfirmed"
+        ),
+        pytest.param(FacultyViewer(True, None, False, False), id="employee"),
+        pytest.param(
+            FacultyViewer(False, Role.HEADMAN, True, True), id="headman-confirmed"
+        ),
+        pytest.param(
+            FacultyViewer(False, Role.HEADMAN, False, False), id="headman-unconfirmed"
+        ),
+        pytest.param(
+            FacultyViewer(False, Role.MODERATOR, True, True), id="student-moderator"
+        ),
+        pytest.param(
+            FacultyViewer(True, Role.MODERATOR, False, False), id="employee-moderator"
+        ),
+        pytest.param(
+            FacultyViewer(True, Role.ADMINISTRATOR, False, True), id="administrator"
+        ),
+    ],
+)
+async def test_filtered_favorite_respects_faculty_access(
+    owner: Account,
+    borrower: Account,
+    staff: Account,
+    places: Places,
+    case: FacultyViewer,
+) -> None:
+    await confirm_areas(owner)
+    listing = await publish(owner, visibility="faculty")
+    viewer = staff if case.employee else borrower
+    if case.confirmed:
+        await confirm_areas(viewer)
+    # Seed an existing bookmark, including cases where access has since lapsed.
+    db = owner.auth.db
+    db.add(Favorite(user_id=account_id(viewer), listing_id=UUID(listing["id"])))
+    if case.role is not None:
+        db.add(
+            RoleAssignment(
+                user_id=account_id(viewer),
+                role=case.role,
+                faculty_id=places.economics if case.role == Role.HEADMAN else None,
+            )
+        )
+    await db.commit()
+    [bookmark] = await favorites(viewer)
+    assert bookmark["available"] is case.shown
+    assert ("listing" in bookmark) is case.shown
+    filtered = await request(viewer, "GET", "/favorites?kind=giveaway")
+    assert filtered.status_code == 200
+    assert filtered.json()["items"] == ([bookmark] if case.shown else [])
+
+
+@pytest.mark.parametrize("author_blocks", [True, False])
+async def test_blocked_bookmark_is_redacted_and_removable(
+    owner: Account, borrower: Account, author_blocks: bool
+) -> None:
+    listing = await publish(owner)
+    path = f"/{listing['id']}/favorite"
+    assert (await request(borrower, "PUT", path)).status_code == 204
+    blocker, target = (owner, borrower) if author_blocks else (borrower, owner)
+    assert (await block(blocker, target)).status_code == 201
+
+    [bookmark] = await favorites(borrower)
+    assert bookmark == {
+        "listing_id": listing["id"],
+        "created_at": bookmark["created_at"],
+        "available": False,
+    }
+    filtered = await request(borrower, "GET", "/favorites?kind=giveaway")
+    assert filtered.status_code == 200
+    assert filtered.json()["items"] == []
+    assert (await request(borrower, "DELETE", path)).status_code == 204
+    assert await favorites(borrower) == []
 
 
 async def test_mine_filters_by_status(owner: Account, borrower: Account) -> None:

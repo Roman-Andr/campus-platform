@@ -9,7 +9,7 @@ class FavoriteOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.createdAt,
 
-    /// False when hidden, expired, closed or out of the user's area.
+    /// False when the listing is no longer available to the viewer.
     required this.available,
 
     /// The listing; absent, with no content, when unavailable.
@@ -35,7 +35,7 @@ class FavoriteOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime createdAt;
 
-  /// False when hidden, expired, closed or out of the user's area.
+  /// False when the listing is no longer available to the viewer.
   final bool available;
 
   /// The listing; absent, with no content, when unavailable.

@@ -4175,6 +4175,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
 
   @override
+  String get favoritesFilterEmpty => 'No favorites of this type';
+
+  @override
+  String get favoritesFilterEmptyDescription =>
+      'Switch to All types to manage unavailable listings.';
+
+  @override
   String get collectiveEditorDetails => 'Details';
 
   @override

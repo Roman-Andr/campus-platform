@@ -1565,7 +1565,9 @@ export interface paths {
     };
     /**
      * My Favorites
-     * @description Recently bookmarked first; unavailable listings carry no content.
+     * @description Recently bookmarked first; unavailable bookmarks appear without a kind filter.
+     *
+     *     Filtered cursors are tied to the caller and kind. Unknown kinds match no listings.
      */
     get: operations['my_favorites'];
     put?: never;
@@ -5795,7 +5797,7 @@ export interface components {
       created_at: string;
       /**
        * Available
-       * @description False when hidden, expired, closed or out of the user's area.
+       * @description False when the listing is no longer available to the viewer.
        */
       available: boolean;
       /** @description The listing; absent, with no content, when unavailable. */
@@ -17586,6 +17588,8 @@ export interface operations {
   my_favorites: {
     parameters: {
       query?: {
+        /** @description Return only available listings of this kind. */
+        kind?: string | null;
         /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
         size?: number | null;
         /** @description `next_page` of the previous page. */

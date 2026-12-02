@@ -19,6 +19,7 @@ import '../application/listings.dart';
 import '../application/my_listings.dart';
 import '../application/no_meeting.dart';
 import '../application/waitlist.dart';
+import '../domain/feed.dart';
 import '../domain/help.dart';
 import '../domain/loan.dart';
 import '../domain/purchase.dart';
@@ -594,12 +595,21 @@ class _SkillLessonActions extends ConsumerWidget {
       );
 }
 
-class FavoritesScreen extends ConsumerWidget {
+class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
+  FeedKind? _kind;
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final favorites = ref.watch(favoritesProvider);
+    final provider = favoritesProvider(kind: _kind);
+    final favorites = ref.watch(provider);
     return Scaffold(
       appBar: AppBar(title: Text(l.favoritesTitle)),
       body: SafeArea(
@@ -612,80 +622,109 @@ class FavoritesScreen extends ConsumerWidget {
             child: RefreshIndicator(
               onRefresh: () async {
                 try {
-                  ref.invalidate(favoritesProvider);
-                  await ref.read(favoritesProvider.future);
+                  ref.invalidate(provider);
+                  await ref.read(provider.future);
                 } on Object {
                   // The error view provides its own retry action.
                 }
               },
               child: ListView(
-                key: const PageStorageKey('discovery-favorites'),
+                key: ValueKey(_kind),
                 padding: CampusSpace.page,
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: favorites.when(
-                  loading: () => [
-                    Center(
-                      child: CircularProgressIndicator(
-                        semanticsLabel: l.discoveryLoading,
-                      ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: CampusSpace.md),
+                    child: CampusFilterField(
+                      key: const Key('favorites-filter-kind'),
+                      label: l.discoveryKind,
+                      value: _kind?.apiValue ?? '',
+                      options: {
+                        '': l.feedFilterAllKinds,
+                        for (final kind in FeedKind.values)
+                          kind.apiValue: listingKindName(l, kind.apiValue),
+                      },
+                      onChanged: (value) =>
+                          setState(() => _kind = FeedKind.fromApi(value)),
                     ),
-                  ],
-                  error: (error, _) => [
-                    StatePanel(
-                      title: l.discoveryLoadFailed,
-                      description: apiFailureMessage(l, error),
-                      icon: Icons.error_outline,
-                      action: TextButton(
-                        onPressed: () => ref.invalidate(favoritesProvider),
-                        child: Text(l.errorRetry),
-                      ),
-                    ),
-                  ],
-                  data: (snapshot) => [
-                    if (snapshot.offline)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: CampusSpace.sm),
-                        child: InlineNotice(
-                          message: l.savedCopy,
-                          tone: NoticeTone.warning,
+                  ),
+                  ...favorites.when(
+                    loading: () => [
+                      Center(
+                        child: CircularProgressIndicator(
+                          semanticsLabel: l.discoveryLoading,
                         ),
                       ),
-                    if (favorites.isRefreshing)
-                      LinearProgressIndicator(
-                        semanticsLabel: l.discoveryLoading,
-                      ),
-                    if (snapshot.page.items.isEmpty)
+                    ],
+                    error: (error, _) => [
                       StatePanel(
-                        title: l.favoritesEmpty,
-                        description: l.discoveryEmptyFavorites,
-                        icon: Icons.star_border,
+                        title: l.discoveryLoadFailed,
+                        description: apiFailureMessage(l, error),
+                        icon: Icons.error_outline,
                         action: TextButton(
-                          onPressed: () => context.go('/'),
-                          child: Text(l.shellHome),
+                          onPressed: () => ref.invalidate(provider),
+                          child: Text(l.errorRetry),
                         ),
                       ),
-                    for (final item in snapshot.page.items)
-                      if (item.available && item.listing != null)
-                        DiscoveryListingCard(
-                          key: ValueKey(item.listingId),
-                          item: item.listing!,
-                          onOpen: () =>
-                              context.push('/listings/${item.listingId}'),
-                          saveAction: FavoriteButton(listing: item.listing!),
+                    ],
+                    data: (snapshot) => [
+                      if (snapshot.offline)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: CampusSpace.sm,
+                          ),
+                          child: InlineNotice(
+                            message: l.savedCopy,
+                            tone: NoticeTone.warning,
+                          ),
+                        ),
+                      if (favorites.isRefreshing)
+                        LinearProgressIndicator(
+                          semanticsLabel: l.discoveryLoading,
+                        ),
+                      if (snapshot.page.items.isEmpty && _kind != null)
+                        StatePanel(
+                          title: l.favoritesFilterEmpty,
+                          description: l.favoritesFilterEmptyDescription,
+                          icon: Icons.star_border,
+                          action: TextButton(
+                            onPressed: () => setState(() => _kind = null),
+                            child: Text(l.feedFilterAllKinds),
+                          ),
                         )
-                      else
-                        UnavailableFavoriteTile(
-                          key: ValueKey(item.listingId),
-                          id: item.listingId,
+                      else if (snapshot.page.items.isEmpty)
+                        StatePanel(
+                          title: l.favoritesEmpty,
+                          description: l.discoveryEmptyFavorites,
+                          icon: Icons.star_border,
+                          action: TextButton(
+                            onPressed: () => context.go('/'),
+                            child: Text(l.shellHome),
+                          ),
                         ),
-                    if (!snapshot.offline && snapshot.page.nextPage != null)
-                      DiscoveryPagination(
-                        loadMore: favorites.isRefreshing
-                            ? null
-                            : () => ref.read(favoritesProvider.notifier).more(),
-                      ),
-                  ],
-                ),
+                      for (final item in snapshot.page.items)
+                        if (item.available && item.listing != null)
+                          DiscoveryListingCard(
+                            key: ValueKey(item.listingId),
+                            item: item.listing!,
+                            onOpen: () =>
+                                context.push('/listings/${item.listingId}'),
+                            saveAction: FavoriteButton(listing: item.listing!),
+                          )
+                        else
+                          UnavailableFavoriteTile(
+                            key: ValueKey(item.listingId),
+                            id: item.listingId,
+                          ),
+                      if (!snapshot.offline && snapshot.page.nextPage != null)
+                        DiscoveryPagination(
+                          loadMore: favorites.isRefreshing
+                              ? null
+                              : () => ref.read(provider.notifier).more(),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

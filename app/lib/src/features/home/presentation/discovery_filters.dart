@@ -57,7 +57,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
               spacing: CampusSpace.md,
               children: [
                 SectionHeading(title: l.discoveryFilters),
-                _FilterField(
+                CampusFilterField(
                   key: const Key('feed-filter-area'),
                   label: l.discoveryArea,
                   value: area.toJson(),
@@ -71,7 +71,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
                     ),
                   ),
                 ),
-                _FilterField(
+                CampusFilterField(
                   key: const Key('feed-filter-kind'),
                   label: l.discoveryKind,
                   value: kind,
@@ -84,7 +84,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
                     () => filters = filters.withKind(FeedKind.fromApi(value)),
                   ),
                 ),
-                _FilterField(
+                CampusFilterField(
                   key: const Key('feed-filter-category'),
                   label: l.discoveryCategory,
                   value: category,
@@ -101,7 +101,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
                     ),
                   ),
                 ),
-                _FilterField(
+                CampusFilterField(
                   key: const Key('feed-filter-dormitory'),
                   label: l.profileDormitory,
                   value: dormitory,
@@ -141,44 +141,4 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
       ),
     );
   }
-}
-
-class _FilterField extends StatelessWidget {
-  const _FilterField({
-    required this.label,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final String value;
-  final Map<String, String> options;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) => InputDecorator(
-    decoration: InputDecoration(labelText: label),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        value: value,
-        isExpanded: true,
-        itemHeight: null,
-        items: [
-          for (final option in options.entries)
-            DropdownMenuItem(
-              value: option.key,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
-                child: Text(option.value),
-              ),
-            ),
-        ],
-        onChanged: (value) {
-          if (value != null) onChanged(value);
-        },
-      ),
-    ),
-  );
 }

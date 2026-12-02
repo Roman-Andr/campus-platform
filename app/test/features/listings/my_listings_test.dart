@@ -171,12 +171,12 @@ void main() {
       final subs = [
         container.listen(myListingsProvider(MySection.active), (_, _) {}),
         container.listen(myParticipationProvider, (_, _) {}),
-        container.listen(favoritesProvider, (_, _) {}),
+        container.listen(favoritesProvider(), (_, _) {}),
       ];
       final online = [
         await container.read(myListingsProvider(MySection.active).future),
         await container.read(myParticipationProvider.future),
-        await container.read(favoritesProvider.future),
+        await container.read(favoritesProvider().future),
       ];
       expect([for (final s in online) s.offline], [false, false, false]);
       for (final sub in subs) {
@@ -195,7 +195,7 @@ void main() {
       );
       expect(participation.offline, isTrue);
       expect(participation.page.items.single.listing.title, 'A lamp');
-      final favorites = await container.read(favoritesProvider.future);
+      final favorites = await container.read(favoritesProvider().future);
       expect(favorites.offline, isTrue);
       expect(favorites.page.items.last.available, isFalse);
     },
@@ -271,6 +271,64 @@ void main() {
     final delete = server.sent.lastWhere((r) => r.method == 'DELETE');
     expect(delete.path, '/api/v1/listings/gone/favorite');
   });
+
+  testWidgets(
+    'favorites keeps the selected type across pages and can clear it',
+    (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final server = serverWith((uri, _) {
+        if (!uri.path.endsWith('/favorites')) return pageJson([]);
+        return switch (uri.queryParameters['kind']) {
+          'skill' => pageJson([]),
+          'giveaway' => switch (uri.queryParameters['cursor']) {
+            null => pageJson([
+              _bookmark('first', 'First giveaway'),
+            ], next: 'next'),
+            'next' => pageJson([_bookmark('second', 'Second giveaway')]),
+            _ => 400,
+          },
+          _ => favoritesJson(),
+        };
+      });
+      await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+      await tester.tap(find.byKey(const Key('home-favorites')));
+      await tester.pumpAndSettle();
+      expect(find.text('Listing unavailable'), findsOneWidget);
+
+      Future<void> selectKind(String value) async {
+        final filter = find.byKey(const Key('favorites-filter-kind'));
+        await tester.ensureVisible(filter);
+        final dropdown = find.descendant(
+          of: filter,
+          matching: find.byType(DropdownButton<String>),
+        );
+        await tester.tap(dropdown);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(value).last);
+        await tester.pumpAndSettle();
+      }
+
+      final l = AppLocalizationsEn();
+      await selectKind(listingKindName(l, 'giveaway'));
+      expect(find.text('First giveaway'), findsOneWidget);
+      expect(find.text('Listing unavailable'), findsNothing);
+      await tester.ensureVisible(find.text('Load more'));
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second giveaway'), findsOneWidget);
+      final requests = server.sent.where((r) => r.path.endsWith('/favorites'));
+      expect(requests.last.query, {'kind': 'giveaway', 'cursor': 'next'});
+
+      await selectKind(listingKindName(l, 'skill'));
+      expect(find.text('No favorites of this type'), findsOneWidget);
+      expect(requests.last.query, {'kind': 'skill'});
+      await tester.tap(find.widgetWithText(TextButton, 'All types'));
+      await tester.pumpAndSettle();
+      expect(requests.last.query, isEmpty);
+      expect(find.text('Listing unavailable'), findsOneWidget);
+    },
+  );
 
   testWidgets('the feed bookmarks a listing with one tap', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
@@ -349,3 +407,14 @@ void main() {
     expect(find.text('Listing unavailable'), findsOneWidget);
   });
 }
+
+Map<String, Object?> _bookmark(String id, String title) => {
+  'listing_id': id,
+  'created_at': '2026-11-14T00:00:00Z',
+  'available': true,
+  'listing': {
+    ...listingJson(id: id, author: 'other'),
+    'title': title,
+    'favorite': true,
+  },
+};

@@ -443,7 +443,9 @@ class ListingsClient {
 
   /// My Favorites
   ///
-  /// Recently bookmarked first; unavailable listings carry no content.
+  /// Recently bookmarked first; unavailable bookmarks appear without a kind filter.
+  ///
+  /// Filtered cursors are tied to the caller and kind. Unknown kinds match no listings.
   Future<models.PageFavoriteOutput> myFavorites({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -455,6 +457,9 @@ class ListingsClient {
     },
     CancelToken? cancelToken,
     Options? options,
+
+    /// Return only available listings of this kind.
+    String? kind,
 
     /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
     int? size,
@@ -473,6 +478,7 @@ class ListingsClient {
       "/api/v1/listings/favorites",
       options: _options,
       queryParameters: <String, Object?>{
+        if (kind != null) "kind": kind,
         if (size != null) "size": size,
         if (cursor != null) "cursor": cursor,
       },
