@@ -8,11 +8,13 @@ import 'package:campus/src/core/api/api_config.dart';
 import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/qr/presentation/meeting_qr_code.dart';
 import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +46,7 @@ void main() {
     expect(share, isNotEmpty);
     String? scannedCode;
     ProviderContainer? container;
+    AppDatabase? database;
 
     Future<void> until(Finder finder) async {
       for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
@@ -64,6 +67,9 @@ void main() {
     Future<void> start(String refresh) async {
       await tester.pumpWidget(const SizedBox());
       container?.dispose();
+      container = null;
+      await database?.close();
+      final localDatabase = database = AppDatabase(NativeDatabase.memory());
       FlutterSecureStorage.setMockInitialValues({
         AuthStorage.deviceIdKey: const String.fromEnvironment(
           'CAMPUS_TEST_DEVICE',
@@ -74,6 +80,7 @@ void main() {
       final next = ProviderContainer(
         overrides: [
           clientInfoProvider.overrideWithValue(ClientInfo.current(package)),
+          appDatabaseProvider.overrideWithValue(localDatabase),
           qrCameraBuilderProvider.overrideWithValue(
             (context, onDetect) => TextButton(
               key: const Key('fixture-scan-presented-qr'),
@@ -108,6 +115,7 @@ void main() {
       unawaited(
         container!.read(appRouterProvider).push('/listings/$fixedListing'),
       );
+      await until(find.text('Integration pickup'));
       await until(key('purchase-summary'));
       await tester.pumpAndSettle();
     }
@@ -244,6 +252,7 @@ void main() {
     } finally {
       await tester.pumpWidget(const SizedBox());
       container?.dispose();
+      await database?.close();
       FlutterSecureStorage.setMockInitialValues({});
     }
   });

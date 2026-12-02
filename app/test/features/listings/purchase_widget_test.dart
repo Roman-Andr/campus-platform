@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -261,6 +262,7 @@ Future<ProviderContainer> open(
   final container = await tester.pumpCampusApp(
     InMemorySettingsRepository(),
     adapter: server,
+    overrides: [appDatabaseProvider.overrideWithValue(createTestDatabase())],
   );
   unawaited(container.read(appRouterProvider).push(path));
   await tester.pumpAndSettle();
