@@ -123,6 +123,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDownloadFailed => 'Couldn\'t open the download page.';
 
   @override
+  String get updateRecheck => 'Check again';
+
+  @override
+  String get updateChecking => 'Checking version…';
+
+  @override
+  String get updateCheckUnsupported =>
+      'The server still requires a newer app version.';
+
+  @override
+  String get updateCheckFailed => 'Couldn\'t verify this version. Try again.';
+
+  @override
   String get errorRateLimited =>
       'Too many requests. Wait a little and try again.';
 

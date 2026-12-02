@@ -31,6 +31,22 @@ Dio createApiDio({
   HttpClientAdapter? adapter,
   Interceptor? auth,
 }) {
+  final dio = _createTransport(config, client, language, adapter);
+  dio.interceptors.addAll([
+    IdempotencyKeyInterceptor(),
+    retryInterceptor(dio, config.retryDelays),
+    status,
+    ?auth,
+  ]);
+  return dio;
+}
+
+Dio _createTransport(
+  ApiConfig config,
+  ClientInfo client,
+  String Function() language,
+  HttpClientAdapter? adapter,
+) {
   final dio = Dio(
     BaseOptions(
       baseUrl: config.baseUrl.toString(),
@@ -39,14 +55,30 @@ Dio createApiDio({
     ),
   );
   if (adapter != null) dio.httpClientAdapter = adapter;
-  dio.interceptors.addAll([
-    ClientHeadersInterceptor(client, language),
-    IdempotencyKeyInterceptor(),
-    retryInterceptor(dio, config.retryDelays),
-    status,
-    ?auth,
-  ]);
+  dio.interceptors.add(ClientHeadersInterceptor(client, language));
   return dio;
+}
+
+/// Confirms support through the public, version-gated reference API.
+/// This transport has no session or network status side effects.
+Future<void> checkInstalledClientVersion(Ref ref, CancelToken cancel) async {
+  final dio = _createTransport(
+    ref.read(apiConfigProvider),
+    ref.read(clientInfoProvider),
+    () => _language(ref),
+    ref.read(apiHttpAdapterProvider),
+  );
+  try {
+    await CampusApi(dio).university.listCities(
+      cancelToken: cancel,
+      options: Options(
+        headers: {'Cache-Control': 'no-cache, no-store'},
+        followRedirects: false,
+      ),
+    );
+  } finally {
+    dio.close();
+  }
 }
 
 /// Transport of requests; tests override it to answer without a server.

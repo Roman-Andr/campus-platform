@@ -19,4 +19,11 @@ class ClientUpdateRequired extends _$ClientUpdateRequired {
 
   void require(String? minVersion) =>
       state = ClientUpdate(minVersion: minVersion);
+
+  /// A check can only change the rejection that was current when it started.
+  bool confirmSupport(ClientUpdate rejected) {
+    if (!identical(state, rejected)) return false;
+    state = null;
+    return true;
+  }
 }

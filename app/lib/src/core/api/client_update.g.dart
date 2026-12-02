@@ -48,7 +48,7 @@ final class ClientUpdateRequiredProvider
 }
 
 String _$clientUpdateRequiredHash() =>
-    r'd09418ca62a84e1b17f5ce78bf406988b17f7c72';
+    r'a600144d2b3b7a2b708d74d3e5907e2f045d41bc';
 
 /// Set once a request is answered with `client_update_required`; the app
 /// then shows only the update screen.

@@ -370,7 +370,10 @@ GoRouter appRouter(Ref ref) {
     ],
   );
   ref
-    ..listen(clientUpdateRequiredProvider, (_, _) => router.refresh())
+    ..listen(
+      clientUpdateRequiredProvider.select((update) => update != null),
+      (_, _) => router.refresh(),
+    )
     ..listen(authStatusProvider, (_, _) => router.refresh())
     // Only whether the profile is filled in matters to the routes; a
     // refresh on every change would undo a pop after saving an edit.
@@ -497,6 +500,7 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         ? null
         : AppRoutes.updateRequired;
   }
+  if (location == AppRoutes.updateRequired) return AppRoutes.home;
   final signingIn =
       location == AppRoutes.signIn ||
       location.startsWith('${AppRoutes.signIn}/');
