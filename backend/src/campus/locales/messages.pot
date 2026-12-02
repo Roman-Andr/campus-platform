@@ -201,6 +201,10 @@ msgstr ""
 msgid "Chat not found"
 msgstr ""
 
+#, python-brace-format
+msgid "Choose a CSV file no larger than {max_bytes} bytes."
+msgstr ""
+
 msgid "Choose a complaint reason"
 msgstr ""
 
@@ -539,6 +543,9 @@ msgstr ""
 msgid "Nothing to dispute"
 msgstr ""
 
+msgid "Official list storage is unavailable."
+msgstr ""
+
 msgid ""
 "Only a loan whose item was handed over and is not returned yet can be "
 "marked 'not returned'."
@@ -750,6 +757,12 @@ msgid "Something went wrong on our side. Please try again later."
 msgstr ""
 
 msgid "Students must give their course."
+msgstr ""
+
+msgid "The CSV file exceeds the allowed size."
+msgstr ""
+
+msgid "The CSV upload link has expired."
 msgstr ""
 
 msgid "The Idempotency-Key header must be a UUID."
@@ -1280,6 +1293,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Updates for this item: {count}"
+msgstr ""
+
+msgid "Upload the CSV file first."
 msgstr ""
 
 msgid "Use RFC 3339 with an explicit UTC offset."

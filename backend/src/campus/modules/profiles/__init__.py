@@ -5,5 +5,13 @@ from campus.modules.profiles.affiliation_api import (
 )
 from campus.modules.profiles.affiliation_api import router as affiliation_router
 from campus.modules.profiles.api import router
+from campus.modules.profiles.official_list_api import (
+    router as official_list_admin_router,
+)
 
-__all__ = ["affiliation_admin_router", "affiliation_router", "router"]
+__all__ = [
+    "affiliation_admin_router",
+    "affiliation_router",
+    "official_list_admin_router",
+    "router",
+]

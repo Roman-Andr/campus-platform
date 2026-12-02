@@ -64,9 +64,11 @@
   "updateCheckUnsupported": "The server still requires a newer app version.",
   "updateCheckFailed": "Couldn't verify this version. Try again.",
   "errorRateLimited": "Too many requests. Wait a little and try again.",
-  "signInTitle": "Sign in",
-  "signInEmailIntro": "Sign in with your university e-mail or a backup personal address: we will send a sign-in code to it.",
-  "signInEmailLabel": "University or backup e-mail",
+  "signInAccessTitle": "Sign in by e-mail",
+  "signInEmailIntro": "Use your university e-mail or a linked backup address.",
+  "signInEmailLabel": "E-mail address",
+  "signInEmailHint": "name@edu.ru",
+  "signInEmailHelp": "We’ll send a sign-in code to this address.",
   "signInEmailInvalid": "Enter an e-mail address, e.g. ivanov@edu.hse.ru.",
   "signInGetCode": "Get code",
   "signInCodeTitle": "Code from the e-mail",
@@ -1258,6 +1260,8 @@
   "@chatTyping": {"description": "Typing status in a direct chat."},
   "chatGroupTyping": "Someone is typing…",
   "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsNoUnreadMessages": "No unread messages",
+  "@chatsNoUnreadMessages": {"description": "Accessible chat list status for a confirmed zero unread count."},
   "chatsUnreadCount": "{count, plural, one{{count} unread message} other{{count} unread messages}}",
   "@chatsUnreadCount": {
     "description": "Accessible label for the number of unread messages.",
@@ -2253,8 +2257,8 @@
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
   },
-  "signInCommunityTitle": "A private campus community",
-  "@signInCommunityTitle": {
+  "signInCommunityIntro": "A private community for students and staff at our university",
+  "@signInCommunityIntro": {
     "description": "Introduces sign-in for the private university community."
   },
   "signInCodeDelivery": "Check your inbox",
@@ -2326,6 +2330,30 @@
   "discoveryAreaLimited": "This area shows only university-wide listings for your account.",
   "@discoveryAreaLimited": {
     "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryExplore": "Explore campus",
+  "@discoveryExplore": {
+    "description": "Heading for the campus discovery grid."
+  },
+  "discoveryThingsHint": "Give, borrow or swap",
+  "@discoveryThingsHint": {
+    "description": "What students can do in the things catalog."
+  },
+  "discoverySkillsHint": "Share what you know",
+  "@discoverySkillsHint": {
+    "description": "What students can do in the skills catalog."
+  },
+  "discoveryHelpHint": "Ask or offer help",
+  "@discoveryHelpHint": {
+    "description": "What students can do in the help catalog."
+  },
+  "discoveryEventsHint": "Meetups, games, talks",
+  "@discoveryEventsHint": {
+    "description": "Examples of campus events."
+  },
+  "discoveryPurchasesHint": "Shop together",
+  "@discoveryPurchasesHint": {
+    "description": "What students can do in the group purchases catalog."
   },
   "discoveryThings": "Things",
   "@discoveryThings": {

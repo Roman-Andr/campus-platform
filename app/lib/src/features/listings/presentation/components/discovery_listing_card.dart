@@ -17,21 +17,27 @@ class DiscoveryListingCard extends StatelessWidget {
     required this.item,
     required this.onOpen,
     required this.saveAction,
+    this.compact = false,
     super.key,
   });
 
   final ListingOutput item;
   final VoidCallback onOpen;
   final Widget saveAction;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final typography = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final typography = theme.textTheme;
+    final colors = theme.colorScheme;
     final kind = FeedKind.fromApi(item.kind);
     final seats = eventSeatsText(l, item.remainingPlaces);
     final direction = skillDirectionOf(item);
     final pinned = isPinnedAt(item, clock.now());
+    final status = listingStatusLabel(l, item.status);
+    final hasPreview = item.previewUrl?.isNotEmpty ?? false;
     final details = [
       item.authorName,
       if (isPurchase(item)) purchaseCollectedLabel(l, item),
@@ -40,66 +46,163 @@ class DiscoveryListingCard extends StatelessWidget {
       if (kind == FeedKind.event && seats.isNotEmpty) seats,
       if (direction != null) skillDirectionLabel(l, direction),
     ];
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: CampusSpace.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: onOpen,
-              child: Padding(
-                padding: const EdgeInsets.all(CampusSpace.sm),
-                child: Row(
-                  children: [
-                    ListingThumbnail(listing: item),
-                    const SizedBox(width: CampusSpace.sm),
-                    Expanded(
-                      child: Column(
-                        spacing: CampusSpace.xs,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: CampusSpace.xs,
-                            runSpacing: CampusSpace.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (pinned)
-                                Icon(
-                                  Icons.push_pin,
-                                  size: CampusSpace.md,
-                                  semanticLabel: l.feedPinned,
-                                ),
-                              StatusLabel(
-                                data: StatusViewData(
-                                  label: kind == null
-                                      ? listingStatusLabel(l, item.status)
-                                      : listingKindName(l, kind.apiValue),
-                                ),
-                              ),
-                              if (kind != null)
-                                StatusLabel(
-                                  data: StatusViewData(
-                                    label: listingStatusLabel(l, item.status),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          Text(item.title, style: typography.titleSmall),
-                          Text(
-                            details.join(' · '),
-                            style: typography.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+    final metadata = Column(
+      spacing: compact ? 0 : CampusSpace.xs,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: compact ? CampusSpace.sm : CampusSpace.xs,
+          runSpacing: CampusSpace.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (pinned)
+              Icon(
+                Icons.push_pin,
+                size: CampusSpace.md,
+                semanticLabel: l.feedPinned,
+              ),
+            if (compact) ...[
+              Text(
+                kind == null ? status : listingKindName(l, kind.apiValue),
+                style: typography.labelMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
+              if (kind != null)
+                Text(
+                  status,
+                  style: typography.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+            ] else ...[
+              StatusLabel(
+                data: StatusViewData(
+                  label: kind == null
+                      ? status
+                      : listingKindName(l, kind.apiValue),
+                ),
+              ),
+              if (kind != null)
+                StatusLabel(data: StatusViewData(label: status)),
+            ],
+          ],
+        ),
+        Text(
+          item.title,
+          style: compact
+              ? typography.titleMedium?.copyWith(fontWeight: FontWeight.w700)
+              : typography.titleSmall,
+        ),
+        Text(
+          details.join(' · '),
+          style: compact
+              ? typography.bodySmall?.copyWith(color: colors.onSurfaceVariant)
+              : typography.bodySmall,
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stackThumbnail =
+            compact &&
+            constraints.maxWidth < CampusGeometry.target * 10 &&
+            MediaQuery.textScalerOf(context).scale(CampusSpace.md) >=
+                CampusSpace.lg;
+        final thumbnail = !compact
+            ? ListingThumbnail(listing: item)
+            : hasPreview
+            ? SizedBox(
+                width: stackThumbnail ? double.infinity : CampusSpace.xl * 3,
+                height: CampusSpace.xl * 2 + CampusSpace.sm,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.controlRadius,
+                  ),
+                  child: ListingPreview(
+                    listing: item,
+                    imageKey: Key('listing-thumbnail-${item.id}'),
+                  ),
+                ),
+              )
+            : _ListingKindIcon(kind: kind);
+
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          color: compact ? colors.surface : null,
+          shape: compact
+              ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.cardRadius,
+                  ),
+                  side: BorderSide(color: colors.outlineVariant),
+                )
+              : null,
+          margin: const EdgeInsets.only(bottom: CampusSpace.sm),
+          child: Row(
+            crossAxisAlignment: stackThumbnail
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.all(CampusSpace.sm),
+                    child: stackThumbnail
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: CampusSpace.sm,
+                            children: [thumbnail, metadata],
+                          )
+                        : Row(
+                            spacing: CampusSpace.sm,
+                            children: [
+                              thumbnail,
+                              Expanded(child: metadata),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+              saveAction,
+            ],
           ),
-          saveAction,
-        ],
+        );
+      },
+    );
+  }
+}
+
+class _ListingKindIcon extends StatelessWidget {
+  const _ListingKindIcon({required this.kind});
+
+  final FeedKind? kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final icon = switch (kind) {
+      FeedKind.giveaway ||
+      FeedKind.exchange ||
+      FeedKind.loan => Icons.inventory_2_outlined,
+      FeedKind.skill => Icons.school_outlined,
+      FeedKind.publication => Icons.campaign_outlined,
+      FeedKind.event => Icons.event_outlined,
+      FeedKind.help => Icons.volunteer_activism_outlined,
+      FeedKind.purchase => Icons.shopping_basket_outlined,
+      null => Icons.article_outlined,
+    };
+    return ExcludeSemantics(
+      child: Container(
+        width: CampusGeometry.target,
+        height: CampusGeometry.target,
+        decoration: BoxDecoration(
+          color: colors.secondaryContainer,
+          borderRadius: BorderRadius.circular(CampusGeometry.controlRadius),
+        ),
+        child: Icon(icon, color: colors.onSecondaryContainer),
       ),
     );
   }

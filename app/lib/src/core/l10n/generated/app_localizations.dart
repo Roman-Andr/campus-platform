@@ -332,23 +332,35 @@ abstract class AppLocalizations {
   /// **'Слишком много запросов. Подождите немного и попробуйте ещё раз.'**
   String get errorRateLimited;
 
-  /// Title of the sign-in screens.
+  /// Title of the access card on the e-mail sign-in step.
   ///
   /// In ru, this message translates to:
-  /// **'Вход'**
-  String get signInTitle;
+  /// **'Вход по почте'**
+  String get signInAccessTitle;
 
   /// Explanation on the e-mail step of sign-in; a backup personal address works too.
   ///
   /// In ru, this message translates to:
-  /// **'Войдите с почтой вуза или резервным личным адресом: мы пришлём на него код для входа.'**
+  /// **'Войдите с почтой вуза или привязанным резервным адресом.'**
   String get signInEmailIntro;
 
   /// Label of the e-mail field on the sign-in screen; a backup personal address works too.
   ///
   /// In ru, this message translates to:
-  /// **'Почта вуза или резервная'**
+  /// **'Электронная почта'**
   String get signInEmailLabel;
+
+  /// Example address shown in the empty sign-in field.
+  ///
+  /// In ru, this message translates to:
+  /// **'name@edu.ru'**
+  String get signInEmailHint;
+
+  /// Explains where the sign-in code will be sent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пришлём код для входа на этот адрес.'**
+  String get signInEmailHelp;
 
   /// The entered e-mail address is malformed.
   ///
@@ -4142,6 +4154,12 @@ abstract class AppLocalizations {
   /// **'Кто-то печатает…'**
   String get chatGroupTyping;
 
+  /// Accessible chat list status for a confirmed zero unread count.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет непрочитанных сообщений'**
+  String get chatsNoUnreadMessages;
+
   /// Accessible label for the number of unread messages.
   ///
   /// In ru, this message translates to:
@@ -7157,8 +7175,8 @@ abstract class AppLocalizations {
   /// Introduces sign-in for the private university community.
   ///
   /// In ru, this message translates to:
-  /// **'Закрытое сообщество вуза'**
-  String get signInCommunityTitle;
+  /// **'Закрытое сообщество для студентов и сотрудников нашего университета'**
+  String get signInCommunityIntro;
 
   /// Introduces where the sign-in code was sent.
   ///
@@ -7249,6 +7267,42 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В этой области вам доступны только объявления для всего университета.'**
   String get discoveryAreaLimited;
+
+  /// Heading for the campus discovery grid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всё рядом'**
+  String get discoveryExplore;
+
+  /// What students can do in the things catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдать, взять или обменять'**
+  String get discoveryThingsHint;
+
+  /// What students can do in the skills catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Делиться знаниями'**
+  String get discoverySkillsHint;
+
+  /// What students can do in the help catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поддержать или попросить'**
+  String get discoveryHelpHint;
+
+  /// Examples of campus events.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встречи, игры, лекции'**
+  String get discoveryEventsHint;
+
+  /// What students can do in the group purchases catalog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покупать вместе'**
+  String get discoveryPurchasesHint;
 
   /// Entry to giveaway, exchange and lending listings.
   ///

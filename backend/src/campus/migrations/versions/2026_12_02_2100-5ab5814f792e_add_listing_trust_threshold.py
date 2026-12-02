@@ -1,7 +1,7 @@
 """add listing trust threshold
 
 Revision ID: 5ab5814f792e
-Revises: 88a000000001
+Revises: 429a00000001
 Create Date: 2026-12-02 21:00:04.708496+00:00
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "5ab5814f792e"
-down_revision: str | Sequence[str] | None = "88a000000001"
+down_revision: str | Sequence[str] | None = "429a00000001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

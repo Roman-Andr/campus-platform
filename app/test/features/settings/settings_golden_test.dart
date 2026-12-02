@@ -50,6 +50,7 @@ void main() {
   );
   const screens = <String, Widget>{
     'hub': SettingsScreen(),
+    'hub_large_text_dark': SettingsScreen(),
     'appearance': appearance,
     'appearance_large_text': appearance,
     'emails': AccountEmailsScreen(),
@@ -62,6 +63,12 @@ void main() {
   for (final entry in screens.entries) {
     testWidgets('${entry.key} uses the settings design', (tester) async {
       final (palette, brightness, language, scale) = switch (entry.key) {
+        'hub_large_text_dark' => (
+          PaletteId.lavender,
+          Brightness.dark,
+          'ru',
+          2.0,
+        ),
         'appearance' => (PaletteId.sky, Brightness.dark, 'en', 1.0),
         'appearance_large_text' => (
           PaletteId.sage,
@@ -176,6 +183,12 @@ void main() {
         find.byKey(golden),
         matchesGoldenFile('goldens/${entry.key}.png'),
       );
+      if (entry.key == 'hub_large_text_dark') {
+        final signOut = find.byKey(const Key('sign-out'));
+        await tester.ensureVisible(signOut);
+        await tester.pumpAndSettle();
+        expect(signOut.hitTestable(), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

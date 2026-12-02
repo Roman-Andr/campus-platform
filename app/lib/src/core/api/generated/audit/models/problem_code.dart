@@ -145,6 +145,10 @@ enum ProblemCodeValue {
   notificationQuietHoursInvalid("notification_quiet_hours_invalid"),
   notificationSettingsVersionConflict("notification_settings_version_conflict"),
   notificationTypeUnknown("notification_type_unknown"),
+  officialListSourceMissing("official_list_source_missing"),
+  officialListTooLarge("official_list_too_large"),
+  officialListUnavailable("official_list_unavailable"),
+  officialListUploadExpired("official_list_upload_expired"),
   panelSessionExpired("panel_session_expired"),
   panelSessionRequired("panel_session_required"),
   photoUnavailable("photo_unavailable"),
@@ -610,6 +614,18 @@ sealed class ProblemCode {
   );
   static const notificationTypeUnknown = ProblemCodeKnown(
     ProblemCodeValue.notificationTypeUnknown,
+  );
+  static const officialListSourceMissing = ProblemCodeKnown(
+    ProblemCodeValue.officialListSourceMissing,
+  );
+  static const officialListTooLarge = ProblemCodeKnown(
+    ProblemCodeValue.officialListTooLarge,
+  );
+  static const officialListUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.officialListUnavailable,
+  );
+  static const officialListUploadExpired = ProblemCodeKnown(
+    ProblemCodeValue.officialListUploadExpired,
   );
   static const panelSessionExpired = ProblemCodeKnown(
     ProblemCodeValue.panelSessionExpired,

@@ -140,14 +140,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Wait a little and try again.';
 
   @override
-  String get signInTitle => 'Sign in';
+  String get signInAccessTitle => 'Sign in by e-mail';
 
   @override
   String get signInEmailIntro =>
-      'Sign in with your university e-mail or a backup personal address: we will send a sign-in code to it.';
+      'Use your university e-mail or a linked backup address.';
 
   @override
-  String get signInEmailLabel => 'University or backup e-mail';
+  String get signInEmailLabel => 'E-mail address';
+
+  @override
+  String get signInEmailHint => 'name@edu.ru';
+
+  @override
+  String get signInEmailHelp => 'We’ll send a sign-in code to this address.';
 
   @override
   String get signInEmailInvalid =>
@@ -2307,6 +2313,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatGroupTyping => 'Someone is typing…';
 
   @override
+  String get chatsNoUnreadMessages => 'No unread messages';
+
+  @override
   String chatsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4094,7 +4103,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Creation is available to current students and employees.';
 
   @override
-  String get signInCommunityTitle => 'A private campus community';
+  String get signInCommunityIntro =>
+      'A private community for students and staff at our university';
 
   @override
   String get signInCodeDelivery => 'Check your inbox';
@@ -4146,6 +4156,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoveryAreaLimited =>
       'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryExplore => 'Explore campus';
+
+  @override
+  String get discoveryThingsHint => 'Give, borrow or swap';
+
+  @override
+  String get discoverySkillsHint => 'Share what you know';
+
+  @override
+  String get discoveryHelpHint => 'Ask or offer help';
+
+  @override
+  String get discoveryEventsHint => 'Meetups, games, talks';
+
+  @override
+  String get discoveryPurchasesHint => 'Shop together';
 
   @override
   String get discoveryThings => 'Things';

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/l10n/l10n.dart';
 
 @immutable
 class ChatRowData {
@@ -12,8 +13,7 @@ class ChatRowData {
     this.isGroup = false,
     this.listing,
     this.time,
-    this.unreadCount = 0,
-    this.unreadLabel,
+    this.unreadCount,
   });
 
   final String id;
@@ -22,8 +22,9 @@ class ChatRowData {
   final bool isGroup;
   final String? listing;
   final String? time;
-  final int unreadCount;
-  final String? unreadLabel;
+
+  /// Null when the list has no confirmed read state for this row.
+  final int? unreadCount;
 }
 
 class ChatRow extends StatelessWidget {
@@ -41,67 +42,119 @@ class ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final supporting = theme.textTheme.bodySmall;
+    final colors = theme.colorScheme;
+    final supporting = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final unread = data.unreadCount;
+    final hasUnread = unread != null && unread > 0;
     return Card(
+      color: hasUnread
+          ? Color.alphaBlend(
+              colors.primary.withValues(alpha: 0.10),
+              theme.cardTheme.color ?? colors.surfaceContainerLow,
+            )
+          : null,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: CampusSpace.page,
+          padding: const EdgeInsets.symmetric(
+            horizontal: CampusSpace.sm + CampusSpace.xs,
+            vertical: CampusSpace.sm,
+          ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
                 child: data.isGroup
                     ? const CircleAvatar(child: Icon(Icons.groups_outlined))
                     : CampusAvatar(label: data.title),
               ),
-              const SizedBox(width: CampusSpace.md),
+              const SizedBox(width: CampusSpace.sm + CampusSpace.xs),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: data.unreadCount > 0
-                            ? FontWeight.bold
-                            : null,
+                child: Semantics(
+                  label: switch (unread) {
+                    null => null,
+                    0 => context.l10n.chatsNoUnreadMessages,
+                    final count => context.l10n.chatsUnreadCount(count),
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _heading(
+                        theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: hasUnread ? FontWeight.bold : null,
+                        ),
+                        supporting,
                       ),
-                    ),
-                    if (data.listing case final listing?)
-                      Text(listing, style: supporting),
-                    const SizedBox(height: CampusSpace.xs),
-                    Text.rich(
-                      _preview(theme.colorScheme),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (data.time case final time?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: CampusSpace.xs),
-                        child: Text(time, style: supporting),
+                      if (data.listing case final listing?)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.article_outlined,
+                              size: CampusSpace.md,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: CampusSpace.xs),
+                            Expanded(child: Text(listing, style: supporting)),
+                          ],
+                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text.rich(
+                              _preview(colors),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (hasUnread) ...[
+                            const SizedBox(width: CampusSpace.sm),
+                            ExcludeSemantics(
+                              child: Badge.count(
+                                key: const Key('chat-unread-count'),
+                                count: unread,
+                                largeSize: CampusSpace.lg,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: CampusSpace.xs,
+                                ),
+                                textStyle: theme.textTheme.labelMedium,
+                                backgroundColor: colors.primary,
+                                textColor: colors.onPrimary,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                  ],
-                ),
-              ),
-              if (data.unreadCount > 0) ...[
-                const SizedBox(width: CampusSpace.sm),
-                Semantics(
-                  label: data.unreadLabel,
-                  excludeSemantics: data.unreadLabel != null,
-                  child: Badge.count(
-                    key: const Key('chat-unread-count'),
-                    count: data.unreadCount,
-                    backgroundColor: theme.colorScheme.primary,
-                    textColor: theme.colorScheme.onPrimary,
+                    ],
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _heading(TextStyle? titleStyle, TextStyle? timeStyle) {
+    final title = Text(data.title, style: titleStyle);
+    final time = data.time;
+    if (time == null) return title;
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(child: title),
+          const SizedBox(width: CampusSpace.sm),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
+            child: Text(time, style: timeStyle, textAlign: TextAlign.end),
+          ),
+        ],
       ),
     );
   }

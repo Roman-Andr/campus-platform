@@ -24,6 +24,7 @@ class CampusPhoto extends ConsumerWidget {
     required this.cacheKey,
     this.fit = BoxFit.cover,
     this.semanticLabel,
+    this.fallback,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class CampusPhoto extends ConsumerWidget {
   final String cacheKey;
   final BoxFit fit;
   final String? semanticLabel;
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Image(
@@ -38,9 +40,9 @@ class CampusPhoto extends ConsumerWidget {
     fit: fit,
     semanticLabel: semanticLabel,
     frameBuilder: (context, child, frame, sync) =>
-        frame == null && !sync ? const PhotoPlaceholder() : child,
+        frame == null && !sync ? fallback ?? const PhotoPlaceholder() : child,
     errorBuilder: (context, _, _) =>
-        const PhotoPlaceholder(icon: Icons.broken_image_outlined),
+        fallback ?? const PhotoPlaceholder(icon: Icons.broken_image_outlined),
   );
 }
 

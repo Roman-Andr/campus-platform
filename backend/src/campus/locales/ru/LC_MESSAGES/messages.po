@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 21:40+0300\n"
+"POT-Creation-Date: 2026-12-02 23:31+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -241,6 +241,10 @@ msgstr "Чат недоступен"
 
 msgid "Chat not found"
 msgstr "Чат не найден"
+
+#, python-brace-format
+msgid "Choose a CSV file no larger than {max_bytes} bytes."
+msgstr "Выберите файл CSV размером не более {max_bytes} байт."
 
 msgid "Choose a complaint reason"
 msgstr "Выберите причину жалобы"
@@ -586,6 +590,9 @@ msgstr "Вы не записаны"
 msgid "Nothing to dispute"
 msgstr "Нечего оспаривать."
 
+msgid "Official list storage is unavailable."
+msgstr "Хранилище официальных списков недоступно."
+
 msgid ""
 "Only a loan whose item was handed over and is not returned yet can be "
 "marked 'not returned'."
@@ -808,6 +815,12 @@ msgstr "Что-то пошло не так на нашей стороне. По�
 
 msgid "Students must give their course."
 msgstr "Студенту нужно указать курс."
+
+msgid "The CSV file exceeds the allowed size."
+msgstr "Файл CSV превышает допустимый размер."
+
+msgid "The CSV upload link has expired."
+msgstr "Срок действия ссылки на загрузку CSV истёк."
 
 msgid "The Idempotency-Key header must be a UUID."
 msgstr "Заголовок Idempotency-Key должен быть UUID."
@@ -1368,6 +1381,9 @@ msgstr "Требуется обновление"
 #, python-brace-format
 msgid "Updates for this item: {count}"
 msgstr "Обновлений по этому объекту: {count}"
+
+msgid "Upload the CSV file first."
+msgstr "Сначала загрузите файл CSV."
 
 msgid "Use RFC 3339 with an explicit UTC offset."
 msgstr "Используйте RFC 3339 с явно указанным смещением UTC."

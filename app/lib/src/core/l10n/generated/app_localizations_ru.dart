@@ -141,14 +141,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'Слишком много запросов. Подождите немного и попробуйте ещё раз.';
 
   @override
-  String get signInTitle => 'Вход';
+  String get signInAccessTitle => 'Вход по почте';
 
   @override
   String get signInEmailIntro =>
-      'Войдите с почтой вуза или резервным личным адресом: мы пришлём на него код для входа.';
+      'Войдите с почтой вуза или привязанным резервным адресом.';
 
   @override
-  String get signInEmailLabel => 'Почта вуза или резервная';
+  String get signInEmailLabel => 'Электронная почта';
+
+  @override
+  String get signInEmailHint => 'name@edu.ru';
+
+  @override
+  String get signInEmailHelp => 'Пришлём код для входа на этот адрес.';
 
   @override
   String get signInEmailInvalid =>
@@ -2306,6 +2312,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatGroupTyping => 'Кто-то печатает…';
 
   @override
+  String get chatsNoUnreadMessages => 'Нет непрочитанных сообщений';
+
+  @override
   String chatsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4087,7 +4096,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Создание доступно действующим студентам и сотрудникам.';
 
   @override
-  String get signInCommunityTitle => 'Закрытое сообщество вуза';
+  String get signInCommunityIntro =>
+      'Закрытое сообщество для студентов и сотрудников нашего университета';
 
   @override
   String get signInCodeDelivery => 'Проверьте почту';
@@ -4139,6 +4149,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get discoveryAreaLimited =>
       'В этой области вам доступны только объявления для всего университета.';
+
+  @override
+  String get discoveryExplore => 'Всё рядом';
+
+  @override
+  String get discoveryThingsHint => 'Отдать, взять или обменять';
+
+  @override
+  String get discoverySkillsHint => 'Делиться знаниями';
+
+  @override
+  String get discoveryHelpHint => 'Поддержать или попросить';
+
+  @override
+  String get discoveryEventsHint => 'Встречи, игры, лекции';
+
+  @override
+  String get discoveryPurchasesHint => 'Покупать вместе';
 
   @override
   String get discoveryThings => 'Вещи';
