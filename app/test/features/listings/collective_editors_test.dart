@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:campus/src/core/auth/auth_session.dart';
-
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/interceptors.dart'
     show idempotencyKeyHeader;
+import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
