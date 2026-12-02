@@ -3,6 +3,7 @@ import 'package:campus/src/features/privacy/application/privacy.dart'
     hide blockedUser;
 import 'package:campus/src/features/privacy/data/privacy_api.dart';
 import 'package:campus/src/features/privacy/domain/privacy.dart';
+import 'package:campus/src/features/profile/presentation/profile_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,9 +148,14 @@ void main() {
     container.read(appRouterProvider).go(AppRoutes.profile);
     await tester.pumpAndSettle();
 
+    final profileScroll = find.descendant(
+      of: find.byType(ProfileScreen),
+      matching: find.byType(Scrollable),
+    );
     await tester.scrollUntilVisible(
       find.byKey(const Key('profile-message-policy')),
       300,
+      scrollable: profileScroll,
     );
     await tester.tap(find.byKey(const Key('profile-message-policy')));
     await tester.pumpAndSettle();
@@ -160,6 +166,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('profile-blocked-users')),
       300,
+      scrollable: profileScroll,
     );
     await tester.tap(find.byKey(const Key('profile-blocked-users')));
     await tester.pumpAndSettle();
@@ -212,6 +219,10 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('blocked-more-retry')),
         120,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('blocked-list')),
+          matching: find.byType(Scrollable),
+        ),
       );
 
       expect(find.byKey(const Key('blocked-more-error')), findsOneWidget);
