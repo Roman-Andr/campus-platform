@@ -27,10 +27,10 @@ class ProfileScreen extends ConsumerWidget {
         title: Text(l10n.profileTitle),
         actions: [
           IconButton(
-            key: const Key('profile-chats'),
-            icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: l10n.profileChats,
-            onPressed: () => context.push(AppRoutes.chats),
+            key: const Key('profile-settings'),
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: l10n.settingsTitle,
+            onPressed: () => context.push(AppRoutes.settings),
           ),
           if (user != null)
             IconButton(

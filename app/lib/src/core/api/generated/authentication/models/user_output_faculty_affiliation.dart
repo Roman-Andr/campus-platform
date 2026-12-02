@@ -5,8 +5,8 @@ import 'affiliation_state.dart';
 sealed class UserOutputFacultyAffiliation {
   factory UserOutputFacultyAffiliation.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches217(json)) "AffiliationState",
-      if (_matches218(json)) "Null",
+      if (_matches222(json)) "AffiliationState",
+      if (_matches223(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,7 +42,7 @@ class UserOutputFacultyAffiliationNull implements UserOutputFacultyAffiliation {
   Object? toJson() => value;
 }
 
-bool _matches217(Object? value) => (_matches5(value));
+bool _matches222(Object? value) => (_matches5(value));
 bool _matches5(Object? value) =>
     (const <Object?>[
       "claimed",
@@ -51,4 +51,4 @@ bool _matches5(Object? value) =>
       "revoked",
     ].contains(value)) &&
     ((value is String));
-bool _matches218(Object? value) => ((value == null));
+bool _matches223(Object? value) => ((value == null));

@@ -124,7 +124,7 @@ Future<ProviderContainer> openMy(
     InMemorySettingsRepository(),
     adapter: server,
   );
-  unawaited(container.read(appRouterProvider).push('/my-listings'));
+  container.read(appRouterProvider).go(AppRoutes.tasks);
   await tester.pumpAndSettle();
   await tester.tap(find.text('My participation'));
   await tester.pumpAndSettle();

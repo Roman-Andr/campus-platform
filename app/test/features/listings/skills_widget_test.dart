@@ -112,7 +112,11 @@ void main() {
     english(tester);
     final server = skillServer();
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byKey(const Key('feed-create-skill')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/skills/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(CreateSkillScreen), findsOneWidget);
     await tester.tap(find.byKey(const Key('skill-publish')));
@@ -165,7 +169,11 @@ void main() {
       onPublish: (_) => problemBody(422, 'listing_content_invalid'),
     );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byKey(const Key('feed-create-skill')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/skills/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('skill-title')),

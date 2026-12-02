@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/router/app_router.dart';
@@ -118,7 +117,11 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byKey(const Key('feed-create-help')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/help/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(CreateHelpScreen), findsOneWidget);
 
@@ -280,7 +283,7 @@ void main() {
     );
 
     // The same notice is visible in "My participation".
-    unawaited(container.read(appRouterProvider).push('/my-listings'));
+    container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
     await tester.tap(find.text('My participation'));
     await tester.pumpAndSettle();

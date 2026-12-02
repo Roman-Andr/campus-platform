@@ -97,7 +97,11 @@ void main() {
       adapter: loanFormServer(),
     );
 
-    await tester.tap(find.byKey(const Key('feed-create-loan')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/loan/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
 
     expect(find.text('New loan listing'), findsOneWidget);

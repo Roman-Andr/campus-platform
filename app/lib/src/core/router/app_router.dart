@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -43,12 +44,17 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/client_update.dart';
 import '../auth/auth_session.dart';
+import '../design_system/motion/campus_motion.dart';
+import 'app_shell.dart';
+import 'deferred_location.dart';
+import 'destinations.dart';
 
 part 'app_router.g.dart';
 
 /// Route locations of the app.
 abstract final class AppRoutes {
-  static const home = '/';
+  static const home = CampusDestination.homeLocation;
+  static const tasks = CampusDestination.tasksLocation;
   static const settings = '/settings';
   static const devices = '/settings/devices';
   static const consents = '/settings/consents';
@@ -56,14 +62,14 @@ abstract final class AppRoutes {
   static const signIn = '/sign-in';
   static const signInCode = '/sign-in/code';
   static const signInName = '/sign-in/name';
-  static const profile = '/profile';
+  static const profile = CampusDestination.profileLocation;
   static const profileEdit = '/profile/edit';
   static const profileEmails = '/profile/emails';
   static const profileSkills = '/profile/skills';
   static const messagePolicy = '/profile/message-policy';
   static const blockedUsers = '/profile/blocked';
   static const notifications = '/notifications';
-  static const chats = '/chats';
+  static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
   static const chatPath = '/chats/:chatId';
 
@@ -97,10 +103,38 @@ abstract final class AppRoutes {
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
+  final deferred = DeferredLocation();
+  final rootNavigator = GlobalKey<NavigatorState>();
   final router = GoRouter(
+    navigatorKey: rootNavigator,
     initialLocation: AppRoutes.home,
-    redirect: (context, state) => _redirect(ref, state.matchedLocation),
+    redirect: (context, state) => _redirect(ref, state, deferred),
     routes: [
+      StatefulShellRoute(
+        branches: [
+          for (final destination in CampusDestination.values)
+            StatefulShellBranch(
+              routes: [_branchRoute(destination, rootNavigator)],
+            ),
+        ],
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        navigatorContainerBuilder: (context, shell, children) => Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var index = 0; index < children.length; index++)
+              Offstage(
+                offstage: index != shell.currentIndex,
+                child: ExcludeFocus(
+                  excluding: index != shell.currentIndex,
+                  child: CampusMotionVisibility(
+                    active: index == shell.currentIndex,
+                    child: children[index],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
       GoRoute(
         path: '/giveaway/new',
         builder: (context, state) => const CreateListingScreen(),
@@ -149,10 +183,7 @@ GoRouter appRouter(Ref ref) {
         path: '/purchase/new',
         builder: (context, state) => const CreatePurchaseScreen(),
       ),
-      GoRoute(
-        path: '/my-listings',
-        builder: (context, state) => const MyListingsScreen(),
-      ),
+
       GoRoute(
         path: '/favorites',
         builder: (context, state) => const FavoritesScreen(),
@@ -264,48 +295,7 @@ GoRouter appRouter(Ref ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
-        routes: [
-          GoRoute(
-            path: AppRoutes.settings.substring(1),
-            builder: (context, state) => const SettingsScreen(),
-            routes: [
-              GoRoute(
-                path: 'devices',
-                builder: (context, state) => const DevicesScreen(),
-              ),
-              GoRoute(
-                path: 'consents',
-                builder: (context, state) => const ConsentsScreen(),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: AppRoutes.profile.substring(1),
-            builder: (context, state) => const ProfileScreen(),
-            routes: [
-              GoRoute(
-                path: AppRoutes.profileEdit.split('/').last,
-                builder: (context, state) => const ProfileFormScreen(),
-              ),
-              GoRoute(
-                path: AppRoutes.profileSkills.split('/').last,
-                builder: (context, state) => const SkillsScreen(),
-              ),
-              GoRoute(
-                path: AppRoutes.messagePolicy.split('/').last,
-                builder: (context, state) => const MessagePolicyScreen(),
-              ),
-              GoRoute(
-                path: AppRoutes.blockedUsers.split('/').last,
-                builder: (context, state) => const BlockedUsersScreen(),
-              ),
-            ],
-          ),
-        ],
-      ),
+
       GoRoute(
         path: AppRoutes.profileSetup,
         builder: (context, state) => const ProfileFormScreen(onboarding: true),
@@ -331,25 +321,6 @@ GoRouter appRouter(Ref ref) {
         path: AppRoutes.userReviewsPath,
         builder: (context, state) =>
             ProfileReviewsScreen(userId: state.pathParameters['userId']!),
-      ),
-      GoRoute(
-        path: AppRoutes.chats,
-        builder: (context, state) => const ChatsScreen(),
-        routes: [
-          GoRoute(
-            path: 'search',
-            builder: (context, state) => const ChatSearchScreen(),
-          ),
-          GoRoute(
-            path: ':chatId',
-            builder: (context, state) => ChatScreen(
-              id: state.pathParameters['chatId']!,
-              initialSequence: int.tryParse(
-                state.uri.queryParameters['message'] ?? '',
-              ),
-            ),
-          ),
-        ],
       ),
       GoRoute(
         path: AppRoutes.signIn,
@@ -384,9 +355,84 @@ GoRouter appRouter(Ref ref) {
   return router;
 }
 
-String? _redirect(Ref ref, String location) {
-  // Once the server rejects this version, nothing but the update screen
-  // is reachable.
+GoRoute _branchRoute(
+  CampusDestination destination,
+  GlobalKey<NavigatorState> rootNavigator,
+) => switch (destination) {
+  CampusDestination.home => GoRoute(
+    path: destination.location,
+    builder: (context, state) => const HomeScreen(),
+    routes: [
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: AppRoutes.settings.substring(1),
+        builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'devices',
+            builder: (context, state) => const DevicesScreen(),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'consents',
+            builder: (context, state) => const ConsentsScreen(),
+          ),
+        ],
+      ),
+    ],
+  ),
+  CampusDestination.tasks => GoRoute(
+    path: destination.location,
+    builder: (context, state) => const MyListingsScreen(),
+  ),
+  CampusDestination.chats => GoRoute(
+    path: destination.location,
+    builder: (context, state) => const ChatsScreen(),
+    routes: [
+      GoRoute(
+        path: 'search',
+        builder: (context, state) => const ChatSearchScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: ':chatId',
+        builder: (context, state) => ChatScreen(
+          id: state.pathParameters['chatId']!,
+          initialSequence: int.tryParse(
+            state.uri.queryParameters['message'] ?? '',
+          ),
+        ),
+      ),
+    ],
+  ),
+  CampusDestination.profile => GoRoute(
+    path: destination.location,
+    builder: (context, state) => const ProfileScreen(),
+    routes: [
+      GoRoute(
+        path: AppRoutes.profileEdit.split('/').last,
+        builder: (context, state) => const ProfileFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSkills.split('/').last,
+        builder: (context, state) => const SkillsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.messagePolicy.split('/').last,
+        builder: (context, state) => const MessagePolicyScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.blockedUsers.split('/').last,
+        builder: (context, state) => const BlockedUsersScreen(),
+      ),
+    ],
+  ),
+};
+
+String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
+  final location = state.matchedLocation;
+  // A rejected version takes precedence over session and profile state.
   if (ref.read(clientUpdateRequiredProvider) != null) {
     return location == AppRoutes.updateRequired
         ? null
@@ -395,26 +441,46 @@ String? _redirect(Ref ref, String location) {
   final signingIn =
       location == AppRoutes.signIn ||
       location.startsWith('${AppRoutes.signIn}/');
+  final onboarding =
+      location == AppRoutes.profileSetup ||
+      location == AppRoutes.profileSetupPhoto ||
+      location == AppRoutes.profileSetupSkills;
+
+  void rememberDestination() {
+    if (state.error == null &&
+        !signingIn &&
+        !onboarding &&
+        location != AppRoutes.updateRequired &&
+        location != AppRoutes.home) {
+      deferred.remember(state.uri);
+    }
+  }
+
   switch (ref.read(authStatusProvider).value) {
     case AuthenticationStatus.unauthenticated:
-      // Signed out, including a session revoked on the server: only the
-      // sign-in steps, each after the previous one.
-      if (!signingIn) return AppRoutes.signIn;
+      if (!signingIn) {
+        rememberDestination();
+        return AppRoutes.signIn;
+      }
       final draft = ref.read(signInFlowProvider);
       if (location == AppRoutes.signInCode && draft.email == null ||
           location == AppRoutes.signInName && draft.code == null) {
         return AppRoutes.signIn;
       }
     case AuthenticationStatus.authenticated:
-      if (signingIn) return AppRoutes.home;
-      // Until the profile is filled in, only the screen that fills it in;
-      // once it is, the optional photo and skills steps follow. While the
-      // profile loads (or fails to) the user stays where they are.
       final user = ref.read(myProfileProvider).value;
-      if (user != null && !user.profileComplete) {
+      if (user?.profileComplete == false) {
+        rememberDestination();
         if (location != AppRoutes.profileSetup) return AppRoutes.profileSetup;
       } else if (location == AppRoutes.profileSetup) {
         return AppRoutes.profileSetupPhoto;
+      } else if (signingIn || location == AppRoutes.home) {
+        // While the profile is loading, Home keeps the existing loading and
+        // error behavior. Reevaluate the pending destination after it loads.
+        final destination = user?.profileComplete == true
+            ? deferred.take()
+            : null;
+        return destination ?? (signingIn ? AppRoutes.home : null);
       }
     case AuthenticationStatus.initial || null:
   }

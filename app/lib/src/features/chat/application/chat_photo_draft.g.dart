@@ -73,7 +73,7 @@ final class ChatPhotoDraftProvider
   }
 }
 
-String _$chatPhotoDraftHash() => r'594fb507e25ce7e991acdfdd80b7b0b41e327276';
+String _$chatPhotoDraftHash() => r'a45ef35ebd6ead24377684e42e43b86785cb052e';
 
 /// Photos of one chat composer.
 ///

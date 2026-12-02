@@ -15,6 +15,7 @@ abstract final class CampusGeometry {
   static const controlRadius = 12.0;
   static const cardRadius = 20.0;
   static const sheetRadius = 28.0;
+  static const photoWidth = 136.0;
   static const target = 48.0;
   static const focusWidth = 2.0;
   static const raised = 1.0;
@@ -23,6 +24,16 @@ abstract final class CampusGeometry {
 }
 
 abstract final class CampusMotion {
+  static bool reduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.reduceMotionOf(context);
+  static Duration duration(BuildContext context, Duration normal) =>
+      reduced(context) ? Duration.zero : normal;
+  static AnimationStyle modalStyle(BuildContext context) => AnimationStyle(
+    duration: duration(context, transition),
+    reverseDuration: duration(context, content),
+  );
+
   static const feedback = Duration(milliseconds: 120);
   static const content = Duration(milliseconds: 180);
   static const transition = Duration(milliseconds: 260);

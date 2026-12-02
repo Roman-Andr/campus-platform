@@ -7,6 +7,12 @@ msgstr ""
 msgid "A chat must have two different members."
 msgstr ""
 
+msgid "A complaint is filed about somebody else's content or profile."
+msgstr ""
+
+msgid "A decided case cannot be decided again."
+msgstr ""
+
 msgid "A decided dispute cannot be decided again."
 msgstr ""
 
@@ -89,9 +95,6 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr ""
 
-msgid "A return can be confirmed only after the handover of the item."
-msgstr ""
-
 msgid "A review cannot be changed after it is revealed."
 msgstr ""
 
@@ -126,6 +129,12 @@ msgstr ""
 
 #, python-brace-format
 msgid "At most {max} skills."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Attach up to {max} messages of the same chat, and only to a complaint "
+"about a message."
 msgstr ""
 
 msgid "Attendance code expired"
@@ -176,6 +185,9 @@ msgstr ""
 msgid "Chat not found"
 msgstr ""
 
+msgid "Choose a complaint reason"
+msgstr ""
+
 msgid "Choose a listing category."
 msgstr ""
 
@@ -183,6 +195,9 @@ msgid "Choose a published version of the community rules."
 msgstr ""
 
 msgid "Choose an action that applies to this kind of dispute."
+msgstr ""
+
+msgid "Choose one of the active reasons of the community rules."
 msgstr ""
 
 msgid "Client version missing"
@@ -290,6 +305,9 @@ msgstr ""
 msgid "Internal error"
 msgstr ""
 
+msgid "Invalid attached messages"
+msgstr ""
+
 msgid "Invalid cancellation reason."
 msgstr ""
 
@@ -297,6 +315,9 @@ msgid "Invalid chat photo."
 msgstr ""
 
 msgid "Invalid client version"
+msgstr ""
+
+msgid "Invalid complaint comment"
 msgstr ""
 
 msgid "Invalid consent decision"
@@ -602,6 +623,10 @@ msgid "Realtime is unavailable"
 msgstr ""
 
 #, python-brace-format
+msgid "Reload the case. Its current version is {version}."
+msgstr ""
+
+#, python-brace-format
 msgid "Reload the complaint reason. Its current version is {version}."
 msgstr ""
 
@@ -650,6 +675,10 @@ msgid "Send the current settings version to replace muted chats."
 msgstr ""
 
 msgid "Session not found"
+msgstr ""
+
+#, python-brace-format
+msgid "Shorten the comment to {max} characters."
 msgstr ""
 
 msgid "Sign-in attempts exceeded"
@@ -701,6 +730,9 @@ msgstr ""
 msgid "The capacity cannot be less than the number registered."
 msgstr ""
 
+msgid "The case was changed by someone else"
+msgstr ""
+
 msgid "The channel name is not a Campus realtime channel."
 msgstr ""
 
@@ -725,6 +757,9 @@ msgid "The complaint reason code is already used"
 msgstr ""
 
 msgid "The complaint reason was edited"
+msgstr ""
+
+msgid "The complaints are already decided"
 msgstr ""
 
 msgid "The composition is fixed."
@@ -787,11 +822,6 @@ msgstr ""
 msgid "The interaction cannot be reviewed"
 msgstr ""
 
-msgid ""
-"The interaction is already completed by a stored QR confirmation; this "
-"offline confirmation was not stored."
-msgstr ""
-
 msgid "The interaction is not accepted and cannot be completed."
 msgstr ""
 
@@ -817,9 +847,6 @@ msgstr ""
 msgid ""
 "The item was handed over; the loan ends with its return or the owner's "
 "'not returned' mark."
-msgstr ""
-
-msgid "The item was not handed over yet"
 msgstr ""
 
 msgid "The listing and the interaction do not belong together."
@@ -868,6 +895,11 @@ msgstr ""
 msgid "The meeting is scheduled."
 msgstr ""
 
+msgid ""
+"The meeting or stage is already confirmed. The client should treat this "
+"as 'already confirmed' and remove the offline code from its queue."
+msgstr ""
+
 msgid "The meeting place must not be empty or too long."
 msgstr ""
 
@@ -899,6 +931,9 @@ msgid "The moderator decided the payment dispute."
 msgstr ""
 
 msgid "The moderator decides the payment dispute before either side answers."
+msgstr ""
+
+msgid "The moderator restored your hidden content."
 msgstr ""
 
 #, python-brace-format
@@ -1142,6 +1177,9 @@ msgid ""
 "{version} or newer."
 msgstr ""
 
+msgid "Too many complaints. Try again later."
+msgstr ""
+
 msgid "Too many listing actions. Try again later."
 msgstr ""
 
@@ -1202,6 +1240,9 @@ msgstr ""
 msgid "You cannot block yourself."
 msgstr ""
 
+msgid "You cannot complain about yourself"
+msgstr ""
+
 msgid "You have a new notification."
 msgstr ""
 
@@ -1223,6 +1264,9 @@ msgstr ""
 msgid ""
 "Your account e-mail addresses have changed. If this was not you, contact "
 "support."
+msgstr ""
+
+msgid "Your content is hidden until a moderator reviews the complaints."
 msgstr ""
 
 msgid "Your meeting starts soon."

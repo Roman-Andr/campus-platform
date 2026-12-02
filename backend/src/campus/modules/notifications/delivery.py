@@ -50,6 +50,7 @@ NOTIFICATION_TYPES = frozenset(
         "deadline.reminder",
         "moderation.decided",
         "identity.dormitory_renewal",
+        "moderation.hidden",
         "event.reminder",
         "return.reminder",
     }
