@@ -38132,6 +38132,13 @@
             "type": "object",
             "title": "Params"
           },
+          "event_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Event Count",
+            "description": "Number of distinct events in this notification.",
+            "default": 1
+          },
           "read": {
             "type": "boolean",
             "title": "Read",

@@ -23,6 +23,7 @@ from uuid import UUID
 import httpx2
 import jwt
 import structlog
+from redis.asyncio import Redis
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +40,7 @@ from campus.modules.identity import (
 )
 from campus.modules.notifications.delivery import register_channel
 from campus.modules.notifications.models import Notification, PushToken
+from campus.modules.notifications.preferences import is_chat_member, muted_chat_id
 
 logger = structlog.get_logger(__name__)
 
@@ -253,9 +255,25 @@ async def deliver_push(
     )
     if not tokens:
         return
+    settings = get_settings()
+    chat_id = muted_chat_id(notification)
+    if chat_id is not None:
+        if not await is_chat_member(session, notification.recipient_id, chat_id):
+            return
+        if not notification.important and settings.redis_url is not None:
+            from campus.modules.chat import chat_is_open  # noqa: PLC0415 - import cycle
+
+            async with Redis.from_url(settings.redis_url.get_secret_value()) as redis:
+                if await chat_is_open(
+                    session,
+                    redis,
+                    chat_id=chat_id,
+                    user_id=notification.recipient_id,
+                    settings=settings,
+                ):
+                    return
     await lock_consent_state(session, notification.recipient_id)
     allowed = await cross_border_allowed(session, notification.recipient_id)
-    settings = get_settings()
     temporary: FcmTemporaryError | None = None
     for token in tokens:
         payload = push_payload(
