@@ -2318,6 +2318,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatIncomingRead => 'Read by you';
+
+  @override
+  String get chatGroupInputHint => 'Message the group';
+
+  @override
+  String get chatOpenContext => 'Open linked listing';
+
+  @override
+  String get chatListingContext => 'Linked listing';
+
+  @override
+  String get chatPhotoReady => 'Photo ready';
+
+  @override
   String get chatEmpty => 'No messages yet. Say hello.';
 
   @override

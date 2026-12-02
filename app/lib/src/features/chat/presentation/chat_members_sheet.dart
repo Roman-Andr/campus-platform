@@ -45,13 +45,9 @@ class ChatMembersSheet extends ConsumerWidget {
                   data: (members) => Column(
                     children: [
                       for (final member in members)
-                        ListTile(
-                          title: Text(
-                            '${member.firstName} ${member.lastName}'.trim(),
-                          ),
-                          subtitle: member.isOrganizer
-                              ? Text(l10n.chatGroupOrganizer)
-                              : null,
+                        _MemberRow(
+                          name: '${member.firstName} ${member.lastName}'.trim(),
+                          organizer: member.isOrganizer,
                         ),
                     ],
                   ),
@@ -60,4 +56,21 @@ class ChatMembersSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({required this.name, required this.organizer});
+
+  final String name;
+  final bool organizer;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: CampusSpace.sm),
+    child: ListTile(
+      leading: ExcludeSemantics(child: CampusAvatar(label: name)),
+      title: Text(name),
+      subtitle: organizer ? Text(context.l10n.chatGroupOrganizer) : null,
+    ),
+  );
 }
