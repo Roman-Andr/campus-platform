@@ -52,19 +52,22 @@ void main() {
     int eventCount = 1,
     bool read = false,
   }) {
-    final time = DateTime.utc(2026, 11, 14, 9, minute).toIso8601String();
-    return NotificationOutput.fromJson({
-      'id': id,
-      'sequence': sequence,
-      'type': type,
-      'object_id': objectId,
-      'occurred_at': time,
-      'created_at': time,
-      'text': {'ru': ru, 'en': en},
-      'params': params,
-      'event_count': eventCount,
-      'read': read,
-    });
+    final time = tz.TZDateTime.from(
+      DateTime.utc(2026, 11, 14, 9, minute),
+      zone,
+    );
+    return NotificationOutput(
+      id: id,
+      sequence: sequence,
+      type: type,
+      objectId: objectId,
+      occurredAt: time,
+      createdAt: time,
+      text: {'ru': ru, 'en': en},
+      params: params,
+      eventCount: eventCount,
+      read: read,
+    );
   }
 
   final previousZone = tz.local;
