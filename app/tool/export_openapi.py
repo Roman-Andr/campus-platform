@@ -71,6 +71,16 @@ def main() -> None:
     output = Path(sys.argv[1])
     # Defaults only: the schema must not depend on the local environment.
     schema = create_app(Settings(_env_file=None)).openapi()  # type: ignore[call-arg]
+    # The route returns the existing open complaint with 200 on a duplicate.
+    # FastAPI only exports its decorator's default 201 response.
+    complaints = schema["paths"]["/api/v1/complaints"]["post"]["responses"]
+    complaints.setdefault(
+        "200",
+        {
+            "description": "Existing complaint about the same open case.",
+            "content": complaints["201"]["content"],
+        },
+    )
     text = json.dumps(normalize(schema), indent=2, ensure_ascii=False)
     output.write_text(text + "\n", encoding="utf-8")
 

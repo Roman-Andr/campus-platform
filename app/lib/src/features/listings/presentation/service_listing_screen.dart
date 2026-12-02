@@ -7,6 +7,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
+import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_actions.dart';
 import '../application/lesson_config.dart';
@@ -98,6 +99,18 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
 
     return ServiceListingLayout(
       title: listing.title,
+      appBarActions: [
+        if (user != null &&
+            !owner &&
+            !widget.refreshing &&
+            widget.loadError == null &&
+            listing.status != ListingStatus.hidden &&
+            listing.status != ListingStatus.draft)
+          ReportContentButton(
+            type: ComplaintTargetType.listing,
+            id: listing.id,
+          ),
+      ],
       labels: [
         StatusLabel(
           data: StatusViewData(label: listingKindName(l, listing.kind)),

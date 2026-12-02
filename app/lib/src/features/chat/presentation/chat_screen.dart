@@ -14,7 +14,9 @@ import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../../../core/realtime/realtime_models.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../complaints/presentation/complaint_form.dart';
 import '../../listings/application/listings.dart';
 import '../../privacy/application/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
@@ -35,7 +37,7 @@ import 'chat_members_sheet.dart';
 
 enum _ChatPrivacyAction { block, unblock }
 
-enum _MessageAction { reply, edit, delete }
+enum _MessageAction { reply, edit, delete, report }
 
 /// A personal or group dialog: history ordered by the server, a durable composer
 /// and live wakeups that reconcile the history through the API.
@@ -312,7 +314,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _showMessageActions(ChatThreadItem item, bool blocked) async {
     if (item.isPending || item.id == null) return;
     final l10n = context.l10n;
-    final mine = item.senderId == ref.read(myProfileProvider).value?.id;
+    final me = ref.read(myProfileProvider).value;
+    final mine = item.senderId == me?.id;
     final action = await showModalBottomSheet<_MessageAction>(
       context: context,
       builder: (context) => SafeArea(
@@ -340,6 +343,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 title: Text(l10n.chatDelete),
                 onTap: () => Navigator.of(context).pop(_MessageAction.delete),
               ),
+            if (me != null && !mine)
+              ListTile(
+                key: const Key('chat-action-report'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l10n.complaintAction),
+                onTap: () => Navigator.of(context).pop(_MessageAction.report),
+              ),
           ],
         ),
       ),
@@ -360,7 +370,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         await _editMessage(item);
       case _MessageAction.delete:
         await _deleteMessage(item);
+      case _MessageAction.report:
+        await _reportMessage(item.id!);
     }
+  }
+
+  Future<void> _reportMessage(String id) async {
+    final me = ref.read(myProfileProvider).value;
+    final history = ref.read(chatHistoryProvider(widget.id)).value;
+    if (me == null || history == null) return;
+    final messages = history.messages;
+    final target = messages.where((message) => message.id == id).firstOrNull;
+    if (target == null) return;
+    final l10n = context.l10n;
+    final timezone = me.cityTimezone ?? 'UTC';
+    ComplaintMessagePreview preview(MessageOutput message) => (
+      id: message.id,
+      text: message.text,
+      sentAt: formatCityTime(
+        message.createdAt,
+        timezone: timezone,
+        city: timezone,
+        l10n: l10n,
+        includeDate: true,
+      ),
+      photoCount: message.photoIds?.length ?? 0,
+    );
+    await openComplaintForm(
+      context,
+      type: ComplaintTargetType.message,
+      id: id,
+      message: preview(target),
+      otherMessages: [
+        for (final message in messages.reversed)
+          if (message.id != id) preview(message),
+      ],
+    );
   }
 
   bool _isGone(Object error) {

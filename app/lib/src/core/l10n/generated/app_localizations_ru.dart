@@ -4143,4 +4143,149 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get publicationEditorUnpinned => 'Не закреплено';
+
+  @override
+  String get complaintAction => 'Пожаловаться';
+
+  @override
+  String get complaintTargetListing => 'Объявление';
+
+  @override
+  String get complaintTargetMessage => 'Сообщение в чате';
+
+  @override
+  String get complaintTargetReview => 'Отзыв';
+
+  @override
+  String get complaintTargetProfile => 'Профиль';
+
+  @override
+  String get complaintTargetOther => 'Материал';
+
+  @override
+  String get complaintReason => 'Причина жалобы';
+
+  @override
+  String get complaintNoReasons => 'Нет доступных причин для жалобы.';
+
+  @override
+  String complaintRule(String clause) {
+    return 'Правила сообщества, пункт $clause';
+  }
+
+  @override
+  String get complaintAttachments => 'Приложенные сообщения';
+
+  @override
+  String get complaintAttachmentsHint =>
+      'Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.';
+
+  @override
+  String get complaintReportedMessage =>
+      'Сообщение, на которое вы жалуетесь · прикладывается всегда';
+
+  @override
+  String complaintPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count фото',
+      many: '$count фото',
+      few: '$count фото',
+      one: '$count фото',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get complaintComment => 'Комментарий (необязательно)';
+
+  @override
+  String get complaintSend => 'Отправить жалобу';
+
+  @override
+  String get complaintSending => 'Отправляем…';
+
+  @override
+  String complaintSent(String status) {
+    return 'Жалоба принята. $status';
+  }
+
+  @override
+  String get complaintReasonInvalid =>
+      'Эта причина больше недоступна. Выберите другую.';
+
+  @override
+  String get complaintOwnContent =>
+      'Пожаловаться можно только на чужой материал.';
+
+  @override
+  String get complaintMessagesInvalid =>
+      'Часть приложенных сообщений недоступна или их слишком много. Попробуйте приложить меньше сообщений.';
+
+  @override
+  String get complaintCommentInvalid =>
+      'Сократите комментарий и попробуйте снова.';
+
+  @override
+  String get complaintConflict =>
+      'Этот запрос конфликтует с предыдущей жалобой. Перед повтором проверьте свои жалобы.';
+
+  @override
+  String get complaintsTitle => 'Жалобы и модерация';
+
+  @override
+  String get complaintsFiled => 'Мои жалобы';
+
+  @override
+  String get complaintsHidden => 'Скрытые материалы';
+
+  @override
+  String get complaintsFiledEmpty => 'Вы ещё не подавали жалобы.';
+
+  @override
+  String get complaintsHiddenEmpty =>
+      'У вас нет материалов, скрытых до решения модератора.';
+
+  @override
+  String get complaintStatusOpen => 'На рассмотрении';
+
+  @override
+  String get complaintStatusConfirmed => 'Подтверждена';
+
+  @override
+  String get complaintStatusRejected => 'Отклонена';
+
+  @override
+  String get complaintStatusUnknown => 'Статус недоступен';
+
+  @override
+  String complaintFiledAt(String date) {
+    return 'Подана $date';
+  }
+
+  @override
+  String complaintReviewedAt(String date) {
+    return 'Рассмотрена $date';
+  }
+
+  @override
+  String complaintHiddenAt(String date) {
+    return 'Скрыто $date';
+  }
+
+  @override
+  String get complaintOpenListing => 'Открыть объявление';
+
+  @override
+  String get complaintsPrevious => 'Предыдущие жалобы';
+
+  @override
+  String get complaintsNext => 'Более ранние жалобы';
+
+  @override
+  String get complaintChooseMessages => 'Выбрать ещё сообщения';
+
+  @override
+  String get complaintUseMessages => 'Приложить выбранные';
 }

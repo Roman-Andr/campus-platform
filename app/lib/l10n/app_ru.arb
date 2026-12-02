@@ -4003,5 +4003,119 @@
   "publicationEditorPin": "Закрепление",
   "@publicationEditorPin": {},
   "publicationEditorUnpinned": "Не закреплено",
-  "@publicationEditorUnpinned": {}
+  "@publicationEditorUnpinned": {},
+  "complaintAction": "Пожаловаться",
+  "@complaintAction": {},
+  "complaintTargetListing": "Объявление",
+  "@complaintTargetListing": {},
+  "complaintTargetMessage": "Сообщение в чате",
+  "@complaintTargetMessage": {},
+  "complaintTargetReview": "Отзыв",
+  "@complaintTargetReview": {},
+  "complaintTargetProfile": "Профиль",
+  "@complaintTargetProfile": {},
+  "complaintTargetOther": "Материал",
+  "@complaintTargetOther": {},
+  "complaintReason": "Причина жалобы",
+  "@complaintReason": {},
+  "complaintNoReasons": "Нет доступных причин для жалобы.",
+  "@complaintNoReasons": {},
+  "complaintRule": "Правила сообщества, пункт {clause}",
+  "@complaintRule": {
+    "placeholders": {
+      "clause": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintAttachments": "Приложенные сообщения",
+  "@complaintAttachments": {},
+  "complaintAttachmentsHint": "Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.",
+  "@complaintAttachmentsHint": {},
+  "complaintReportedMessage": "Сообщение, на которое вы жалуетесь · прикладывается всегда",
+  "@complaintReportedMessage": {},
+  "complaintPhotoCount": "{count, plural, one{{count} фото} few{{count} фото} many{{count} фото} other{{count} фото}}",
+  "@complaintPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "complaintComment": "Комментарий (необязательно)",
+  "@complaintComment": {},
+  "complaintSend": "Отправить жалобу",
+  "@complaintSend": {},
+  "complaintSending": "Отправляем…",
+  "@complaintSending": {},
+  "complaintSent": "Жалоба принята. {status}",
+  "@complaintSent": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintReasonInvalid": "Эта причина больше недоступна. Выберите другую.",
+  "@complaintReasonInvalid": {},
+  "complaintOwnContent": "Пожаловаться можно только на чужой материал.",
+  "@complaintOwnContent": {},
+  "complaintMessagesInvalid": "Часть приложенных сообщений недоступна или их слишком много. Попробуйте приложить меньше сообщений.",
+  "@complaintMessagesInvalid": {},
+  "complaintCommentInvalid": "Сократите комментарий и попробуйте снова.",
+  "@complaintCommentInvalid": {},
+  "complaintConflict": "Этот запрос конфликтует с предыдущей жалобой. Перед повтором проверьте свои жалобы.",
+  "@complaintConflict": {},
+  "complaintsTitle": "Жалобы и модерация",
+  "@complaintsTitle": {},
+  "complaintsFiled": "Мои жалобы",
+  "@complaintsFiled": {},
+  "complaintsHidden": "Скрытые материалы",
+  "@complaintsHidden": {},
+  "complaintsFiledEmpty": "Вы ещё не подавали жалобы.",
+  "@complaintsFiledEmpty": {},
+  "complaintsHiddenEmpty": "У вас нет материалов, скрытых до решения модератора.",
+  "@complaintsHiddenEmpty": {},
+  "complaintStatusOpen": "На рассмотрении",
+  "@complaintStatusOpen": {},
+  "complaintStatusConfirmed": "Подтверждена",
+  "@complaintStatusConfirmed": {},
+  "complaintStatusRejected": "Отклонена",
+  "@complaintStatusRejected": {},
+  "complaintStatusUnknown": "Статус недоступен",
+  "@complaintStatusUnknown": {},
+  "complaintFiledAt": "Подана {date}",
+  "@complaintFiledAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintReviewedAt": "Рассмотрена {date}",
+  "@complaintReviewedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintHiddenAt": "Скрыто {date}",
+  "@complaintHiddenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintOpenListing": "Открыть объявление",
+  "@complaintOpenListing": {},
+  "complaintsPrevious": "Предыдущие жалобы",
+  "@complaintsPrevious": {},
+  "complaintsNext": "Более ранние жалобы",
+  "@complaintsNext": {},
+  "complaintChooseMessages": "Выбрать ещё сообщения",
+  "@complaintChooseMessages": {},
+  "complaintUseMessages": "Приложить выбранные",
+  "@complaintUseMessages": {}
 }

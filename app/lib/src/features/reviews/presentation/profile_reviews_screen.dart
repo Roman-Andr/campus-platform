@@ -113,6 +113,7 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
                         review: review,
                         cityTime: cityTime,
                         showOwner: true,
+                        reportable: me != null && review.authorId != me.id,
                       ),
                     ),
                 if (_moreError != null)
