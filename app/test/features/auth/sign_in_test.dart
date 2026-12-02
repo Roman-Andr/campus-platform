@@ -550,9 +550,9 @@ void main() {
           : jsonBody(204, null),
     );
 
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-settings')));
+    await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 200);
     await tester.ensureVisible(find.byKey(const Key('sign-out')));

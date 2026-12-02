@@ -3233,5 +3233,25 @@
   "palettePeach": "Персик",
   "@palettePeach": {
     "description": "Appearance palette label."
+  },
+  "shellHome": "Главная",
+  "@shellHome": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellTasks": "Мои дела",
+  "@shellTasks": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreate": "Создать",
+  "@shellCreate": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreateLoading": "Профиль пока недоступен. Повторите после его загрузки.",
+  "@shellCreateLoading": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreateUnavailable": "Создание доступно действующим студентам и сотрудникам.",
+  "@shellCreateUnavailable": {
+    "description": "Application shell label or create availability explanation."
   }
 }

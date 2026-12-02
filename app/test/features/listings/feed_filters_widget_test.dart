@@ -169,7 +169,9 @@ void main() {
     english(tester);
     final student = FakeHttpAdapter(me: {...userJson, ...filledProfileJson});
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: student);
-    expect(find.byKey(const Key('feed-create-publication')), findsNothing);
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('create-/publication/new')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
@@ -177,7 +179,9 @@ void main() {
       me: {...userJson, ...filledProfileJson, 'roles': headmanRoles},
     );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: headman);
-    expect(find.byKey(const Key('feed-create-publication')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('create-/publication/new')), findsOneWidget);
   });
 
   testWidgets('a headman pins a notice for their dormitory', (tester) async {
@@ -202,7 +206,11 @@ void main() {
         });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
 
-    await tester.tap(find.byKey(const Key('feed-create-publication')));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('create-/publication/new'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('publication-title')), findsOneWidget);
     await tester.enterText(

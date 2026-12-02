@@ -3315,4 +3315,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get palettePeach => 'Peach';
+
+  @override
+  String get shellHome => 'Home';
+
+  @override
+  String get shellTasks => 'My tasks';
+
+  @override
+  String get shellCreate => 'Create';
+
+  @override
+  String get shellCreateLoading =>
+      'Profile is not available yet. Try again after it loads.';
+
+  @override
+  String get shellCreateUnavailable =>
+      'Creation is available to current students and employees.';
 }

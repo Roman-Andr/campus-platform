@@ -5839,6 +5839,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Персик'**
   String get palettePeach;
+
+  /// Application shell label or create availability explanation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Главная'**
+  String get shellHome;
+
+  /// Application shell label or create availability explanation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои дела'**
+  String get shellTasks;
+
+  /// Application shell label or create availability explanation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать'**
+  String get shellCreate;
+
+  /// Application shell label or create availability explanation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль пока недоступен. Повторите после его загрузки.'**
+  String get shellCreateLoading;
+
+  /// Application shell label or create availability explanation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создание доступно действующим студентам и сотрудникам.'**
+  String get shellCreateUnavailable;
 }
 
 class _AppLocalizationsDelegate

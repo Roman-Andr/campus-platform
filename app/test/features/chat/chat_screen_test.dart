@@ -59,9 +59,7 @@ void main() {
   }
 
   Future<void> openChats(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-chats')));
+    await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
   }
 
@@ -639,17 +637,15 @@ void main() {
     expect(find.byKey(const Key('chat-input')), findsOneWidget);
   });
 
-  testWidgets('the profile leads to the chats list', (tester) async {
+  testWidgets('the Chats destination opens from the Profile branch', (
+    tester,
+  ) async {
     await pumpChats(tester);
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-profile')));
+    await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('profile-chats')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('profile-chats')));
-    await tester.pumpAndSettle();
-    expect(find.text('Chats'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Chats'), findsOneWidget);
   });
 
   testWidgets('replies with a visible quote and clears it after sending', (

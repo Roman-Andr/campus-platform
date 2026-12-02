@@ -57,7 +57,9 @@ void main() {
         photoConfigProvider.overrideWithValue(testPhotoConfig),
       ],
     );
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     await fillForm(tester);
     await tester.tap(find.byKey(const Key('photo-gallery')));
@@ -106,7 +108,9 @@ void main() {
         photoConfigProvider.overrideWithValue(testPhotoConfig),
       ],
     );
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo-gallery')));
     await tester.pumpAndSettle();
@@ -152,7 +156,9 @@ void main() {
         photoConfigProvider.overrideWithValue(testPhotoConfig),
       ],
     );
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-camera')), findsNothing);
     await tester.tap(find.byKey(const Key('photo-gallery')));
@@ -271,7 +277,7 @@ void main() {
       InMemorySettingsRepository(),
       adapter: server,
     );
-    unawaited(container.read(appRouterProvider).push('/my-listings'));
+    container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
     final thumbnail = tester.widget<CampusPhoto>(
       find.byKey(const Key('listing-thumbnail-listing-1')),
@@ -329,7 +335,7 @@ void main() {
         photoConfigProvider.overrideWithValue(testPhotoConfig),
       ],
     );
-    unawaited(container.read(appRouterProvider).push('/my-listings'));
+    container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-drafts')));
     await tester.pumpAndSettle();
