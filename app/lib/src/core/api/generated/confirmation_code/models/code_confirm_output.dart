@@ -17,6 +17,10 @@ class CodeConfirmOutput {
     required this.completedAt,
     required this.completionMethod,
     required this.ratingWeight,
+    this.stage,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.returnDueAt,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.serverTime,
@@ -47,6 +51,12 @@ class CodeConfirmOutput {
         json["completion_method"],
       ),
       ratingWeight: json["rating_weight"] as num?,
+      stage: json.containsKey("stage") ? json["stage"] as String? : null,
+      returnDueAt: json.containsKey("return_due_at")
+          ? json["return_due_at"] == null
+                ? null
+                : DateTime.parse(json["return_due_at"] as String).toUtc()
+          : null,
       serverTime: DateTime.parse(json["server_time"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -74,6 +84,11 @@ class CodeConfirmOutput {
 
   final num? ratingWeight;
 
+  final String? stage;
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? returnDueAt;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime serverTime;
 
@@ -87,6 +102,8 @@ class CodeConfirmOutput {
     "completed_at",
     "completion_method",
     "rating_weight",
+    "stage",
+    "return_due_at",
     "server_time",
   };
 
@@ -104,6 +121,9 @@ class CodeConfirmOutput {
     "completed_at": this.completedAt?.toUtc().toIso8601String(),
     "completion_method": this.completionMethod.toJson(),
     "rating_weight": this.ratingWeight,
+    if (this.stage != null) "stage": this.stage,
+    if (this.returnDueAt != null)
+      "return_due_at": this.returnDueAt?.toUtc().toIso8601String(),
     "server_time": this.serverTime.toUtc().toIso8601String(),
   };
 }
