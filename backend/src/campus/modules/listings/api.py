@@ -1602,7 +1602,7 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
     return ListingOutput.model_validate(listing)
 
 
-@router.get("/{listing_id}/cancellation")
+@router.get("/{listing_id}/cancellation", response_model_exclude_defaults=True)
 async def listing_cancellation_preview(
     listing_id: UUID,
     request: Request,
