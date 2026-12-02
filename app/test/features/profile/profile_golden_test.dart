@@ -47,11 +47,15 @@ void main() {
   for (final (name, route, width, scale, mode) in [
     ('own', AppRoutes.profile, 390.0, 1.0, ThemeMode.light),
     ('own_links', AppRoutes.profile, 390.0, 1.0, ThemeMode.light),
+    ('own_reputation', AppRoutes.profile, 390.0, 1.0, ThemeMode.light),
     ('own_empty', AppRoutes.profile, 390.0, 1.0, ThemeMode.light),
     ('public', publicLocation, 390.0, 1.0, ThemeMode.light),
+    ('public_reviews', publicLocation, 390.0, 1.0, ThemeMode.light),
     ('restricted', publicLocation, 390.0, 1.0, ThemeMode.light),
     ('private_large', publicLocation, 320.0, 2.0, ThemeMode.light),
     ('editor_dark', AppRoutes.profileEdit, 390.0, 1.0, ThemeMode.dark),
+    ('editor_dirty_dark', AppRoutes.profileEdit, 390.0, 1.0, ThemeMode.dark),
+    ('editor_large', AppRoutes.profileEdit, 320.0, 2.0, ThemeMode.dark),
     ('skills', AppRoutes.profileSkills, 390.0, 1.0, ThemeMode.light),
   ]) {
     testWidgets('$name profile composition', (tester) async {
@@ -146,13 +150,42 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      if (name == 'own_links') {
+      final anchor = switch (name) {
+        'own_links' => const Key('profile-reviews'),
+        'own_reputation' => const Key('profile-reputation'),
+        'public_reviews' => const Key('public-profile-reviews'),
+        _ => null,
+      };
+      if (anchor != null) {
         await tester.scrollUntilVisible(
-          find.byKey(const Key('profile-reviews')),
+          find.byKey(anchor),
           250,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
+      }
+      if (name == 'editor_dirty_dark') {
+        final course = find.byKey(const Key('profile-course'));
+        await tester.ensureVisible(course);
+        await tester.tap(course);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('3 курс').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Данные кампуса не сохранены'), findsOneWidget);
+      }
+      if (name == 'editor_large') {
+        final faculty = find.byKey(const Key('profile-faculty-city-moscow'));
+        await tester.ensureVisible(faculty);
+        await tester.pumpAndSettle();
+        await tester.tap(faculty);
+        await tester.pumpAndSettle();
+        expect(find.text('Факультет экономики').hitTestable(), findsOneWidget);
+        container.read(appRouterProvider).pop();
+        await tester.pumpAndSettle();
+        final save = find.byKey(const Key('profile-save'));
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        expect(save.hitTestable(), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
       await expectLater(

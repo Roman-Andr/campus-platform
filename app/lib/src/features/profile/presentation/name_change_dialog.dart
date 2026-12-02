@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../auth/application/sign_in_flow.dart';
 import '../application/my_profile.dart';
@@ -105,6 +106,7 @@ class _NameChangeDialogState extends ConsumerState<NameChangeDialog> {
     final error = _error;
     return AlertDialog(
       title: Text(l10n.profileNameChange),
+      scrollable: true,
       content: Form(
         key: _form,
         child: Column(
@@ -112,7 +114,7 @@ class _NameChangeDialogState extends ConsumerState<NameChangeDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(l10n.profileNameRule),
-            const SizedBox(height: 16),
+            const SizedBox(height: CampusSpace.md),
             TextFormField(
               key: const Key('name-first'),
               controller: _firstName,
@@ -121,7 +123,7 @@ class _NameChangeDialogState extends ConsumerState<NameChangeDialog> {
               decoration: InputDecoration(labelText: l10n.signInFirstName),
               validator: (value) => _validate('first_name', value),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: CampusSpace.sm),
             TextFormField(
               key: const Key('name-last'),
               controller: _lastName,
@@ -132,7 +134,7 @@ class _NameChangeDialogState extends ConsumerState<NameChangeDialog> {
             ),
             if (error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.only(top: CampusSpace.md),
                 child: Text(
                   error,
                   key: const Key('name-error'),

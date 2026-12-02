@@ -3910,6 +3910,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReputationAndReviews => 'Reputation and reviews';
 
   @override
+  String get profileOwnLimited =>
+      'Your public profile shows only your name, account type, rating and reviews.';
+
+  @override
+  String get profileUnsavedChanges => 'Unsaved campus details';
+
+  @override
+  String get profileUniversityEmailConfirmed => 'University email confirmed';
+
+  @override
   String get profileReputationTitle => 'Reputation';
 
   @override

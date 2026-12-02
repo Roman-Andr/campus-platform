@@ -337,7 +337,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Иван Иванов'), findsOneWidget);
     expect(find.text('Студент'), findsOneWidget);
-    expect(find.text('ivanov@edu.hse.ru'), findsOneWidget);
     expect(find.text('Москва'), findsOneWidget);
     expect(find.text('Дубки'), findsOneWidget);
     expect(find.text('Экономика'), findsOneWidget);
@@ -348,6 +347,7 @@ void main() {
     expect(find.text('Изменить профиль'), findsOneWidget);
     await choose(tester, _dormitory, 'Не живу в общежитии');
     await choose(tester, _course, '4 курс');
+    expect(find.text('Данные кампуса не сохранены'), findsOneWidget);
     await save(tester);
 
     expect(sentTo(_profile).single.json, {
@@ -360,6 +360,44 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Профиль'), findsOneWidget);
     expect(find.text('Не живу в общежитии'), findsOneWidget);
     expect(find.text('4 курс'), findsOneWidget);
+  });
+
+  testWidgets('the editor keeps choices after a directory conflict', (
+    tester,
+  ) async {
+    server.me = {...userJson, ...filledProfileJson};
+    saves = [
+      (_) => problemBody(
+        422,
+        'validation_failed',
+        errors: [
+          {
+            'detail': 'The faculty is no longer available.',
+            'code': 'not_found',
+            'pointer': '#/faculty_id',
+          },
+        ],
+      ),
+      accept,
+    ];
+    final container = await start(tester);
+    container.read(appRouterProvider).go(AppRoutes.profileEdit);
+    await tester.pumpAndSettle();
+
+    await choose(tester, _course, '4 курс');
+    await save(tester);
+    expect(location(container), AppRoutes.profileEdit);
+    expect(find.text('4 курс'), findsOneWidget);
+    expect(
+      find.text('Этого варианта больше нет, выберите другой.'),
+      findsOneWidget,
+    );
+
+    await choose(tester, _faculty, 'Экономика');
+    await save(tester);
+    expect(location(container), AppRoutes.profile);
+    expect(sentTo(_profile), hasLength(2));
+    expect(sentTo(_profile).last.json['course'], 4);
   });
 
   for (final accountType in ['employee', 'former_employee']) {

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/profile/presentation/profile_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,6 +129,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openEditor(WidgetTester tester) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('profile-edit')));
+  }
+
+  testWidgets('quick links open own listings, favorites and settings', (
+    tester,
+  ) async {
+    final container = await start(tester);
+    final scroll = find.descendant(
+      of: find.byType(ProfileScreen),
+      matching: find.byType(Scrollable),
+    );
+    for (final (key, target) in [
+      ('profile-own-listings', find.byKey(const Key('activity-tab-own'))),
+      ('profile-favorites', find.widgetWithText(AppBar, 'Избранное')),
+      ('profile-settings-link', find.text('Настройки')),
+    ]) {
+      final link = find.byKey(Key(key));
+      await tester.scrollUntilVisible(link, 250, scrollable: scroll);
+      await tap(tester, link);
+      expect(target, findsOneWidget);
+      if (key == 'profile-own-listings') {
+        expect(tester.widget<ChoiceChip>(target).selected, isTrue);
+        await tester.tap(find.byKey(const Key('activity-tab-participation')));
+        await tester.pumpAndSettle();
+        expect(tester.widget<ChoiceChip>(target).selected, isFalse);
+      }
+      container.read(appRouterProvider).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    }
+    final listings = find.byKey(const Key('profile-own-listings'));
+    await tester.scrollUntilVisible(listings, -250, scrollable: scroll);
+    await tap(tester, listings);
+    final own = find.byKey(const Key('activity-tab-own'));
+    expect(tester.widget<ChoiceChip>(own).selected, isTrue);
+  });
+
   group('photo', () {
     testWidgets('the profile shows the photo, the name and the skills', (
       tester,
@@ -136,7 +176,7 @@ void main() {
       await start(tester);
 
       expect(find.byKey(const Key('profile-photo-image')), findsOneWidget);
-      expect(find.text('Заменить фото'), findsOneWidget);
+      expect(find.byKey(const Key('profile-photo-gallery')), findsNothing);
       expect(find.text('Иван Иванов'), findsOneWidget);
       expect(
         _inSection('profile-skills-can', find.text('Гитара')),
@@ -151,7 +191,7 @@ void main() {
     testWidgets('a chosen photo is uploaded and becomes the profile photo', (
       tester,
     ) async {
-      await start(tester);
+      await openEditor(tester);
       expect(find.byKey(const Key('profile-photo-image')), findsNothing);
       expect(find.byKey(const Key('profile-photo-remove')), findsNothing);
 
@@ -164,11 +204,14 @@ void main() {
       });
       expect(find.byKey(const Key('profile-photo-image')), findsOneWidget);
       expect(find.byKey(const Key('profile-photo-error')), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('profile-photo-image')), findsOneWidget);
     });
 
     testWidgets('the camera is offered where there is one', (tester) async {
       picker = FakePhotoPicker(null, true);
-      await start(tester);
+      await openEditor(tester);
 
       await tap(tester, find.byKey(const Key('profile-photo-camera')));
 
@@ -177,7 +220,7 @@ void main() {
 
     testWidgets('a rejected photo is explained and not set', (tester) async {
       fileStatus = 'rejected';
-      await start(tester);
+      await openEditor(tester);
 
       await tap(tester, find.byKey(const Key('profile-photo-gallery')));
 
@@ -194,7 +237,7 @@ void main() {
 
     testWidgets('a file over the limit is not uploaded', (tester) async {
       picker = FakePhotoPicker(Uint8List(1024 * 1024 + 1));
-      await start(tester);
+      await openEditor(tester);
 
       await tap(tester, find.byKey(const Key('profile-photo-gallery')));
 
@@ -207,7 +250,7 @@ void main() {
 
     testWidgets('the photo can be removed', (tester) async {
       server.photo = photoJson('file-old');
-      await start(tester);
+      await openEditor(tester);
 
       await tap(tester, find.byKey(const Key('profile-photo-remove')));
 
@@ -297,7 +340,7 @@ void main() {
     }
 
     testWidgets('a change shows the date of the next one', (tester) async {
-      await start(tester);
+      await openEditor(tester);
 
       await rename(tester, ' Пётр ', 'Петров-Водкин');
 
@@ -325,7 +368,7 @@ void main() {
         'code': 'name_change_too_soon',
         'available_at': '2030-03-05T10:00:00Z',
       });
-      await start(tester);
+      await openEditor(tester);
 
       await rename(tester, 'Пётр', 'Петров');
 
@@ -339,7 +382,7 @@ void main() {
     });
 
     testWidgets('an invalid name is not sent', (tester) async {
-      await start(tester);
+      await openEditor(tester);
 
       await rename(tester, 'R2D2', 'Петров');
 

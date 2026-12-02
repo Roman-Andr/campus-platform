@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,7 @@ import '../../affiliations/presentation/headman_affiliations.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
+import '../../profile/presentation/profile_layout.dart';
 import '../../reviews/domain/review.dart';
 import '../application/public_profile.dart';
 import '../domain/public_profile.dart';
@@ -40,25 +43,46 @@ class PublicProfileScreen extends ConsumerWidget {
         actions: [
           if (profile.asData?.value case final other?
               when myId != null && other.id != myId)
-            ReportContentButton(
-              type: ComplaintTargetType.profile,
-              id: other.id,
+            PopupMenuButton<ComplaintTargetType>(
+              key: const Key('public-profile-actions'),
+              popUpAnimationStyle: CampusMotion.reduced(context)
+                  ? AnimationStyle.noAnimation
+                  : null,
+              onSelected: (type) => unawaited(
+                openComplaintForm(context, type: type, id: other.id),
+              ),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: ComplaintTargetType.profile,
+                  child: Row(
+                    spacing: CampusSpace.sm,
+                    children: [
+                      const ExcludeSemantics(child: Icon(Icons.flag_outlined)),
+                      Flexible(child: Text(l10n.complaintAction)),
+                    ],
+                  ),
+                ),
+              ],
             ),
         ],
       ),
       body: switch (profile) {
-        AsyncValue(value: final value?) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(headmanAffiliationsProvider(userId));
-            ref.invalidate(publicProfileProvider(userId));
-            await ref.read(publicProfileProvider(userId).future);
-          },
-          child: _ProfileView(value),
-        ),
         AsyncValue(:final error?) => ApiErrorView(
           error: error,
           message: privacyFailureMessage,
           onRetry: () => ref.invalidate(publicProfileProvider(userId)),
+        ),
+        AsyncValue(value: final value?) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(headmanAffiliationsProvider(userId));
+            ref.invalidate(publicProfileProvider(userId));
+            try {
+              await ref.read(publicProfileProvider(userId).future);
+            } on Object {
+              // Render the latest server failure instead of the old profile.
+            }
+          },
+          child: _ProfileView(value),
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },
@@ -74,46 +98,88 @@ class _ProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final photo = profile.photoUrl;
-    final counters = profile.counters;
-    final rating = profile.rating;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: CampusSpace.page,
+    final photo = profile.limited ? null : profile.photoUrl;
+    return ProfilePage(
       children: [
-        Row(
+        ProfileIdentity(
           key: const Key('public-profile-header'),
-          children: [
-            CampusAvatar(
-              label: profile.name,
-              image: photo == null ? null : NetworkImage(photo),
-            ),
-            const SizedBox(width: CampusSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    profile.name,
-                    style: Theme.of(context).textTheme.titleLarge,
+          name: profile.name,
+          accountType: Text(
+            accountKindLabel(l10n, profile.accountKind),
+            key: const Key('public-profile-type'),
+          ),
+          portrait: ProfilePortrait(
+            image: photo == null
+                ? null
+                : Image.network(
+                    photo,
+                    fit: BoxFit.cover,
+                    semanticLabel: l10n.profilePhoto,
+                    errorBuilder: (_, _, _) => const ExcludeSemantics(
+                      child: Icon(
+                        Icons.person_outline,
+                        size: CampusGeometry.target,
+                      ),
+                    ),
                   ),
-                  Text(
-                    accountKindLabel(l10n, profile.accountKind),
-                    key: const Key('public-profile-type'),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
-        if (profile.limited) ...[
-          const SizedBox(height: CampusSpace.md),
+        if (profile.limited)
           InlineNotice(
             key: const Key('public-profile-limited'),
             message: l10n.publicProfileLimited,
+          )
+        else ...[
+          _Details(profile),
+          ProfileSurface(
+            title: l10n.profileSkills,
+            icon: Icons.school_outlined,
+            children: [
+              ProfileSkillGroup(
+                label: l10n.profileSkillsCan,
+                skills: profile.canSkills,
+              ),
+              ProfileSkillGroup(
+                label: l10n.profileSkillsWants,
+                skills: profile.wantsSkills,
+              ),
+            ],
           ),
         ],
-        SectionHeading(title: l10n.publicProfileRating),
+        _Reputation(profile),
+        HeadmanAffiliations(userId: profile.id),
+      ],
+    );
+  }
+}
+
+class _Reputation extends StatelessWidget {
+  const _Reputation(this.profile);
+
+  final PublicProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final rating = profile.rating;
+    final counters = profile.limited ? null : profile.counters;
+    return ProfileSurface(
+      children: [
+        ListTile(
+          key: const Key('public-profile-reviews'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.chat_bubble_outline),
+          title: Text(
+            l10n.profileReviews,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.userReviewsOf(profile.id)),
+        ),
+        Text(
+          l10n.publicProfileRating,
+          style: Theme.of(context).textTheme.labelLarge,
+        ),
         Text(
           rating == null
               ? l10n.publicProfileFewReviews
@@ -124,7 +190,11 @@ class _ProfileView extends StatelessWidget {
           key: const Key('public-profile-rating'),
         ),
         if (counters != null) ...[
-          SectionHeading(title: l10n.publicProfileCounters),
+          const Divider(),
+          Text(
+            l10n.publicProfileCounters,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           _Counter(
             key: const Key('public-profile-completed'),
             label: l10n.publicProfileCompleted,
@@ -146,12 +216,12 @@ class _ProfileView extends StatelessWidget {
             value: counters.lateCancellations,
           ),
         ],
-        if (profile.tags.isNotEmpty) ...[
+        if (!profile.limited && profile.tags.isNotEmpty) ...[
           SectionHeading(title: l10n.publicProfileTags),
           Wrap(
             key: const Key('public-profile-tags'),
             spacing: CampusSpace.sm,
-            runSpacing: CampusSpace.sm,
+            runSpacing: CampusSpace.xs,
             children: [
               for (final tag in profile.tags)
                 Chip(
@@ -165,23 +235,6 @@ class _ProfileView extends StatelessWidget {
             ],
           ),
         ],
-        if (!profile.limited) ...[
-          SectionHeading(title: l10n.publicProfileDetails),
-          _Details(profile),
-          SectionHeading(title: l10n.profileSkills),
-          _Skills(label: l10n.profileSkillsCan, names: profile.canSkills),
-          _Skills(label: l10n.profileSkillsWants, names: profile.wantsSkills),
-        ],
-        HeadmanAffiliations(userId: profile.id),
-        const SizedBox(height: CampusSpace.sm),
-        ListTile(
-          key: const Key('public-profile-reviews'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.rate_review_outlined),
-          title: Text(l10n.profileReviews),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.userReviewsOf(profile.id)),
-        ),
       ],
     );
   }
@@ -194,14 +247,12 @@ class _Counter extends StatelessWidget {
   final int value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: CampusSpace.xs),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        Text('$value', style: Theme.of(context).textTheme.titleMedium),
-      ],
-    ),
+  Widget build(BuildContext context) => Row(
+    spacing: CampusSpace.sm,
+    children: [
+      Expanded(child: Text(label)),
+      Text('$value', style: Theme.of(context).textTheme.titleMedium),
+    ],
   );
 }
 
@@ -213,91 +264,54 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (profile.detailsHidden) {
+      return InlineNotice(
+        key: const Key('public-profile-details-hidden'),
+        message: l10n.publicProfileDetailsHidden,
+      );
+    }
     final details = profile.details;
     if (details == null) {
-      return profile.detailsHidden
-          ? InlineNotice(
-              key: const Key('public-profile-details-hidden'),
-              message: l10n.publicProfileDetailsHidden,
-            )
-          : Text(
-              l10n.publicProfileDetailsEmpty,
-              key: const Key('public-profile-details-empty'),
-            );
+      return InlineNotice(
+        key: const Key('public-profile-details-empty'),
+        message: l10n.publicProfileDetailsEmpty,
+      );
     }
     final course = details.course;
-    return Column(
+    final facultyAffiliation = details.facultyAffiliation;
+    final dormitoryAffiliation = details.dormitoryAffiliation;
+    return ProfileSurface(
       key: const Key('public-profile-details'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
       children: [
-        _Line(label: l10n.profileCity, value: details.city),
-        _Line(
+        ProfileFact(
+          icon: Icons.school_outlined,
           label: l10n.profileFaculty,
           value: details.faculty,
-          affiliation: details.facultyAffiliation,
+          status: facultyAffiliation == null
+              ? null
+              : AffiliationStatus(state: facultyAffiliation),
         ),
-        _Line(
+        ProfileFact(
+          icon: Icons.apartment_outlined,
           label: l10n.profileDormitory,
           value: details.dormitory ?? l10n.profileNoDormitory,
-          affiliation: details.dormitoryAffiliation,
+          status: dormitoryAffiliation == null
+              ? null
+              : AffiliationStatus(state: dormitoryAffiliation),
+        ),
+        ProfileFact(
+          icon: Icons.location_city_outlined,
+          label: l10n.profileCity,
+          value: details.city,
         ),
         if (course != null)
-          _Line(
+          ProfileFact(
+            icon: Icons.timeline_outlined,
             label: l10n.profileCourse,
             value: l10n.profileCourseValue(course),
           ),
       ],
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value, this.affiliation});
-
-  final String label;
-  final String value;
-  final AffiliationState? affiliation;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: CampusSpace.xs),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        Text(value),
-        if (affiliation != null) AffiliationStatus(state: affiliation),
-      ],
-    ),
-  );
-}
-
-class _Skills extends StatelessWidget {
-  const _Skills({required this.label, required this.names});
-
-  final String label;
-  final List<String> names;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: CampusSpace.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: CampusSpace.xs),
-          if (names.isEmpty)
-            Text(l10n.profileSkillsNone)
-          else
-            Wrap(
-              spacing: CampusSpace.sm,
-              runSpacing: CampusSpace.sm,
-              children: [for (final name in names) Chip(label: Text(name))],
-            ),
-        ],
-      ),
     );
   }
 }

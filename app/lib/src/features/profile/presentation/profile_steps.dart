@@ -79,15 +79,10 @@ class SkillsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileSkillsEdit)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: SkillsForm(
-          submitLabel: l10n.profileSave,
-          onSaved: () => context.pop(),
-        ),
-      ),
+    return SkillsForm(
+      pageTitle: l10n.profileSkillsEdit,
+      submitLabel: l10n.profileSave,
+      onSaved: () => context.pop(),
     );
   }
 }
