@@ -9144,6 +9144,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "200": {
+            "description": "Existing complaint about the same open case.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
           }
         }
       },

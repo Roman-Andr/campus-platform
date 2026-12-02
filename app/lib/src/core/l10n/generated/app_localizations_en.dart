@@ -4255,6 +4255,148 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publicationEditorUnpinned => 'Unpinned';
 
   @override
+  String get complaintAction => 'Report';
+
+  @override
+  String get complaintTargetListing => 'Listing';
+
+  @override
+  String get complaintTargetMessage => 'Chat message';
+
+  @override
+  String get complaintTargetReview => 'Review';
+
+  @override
+  String get complaintTargetProfile => 'Profile';
+
+  @override
+  String get complaintTargetOther => 'Content';
+
+  @override
+  String get complaintReason => 'Reason for reporting';
+
+  @override
+  String get complaintNoReasons =>
+      'There are no available reasons for reporting.';
+
+  @override
+  String complaintRule(String clause) {
+    return 'Community rules, section $clause';
+  }
+
+  @override
+  String get complaintAttachments => 'Attached messages';
+
+  @override
+  String get complaintAttachmentsHint =>
+      'Select any other loaded messages to include. Moderators can only see the messages attached to this report.';
+
+  @override
+  String get complaintReportedMessage => 'Reported message · always attached';
+
+  @override
+  String complaintPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '$count photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get complaintComment => 'Comment (optional)';
+
+  @override
+  String get complaintSend => 'Send report';
+
+  @override
+  String get complaintSending => 'Sending…';
+
+  @override
+  String complaintSent(String status) {
+    return 'Report received. $status';
+  }
+
+  @override
+  String get complaintReasonInvalid =>
+      'This reason is no longer available. Choose another reason.';
+
+  @override
+  String get complaintOwnContent =>
+      'You can only report someone else’s content.';
+
+  @override
+  String get complaintMessagesInvalid =>
+      'Some attached messages are unavailable or too many were selected. Try attaching fewer messages.';
+
+  @override
+  String get complaintCommentInvalid => 'Shorten your comment and try again.';
+
+  @override
+  String get complaintConflict =>
+      'This request conflicts with a previous report. Check your reports before trying again.';
+
+  @override
+  String get complaintsTitle => 'Reports and moderation';
+
+  @override
+  String get complaintsFiled => 'My reports';
+
+  @override
+  String get complaintsHidden => 'Hidden content';
+
+  @override
+  String get complaintsFiledEmpty => 'You haven’t submitted any reports yet.';
+
+  @override
+  String get complaintsHiddenEmpty =>
+      'You have no content hidden pending review.';
+
+  @override
+  String get complaintStatusOpen => 'Under review';
+
+  @override
+  String get complaintStatusConfirmed => 'Confirmed';
+
+  @override
+  String get complaintStatusRejected => 'Dismissed';
+
+  @override
+  String get complaintStatusUnknown => 'Status unavailable';
+
+  @override
+  String complaintFiledAt(String date) {
+    return 'Reported $date';
+  }
+
+  @override
+  String complaintReviewedAt(String date) {
+    return 'Reviewed $date';
+  }
+
+  @override
+  String complaintHiddenAt(String date) {
+    return 'Hidden $date';
+  }
+
+  @override
+  String get complaintOpenListing => 'Open listing';
+
+  @override
+  String get complaintsPrevious => 'Previous reports';
+
+  @override
+  String get complaintsNext => 'Older reports';
+
+  @override
+  String get complaintChooseMessages => 'Choose more messages';
+
+  @override
+  String get complaintUseMessages => 'Attach selected';
+
+  @override
   String get affiliationConfirmed => 'Verified';
 
   @override

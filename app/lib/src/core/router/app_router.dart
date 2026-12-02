@@ -13,6 +13,7 @@ import '../../features/auth/presentation/sign_in_name_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
+import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
@@ -63,6 +64,7 @@ abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
   static const settings = '/settings';
+  static const complaints = '/profile/complaints';
   static const appearance = '/settings/appearance';
   static const settingsLanguage = '/settings/language';
   static const devices = '/settings/devices';
@@ -359,6 +361,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.affiliationScan,
         builder: (context, state) => const HeadmanScanScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.complaints,
+        builder: (context, state) => const ComplaintsScreen(),
       ),
       GoRoute(
         path: AppRoutes.profileEmails,

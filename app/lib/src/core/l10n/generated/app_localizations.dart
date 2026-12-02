@@ -7436,6 +7436,240 @@ abstract class AppLocalizations {
   /// **'Не закреплено'**
   String get publicationEditorUnpinned;
 
+  /// No description provided for @complaintAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожаловаться'**
+  String get complaintAction;
+
+  /// No description provided for @complaintTargetListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление'**
+  String get complaintTargetListing;
+
+  /// No description provided for @complaintTargetMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение в чате'**
+  String get complaintTargetMessage;
+
+  /// No description provided for @complaintTargetReview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзыв'**
+  String get complaintTargetReview;
+
+  /// No description provided for @complaintTargetProfile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль'**
+  String get complaintTargetProfile;
+
+  /// No description provided for @complaintTargetOther.
+  ///
+  /// In ru, this message translates to:
+  /// **'Материал'**
+  String get complaintTargetOther;
+
+  /// No description provided for @complaintReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина жалобы'**
+  String get complaintReason;
+
+  /// No description provided for @complaintNoReasons.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных причин для жалобы.'**
+  String get complaintNoReasons;
+
+  /// No description provided for @complaintRule.
+  ///
+  /// In ru, this message translates to:
+  /// **'Правила сообщества, пункт {clause}'**
+  String complaintRule(String clause);
+
+  /// No description provided for @complaintAttachments.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приложенные сообщения'**
+  String get complaintAttachments;
+
+  /// No description provided for @complaintAttachmentsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.'**
+  String get complaintAttachmentsHint;
+
+  /// No description provided for @complaintReportedMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение, на которое вы жалуетесь · прикладывается всегда'**
+  String get complaintReportedMessage;
+
+  /// No description provided for @complaintPhotoCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} фото} few{{count} фото} many{{count} фото} other{{count} фото}}'**
+  String complaintPhotoCount(int count);
+
+  /// No description provided for @complaintComment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий (необязательно)'**
+  String get complaintComment;
+
+  /// No description provided for @complaintSend.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить жалобу'**
+  String get complaintSend;
+
+  /// No description provided for @complaintSending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправляем…'**
+  String get complaintSending;
+
+  /// No description provided for @complaintSent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жалоба принята. {status}'**
+  String complaintSent(String status);
+
+  /// No description provided for @complaintReasonInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта причина больше недоступна. Выберите другую.'**
+  String get complaintReasonInvalid;
+
+  /// No description provided for @complaintOwnContent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожаловаться можно только на чужой материал.'**
+  String get complaintOwnContent;
+
+  /// No description provided for @complaintMessagesInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часть приложенных сообщений недоступна или их слишком много. Попробуйте приложить меньше сообщений.'**
+  String get complaintMessagesInvalid;
+
+  /// No description provided for @complaintCommentInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сократите комментарий и попробуйте снова.'**
+  String get complaintCommentInvalid;
+
+  /// No description provided for @complaintConflict.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот запрос конфликтует с предыдущей жалобой. Перед повтором проверьте свои жалобы.'**
+  String get complaintConflict;
+
+  /// No description provided for @complaintsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жалобы и модерация'**
+  String get complaintsTitle;
+
+  /// No description provided for @complaintsFiled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои жалобы'**
+  String get complaintsFiled;
+
+  /// No description provided for @complaintsHidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрытые материалы'**
+  String get complaintsHidden;
+
+  /// No description provided for @complaintsFiledEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы ещё не подавали жалобы.'**
+  String get complaintsFiledEmpty;
+
+  /// No description provided for @complaintsHiddenEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас нет материалов, скрытых до решения модератора.'**
+  String get complaintsHiddenEmpty;
+
+  /// No description provided for @complaintStatusOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'На рассмотрении'**
+  String get complaintStatusOpen;
+
+  /// No description provided for @complaintStatusConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждена'**
+  String get complaintStatusConfirmed;
+
+  /// No description provided for @complaintStatusRejected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонена'**
+  String get complaintStatusRejected;
+
+  /// No description provided for @complaintStatusUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус недоступен'**
+  String get complaintStatusUnknown;
+
+  /// No description provided for @complaintFiledAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подана {date}'**
+  String complaintFiledAt(String date);
+
+  /// No description provided for @complaintReviewedAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рассмотрена {date}'**
+  String complaintReviewedAt(String date);
+
+  /// No description provided for @complaintHiddenAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыто {date}'**
+  String complaintHiddenAt(String date);
+
+  /// No description provided for @complaintOpenListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get complaintOpenListing;
+
+  /// No description provided for @complaintsPrevious.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущие жалобы'**
+  String get complaintsPrevious;
+
+  /// No description provided for @complaintsNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Более ранние жалобы'**
+  String get complaintsNext;
+
+  /// No description provided for @complaintChooseMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать ещё сообщения'**
+  String get complaintChooseMessages;
+
+  /// No description provided for @complaintUseMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приложить выбранные'**
+  String get complaintUseMessages;
+
   /// Verified
   ///
   /// In ru, this message translates to:

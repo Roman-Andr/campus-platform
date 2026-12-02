@@ -24,6 +24,7 @@ import '../../core/realtime/fake_centrifuge.dart';
 import '../../core/realtime/realtime_test_server.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../complaints/fixtures.dart';
 import '../listings/fixtures.dart';
 import '../privacy/privacy_fixtures.dart';
 import 'chat_fixtures.dart';
@@ -1021,6 +1022,7 @@ void main() {
     expect(find.byKey(const Key('chat-action-reply')), findsOneWidget);
     expect(find.byKey(const Key('chat-action-edit')), findsNothing);
     expect(find.byKey(const Key('chat-action-delete')), findsNothing);
+    expect(find.byKey(const Key('chat-action-report')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('chat-action-reply')));
     await tester.pumpAndSettle();
@@ -1035,6 +1037,78 @@ void main() {
     expect(api.sendCalls.single.text, 'Answer');
     expect(find.byKey(const Key('chat-quote')), findsNothing);
   });
+
+  testWidgets(
+    'keeps the selected evidence preview when chat history is edited',
+    (tester) async {
+      final target = messageJson(
+        chatId: testChatId,
+        sequence: 1,
+        text: 'Reported text',
+        senderId: otherId,
+      );
+      final evidence = messageJson(
+        chatId: testChatId,
+        sequence: 2,
+        text: 'Evidence before edit',
+        senderId: otherId,
+      );
+      final api = FakeChatApi(
+        chats: [chatJson(id: testChatId)],
+        messages: {
+          testChatId: [target, evidence],
+        },
+      );
+      final server = FakeHttpAdapter()
+        ..route(
+          (options) => switch (options.path) {
+            '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+            '/api/v1/complaint-reasons' => jsonBody(200, complaintReasonsJson),
+            _ => problemBody(404, 'not_found'),
+          },
+        );
+      await pumpChats(tester, api: api, server: server);
+      await openChat(tester);
+      final history = ProviderScope.containerOf(
+        tester.element(find.byKey(const Key('chat-input'))),
+        listen: false,
+      ).read(chatHistoryProvider(testChatId).notifier);
+
+      await tester.tap(
+        find.byKey(ValueKey('chat-message-menu-${target.clientId}')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-action-report')));
+      await tester.pumpAndSettle();
+      final choose = find.text('Choose more messages');
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(evidence.text));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Attach selected'));
+      await tester.pumpAndSettle();
+      expect(find.text(evidence.text), findsOneWidget);
+
+      const changed = 'Evidence after edit';
+      await history.applyMessage(
+        messageJson(
+          chatId: testChatId,
+          sequence: evidence.sequence,
+          senderId: otherId,
+          text: changed,
+          version: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(evidence.text), findsOneWidget);
+      expect(find.text(changed), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text(changed), findsOneWidget);
+    },
+  );
 
   testWidgets('edits an own message and marks it as edited', (tester) async {
     final message = messageJson(

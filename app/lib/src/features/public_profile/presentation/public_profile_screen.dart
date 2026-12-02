@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/api/api_client.dart' show AffiliationState;
+import '../../../core/api/api_client.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
@@ -11,7 +11,9 @@ import '../../../core/widgets/api_error_view.dart';
 import '../../affiliations/application/affiliations.dart';
 import '../../affiliations/presentation/affiliation_screen.dart';
 import '../../affiliations/presentation/headman_affiliations.dart';
+import '../../complaints/presentation/complaint_form.dart';
 import '../../privacy/presentation/privacy_labels.dart';
+import '../../profile/application/my_profile.dart';
 import '../../reviews/domain/review.dart';
 import '../application/public_profile.dart';
 import '../domain/public_profile.dart';
@@ -31,8 +33,19 @@ class PublicProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final profile = ref.watch(publicProfileProvider(userId));
+    final myId = ref.watch(myProfileProvider).value?.id;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.publicProfileTitle)),
+      appBar: AppBar(
+        title: Text(l10n.publicProfileTitle),
+        actions: [
+          if (profile.asData?.value case final other?
+              when myId != null && other.id != myId)
+            ReportContentButton(
+              type: ComplaintTargetType.profile,
+              id: other.id,
+            ),
+        ],
+      ),
       body: switch (profile) {
         AsyncValue(value: final value?) => RefreshIndicator(
           onRefresh: () async {

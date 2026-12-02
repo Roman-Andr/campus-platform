@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
+import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
@@ -204,7 +205,17 @@ class ListingScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l.listingDetails)),
+      appBar: AppBar(
+        title: Text(l.listingDetails),
+        actions: [
+          if (listing.asData?.value case final item?
+              when user != null &&
+                  item.authorId != user.id &&
+                  item.status != ListingStatus.hidden &&
+                  item.status != ListingStatus.draft)
+            ReportContentButton(type: ComplaintTargetType.listing, id: item.id),
+        ],
+      ),
       body: ref
           .watch(listingProvider(id))
           .when(
