@@ -2431,5 +2431,119 @@
   "publicationEditorPin": "Pinning",
   "@publicationEditorPin": {},
   "publicationEditorUnpinned": "Unpinned",
-  "@publicationEditorUnpinned": {}
+  "@publicationEditorUnpinned": {},
+  "complaintAction": "Report",
+  "@complaintAction": {},
+  "complaintTargetListing": "Listing",
+  "@complaintTargetListing": {},
+  "complaintTargetMessage": "Chat message",
+  "@complaintTargetMessage": {},
+  "complaintTargetReview": "Review",
+  "@complaintTargetReview": {},
+  "complaintTargetProfile": "Profile",
+  "@complaintTargetProfile": {},
+  "complaintTargetOther": "Content",
+  "@complaintTargetOther": {},
+  "complaintReason": "Reason for reporting",
+  "@complaintReason": {},
+  "complaintNoReasons": "There are no available reasons for reporting.",
+  "@complaintNoReasons": {},
+  "complaintRule": "Community rules, section {clause}",
+  "@complaintRule": {
+    "placeholders": {
+      "clause": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintAttachments": "Attached messages",
+  "@complaintAttachments": {},
+  "complaintAttachmentsHint": "Select any other loaded messages to include. Moderators can only see the messages attached to this report.",
+  "@complaintAttachmentsHint": {},
+  "complaintReportedMessage": "Reported message · always attached",
+  "@complaintReportedMessage": {},
+  "complaintPhotoCount": "{count, plural, one{{count} photo} other{{count} photos}}",
+  "@complaintPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "complaintComment": "Comment (optional)",
+  "@complaintComment": {},
+  "complaintSend": "Send report",
+  "@complaintSend": {},
+  "complaintSending": "Sending…",
+  "@complaintSending": {},
+  "complaintSent": "Report received. {status}",
+  "@complaintSent": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintReasonInvalid": "This reason is no longer available. Choose another reason.",
+  "@complaintReasonInvalid": {},
+  "complaintOwnContent": "You can only report someone else’s content.",
+  "@complaintOwnContent": {},
+  "complaintMessagesInvalid": "Some attached messages are unavailable or too many were selected. Try attaching fewer messages.",
+  "@complaintMessagesInvalid": {},
+  "complaintCommentInvalid": "Shorten your comment and try again.",
+  "@complaintCommentInvalid": {},
+  "complaintConflict": "This request conflicts with a previous report. Check your reports before trying again.",
+  "@complaintConflict": {},
+  "complaintsTitle": "Reports and moderation",
+  "@complaintsTitle": {},
+  "complaintsFiled": "My reports",
+  "@complaintsFiled": {},
+  "complaintsHidden": "Hidden content",
+  "@complaintsHidden": {},
+  "complaintsFiledEmpty": "You haven’t submitted any reports yet.",
+  "@complaintsFiledEmpty": {},
+  "complaintsHiddenEmpty": "You have no content hidden pending review.",
+  "@complaintsHiddenEmpty": {},
+  "complaintStatusOpen": "Under review",
+  "@complaintStatusOpen": {},
+  "complaintStatusConfirmed": "Confirmed",
+  "@complaintStatusConfirmed": {},
+  "complaintStatusRejected": "Dismissed",
+  "@complaintStatusRejected": {},
+  "complaintStatusUnknown": "Status unavailable",
+  "@complaintStatusUnknown": {},
+  "complaintFiledAt": "Reported {date}",
+  "@complaintFiledAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintReviewedAt": "Reviewed {date}",
+  "@complaintReviewedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintHiddenAt": "Hidden {date}",
+  "@complaintHiddenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintOpenListing": "Open listing",
+  "@complaintOpenListing": {},
+  "complaintsPrevious": "Previous reports",
+  "@complaintsPrevious": {},
+  "complaintsNext": "Older reports",
+  "@complaintsNext": {},
+  "complaintChooseMessages": "Choose more messages",
+  "@complaintChooseMessages": {},
+  "complaintUseMessages": "Attach selected",
+  "@complaintUseMessages": {}
 }

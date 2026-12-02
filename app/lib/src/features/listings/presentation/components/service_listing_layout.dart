@@ -14,6 +14,7 @@ class ServiceListingLayout extends StatelessWidget {
     required this.gallery,
     this.chat,
     this.authorTrailing,
+    this.appBarActions = const [],
     this.details = const [],
     this.actions = const [],
     super.key,
@@ -27,12 +28,13 @@ class ServiceListingLayout extends StatelessWidget {
   final Widget gallery;
   final Widget? chat;
   final Widget? authorTrailing;
+  final List<Widget> appBarActions;
   final List<Widget> details;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
+    appBar: AppBar(actions: appBarActions),
     body: SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
