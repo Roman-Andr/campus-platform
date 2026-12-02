@@ -34,6 +34,10 @@ from campus.modules.identity.api import (
     send_code,
 )
 from campus.modules.identity.models import SignInCode, User, UserEmail
+from campus.modules.identity.official_lists import (
+    confirm_from_address,
+    lock_official_lists,
+)
 from campus.modules.identity.roles import revoke_headman_roles
 from campus.modules.university import AccountType, EmailDomain
 
@@ -202,6 +206,8 @@ async def confirm_address(
         expected, digest(settings, data.email + ":" + data.code)
     ):
         raise ProblemError(CODE_INVALID)
+    if data.kind == "corporate" and settings.affiliation_list_secret is not None:
+        await lock_official_lists(session)
     # One account lock serializes replacements, deletions and type changes.
     user = await session.get(User, principal.user_id, with_for_update=True)
     assert user is not None  # noqa: S101 - authenticated account
@@ -239,6 +245,7 @@ async def confirm_address(
     challenge.consumed_at = clock.now()
     if data.kind == "corporate":
         await recalculate_account(session, user)
+        await confirm_from_address(session, user, data.email, settings)
     await notify_account_security(session, user.id, locale=request_locale(request))
     return AddressOutput.model_validate(address)
 

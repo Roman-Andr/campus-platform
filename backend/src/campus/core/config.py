@@ -387,6 +387,25 @@ class Settings(BaseSettings):
     s3_bucket: str = "campus-private"
     s3_access_key: SecretStr | None = None
     s3_secret_key: SecretStr | None = None
+    affiliation_list_secret: SecretStr | None = None
+    affiliation_list_max_bytes: int = Field(
+        default=5 * 1024 * 1024, ge=1, le=5 * 1024 * 1024
+    )
+    affiliation_list_upload_ttl: timedelta = Field(
+        default=timedelta(minutes=5), ge=timedelta(seconds=1), le=timedelta(hours=1)
+    )
+    affiliation_list_processing_ttl: timedelta = Field(
+        default=timedelta(days=1), gt=timedelta(0)
+    )
+    affiliation_list_error_limit: int = Field(default=200, ge=1)
+
+    @field_validator("affiliation_list_secret")
+    @classmethod
+    def _affiliation_list_secret(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            encryption_key(value)
+        return value
+
     photo_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1, le=10 * 1024 * 1024)
     photo_max_pixels: int = Field(default=40_000_000, ge=1)
     photo_listing_limit: int = Field(default=10, ge=1, le=10)

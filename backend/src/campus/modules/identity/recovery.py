@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
-from campus.core.config import Locale
+from campus.core.config import Locale, Settings
 from campus.core.web import ProblemError
 from campus.modules.identity.api import EMAIL_CONFLICT
 from campus.modules.identity.emails import (
@@ -17,16 +17,18 @@ from campus.modules.identity.emails import (
     recalculate_account,
 )
 from campus.modules.identity.models import SignInCode, User, UserEmail
+from campus.modules.identity.official_lists import confirm_from_address
 from campus.modules.university import AccountType
 
 
-async def recover_login_email(
+async def recover_login_email(  # noqa: PLR0913 - recovery evidence and context
     session: AsyncSession,
     user: User,
     *,
     new_email: str,
     replaced_email: str,
     locale: Locale,
+    settings: Settings,
 ) -> None:
     """Change an account's addresses with the account row lock held."""
     addresses = {
@@ -86,3 +88,4 @@ async def recover_login_email(
         raise ProblemError(EMAIL_CONFLICT) from None
     if active:
         await recalculate_account(session, user)
+        await confirm_from_address(session, user, new.email, settings)

@@ -2,6 +2,8 @@ import { Admin, CustomRoutes } from 'react-admin';
 import { Route } from 'react-router-dom';
 import { i18nProvider } from './i18n';
 import { Layout } from './layout/Layout';
+import { AffiliationCardPage } from './pages/AffiliationCardPage';
+import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
 import { Dashboard } from './pages/Dashboard';
 import { LoginPage } from './pages/LoginPage';
@@ -19,6 +21,8 @@ export const App = () => (
     requireAuth
   >
     <CustomRoutes>
+      <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
+      <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
       <Route path="/api-status" element={<ApiStatusPage httpClient={httpClient} />} />
     </CustomRoutes>
   </Admin>
