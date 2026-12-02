@@ -91,6 +91,14 @@ final catalogStories = <WidgetbookNode>[
                 context: context,
                 builder: (ctx) => AlertDialog(
                   title: Text(ctx.l10n.settingsTitle),
+                  scrollable: true,
+                  content: Text(
+                    fixture(
+                      ctx,
+                      'Your changes are still in this preview. You can return to the editor to finish them.',
+                      'Изменения пока в черновике. Можно вернуться в редактор и закончить работу.',
+                    ),
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
@@ -100,6 +108,44 @@ final catalogStories = <WidgetbookNode>[
                 ),
               ),
               child: Text(fixture(context, 'Cancel', 'Отмена')),
+            ),
+          ],
+        ),
+      ),
+      WidgetbookUseCase(
+        name: 'Section and bottom actions',
+        builder: (context) => StoryPage(
+          children: [
+            SectionHeading(
+              title: fixture(
+                context,
+                'Publication settings and audience permissions',
+                'Настройки публикации и права доступа для участников',
+              ),
+              action: IconButton(
+                tooltip: fixture(context, 'Edit section', 'Изменить раздел'),
+                onPressed: () {},
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ),
+            SectionHeading(
+              title: fixture(context, 'Read-only section', 'Только просмотр'),
+            ),
+            BottomActions(
+              children: [
+                TextButton(
+                  onPressed: () {},
+                  child: Text(fixture(context, 'Cancel', 'Отмена')),
+                ),
+                BusyAction(
+                  label: fixture(
+                    context,
+                    'Save the draft and go back to my publications',
+                    'Сохранить черновик и вернуться к списку моих публикаций',
+                  ),
+                  onPressed: () {},
+                ),
+              ],
             ),
           ],
         ),
@@ -155,7 +201,13 @@ final catalogStories = <WidgetbookNode>[
                 onPressed: () {},
               ),
             ),
-            const LinearProgressIndicator(),
+            LinearProgressIndicator(
+              semanticsLabel: fixture(
+                context,
+                'Loading publications',
+                'Загрузка публикаций',
+              ),
+            ),
           ],
         ),
       ),
@@ -182,7 +234,12 @@ class _FieldStoryState extends State<FieldStory> {
       TextField(
         decoration: InputDecoration(
           labelText: context.l10n.settingsTitle,
-          errorText: fixture(context, 'Check this value', 'Проверьте значение'),
+          errorMaxLines: 4,
+          errorText: fixture(
+            context,
+            'Use the name as it appears in the campus directory.',
+            'Введите название так, как оно указано в справочнике кампуса.',
+          ),
         ),
       ),
       TextField(
