@@ -14,6 +14,7 @@ import '../../../core/widgets/api_error_view.dart';
 import '../../listings/application/listings.dart'
     show listingProvider, refreshInteractionLists;
 import '../../profile/application/my_profile.dart';
+import '../../profile/application/profile_reputation.dart';
 import '../application/review.dart';
 import '../domain/review.dart';
 import 'review_view.dart';
@@ -235,25 +236,28 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     });
     try {
       final notifier = ref.read(_provider.notifier);
-      if (editing) {
-        await notifier.edit(
-          rating: _rating,
-          tags: tags,
-          text: text.isEmpty ? null : text,
-          idempotencyKey: _keys.of(intent),
-        );
-      } else {
-        await notifier.create(
-          rating: _rating,
-          tags: tags,
-          text: text.isEmpty ? null : text,
-          idempotencyKey: _keys.of(intent),
-        );
-      }
+      final updated = editing
+          ? await notifier.edit(
+              rating: _rating,
+              tags: tags,
+              text: text.isEmpty ? null : text,
+              idempotencyKey: _keys.of(intent),
+            )
+          : await notifier.create(
+              rating: _rating,
+              tags: tags,
+              text: text.isEmpty ? null : text,
+              idempotencyKey: _keys.of(intent),
+            );
       _keys.done(intent);
       if (!mounted) return;
       refreshInteractionLists(ref);
       refreshUserReviews(ref);
+      final review = reviewMine(updated);
+      if (review != null) {
+        ref.invalidate(profileReputationProvider(review.authorId));
+        ref.invalidate(profileReputationProvider(review.subjectId));
+      }
       setState(() {
         _editing = false;
         _message = l.reviewSaved;

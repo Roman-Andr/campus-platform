@@ -3301,6 +3301,78 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileReviews => 'Отзывы';
 
   @override
+  String get profileReputationAndReviews => 'Репутация и отзывы';
+
+  @override
+  String get profileReputationTitle => 'Репутация';
+
+  @override
+  String get profileReputationFewRatings => 'Мало оценок';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Рейтинг $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Рейтинг недоступен';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Завершённые взаимодействия: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Неявки: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Отмены после принятия: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Поздние отмены: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Теги отзывов';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
+
+  @override
   String get profileReviewsTitle => 'Отзывы обо мне';
 
   @override
