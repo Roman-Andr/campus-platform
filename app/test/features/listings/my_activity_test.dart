@@ -6,6 +6,7 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
+import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:campus/src/features/listings/presentation/view_data/task_priority.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -29,6 +31,22 @@ import 'waitlist_test.dart' show entry;
 final _now = DateTime.utc(2026, 11, 14, 12);
 final _offerExpiry = _now.add(const Duration(minutes: 12));
 const _offerListing = 'listing-offer';
+const _campusZone = 'Europe/Moscow';
+
+String _goldenVariant(String screen) {
+  // When the device and campus offsets differ, the city-time formatter adds
+  // the campus zone. Both compositions have baselines, independent of host TZ.
+  final instant = switch (screen) {
+    'activity' => _offerExpiry,
+    'timeline' => DateTime.utc(2026, 11, 14, 9),
+    _ => null,
+  };
+  if (instant == null) return '';
+  final campus = tz.TZDateTime.from(instant, cityLocation(_campusZone));
+  return campus.timeZoneOffset == instant.toLocal().timeZoneOffset
+      ? ''
+      : '_with_zone';
+}
 
 Map<String, Object?> _participation(
   String id,
@@ -395,9 +413,10 @@ void main() {
             await tester.pumpAndSettle();
           }
           expect(tester.takeException(), isNull);
+          final variant = _goldenVariant(screen);
           await expectLater(
             find.byKey(golden),
-            matchesGoldenFile('goldens/my_activity_$screen.png'),
+            matchesGoldenFile('goldens/my_activity_$screen$variant.png'),
           );
           await tester.pumpWidget(const SizedBox.shrink());
         });
