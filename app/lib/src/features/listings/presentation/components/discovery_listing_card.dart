@@ -77,8 +77,7 @@ class DiscoveryListingCard extends StatelessWidget {
                                       : listingKindName(l, kind.apiValue),
                                 ),
                               ),
-                              if (kind != null &&
-                                  item.status != ListingStatus.active)
+                              if (kind != null)
                                 StatusLabel(
                                   data: StatusViewData(
                                     label: listingStatusLabel(l, item.status),
