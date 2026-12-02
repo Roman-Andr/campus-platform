@@ -41,6 +41,7 @@ IMPORTANT_TYPES = frozenset(
         "listing.purchase.payment",
         "moderation.decided",
         "moderation.hidden",
+        "identity.affiliation_revoked",
     }
 )
 

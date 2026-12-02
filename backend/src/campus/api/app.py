@@ -102,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.profile_router, prefix=API_PREFIX)
     app.include_router(identity.privacy_router, prefix=API_PREFIX)
     app.include_router(identity.skills_router, prefix=API_PREFIX)
+    app.include_router(moderation.appeals_router, prefix=API_PREFIX)
     app.include_router(moderation.router, prefix=API_PREFIX)
     app.include_router(moderation.disputes_router, prefix=API_PREFIX)
     app.include_router(moderation.complaints_router, prefix=API_PREFIX)
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(reputation.review_router, prefix=API_PREFIX)
     app.include_router(reputation.reviews_router, prefix=API_PREFIX)
     app.include_router(reputation.reputation_router, prefix=API_PREFIX)
+    app.include_router(profiles.affiliation_router, prefix=API_PREFIX)
     app.include_router(profiles.router, prefix=API_PREFIX)
 
     # The last added middleware is the outermost: the request ID is set

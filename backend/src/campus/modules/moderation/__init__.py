@@ -5,6 +5,8 @@ never its submodules (enforced by import-linter).
 """
 
 from campus.modules.moderation.api import admin_router, router
+from campus.modules.moderation.appeals_api import admin_router as appeals_admin_router
+from campus.modules.moderation.appeals_api import router as appeals_router
 from campus.modules.moderation.complaints import (
     CaseDecision,
     decide_case,
@@ -58,6 +60,8 @@ __all__ = [
     "ReporterStanding",
     "TargetInfo",
     "admin_router",
+    "appeals_admin_router",
+    "appeals_router",
     "complaints_admin_router",
     "complaints_router",
     "decide_case",
