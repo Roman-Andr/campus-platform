@@ -6,6 +6,8 @@ import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
+import 'package:campus/src/features/chat/domain/chat.dart';
+import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +35,7 @@ void main() {
   });
 
   const groupId = '01890a5d-ac96-774b-bcce-b302099a8061';
+  const unknownId = '01890a5d-ac96-774b-bcce-b302099a8062';
   // The golden profile uses device time. Fix the displayed wall time in
   // every runner time zone; the search widget tests cover city time.
   DateTime fixtureTime(int minute) =>
@@ -41,6 +44,7 @@ void main() {
   final reply = messageJson(
     chatId: testChatId,
     sequence: 18,
+    senderId: '01890a5d-ac96-774b-bcce-b302099a8059',
     createdAt: fixtureTime(18),
     text: 'В пятницу удобно, принесу лампу к 17:00.',
   );
@@ -59,6 +63,25 @@ void main() {
       createdAt: fixtureTime(10),
       text: '',
       photoIds: ['photo'],
+    ),
+  );
+  final unread = withChatReadState(
+    personal,
+    const ChatReadOutput(lastReadSequence: 16, unreadCount: 2),
+  );
+  final read = withChatReadState(
+    group,
+    const ChatReadOutput(lastReadSequence: 10, unreadCount: 0),
+  );
+  final unknown = chatJson(
+    id: unknownId,
+    kind: 'purchase',
+    listingTitle: 'Закупка канцтоваров',
+    lastMessage: messageJson(
+      chatId: unknownId,
+      sequence: 5,
+      createdAt: fixtureTime(4),
+      text: 'Собрали заявки, завтра передам организатору.',
     ),
   );
 
@@ -99,16 +122,64 @@ void main() {
       addTearDown(tester.view.reset);
       await openChats(
         tester,
-        FakeChatApi(chats: [personal, group]),
+        FakeChatApi(chats: [unread, read, unknown]),
         themeMode: themeMode,
       );
 
       expect(find.text('Настольная лампа'), findsOneWidget);
       expect(find.text('Подготовка к фестивалю'), findsOneWidget);
       expect(find.text('Фото'), findsOneWidget);
+      expect(find.text('Закупка канцтоваров'), findsOneWidget);
+      expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
       await expectLater(
         find.byType(CampusApp),
         matchesGoldenFile('goldens/chats_${themeMode.name}.png'),
+      );
+    });
+  }
+
+  for (final (language, unreadLabel, readLabel) in [
+    (
+      AppLanguage.russian,
+      '2 непрочитанных сообщения',
+      'Нет непрочитанных сообщений',
+    ),
+    (AppLanguage.english, '2 unread messages', 'No unread messages'),
+  ]) {
+    testWidgets('announces confirmed read state in ${language.name}', (
+      tester,
+    ) async {
+      final noHistory = chatJson(
+        id: '01890a5d-ac96-774b-bcce-b302099a8063',
+        kind: 'event',
+        listingTitle: 'Недоступная история',
+        readState: const ChatReadOutput(lastReadSequence: 0, unreadCount: 0),
+      );
+      await openChats(
+        tester,
+        FakeChatApi(chats: [unread, read, unknown, noHistory]),
+        language: language,
+      );
+
+      Finder row(String id) => find.byKey(ValueKey('chat-tile-$id'));
+      Card card(String id) => tester.widget<Card>(
+        find.descendant(of: row(id), matching: find.byType(Card)),
+      );
+      Finder announcement(String label) =>
+          find.bySemanticsLabel(RegExp(RegExp.escape(label)));
+
+      expect(announcement(unreadLabel), findsOneWidget);
+      expect(announcement(readLabel), findsOneWidget);
+      expect(find.bySemanticsLabel('2'), findsNothing);
+      expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
+      expect(card(testChatId).color, isNotNull);
+      expect(card(groupId).color, isNull);
+      expect(card(unknownId).color, isNull);
+      expect(card(noHistory.id).color, isNull);
+      expect(tester.widget<ChatRow>(row(unknownId)).data.unreadCount, isNull);
+      expect(
+        tester.widget<ChatRow>(row(noHistory.id)).data.unreadCount,
+        isNull,
       );
     });
   }
@@ -177,13 +248,14 @@ void main() {
     await openChats(
       tester,
       FakeChatApi(
-        chats: [personal, group],
+        chats: [unread, group],
         searchResults: [
           ChatSearchResult(chat: personal, message: reply, snippet: reply.text),
         ],
       ),
     );
 
+    expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
     await tester.tap(find.byKey(const Key('chats-search')));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 250);
@@ -200,14 +272,16 @@ void main() {
     (tester) async {
       final network = StreamController<bool>();
       addTearDown(network.close);
-      final api = FakeChatApi(chats: [personal]);
+      final api = FakeChatApi(chats: [unread]);
       await openChats(tester, api, network: network.stream);
       final initialCalls = api.listChatsCalls.length;
+      const badge = Key('chat-unread-count');
 
       network.add(false);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('chats-offline-cache')), findsOneWidget);
       expect(find.text(reply.text), findsOneWidget);
+      expect(find.byKey(badge), findsOneWidget);
       expect(api.listChatsCalls, hasLength(initialCalls));
 
       api.chats.clear();
@@ -218,12 +292,14 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('chats-reconnecting')), findsOneWidget);
       expect(find.text(reply.text), findsOneWidget);
+      expect(find.byKey(badge), findsOneWidget);
 
       reconnect.complete();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('chats-reconnecting')), findsNothing);
       expect(find.byKey(const Key('chats-empty')), findsOneWidget);
       expect(find.text(reply.text), findsNothing);
+      expect(find.byKey(badge), findsNothing);
       expect(api.listChatsCalls, hasLength(initialCalls + 1));
     },
   );

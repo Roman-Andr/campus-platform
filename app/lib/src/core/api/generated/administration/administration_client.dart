@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/admin_affiliation_card.dart' as models show AdminAffiliationCard;
 import 'models/affiliation_document_input.dart'
     as models
     show AffiliationDocumentInput;
@@ -15,6 +16,9 @@ import 'models/affiliation_revoke_input.dart'
     show AffiliationRevokeInput;
 import 'models/affiliation_summary.dart' as models show AffiliationSummary;
 import 'models/login_recovery_input.dart' as models show LoginRecoveryInput;
+import 'models/official_list_form.dart' as models show OfficialListForm;
+import 'models/official_list_input.dart' as models show OfficialListInput;
+import 'models/official_list_report.dart' as models show OfficialListReport;
 import 'models/role_assignment_input.dart' as models show RoleAssignmentInput;
 import 'models/role_assignment_list.dart' as models show RoleAssignmentList;
 import 'models/role_assignment_out.dart' as models show RoleAssignmentOut;
@@ -223,6 +227,44 @@ class AdministrationClient {
     );
   }
 
+  /// Admin Affiliation Card
+  ///
+  /// Read only the identity and proof details needed by the affiliation panel.
+  Future<models.AdminAffiliationCard> adminAffiliationCard({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/users/" +
+          Uri.encodeComponent(userId) +
+          "/affiliations/card",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AdminAffiliationCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Admin User Affiliations
   ///
   /// List the current claims for a user's panel card.
@@ -362,6 +404,124 @@ class AdministrationClient {
       cancelToken: cancelToken,
     );
     return models.AffiliationRevocation.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Start Official List
+  ///
+  /// Create a signed S3 POST form for one area's UTF-8 CSV.
+  ///
+  /// The file must start with the header `email,area_id`. Use the selected
+  /// area UUID in every row. Send the S3 form fields first and the file last.
+  Future<models.OfficialListForm> startOfficialList({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.OfficialListInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/official-affiliation-lists",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.OfficialListForm.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Complete Official List
+  ///
+  /// Submit an uploaded object for background validation and reconciliation.
+  Future<models.OfficialListReport> completeOfficialList({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String uploadId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(uploadId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 202),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/official-affiliation-lists/" +
+          Uri.encodeComponent(uploadId) +
+          "/complete",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.OfficialListReport.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Get Official List
+  ///
+  /// Read the import report without exposing addresses, digests or the source.
+  Future<models.OfficialListReport> getOfficialList({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String uploadId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(uploadId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/official-affiliation-lists/" +
+          Uri.encodeComponent(uploadId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.OfficialListReport.fromJson(
       response.data as Map<String, Object?>,
     );
   }

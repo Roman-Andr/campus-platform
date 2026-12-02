@@ -21,6 +21,7 @@ from campus.modules.identity import (
     Permissions,
     Role,
     User,
+    lock_official_lists,
     recover_login_email,
     require_roles,
     revoke_user_sessions,
@@ -89,6 +90,9 @@ async def recover_login(
     """Recover the user's login after checking their document in person."""
     if user_id == permissions.user_id:
         raise ProblemError(SELF_RECOVERY)
+    settings = request.app.state.settings
+    if settings.affiliation_list_secret is not None:
+        await lock_official_lists(session)
     user = await session.get(User, user_id, with_for_update=True)
     if user is None:
         raise ProblemError(NOT_FOUND)
@@ -99,6 +103,7 @@ async def recover_login(
         new_email=data.new_email,
         replaced_email=data.replaced_email,
         locale=request_locale(request),
+        settings=settings,
     )
     await record_action(
         session,

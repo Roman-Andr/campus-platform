@@ -4172,6 +4172,12 @@ abstract class AppLocalizations {
   /// **'Кто-то печатает…'**
   String get chatGroupTyping;
 
+  /// Accessible chat list status for a confirmed zero unread count.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет непрочитанных сообщений'**
+  String get chatsNoUnreadMessages;
+
   /// Accessible label for the number of unread messages.
   ///
   /// In ru, this message translates to:
