@@ -939,6 +939,8 @@
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsNoScreen": "There is no screen for this notification in the app yet.",
   "notificationsUnread": "Unread notification",
+  "notificationsImportant": "Important notification",
+  "notificationsGrouped": "Grouped",
   "notificationsUnreadCount": "Unread ({count})",
   "notificationsEarlier": "Read",
   "notificationsReading": "Marking as read",

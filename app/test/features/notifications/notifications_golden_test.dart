@@ -229,6 +229,13 @@ void main() {
         find.byKey(boundary),
         matchesGoldenFile('goldens/$name.png'),
       );
+      if (name == 'inbox_large_text') {
+        await tester.scrollUntilVisible(
+          find.text('This offer is no longer available.'),
+          240,
+        );
+        expect(tester.takeException(), isNull);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

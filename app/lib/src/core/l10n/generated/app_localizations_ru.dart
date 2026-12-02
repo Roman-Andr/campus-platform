@@ -1566,6 +1566,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationsUnread => 'Непрочитанное уведомление';
 
   @override
+  String get notificationsImportant => 'Важное уведомление';
+
+  @override
+  String get notificationsGrouped => 'Сводка';
+
+  @override
   String notificationsUnreadCount(int count) {
     return 'Непрочитанные ($count)';
   }

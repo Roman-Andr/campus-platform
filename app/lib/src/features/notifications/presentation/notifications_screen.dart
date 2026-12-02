@@ -130,8 +130,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     final value = feed.value;
     final newest = value?.items.firstOrNull;
     final readFailure = _readFailure;
+    final titleStyle = Theme.of(context).textTheme.headlineSmall
+        ?.copyWith(fontWeight: FontWeight.w700);
+    final title = Text(l10n.notificationsTitle, style: titleStyle);
+    final titleFitsToolbar = _titleFitsToolbar(
+      context,
+      l10n.notificationsTitle,
+      titleStyle,
+    );
     return Scaffold(
       appBar: AppBar(
+        centerTitle: false,
+        title: titleFitsToolbar ? title : null,
         actions: [
           IconButton(
             tooltip: l10n.notificationSettingsTitle,
@@ -161,16 +171,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: CampusSpace.page,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.notificationsTitle,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                if (!titleFitsToolbar)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CampusSpace.md,
+                      vertical: CampusSpace.sm,
                     ),
+                    child: Semantics(header: true, child: title),
                   ),
-                ),
                 Expanded(
                   child: switch (feed) {
                     AsyncValue(value: final feed?) => _Inbox(
@@ -227,6 +235,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
         ),
       ),
     );
+  }
+
+  bool _titleFitsToolbar(BuildContext context, String title, TextStyle? style) {
+    final media = MediaQuery.of(context);
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: media.textScaler,
+    )..layout();
+    // Leave room for the Back button, both inbox actions and title spacing.
+    final availableWidth =
+        media.size.width -
+        media.padding.horizontal -
+        kToolbarHeight -
+        2 * (CampusGeometry.target + CampusSpace.md);
+    final fits =
+        painter.width <= availableWidth && painter.height <= kToolbarHeight;
+    painter.dispose();
+    return fits;
   }
 }
 
@@ -300,20 +327,32 @@ class _Inbox extends StatelessWidget {
                         children: [
                           if (index == 0 ||
                               feed.items[index - 1].read != item.read)
-                            SectionHeading(
-                              title: item.read
-                                  ? l10n.notificationsEarlier
-                                  : l10n.notificationsUnreadCount(
-                                      feed.unreadCount,
-                                    ),
+                            Padding(
+                              padding: EdgeInsets.only(
+                                top: index == 0 ? CampusSpace.sm : 0,
+                                bottom: CampusSpace.sm,
+                              ),
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  item.read
+                                      ? l10n.notificationsEarlier
+                                      : l10n.notificationsUnreadCount(
+                                          feed.unreadCount,
+                                        ),
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                              ),
                             ),
                           NotificationRow(
                             key: ValueKey('notification-${item.id}'),
                             category: category,
                             icon: icon,
-                            message: message.isEmpty ? category : message,
+                            message: message.isEmpty ? null : message,
                             time: notificationTime(item, user, l10n),
                             unread: !item.read,
+                            important: _isImportant(item.type),
+                            eventCount: item.eventCount,
                             detail: switch (item.type) {
                               _ when route == null =>
                                 l10n.notificationsNoScreen,
@@ -371,6 +410,18 @@ class _InboxFailure extends StatelessWidget {
     ),
   );
 }
+
+// The inbox payload has no priority flag. These types are always important
+// at delivery. Event-specific delivery overrides cannot be inferred here.
+bool _isImportant(String type) => switch (type) {
+  'listing.offer' ||
+  'listing.meeting.reminder' ||
+  'listing.purchase.payment' ||
+  'moderation.decided' ||
+  'moderation.hidden' ||
+  'identity.affiliation_revoked' => true,
+  _ => false,
+};
 
 (String, IconData, String?) _kind(
   AppLocalizations l10n,

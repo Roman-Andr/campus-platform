@@ -1571,6 +1571,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsUnread => 'Unread notification';
 
   @override
+  String get notificationsImportant => 'Important notification';
+
+  @override
+  String get notificationsGrouped => 'Grouped';
+
+  @override
   String notificationsUnreadCount(int count) {
     return 'Unread ($count)';
   }
