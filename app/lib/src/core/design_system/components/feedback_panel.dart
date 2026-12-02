@@ -9,11 +9,15 @@ enum NoticeTone { information, success, warning, error }
 class InlineNotice extends StatelessWidget {
   const InlineNotice({
     required this.message,
+    this.title,
+    this.icon,
     this.tone = NoticeTone.information,
     this.action,
     super.key,
   });
   final String message;
+  final String? title;
+  final IconData? icon;
   final NoticeTone tone;
   final Widget? action;
 
@@ -21,7 +25,7 @@ class InlineNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final status = CampusColors.of(context);
-    final (background, foreground, icon) = switch (tone) {
+    final (background, foreground, defaultIcon) = switch (tone) {
       NoticeTone.information => (
         colors.secondaryContainer,
         colors.onSecondaryContainer,
@@ -53,12 +57,26 @@ class InlineNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(child: Icon(icon, color: foreground)),
+              ExcludeSemantics(
+                child: Icon(icon ?? defaultIcon, color: foreground),
+              ),
               const SizedBox(width: CampusSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (title case final title?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: CampusSpace.xs),
+                        child: Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: foreground,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
                     Text(message, style: TextStyle(color: foreground)),
                     ?action,
                   ],

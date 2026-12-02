@@ -13,6 +13,7 @@ class AgreementTimeField extends StatelessWidget {
     required this.city,
     required this.onChanged,
     this.enabled = true,
+    this.now,
     super.key,
   });
 
@@ -21,10 +22,14 @@ class AgreementTimeField extends StatelessWidget {
   final String city;
   final ValueChanged<DateTime> onChanged;
   final bool enabled;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final now = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
+    final now = tz.TZDateTime.from(
+      this.now ?? clock.now(),
+      cityLocation(timezone),
+    );
     final today = DateTime(now.year, now.month, now.day);
     return CityDateTimePicker(
       value: value,

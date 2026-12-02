@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
+import '../../../core/api/mutation_keys.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
@@ -13,12 +20,15 @@ import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
 import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
+import '../application/meeting.dart' show meetingOf;
 import '../application/purchase.dart';
 import '../domain/purchase.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
 import 'listings_screens.dart';
+import 'purchase_payment.dart';
+import 'purchase_setup.dart';
 
 /// Explains the purchase conflicts of the server (Problem Details).
 String purchaseFailureMessage(AppLocalizations l, Object error) =>
@@ -85,6 +95,18 @@ String purchaseFailureMessage(AppLocalizations l, Object error) =>
         ),
       ) =>
         l.purchaseCapacityConflict,
+      ProblemFailure(
+        code: ProblemCodeKnown(
+          value: ProblemCodeValue.listingPurchaseSharePaymentPending,
+        ),
+      ) =>
+        l.purchaseWithdrawalPaymentPending,
+      ProblemFailure(
+        code: ProblemCodeKnown(
+          value: ProblemCodeValue.listingPurchaseRefundRequired,
+        ),
+      ) =>
+        l.purchaseRefundWarning,
       ProblemFailure(status: 404) => l.listingUnavailable,
       _ => apiFailureMessage(l, error),
     };
@@ -443,41 +465,51 @@ class PurchaseSummary extends StatelessWidget {
 /// The own share of a purchase: join, change units, leave, or ask to leave
 /// once the composition is fixed.
 class PurchaseShareSection extends ConsumerWidget {
-  const PurchaseShareSection({required this.listing, super.key});
+  const PurchaseShareSection({
+    required this.listing,
+    this.fresh = true,
+    super.key,
+  });
 
   final ListingOutput listing;
+  final bool fresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    return ref
-        .watch(myPurchaseShareProvider(listing.id))
-        .when(
-          loading: () => const SizedBox.shrink(),
-          error: (error, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(purchaseFailureMessage(l, error)),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(myPurchaseShareProvider(listing.id)),
-                child: Text(l.errorRetry),
-              ),
-            ],
+    final shareState = ref.watch(myPurchaseShareProvider(listing.id));
+    final canAct = fresh && shareState is AsyncData;
+    return shareState.when(
+      loading: () => const SizedBox.shrink(),
+      error: (error, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(purchaseFailureMessage(l, error)),
+          TextButton(
+            onPressed: () =>
+                ref.invalidate(myPurchaseShareProvider(listing.id)),
+            child: Text(l.errorRetry),
           ),
-          data: (share) => share == null
-              ? _PurchaseJoinForm(listing: listing)
-              : _PurchaseOwnShare(
-                  key: ValueKey('purchase-share-${share.id}-${share.units}'),
-                  listing: listing,
-                  share: share,
-                ),
-        );
+        ],
+      ),
+      data: (share) => share == null
+          ? (listing.purchasePaymentStarted
+                ? PurchasePaymentLink(listingId: listing.id, enabled: canAct)
+                : _PurchaseJoinForm(listing: listing, enabled: canAct))
+          : _PurchaseOwnShare(
+              key: ValueKey('purchase-share-${share.id}-${share.units}'),
+              listing: listing,
+              share: share,
+              fresh: canAct,
+            ),
+    );
   }
 }
 
 class _PurchaseJoinForm extends ConsumerStatefulWidget {
-  const _PurchaseJoinForm({required this.listing});
+  const _PurchaseJoinForm({required this.listing, required this.enabled});
+
+  final bool enabled;
 
   final ListingOutput listing;
 
@@ -550,7 +582,7 @@ class _PurchaseJoinFormState extends ConsumerState<_PurchaseJoinForm> {
             label: l.purchaseShareJoin,
             buttonKey: const Key('purchase-share-join'),
             failureMessage: purchaseFailureMessage,
-            enabled: available > 0,
+            enabled: available > 0 && widget.enabled,
             run: () async {
               if (!(_form.currentState?.validate() ?? false)) {
                 throw const InvalidListingForm();
@@ -577,11 +609,13 @@ class _PurchaseOwnShare extends ConsumerWidget {
   const _PurchaseOwnShare({
     required this.listing,
     required this.share,
+    required this.fresh,
     super.key,
   });
 
   final ListingOutput listing;
   final PurchaseShareOutput share;
+  final bool fresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -589,7 +623,19 @@ class _PurchaseOwnShare extends ConsumerWidget {
     final stage = purchaseStageOf(listing) ?? purchaseStageValue(share.stage);
     final units = share.units ?? 0;
     final open = purchaseCollectionOpen(listing, clock.now());
+    final payment = listing.purchasePaymentStarted
+        ? ref.watch(purchasePaymentProvider((listing.id, null)))
+        : null;
+    final paymentStatus = payment?.value?.status.toJson();
+    final canWithdraw =
+        fresh &&
+        share.stage != 'paid' &&
+        (payment == null ||
+            (payment is AsyncData &&
+                (paymentStatus == null || paymentStatus == 'rejected')));
+    final meeting = meetingOf(InteractionOutput.fromJson(share.toJson()));
     return Column(
+      spacing: CampusSpace.sm,
       key: const Key('purchase-own-share'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -611,10 +657,12 @@ class _PurchaseOwnShare extends ConsumerWidget {
               key: ValueKey('purchase-change-${share.id}-${share.units}'),
               listing: listing,
               share: share,
+              enabled: fresh,
             ),
             ListingAction(
               label: l.purchaseShareLeave,
               buttonKey: const Key('purchase-share-leave'),
+              enabled: fresh,
               failureMessage: purchaseFailureMessage,
               run: () async {
                 await ref
@@ -634,56 +682,74 @@ class _PurchaseOwnShare extends ConsumerWidget {
               key: const Key('purchase-collection-closed'),
             ),
         ],
-        if (stage == PurchaseStage.fixed) ...[
-          Text(
-            l.purchaseLeaveApprovalRequired,
-            key: const Key('purchase-leave-approval-required'),
+        if (meeting?.scheduledAt case final time?)
+          if (meeting?.location case final place?)
+            PurchasePickup(listing: listing, time: time, place: place),
+        if (listing.purchasePaymentStarted)
+          PurchasePaymentLink(listingId: listing.id, enabled: fresh),
+        if (stage == PurchaseStage.fixed)
+          _PurchaseWithdrawalWindow(
+            listing: listing,
+            share: share,
+            canWithdraw: canWithdraw,
+            approval: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.purchaseLeaveApprovalRequired,
+                  key: const Key('purchase-leave-approval-required'),
+                ),
+                if (share.leaveRequestedAt == null)
+                  ListingAction(
+                    label: l.purchaseLeaveRequest,
+                    buttonKey: const Key('purchase-request-leave'),
+                    failureMessage: purchaseFailureMessage,
+                    run: () async {
+                      await ensureParticipantCancellation(
+                        context,
+                        ref,
+                        listingId: listing.id,
+                        interactionId: share.id,
+                      );
+                      await ref
+                          .read(campusApiProvider)
+                          .listings
+                          .requestMyPurchaseWithdrawal(
+                            listingId: listing.id,
+                            body: const WithdrawalInput(),
+                          );
+                    },
+                    after: () => ScaffoldMessenger.maybeOf(context)
+                        ?.showSnackBar(
+                          SnackBar(content: Text(l.purchaseLeaveRequestSent)),
+                        ),
+                  )
+                else ...[
+                  Text(
+                    l.purchaseLeaveRequestPending,
+                    key: const Key('purchase-leave-request-pending'),
+                  ),
+                  ListingAction(
+                    label: l.purchaseLeaveCancel,
+                    buttonKey: const Key('purchase-cancel-leave'),
+                    failureMessage: purchaseFailureMessage,
+                    run: () async {
+                      await ref
+                          .read(campusApiProvider)
+                          .listings
+                          .cancelMyPurchaseWithdrawal(listingId: listing.id);
+                    },
+                    after: () => ScaffoldMessenger.maybeOf(context)
+                        ?.showSnackBar(
+                          SnackBar(
+                            content: Text(l.purchaseLeaveRequestCancelled),
+                          ),
+                        ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          if (share.leaveRequestedAt == null)
-            ListingAction(
-              label: l.purchaseLeaveRequest,
-              buttonKey: const Key('purchase-request-leave'),
-              failureMessage: purchaseFailureMessage,
-              run: () async {
-                await ensureParticipantCancellation(
-                  context,
-                  ref,
-                  listingId: listing.id,
-                  interactionId: share.id,
-                );
-                await ref
-                    .read(campusApiProvider)
-                    .listings
-                    .requestMyPurchaseWithdrawal(
-                      listingId: listing.id,
-                      body: const WithdrawalInput(),
-                    );
-              },
-              after: () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(content: Text(l.purchaseLeaveRequestSent)),
-              ),
-            )
-          else ...[
-            Text(
-              l.purchaseLeaveRequestPending,
-              key: const Key('purchase-leave-request-pending'),
-            ),
-            ListingAction(
-              label: l.purchaseLeaveCancel,
-              buttonKey: const Key('purchase-cancel-leave'),
-              failureMessage: purchaseFailureMessage,
-              run: () async {
-                await ref
-                    .read(campusApiProvider)
-                    .listings
-                    .cancelMyPurchaseWithdrawal(listingId: listing.id);
-              },
-              after: () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(content: Text(l.purchaseLeaveRequestCancelled)),
-              ),
-            ),
-          ],
-        ],
         if (stage == PurchaseStage.cancelled)
           Text(
             l.purchaseStageCancelled,
@@ -694,15 +760,134 @@ class _PurchaseOwnShare extends ConsumerWidget {
   }
 }
 
+/// A countdown anchored to the server sample. The leave endpoint still
+/// checks the exact boundary and the participant's current payment state.
+class _PurchaseWithdrawalWindow extends ConsumerStatefulWidget {
+  const _PurchaseWithdrawalWindow({
+    required this.listing,
+    required this.share,
+    required this.canWithdraw,
+    required this.approval,
+  });
+
+  final ListingOutput listing;
+  final PurchaseShareOutput share;
+  final bool canWithdraw;
+  final Widget approval;
+
+  @override
+  ConsumerState<_PurchaseWithdrawalWindow> createState() =>
+      _PurchaseWithdrawalWindowState();
+}
+
+class _PurchaseWithdrawalWindowState
+    extends ConsumerState<_PurchaseWithdrawalWindow> {
+  Timer? _timer;
+  final _keys = MutationKeys();
+
+  (String, String) get _ids => (widget.listing.id, widget.share.id);
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final result = ref.watch(purchasePriceChangeProvider(_ids));
+    final change = result.value;
+    final remaining = change?.remaining ?? Duration.zero;
+    final open = remaining > Duration.zero;
+    final minutes = (remaining.inMicroseconds / Duration.microsecondsPerMinute)
+        .ceil();
+    _timer?.cancel();
+    if (open) {
+      final tick = Duration(seconds: (remaining.inSeconds % 60) + 1);
+      _timer = Timer(
+        tick < remaining ? tick : remaining,
+        () => setState(() {}),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        if (change != null)
+          InlineNotice(
+            tone: NoticeTone.warning,
+            message: [
+              l.purchasePriceChangedReason(change.reason),
+              if (open && change.canLeave && widget.canWithdraw)
+                l.purchaseWithdrawalRemaining(minutes ~/ 60, minutes % 60)
+              else if (!open)
+                l.purchaseWithdrawalClosed,
+            ].join('\n'),
+          ),
+        if (result.isLoading) const LinearProgressIndicator(),
+        if (result.hasError)
+          InlineNotice(
+            message: purchaseFailureMessage(l, result.error!),
+            tone: NoticeTone.warning,
+            action: TextButton(
+              onPressed: () =>
+                  ref.invalidate(purchasePriceChangeProvider(_ids)),
+              child: Text(l.errorRetry),
+            ),
+          ),
+        if (widget.canWithdraw && result is AsyncData)
+          if (open && change?.canLeave == true)
+            ListingAction(
+              label: l.purchaseLeaveWithoutPenalty,
+              buttonKey: const Key('purchase-leave-without-penalty'),
+              failureMessage: purchaseFailureMessage,
+              run: () async {
+                final intent = widget.share.id;
+                try {
+                  await ref
+                      .read(campusApiProvider)
+                      .listings
+                      .leaveMyPurchaseShare(
+                        listingId: widget.listing.id,
+                        options: Options(
+                          headers: {idempotencyKeyHeader: _keys.of(intent)},
+                        ),
+                      );
+                  _keys.done(intent);
+                } on Object catch (error) {
+                  if (mounted && ApiFailure.from(error) is ProblemFailure) {
+                    refreshListings(ref);
+                  }
+                  rethrow;
+                }
+                if (mounted) {
+                  revokeListingGroup(
+                    ref,
+                    widget.listing.id,
+                    ListChatsKind.purchase,
+                  );
+                }
+              },
+            )
+          else
+            widget.approval,
+      ],
+    );
+  }
+}
+
 class _PurchaseChangeForm extends ConsumerStatefulWidget {
   const _PurchaseChangeForm({
     required this.listing,
     required this.share,
+    required this.enabled,
     super.key,
   });
 
   final ListingOutput listing;
   final PurchaseShareOutput share;
+  final bool enabled;
 
   @override
   ConsumerState<_PurchaseChangeForm> createState() =>
@@ -761,6 +946,7 @@ class _PurchaseChangeFormState extends ConsumerState<_PurchaseChangeForm> {
           ListingAction(
             label: l.purchaseShareChange,
             buttonKey: const Key('purchase-share-change'),
+            enabled: widget.enabled,
             failureMessage: purchaseFailureMessage,
             run: () async {
               if (!(_form.currentState?.validate() ?? false)) {
@@ -788,59 +974,96 @@ class _PurchaseChangeFormState extends ConsumerState<_PurchaseChangeForm> {
 ///
 /// A participant's request to leave a fixed purchase is decided here.
 class PurchaseCompositionSection extends ConsumerWidget {
-  const PurchaseCompositionSection({required this.listingId, super.key});
+  const PurchaseCompositionSection({
+    required this.listingId,
+    this.listing,
+    this.fresh = true,
+    super.key,
+  });
 
   final String listingId;
+  final ListingOutput? listing;
+  final bool fresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    return ref
-        .watch(purchaseCompositionProvider(listingId))
-        .when(
-          loading: () => const LinearProgressIndicator(),
-          error: (error, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(purchaseFailureMessage(l, error)),
-              TextButton(
+    final compositionState = ref.watch(purchaseCompositionProvider(listingId));
+    return compositionState.when(
+      skipError: true,
+      loading: () => const LinearProgressIndicator(),
+      error: (error, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(purchaseFailureMessage(l, error)),
+          TextButton(
+            onPressed: () =>
+                ref.invalidate(purchaseCompositionProvider(listingId)),
+            child: Text(l.errorRetry),
+          ),
+        ],
+      ),
+      data: (composition) => Column(
+        key: const Key('purchase-composition'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CampusSpace.sm,
+        children: [
+          if (compositionState.hasError)
+            InlineNotice(
+              message: purchaseFailureMessage(l, compositionState.error!),
+              tone: NoticeTone.warning,
+              action: TextButton(
                 onPressed: () =>
                     ref.invalidate(purchaseCompositionProvider(listingId)),
                 child: Text(l.errorRetry),
               ),
-            ],
+            ),
+          if (listing case final item?)
+            PurchasePaymentSetup(
+              listing: item,
+              composition: composition,
+              fresh: fresh && compositionState is AsyncData,
+            ),
+          Text(
+            l.purchaseCompositionTitle,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          data: (composition) => Column(
-            key: const Key('purchase-composition'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l.purchaseCompositionTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (composition.items?.isEmpty ?? true)
-                Text(l.purchaseCompositionEmpty),
-              for (final item
-                  in composition.items ?? const <PurchaseShareOutput>[])
-                _CompositionTile(listingId: listingId, item: item),
-              Text(
-                l.purchaseCompositionTotal(
-                  composition.totalUnits,
-                  formatPurchaseMoney(l, composition.totalAmount),
-                ),
-                key: const Key('purchase-composition-total'),
-              ),
-            ],
+          if (composition.items?.isEmpty ?? true)
+            Text(l.purchaseCompositionEmpty),
+          for (final item in composition.items ?? const <PurchaseShareOutput>[])
+            _CompositionTile(
+              key: ValueKey(item.id),
+              listingId: listingId,
+              listing: listing,
+              item: item,
+              fresh: fresh && compositionState is AsyncData,
+            ),
+          Text(
+            l.purchaseCompositionTotal(
+              composition.totalUnits,
+              formatPurchaseMoney(l, composition.totalAmount),
+            ),
+            key: const Key('purchase-composition-total'),
           ),
-        );
+        ],
+      ),
+    );
   }
 }
 
 class _CompositionTile extends ConsumerWidget {
-  const _CompositionTile({required this.listingId, required this.item});
+  const _CompositionTile({
+    required this.listingId,
+    required this.listing,
+    required this.item,
+    required this.fresh,
+    super.key,
+  });
 
   final String listingId;
   final PurchaseShareOutput item;
+  final ListingOutput? listing;
+  final bool fresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -860,7 +1083,13 @@ class _CompositionTile extends ConsumerWidget {
             ].join(' · '),
           ),
         ),
-        if (pending) ...[
+        if (listing case final listing? when listing.purchasePaymentStarted)
+          PurchasePaymentLink(
+            listingId: listingId,
+            shareId: item.id,
+            enabled: fresh,
+          ),
+        if (pending && fresh) ...[
           Text(
             l.purchaseLeaveRequestedBy,
             key: Key('purchase-leave-request-${item.id}'),

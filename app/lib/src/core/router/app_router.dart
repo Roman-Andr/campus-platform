@@ -29,6 +29,7 @@ import '../../features/listings/presentation/no_meeting_screen.dart';
 import '../../features/listings/presentation/no_show_screen.dart';
 import '../../features/listings/presentation/place_offer_screen.dart';
 import '../../features/listings/presentation/publication_screen.dart';
+import '../../features/listings/presentation/purchase_payment.dart';
 import '../../features/listings/presentation/purchase_screen.dart';
 import '../../features/listings/presentation/skill_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
@@ -237,6 +238,13 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) =>
             ListingScreen(id: state.pathParameters['id']!),
         routes: [
+          GoRoute(
+            path: 'purchase-payment',
+            builder: (context, state) => PurchasePaymentScreen(
+              listingId: state.pathParameters['id']!,
+              shareId: state.uri.queryParameters['share'],
+            ),
+          ),
           GoRoute(
             path: 'interactions/:interactionId',
             builder: (context, state) => InteractionTimelineScreen(

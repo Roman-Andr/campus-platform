@@ -3,7 +3,7 @@ import '../../listings/domain/loan.dart' as loan;
 
 /// Kinds of interactions that are completed by meeting the other participant.
 ///
-/// It mirrors the server rule: events, group purchases and publications use
+/// It mirrors the server rule: events and publications use
 /// other workflows, and a loan has its own handover and return actions
 /// (ТЗ п. 5.1.1, модуль 5, пункт 1).
 const qrCompletionKinds = {'giveaway', 'exchange', 'skill', 'help'};
@@ -74,6 +74,11 @@ QrInteractionState qrInteractionState(
             : QrInteractionState.unavailable,
       QrAction.completion => QrInteractionState.unavailable,
     };
+  }
+  if (kind == 'purchase' && action == QrAction.completion) {
+    return item.stage == 'paid'
+        ? QrInteractionState.available
+        : QrInteractionState.unavailable;
   }
   if (action != QrAction.completion ||
       item.stage != null ||

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,7 @@ class QrConfirmationSummary extends ConsumerWidget {
   const QrConfirmationSummary({
     required this.item,
     required this.kind,
+    this.closeSheet = false,
     super.key,
   });
 
@@ -23,6 +26,13 @@ class QrConfirmationSummary extends ConsumerWidget {
 
   /// Kind of the listing the interaction belongs to.
   final String kind;
+  final bool closeSheet;
+
+  void _open(BuildContext context, String path) {
+    final router = GoRouter.of(context);
+    if (closeSheet) Navigator.of(context).pop();
+    unawaited(router.push(path));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,7 +65,7 @@ class QrConfirmationSummary extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(l.qrConfirmationHint),
+            Text(kind == 'purchase' ? l.purchaseQrHint : l.qrConfirmationHint),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -64,14 +74,14 @@ class QrConfirmationSummary extends ConsumerWidget {
                 FilledButton.icon(
                   key: Key('qr-show-${item.id}'),
                   onPressed: () =>
-                      context.push(qrShowPath(item.listingId, item.id)),
+                      _open(context, qrShowPath(item.listingId, item.id)),
                   icon: const Icon(Icons.qr_code_2, size: 18),
                   label: Text(l.qrShowOpen),
                 ),
                 OutlinedButton.icon(
                   key: Key('qr-scan-${item.id}'),
                   onPressed: () =>
-                      context.push(qrScanPath(item.listingId, item.id)),
+                      _open(context, qrScanPath(item.listingId, item.id)),
                   icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: Text(l.qrScanOpen),
                 ),

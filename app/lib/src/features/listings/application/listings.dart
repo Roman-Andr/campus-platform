@@ -205,6 +205,8 @@ void _refreshListingViews(void Function(ProviderOrFamily) invalidate) {
   invalidate(myWaitlistEntryProvider);
   invalidate(myPurchaseShareProvider);
   invalidate(purchaseCompositionProvider);
+  invalidate(purchasePaymentProvider);
+  invalidate(purchasePriceChangeProvider);
   invalidate(exchangeOffersProvider);
 }
 

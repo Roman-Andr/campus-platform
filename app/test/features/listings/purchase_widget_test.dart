@@ -76,6 +76,11 @@ class FakePurchaseBackend {
 
   int get available => maxUnits - taken;
 
+  void seedShare(String participant, {required String id, required int units}) {
+    shares[participant] = _Share(id, units);
+    taken += units;
+  }
+
   Map<String, Object?> listing() => purchaseListingJson(
     id: id,
     author: author,
@@ -145,6 +150,9 @@ class FakePurchaseBackend {
     }
     if (method == 'GET' && path == '/api/v1/listings/$id') {
       return jsonBody(200, listing());
+    }
+    if (method == 'GET' && path == '/api/v1/listings/$id/events') {
+      return jsonBody(200, pageJson([]));
     }
     if (method == 'GET' && path.endsWith('/cancellation')) {
       return jsonBody(
