@@ -4169,6 +4169,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сохраните объявление, чтобы найти его здесь позже.';
 
   @override
+  String get favoritesFilterEmpty => 'Нет сохранённых объявлений этого типа';
+
+  @override
+  String get favoritesFilterEmptyDescription =>
+      'Выберите «Все типы», чтобы удалить недоступные объявления из избранного.';
+
+  @override
   String get collectiveEditorDetails => 'Содержание';
 
   @override

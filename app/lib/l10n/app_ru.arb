@@ -4032,6 +4032,14 @@
   "@discoveryEmptyFavorites": {
     "description": "Explanation for an empty favorites list."
   },
+  "favoritesFilterEmpty": "Нет сохранённых объявлений этого типа",
+  "@favoritesFilterEmpty": {
+    "description": "Title when the selected favorites type has no results."
+  },
+  "favoritesFilterEmptyDescription": "Выберите «Все типы», чтобы удалить недоступные объявления из избранного.",
+  "@favoritesFilterEmptyDescription": {
+    "description": "Explains where to find unavailable bookmarks."
+  },
   "collectiveEditorDetails": "Содержание",
   "@collectiveEditorDetails": {},
   "listingEditorScopeAndAudience": "Видимость и аудитория",

@@ -21,10 +21,10 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
-from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import contains_eager, joinedload, with_expression
 
 from campus.core import clock
 from campus.core.config import Settings
@@ -106,7 +106,6 @@ from campus.modules.listings.service import (
     RELATED_INTERACTION_STATUSES,
     STALE,
     TYPE_POLICIES,
-    ListingAccess,
     accept_lesson_option,
     accepted_interactions,
     active_offer,
@@ -535,6 +534,7 @@ class FavoriteRow(BaseModel):
     model_config = ConfigDict(from_attributes=True, arbitrary_types_allowed=True)
     listing_id: UUID
     created_at: datetime
+    available: bool
     listing: Listing
 
 
@@ -549,7 +549,7 @@ class FavoriteOutput(BaseModel):
     listing_id: UUID
     created_at: Instant
     available: bool = Field(
-        description="False when hidden, expired, closed or out of the user's area."
+        description="False when the listing is no longer available to the viewer."
     )
     listing: ListingOutput | None = Field(
         default=None,
@@ -1124,6 +1124,27 @@ async def publish_skill(
     return ListingOutput.model_validate(listing)
 
 
+def open_listing(at: datetime) -> ColumnElement[bool]:
+    return and_(
+        Listing.status.in_([ListingStatus.ACTIVE, ListingStatus.BUSY]),
+        or_(
+            Listing.expires_at > at,
+            and_(Listing.kind.in_(PERMANENT_KINDS), Listing.expires_at.is_(None)),
+        ),
+    )
+
+
+def unblocked_listing(user_id: UUID) -> ColumnElement[bool]:
+    return and_(
+        Listing.author_id.not_in(
+            select(Block.blocked_id).where(Block.blocker_id == user_id)
+        ),
+        Listing.author_id.not_in(
+            select(Block.blocker_id).where(Block.blocked_id == user_id)
+        ),
+    )
+
+
 @router.get("")
 async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     request: Request,
@@ -1157,21 +1178,9 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     access = await listing_access(session, user)
     query = select(Listing).where(
         access.feed_scope(user),
-        Listing.status.in_([ListingStatus.ACTIVE, ListingStatus.BUSY]),
-        or_(
-            Listing.expires_at > snapshot,
-            and_(
-                Listing.kind.in_(PERMANENT_KINDS),
-                Listing.expires_at.is_(None),
-            ),
-        ),
+        open_listing(snapshot),
         Listing.created_at <= snapshot,
-        Listing.author_id.not_in(
-            select(Block.blocked_id).where(Block.blocker_id == user.id)
-        ),
-        Listing.author_id.not_in(
-            select(Block.blocker_id).where(Block.blocked_id == user.id)
-        ),
+        unblocked_listing(user.id),
     )
     if area != Visibility.CITY:
         query = query.where(Listing.visibility.in_([area, Visibility.UNIVERSITY]))
@@ -1247,19 +1256,6 @@ async def mark_favorites(
     )
     for item in items:
         item.favorite = item.id in marked
-
-
-async def available(
-    session: DbSession, listing: Listing, user: User, access: ListingAccess
-) -> bool:
-    return (
-        listing.status in (ListingStatus.ACTIVE, ListingStatus.BUSY)
-        and (
-            (listing.kind in PERMANENT_KINDS and listing.expires_at is None)
-            or (listing.expires_at is not None and listing.expires_at > clock.now())
-        )
-        and await visible(session, listing, user, access)
-    )
 
 
 class CategoryOutput(BaseModel):
@@ -1349,35 +1345,58 @@ async def my_reservations(
 
 @router.get("/favorites")
 async def my_favorites(
-    request: Request, session: DbSession, principal: CurrentUser, page: PageQuery
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    page: PageQuery,
+    kind: Annotated[
+        str | None, Query(description="Return only available listings of this kind.")
+    ] = None,
 ) -> Page[FavoriteOutput]:
-    """Recently bookmarked first; unavailable listings carry no content."""
+    """Recently bookmarked first; unavailable bookmarks appear without a kind filter.
+
+    Filtered cursors are tied to the caller and kind. Unknown kinds match no listings.
+    """
     user = await user_for(session, principal)
-    query = sort_by(
-        select(Favorite).where(Favorite.user_id == user.id),
-        "-created_at",
-        {"created_at": Favorite.created_at},
-        Favorite.listing_id,
+    access = await listing_access(session, user)
+    # SQL three-valued logic can leave undated, non-permanent listings unknown.
+    shown = and_(
+        access.feed_scope(user), open_listing(clock.now()), unblocked_listing(user.id)
+    ).is_(True)
+    query = (
+        select(Favorite)
+        .join(Favorite.listing)
+        .options(
+            contains_eager(Favorite.listing), with_expression(Favorite.available, shown)
+        )
+        .where(Favorite.user_id == user.id)
     )
+    if kind is not None:
+        query = query.where(shown, Listing.kind == kind)
     rows = await paginate(
         session,
-        query,
+        sort_by(
+            query,
+            "-created_at",
+            {"created_at": Favorite.created_at},
+            Favorite.listing_id,
+        ),
         page,
         FavoriteRow,
         settings=request.app.state.settings,
+        context=json.dumps([str(user.id), kind]) if kind is not None else "",
     )
-    access = await listing_access(session, user)
-    items = []
-    for row in rows.items:
-        shown = await available(session, row.listing, user, access)
-        items.append(
-            FavoriteOutput(
-                listing_id=row.listing_id,
-                created_at=row.created_at,
-                available=shown,
-                listing=ListingOutput.model_validate(row.listing) if shown else None,
-            )
+    items = [
+        FavoriteOutput(
+            listing_id=row.listing_id,
+            created_at=row.created_at,
+            available=row.available,
+            listing=ListingOutput.model_validate(row.listing)
+            if row.available
+            else None,
         )
+        for row in rows.items
+    ]
     for item in items:
         if item.listing is not None:
             item.listing.favorite = True
