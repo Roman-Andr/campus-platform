@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../profile/application/my_profile.dart';
@@ -592,11 +593,19 @@ class ListingScreen extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(child: Text(l.listingAuthor(item.authorName))),
-                      if (user != null && item.authorId != user.id)
+                      if (user != null && item.authorId != user.id) ...[
+                        IconButton(
+                          icon: const Icon(Icons.rate_review_outlined),
+                          tooltip: l.profileReputationAndReviews,
+                          onPressed: () => context.push(
+                            AppRoutes.userReviewsOf(item.authorId),
+                          ),
+                        ),
                         ListingChatButton(
                           recipientId: item.authorId,
                           listingId: id,
                         ),
+                      ],
                     ],
                   ),
                   if (event) ...[

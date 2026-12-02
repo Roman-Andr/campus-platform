@@ -1789,6 +1789,91 @@
   "@reviewErrorNotFound": {"description": "Отказ not_found: отзыв скрыт или ещё не раскрыт."},
   "profileReviews": "Reviews",
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
+  "profileReputationAndReviews": "Reputation and reviews",
+  "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileReputationTitle": "Reputation",
+  "@profileReputationTitle": {
+    "description": "Heading of the profile reputation section."
+  },
+  "profileReputationFewRatings": "Few ratings",
+  "@profileReputationFewRatings": {
+    "description": "Label for the server state few_reviews."
+  },
+  "profileReputationRating": "Rating {rating}",
+  "@profileReputationRating": {
+    "description": "Server-computed rating out of five.",
+    "placeholders": {
+      "rating": {
+        "type": "num",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        }
+      }
+    }
+  },
+  "profileReputationRatingUnavailable": "Rating unavailable",
+  "@profileReputationRatingUnavailable": {
+    "description": "Shown when a numeric rating cannot be displayed."
+  },
+  "profileReputationCompleted": "Completed interactions: {count}",
+  "@profileReputationCompleted": {
+    "description": "Count of completed interactions.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationNoShows": "No-shows: {count}",
+  "@profileReputationNoShows": {
+    "description": "Count of undisputed no-shows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationCancelled": "Cancelled after acceptance: {count}",
+  "@profileReputationCancelled": {
+    "description": "Count of cancellations after acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationLateCancellations": "Late cancellations: {count}",
+  "@profileReputationLateCancellations": {
+    "description": "Count of late cancellations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationTags": "Review tags",
+  "@profileReputationTags": {
+    "description": "Heading of tag counters from published reviews."
+  },
+  "profileReputationTagCount": "{tag} · {count}",
+  "@profileReputationTagCount": {
+    "description": "A localized review tag and its count.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+
   "profileReviewsTitle": "Reviews about me",
   "@profileReviewsTitle": {"description": "Заголовок списка опубликованных отзывов о себе."},
   "profileReviewsIntro": "Published reviews about you. Hidden and unrevealed reviews are not shown here.",
