@@ -133,7 +133,7 @@ void main() {
 
     expect(container.read(clientUpdateRequiredProvider), isNull);
     expect(find.text('Update required'), findsNothing);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-email')), findsOneWidget);
     expect(container.read(networkStatusProvider), isFalse);
     final request = server.sent.single;
     expect(request.method, 'GET');

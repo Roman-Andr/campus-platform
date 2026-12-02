@@ -22,6 +22,8 @@ import 'package:campus/src/features/listings/presentation/listings_screens.dart'
 import 'package:campus/src/features/listings/presentation/place_offer_screen.dart';
 import 'package:campus/src/features/notifications/presentation/notifications_screen.dart';
 import 'package:campus/src/features/settings/presentation/settings_screen.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -31,19 +33,22 @@ import '../../features/chat/chat_fixtures.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
-Widget fixtureApp(GoRouter router, {double scale = 1}) => MaterialApp.router(
-  theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
-  routerConfig: router,
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-  ],
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-    child: child!,
-  ),
-);
+Widget fixtureApp(GoRouter router, {double scale = 1, Locale? locale}) =>
+    MaterialApp.router(
+      theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+      routerConfig: router,
+      locale: locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+    );
 
 GoRouter fixtureRouter() => GoRouter(
   routes: [
@@ -153,6 +158,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  group('compact Create label', () {
+    setUpAll(() async {
+      final loader = FontLoader('Manrope');
+      for (final weight in [400, 500, 600, 700]) {
+        loader.addFont(
+          rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
+        );
+      }
+      await loader.load();
+    });
+
+    for (final width in [360.0, 390.0]) {
+      for (final (language, label) in [('en', 'Create'), ('ru', 'Создать')]) {
+        testWidgets('$label fits on one line at $width', (tester) async {
+          await tester.binding.setSurfaceSize(Size(width, 844));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final router = fixtureRouter();
+          addTearDown(router.dispose);
+          await tester.pumpWidget(fixtureApp(router, locale: Locale(language)));
+          await tester.pumpAndSettle();
+
+          final text = find.descendant(
+            of: find.byKey(const Key('shell-create')),
+            matching: find.text(label),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(text);
+          final painter = TextPainter(
+            text: paragraph.text,
+            textDirection: paragraph.textDirection,
+            textScaler: paragraph.textScaler,
+            maxLines: 1,
+          )..layout(maxWidth: paragraph.size.width);
+          addTearDown(painter.dispose);
+          expect(painter.didExceedMaxLines, isFalse);
+        });
+      }
+    }
+  });
   testWidgets('Create opens a sheet without selecting a fifth branch', (
     tester,
   ) async {

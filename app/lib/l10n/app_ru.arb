@@ -169,17 +169,25 @@
   "@errorRateLimited": {
     "description": "The server limited the rate of requests."
   },
-  "signInTitle": "Вход",
-  "@signInTitle": {
-    "description": "Title of the sign-in screens."
+  "signInAccessTitle": "Вход по почте",
+  "@signInAccessTitle": {
+    "description": "Title of the access card on the e-mail sign-in step."
   },
-  "signInEmailIntro": "Войдите с почтой вуза или резервным личным адресом: мы пришлём на него код для входа.",
+  "signInEmailIntro": "Войдите с почтой вуза или привязанным резервным адресом.",
   "@signInEmailIntro": {
     "description": "Explanation on the e-mail step of sign-in; a backup personal address works too."
   },
-  "signInEmailLabel": "Почта вуза или резервная",
+  "signInEmailLabel": "Электронная почта",
   "@signInEmailLabel": {
     "description": "Label of the e-mail field on the sign-in screen; a backup personal address works too."
+  },
+  "signInEmailHint": "name@edu.ru",
+  "@signInEmailHint": {
+    "description": "Example address shown in the empty sign-in field."
+  },
+  "signInEmailHelp": "Пришлём код для входа на этот адрес.",
+  "@signInEmailHelp": {
+    "description": "Explains where the sign-in code will be sent."
   },
   "signInEmailInvalid": "Введите адрес почты, например ivanov@edu.hse.ru.",
   "@signInEmailInvalid": {
@@ -3913,8 +3921,8 @@
   "@shellCreateUnavailable": {
     "description": "Application shell label or create availability explanation."
   },
-  "signInCommunityTitle": "Закрытое сообщество вуза",
-  "@signInCommunityTitle": {
+  "signInCommunityIntro": "Закрытое сообщество для студентов и сотрудников нашего университета",
+  "@signInCommunityIntro": {
     "description": "Introduces sign-in for the private university community."
   },
   "signInCodeDelivery": "Проверьте почту",
