@@ -88,7 +88,9 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final server =
-        FakeHttpAdapter(feed: pageJson([listingJson(author: 'other')]))..route(
+        FakeHttpAdapter(
+          feed: pageJson([listingJson(author: 'other', status: 'busy')]),
+        )..route(
           (options) => options.path.endsWith('/token/refresh')
               ? jsonBody(200, tokensJson(1))
               : options.path.endsWith('/waitlist/me')
@@ -98,6 +100,7 @@ void main() {
               : jsonBody(200, listingJson(author: 'other')),
         );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    expect(find.text('Reserved'), findsOneWidget);
     await tester.tap(find.text('A desk'));
     await tester.pumpAndSettle();
     expect(find.text('Author: Ivan Ivanov'), findsOneWidget);
@@ -271,12 +274,19 @@ void main() {
       });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     expect(find.text('City desk'), findsOneWidget);
+    await tester.ensureVisible(find.text('Load more'));
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
     expect(find.text('Second desk'), findsOneWidget);
-    await tester.tap(find.text('City'));
+    final filters = find.byKey(const Key('feed-filters-open'));
+    await tester.ensureVisible(filters);
+    await tester.tap(filters);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('feed-filter-area')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Faculty').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('feed-filters-apply')));
     await tester.pumpAndSettle();
     expect(find.text('Faculty desk'), findsOneWidget);
     expect(find.text('City desk'), findsNothing);

@@ -700,6 +700,94 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingEditDraft => 'Редактировать черновик';
 
   @override
+  String get itemEditorNew => 'Новая вещь';
+
+  @override
+  String get itemEditorFormat => 'Формат';
+
+  @override
+  String get itemEditorGiveaway => 'Отдам';
+
+  @override
+  String get itemEditorExchange => 'Обменяю';
+
+  @override
+  String get itemEditorLoan => 'Одолжу';
+
+  @override
+  String get itemEditorDetails => 'О вещи';
+
+  @override
+  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+
+  @override
+  String get itemEditorLoanTerms => 'Условия возврата';
+
+  @override
+  String get itemEditorArea => 'Область';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'Эта область недоступна. Выберите другую.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Область и аудитория задаются при создании.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Сотрудники публикуют для всего сообщества.';
+
+  @override
+  String get itemEditorPhotos => 'Фотографии';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Загружаем прикреплённые фотографии…';
+
+  @override
+  String get itemEditorCover => 'Обложка';
+
+  @override
+  String get itemEditorPhotoReady => 'Фото готово';
+
+  @override
+  String get itemEditorPhotoLater => 'Переместить фото дальше';
+
+  @override
+  String get itemEditorLoadingCategories => 'Загружаем категории…';
+
+  @override
+  String get itemEditorOffline =>
+      'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.';
+
+  @override
+  String get itemEditorPreview => 'Предпросмотр';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Так объявление будет выглядеть перед публикацией.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Сохранить изменения?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.';
+
+  @override
+  String get itemEditorKeepEditing => 'Продолжить редактирование';
+
+  @override
+  String get itemEditorDiscard => 'Выйти без сохранения';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'Объявление сохранено. Осталось прикрепить фотографии.';
+
+  @override
+  String get itemEditorSavePhotos => 'Сохранить фотографии';
+
+  @override
   String get listingRepublish => 'Опубликовать снова';
 
   @override
@@ -1503,6 +1591,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get listingKindSkill => 'Навык';
+
+  @override
+  String get listingEditorDetails => 'Подробности';
+
+  @override
+  String get listingEditorVisibility => 'Кто увидит объявление';
+
+  @override
+  String get listingEditorPreview => 'Предпросмотр';
+
+  @override
+  String get listingEditorTerms => 'Условия участия';
+
+  @override
+  String get listingEditorFree => 'Безвозмездно';
+
+  @override
+  String get listingEditorCheckField => 'Проверьте значение.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Выберите доступную категорию.';
+
+  @override
+  String get helpEditorTask => 'Что нужно сделать?';
 
   @override
   String get skillDirection => 'Направление';
@@ -3301,6 +3413,78 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileReviews => 'Отзывы';
 
   @override
+  String get profileReputationAndReviews => 'Репутация и отзывы';
+
+  @override
+  String get profileReputationTitle => 'Репутация';
+
+  @override
+  String get profileReputationFewRatings => 'Мало оценок';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Рейтинг $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Рейтинг недоступен';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Завершённые взаимодействия: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Неявки: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Отмены после принятия: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Поздние отмены: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Теги отзывов';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
+
+  @override
   String get profileReviewsTitle => 'Отзывы обо мне';
 
   @override
@@ -3375,90 +3559,70 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
 
   @override
-  String get itemEditorNew => 'Новая вещь';
+  String get discoveryCampus => 'Весь кампус';
 
   @override
-  String get itemEditorFormat => 'Формат';
+  String get discoveryArea => 'Область';
 
   @override
-  String get itemEditorGiveaway => 'Отдам';
+  String get discoveryKind => 'Тип объявления';
 
   @override
-  String get itemEditorExchange => 'Обменяю';
+  String get discoveryCategory => 'Категория';
 
   @override
-  String get itemEditorLoan => 'Одолжу';
+  String get discoveryFilters => 'Фильтры';
 
   @override
-  String get itemEditorDetails => 'О вещи';
+  String get discoveryApply => 'Применить фильтры';
 
   @override
-  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+  String get discoveryUnavailableFilter => 'Вариант недоступен';
 
   @override
-  String get itemEditorLoanTerms => 'Условия возврата';
+  String get discoveryAreaLimited =>
+      'В этой области вам доступны только объявления для всего университета.';
 
   @override
-  String get itemEditorArea => 'Область';
+  String get discoveryThings => 'Вещи';
 
   @override
-  String get itemEditorUnavailableScope =>
-      'Эта область недоступна. Выберите другую.';
+  String get discoverySkills => 'Навыки';
 
   @override
-  String get itemEditorVisibilityFixed =>
-      'Область и аудитория задаются при создании.';
+  String get discoveryHelp => 'Помощь';
 
   @override
-  String get itemEditorEmployeeAudience =>
-      'Сотрудники публикуют для всего сообщества.';
+  String get discoveryEvents => 'События';
 
   @override
-  String get itemEditorPhotos => 'Фотографии';
+  String get discoveryPurchases => 'Закупки';
 
   @override
-  String get itemEditorLoadingPhotos => 'Загружаем прикреплённые фотографии…';
+  String get discoveryFeed => 'Лента кампуса';
 
   @override
-  String get itemEditorCover => 'Обложка';
+  String get discoveryResults => 'Результаты';
 
   @override
-  String get itemEditorPhotoReady => 'Фото готово';
+  String get discoveryLoading => 'Загружаем объявления';
 
   @override
-  String get itemEditorPhotoLater => 'Переместить фото дальше';
+  String get discoveryLoadFailed => 'Не удалось загрузить объявления';
 
   @override
-  String get itemEditorLoadingCategories => 'Загружаем категории…';
+  String discoveryMoreFailed(String reason) {
+    return 'Не удалось загрузить ещё. $reason';
+  }
 
   @override
-  String get itemEditorOffline =>
-      'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.';
+  String get discoveryEmptyFeed => 'Здесь появятся новые объявления.';
 
   @override
-  String get itemEditorPreview => 'Предпросмотр';
+  String get discoveryEmptyResults =>
+      'Попробуйте другой запрос или расширьте фильтры.';
 
   @override
-  String get itemEditorPreviewNotice =>
-      'Так объявление будет выглядеть перед публикацией.';
-
-  @override
-  String get itemEditorUnsavedTitle => 'Сохранить изменения?';
-
-  @override
-  String get itemEditorUnsavedBody =>
-      'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.';
-
-  @override
-  String get itemEditorKeepEditing => 'Продолжить редактирование';
-
-  @override
-  String get itemEditorDiscard => 'Выйти без сохранения';
-
-  @override
-  String get itemEditorPhotosUnsaved =>
-      'Объявление сохранено. Осталось прикрепить фотографии.';
-
-  @override
-  String get itemEditorSavePhotos => 'Сохранить фотографии';
+  String get discoveryEmptyFavorites =>
+      'Сохраните объявление, чтобы найти его здесь позже.';
 }
