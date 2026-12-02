@@ -28,6 +28,7 @@ void main() {
   });
 
   final deadline = DateTime.utc(2030, 2, 5, 17);
+  final applicant = userJson['id']! as String;
   final cases = [
     (
       name: 'skill_visitor',
@@ -61,7 +62,7 @@ void main() {
       ),
       listing: helpListingJson(author: 'other', relevantUntil: deadline),
       incoming: <Map<String, Object?>>[],
-      mine: [helpParticipationJson()],
+      mine: [helpParticipationJson(participant: applicant)],
       present: 'help-relevant-until',
       absent: 'help-respond',
     ),
@@ -80,6 +81,7 @@ void main() {
       incoming: <Map<String, Object?>>[],
       mine: [
         helpParticipationJson(
+          participant: applicant,
           status: 'accepted',
           listingStatus: 'busy',
           executor: true,
@@ -148,6 +150,9 @@ void main() {
 
       expect(find.byKey(Key(state.present)), findsOneWidget);
       expect(find.byKey(Key(state.absent)), findsNothing);
+      if (state.mine.isNotEmpty) {
+        expect(find.text('Cancel request or reservation'), findsOneWidget);
+      }
       await expectLater(
         find.byType(Scaffold).first,
         matchesGoldenFile('goldens/${state.name}.png'),
