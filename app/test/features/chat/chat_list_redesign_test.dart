@@ -4,10 +4,12 @@ import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:campus/src/features/chat/presentation/chat_row.dart';
+import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -237,35 +239,114 @@ void main() {
     expect(find.text(' '), findsNothing);
   });
 
-  testWidgets('list and search remain usable with large text and keyboard', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 640);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await openChats(
+  for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('opens both chats and searches at 200% in ${themeMode.name}', (
       tester,
-      FakeChatApi(
-        chats: [unread, group],
-        searchResults: [
-          ChatSearchResult(chat: personal, message: reply, snippet: reply.text),
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 780);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const firstName = 'Александра';
+      const lastName = 'Константинопольская';
+      final longName = chatJson(
+        id: testChatId,
+        listingTitle: 'Настольная лампа',
+        lastMessage: reply,
+        readState: const ChatReadOutput(lastReadSequence: 16, unreadCount: 2),
+        participants: [
+          personal.participants.first,
+          participantJson(
+            id: reply.senderId,
+            firstName: firstName,
+            lastName: lastName,
+          ),
         ],
-      ),
-    );
+      );
+      final container = await openChats(
+        tester,
+        FakeChatApi(
+          chats: [longName, read],
+          searchResults: [
+            ChatSearchResult(
+              chat: longName,
+              message: reply,
+              snippet: reply.text,
+            ),
+          ],
+        ),
+        themeMode: themeMode,
+      );
 
-    expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('chats-search')));
-    await tester.pumpAndSettle();
-    tester.view.viewInsets = const FakeViewPadding(bottom: 250);
-    await tester.enterText(find.byKey(const Key('chat-search-input')), 'лампу');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
+      final router = container.read(appRouterProvider);
+      final list = find.byKey(const Key('chats-list'));
+      final scrollable = find.descendant(
+        of: list,
+        matching: find.byType(Scrollable),
+      );
+      for (final (id, title, preview, time, label) in [
+        (
+          testChatId,
+          '$firstName $lastName',
+          reply.text,
+          '15:18',
+          '2 непрочитанных сообщения',
+        ),
+        (
+          groupId,
+          'Подготовка к фестивалю',
+          'Фото',
+          '15:10',
+          'Нет непрочитанных сообщений',
+        ),
+      ]) {
+        final row = find.byKey(ValueKey('chat-tile-$id'));
+        await tester.scrollUntilVisible(row, 100, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        final viewport = tester.getRect(list);
+        for (final text in [title, preview, time]) {
+          final bounds = tester.getRect(find.text(text));
+          expect(viewport.contains(bounds.topLeft), isTrue, reason: text);
+          expect(viewport.contains(bounds.bottomRight), isTrue, reason: text);
+        }
+        expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.byKey(const Key('chat-unread-count')),
+          ),
+          id == testChatId ? findsOneWidget : findsNothing,
+        );
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(tester.widget<ChatScreen>(find.byType(ChatScreen)).id, id);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(list, findsOneWidget);
+      }
 
-    expect(find.byKey(const Key('chat-search-results')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      final search = find.byKey(const Key('chats-search'));
+      await tester.scrollUntilVisible(search, -100, scrollable: scrollable);
+      await tester.pumpAndSettle();
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.enterText(
+        find.byKey(const Key('chat-search-input')),
+        'лампу',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat-search-results')), findsOneWidget);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.text(reply.text), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'keeps cached previews through reconnect until fresh data arrives',
