@@ -1,0 +1,388 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/form.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/time/city_time.dart';
+import '../application/notification_settings.dart';
+import 'notification_settings_labels.dart';
+
+/// Account delivery preferences, or the preference for a single chat.
+class NotificationSettingsScreen extends ConsumerStatefulWidget {
+  const NotificationSettingsScreen({this.chatId, super.key});
+
+  final String? chatId;
+
+  @override
+  ConsumerState<NotificationSettingsScreen> createState() =>
+      _NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState
+    extends ConsumerState<NotificationSettingsScreen>
+    with WidgetsBindingObserver {
+  final _types = <String, bool>{};
+  bool? _quietEnabled;
+  TimeOfDay? _start;
+  TimeOfDay? _end;
+  bool? _muted;
+  bool _pickingTime = false;
+  bool _saving = false;
+  bool _saved = false;
+  Object? _saveError;
+
+  bool get _dirty =>
+      _types.isNotEmpty ||
+      _quietEnabled != null ||
+      _start != null ||
+      _end != null ||
+      _muted != null;
+
+  NotificationSettingsController get _controller =>
+      ref.read(notificationSettingsProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_dirty && !_pickingTime) {
+      unawaited(_controller.reload());
+    }
+  }
+
+  void _edit(VoidCallback change) => setState(() {
+    change();
+    _saveError = null;
+    _saved = false;
+  });
+
+  void _clearDraft() {
+    _types.clear();
+    _quietEnabled = null;
+    _start = null;
+    _end = null;
+    _muted = null;
+  }
+
+  Future<void> _pickTime({
+    required bool start,
+    required TimeOfDay initial,
+    required TimeOfDay confirmed,
+  }) async {
+    _pickingTime = true;
+    try {
+      final time = await showTimePicker(
+        context: context,
+        initialTime: initial,
+        helpText: start
+            ? context.l10n.notificationSettingsStart
+            : context.l10n.notificationSettingsEnd,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        ),
+      );
+      if (!mounted || time == null) return;
+      _edit(() {
+        if (start) {
+          _start = time == confirmed ? null : time;
+        } else {
+          _end = time == confirmed ? null : time;
+        }
+      });
+    } finally {
+      _pickingTime = false;
+    }
+  }
+
+  Future<void> _save(NotificationSettingsOutput current) async {
+    final muted = _muted;
+    final hasQuietChanges =
+        _quietEnabled != null || _start != null || _end != null;
+    final mutedChatIds = muted == null
+        ? null
+        : _updatedMutes(current.mutedChatIds, widget.chatId!, muted);
+    final patch = NotificationSettingsPatch(
+      version: current.version,
+      types: _types.isEmpty ? null : Map.of(_types),
+      quietHours: hasQuietChanges
+          ? QuietHoursPatch(
+              enabled: _quietEnabled,
+              start: _wallTime(_start),
+              end: _wallTime(_end),
+            )
+          : null,
+      mutedChatIds: mutedChatIds,
+    );
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await _controller.save(patch);
+      if (!mounted) return;
+      setState(() {
+        _clearDraft();
+        _saved = true;
+      });
+    } on Object catch (error) {
+      if (mounted) setState(() => _saveError = error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final chatId = widget.chatId;
+    final title = chatId == null
+        ? l10n.notificationSettingsTitle
+        : l10n.notificationSettingsChatTitle;
+    final value = ref.watch(notificationSettingsProvider);
+    ref.listen(notificationSettingsProvider, (previous, next) {
+      if (next.value case (:final settings, busy: false)) {
+        final before = previous?.value?.settings;
+        if (before?.version != settings.version ||
+            before?.timezone != settings.timezone) {
+          _clearDraft();
+          _saved = false;
+        }
+      }
+    });
+
+    final error = _saveError;
+    final current = value.value?.settings;
+    if (current == null || value.isLoading) {
+      final loadError = value.error;
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: loadError == null || value.isLoading
+              ? const CircularProgressIndicator()
+              : StatePanel(
+                  title: title,
+                  description: notificationSettingsFailure(l10n, loadError),
+                  icon: Icons.error_outline,
+                  action: FilledButton.tonal(
+                    onPressed: () => unawaited(_controller.reload()),
+                    child: Text(l10n.errorRetry),
+                  ),
+                ),
+        ),
+      );
+    }
+
+    final busy = value.value!.busy || _saving;
+    final quiet = current.quietHours;
+    final currentStart = _parseWallTime(quiet.start);
+    final currentEnd = _parseWallTime(quiet.end);
+    final start = _start ?? currentStart;
+    final end = _end ?? currentEnd;
+    final invalid = (_start != null || _end != null) && start == end;
+
+    return EditorScaffold(
+      title: title,
+      sections: [
+        if (chatId != null)
+          _chatSection(l10n, current.mutedChatIds.contains(chatId), busy)
+        else ...[
+          _quietSection(
+            context,
+            current,
+            busy: busy,
+            currentStart: currentStart,
+            currentEnd: currentEnd,
+            start: start,
+            end: end,
+            invalid: invalid,
+          ),
+          _typesSection(l10n, current.types, busy),
+        ],
+      ],
+      actions: [
+        if (error != null)
+          InlineNotice(
+            message: l10n.notificationSettingsSaveFailed(
+              notificationSettingsFailure(l10n, error),
+            ),
+            tone: NoticeTone.error,
+          )
+        else if (_saved)
+          InlineNotice(
+            message: l10n.notificationSettingsSaved,
+            tone: NoticeTone.success,
+          ),
+        BusyAction(
+          label: l10n.notificationSettingsSave,
+          busy: _saving,
+          onPressed: busy || !_dirty || invalid
+              ? null
+              : () => unawaited(_save(current)),
+        ),
+      ],
+    );
+  }
+
+  Widget _chatSection(AppLocalizations l10n, bool confirmed, bool busy) =>
+      FormSection(
+        title: l10n.notificationSettingsChatSection,
+        description: l10n.notificationSettingsChatDescription,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.notificationSettingsMute),
+          value: _muted ?? confirmed,
+          onChanged: busy
+              ? null
+              : (value) =>
+                    _edit(() => _muted = value == confirmed ? null : value),
+        ),
+      );
+
+  Widget _typesSection(
+    AppLocalizations l10n,
+    Map<String, bool> confirmed,
+    bool busy,
+  ) => FormSection(
+    title: l10n.notificationSettingsTypes,
+    description: l10n.notificationSettingsTypesDescription,
+    child: Column(
+      children: [
+        for (final entry in confirmed.entries)
+          SwitchListTile(
+            key: ValueKey(entry.key),
+            contentPadding: EdgeInsets.zero,
+            title: Text(notificationTypeLabel(l10n, entry.key)),
+            value: _types[entry.key] ?? entry.value,
+            onChanged: busy
+                ? null
+                : (value) => _edit(() {
+                    if (value == entry.value) {
+                      _types.remove(entry.key);
+                    } else {
+                      _types[entry.key] = value;
+                    }
+                  }),
+          ),
+      ],
+    ),
+  );
+
+  Widget _quietSection(
+    BuildContext context,
+    NotificationSettingsOutput current, {
+    required bool busy,
+    required TimeOfDay currentStart,
+    required TimeOfDay currentEnd,
+    required TimeOfDay start,
+    required TimeOfDay end,
+    required bool invalid,
+  }) {
+    final l10n = context.l10n;
+    final confirmed = current.quietHours.enabled;
+    final enabled = _quietEnabled ?? confirmed;
+    final format = DateFormat.Hm(l10n.localeName);
+    final startText = format.format(
+      DateTime.utc(2000, 1, 1, start.hour, start.minute),
+    );
+    final endText = format.format(
+      DateTime.utc(2000, 1, 1, end.hour, end.minute),
+    );
+    return FormSection(
+      title: l10n.notificationSettingsQuiet,
+      description: l10n.notificationSettingsQuietDescription,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.notificationSettingsZone(_zoneLabel(current.timezone))),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.notificationSettingsQuietEnabled),
+            value: enabled,
+            onChanged: busy
+                ? null
+                : (value) => _edit(() {
+                    _quietEnabled = value == confirmed ? null : value;
+                    if (!value) {
+                      _start = null;
+                      _end = null;
+                    }
+                  }),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.notificationSettingsStart),
+            subtitle: Text(startText),
+            enabled: enabled && !busy,
+            onTap: () => unawaited(
+              _pickTime(start: true, initial: start, confirmed: currentStart),
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.notificationSettingsEnd),
+            subtitle: Text(
+              end.isBefore(start)
+                  ? l10n.notificationSettingsNextDay(endText)
+                  : endText,
+            ),
+            enabled: enabled && !busy,
+            onTap: () => unawaited(
+              _pickTime(start: false, initial: end, confirmed: currentEnd),
+            ),
+          ),
+          if (invalid)
+            InlineNotice(
+              message: l10n.notificationSettingsEqualTimes,
+              tone: NoticeTone.error,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+List<String> _updatedMutes(List<String> confirmed, String chatId, bool mute) {
+  final ids = confirmed.toSet();
+  if (mute) {
+    ids.add(chatId);
+  } else {
+    ids.remove(chatId);
+  }
+  return ids.toList()..sort();
+}
+
+// These are daily wall-clock times. No device offset or date goes on the wire.
+TimeOfDay _parseWallTime(String value) => TimeOfDay(
+  hour: int.parse(value.substring(0, 2)),
+  minute: int.parse(value.substring(3, 5)),
+);
+
+String? _wallTime(TimeOfDay? time) => time == null
+    ? null
+    : '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:00';
+
+String _zoneLabel(String timezone) {
+  try {
+    final now = tz.TZDateTime.now(cityLocation(timezone));
+    return '$timezone (${utcOffset(now.timeZoneOffset)})';
+  } on tz.LocationNotFoundException {
+    return timezone;
+  }
+}
