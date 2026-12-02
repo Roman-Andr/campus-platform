@@ -65,6 +65,25 @@ from campus.modules.notifications import (
 )
 from campus.modules.university import AccountType
 
+# Listing kinds whose accepted participation opens one group chat.
+GROUP_CHAT_KINDS = frozenset({"event", "purchase"})
+
+
+async def sync_group_chat(session: AsyncSession, listing: Listing) -> None:
+    """Re-derive the group chat membership from the listing state.
+
+    The import is local: the chat module reads listings through their public
+    interface, so the reverse edge must not exist at import time. The chat is
+    written in the same transaction as the participation change, so a
+    rollback creates neither a chat nor a membership.
+    """
+    if listing.kind not in GROUP_CHAT_KINDS:
+        return
+    from campus.modules.chat import sync_group_chat as project  # noqa: PLC0415
+
+    await project(session, listing)
+
+
 FORBIDDEN = ProblemType("listing_forbidden", 403, N_("This action is not allowed."))
 CONFLICT = ProblemType("listing_conflict", 409, N_("The listing state has changed."))
 STALE = ProblemType(
@@ -404,6 +423,19 @@ async def locked(session: AsyncSession, listing_id: UUID) -> Listing:
     if listing is None:
         raise ProblemError(NOT_FOUND)
     return listing
+
+
+def refresh_profile_aggregates(session: AsyncSession, users: set[UUID]) -> None:
+    """Queue the derived profile rebuild of the people an interaction changed.
+
+    Imported lazily: the reputation module builds on this one, so a module
+    import would circle. Absolute values make a duplicate call harmless.
+    """
+    from campus.modules.reputation import (  # noqa: PLC0415
+        queue_profile_refresh,
+    )
+
+    queue_profile_refresh(session, users)
 
 
 async def accepted_at(session: AsyncSession, interaction_id: UUID) -> datetime | None:
@@ -1254,6 +1286,7 @@ async def join_purchase(
         interaction,
         details=purchase_share_details(listing, units),
     )
+    await sync_group_chat(session, listing)
     return interaction
 
 
@@ -1338,12 +1371,14 @@ async def leave_purchase(
         interaction,
         details={"units": units, "late": False},
     )
+    refresh_profile_aggregates(session, {listing.author_id, interaction.participant_id})
     await offer_next(
         session,
         listing,
         offer_timeout=offer_timeout,
         open_all_before=open_all_before,
     )
+    await sync_group_chat(session, listing)
 
 
 async def request_purchase_withdrawal(
@@ -1458,12 +1493,16 @@ async def decide_purchase_withdrawal(  # noqa: PLR0913 - decision fields
             },
             message=PURCHASE_WITHDRAWAL_DECIDED,
         )
+        refresh_profile_aggregates(
+            session, {listing.author_id, interaction.participant_id}
+        )
         await offer_next(
             session,
             listing,
             offer_timeout=offer_timeout,
             open_all_before=open_all_before,
         )
+        await sync_group_chat(session, listing)
     else:
         append_event(
             session,
@@ -1728,7 +1767,9 @@ async def cancel_purchase(
         ),
         message_params={"reason": reason or ""} if actor_id is not None else None,
     )
+    refresh_profile_aggregates(session, recipients | {listing.author_id})
     await cancel_purchase_deadlines(session, listing.id)
+    await sync_group_chat(session, listing)
 
 
 async def cancel_listing_by_author(
@@ -1799,8 +1840,13 @@ async def cancel_listing_by_author(
             message=LISTING_CANCELLED,
             message_params={"reason": reason or ""},
         )
+    refresh_profile_aggregates(
+        session,
+        {listing.author_id} | {item.participant_id for item in accepted},
+    )
     await reject_pending(session, listing, "listing_cancelled")
     await clear_waitlist(session, listing, "listing_cancelled")
+    await sync_group_chat(session, listing)
     await session.flush()
 
 
@@ -1942,6 +1988,7 @@ async def claim_purchase_offer(
         interaction,
         details=purchase_share_details(listing, units),
     )
+    await sync_group_chat(session, listing)
     return interaction
 
 
@@ -2495,6 +2542,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     reason: str | None = None,
     offline_qr: bool = False,
     allow_no_show_by_participant: bool = False,
+    moderator: bool = False,
 ) -> None:
     expected = TRANSITIONS.get((InteractionStatus(interaction.status), target))
     if expected is None:
@@ -2519,7 +2567,11 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     if completion:
         # A participant confirms the completion. A service-only transition
         # without a completion method uses the role table below instead.
-        if actor_id not in (listing.author_id, interaction.participant_id):
+        if moderator:
+            # The dispute decision (#94) completes an interaction neither
+            # participant confirmed; the decision itself is checked there.
+            pass
+        elif actor_id not in (listing.author_id, interaction.participant_id):
             raise ProblemError(FORBIDDEN)
     elif (
         target == InteractionStatus.NO_SHOW
@@ -2575,9 +2627,9 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         interaction.completion_method = completion_method
         interaction.completed_at = clock.now()
         interaction.completion_weight = (
-            settings.rating_weight_no_meeting
-            if completion_method == CompletionMethod.NO_MEETING
-            else settings.rating_weight_qr
+            settings.rating_weight_qr
+            if completion_method == CompletionMethod.QR
+            else settings.rating_weight_no_meeting
         )
     if previous == InteractionStatus.ACCEPTED:
         # Reminders and the reservation belong to an accepted interaction only.
@@ -2667,6 +2719,17 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
             offer_timeout=offer_timeout,
             open_all_before=open_all_before,
         )
+    if target in (
+        InteractionStatus.COMPLETED,
+        InteractionStatus.CANCELLED,
+        InteractionStatus.NO_SHOW,
+    ):
+        # Completion and both kinds of failed interaction change counters and
+        # may move a review in or out of the monthly pair limit.
+        refresh_profile_aggregates(
+            session, {listing.author_id, interaction.participant_id}
+        )
+    await sync_group_chat(session, listing)
     await session.flush()
 
 
@@ -3322,6 +3385,7 @@ async def register_event(
         session, listing, user.id, "transition", InteractionStatus.PENDING, interaction
     )
     await schedule_meeting_reminders(session, settings, listing, interaction, meeting)
+    await sync_group_chat(session, listing)
     return interaction
 
 
