@@ -428,6 +428,7 @@ dependencies = [
     { name = "prometheus-client" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
+    { name = "pyotp" },
     { name = "redis" },
     { name = "sentry-sdk", extra = ["fastapi"] },
     { name = "sqlakeyset" },
@@ -475,6 +476,7 @@ requires-dist = [
     { name = "prometheus-client", specifier = ">=0.26.0" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
     { name = "pyjwt", specifier = ">=2.15.1" },
+    { name = "pyotp", specifier = ">=2.12.2" },
     { name = "redis", specifier = ">=8,<9" },
     { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.75.0" },
     { name = "sqlakeyset", specifier = ">=2.0.1787969905" },
@@ -1989,6 +1991,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/dd/37/c384631908029676d8e7213dd956bb686af303a80db7afbc9be36bc49495/pympler-1.1.tar.gz", hash = "sha256:1eaa867cb8992c218430f1708fdaccda53df064144d1c5656b1e6f1ee6000424", size = 179954, upload-time = "2024-06-28T19:56:06.563Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/79/4f/a6a2e2b202d7fd97eadfe90979845b8706676b41cbd3b42ba75adf329d1f/Pympler-1.1-py3-none-any.whl", hash = "sha256:5b223d6027d0619584116a0cbc28e8d2e378f7a79c1e5e024f9ff3b673c58506", size = 165766, upload-time = "2024-06-28T19:56:05.087Z" },
+]
+
+[[package]]
+name = "pyotp"
+version = "2.12.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/22/d2/654ba3cfcae2adc662d6e8c0f584d072b0bd0d5b7feb4f2f78ada3350c69/pyotp-2.12.2.tar.gz", hash = "sha256:6d581512da252dfda3e9099b8d870469f181e736c2f6320d5253eb00d334dc09", size = 28008, upload-time = "2026-11-27T01:47:27.529Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/55/c0/20d57269e321ef88dea8e2013eecd16d4b626c4243ee348af68f1be68a0a/pyotp-2.12.2-py3-none-any.whl", hash = "sha256:1ab818c7b7c2d736af87e617fde7b83851b8e895d242c869db80ee96e98d5b81", size = 17186, upload-time = "2026-11-27T01:47:26.446Z" },
 ]
 
 [[package]]

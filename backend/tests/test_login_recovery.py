@@ -21,6 +21,7 @@ from campus.modules.reputation import (
 )
 from campus.modules.reputation.service import ConfirmationAction
 from tests import test_profile
+from tests.panel import open_panel
 from tests.test_identity import EMAIL, Auth
 from tests.test_profile import Account, Places
 from tests.test_secondary_emails import add
@@ -46,6 +47,7 @@ async def administrator(auth: Auth) -> Account:
         )
     )
     await auth.db.commit()
+    await open_panel(auth.db, actor.tokens)
     return actor
 
 
@@ -105,6 +107,9 @@ async def test_role_matrix(
             )
         )
     await auth.db.commit()
+
+    if role in {Role.ADMINISTRATOR, Role.MODERATOR}:
+        await open_panel(auth.db, actor.tokens)
 
     response = await recover(actor, target.tokens["user"]["id"])
     if role == Role.ADMINISTRATOR:

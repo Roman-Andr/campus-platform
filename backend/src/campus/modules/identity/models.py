@@ -6,10 +6,12 @@ from enum import StrEnum
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -141,6 +143,8 @@ class Session(Entity):
     device_name: Mapped[str | None] = mapped_column(String(100))
     platform: Mapped[str] = mapped_column(String(16))
     revoked_at: Mapped[datetime | None]
+    # When a web panel session passed the second factor; empty otherwise.
+    second_factor_at: Mapped[datetime | None]
 
 
 class RefreshToken(Entity):
@@ -151,6 +155,46 @@ class RefreshToken(Entity):
     )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+
+
+class SecondFactor(Entity):
+    """The TOTP second factor of a moderator or administrator (RFC 6238).
+
+    The secret is sealed with ``CAMPUS_SECOND_FACTOR_ENCRYPTION_KEYS`` and
+    bound to the user, never stored in plain text. An empty ``confirmed_at``
+    marks an enrollment waiting for its first code. ``last_used_step`` is
+    the TOTP time step of the last accepted code: an older or equal step is
+    rejected, so an accepted code cannot be used again. Wrong TOTP and
+    recovery codes share one counter; reaching the limit sets
+    ``locked_until``.
+    """
+
+    __tablename__ = "identity_second_factor"
+    __table_args__ = (
+        CheckConstraint("failed_attempts >= 0", name="failed_attempts_not_negative"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), unique=True
+    )
+    secret_sealed: Mapped[bytes] = mapped_column(LargeBinary)
+    confirmed_at: Mapped[datetime | None]
+    last_used_step: Mapped[int | None] = mapped_column(BigInteger)
+    failed_attempts: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    locked_until: Mapped[datetime | None]
+
+
+class RecoveryCode(Entity):
+    """A one-time recovery code of the second factor; only its HMAC is kept."""
+
+    __tablename__ = "identity_recovery_code"
+    __table_args__ = (UniqueConstraint("user_id", "code_hash"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE")
+    )
+    code_hash: Mapped[str] = mapped_column(String(64))
     used_at: Mapped[datetime | None]
 
 

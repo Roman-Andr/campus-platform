@@ -19,6 +19,7 @@ from campus.modules.identity import (
     admin_router,
 )
 from tests import test_profile
+from tests.panel import open_panel
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places
 
@@ -30,6 +31,7 @@ student = test_profile.student
 @pytest.fixture
 async def routes(auth: Auth, student: Account) -> UUID:
     user_id = UUID((await student.me()).json()["id"])
+    await open_panel(auth.db, student.tokens)
     admin = admin_router()
     nested = api_router()
 

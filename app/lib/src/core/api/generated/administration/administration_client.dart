@@ -179,4 +179,37 @@ class AdministrationClient {
       cancelToken: cancelToken,
     );
   }
+
+  /// Reset Second Factor
+  ///
+  /// Reset a user's second factor and end their web panel sessions.
+  Future<void> resetSecondFactor({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/admin/users/" + Uri.encodeComponent(userId) + "/second-factor",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
 }

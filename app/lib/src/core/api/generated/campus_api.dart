@@ -27,6 +27,7 @@ import 'exports.dart'
         RealtimeClient,
         ReputationClient,
         ReviewsClient,
+        SecondFactorClient,
         ServerTimeClient,
         SessionsClient,
         SkillsClient,
@@ -88,6 +89,8 @@ final class CampusApi {
     _client,
   );
   late final clients.ReviewsClient reviews = clients.ReviewsClient(_client);
+  late final clients.SecondFactorClient secondFactor =
+      clients.SecondFactorClient(_client);
   late final clients.ServerTimeClient serverTime = clients.ServerTimeClient(
     _client,
   );

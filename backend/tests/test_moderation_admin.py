@@ -25,6 +25,7 @@ from campus.modules.identity import (
 from campus.modules.moderation import ComplaintReason
 from campus.modules.moderation import api as moderation_api
 from campus.modules.moderation.service import CODE_CONFLICT
+from tests.panel import open_panel
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places, auth, places
 
@@ -47,6 +48,7 @@ async def sign_in(
 ) -> Account:
     """An account of the given role and type; tokens are enough for roles."""
     tokens = await auth.login(email=email)
+    await open_panel(auth.db, tokens)
     account = Account(auth, tokens)
     user_id = UUID(tokens["user"]["id"])
     changed = False

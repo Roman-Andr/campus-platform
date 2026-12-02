@@ -26,6 +26,7 @@ from campus.modules.identity.affiliations import (
     revoke_user_affiliations,
 )
 from tests.affiliation_helpers import account_id, confirm_areas
+from tests.panel import open_panel
 from tests.test_identity import Auth
 from tests.test_listings import borrower, move, owner, publish, request, reserve, staff
 from tests.test_profile import Account, Places, auth, moscow_profile, places
@@ -119,6 +120,7 @@ async def test_headman_assignment_requires_exact_confirmed_area(
     db = owner.auth.db
     db.add(RoleAssignment(user_id=account_id(owner), role=Role.ADMINISTRATOR))
     await db.commit()
+    await open_panel(db, owner.tokens)
     target = account_id(borrower)
     payload = scope_payload("headman", kind, places)
     denied = await post(owner, target, payload)
