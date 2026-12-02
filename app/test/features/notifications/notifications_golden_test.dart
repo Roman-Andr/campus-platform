@@ -2,6 +2,7 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/features/notifications/application/notification_settings.dart';
 import 'package:campus/src/features/notifications/application/notifications.dart';
 import 'package:campus/src/features/notifications/application/push_permission.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
 import 'fixtures.dart';
@@ -35,25 +37,53 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
+  // Simulate a device in the same zone as the signed-in profile. The
+  // rendered zone annotation must not depend on the host running the test.
+  final time = tz.TZDateTime.from(
+    DateTime.utc(2026, 11, 14, 9),
+    cityLocation('Europe/Moscow'),
+  );
+  NotificationOutput item({
+    required String id,
+    required int sequence,
+    required String type,
+    required String ru,
+    required String en,
+    Map<String, Object?> params = const {'listing_id': 'listing-1'},
+    bool read = false,
+  }) => NotificationOutput(
+    id: id,
+    sequence: sequence,
+    type: type,
+    objectId: null,
+    occurredAt: time,
+    createdAt: time,
+    text: {'ru': ru, 'en': en},
+    params: params,
+    read: read,
+  );
+
+  final previousZone = tz.local;
+  setUpAll(() => tz.setLocalLocation(time.location));
+  tearDownAll(() => tz.setLocalLocation(previousZone));
+
   final notifications = [
-    {
-      ...notificationJson(
-        id: 'message',
-        sequence: 3,
-        type: 'message.received',
-        ru: 'Аня написала в чате «Книги по статистике».',
-        en: 'Anna sent a message in the Statistics Books chat.',
-      ),
-      'params': {'chat_id': 'chat-1', 'message_sequence': 7},
-    },
-    notificationJson(
+    item(
+      id: 'message',
+      sequence: 3,
+      type: 'message.received',
+      ru: 'Аня написала в чате «Книги по статистике».',
+      en: 'Anna sent a message in the Statistics Books chat.',
+      params: {'chat_id': 'chat-1', 'message_sequence': 7},
+    ),
+    item(
       id: 'offer',
       sequence: 2,
       type: 'listing.offer',
       en: 'A place is available for the board game night.',
       ru: 'Освободилось место на вечере настольных игр.',
     ),
-    notificationJson(
+    item(
       id: 'expired',
       sequence: 1,
       type: 'listing.offer_expired',
@@ -61,7 +91,7 @@ void main() {
       en: 'The place offered for the university tour has expired.',
       ru: 'Истекло предложение места на экскурсию по университету.',
     ),
-  ].map(NotificationOutput.fromJson).toList();
+  ];
   final settings = NotificationSettingsOutput.fromJson({
     ...notificationSettingsJson(muted: ['chat-1']),
     'types': {
