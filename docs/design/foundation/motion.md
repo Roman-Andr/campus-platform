@@ -32,6 +32,8 @@ keyboard dismissal, route pop and async mounted checks retain native behavior.
 
 Catalog: Motion / Content feedback and modals. Compare normal/reduced motion
 using the same controls, including content, selection, sheet and dialog.
+The catalog's palette/theme selectors and Controls / Actions preview the
+theme transition and busy indicator using the same reduced-motion toggle.
 Tests: `flutter test test/core/design_system/motion_test.dart` and the design
 system/l10n/app suites. Widget tests prove final state and lifecycle, not FPS.
 
@@ -54,9 +56,8 @@ adb -s emulator-5580 logcat -v raw -s flutter:I
 # Save the single MOTION_PROFILE_JSON line after the finite run.
 ```
 
-Use android-arm64 for real arm64 hardware if available. The user explicitly
-confirmed physical Android hardware is unavailable. Emulator results, device
-conditions and limitations are recorded separately in motion-profile.md;
-they cannot establish production phone performance. Source guidance:
+Use android-arm64 for a physical arm64 target. The profile on the target
+Android device is pending. Record the device, build, conditions and jank
+observations alongside the FrameTiming results. Source guidance:
 [Flutter performance profiling](https://docs.flutter.dev/perf/ui-performance),
 [disableAnimations](https://api.flutter.dev/flutter/widgets/MediaQueryData/disableAnimations.html).

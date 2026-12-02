@@ -74,6 +74,7 @@ Future<T?> showCampusSheet<T>({
   useRootNavigator: true,
   useSafeArea: true,
   isScrollControlled: true,
+  sheetAnimationStyle: CampusMotion.modalStyle(context),
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
     child: SingleChildScrollView(child: builder(context)),

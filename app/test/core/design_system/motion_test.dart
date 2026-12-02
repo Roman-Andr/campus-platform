@@ -1,6 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:campus/src/core/design_system/components/components.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/foundations/tokens.dart';
 import 'package:campus/src/core/design_system/motion/campus_motion.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:flutter/scheduler.dart';
@@ -102,6 +103,28 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
   });
+  testWidgets('normal sheet uses the shared modal durations', (tester) async {
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showCampusSheet<void>(
+              context: context,
+              builder: (_) => const Text('Sheet'),
+            ),
+            child: const Text('Open sheet'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open sheet'));
+    await tester.pumpAndSettle();
+    final route = ModalRoute.of(tester.element(find.text('Sheet')))!;
+    expect(route.transitionDuration, CampusMotion.transition);
+    expect(route.reverseTransitionDuration, CampusMotion.content);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  });
   testWidgets(
     'reduced sheet and dialog open and close without animation wait',
     (tester) async {
@@ -133,6 +156,9 @@ void main() {
       await tester.tap(find.text('Open sheet'));
       await tester.pump();
       expect(find.text('Sheet'), findsOneWidget);
+      final sheetRoute = ModalRoute.of(tester.element(find.text('Sheet')))!;
+      expect(sheetRoute.transitionDuration, Duration.zero);
+      expect(sheetRoute.reverseTransitionDuration, Duration.zero);
       await tester.binding.handlePopRoute();
       await tester.pump();
       expect(find.text('Sheet'), findsNothing);
