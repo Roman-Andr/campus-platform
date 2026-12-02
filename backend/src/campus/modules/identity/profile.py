@@ -43,6 +43,13 @@ from campus.core.web import (
 from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND, VALIDATION_FAILED
+from campus.modules.identity.affiliations import (
+    AffiliationState,
+    AreaKind,
+    lock_affiliation_user,
+    replace_affiliation_claims,
+    user_affiliations,
+)
 from campus.modules.identity.consents import cross_border_allowed
 from campus.modules.identity.models import Block, NameChange, User
 from campus.modules.identity.privacy import serialize_contact_pair
@@ -79,6 +86,16 @@ router = api_router(
 )
 
 
+class AreaProfileOutput(BaseModel):
+    dormitory_id: UUID | None = Field(
+        default=None, description="Empty when there is no visible dormitory."
+    )
+    faculty_id: UUID | None = None
+    dormitory_affiliation: AffiliationState | None = None
+    faculty_affiliation: AffiliationState | None = None
+    course: int | None = Field(default=None, description="Year of study.")
+
+
 class UserOutput(BaseModel):
     """The user's account and profile."""
 
@@ -97,6 +114,8 @@ class UserOutput(BaseModel):
     )
     faculty_id: UUID | None
     course: int | None = Field(description="Year of study; employees have none.")
+    dormitory_affiliation: AffiliationState | None = None
+    faculty_affiliation: AffiliationState | None = None
     profile_complete: bool = Field(
         description="Whether the profile is filled in; publishing and responding"
         " need it."
@@ -237,17 +256,35 @@ async def user_output(
                     "cross_border_transfer_allowed",
                     "city_timezone",
                     "name_change_available_at",
+                    *AreaProfileOutput.model_fields,
                 }
             },
             "name_change_available_at": await name_change_available_at(
                 session, user.id, settings
             ),
             "city_timezone": city.timezone if city else None,
+            **(await area_profile_output(session, user)).model_dump(),
             "roles": await user_roles(session, user.id),
             "cross_border_transfer_allowed": await cross_border_allowed(
                 session, user.id
             ),
         }
+    )
+
+
+async def area_profile_output(session: AsyncSession, user: User) -> AreaProfileOutput:
+    states = {
+        row.kind: row.effective_state()
+        for row in await user_affiliations(session, user.id)
+        if (row.dormitory_id is not None and row.dormitory_id == user.dormitory_id)
+        or (row.faculty_id is not None and row.faculty_id == user.faculty_id)
+    }
+    return AreaProfileOutput(
+        dormitory_id=user.dormitory_id,
+        faculty_id=user.faculty_id,
+        course=user.course,
+        dormitory_affiliation=states.get(AreaKind.DORMITORY),
+        faculty_affiliation=states.get(AreaKind.FACULTY),
     )
 
 
@@ -267,11 +304,15 @@ async def update_profile(
 ) -> UserOutput:
     """Fill in or change the profile; the dormitory and the faculty must be of
     the city (``validation_failed`` with ``not_of_city`` otherwise)."""
-    user = await session.get(User, principal.user_id, with_for_update=True)
-    assert user is not None  # noqa: S101 - see _user
+    user = await lock_affiliation_user(session, principal.user_id)
     errors = await _check(session, data, user, request)
     if errors:
         raise ProblemError(VALIDATION_FAILED, errors=errors)
+    await replace_affiliation_claims(
+        session,
+        user,
+        {AreaKind.DORMITORY: data.dormitory_id, AreaKind.FACULTY: data.faculty_id},
+    )
     user.city_id = data.city_id
     user.dormitory_id = data.dormitory_id
     user.faculty_id = data.faculty_id
@@ -483,3 +524,57 @@ async def unblock_user(
     block = await session.get(Block, (principal.user_id, blocked_id))
     if block is not None:
         await session.delete(block)
+
+
+class AreaPrivacy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy: Literal["students", "related"]
+
+
+@router.get("/area-privacy")
+async def get_area_privacy(session: DbSession, principal: CurrentUser) -> AreaPrivacy:
+    """Return who may see the owner's dormitory, faculty and course."""
+    user = await _user(session, principal)
+    return AreaPrivacy(policy=cast(Literal["students", "related"], user.area_privacy))
+
+
+@router.put("/area-privacy")
+async def update_area_privacy(
+    data: AreaPrivacy, session: DbSession, principal: CurrentUser
+) -> AreaPrivacy:
+    """Change who may see both the area values and their affiliation states."""
+    user = await lock_affiliation_user(session, principal.user_id)
+    user.area_privacy = data.policy
+    return data
+
+
+public_profile_router = api_router(
+    prefix="/users",
+    tags=["Profile"],
+    responses={401: {"model": Problem}, 404: {"model": Problem}},
+)
+
+
+@public_profile_router.get("/{user_id}")
+async def read_public_profile(
+    user_id: UUID, session: DbSession, principal: CurrentUser
+) -> AreaProfileOutput:
+    """Read the public profile's area fields, subject to the owner's privacy."""
+    from campus.modules.listings import accepted_between  # noqa: PLC0415
+
+    subject = await session.get(User, user_id)
+    if subject is None:
+        raise ProblemError(NOT_FOUND)
+    if subject.account_type in {"alumni", "former_employee"}:
+        return AreaProfileOutput()
+    viewer = await _user(session, principal)
+    if (
+        viewer.id == subject.id
+        or (
+            subject.area_privacy == "students"
+            and viewer.account_type == AccountType.STUDENT
+        )
+        or await accepted_between(session, viewer.id, subject.id)
+    ):
+        return await area_profile_output(session, subject)
+    return AreaProfileOutput()

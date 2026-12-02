@@ -55,6 +55,8 @@ from campus.modules.identity import (
     Role,
     User,
     blocked_between,
+    confirmed_areas,
+    lock_affiliation_user,
 )
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
@@ -83,6 +85,7 @@ from campus.modules.listings.models import (
     WaitlistStatus,
 )
 from campus.modules.listings.service import (
+    AREA_KINDS,
     CONFLICT,
     EXCHANGE_OFFER_DUPLICATE,
     FORBIDDEN,
@@ -103,6 +106,7 @@ from campus.modules.listings.service import (
     RELATED_INTERACTION_STATUSES,
     STALE,
     TYPE_POLICIES,
+    ListingAccess,
     accept_lesson_option,
     accepted_interactions,
     active_offer,
@@ -119,6 +123,7 @@ from campus.modules.listings.service import (
     is_late_cancellation,
     join_waitlist,
     leave_waitlist,
+    listing_access,
     locked,
     mark_conditions_changed,
     no_meeting_confirmations,
@@ -772,10 +777,15 @@ async def user_for(session: DbSession, principal: CurrentUser) -> User:
     return user
 
 
-def check_publish_access(
-    user: User, visibility: Visibility, audience: Audience
+async def check_publish_access(
+    session: DbSession,
+    user: User,
+    visibility: Visibility,
+    audience: Audience,
+    *,
+    draft: bool = False,
 ) -> None:
-    """Shared rules of user-created listings and help requests."""
+    """Shared rules of user-created listings."""
     if visibility == Visibility.UNIVERSITY:
         raise ProblemError(FORBIDDEN)
     if user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE):
@@ -784,6 +794,16 @@ def check_publish_access(
         raise ProblemError(FORBIDDEN)
     if visibility == Visibility.DORMITORY and (
         user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE
+    ):
+        raise ProblemError(FORBIDDEN)
+    kind = AREA_KINDS.get(visibility)
+    if (
+        not draft
+        and kind is not None
+        and (
+            user.account_type != AccountType.STUDENT
+            or kind not in await confirmed_areas(session, user)
+        )
     ):
         raise ProblemError(FORBIDDEN)
 
@@ -807,7 +827,7 @@ async def readable(session: DbSession, listing_id: UUID, user: User) -> Listing:
         if started is None:
             raise ProblemError(NOT_FOUND)
         return listing
-    if visible(listing, user):
+    if await visible(session, listing, user):
         return listing
     # A finished, rejected or cancelled application still preserves the
     # historical card for a participant whose account lost visibility.
@@ -829,10 +849,12 @@ async def publish_giveaway(
     session: DbSession,
     principal: ProfiledUser,
 ) -> ListingOutput:
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    check_publish_access(user, data.visibility, data.audience)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:
@@ -881,10 +903,12 @@ async def publish_loan(
     deadline when the handover is confirmed: a listing published long before
     the meeting does not carry a stale absolute date.
     """
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    check_publish_access(user, data.visibility, data.audience)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:
@@ -935,10 +959,10 @@ async def publish_help_request(
     closes automatically at that time unless the author has selected an
     executor. It may not exceed the ordinary listing lifetime.
     """
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    check_publish_access(user, data.visibility, data.audience)
+    await check_publish_access(session, user, data.visibility, data.audience)
     await check_category(session, data.category_id)
     now = clock.now()
     if data.actual_until <= now or data.actual_until > now + settings.listing_lifetime:
@@ -979,22 +1003,12 @@ async def publish_exchange(
     principal: ProfiledUser,
 ) -> ListingOutput:
     """Publish an item to exchange: participants offer their own items."""
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    if data.visibility == Visibility.UNIVERSITY:
-        raise ProblemError(FORBIDDEN)
-    if user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE):
-        raise ProblemError(FORBIDDEN)
-    if (
-        user.account_type == AccountType.EMPLOYEE
-        and data.audience != Audience.COMMUNITY
-    ):
-        raise ProblemError(FORBIDDEN)
-    if data.visibility == Visibility.DORMITORY and (
-        user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE
-    ):
-        raise ProblemError(FORBIDDEN)
+    await check_publish_access(
+        session, user, data.visibility, data.audience, draft=data.draft
+    )
     if data.category_id is not None or not data.draft:
         await check_category(session, data.category_id)
     if not data.draft:
@@ -1077,22 +1091,10 @@ async def publish_skill(
     principal: ProfiledUser,
 ) -> ListingOutput:
     """Publish a permanent offer to teach or a request to learn a skill."""
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
-    if data.visibility == Visibility.UNIVERSITY:
-        raise ProblemError(FORBIDDEN)
-    if user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE):
-        raise ProblemError(FORBIDDEN)
-    if (
-        user.account_type == AccountType.EMPLOYEE
-        and data.audience != Audience.COMMUNITY
-    ):
-        raise ProblemError(FORBIDDEN)
-    if data.visibility == Visibility.DORMITORY and (
-        user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE
-    ):
-        raise ProblemError(FORBIDDEN)
+    await check_publish_access(session, user, data.visibility, data.audience)
     await check_category(session, data.category_id)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
@@ -1152,25 +1154,9 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     settings: Settings = request.app.state.settings
     user = await user_for(session, principal)
     snapshot, params = feed_snapshot(page, settings)
-    scopes = [
-        Listing.visibility == Visibility.CITY,
-        and_(
-            Listing.visibility == Visibility.FACULTY,
-            Listing.faculty_id == user.faculty_id,
-        ),
-    ]
-    if user.dormitory_id is not None and user.account_type == AccountType.STUDENT:
-        scopes.append(
-            and_(
-                Listing.visibility == Visibility.DORMITORY,
-                Listing.dormitory_id == user.dormitory_id,
-            )
-        )
+    access = await listing_access(session, user)
     query = select(Listing).where(
-        or_(
-            Listing.visibility == Visibility.UNIVERSITY,
-            and_(Listing.city_id == user.city_id, or_(*scopes)),
-        ),
+        access.feed_scope(user),
         Listing.status.in_([ListingStatus.ACTIVE, ListingStatus.BUSY]),
         or_(
             Listing.expires_at > snapshot,
@@ -1187,8 +1173,6 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
             select(Block.blocker_id).where(Block.blocked_id == user.id)
         ),
     )
-    if user.account_type != AccountType.STUDENT:
-        query = query.where(Listing.audience == Audience.COMMUNITY)
     if area != Visibility.CITY:
         query = query.where(Listing.visibility.in_([area, Visibility.UNIVERSITY]))
     if kind is not None:
@@ -1227,8 +1211,9 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
             str(user.id),
             user.account_type,
             str(user.city_id),
-            str(user.faculty_id),
-            str(user.dormitory_id),
+            access.administrator,
+            str(access.areas.get(AREA_KINDS[Visibility.FACULTY])),
+            str(access.areas.get(AREA_KINDS[Visibility.DORMITORY])),
             area,
             kind,
             str(category_id),
@@ -1264,14 +1249,16 @@ async def mark_favorites(
         item.favorite = item.id in marked
 
 
-def available(listing: Listing, user: User) -> bool:
+async def available(
+    session: DbSession, listing: Listing, user: User, access: ListingAccess
+) -> bool:
     return (
         listing.status in (ListingStatus.ACTIVE, ListingStatus.BUSY)
         and (
             (listing.kind in PERMANENT_KINDS and listing.expires_at is None)
             or (listing.expires_at is not None and listing.expires_at > clock.now())
         )
-        and visible(listing, user)
+        and await visible(session, listing, user, access)
     )
 
 
@@ -1379,9 +1366,10 @@ async def my_favorites(
         FavoriteRow,
         settings=request.app.state.settings,
     )
+    access = await listing_access(session, user)
     items = []
     for row in rows.items:
-        shown = available(row.listing, user)
+        shown = await available(session, row.listing, user, access)
         items.append(
             FavoriteOutput(
                 listing_id=row.listing_id,
@@ -1408,7 +1396,7 @@ async def add_favorite(
     """Repeating the request, even concurrently, keeps a single bookmark."""
     user = await user_for(session, principal)
     listing = await session.get(Listing, listing_id)
-    if listing is None or not visible(listing, user):
+    if listing is None or not await visible(session, listing, user):
         raise ProblemError(NOT_FOUND)
     await session.execute(
         insert(Favorite)
@@ -1477,7 +1465,7 @@ async def publish_publication(
     permissions: Permissions,
 ) -> ListingOutput:
     """Create an informational publication with no interactions or lifetime."""
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     if data.visibility in (Visibility.CITY, Visibility.UNIVERSITY):
         permissions.require_role(Role.ADMINISTRATOR)
         if data.faculty_id is not None or data.dormitory_id is not None:
@@ -1494,7 +1482,12 @@ async def publish_publication(
             place = await session.get(Faculty, data.faculty_id)
         else:
             place = None
-        if place is None:
+        kind = AREA_KINDS[data.visibility]
+        if (
+            place is None
+            or user.account_type != AccountType.STUDENT
+            or (await confirmed_areas(session, user)).get(kind) != place.id
+        ):
             raise ProblemError(FORBIDDEN)
         city_id = place.city_id
         if data.city_id is not None and data.city_id != city_id:
@@ -1739,7 +1732,7 @@ async def reserve_giveaway(
     ):
         raise ProblemError(FORBIDDEN)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if listing.status != ListingStatus.ACTIVE or listing.kind not in ITEM_KINDS:
@@ -1795,7 +1788,7 @@ async def offer_exchange(
     user = await user_for(session, principal)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if listing.kind != "exchange" or listing.status != ListingStatus.ACTIVE:
@@ -1885,7 +1878,7 @@ async def propose_lesson(
     user = await user_for(session, principal)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if listing.kind != "skill" or listing.status != ListingStatus.ACTIVE:
@@ -2077,7 +2070,7 @@ async def respond_to_help(
     ):
         raise ProblemError(FORBIDDEN)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if listing.kind != "help" or listing.status != ListingStatus.ACTIVE:
@@ -2516,24 +2509,16 @@ async def publish_listing(
         or listing.purged_at is not None
     ):
         raise ProblemError(CONFLICT)
-    user = await user_for(session, principal)
-    if user.account_type not in (AccountType.STUDENT, AccountType.EMPLOYEE):
-        raise ProblemError(FORBIDDEN)
-    if (
-        user.account_type == AccountType.EMPLOYEE
-        and listing.audience != Audience.COMMUNITY
-    ):
-        raise ProblemError(FORBIDDEN)
+    user = await lock_affiliation_user(session, principal.user_id)
+    await check_publish_access(
+        session, user, Visibility(listing.visibility), Audience(listing.audience)
+    )
     settings: Settings = request.app.state.settings
     await check_category(session, listing.category_id)
     check_text(listing.title, listing.description, settings)
     await publication_quota(session, user.id, settings)
     # Snapshot the current profile when publishing/re-publishing.
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
-    if listing.visibility == Visibility.DORMITORY and (
-        user.dormitory_id is None or user.account_type == AccountType.EMPLOYEE
-    ):
-        raise ProblemError(FORBIDDEN)
     listing.author_dormitory_id = user.dormitory_id
     listing.city_id = user.city_id
     city = await session.get(City, user.city_id)
@@ -2645,7 +2630,7 @@ async def join_listing_waitlist(
     user = await user_for(session, principal)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if listing.status not in (ListingStatus.ACTIVE, ListingStatus.BUSY):

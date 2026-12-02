@@ -33,6 +33,7 @@ from campus.modules.identity import (
 )
 from campus.modules.identity.models import User
 from tests import test_profile
+from tests.affiliation_helpers import confirm_areas
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places, moscow_profile
 
@@ -223,6 +224,7 @@ def scope_payload(role: str, scope: str | None, places: Places) -> dict[str, Any
 async def test_headman_and_global_roles_are_assigned(
     staff: Staff, places: Places
 ) -> None:
+    await confirm_areas(staff.account("student"))
     admin = staff.account("admin")
     student = staff.id("student")
     responses = [
@@ -289,6 +291,8 @@ async def test_account_type_role_matrix(  # noqa: PLR0913, PLR0917
     scope: str | None,
     allowed: bool,
 ) -> None:
+    if role == "headman" and allowed:
+        await confirm_areas(staff.account(kind))
     before = len(await assignments(staff.auth.db))
     response = await post(
         staff.account("admin"), staff.id(kind), scope_payload(role, scope, places)
@@ -503,6 +507,7 @@ async def test_annual_confirmation_keeps_the_last_administrator(
 async def test_annual_confirmation_revokes_every_role(
     staff: Staff, places: Places, engine: AsyncEngine
 ) -> None:
+    await confirm_areas(staff.account("student"))
     student = staff.id("student")
     moderator = await post(staff.account("admin"), student, {"role": "moderator"})
     assert moderator.status_code == 201
@@ -543,6 +548,7 @@ async def test_annual_confirmation_revokes_every_role(
 async def test_assignment_and_revocation_are_audited(
     staff: Staff, places: Places
 ) -> None:
+    await confirm_areas(staff.account("student"))
     admin = staff.account("admin")
     student = staff.id("student")
     started = clock.now()
@@ -589,6 +595,8 @@ async def test_assignment_and_revocation_are_audited(
 async def test_audit_failure_rolls_back_the_assignment(
     staff: Staff, places: Places, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    await confirm_areas(staff.account("student"))
+
     async def unavailable(*_args: Any, **_kwargs: Any) -> None:
         msg = "the journal is unavailable"
         raise RuntimeError(msg)
@@ -602,7 +610,7 @@ async def test_audit_failure_rolls_back_the_assignment(
     assert response.status_code == 500
     assert response.json()["code"] == "internal_error"
     assert len(await assignments(staff.auth.db)) == 4
-    assert await records(staff.auth.db) == []
+    assert await records(staff.auth.db, ASSIGN) == []
 
 
 # Idempotency and duplicates
