@@ -3,8 +3,9 @@ import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/router/app_router.dart';
-import 'package:campus/src/features/affiliations/presentation/headman_affiliations.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
+import 'package:campus/src/features/public_profile/data/public_profile_api.dart';
+import 'package:campus/src/features/public_profile/presentation/public_profile_screen.dart';
 import 'package:campus/src/features/qr/application/qr_providers.dart';
 import 'package:campus/src/features/qr/domain/base64url.dart';
 import 'package:campus/src/features/qr/domain/qr_document.dart';
@@ -17,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../listings/fixtures.dart';
+import '../public_profile/public_profile_fixtures.dart';
 import '../qr/fixtures.dart';
 
 const _claims = {
@@ -24,7 +26,8 @@ const _claims = {
   'kind': 'dormitory',
   'area_id': 'dorm-dubki',
 };
-const _holderId = 'holder';
+const _holderId = otherUserId;
+const _rosterPath = '/api/v1/affiliations/dormitory/dorm-dubki/members';
 const _holderClaims = '/api/v1/affiliations/users/$_holderId';
 const _codePath = '/api/v1/affiliations/me/dormitory/code';
 final _headman = <String, Object?>{
@@ -254,13 +257,41 @@ void main() {
   );
 
   testWidgets(
-    'headman lists and revokes a holder’s confirmations with a reason',
+    'headman pages through the roster and revokes from the member profile',
     (tester) async {
       var revoked = false;
       final server = _adapter()
         ..route(
           (request) => switch (request.path) {
             '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+            _rosterPath when request.queryParameters['cursor'] == 'next' =>
+              jsonBody(
+                200,
+                pageJson([
+                  {
+                    'id': 'second-member',
+                    'first_name': 'Second',
+                    'last_name': 'Member',
+                  },
+                ]),
+              ),
+            _rosterPath => jsonBody(
+              200,
+              pageJson([
+                if (revoked)
+                  {
+                    'id': 'second-member',
+                    'first_name': 'Second',
+                    'last_name': 'Member',
+                  }
+                else
+                  {
+                    'id': _holderId,
+                    'first_name': 'Alex',
+                    'last_name': 'Student',
+                  },
+              ], next: revoked ? null : 'next'),
+            ),
             _holderClaims => jsonBody(200, [
               if (!revoked) {..._claims, 'state': 'confirmed'},
             ]),
@@ -275,19 +306,49 @@ void main() {
             _ => jsonBody(200, {'items': <Object?>[]}),
           },
         );
-      await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-      final context = tester.element(find.byType(Scaffold).first);
-      unawaited(
-        Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) =>
-                const Scaffold(body: HeadmanAffiliations(userId: _holderId)),
-          ),
-        ),
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        overrides: [
+          publicProfileApiProvider.overrideWithValue(FakePublicProfileApi()),
+        ],
       );
+      final router = container.read(appRouterProvider)..go(AppRoutes.profile);
       await tester.pumpAndSettle();
+      final roster = find.text('Verified members');
+      await Scrollable.ensureVisible(tester.element(roster), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(roster);
+      await tester.pumpAndSettle();
+      expect(find.text('Alex Student'), findsOneWidget);
+      expect(find.text('Second Member'), findsNothing);
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(find.text('Second Member'), findsOneWidget);
+      expect(
+        server.sent.lastWhere((r) => r.path == _rosterPath).query['cursor'],
+        'next',
+      );
 
-      await tester.tap(find.text('Revoke verification'));
+      await tester.tap(find.text('Alex Student'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PublicProfileScreen), findsOneWidget);
+      final revoke = find.text('Revoke verification');
+      await tester.scrollUntilVisible(
+        revoke,
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(PublicProfileScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await Scrollable.ensureVisible(tester.element(revoke), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(revoke);
       await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(FilledButton, 'Revoke verification'),
@@ -308,6 +369,38 @@ void main() {
       );
       expect(request.json, {'reason': 'Moved out'});
       expect(request.headers['Idempotency-Key'], isNotEmpty);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Alex Student'), findsNothing);
+      expect(find.text('Second Member'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a confirmed student without a headman role cannot open the roster',
+    (tester) async {
+      final server = _adapter(me: {..._headman, 'roles': const []});
+      server.route(
+        (request) => request.path.endsWith('/token/refresh')
+            ? jsonBody(200, tokensJson(1))
+            : jsonBody(200, {'items': <Object?>[]}),
+      );
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+      );
+      unawaited(
+        container.read(appRouterProvider).push(AppRoutes.affiliationRoster),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Only the headman of this area can perform this action.'),
+        findsOneWidget,
+      );
+      expect(
+        server.sent.where((request) => request.path.endsWith('/members')),
+        isEmpty,
+      );
     },
   );
 

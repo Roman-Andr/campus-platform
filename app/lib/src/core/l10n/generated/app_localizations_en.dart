@@ -4499,4 +4499,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get affiliationCancel => 'Cancel';
+
+  @override
+  String get affiliationRoster => 'Verified members';
+
+  @override
+  String get affiliationRosterEmpty =>
+      'There are no verified members in this area.';
 }

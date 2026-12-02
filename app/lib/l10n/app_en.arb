@@ -2669,5 +2669,13 @@
   "affiliationCancel": "Cancel",
   "@affiliationCancel": {
     "description": "Cancel"
+  },
+  "affiliationRoster": "Verified members",
+  "@affiliationRoster": {
+    "description": "The headman’s roster of verified area members."
+  },
+  "affiliationRosterEmpty": "There are no verified members in this area.",
+  "@affiliationRosterEmpty": {
+    "description": "Empty state of the verified area roster."
   }
 }

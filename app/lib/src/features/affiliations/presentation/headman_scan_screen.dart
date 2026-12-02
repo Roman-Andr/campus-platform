@@ -88,6 +88,7 @@ class _HeadmanScanScreenState extends ConsumerState<HeadmanScanScreen> {
       if (!mounted) return;
       _keys.done(code.payload);
       ref.invalidate(headmanAffiliationsProvider(card.userId));
+      ref.invalidate(affiliationMembersProvider);
       ref.invalidate(publicProfileProvider(card.userId));
       setState(() => _confirmed = true);
     } catch (error) {

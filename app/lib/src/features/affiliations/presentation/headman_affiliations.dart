@@ -114,6 +114,7 @@ class _RevokeDialogState extends ConsumerState<_RevokeDialog> {
       if (!mounted) return;
       _keys.done(reason);
       ref.invalidate(headmanAffiliationsProvider(widget.userId));
+      ref.invalidate(affiliationMembersProvider);
       ref.invalidate(publicProfileProvider(widget.userId));
       Navigator.of(context).pop();
     } catch (error) {

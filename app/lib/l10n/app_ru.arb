@@ -4327,5 +4327,13 @@
   "affiliationCancel": "Отмена",
   "@affiliationCancel": {
     "description": "Cancel"
+  },
+  "affiliationRoster": "Подтверждённые участники",
+  "@affiliationRoster": {
+    "description": "The headman’s roster of verified area members."
+  },
+  "affiliationRosterEmpty": "В этой области нет подтверждённых участников.",
+  "@affiliationRosterEmpty": {
+    "description": "Empty state of the verified area roster."
   }
 }

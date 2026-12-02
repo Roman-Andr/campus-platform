@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/affiliations/presentation/affiliation_screen.dart';
+import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
@@ -79,6 +80,7 @@ abstract final class AppRoutes {
   static const affiliationPath =
       '/profile/affiliations/:kind(dormitory|faculty)';
   static const affiliationScan = '/profile/affiliation-scan';
+  static const affiliationRoster = '/profile/affiliation-members';
 
   static String affiliationOf(AreaKind kind) =>
       '/profile/affiliations/${kind.toJson()}';
@@ -361,6 +363,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.affiliationScan,
         builder: (context, state) => const HeadmanScanScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.affiliationRoster,
+        builder: (context, state) => const HeadmanRosterScreen(),
       ),
       GoRoute(
         path: AppRoutes.complaints,

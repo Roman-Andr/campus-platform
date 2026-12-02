@@ -3645,6 +3645,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/affiliations/{kind}/{area_id}/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Affiliation Members
+     * @description List current confirmed members of a headman's own dormitory or faculty.
+     */
+    get: operations['list_affiliation_members'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/affiliations/users/{user_id}': {
     parameters: {
       query?: never;
@@ -3927,6 +3947,18 @@ export interface components {
     /** AffiliationDocumentInput */
     AffiliationDocumentInput: {
       document_type: components['schemas']['AffiliationDocument'];
+    };
+    /** AffiliationMember */
+    AffiliationMember: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
     };
     /** AffiliationRevocation */
     AffiliationRevocation: {
@@ -6835,6 +6867,16 @@ export interface components {
     Page_AdminDisputeSummaryOut_: {
       /** Items */
       items: components['schemas']['AdminDisputeSummaryOut'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AffiliationMember] */
+    Page_AffiliationMember_: {
+      /** Items */
+      items: components['schemas']['AffiliationMember'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -29863,6 +29905,93 @@ export interface operations {
       };
       /** @description Claim or proof conflict. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_affiliation_members: {
+    parameters: {
+      query?: {
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        kind: components['schemas']['AreaKind'];
+        area_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_AffiliationMember_'];
+        };
+      };
+      /** @description Invalid page cursor. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No active headman scope here. */
+      403: {
         headers: {
           [name: string]: unknown;
         };

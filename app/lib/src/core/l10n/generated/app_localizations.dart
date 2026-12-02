@@ -7855,6 +7855,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отмена'**
   String get affiliationCancel;
+
+  /// The headman’s roster of verified area members.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённые участники'**
+  String get affiliationRoster;
+
+  /// Empty state of the verified area roster.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этой области нет подтверждённых участников.'**
+  String get affiliationRosterEmpty;
 }
 
 class _AppLocalizationsDelegate

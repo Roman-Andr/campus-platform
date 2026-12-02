@@ -486,3 +486,138 @@ async def test_stale_appeal_cannot_restore_replacement_claim(
     )
     assert result.status_code == 200, result.text
     assert (await owner.me()).json()["dormitory_affiliation"] == "claimed"
+
+
+def roster_path(kind: AreaKind, area_id: UUID) -> str:
+    return f"{AFFILIATIONS}/{kind}/{area_id}/members"
+
+
+@pytest.mark.parametrize(
+    ("role", "kind", "allowed"),
+    [
+        ("headman_own", AreaKind.DORMITORY, True),
+        ("headman_own", AreaKind.FACULTY, True),
+        ("headman_other", AreaKind.DORMITORY, False),
+        ("headman_other", AreaKind.FACULTY, False),
+        ("headman_unconfirmed", AreaKind.DORMITORY, False),
+        ("headman_expired", AreaKind.DORMITORY, False),
+        ("moderator", AreaKind.DORMITORY, False),
+        ("administrator", AreaKind.DORMITORY, False),
+        ("student", AreaKind.DORMITORY, False),
+        ("employee", AreaKind.DORMITORY, False),
+        ("employee_headman", AreaKind.FACULTY, False),
+        ("alumni", AreaKind.DORMITORY, False),
+        ("alumni_headman", AreaKind.DORMITORY, False),
+    ],
+)
+async def test_member_roster_permission_matrix(  # noqa: PLR0913, PLR0917
+    owner: Account,
+    borrower: Account,
+    staff: Account,
+    places: Places,
+    role: str,
+    kind: AreaKind,
+    allowed: bool,
+) -> None:
+    await confirm_areas(owner, kind)
+    db = owner.auth.db
+    claim = await claim_of(db, account_id(owner), kind)
+    actor = staff if role in ("employee", "employee_headman") else borrower
+    if role in ("headman_own", "headman_other", "headman_expired"):
+        await grant_headman(actor, places, kind, own_area=role != "headman_other")
+        if role == "headman_expired":
+            await expire_proof(actor)
+    elif role == "headman_unconfirmed":
+        await assign(actor, Role.HEADMAN, kind, claim.area_id)
+    elif role in ("moderator", "administrator"):
+        await assign(actor, Role(role))
+    elif role == "employee_headman":
+        await grant_headman(actor, places, kind)
+    elif role in ("alumni", "alumni_headman"):
+        if role == "alumni_headman":
+            await grant_headman(actor, places, kind)
+        await db.execute(
+            update(User)
+            .where(User.id == account_id(actor))
+            .values(account_type="alumni")
+        )
+        await db.commit()
+
+    response = await get(actor, roster_path(kind, claim.area_id))
+    if allowed:
+        assert response.status_code == 200, response.text
+        assert response.headers["Cache-Control"] == "private, no-store"
+        assert {item["id"] for item in response.json()["items"]} == {
+            str(account_id(owner)),
+            str(account_id(actor)),
+        }
+    else:
+        problem(response, 403, "forbidden")
+
+
+async def expire_proof(account: Account) -> None:
+    db = account.auth.db
+    await db.execute(
+        update(Affiliation)
+        .where(
+            Affiliation.user_id == account_id(account),
+            Affiliation.kind == AreaKind.DORMITORY,
+        )
+        .values(expires_at=clock.now() - timedelta(seconds=1))
+    )
+    await db.commit()
+
+
+async def test_member_roster_pages_exclude_expired_revoked_and_other_claims(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    kind = AreaKind.DORMITORY
+    db = owner.auth.db
+    await grant_headman(borrower, places, kind)
+    await confirm_areas(owner, kind)
+
+    accounts = {}
+    for state in ("expired", "revoked", "claimed", "other"):
+        account = Account(
+            owner.auth, await owner.auth.login(email=f"{state}@university.example")
+        )
+        if state == "other":
+            await grant_headman(account, places, kind, own_area=False)
+        else:
+            assert (await account.put(moscow_profile(places))).status_code == 200
+            if state != "claimed":
+                await confirm_areas(account, kind)
+        accounts[state] = account
+
+    await expire_proof(accounts["expired"])
+    revoked = accounts["revoked"]
+    revoked_claim = await claim_of(db, account_id(revoked), kind)
+    response = await post(borrower, headman_revoke(revoked, revoked_claim.id), REASON)
+    assert response.status_code == 200, response.text
+
+    path = roster_path(kind, places.dubki)
+    response = await get(borrower, f"{path}?size=1")
+    assert response.status_code == 200, response.text
+    first = response.json()
+    cursor = first["next_page"]
+    assert cursor is not None
+    response = await get(borrower, f"{path}?size=1&cursor={cursor}")
+    assert response.status_code == 200, response.text
+    second = response.json()
+    assert second["next_page"] is None
+    rows = [*first["items"], *second["items"]]
+    assert len(rows) == 2
+    assert {row["id"] for row in rows} == {
+        str(account_id(owner)),
+        str(account_id(borrower)),
+    }
+    assert all(set(row) == {"id", "first_name", "last_name"} for row in rows)
+
+    other = accounts["other"]
+    other_claim = await claim_of(db, account_id(other), kind)
+    other_path = roster_path(kind, other_claim.area_id)
+    problem(
+        await get(other, f"{other_path}?size=1&cursor={cursor}"),
+        400,
+        "invalid_cursor",
+    )

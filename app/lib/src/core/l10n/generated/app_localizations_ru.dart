@@ -4497,4 +4497,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get affiliationCancel => 'Отмена';
+
+  @override
+  String get affiliationRoster => 'Подтверждённые участники';
+
+  @override
+  String get affiliationRosterEmpty =>
+      'В этой области нет подтверждённых участников.';
 }

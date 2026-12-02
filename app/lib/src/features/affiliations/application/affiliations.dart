@@ -52,3 +52,46 @@ final headmanAffiliationsProvider = FutureProvider.autoDispose
           .affiliations
           .headmanUserAffiliations(userId: userId);
     }, retry: (_, _) => null);
+
+typedef AffiliationScope = ({AreaKind kind, String areaId});
+
+final affiliationMembersProvider = AsyncNotifierProvider.autoDispose
+    .family<AffiliationMembers, PageAffiliationMember, AffiliationScope>(
+      AffiliationMembers.new,
+      retry: (_, _) => null,
+    );
+
+class AffiliationMembers extends AsyncNotifier<PageAffiliationMember> {
+  AffiliationMembers(this.scope);
+
+  final AffiliationScope scope;
+
+  @override
+  Future<PageAffiliationMember> build() => ref
+      .watch(campusApiProvider)
+      .affiliations
+      .listAffiliationMembers(kind: scope.kind, areaId: scope.areaId);
+
+  Future<void> more() async {
+    final current = state.value;
+    final cursor = current?.nextPage;
+    if (current == null || cursor == null || state.isLoading) return;
+    final next = await ref
+        .read(campusApiProvider)
+        .affiliations
+        .listAffiliationMembers(
+          kind: scope.kind,
+          areaId: scope.areaId,
+          cursor: cursor,
+        );
+    if (!ref.mounted || state.isLoading || state.value != current) return;
+    state = AsyncData(
+      PageAffiliationMember(
+        items: {
+          for (final item in [...current.items, ...next.items]) item.id: item,
+        }.values.toList(),
+        nextPage: next.nextPage,
+      ),
+    );
+  }
+}

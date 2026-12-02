@@ -188,12 +188,18 @@ class _ProfileDetails extends ConsumerWidget {
                 ),
           onTap: () => context.push(AppRoutes.affiliationOf(AreaKind.faculty)),
         ),
-        if (user.canVerifyAffiliations)
+        if (user.canVerifyAffiliations) ...[
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
             title: Text(l10n.affiliationScan),
             onTap: () => context.push(AppRoutes.affiliationScan),
           ),
+          ListTile(
+            leading: const Icon(Icons.groups_outlined),
+            title: Text(l10n.affiliationRoster),
+            onTap: () => context.push(AppRoutes.affiliationRoster),
+          ),
+        ],
         if (hasCourse(user.accountType))
           _Detail(
             icon: Icons.timeline_outlined,
