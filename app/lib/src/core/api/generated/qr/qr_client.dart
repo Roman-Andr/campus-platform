@@ -77,7 +77,8 @@ class QrClient {
   /// return deadline becomes the handover plus the author's loan period. The
   /// code is validated exactly like a final confirmation: its signed payload,
   /// the time window, the device key and the one-time nonce. A repeated
-  /// handover and a non-loan interaction are refused.
+  /// handover while the loan is issued and a non-loan interaction are
+  /// refused. After QR completion a valid code returns the completed state.
   Future<models.QrScanOutput> handOverLoan({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -129,11 +130,10 @@ class QrClient {
   ///
   /// Confirm the return of a lent item and complete the interaction.
   ///
-  /// The action is possible only after the confirmed handover: a code
-  /// presented before the "issued" stage is refused, so a return never
-  /// replaces the handover. The same signed payload, time window, device key
-  /// and single-use nonce checks apply. A loan already marked "not returned"
-  /// is closed for QR returns; the disputed item is decided by the moderator.
+  /// If the handover has not reached the server yet, the return also confirms
+  /// it and records this in the journal. The same signed payload, time window,
+  /// device key and single-use nonce checks apply. A loan already marked
+  /// "not returned" is resolved through the dispute.
   Future<models.QrScanOutput> returnLoan({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -189,9 +189,10 @@ class QrClient {
   /// scanning device may deliver it later. The server accepts it when the
   /// Ed25519 signature is valid for the key that existed at ``issued_at``,
   /// the interaction was already accepted, ``issued_at`` is not later than
-  /// the receipt and the code is at most 24 hours old. The device-generated
-  /// ``confirmation_id`` makes a retry after the Idempotency-Key expiry
-  /// return the stored result; an altered payload with the same id conflicts.
+  /// the receipt and the code is at most 24 hours old. The action in the
+  /// signed payload determines the transition. On ``qr_already_confirmed``
+  /// the client treats the scan as already confirmed and clears it from the
+  /// queue. An altered payload with a reused confirmation ID conflicts.
   Future<models.OfflineQrScanOutput> scanOfflineQr({
     Map<String, Object?> extra = const {
       "openapi.security": [

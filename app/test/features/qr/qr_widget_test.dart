@@ -566,9 +566,7 @@ void main() {
           ),
         ],
       );
-      await tester.tap(find.byKey(const Key('home-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('home-my-listings')));
+      await tester.tap(find.byKey(const Key('shell-tasks')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('My participation'));
       await tester.pumpAndSettle();
@@ -598,9 +596,7 @@ void main() {
         listing: () => listingJson(id: qrListingId, author: qrOtherId),
       );
       await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-      await tester.tap(find.byKey(const Key('home-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('home-my-listings')));
+      await tester.tap(find.byKey(const Key('shell-tasks')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('My participation'));
       await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/auth/application/sign_in_flow.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,9 +66,6 @@ void main() {
       await tester.pump(Duration.zero);
     }
   }
-
-  String resendLabel(WidgetTester tester) =>
-      (tester.widget<TextButton>(_resend).child! as Text).data!;
 
   testWidgets('a signed-out user starts on the sign-in screen', (tester) async {
     await start(tester);
@@ -430,6 +428,10 @@ void main() {
       find.text('Слишком много попыток. Повторите через 14 мин.'),
       findsOneWidget,
     );
+    expect(
+      tester.widget<TextFormField>(_email).controller!.text,
+      'ivanov@edu.hse.ru',
+    );
     // The limit is not hit again by automatic repeats.
     expect(sentTo(_codes), hasLength(1));
   });
@@ -450,6 +452,10 @@ void main() {
     server.replyProblem(422, 'email_domain_not_allowed');
 
     await requestCode(tester, 'ivanov@gmail.com');
+    expect(
+      tester.widget<TextFormField>(_email).controller!.text,
+      'ivanov@gmail.com',
+    );
 
     expect(
       find.text(
@@ -476,31 +482,80 @@ void main() {
     server.reply(202, null);
     await requestCode(tester);
 
-    expect(resendLabel(tester), 'Отправить код ещё раз можно через 1:00');
-    expect(tester.widget<TextButton>(_resend).onPressed, isNull);
+    expect(find.text('Отправить код ещё раз можно через 1:00'), findsOneWidget);
+    expect(_resend, findsNothing);
 
     await tester.pump(const Duration(seconds: 59));
-    expect(resendLabel(tester), 'Отправить код ещё раз можно через 0:01');
+    expect(find.text('Отправить код ещё раз можно через 0:01'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 1));
-    expect(resendLabel(tester), 'Отправить код ещё раз');
+    expect(find.text('Отправить код ещё раз'), findsOneWidget);
 
     await tester.tap(_resend);
     await settle(tester);
     expect(sentTo(_codes), hasLength(2));
     expect(find.text('Новый код отправлен'), findsOneWidget);
-    expect(resendLabel(tester), 'Отправить код ещё раз можно через 1:00');
+    expect(find.text('Отправить код ещё раз можно через 1:00'), findsOneWidget);
 
     // The server may ask to wait longer than the timer.
     await tester.pump(const Duration(seconds: 60));
+    await tester.enterText(_code, '123');
     server.replyProblem(429, 'rate_limited', retryAfter: 300);
+    await tester.ensureVisible(_resend);
     await tester.tap(_resend);
     await settle(tester);
-    expect(resendLabel(tester), 'Отправить код ещё раз можно через 5:00');
+    expect(find.text('Отправить код ещё раз можно через 5:00'), findsOneWidget);
+    expect(tester.widget<TextFormField>(_code).controller!.text, '123');
     expect(
       find.text('Слишком много попыток. Повторите через 5 мин.'),
       findsOneWidget,
     );
+    await finish(tester);
+  });
+
+  testWidgets('pastes one code after hiding and reopening the keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return {'text': '123 456'};
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await start(tester, language: 'en');
+    server
+      ..reply(202, null)
+      ..replyProblem(401, 'sign_in_code_invalid');
+    await requestCode(tester);
+    await tester.showKeyboard(_code);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_code, '12');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(_code).controller!.text, '12');
+
+    await tester.showKeyboard(_code);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    final paste = find.byKey(const Key('sign-in-paste'));
+    await tester.ensureVisible(paste);
+    await tester.tap(paste);
+    await tester.pumpAndSettle();
+
+    expect(sentTo(_signIn).single.json['code'], '123456');
+    expect(tester.widget<TextFormField>(_code).controller!.text, '123456');
+    expect(tester.takeException(), isNull);
     await finish(tester);
   });
 
@@ -550,9 +605,9 @@ void main() {
           : jsonBody(204, null),
     );
 
-    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-settings')));
+    await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 200);
     await tester.ensureVisible(find.byKey(const Key('sign-out')));

@@ -130,9 +130,6 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr "Оценка — целое число звёзд от 1 до 5."
 
-msgid "A return can be confirmed only after the handover of the item."
-msgstr "Возврат можно подтвердить только после выдачи вещи."
-
 msgid "A review cannot be changed after it is revealed."
 msgstr "Отзыв нельзя изменить после раскрытия."
 
@@ -879,13 +876,6 @@ msgstr "Нельзя отметить неявку по этому взаимо�
 msgid "The interaction cannot be reviewed"
 msgstr "Взаимодействие нельзя оценить"
 
-msgid ""
-"The interaction is already completed by a stored QR confirmation; this "
-"offline confirmation was not stored."
-msgstr ""
-"Взаимодействие уже завершено сохранённым QR-подтверждением; это "
-"офлайн-подтверждение не сохранено."
-
 msgid "The interaction is not accepted and cannot be completed."
 msgstr "Взаимодействие не принято и не может быть завершено."
 
@@ -914,9 +904,6 @@ msgid ""
 "The item was handed over; the loan ends with its return or the owner's "
 "'not returned' mark."
 msgstr "Вещь выдана: займ завершается возвратом или отметкой «не возвращено»."
-
-msgid "The item was not handed over yet"
-msgstr "Вещь ещё не выдана"
 
 msgid "The listing and the interaction do not belong together."
 msgstr "Объявление и взаимодействие не относятся друг к другу."
@@ -965,6 +952,13 @@ msgstr "Встреча перенесена."
 
 msgid "The meeting is scheduled."
 msgstr "Встреча назначена."
+
+msgid ""
+"The meeting or stage is already confirmed. The client should treat this "
+"as 'already confirmed' and remove the offline code from its queue."
+msgstr ""
+"Встреча или этап уже подтверждены. Клиент должен обработать это как «уже "
+"подтверждено» и удалить офлайн-код из очереди."
 
 msgid "The meeting place must not be empty or too long."
 msgstr "Место встречи не должно быть пустым или слишком длинным."

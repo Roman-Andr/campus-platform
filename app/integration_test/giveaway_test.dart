@@ -60,13 +60,15 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(container: next, child: const CampusApp()),
       );
-      await until(find.byIcon(Icons.add));
+      await until(find.byKey(const Key('shell-create')));
       await tester.pumpAndSettle();
     }
 
     try {
       await start(ownerRefresh);
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byKey(const Key('shell-create')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('create-/giveaway/new')));
       await tester.pumpAndSettle();
       await until(find.byKey(const Key('listing-category')));
       await tester.ensureVisible(find.byKey(const Key('listing-category')));
@@ -86,7 +88,7 @@ void main() {
       );
       await tester.ensureVisible(find.text('Publish'));
       await tester.tap(find.text('Publish'));
-      await until(find.byIcon(Icons.add));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration desk'));
       ownerRefresh = (await storage.read(key: AuthStorage.refreshTokenKey))!;
 

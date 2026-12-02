@@ -171,14 +171,14 @@ void main() {
     // Optional steps follow: the photo and the skills, both skippable.
     expect(location(container), AppRoutes.profileSetupPhoto);
     expect(container.read(myProfileProvider).value!.profileComplete, isTrue);
-    for (final step in [AppRoutes.profileSetupSkills, AppRoutes.home]) {
+    for (final step in [AppRoutes.profileSetupSkills, AppRoutes.settings]) {
       final skip = find.byKey(const Key('profile-step-skip'));
       await tester.ensureVisible(skip);
       await tester.tap(skip);
       await tester.pumpAndSettle();
       expect(location(container), step);
     }
-    expect(find.text('Пока ничего нет'), findsOneWidget);
+    expect(find.byKey(const Key('shell-create')), findsNothing);
   });
 
   testWidgets('dormitories and faculties are those of the chosen city', (
@@ -327,13 +327,13 @@ void main() {
   testWidgets('the own profile shows the choices and can be changed', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(600, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     server.me = {...userJson, ...filledProfileJson};
     saves = [accept];
     await start(tester);
 
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-profile')));
+    await tester.tap(find.byKey(const Key('shell-profile')));
     await tester.pumpAndSettle();
     expect(find.text('Иван Иванов'), findsOneWidget);
     expect(find.text('Студент'), findsOneWidget);
@@ -357,7 +357,7 @@ void main() {
     });
     // Back on the profile, with the saved choices.
     expect(find.text('Изменить профиль'), findsNothing);
-    expect(find.text('Профиль'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Профиль'), findsOneWidget);
     expect(find.text('Не живу в общежитии'), findsOneWidget);
     expect(find.text('4 курс'), findsOneWidget);
   });

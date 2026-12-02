@@ -2183,6 +2183,7 @@ async def hand_over_loan(  # noqa: PLR0913 - the parts of a trusted action
     *,
     settings: Settings,
     details: dict[str, Any] | None = None,
+    offline_qr: bool = False,
 ) -> None:
     """Trusted handover: the item is with the borrower and the loan continues.
 
@@ -2226,6 +2227,7 @@ async def hand_over_loan(  # noqa: PLR0913 - the parts of a trusted action
         InteractionStatus.ACCEPTED.value,
         interaction,
         details=event_details,
+        offline_qr=offline_qr,
     )
     await schedule_return_reminder(session, settings, listing, interaction)
     await session.flush()

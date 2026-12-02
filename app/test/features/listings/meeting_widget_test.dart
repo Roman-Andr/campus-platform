@@ -162,9 +162,7 @@ void main() {
       InMemorySettingsRepository(),
       adapter: server,
     );
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-my-listings')));
+    await tester.tap(find.byKey(const Key('shell-tasks')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('My participation'));
     await tester.pumpAndSettle();

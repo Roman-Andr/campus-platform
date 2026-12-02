@@ -154,7 +154,6 @@ enum ProblemCodeValue {
   qrKeyInvalid("qr_key_invalid"),
   qrLoanActionRequired("qr_loan_action_required"),
   qrLoanAlreadyIssued("qr_loan_already_issued"),
-  qrLoanNotHandedOver("qr_loan_not_handed_over"),
   qrLoanReturnMarked("qr_loan_return_marked"),
   qrNonceReused("qr_nonce_reused"),
   qrNotAccepted("qr_not_accepted"),
@@ -615,9 +614,6 @@ sealed class ProblemCode {
   );
   static const qrLoanAlreadyIssued = ProblemCodeKnown(
     ProblemCodeValue.qrLoanAlreadyIssued,
-  );
-  static const qrLoanNotHandedOver = ProblemCodeKnown(
-    ProblemCodeValue.qrLoanNotHandedOver,
   );
   static const qrLoanReturnMarked = ProblemCodeKnown(
     ProblemCodeValue.qrLoanReturnMarked,
