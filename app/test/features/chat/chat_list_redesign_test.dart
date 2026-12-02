@@ -202,12 +202,13 @@ void main() {
       addTearDown(network.close);
       final api = FakeChatApi(chats: [personal]);
       await openChats(tester, api, network: network.stream);
+      final initialCalls = api.listChatsCalls.length;
 
       network.add(false);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('chats-offline-cache')), findsOneWidget);
       expect(find.text(reply.text), findsOneWidget);
-      expect(api.listChatsCalls, [null]);
+      expect(api.listChatsCalls, hasLength(initialCalls));
 
       api.chats.clear();
       final reconnect = Completer<void>();
@@ -223,7 +224,7 @@ void main() {
       expect(find.byKey(const Key('chats-reconnecting')), findsNothing);
       expect(find.byKey(const Key('chats-empty')), findsOneWidget);
       expect(find.text(reply.text), findsNothing);
-      expect(api.listChatsCalls, [null, null]);
+      expect(api.listChatsCalls, hasLength(initialCalls + 1));
     },
   );
 

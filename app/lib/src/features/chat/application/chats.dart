@@ -9,6 +9,7 @@ import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/realtime/personal_wakeups.dart';
 import '../../../core/realtime/realtime_models.dart';
+import '../../profile/application/my_profile.dart';
 import '../data/chat_api.dart';
 import '../data/chat_store.dart';
 import '../domain/chat.dart';
@@ -367,6 +368,10 @@ final chatReadWakeupsProvider = Provider.autoDispose<void>((ref) {
       AuthenticationStatus.authenticated) {
     return;
   }
+  final userId = ref.watch(
+    myProfileProvider.select((profile) => profile.value?.id),
+  );
+  if (userId == null) return;
   final wakeups = PersonalWakeups(ref);
   ref.onDispose(() => unawaited(wakeups.stop()));
   Future<void> reload() async {
