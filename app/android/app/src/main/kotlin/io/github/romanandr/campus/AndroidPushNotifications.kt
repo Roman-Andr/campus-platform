@@ -32,6 +32,7 @@ internal object AndroidPushNotifications {
     private const val OPEN = "io.github.romanandr.campus.OPEN_NOTIFICATION"
     private const val NOTIFICATION_ID = "notification_id"
     private const val RECIPIENT_ID = "recipient_id"
+    private const val SESSION_MARKER = "session_marker"
     private const val SEQUENCE = "sequence"
     private const val NOTIFICATION_SLOT = 1
     private const val SEEN_LIMIT = 256
@@ -66,12 +67,15 @@ internal object AndroidPushNotifications {
         copy: Map<String, String>,
         allowText: Boolean,
     ): Boolean {
-        val scopedRecipient = sha256("$account:$token")
         val prefs = preferences(context)
-        val previous = prefs.getString(RECIPIENT_ID, null)
-        if (previous != null && previous != scopedRecipient && !clear(context)) return false
+        val accountHash = sha256(account)
+        val previous = prefs.getString("account_hash", null)
+        if (previous != null && previous != accountHash && !clear(context)) return false
+        val marker = prefs.getString(SESSION_MARKER, null) ?: UUID.randomUUID().toString()
         val saved = prefs.edit()
-            .putString(RECIPIENT_ID, scopedRecipient)
+            .putString("account_hash", accountHash)
+            .putString(SESSION_MARKER, marker)
+            .putString(RECIPIENT_ID, sha256("$account:$token"))
             .putString("token_hash", sha256(token))
             .putString("copy", JSONObject(copy).toString())
             .putBoolean("allow_text", allowText)
@@ -86,6 +90,8 @@ internal object AndroidPushNotifications {
         val prefs = preferences(context)
         val cleared = prefs.edit()
             .remove(RECIPIENT_ID)
+            .remove("account_hash")
+            .remove(SESSION_MARKER)
             .remove("token_hash")
             .remove("copy")
             .remove("allow_text")
@@ -99,8 +105,13 @@ internal object AndroidPushNotifications {
 
     fun tokenChanged(context: Context, token: String) {
         synchronized(this) {
-            val current = preferences(context).getString("token_hash", null)
-            if (current != null && current != sha256(token)) clear(context)
+            val prefs = preferences(context)
+            val current = prefs.getString("token_hash", null)
+            if (current != null && current != sha256(token)) {
+                // A rotated token needs a new recipient binding. Existing
+                // alerts and their tap intents still belong to this session.
+                prefs.edit().remove(RECIPIENT_ID).remove("token_hash").commit()
+            }
         }
         onChange?.invoke("changed")
     }
@@ -108,14 +119,15 @@ internal object AndroidPushNotifications {
     @Synchronized
     fun acceptOpen(context: Context, intent: Intent): Boolean {
         if (intent.action != OPEN) return false
-        val recipient = intent.getStringExtra(RECIPIENT_ID) ?: return false
+        val marker = intent.getStringExtra(SESSION_MARKER) ?: return false
         val id = intent.getStringExtra(NOTIFICATION_ID) ?: return false
         val sequence = intent.getStringExtra(SEQUENCE) ?: return false
         val prefs = preferences(context)
-        if (recipient != prefs.getString(RECIPIENT_ID, null) || !isUuid(id) ||
+        if (marker != prefs.getString(SESSION_MARKER, null) || !isUuid(id) ||
             (sequence.toLongOrNull() ?: 0) <= 0
         ) return false
         pendingOpen = mapOf(NOTIFICATION_ID to id, SEQUENCE to sequence)
+        intent.removeExtra(SESSION_MARKER)
         return true
     }
 
@@ -129,6 +141,7 @@ internal object AndroidPushNotifications {
         val prefs = preferences(context)
         val recipient = data[RECIPIENT_ID] ?: return
         if (recipient != prefs.getString(RECIPIENT_ID, null)) return
+        val marker = prefs.getString(SESSION_MARKER, null) ?: return
         val id = data[NOTIFICATION_ID]?.takeIf(::isUuid) ?: return
         val sequence = data[SEQUENCE]?.takeIf { (it.toLongOrNull() ?: 0) > 0 } ?: return
         val seen = prefs.getString("seen", "").orEmpty().split(",").filter(String::isNotEmpty)
@@ -155,7 +168,7 @@ internal object AndroidPushNotifications {
             // Flutter's platform deep-link handler.
             .setType("application/vnd.campus.notification.$id")
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(RECIPIENT_ID, recipient)
+            .putExtra(SESSION_MARKER, marker)
             .putExtra(NOTIFICATION_ID, id)
             .putExtra(SEQUENCE, sequence)
         val tap = PendingIntent.getActivity(
