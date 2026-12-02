@@ -12,6 +12,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/chat_access.dart';
 import '../application/chats.dart';
 import '../domain/chat.dart';
 import 'chat_labels.dart';
@@ -100,6 +101,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final l10n = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final dialogs = ref.watch(chatDialogsProvider);
+    final denials = ref.watch(chatAccessProvider);
     ref.listen(chatDialogsProvider, (previous, next) {
       if (previous?.isLoading == true && next is AsyncData<ChatDialogsState>) {
         setState(() {
@@ -137,8 +139,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         child: CircularProgressIndicator(),
       );
     } else {
+      final items = dialogs.isLoading || dialogs.hasError
+          ? state.items.where((chat) => !denials.containsKey(chat.id)).toList()
+          : state.items;
       final notice = switch (error) {
-        _ when online && dialogs.isReloading && state.items.isNotEmpty =>
+        _ when online && dialogs.isReloading && items.isNotEmpty =>
           InlineNotice(
             key: const Key('chats-reconnecting'),
             message: l10n.chatsReconnecting,
@@ -148,7 +153,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           tone: NoticeTone.error,
           action: TextButton(onPressed: _refresh, child: Text(l10n.errorRetry)),
         ),
-        _ when !online && state.items.isNotEmpty => InlineNotice(
+        _ when !online && items.isNotEmpty => InlineNotice(
           key: const Key('chats-offline-cache'),
           message: l10n.savedCopy,
           tone: NoticeTone.warning,
@@ -156,7 +161,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         _ => null,
       };
       body = ChatListView(
-        rows: [for (final chat in state.items) _row(chat, user, l10n)],
+        rows: [for (final chat in items) _row(chat, user, l10n)],
         scroll: _scroll,
         onSearch: openSearch,
         onRefresh: _refresh,
@@ -191,12 +196,13 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 
 ChatRowData _row(ChatOutput chat, UserOutput? user, AppLocalizations l10n) {
   final last = lastMessageOf(chat);
-  final title = chatDisplayName(chat, user?.id, l10n);
+  final title = chatDisplayName(l10n, chat, user?.id);
+  final group = isGroupChat(chat);
   return ChatRowData(
     id: chat.id,
     title: title,
-    listing: chat.listingTitle == title ? null : chat.listingTitle,
-    isGroup: isGroupChat(chat),
+    listing: group || chat.listingTitle == title ? null : chat.listingTitle,
+    isGroup: group,
     preview: switch (last) {
       null => l10n.chatsNoMessages,
       MessageOutput(:final text) when text.trim().isNotEmpty => text,

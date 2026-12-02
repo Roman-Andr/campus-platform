@@ -454,11 +454,14 @@ class RealtimeService extends _$RealtimeService {
   void _onUnsubscribed(_Channel entry, UnsubscribedEvent event) {
     final stored = _tokens.takeSubscriptionFailure(entry.channel.name);
     final failure =
-        stored ??
-        entry.status.failure ??
-        (event.code == 1
-            ? const RealtimeFailure(RealtimeFailureKind.unauthorized)
-            : null);
+        // The server sends this terminal unsubscribe when revoking a grant.
+        event.code == 2000
+        ? const RealtimeFailure(RealtimeFailureKind.forbidden)
+        : stored ??
+              entry.status.failure ??
+              (event.code == 1
+                  ? const RealtimeFailure(RealtimeFailureKind.unauthorized)
+                  : null);
     entry.setStatus(
       phase: RealtimeSubscriptionPhase.unsubscribed,
       failure: failure,

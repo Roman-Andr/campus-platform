@@ -3272,6 +3272,48 @@ abstract class AppLocalizations {
   /// **'Написать сообщение'**
   String get chatStart;
 
+  /// Открывает групповой чат объявления.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть групповой чат'**
+  String get chatGroupOpen;
+
+  /// Открывает список действующих участников.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники'**
+  String get chatGroupMembers;
+
+  /// Роль организатора в списке участников.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор'**
+  String get chatGroupOrganizer;
+
+  /// Резервный заголовок чата мероприятия.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат мероприятия'**
+  String get chatEventGroup;
+
+  /// Резервный заголовок чата закупки.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат закупки'**
+  String get chatPurchaseGroup;
+
+  /// Подпись к сообщению бывшего участника.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бывший участник'**
+  String get chatGroupFormerMember;
+
+  /// Ошибка загрузки группового чата объявления.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить групповой чат. {error}'**
+  String chatGroupLoadFailed(String error);
+
   /// Диалог не существует или недоступен.
   ///
   /// In ru, this message translates to:
@@ -5396,6 +5438,12 @@ abstract class AppLocalizations {
   /// **'Возврат вещи подтверждён'**
   String get timelineLoanReturned;
 
+  /// Note on a return that also confirms the handover.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдача подтверждена возвратом'**
+  String get timelineHandoverConfirmedByReturn;
+
   /// Journal event of the owner's not-returned mark.
   ///
   /// In ru, this message translates to:
@@ -5899,6 +5947,54 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Создание доступно действующим студентам и сотрудникам.'**
   String get shellCreateUnavailable;
+
+  /// Introduces sign-in for the private university community.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрытое сообщество вуза'**
+  String get signInCommunityTitle;
+
+  /// Introduces where the sign-in code was sent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте почту'**
+  String get signInCodeDelivery;
+
+  /// Pastes a sign-in code from the clipboard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вставить код'**
+  String get signInPasteCode;
+
+  /// Heading above city, faculty, course and dormitory fields.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные кампуса'**
+  String get profileCampusDetails;
+
+  /// Heading for the current versions of legal documents.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действующие документы'**
+  String get consentCurrentDocuments;
+
+  /// Version of an individual legal document.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия {version}'**
+  String consentDocumentVersion(int version);
+
+  /// Version of the application running on the device.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установленная версия: {version}'**
+  String updateInstalledVersion(String version);
+
+  /// Feedback after the platform could not open the photo picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.'**
+  String get profilePhotoPickerFailed;
 }
 
 class _AppLocalizationsDelegate

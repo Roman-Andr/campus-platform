@@ -16,6 +16,7 @@ import '../../listings/application/listings.dart';
 import '../../privacy/application/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/chat_access.dart';
 import '../application/chat_config.dart';
 import '../application/chat_history.dart';
 import '../application/chat_message_photos.dart';
@@ -26,12 +27,13 @@ import '../data/chat_api.dart';
 import '../domain/chat.dart';
 import 'chat_input_limit.dart';
 import 'chat_labels.dart';
+import 'chat_members_sheet.dart';
 
 enum _ChatPrivacyAction { block, unblock }
 
 enum _MessageAction { reply, edit, delete }
 
-/// One personal dialog: history ordered by the server, a durable composer
+/// A personal or group dialog: history ordered by the server, a durable composer
 /// and live wakeups that reconcile the history through the API.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({required this.id, this.initialSequence, super.key});
@@ -73,10 +75,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _historyListener = ref.listenManual(
-      chatHistoryProvider(widget.id),
-      (_, _) {},
-    );
+    _historyListener = ref.listenManual(chatHistoryProvider(widget.id), (
+      _,
+      history,
+    ) {
+      if (history is AsyncData && mounted) {
+        unawaited(_history.watchRealtime(ref.read(chatRealtimeProvider)));
+      }
+    });
     _history = ref.read(chatHistoryProvider(widget.id).notifier);
     _queue = ref.read(chatQueueProvider.notifier);
     _targetSequence = widget.initialSequence;
@@ -86,7 +92,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         unawaited(_history.mergeDelivered(message));
       }
     });
-    unawaited(_history.watchRealtime(ref.read(chatRealtimeProvider)));
   }
 
   @override
@@ -126,8 +131,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     unawaited(_openSearchHit());
   }
 
-  void _retryHistory() {
-    ref.invalidate(chatHistoryProvider(widget.id));
+  Future<void> _retryHistory() async {
+    if (ref.read(chatAccessProvider).containsKey(widget.id)) {
+      try {
+        final chat = await ref.refresh(chatProvider(widget.id).future);
+        if (chat == null) return;
+      } on Object {
+        return;
+      }
+      if (!mounted || ref.read(chatAccessProvider).containsKey(widget.id)) {
+        return;
+      }
+    } else {
+      ref.invalidate(chatHistoryProvider(widget.id));
+      ref.invalidate(chatProvider(widget.id));
+    }
     if (_targetSequence != null) {
       _targetRevealed = false;
       unawaited(_openSearchHit());
@@ -347,6 +365,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   Navigator.of(dialogContext).pop(true);
                 } on Object catch (failure) {
                   if (!mounted) return;
+                  if (_history.reportAccessDenial(failure)) {
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop(false);
+                    }
+                    return;
+                  }
                   if (_isGone(failure)) {
                     await _history.removeMessage(
                       item.id!,
@@ -501,12 +525,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final user = ref.watch(myProfileProvider).value;
-    final chat = ref.watch(chatProvider(widget.id)).value;
+    final details = ref.watch(chatProvider(widget.id));
+    final denied = ref.watch(
+      chatAccessProvider.select((denials) => denials.containsKey(widget.id)),
+    );
+    final chat = denied ? null : details.value;
+    final group = chat != null && isGroupChat(chat);
     final history = ref.watch(chatHistoryProvider(widget.id));
     final queue = ref.watch(chatQueueProvider).value ?? const ChatQueueState();
     final other = chat == null ? null : otherParticipant(chat, user?.id);
     final personal = chat?.kind == 'personal';
-    final title = other == null || participantName(other).isEmpty
+    final title = group
+        ? chatDisplayName(l10n, chat, user?.id)
+        : other == null || participantName(other).isEmpty
         ? l10n.chatTitle
         : participantName(other);
     final blockedUsers = ref.watch(blockedUsersProvider).value;
@@ -531,6 +562,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (group)
+            IconButton(
+              key: const Key('chat-group-members'),
+              tooltip: l10n.chatGroupMembers,
+              icon: const Icon(Icons.group_outlined),
+              onPressed: () => showCampusSheet<void>(
+                context: context,
+                builder: (_) => ChatMembersSheet(chatId: widget.id),
+              ),
+            ),
           if (personal && other != null && other.id != user?.id)
             PopupMenuButton<_ChatPrivacyAction>(
               key: const Key('chat-menu'),
@@ -553,25 +594,46 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
         ],
       ),
-      body: switch (history) {
-        AsyncValue(value: final state?) => _buildChat(
-          context,
-          user: user,
-          other: other,
-          history: state,
-          queue: queue,
-          blocked: blocked,
-        ),
-        AsyncValue(:final error?) => ApiErrorView(
-          error: error,
-          message: chatFailureMessage,
-          onRetry: _retryHistory,
-        ),
-        _ => const Center(
-          key: Key('chat-loading'),
-          child: CircularProgressIndicator(),
-        ),
-      },
+      body: denied
+          ? ApiErrorView(
+              error: const ChatAccessLost(),
+              message: chatFailureMessage,
+              onRetry: _retryHistory,
+            )
+          : switch ((details, history)) {
+              (AsyncValue(hasValue: false, :final error?), _) => ApiErrorView(
+                error: error,
+                message: chatFailureMessage,
+                onRetry: _retryHistory,
+              ),
+              (AsyncValue(hasValue: true, value: null), _) => ApiErrorView(
+                error: const ChatAccessLost(),
+                message: chatFailureMessage,
+                onRetry: _retryHistory,
+              ),
+              (
+                AsyncValue(value: ChatOutput()),
+                AsyncValue(value: final state?),
+              ) =>
+                _buildChat(
+                  context,
+                  user: user,
+                  other: other,
+                  groupParticipants: group ? chat.participants : null,
+                  history: state,
+                  queue: queue,
+                  blocked: blocked,
+                ),
+              (_, AsyncValue(:final error?)) => ApiErrorView(
+                error: error,
+                message: chatFailureMessage,
+                onRetry: _retryHistory,
+              ),
+              _ => const Center(
+                key: Key('chat-loading'),
+                child: CircularProgressIndicator(),
+              ),
+            },
     );
   }
 
@@ -579,11 +641,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     BuildContext context, {
     required UserOutput? user,
     required ParticipantOutput? other,
+    required List<ParticipantOutput>? groupParticipants,
     required ChatHistoryState history,
     required ChatQueueState queue,
     required bool blocked,
   }) {
     final l10n = context.l10n;
+    final groupNames = groupParticipants == null
+        ? null
+        : {
+            for (final participant in groupParticipants)
+              participant.id: participantName(participant),
+          };
     final photoDraft = ref.watch(chatPhotoDraftProvider(widget.id));
     final items = chatThread(
       delivered: history.messages,
@@ -701,6 +770,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ),
                       user: user,
                       other: other,
+                      groupNames: groupNames,
                       highlighted: target,
                       onLongPress: item.isPending
                           ? null
@@ -817,6 +887,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         chosen.senderId,
                         user: user,
                         other: other,
+                        groupNames: groupNames,
                         l10n: l10n,
                       ),
                       onCancel: () => setState(() {
@@ -916,6 +987,7 @@ class _MessageBubble extends StatelessWidget {
     required this.sending,
     required this.user,
     required this.other,
+    required this.groupNames,
     this.highlighted = false,
     this.onLongPress,
     this.onRetry,
@@ -928,6 +1000,7 @@ class _MessageBubble extends StatelessWidget {
   final bool sending;
   final UserOutput? user;
   final ParticipantOutput? other;
+  final Map<String, String>? groupNames;
   final bool highlighted;
   final VoidCallback? onLongPress;
   final VoidCallback? onRetry;
@@ -971,6 +1044,20 @@ class _MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (groupNames != null && !mine)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: CampusSpace.xs),
+                  child: Text(
+                    _senderName(
+                      item.senderId,
+                      user: user,
+                      other: other,
+                      groupNames: groupNames,
+                      l10n: l10n,
+                    ),
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
               if (item.replyToId != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -981,6 +1068,7 @@ class _MessageBubble extends StatelessWidget {
                       item.replyTo?.senderId ?? '',
                       user: user,
                       other: other,
+                      groupNames: groupNames,
                       l10n: l10n,
                     ),
                   ),
@@ -1098,9 +1186,13 @@ String _senderName(
   String senderId, {
   required UserOutput? user,
   required ParticipantOutput? other,
+  required Map<String, String>? groupNames,
   required AppLocalizations l10n,
 }) {
   if (user != null && senderId == user.id) return l10n.chatYou;
+  if (groupNames != null) {
+    return groupNames[senderId] ?? l10n.chatGroupFormerMember;
+  }
   if (other != null) return participantName(other);
   return l10n.chatTitle;
 }
@@ -1473,6 +1565,10 @@ class _EditMessageDialogState extends ConsumerState<_EditMessageDialog> {
       Navigator.of(context).pop(_EditOutcome.saved);
     } on Object catch (failure) {
       if (!mounted) return;
+      if (widget.history.reportAccessDenial(failure)) {
+        Navigator.of(context).pop();
+        return;
+      }
       final gone =
           failure is ProblemFailure &&
           (failure.status == 404 ||

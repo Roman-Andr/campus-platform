@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,14 +59,14 @@ void main() {
     ),
   );
 
-  Future<void> openChats(
+  Future<ProviderContainer> openChats(
     WidgetTester tester,
     FakeChatApi api, {
     AppLanguage language = AppLanguage.russian,
     ThemeMode themeMode = ThemeMode.light,
     Stream<bool>? network,
   }) async {
-    await tester.pumpCampusApp(
+    final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(
         AppSettings(language: language, themeMode: themeMode),
       ),
@@ -79,6 +81,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('shell-chats')));
     await tester.pumpAndSettle();
+    return container;
   }
 
   for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
@@ -125,6 +128,34 @@ void main() {
       find.byType(CampusApp),
       matchesGoldenFile('goldens/chat_search.png'),
     );
+  });
+
+  testWidgets('uses the group fallback title in the list and search', (
+    tester,
+  ) async {
+    final untitled = chatJson(id: groupId, kind: 'purchase', listingTitle: ' ');
+    final message = messageJson(chatId: groupId, sequence: 1, text: 'lamp');
+    await openChats(
+      tester,
+      FakeChatApi(
+        chats: [untitled],
+        searchResults: [
+          ChatSearchResult(chat: untitled, message: message, snippet: 'lamp'),
+        ],
+      ),
+      language: AppLanguage.english,
+    );
+
+    expect(find.text('Purchase group chat'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('chats-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('chat-search-input')), 'lamp');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Purchase group chat'), findsOneWidget);
+    expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+    expect(find.text(' '), findsNothing);
   });
 
   testWidgets('list and search remain usable with large text and keyboard', (
@@ -187,4 +218,25 @@ void main() {
       expect(api.listChatsCalls, [null, null]);
     },
   );
+
+  testWidgets('hides a revoked group while the list reloads', (tester) async {
+    final api = FakeChatApi(chats: [personal, group]);
+    final container = await openChats(tester, api);
+    expect(find.text('Подготовка к фестивалю'), findsOneWidget);
+
+    api.chats.remove(group);
+    final reload = Completer<void>();
+    api.listChatsGate = reload;
+    await container.read(chatAccessProvider.notifier).revoke(groupId);
+    await tester.pump();
+
+    expect(find.text('Подготовка к фестивалю'), findsNothing);
+    expect(find.text(reply.text), findsOneWidget);
+    expect(find.byKey(const Key('chats-reconnecting')), findsOneWidget);
+
+    reload.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Подготовка к фестивалю'), findsNothing);
+    expect(find.byKey(const Key('chats-reconnecting')), findsNothing);
+  });
 }

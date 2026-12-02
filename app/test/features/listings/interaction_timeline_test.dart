@@ -35,6 +35,7 @@ Map<String, Object?> eventJson(
   String? reason,
   bool viaAssistant = false,
   bool offlineQr = false,
+  Map<String, Object?>? details,
 }) => {
   'id': id,
   'interaction_id': 'request-1',
@@ -47,7 +48,7 @@ Map<String, Object?> eventJson(
   'created_at': createdAt,
   'reason': reason,
   'stage': null,
-  'details': null,
+  'details': details,
   'via_assistant': viaAssistant,
   'offline_qr': offlineQr,
 };
@@ -209,6 +210,31 @@ void main() {
         .widgetList<TimelineEventTile>(find.byType(TimelineEventTile))
         .map((tile) => tile.event.id);
     expect(order, ['e1', 'e2', 'e3']);
+  });
+
+  testWidgets('return records when it also confirms the handover', (
+    tester,
+  ) async {
+    english(tester);
+    await openTimeline(
+      tester,
+      server(
+        (_) => jsonBody(
+          200,
+          pageJson([
+            eventJson(
+              'return',
+              action: 'loan_returned',
+              previous: 'accepted',
+              status: 'completed',
+              details: const {'handover_confirmed_by_return': true},
+            ),
+          ]),
+        ),
+      ),
+    );
+    expect(find.text('Item return confirmed'), findsOneWidget);
+    expect(find.text('Handover confirmed by return'), findsOneWidget);
   });
 
   testWidgets('empty history says so', (tester) async {

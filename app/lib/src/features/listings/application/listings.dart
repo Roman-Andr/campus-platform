@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../chat/application/chats.dart';
 import '../data/listings_repository.dart';
 import '../domain/feed.dart';
 import 'feed_filters.dart';
@@ -150,6 +151,8 @@ InteractionOutput asInteraction(ParticipationOutput item) =>
 
 /// Refresh every affected view after a successful mutation.
 void refreshListings(WidgetRef ref) {
+  ref.invalidate(listingGroupChatProvider);
+  ref.invalidate(chatDialogsProvider);
   ref.invalidate(listingFeedProvider);
   ref.invalidate(listingProvider);
   ref.invalidate(myListingsProvider);

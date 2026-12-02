@@ -5,6 +5,7 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/generated/campus_api.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../application/chat_access.dart';
 import '../domain/chat.dart';
 
 /// A message for a failed chat request, with texts from the localization.
@@ -17,6 +18,7 @@ String chatFailureMessage(
   Object error, {
   bool alumni = false,
 }) {
+  if (error is ChatAccessLost) return l10n.chatNotFound;
   final failure = ApiFailure.from(error);
   if (failure is ProblemFailure) {
     return switch (failure.code) {
@@ -77,18 +79,15 @@ String outgoingFailureMessage(
   OutgoingChatFailure.unexpected => l10n.chatFailureUnexpected,
 };
 
-bool isGroupChat(ChatOutput chat) =>
-    chat.kind == 'event' || chat.kind == 'purchase';
-
 /// A group uses its listing title, while a personal chat uses its peer.
-String chatDisplayName(ChatOutput chat, String? myId, AppLocalizations l10n) {
-  final listing = chat.listingTitle;
+String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
+  if (isGroupChat(chat)) {
+    final title = chat.listingTitle?.trim();
+    if (title != null && title.isNotEmpty) return title;
+    return chat.kind == 'event' ? l10n.chatEventGroup : l10n.chatPurchaseGroup;
+  }
   final other = otherParticipant(chat, myId);
-  final name = switch (chat.kind) {
-    _ when isGroupChat(chat) => listing,
-    'personal' when other != null => participantName(other),
-    _ => null,
-  };
+  final name = other == null ? null : participantName(other);
   return name == null || name.isEmpty ? l10n.chatsUnnamed : name;
 }
 

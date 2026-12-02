@@ -27,16 +27,15 @@ from campus.modules.reputation.service import (
     QR_ALGORITHM,
     CodeIssue,
     CodeResult,
+    ConfirmationAction,
     QrResult,
     base64url_encode,
     confirm_with_code,
     confirm_with_offline_qr,
     confirm_with_qr,
-    hand_over_loan_with_qr,
     issue_confirmation_code,
     public_key_bytes,
     register_device_key,
-    return_loan_with_qr,
     revoke_device_key,
 )
 
@@ -196,8 +195,9 @@ class OfflineQrScanInput(BaseModel):
         max_length=4096,
         description=(
             "Base64url-encoded UTF-8 JSON with v=2, confirmation_id,"
-            " listing_id, interaction_id, presenter_id, key_id, issued_at"
-            " and nonce. The private key never leaves the showing device."
+            " listing_id, interaction_id, presenter_id, key_id, issued_at,"
+            " nonce and action (complete, loan_handover or loan_return)."
+            " The private key never leaves the showing device."
         ),
     )
     signature: str = Field(
@@ -223,18 +223,29 @@ class OfflineQrScanOutput(BaseModel):
     completed_at: Instant | None
     completion_method: CompletionMethod | None
     rating_weight: float | None
+    stage: str | None = None
+    return_due_at: Instant | None = None
     nonce: UUID
     issued_at: Instant
     received_at: Instant
     replayed: bool = Field(
+        default=False,
+        deprecated=True,
         description=(
-            "True when the same confirmation_id was already stored and the"
-            " original result is returned without a second effect."
-        )
+            "Always false. An already confirmed scan returns qr_already_confirmed."
+        ),
     )
     server_time: Instant = Field(
         description="Current server time, so the client can correct its clock."
     )
+
+
+class CodeIssueInput(BaseModel):
+    """The action authorized by the participant who requests a code."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: ConfirmationAction
 
 
 class CodeIssueOutput(BaseModel):
@@ -249,6 +260,7 @@ class CodeIssueOutput(BaseModel):
         pattern=r"^[0-9]{6}$",
         description="Exactly six digits, including leading zeroes.",
     )
+    action: ConfirmationAction
     issued_at: Instant
     expires_at: Instant
     attempts_left: int = Field(
@@ -282,6 +294,8 @@ class CodeConfirmOutput(BaseModel):
     completed_at: Instant | None
     completion_method: CompletionMethod | None
     rating_weight: float | None
+    stage: str | None = None
+    return_due_at: Instant | None = None
     server_time: Instant
 
 
@@ -306,6 +320,7 @@ def code_issue_output(result: CodeIssue, now: Instant) -> CodeIssueOutput:
         interaction_id=result.interaction.id,
         presenter_id=result.presenter_id,
         code=result.code,
+        action=result.action,
         issued_at=result.issued_at,
         expires_at=result.expires_at,
         attempts_left=result.attempts_left,
@@ -331,6 +346,8 @@ def code_result_output(result: CodeResult, now: Instant) -> CodeConfirmOutput:
         completed_at=interaction.completed_at,
         completion_method=method,
         rating_weight=interaction.completion_weight,
+        stage=interaction.stage,
+        return_due_at=interaction.return_due_at,
         server_time=now,
     )
 
@@ -392,10 +409,11 @@ def offline_qr_scan_output(result: QrResult, now: Instant) -> OfflineQrScanOutpu
         completed_at=interaction.completed_at,
         completion_method=method,
         rating_weight=interaction.completion_weight,
+        stage=interaction.stage,
+        return_due_at=interaction.return_due_at,
         nonce=result.nonce,
         issued_at=result.issued_at,
         received_at=result.received_at,
-        replayed=result.replayed,
         server_time=now,
     )
 
@@ -472,10 +490,11 @@ async def hand_over_loan(  # noqa: PLR0913, PLR0917 - request parts
     return deadline becomes the handover plus the author's loan period. The
     code is validated exactly like a final confirmation: its signed payload,
     the time window, the device key and the one-time nonce. A repeated
-    handover and a non-loan interaction are refused.
+    handover while the loan is issued and a non-loan interaction are
+    refused. After QR completion a valid code returns the completed state.
     """
     now = clock.now()
-    result = await hand_over_loan_with_qr(
+    result = await confirm_with_qr(
         session,
         listing_id,
         interaction_id,
@@ -483,6 +502,7 @@ async def hand_over_loan(  # noqa: PLR0913, PLR0917 - request parts
         data.payload,
         data.signature,
         request.app.state.settings,
+        action=ConfirmationAction.LOAN_HANDOVER,
     )
     return qr_scan_output(result, now)
 
@@ -498,14 +518,13 @@ async def return_loan(  # noqa: PLR0913, PLR0917 - request parts
 ) -> QrScanOutput:
     """Confirm the return of a lent item and complete the interaction.
 
-    The action is possible only after the confirmed handover: a code
-    presented before the "issued" stage is refused, so a return never
-    replaces the handover. The same signed payload, time window, device key
-    and single-use nonce checks apply. A loan already marked "not returned"
-    is closed for QR returns; the disputed item is decided by the moderator.
+    If the handover has not reached the server yet, the return also confirms
+    it and records this in the journal. The same signed payload, time window,
+    device key and single-use nonce checks apply. A loan already marked
+    "not returned" is resolved through the dispute.
     """
     now = clock.now()
-    result = await return_loan_with_qr(
+    result = await confirm_with_qr(
         session,
         listing_id,
         interaction_id,
@@ -513,6 +532,7 @@ async def return_loan(  # noqa: PLR0913, PLR0917 - request parts
         data.payload,
         data.signature,
         request.app.state.settings,
+        action=ConfirmationAction.LOAN_RETURN,
     )
     return qr_scan_output(result, now)
 
@@ -532,9 +552,10 @@ async def scan_offline_qr(  # noqa: PLR0913, PLR0917 - request parts
     scanning device may deliver it later. The server accepts it when the
     Ed25519 signature is valid for the key that existed at ``issued_at``,
     the interaction was already accepted, ``issued_at`` is not later than
-    the receipt and the code is at most 24 hours old. The device-generated
-    ``confirmation_id`` makes a retry after the Idempotency-Key expiry
-    return the stored result; an altered payload with the same id conflicts.
+    the receipt and the code is at most 24 hours old. The action in the
+    signed payload determines the transition. On ``qr_already_confirmed``
+    the client treats the scan as already confirmed and clears it from the
+    queue. An altered payload with a reused confirmation ID conflicts.
     """
     now = clock.now()
     result = await confirm_with_offline_qr(
@@ -553,16 +574,17 @@ async def scan_offline_qr(  # noqa: PLR0913, PLR0917 - request parts
 async def issue_code(  # noqa: PLR0913, PLR0917 - request parts
     listing_id: UUID,
     interaction_id: UUID,
+    data: CodeIssueInput,
     request: Request,
     response: Response,
     session: DbSession,
     principal: ActiveSession,
 ) -> CodeIssueOutput:
-    """Issue a six-digit code for this participant to show to the other one.
+    """Issue a six-digit code for the selected action.
 
-    The code has six decimal digits (leading zeroes included), lives for the
-    configured 30 seconds and carries the cumulative limit of incorrect
-    entries. Reissuing replaces the code but never resets that limit.
+    Both participants can request their own code. A new request replaces
+    only that presenter's code. Codes live for the configured 30 seconds
+    and share the interaction's cumulative limit of incorrect entries.
     """
     now = clock.now()
     result = await issue_confirmation_code(
@@ -571,6 +593,7 @@ async def issue_code(  # noqa: PLR0913, PLR0917 - request parts
         interaction_id,
         principal.user_id,
         request.app.state.settings,
+        action=data.action,
     )
     response.headers["Cache-Control"] = "no-store"
     return code_issue_output(result, now)
@@ -586,7 +609,7 @@ async def confirm_code(  # noqa: PLR0913, PLR0917 - request parts
     session: DbSession,
     principal: ActiveSession,
 ) -> CodeConfirmOutput:
-    """Complete an accepted interaction with the other participant's code.
+    """Apply the action bound to the other participant's code.
 
     The server checks the code against a keyed hash and increments the
     counter in the request transaction. A wrong entry is returned as an

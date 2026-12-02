@@ -1812,6 +1812,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatStart => 'Написать сообщение';
 
   @override
+  String get chatGroupOpen => 'Открыть групповой чат';
+
+  @override
+  String get chatGroupMembers => 'Участники';
+
+  @override
+  String get chatGroupOrganizer => 'Организатор';
+
+  @override
+  String get chatEventGroup => 'Чат мероприятия';
+
+  @override
+  String get chatPurchaseGroup => 'Чат закупки';
+
+  @override
+  String get chatGroupFormerMember => 'Бывший участник';
+
+  @override
+  String chatGroupLoadFailed(String error) {
+    return 'Не удалось загрузить групповой чат. $error';
+  }
+
+  @override
   String get chatNotFound => 'Диалог недоступен';
 
   @override
@@ -3061,6 +3084,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get timelineLoanReturned => 'Возврат вещи подтверждён';
 
   @override
+  String get timelineHandoverConfirmedByReturn =>
+      'Выдача подтверждена возвратом';
+
+  @override
   String get timelineLoanNotReturned => 'Вещь отмечена не возвращённой';
 
   @override
@@ -3334,4 +3361,33 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get shellCreateUnavailable =>
       'Создание доступно действующим студентам и сотрудникам.';
+
+  @override
+  String get signInCommunityTitle => 'Закрытое сообщество вуза';
+
+  @override
+  String get signInCodeDelivery => 'Проверьте почту';
+
+  @override
+  String get signInPasteCode => 'Вставить код';
+
+  @override
+  String get profileCampusDetails => 'Данные кампуса';
+
+  @override
+  String get consentCurrentDocuments => 'Действующие документы';
+
+  @override
+  String consentDocumentVersion(int version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String updateInstalledVersion(String version) {
+    return 'Установленная версия: $version';
+  }
+
+  @override
+  String get profilePhotoPickerFailed =>
+      'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
 }
