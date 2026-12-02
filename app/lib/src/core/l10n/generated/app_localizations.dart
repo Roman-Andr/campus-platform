@@ -1310,6 +1310,168 @@ abstract class AppLocalizations {
   /// **'Редактировать черновик'**
   String get listingEditDraft;
 
+  /// Title of the item creation screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая вещь'**
+  String get itemEditorNew;
+
+  /// Item editor: Format.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат'**
+  String get itemEditorFormat;
+
+  /// Item editor: Giveaway.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдам'**
+  String get itemEditorGiveaway;
+
+  /// Item editor: Exchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обменяю'**
+  String get itemEditorExchange;
+
+  /// Item editor: Loan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Одолжу'**
+  String get itemEditorLoan;
+
+  /// Item editor: Details.
+  ///
+  /// In ru, this message translates to:
+  /// **'О вещи'**
+  String get itemEditorDetails;
+
+  /// Item editor: ExchangeHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите в описании, что хотите взамен.'**
+  String get itemEditorExchangeHint;
+
+  /// Item editor: LoanTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия возврата'**
+  String get itemEditorLoanTerms;
+
+  /// Item editor: Area.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область'**
+  String get itemEditorArea;
+
+  /// Item editor: UnavailableScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта область недоступна. Выберите другую.'**
+  String get itemEditorUnavailableScope;
+
+  /// Item editor: VisibilityFixed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область и аудитория задаются при создании.'**
+  String get itemEditorVisibilityFixed;
+
+  /// Item editor: EmployeeAudience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудники публикуют для всего сообщества.'**
+  String get itemEditorEmployeeAudience;
+
+  /// Item editor: Photos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотографии'**
+  String get itemEditorPhotos;
+
+  /// Item editor: LoadingPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем прикреплённые фотографии…'**
+  String get itemEditorLoadingPhotos;
+
+  /// Item editor: Cover.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get itemEditorCover;
+
+  /// Item editor: PhotoReady.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото готово'**
+  String get itemEditorPhotoReady;
+
+  /// Item editor: PhotoLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить фото дальше'**
+  String get itemEditorPhotoLater;
+
+  /// Item editor: LoadingCategories.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем категории…'**
+  String get itemEditorLoadingCategories;
+
+  /// Item editor: Offline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.'**
+  String get itemEditorOffline;
+
+  /// Item editor: Preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get itemEditorPreview;
+
+  /// Item editor: PreviewNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так объявление будет выглядеть перед публикацией.'**
+  String get itemEditorPreviewNotice;
+
+  /// Item editor: UnsavedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения?'**
+  String get itemEditorUnsavedTitle;
+
+  /// Item editor: UnsavedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.'**
+  String get itemEditorUnsavedBody;
+
+  /// Item editor: KeepEditing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить редактирование'**
+  String get itemEditorKeepEditing;
+
+  /// Item editor: Discard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти без сохранения'**
+  String get itemEditorDiscard;
+
+  /// Item editor: PhotosUnsaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление сохранено. Осталось прикрепить фотографии.'**
+  String get itemEditorPhotosUnsaved;
+
+  /// Item editor: SavePhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить фотографии'**
+  String get itemEditorSavePhotos;
+
   /// No description provided for @listingRepublish.
   ///
   /// In ru, this message translates to:

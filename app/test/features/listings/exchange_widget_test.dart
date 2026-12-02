@@ -101,7 +101,14 @@ void main() {
     await tester.ensureVisible(action);
     await tester.tap(action);
     await tester.pumpAndSettle();
-    expect(find.text('New exchange listing'), findsOneWidget);
+    expect(find.text('New item'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Exchange'))
+          .selected,
+      isTrue,
+    );
+    await tester.ensureVisible(find.byKey(const Key('listing-category')));
     await tester.tap(find.byKey(const Key('listing-category')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Items').last);
@@ -149,7 +156,13 @@ void main() {
     await tester.ensureVisible(action);
     await tester.tap(action);
     await tester.pumpAndSettle();
-    expect(find.text('New exchange listing'), findsOneWidget);
+    expect(find.text('New item'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Exchange'))
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('a participant offers an item and sees it pending', (
