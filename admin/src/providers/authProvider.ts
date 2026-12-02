@@ -1,24 +1,328 @@
-import type { AuthProvider } from 'react-admin';
+import { HttpError, type AuthProvider } from 'react-admin';
+import type { components, paths } from '../api/schema';
+import { createHttpClient, type AuthorizeRequest, type HttpClientOptions } from './httpClient';
+import { isProblemDetails } from './problemDetails';
 
-const SESSION_KEY = 'campus-admin.stub-session';
+type Tokens = components['schemas']['Tokens'];
+type User = components['schemas']['UserOutput'];
+export type PanelRole = Extract<components['schemas']['Role'], 'moderator' | 'administrator'>;
 
-/**
- * Placeholder until sign-in with a one-time code and TOTP is built
- * (issue #97): "Continue" on the login page opens a local session.
- * It grants nothing: every API call is still authorized by the server.
- */
-export const authProvider: AuthProvider = {
-  login: () => {
-    localStorage.setItem(SESSION_KEY, '1');
-    return Promise.resolve();
-  },
-  logout: () => {
-    localStorage.removeItem(SESSION_KEY);
-    return Promise.resolve();
-  },
-  checkAuth: () =>
-    localStorage.getItem(SESSION_KEY) === '1' ? Promise.resolve() : Promise.reject(new Error()),
-  // 403 means "not allowed to do this", not "signed out": stay logged in.
-  checkError: (error: { status?: number }) =>
-    error.status === 401 ? Promise.reject(new Error()) : Promise.resolve(),
-};
+type ApiPath = keyof paths & `/api/v1/${string}`;
+type RequestBody<Operation> = Operation extends {
+  requestBody: { content: { 'application/json': infer Body } };
+}
+  ? [body: Body]
+  : [];
+type JsonResponse<Response> = Response extends { content: { 'application/json': infer Data } }
+  ? Data
+  : undefined;
+type Success<Operation> = Operation extends { responses: infer Responses }
+  ? JsonResponse<Responses[Extract<keyof Responses, 200 | 201 | 202 | 204>]>
+  : never;
+
+interface Session {
+  tokens: Tokens;
+  deviceId: string;
+  started: number;
+  activity: number;
+  ready: boolean;
+  refreshing?: Promise<string>;
+  refreshKey?: string;
+  checking?: Promise<void>;
+}
+
+const secondFactor = '/api/v1/auth/second-factor';
+const logoutSignal = 'campus-admin.sign-out';
+
+const statusOf = (error: unknown) =>
+  error instanceof HttpError && typeof error.status === 'number' ? error.status : undefined;
+const sessionExpired = (error: unknown) =>
+  error instanceof HttpError &&
+  isProblemDetails(error.body) &&
+  error.body.code === 'panel_session_expired';
+const roles = (user: User) =>
+  user.roles
+    .map(({ role }) => role)
+    .filter((role): role is PanelRole => role === 'administrator' || role === 'moderator');
+const authRequired = () => new HttpError('app.login.sessionEnded', 401);
+const panelForbidden = () => new HttpError('app.login.forbidden', 403);
+
+interface PanelAuthOptions extends Pick<HttpClientOptions, 'getLocale'> {
+  apiUrl: string;
+  lifetimeMs: number;
+  idleMs: number;
+}
+
+export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: PanelAuthOptions) {
+  const raw = createHttpClient({ getLocale });
+  const apiBase = new URL(apiUrl, window.location.href);
+  let current: Session | undefined;
+  let generation = 0;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new Set<() => void>();
+  const permissionListeners = new Set<() => void>();
+
+  const detach = (notify = true) => {
+    generation++;
+    const session = current;
+    current = undefined;
+    clearTimeout(expiry);
+    if (session && notify)
+      listeners.forEach((listener) => {
+        listener();
+      });
+    return session;
+  };
+
+  const announceLogout = () => {
+    try {
+      localStorage.setItem(logoutSignal, crypto.randomUUID());
+    } catch {
+      // Storage may be unavailable; each tab still checks its own server session.
+    }
+  };
+
+  const revoke = async (session: Session) => {
+    try {
+      const access = await (session.refreshing ?? session.tokens.access_token);
+      const key = crypto.randomUUID();
+      const signOut = (token: string) =>
+        raw(`${apiUrl}/auth/sign-out`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': key },
+        });
+      try {
+        await signOut(access);
+      } catch (error) {
+        if (statusOf(error) !== 401) throw error;
+        const tokens = await rotate(session);
+        await signOut(tokens.access_token);
+      }
+    } catch {
+      // The local session has already ended. The server still enforces expiry.
+    }
+  };
+
+  const end = (broadcast: boolean, notify = !broadcast) => {
+    const session = detach(notify);
+    if (broadcast) announceLogout();
+    return session ? revoke(session) : Promise.resolve();
+  };
+
+  const remaining = (session: Session) =>
+    Math.min(session.started + lifetimeMs, session.activity + idleMs) - Date.now();
+
+  const scheduleExpiry = (session: Session) => {
+    clearTimeout(expiry);
+    expiry = setTimeout(
+      () => {
+        if (current === session) detach();
+      },
+      Math.max(0, remaining(session)),
+    );
+  };
+
+  const requireSession = () => {
+    if (current && remaining(current) > 0) return current;
+    detach();
+    throw authRequired();
+  };
+
+  const recordActivity = (session: Session, at: number) => {
+    session.activity = Math.max(session.activity, at);
+    if (current === session) scheduleExpiry(session);
+  };
+
+  async function request<Path extends ApiPath, Method extends 'get' | 'post'>(
+    client: typeof raw,
+    path: Path,
+    method: Method,
+    ...body: RequestBody<paths[Path][Method]>
+  ): Promise<Success<paths[Path][Method]>> {
+    const response = await client(apiUrl + path.slice('/api/v1'.length), {
+      method: method.toUpperCase(),
+      body: body.length ? JSON.stringify(body[0]) : undefined,
+    });
+    return response.json as Success<paths[Path][Method]>;
+  }
+
+  function rotate(session: Session) {
+    const key = (session.refreshKey ??= crypto.randomUUID());
+    return request(
+      (url, options) => raw(url, { ...options, headers: { 'Idempotency-Key': key } }),
+      '/api/v1/auth/token/refresh',
+      'post',
+      { device_id: session.deviceId, refresh_token: session.tokens.refresh_token },
+    );
+  }
+
+  const refresh = (session: Session, rejectedRefresh: string): Promise<string> => {
+    if (session.tokens.refresh_token !== rejectedRefresh) {
+      return Promise.resolve(session.tokens.access_token);
+    }
+    if (!session.refreshing) {
+      const started = Date.now();
+      session.refreshing = rotate(session)
+        .then((tokens) => {
+          session.tokens = { ...tokens, user: session.tokens.user };
+          session.refreshKey = undefined;
+          recordActivity(session, started);
+          return tokens.access_token;
+        })
+        .catch((error: unknown) => {
+          if (current === session && statusOf(error) === 401) detach();
+          throw error;
+        })
+        .finally(() => {
+          session.refreshing = undefined;
+        });
+    }
+    return session.refreshing;
+  };
+
+  const authorize: AuthorizeRequest = async (url, send, signal) => {
+    const target = new URL(url, window.location.href);
+    if (target.origin !== apiBase.origin || !target.pathname.startsWith(apiBase.pathname + '/')) {
+      return send();
+    }
+    const path = target.pathname.slice(apiBase.pathname.length);
+    const admin = path.startsWith('/admin/');
+    const factor = path === '/auth/second-factor' || path.startsWith('/auth/second-factor/');
+    if (!admin && !factor && !(current?.ready || (path === '/me' && current))) return send();
+
+    const session = requireSession();
+    if (!session.ready && !factor && path !== '/me') throw authRequired();
+    const { access_token: access, refresh_token: refreshToken } = session.tokens;
+    const started = Date.now();
+    const attempt = async (token: string) => {
+      if (signal?.aborted) throw signal.reason;
+      if (requireSession() !== session) throw authRequired();
+      const response = await send(token);
+      if (current !== session) throw authRequired();
+      if (admin || factor) recordActivity(session, started);
+      return response;
+    };
+
+    try {
+      try {
+        return await attempt(access);
+      } catch (error) {
+        if (statusOf(error) !== 401 || sessionExpired(error) || current !== session) throw error;
+        if (signal?.aborted) throw signal.reason;
+        return await attempt(await refresh(session, refreshToken));
+      }
+    } catch (error) {
+      if (current === session) {
+        if (statusOf(error) === 401) detach();
+        if (admin && statusOf(error) === 403) await check().catch(() => undefined);
+      }
+      throw error;
+    }
+  };
+
+  const httpClient = createHttpClient({ getLocale, authorize });
+  const factorStatus = () => request(httpClient, secondFactor, 'get');
+
+  async function check() {
+    const session = requireSession();
+    session.checking ??= (async () => {
+      try {
+        const status = await factorStatus();
+        if (!status.enrolled || !status.passed) throw panelForbidden();
+        const user = await request(httpClient, '/api/v1/me', 'get');
+        if (!roles(user).length) throw panelForbidden();
+        if (requireSession() !== session) throw authRequired();
+        const changed = roles(user).join() !== roles(session.tokens.user).join();
+        session.tokens = { ...session.tokens, user };
+        if (changed)
+          permissionListeners.forEach((listener) => {
+            listener();
+          });
+      } catch (error) {
+        if (current === session && statusOf(error) === 403) void end(false);
+        throw error;
+      } finally {
+        session.checking = undefined;
+      }
+    })();
+    return session.checking;
+  }
+
+  const authProvider = {
+    login: async () => {
+      const session = requireSession();
+      await check();
+      session.ready = true;
+    },
+    logout: () => end(Boolean(current)),
+    checkAuth: async () => {
+      if (!requireSession().ready) throw authRequired();
+      await check();
+    },
+    checkError: (error: unknown) =>
+      statusOf(error) === 401 && !current?.ready
+        ? Promise.reject(authRequired())
+        : Promise.resolve(),
+    getIdentity: async () => {
+      const session = requireSession();
+      if (!session.ready) throw authRequired();
+      const { user } = session.tokens;
+      return Promise.resolve({ id: user.id, fullName: `${user.first_name} ${user.last_name}` });
+    },
+    getPermissions: (): Promise<PanelRole[]> =>
+      Promise.resolve(current?.ready && remaining(current) > 0 ? roles(current.tokens.user) : []),
+  } satisfies AuthProvider;
+
+  return {
+    httpClient,
+    authProvider,
+    isSignedIn: () => Boolean(current?.ready && remaining(current) > 0),
+    requestCode: (email: string) => request(raw, '/api/v1/auth/sign-in-codes', 'post', { email }),
+    signIn: async (email: string, code: string) => {
+      const attempt = generation;
+      const deviceId = crypto.randomUUID();
+      const started = Date.now();
+      const tokens = await request(raw, '/api/v1/auth/sign-in', 'post', {
+        email,
+        code,
+        device_id: deviceId,
+      });
+      const session = { tokens, deviceId, started, activity: started, ready: false };
+      if (generation !== attempt) {
+        void revoke(session);
+        throw authRequired();
+      }
+      current = session;
+      scheduleExpiry(session);
+      try {
+        return await factorStatus();
+      } catch (error) {
+        if (current === session) void end(false, false);
+        throw error;
+      }
+    },
+    startEnrollment: () => request(httpClient, '/api/v1/auth/second-factor/enrollment', 'post'),
+    confirmEnrollment: (code: string) =>
+      request(httpClient, '/api/v1/auth/second-factor/enrollment/confirm', 'post', { code }),
+    verifyCode: (code: string) =>
+      request(httpClient, '/api/v1/auth/second-factor/verify', 'post', { code }),
+    cancelSignIn: () => end(false, false),
+    subscribe: (onEnd: () => void, onPermissions?: () => void) => {
+      listeners.add(onEnd);
+      if (onPermissions) permissionListeners.add(onPermissions);
+      return () => {
+        listeners.delete(onEnd);
+        if (onPermissions) permissionListeners.delete(onPermissions);
+      };
+    },
+    syncLogout: () => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === logoutSignal && event.newValue) void end(false);
+      };
+      window.addEventListener('storage', onStorage);
+      return () => {
+        window.removeEventListener('storage', onStorage);
+      };
+    },
+  };
+}

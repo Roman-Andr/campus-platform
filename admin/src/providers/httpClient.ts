@@ -13,23 +13,42 @@ export interface HttpResponse {
 
 export type HttpClient = (url: string, options?: fetchUtils.Options) => Promise<HttpResponse>;
 
+export type AuthorizeRequest = (
+  url: string,
+  send: (accessToken?: string) => Promise<HttpResponse>,
+  signal?: AbortSignal | null,
+) => Promise<HttpResponse>;
+
 export interface HttpClientOptions {
+  authorize?: AuthorizeRequest;
   /** Current UI language, sent as `Accept-Language` so server messages match it. */
   getLocale: () => string;
   /** Generates `Idempotency-Key` values; defaults to `crypto.randomUUID`. */
   newIdempotencyKey?: () => string;
 }
 
+const parseJson = (body: string): unknown => {
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return undefined;
+  }
+};
+
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * `fetchJson` with the headers every Campus API call needs and with
+ * Fetch JSON with the headers every Campus API call needs and with
  * Problem Details errors turned into react-admin `HttpError`s:
  * `message` is the server's localized detail, `body.errors` holds field
  * errors for forms, `body.code` the machine-readable error code.
  */
 export const createHttpClient =
-  ({ getLocale, newIdempotencyKey = () => crypto.randomUUID() }: HttpClientOptions): HttpClient =>
+  ({
+    getLocale,
+    newIdempotencyKey = () => crypto.randomUUID(),
+    authorize,
+  }: HttpClientOptions): HttpClient =>
   async (url, options = {}) => {
     const headers = new Headers(options.headers);
     headers.set('Accept', 'application/json, application/problem+json');
@@ -40,15 +59,41 @@ export const createHttpClient =
     if (MUTATING_METHODS.has(method) && !headers.has('Idempotency-Key')) {
       headers.set('Idempotency-Key', newIdempotencyKey());
     }
-    try {
+    const send = async (accessToken?: string) => {
+      const requestHeaders = new Headers(headers);
+      if (accessToken) requestHeaders.set('Authorization', `Bearer ${accessToken}`);
+      const request = {
+        ...options,
+        headers: fetchUtils.createHeadersFromOptions({ ...options, headers: requestHeaders }),
+        credentials: 'omit' as const,
+      };
+      const fetchResponse = async () => {
+        const response = await fetch(url, request);
+        const body = await response.text();
+        const json: unknown = parseJson(body);
+        if (!response.ok) {
+          const message =
+            typeof json === 'object' &&
+            json !== null &&
+            'message' in json &&
+            typeof json.message === 'string'
+              ? json.message
+              : response.statusText;
+          const error = new HttpError(message, response.status, json);
+          throw Object.assign(error, { retryAfter: response.headers.get('Retry-After') });
+        }
+        return { status: response.status, headers: response.headers, body, json };
+      };
       try {
-        return await fetchUtils.fetchJson(url, { ...options, headers });
+        return await fetchResponse();
       } catch (error) {
-        // A fetch network failure has no HTTP response. Retry once, keeping
-        // the prepared headers and body, including the operation's UUID.
+        // A network failure has no response. Reuse the body and operation UUID.
         if (!(error instanceof TypeError) || options.signal?.aborted) throw error;
-        return await fetchUtils.fetchJson(url, { ...options, headers });
+        return fetchResponse();
       }
+    };
+    try {
+      return await (authorize ? authorize(url, send, options.signal) : send());
     } catch (error) {
       if (error instanceof HttpError && isProblemDetails(error.body)) {
         const problem = error.body;
@@ -58,6 +103,7 @@ export const createHttpClient =
         throw new HttpError(problemMessage(problem), error.status, {
           ...problem,
           errors: fieldErrors(problem),
+          retryAfter: 'retryAfter' in error ? error.retryAfter : undefined,
         });
       }
       throw error;

@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { AdminAffiliationDetails, OfficialListReport } from '../api/affiliations';
 import { i18nProvider } from '../i18n';
 import { en } from '../i18n/en';
+import { panelAuth } from '../providers';
 import { AffiliationCardPage } from './AffiliationCardPage';
 import { OfficialListsPage } from './OfficialListsPage';
 
@@ -45,10 +46,42 @@ function renderCard(path = '/affiliation-cards') {
 }
 
 function stubFetch(resolve: (url: string, init: RequestInit) => Response | Promise<Response>) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init = {}) => {
-    if (typeof input !== 'string') throw new Error('Expected a URL string');
-    return Promise.resolve(resolve(input, init));
+  let passed = false;
+  const user = {
+    id: 'staff',
+    first_name: 'Admin',
+    last_name: 'Account',
+    roles: [{ role: 'administrator' }],
+  };
+  return vi.spyOn(globalThis, 'fetch').mockImplementation((url, init = {}) => {
+    if (typeof url !== 'string') throw new Error('Expected a URL string');
+    switch (url) {
+      case '/api/v1/auth/sign-in':
+        return Promise.resolve(
+          Response.json({ access_token: 'access', refresh_token: 'refresh', user }),
+        );
+      case '/api/v1/auth/second-factor':
+        return Promise.resolve(Response.json({ enrolled: true, passed, recovery_codes_left: 2 }));
+      case '/api/v1/auth/second-factor/verify':
+        passed = true;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      case '/api/v1/me':
+        return Promise.resolve(Response.json(user));
+      case '/api/v1/auth/sign-out':
+        return Promise.resolve(new Response(null, { status: 204 }));
+      default:
+        if (url.startsWith('/api/v1/admin/')) {
+          expect(new Headers(init.headers).get('Authorization')).toBe('Bearer access');
+        }
+        return Promise.resolve(resolve(url, init));
+    }
   });
+}
+
+async function authenticate() {
+  await panelAuth.signIn('staff@example.edu', '123456');
+  await panelAuth.verifyCode('234567');
+  await panelAuth.authProvider.login();
 }
 
 function catalogs(url: string) {
@@ -126,7 +159,8 @@ const report: OfficialListReport = {
   errors: [],
 };
 
-afterEach(() => {
+afterEach(async () => {
+  await panelAuth.cancelSignIn();
   vi.restoreAllMocks();
 });
 
@@ -167,6 +201,7 @@ describe('official list uploads', () => {
       }
     });
 
+    await authenticate();
     renderLists();
     await chooseArea(browser, true);
     await pick(browser, 'official.csv');
@@ -209,6 +244,7 @@ describe('official list uploads', () => {
       }
       return catalogs(url);
     });
+    await authenticate();
     renderLists();
     await chooseArea(browser);
     await pick(browser, 'old.csv');
@@ -229,6 +265,7 @@ describe('official list uploads', () => {
 
   it('shows the server problem when a report cannot be read', async () => {
     stubFetch((url) => (url === reportPath ? problem('Report unavailable.', 403) : catalogs(url)));
+    await authenticate();
     renderLists(`/official-affiliation-lists/${upload}`);
     expect(await screen.findByText('Report unavailable.')).toBeInTheDocument();
   });
@@ -275,6 +312,7 @@ describe('affiliation card', () => {
           throw new Error(`Unexpected request: ${url}`);
       }
     });
+    await authenticate();
     renderCard();
     const open = screen.getByRole('button', { name: affiliations.open });
     expect(open).toBeDisabled();
@@ -303,6 +341,7 @@ describe('affiliation card', () => {
 
   it('displays a denial when the user card is restricted', async () => {
     stubFetch(() => problem('User card denied.', 403));
+    await authenticate();
     renderCard(`/affiliation-cards/${userId}`);
     expect(await screen.findByText('User card denied.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: affiliations.confirm })).toBeNull();
