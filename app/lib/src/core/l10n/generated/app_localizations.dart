@@ -2720,6 +2720,54 @@ abstract class AppLocalizations {
   /// **'Навык'**
   String get listingKindSkill;
 
+  /// Section heading for a listing title, description, and category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подробности'**
+  String get listingEditorDetails;
+
+  /// Section heading for controls for a listing visibility and audience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто увидит объявление'**
+  String get listingEditorVisibility;
+
+  /// Action and dialog title to review a listing before publishing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get listingEditorPreview;
+
+  /// Label for terms such as free participation in a listing preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия участия'**
+  String get listingEditorTerms;
+
+  /// Current free participation terms for skill and help listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безвозмездно'**
+  String get listingEditorFree;
+
+  /// Field message when the server rejects a form value.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте значение.'**
+  String get listingEditorCheckField;
+
+  /// Field message when the server rejects the selected category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите доступную категорию.'**
+  String get listingEditorCategoryInvalid;
+
+  /// Label for the help request description field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что нужно сделать?'**
+  String get helpEditorTask;
+
   /// Поле направления объявления о навыке.
   ///
   /// In ru, this message translates to:
