@@ -1,18 +1,33 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../../chat/presentation/chat_actions.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/presentation/qr_summary.dart';
 import '../application/interaction_timeline.dart';
 import '../application/listings.dart';
-import 'status_labels.dart';
+import '../application/meeting.dart';
+import '../domain/purchase.dart';
+import '../domain/skills.dart';
+import 'lesson_widgets.dart';
+import 'listings_screens.dart';
+import 'loan_widgets.dart';
+import 'meeting_screen.dart';
+import 'my_screens.dart';
+import 'no_meeting_screen.dart';
+import 'no_show_screen.dart';
 
 /// Route of the history of interaction [interactionId] of listing [listingId].
 String interactionTimelinePath(String listingId, String interactionId) =>
-    '/listings/$listingId/interactions/$interactionId';
+    '/listings/${Uri.encodeComponent(listingId)}/interactions/${Uri.encodeComponent(interactionId)}';
 
 String timelineFailureMessage(AppLocalizations l, Object error) =>
     switch (ApiFailure.from(error)) {
@@ -30,6 +45,9 @@ String timelineAction(AppLocalizations l, EventOutput event) =>
       'transition' => l.timelineTransition,
       'auto_rejected' => l.timelineAutoRejected,
       'stage_changed' => l.timelineStageChanged,
+      'meeting_proposed' => l.timelineMeetingProposed,
+      'meeting_scheduled' => l.timelineMeetingScheduled,
+      'meeting_rescheduled' => l.timelineMeetingRescheduled,
       'loan_handed_over' => l.timelineLoanHandedOver,
       'loan_returned' => l.timelineLoanReturned,
       'loan_not_returned' => l.timelineLoanNotReturned,
@@ -68,10 +86,13 @@ class _InteractionTimelineScreenState
   InteractionTimelineProvider get _provider =>
       interactionTimelineProvider(widget.listingId, widget.interactionId);
 
+  (String, String) get _ids => (widget.listingId, widget.interactionId);
+
   Future<void> _refresh() async {
     setState(() => moreError = null);
     ref
       ..invalidate(_provider)
+      ..invalidate(meetingInteractionProvider(_ids))
       ..invalidate(listingProvider(widget.listingId));
     try {
       await ref.read(_provider.future);
@@ -101,59 +122,195 @@ class _InteractionTimelineScreenState
     final l = context.l10n;
     final timeline = ref.watch(_provider);
     final listing = ref.watch(listingProvider(widget.listingId));
+    final error = timeline.error ?? listing.error;
+    final page = timeline.value;
+    final item = listing.value;
+    bool denied(Object? error) =>
+        error != null &&
+        switch (ApiFailure.from(error)) {
+          ProblemFailure(status: 403 || 404) => true,
+          _ => false,
+        };
+    final accessDenied = denied(timeline.error) || denied(listing.error);
+    final canShow = !accessDenied && page != null && item != null;
     return Scaffold(
       appBar: AppBar(title: Text(l.timelineTitle)),
-      body: switch ((timeline, listing)) {
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  timelineFailureMessage(l, error),
-                  key: const Key('timeline-error'),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              TextButton(onPressed: _refresh, child: Text(l.errorRetry)),
-            ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: CampusGeometry.readingWidth,
           ),
-        ),
-        (AsyncData(value: final page), AsyncData(value: final item)) =>
-          RefreshIndicator(
+          child: RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
+              padding: CampusSpace.page,
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                if (page.events.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(l.timelineEmpty),
+                if (error != null)
+                  InlineNotice(
+                    key: const Key('timeline-error'),
+                    message: timelineFailureMessage(l, error),
+                    tone: NoticeTone.error,
+                    action: TextButton(
+                      onPressed: _refresh,
+                      child: Text(l.errorRetry),
+                    ),
                   ),
-                for (final event in page.events)
-                  TimelineEventTile(
-                    key: ValueKey(event.id),
-                    event: event,
+                if (!canShow && error == null)
+                  const Center(child: CircularProgressIndicator()),
+                if (canShow) ...[
+                  _InteractionContext(
+                    key: ValueKey(_ids),
                     listing: item,
-                    participantName: widget.participantName,
+                    interactionId: widget.interactionId,
+                    refreshing:
+                        timeline.isLoading ||
+                        listing.isLoading ||
+                        error != null,
+                    history: [
+                      if (timeline.isLoading) const LinearProgressIndicator(),
+                      if (page.events.isEmpty)
+                        InlineNotice(message: l.timelineEmpty)
+                      else
+                        SectionHeading(title: l.activityHistory),
+                      for (final event in page.events)
+                        TimelineEventTile(
+                          key: ValueKey(event.id),
+                          event: event,
+                          listing: item,
+                          participantName: widget.participantName,
+                        ),
+                      if (moreError != null)
+                        InlineNotice(
+                          message: moreError!,
+                          tone: NoticeTone.error,
+                        ),
+                      if (page.nextPage != null)
+                        BusyAction(
+                          onPressed: _more,
+                          label: l.listingsMore,
+                          busy: loadingMore,
+                        ),
+                    ],
                   ),
-                if (moreError != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(moreError!),
-                  ),
-                if (page.nextPage != null)
-                  TextButton(
-                    onPressed: loadingMore ? null : _more,
-                    child: Text(l.listingsMore),
-                  ),
+                ],
               ],
             ),
           ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+        ),
+      ),
+    );
+  }
+}
+
+class _InteractionContext extends ConsumerWidget {
+  const _InteractionContext({
+    required this.listing,
+    required this.interactionId,
+    required this.refreshing,
+    required this.history,
+    super.key,
+  });
+
+  final ListingOutput listing;
+  final String interactionId;
+  final bool refreshing;
+  final List<Widget> history;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final ids = (listing.id, interactionId);
+    final provider = meetingInteractionProvider(ids);
+    final state = ref.watch(provider);
+    final interaction = state.value;
+    final me = ref.watch(myProfileProvider).value?.id;
+    final isParticipant = me != null && me == interaction?.participantId;
+    final authorized =
+        !refreshing &&
+        !state.isLoading &&
+        !state.hasError &&
+        me != null &&
+        (isParticipant || me == listing.authorId);
+    final error = state.error;
+    final showActions =
+        authorized && interaction?.status is InteractionStatusKnown;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            listing.title,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+        ),
+        Text(listingKindName(l, listing.kind)),
+        if (interaction != null && !state.hasError) ...[
+          const SizedBox(height: CampusSpace.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: StatusLabel(
+              data: StatusViewData(
+                label: interactionStatusLabel(l, interaction.status),
+              ),
+            ),
+          ),
+          if (showActions) ...[
+            if (listing.kind == skillKind &&
+                interaction.status == InteractionStatus.pending)
+              LessonOptionsCard(
+                item: interaction,
+                listing: listing,
+                onChanged: () => ref.invalidate(provider),
+              ),
+            MeetingSummary(item: interaction, timezone: listing.cityTimezone),
+          ],
+        ],
+        ...history,
+        if (showActions && interaction != null) ...[
+          LoanSummary(
+            item: interaction,
+            kind: listing.kind,
+            timezone: listing.cityTimezone,
+            city: listing.cityTimezone,
+          ),
+          NoMeetingSummary(item: interaction, kind: listing.kind),
+          QrConfirmationSummary(item: interaction, kind: listing.kind),
+          NoShowSummary(
+            item: interaction,
+            kind: listing.kind,
+            timezone: listing.cityTimezone,
+            city: listing.cityTimezone,
+          ),
+          Wrap(
+            spacing: CampusSpace.sm,
+            children: [
+              if (isParticipant && listing.authorId != me)
+                ListingChatButton(
+                  recipientId: listing.authorId,
+                  listingId: listing.id,
+                ),
+              if (isParticipant && listing.kind != purchaseKind)
+                ParticipantCancel(item: interaction),
+            ],
+          ),
+        ],
+        if (error != null && error is! MeetingUnavailable)
+          InlineNotice(
+            message: timelineFailureMessage(l, error),
+            tone: NoticeTone.error,
+            action: TextButton(
+              onPressed: () => ref.invalidate(provider),
+              child: Text(l.errorRetry),
+            ),
+          ),
+        TextButton(
+          onPressed: () =>
+              context.push('/listings/${Uri.encodeComponent(listing.id)}'),
+          child: Text(l.offerOpenListing),
+        ),
+      ],
     );
   }
 }
@@ -189,52 +346,56 @@ class TimelineEventTile extends ConsumerWidget {
     };
     final previous = event.previousStatus;
     final reason = timelineReason(l, event.reason);
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      leading: Icon(
-        system ? Icons.settings_suggest_outlined : Icons.person_outline,
-        color: system ? scheme.outline : scheme.primary,
-        semanticLabel: system ? l.timelineSystem : null,
-      ),
-      title: Text(timelineAction(l, event)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$author · ${formatCityTime(event.createdAt, timezone: listing.cityTimezone, city: city ?? listing.cityTimezone, l10n: l, includeDate: true)}',
+    return Card(
+      margin: const EdgeInsets.only(bottom: CampusSpace.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: CampusSpace.md),
+        child: TimelineEntry(
+          icon: system ? Icons.settings_suggest_outlined : Icons.person_outline,
+          title: timelineAction(l, event),
+          detail:
+              '$author · ${formatCityTime(event.createdAt, timezone: listing.cityTimezone, city: city ?? listing.cityTimezone, l10n: l, includeDate: true)}',
+          trailing: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                previous == null
+                    ? _status(l, event.status)
+                    : l.timelineStatusChange(
+                        _status(l, previous),
+                        _status(l, event.status),
+                      ),
+              ),
+              if (reason != null) Text(l.timelineReason(reason)),
+              if (event.details?['handover_confirmed_by_return'] == true)
+                Text(l.timelineHandoverConfirmedByReturn),
+              if (event.viaAssistant || event.offlineQr)
+                Wrap(
+                  spacing: CampusSpace.sm,
+                  children: [
+                    if (event.viaAssistant)
+                      Chip(
+                        key: Key('timeline-assistant-${event.id}'),
+                        avatar: const Icon(
+                          Icons.auto_awesome_outlined,
+                          size: CampusSpace.md,
+                        ),
+                        label: Text(l.timelineViaAssistant),
+                      ),
+                    if (event.offlineQr)
+                      Chip(
+                        key: Key('timeline-qr-${event.id}'),
+                        avatar: const Icon(
+                          Icons.qr_code_2,
+                          size: CampusSpace.md,
+                        ),
+                        label: Text(l.timelineOfflineQr),
+                      ),
+                  ],
+                ),
+            ],
           ),
-          Text(
-            previous == null
-                ? _status(l, event.status)
-                : l.timelineStatusChange(
-                    _status(l, previous),
-                    _status(l, event.status),
-                  ),
-          ),
-          if (reason != null) Text(l.timelineReason(reason)),
-          if (event.details?['handover_confirmed_by_return'] == true)
-            Text(l.timelineHandoverConfirmedByReturn),
-          if (event.viaAssistant || event.offlineQr)
-            Wrap(
-              spacing: 8,
-              children: [
-                if (event.viaAssistant)
-                  Chip(
-                    key: Key('timeline-assistant-${event.id}'),
-                    avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
-                    label: Text(l.timelineViaAssistant),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                if (event.offlineQr)
-                  Chip(
-                    key: Key('timeline-qr-${event.id}'),
-                    avatar: const Icon(Icons.qr_code_2, size: 16),
-                    label: Text(l.timelineOfflineQr),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-        ],
+        ),
       ),
     );
   }

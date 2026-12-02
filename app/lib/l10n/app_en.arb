@@ -634,6 +634,38 @@
   "@mySectionBusy": {
     "description": "Own listings filter: reserved (busy) listings."
   },
+  "activityAll": "All",
+  "@activityAll": {},
+  "activityNext": "Next up",
+  "@activityNext": {},
+  "activityParticipationEmpty": "No participation in this section.",
+  "@activityParticipationEmpty": {},
+  "activityEmptyPage": "No matching tasks on this page.",
+  "@activityEmptyPage": {},
+  "activityMeetingAt": "Meeting: {time}",
+  "@activityMeetingAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHoldUntil": "Reservation ends: {time}",
+  "@activityHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityResponseBy": "Response due: {time}",
+  "@activityResponseBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindGiveaway": "Giveaway",
   "@listingKindGiveaway": {
     "description": "Listing kind name: giveaway."
@@ -672,6 +704,8 @@
     }
   },
   "timelineTitle": "Interaction history",
+  "activityHistory": "History",
+  "@activityHistory": {},
   "timelineOpen": "History",
   "timelineEmpty": "No events yet",
   "timelineForbidden": "Only the listing author and the participant can see this history.",
@@ -682,6 +716,12 @@
   "timelineTransition": "Status changed",
   "timelineAutoRejected": "Request rejected automatically",
   "timelineStageChanged": "Stage changed",
+  "timelineMeetingProposed": "Time proposed",
+  "@timelineMeetingProposed": {},
+  "timelineMeetingScheduled": "Time agreed",
+  "@timelineMeetingScheduled": {},
+  "timelineMeetingRescheduled": "Time changed",
+  "@timelineMeetingRescheduled": {},
   "timelineOther": "Action",
   "timelineStatusChange": "{from} → {to}",
   "timelineReason": "Reason: {reason}",
@@ -736,6 +776,14 @@
   "waitlistWaiting": "Waiting in the queue",
   "waitlistEmpty": "You are not in any queue and have no place offers",
   "waitlistSection": "Your queues",
+  "activityQueueError": "The queue could not be loaded.",
+  "@activityQueueError": {},
+  "activityQueueLeft": "You left the queue",
+  "@activityQueueLeft": {},
+  "activityQueueRemoved": "Removed from the queue",
+  "@activityQueueRemoved": {},
+  "activityQueueArchiveEmpty": "No archived queue entries.",
+  "@activityQueueArchiveEmpty": {},
   "waitlistFree": "A place is already free: reserve the item instead.",
   "waitlistDuplicate": "You are already in this queue.",
   "waitlistParticipating": "You already participate in this listing.",
@@ -754,6 +802,14 @@
   "offerDeclined": "Offer declined.",
   "offerUnavailable": "This offer is no longer available.",
   "offerOpenListing": "Open listing",
+  "activityOfferClaimed": "Offer accepted",
+  "@activityOfferClaimed": {},
+  "activityOfferBy": "Confirm by {time}",
+  "@activityOfferBy": {"placeholders": {"time": {"type": "String"}}},
+  "activityOfferHint": "Confirm your place before the offer expires.",
+  "@activityOfferHint": {},
+  "activityOfferOffline": "Connect to respond to the offer.",
+  "@activityOfferOffline": {},
   "realtimeConnecting": "Connecting to realtime…",
   "realtimeReconnecting": "Realtime connection lost. Reconnecting…",
   "realtimeConnected": "Realtime connected",

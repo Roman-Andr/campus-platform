@@ -17,12 +17,16 @@ String? notificationRoute(String type, Map<String, Object?> data) {
   final listingId = data['listing_id'];
   if (listingId is! String || listingId.isEmpty) return null;
   final listing = '/listings/${Uri.encodeComponent(listingId)}';
+  final entryId = data['entry_id'];
   final interactionId = data['interaction_id'];
   final interaction = interactionId is String && interactionId.isNotEmpty
       ? '$listing/interactions/${Uri.encodeComponent(interactionId)}'
       : null;
   return switch (type) {
-    'listing.offer' => AppRoutes.placeOfferOf(listingId),
+    'listing.offer' => AppRoutes.placeOfferOf(
+      listingId,
+      entryId: entryId is String && entryId.isNotEmpty ? entryId : null,
+    ),
     'listing.activity' ||
     'listing.cancelled' ||
     'listing.purchase.payment' => interaction ?? listing,

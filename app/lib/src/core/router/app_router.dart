@@ -90,8 +90,10 @@ abstract final class AppRoutes {
       '/users/${Uri.encodeComponent(userId)}/reviews';
 
   /// Location of the place offer of [listingId].
-  static String placeOfferOf(String listingId) =>
-      '/offers/${Uri.encodeComponent(listingId)}';
+  static String placeOfferOf(String listingId, {String? entryId}) => Uri(
+    pathSegments: ['', 'offers', listingId],
+    queryParameters: entryId == null ? null : {'entry': entryId},
+  ).toString();
 
   /// Filling in the profile after the first sign-in.
   static const profileSetup = '/welcome';
@@ -190,8 +192,10 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.placeOfferPath,
-        builder: (context, state) =>
-            PlaceOfferScreen(listingId: state.pathParameters['listingId']!),
+        builder: (context, state) => PlaceOfferScreen(
+          listingId: state.pathParameters['listingId']!,
+          entryId: state.uri.queryParameters['entry'],
+        ),
       ),
       GoRoute(
         path: '/listings/:id',

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
@@ -190,6 +192,7 @@ void main() {
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: delegates(),
+            theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
             home: Scaffold(
               body: PlaceOfferCard(entry: offer, now: () => now),
             ),
@@ -358,6 +361,7 @@ void main() {
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: delegates(),
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
           home: Scaffold(body: PlaceOfferCard(entry: offer)),
         ),
       ),
