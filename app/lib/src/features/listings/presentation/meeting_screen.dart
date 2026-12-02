@@ -4,13 +4,13 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
-import '../../../core/widgets/city_date_time_picker.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
@@ -18,6 +18,7 @@ import '../application/meeting.dart';
 import '../domain/reservation.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
+import 'interaction_form_fields.dart';
 import 'lesson_widgets.dart';
 import 'loan_widgets.dart';
 import 'no_meeting_screen.dart';
@@ -30,13 +31,15 @@ String _meetingTime(
   AppLocalizations l,
   DateTime instant,
   String timezone,
-  String city,
-) => formatCityTime(
+  String city, {
+  bool alwaysShowZone = false,
+}) => formatCityTime(
   instant,
   timezone: timezone,
   city: city,
   l10n: l,
   includeDate: true,
+  alwaysShowZone: alwaysShowZone,
 );
 
 /// The effective meeting and the pending proposal of an accepted
@@ -81,23 +84,32 @@ class MeetingSummary extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.event_outlined,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l.meetingTitle,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ],
-            ),
+            if (showOpen)
+              Row(
+                children: [
+                  Icon(
+                    Icons.event_outlined,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.meetingTitle,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
+              ),
             if (scheduledAt != null) ...[
               Text(l.meetingCurrent),
-              Text(_meetingTime(l, scheduledAt, timezone, cityLabel)),
+              Text(
+                _meetingTime(
+                  l,
+                  scheduledAt,
+                  timezone,
+                  cityLabel,
+                  alwaysShowZone: !showOpen,
+                ),
+              ),
               if (location != null)
                 Text(l.meetingPlace(location))
               else if (online)
@@ -109,15 +121,32 @@ class MeetingSummary extends ConsumerWidget {
                 mine ? l.meetingYourProposal : l.meetingNewProposal,
                 style: Theme.of(context).textTheme.labelLarge,
               ),
-              Text(_meetingTime(l, proposedAt!, timezone, cityLabel)),
+              Text(
+                _meetingTime(
+                  l,
+                  proposedAt!,
+                  timezone,
+                  cityLabel,
+                  alwaysShowZone: !showOpen,
+                ),
+              ),
               if (proposedLocation != null)
                 Text(l.meetingPlace(proposedLocation))
               else if (online)
                 Text(l.meetingOnline),
-              Text(
-                mine ? l.meetingAwaitingAnswer : l.meetingAwaitingYourAnswer,
-                key: Key('meeting-awaiting-${item.id}'),
-              ),
+              if (showOpen)
+                Text(
+                  mine ? l.meetingAwaitingAnswer : l.meetingAwaitingYourAnswer,
+                  key: Key('meeting-awaiting-${item.id}'),
+                )
+              else
+                InlineNotice(
+                  message: mine
+                      ? l.meetingAwaitingAnswer
+                      : l.meetingAwaitingYourAnswer,
+                  tone: NoticeTone.warning,
+                  key: Key('meeting-awaiting-${item.id}'),
+                ),
             ],
             // An accepted item reservation runs on its own deadline until a
             // meeting is scheduled; the meeting then extends it.
@@ -126,7 +155,13 @@ class MeetingSummary extends ConsumerWidget {
               if (scheduledAt != null)
                 Text(
                   l.reservationUntilMeeting(
-                    _meetingTime(l, scheduledAt, timezone, cityLabel),
+                    _meetingTime(
+                      l,
+                      scheduledAt,
+                      timezone,
+                      cityLabel,
+                      alwaysShowZone: !showOpen,
+                    ),
                   ),
                   key: Key('reservation-until-${item.id}'),
                 )
@@ -269,8 +304,11 @@ class MeetingScreen extends ConsumerStatefulWidget {
   ConsumerState<MeetingScreen> createState() => _MeetingScreenState();
 }
 
+enum _MeetingAction { accept, propose, cancel }
+
 class _MeetingScreenState extends ConsumerState<MeetingScreen> {
-  bool _busy = false;
+  _MeetingAction? _pendingAction;
+  bool get _busy => _pendingAction != null;
   bool _editing = false;
   String? _error;
 
@@ -294,9 +332,10 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   }
 
   Future<void> _accept(MeetingOutput meeting) async {
+    if (_busy) return;
     final l = context.l10n;
     setState(() {
-      _busy = true;
+      _pendingAction = _MeetingAction.accept;
       _error = null;
     });
     try {
@@ -316,14 +355,15 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         if (meetingIsStale(error)) await _reload();
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pendingAction = null);
     }
   }
 
   Future<void> _propose(DateTime time, String location) async {
+    if (_busy) return;
     final l = context.l10n;
     setState(() {
-      _busy = true;
+      _pendingAction = _MeetingAction.propose;
       _error = null;
     });
     try {
@@ -345,60 +385,38 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         if (meetingIsStale(error)) await _reload();
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pendingAction = null);
     }
   }
 
-  Future<void> _cancelInteraction() async {
+  Future<void> _cancelInteraction(String subject) async {
+    if (_busy) return;
     final l = context.l10n;
-    InteractionCancellationPreview preview;
+    setState(() {
+      _pendingAction = _MeetingAction.cancel;
+      _error = null;
+    });
     try {
-      preview = await loadInteractionCancellationPreview(
+      final preview = await loadInteractionCancellationPreview(
         ref,
         listingId: widget.listingId,
         interactionId: widget.interactionId,
       );
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() => _error = meetingFailureMessage(l, error));
+      if (!mounted) return;
+      if (!preview.allowed) {
+        setState(() => _error = l.listingTransitionConflict);
+        return;
       }
-      return;
-    }
-    if (!mounted) return;
-    if (!preview.allowed) {
-      setState(() => _error = l.listingTransitionConflict);
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.meetingCancelTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.meetingCancelBody),
-            interactionCancellationWarning(context, l, preview),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l.meetingCancelKeep),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l.meetingCancelConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
+      final confirmed = await showInteractionCancellationDialog(
+        context,
+        preview: preview,
+        title: l.meetingCancelTitle,
+        subject: subject,
+        description: l.meetingCancelBody,
+        keepLabel: l.meetingCancelKeep,
+        confirmLabel: l.meetingCancelConfirm,
+      );
+      if (confirmed != true || !mounted) return;
       await ref
           .read(campusApiProvider)
           .listings
@@ -407,14 +425,15 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
             interactionId: widget.interactionId,
             body: const TransitionInput(status: InteractionStatus.cancelled),
           );
+      if (!mounted) return;
       refreshListings(ref);
-      if (mounted) context.pop();
+      context.pop();
     } on Object catch (error) {
       if (mounted) {
         setState(() => _error = meetingFailureMessage(l, error));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pendingAction = null);
     }
   }
 
@@ -435,6 +454,15 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
       final skill = listing.value!;
       return FlowScaffold(
         title: skill.title,
+        footer: [
+          OutlinedButton(
+            onPressed: () {
+              ref.invalidate(listingProvider(widget.listingId));
+              unawaited(_reload());
+            },
+            child: Text(l.errorRetry),
+          ),
+        ],
         children: [
           LessonOptionsCard(
             item: item,
@@ -444,41 +472,27 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         ],
       );
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(l.meetingTitle)),
-      body: switch ((interaction, listing)) {
-        (AsyncData(value: final item), AsyncData(value: final listing)) =>
-          _content(item, listing, cities),
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => _failure(error),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    );
-  }
-
-  Widget _failure(Object error) {
-    final l = context.l10n;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return switch ((interaction, listing)) {
+      (AsyncData(value: final item), AsyncData(value: final listing)) =>
+        _content(item, listing, cities),
+      (AsyncError(:final error), _) ||
+      (_, AsyncError(:final error)) => FlowScaffold(
+        title: l.meetingTitle,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              error is MeetingUnavailable
-                  ? l.meetingUnavailable
-                  : meetingFailureMessage(l, error),
-              key: const Key('meeting-load-error'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          TextButton(
-            onPressed: () => ref.invalidate(meetingInteractionProvider(_ids)),
-            child: Text(l.errorRetry),
+          InlineNotice(
+            key: const Key('meeting-load-error'),
+            message: error is MeetingUnavailable
+                ? l.meetingUnavailable
+                : meetingFailureMessage(l, error),
+            tone: NoticeTone.error,
           ),
         ],
       ),
-    );
+      _ => FlowScaffold(
+        title: l.meetingTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      ),
+    };
   }
 
   Widget _content(
@@ -493,61 +507,31 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         cities?.where((city) => city.id == listing.cityId).firstOrNull?.name ??
         listing.cityTimezone;
     if (item.status != InteractionStatus.accepted) {
-      return ListView(
-        padding: const EdgeInsets.all(16),
+      return FlowScaffold(
+        title: l.meetingTitle,
         children: [
-          Text(
-            l.meetingStateConflict,
+          InlineNotice(
+            message: l.meetingStateConflict,
+            tone: NoticeTone.warning,
             key: const Key('meeting-state'),
-            textAlign: TextAlign.center,
           ),
         ],
       );
     }
     final proposal = meeting != null && meetingHasProposal(meeting);
     final mine = meeting != null && meetingProposalIsMine(meeting, me);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              key: const Key('meeting-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        MeetingSummary(
-          item: item,
-          timezone: listing.cityTimezone,
-          city: city,
-          showOpen: false,
-        ),
-        NoMeetingSummary(item: item, kind: listing.kind),
-        QrConfirmationSummary(item: item, kind: listing.kind),
-        LoanSummary(
-          item: item,
-          kind: listing.kind,
-          timezone: listing.cityTimezone,
-          city: city,
-        ),
-        if (_editing)
-          MeetingProposalForm(
-            initialTime: meetingInitialTime(meeting),
-            timezone: listing.cityTimezone,
-            city: city,
-            busy: _busy,
-            onSubmit: _propose,
-            onCancel: () => setState(() => _editing = false),
-          )
-        else ...[
+    return FlowScaffold(
+      title: l.meetingTitle,
+      icon: Icons.event_outlined,
+      pinFooter: true,
+      footer: [
+        if (!_editing) ...[
           if (meeting != null && proposal && !mine)
-            FilledButton.icon(
+            BusyAction(
               key: const Key('meeting-accept'),
               onPressed: _busy ? null : () => _accept(meeting),
-              icon: const Icon(Icons.check),
-              label: Text(l.meetingAccept),
+              busy: _pendingAction == _MeetingAction.accept,
+              label: l.meetingAccept,
             ),
           if (meeting != null && proposal)
             TextButton(
@@ -569,9 +553,47 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
           if (item.participantId == me)
             TextButton(
               key: const Key('meeting-cancel'),
-              onPressed: _busy ? null : _cancelInteraction,
+              onPressed: _busy ? null : () => _cancelInteraction(listing.title),
               child: Text(l.meetingCancelInteraction),
             ),
+        ],
+      ],
+      children: [
+        Text(listing.title, style: Theme.of(context).textTheme.titleLarge),
+        if (_error != null)
+          InlineNotice(
+            message: _error!,
+            tone: NoticeTone.error,
+            key: const Key('meeting-error'),
+          ),
+        if (_editing)
+          MeetingProposalForm(
+            initialTime: meetingInitialTime(meeting),
+            timezone: listing.cityTimezone,
+            city: city,
+            busy: _busy,
+            onSubmit: _propose,
+            onCancel: () => setState(() => _editing = false),
+          ),
+        MeetingSummary(
+          item: item,
+          timezone: listing.cityTimezone,
+          city: city,
+          showOpen: false,
+        ),
+        if (!_editing) ...[
+          Column(
+            children: [
+              NoMeetingSummary(item: item, kind: listing.kind),
+              QrConfirmationSummary(item: item, kind: listing.kind),
+              LoanSummary(
+                item: item,
+                kind: listing.kind,
+                timezone: listing.cityTimezone,
+                city: city,
+              ),
+            ],
+          ),
         ],
       ],
     );
@@ -629,63 +651,57 @@ class _MeetingProposalFormState extends State<MeetingProposalForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final now = tz.TZDateTime.from(clock.now(), cityLocation(widget.timezone));
-    final firstDate = DateTime(now.year, now.month, now.day);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.meetingFormTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        CityDateTimePicker(
-          value: _time,
-          timezone: widget.timezone,
-          city: widget.city,
-          firstDate: firstDate,
-          lastDate: firstDate.add(const Duration(days: 365)),
-          onChanged: (value) => setState(() {
-            _time = value;
-            _timeError = null;
-          }),
-        ),
-        if (_timeError != null)
-          Text(
-            _timeError!,
-            key: const Key('meeting-time-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        TextField(
-          key: const Key('meeting-place'),
-          controller: _place,
-          decoration: InputDecoration(labelText: l.meetingPlaceLabel),
-          onChanged: (_) {
-            if (_placeError != null) setState(() => _placeError = null);
-          },
-        ),
-        if (_placeError != null)
-          Text(
-            _placeError!,
-            key: const Key('meeting-place-error'),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(
-              key: const Key('meeting-send'),
-              onPressed: widget.busy ? null : _submit,
-              child: Text(l.meetingSaveProposal),
+    return FormSection(
+      title: l.meetingFormTitle,
+      description: l.meetingProposalNextStep,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CampusSpace.sm,
+        children: [
+          TextField(
+            key: const Key('meeting-place'),
+            controller: _place,
+            enabled: !widget.busy,
+            decoration: InputDecoration(
+              labelText: l.meetingPlaceLabel,
+              errorText: _placeError,
             ),
-            TextButton(
-              key: const Key('meeting-form-cancel'),
-              onPressed: widget.busy ? null : widget.onCancel,
-              child: Text(l.meetingDismiss),
+            onChanged: (_) {
+              if (_placeError != null) setState(() => _placeError = null);
+            },
+          ),
+          AgreementTimeField(
+            value: _time,
+            timezone: widget.timezone,
+            city: widget.city,
+            enabled: !widget.busy,
+            onChanged: (value) => setState(() {
+              _time = value;
+              _timeError = null;
+            }),
+          ),
+          if (_timeError != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _timeError!,
+                key: const Key('meeting-time-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
-          ],
-        ),
-      ],
+          BusyAction(
+            key: const Key('meeting-send'),
+            onPressed: _submit,
+            busy: widget.busy,
+            label: l.meetingSaveProposal,
+          ),
+          TextButton(
+            key: const Key('meeting-form-cancel'),
+            onPressed: widget.busy ? null : widget.onCancel,
+            child: Text(l.meetingDismiss),
+          ),
+        ],
+      ),
     );
   }
 }

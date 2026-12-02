@@ -7,6 +7,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
@@ -152,13 +155,8 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
     await _reload();
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Future<void> _confirm() async {
+    if (_busy) return;
     final l = context.l10n;
     setState(() {
       _busy = true;
@@ -166,13 +164,12 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
     });
     final idempotencyKey = _idempotencyKey ??= const Uuid().v7();
     try {
-      final output = await ref
+      await ref
           .read(noMeetingStateProvider(_ids).notifier)
           .confirm(idempotencyKey: idempotencyKey);
       if (!mounted) return;
       ref.invalidate(meetingInteractionProvider(_ids));
       refreshInteractionLists(ref);
-      _showMessage(output.completed ? l.noMeetingCompleted : l.noMeetingSent);
     } on Object catch (error) {
       if (mounted) {
         setState(() => _error = noMeetingFailureMessage(l, error));
@@ -191,40 +188,26 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
     });
     final state = ref.watch(noMeetingStateProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));
-    return Scaffold(
-      appBar: AppBar(title: Text(l.noMeetingTitle)),
-      body: switch ((state, listing)) {
-        (AsyncData(value: final data), AsyncData(value: final listing)) =>
-          RefreshIndicator(onRefresh: _refresh, child: _content(data, listing)),
-        (AsyncError(:final error), _) => _failure(
-          noMeetingFailureMessage(l, error),
-        ),
-        (_, AsyncError(:final error)) => _failure(
-          noMeetingFailureMessage(l, error),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    );
-  }
-
-  Widget _failure(String message) {
-    final l = context.l10n;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return switch ((state, listing)) {
+      (AsyncData(value: final data), AsyncData(value: final listing)) =>
+        _content(data, listing),
+      (AsyncError(:final error), _) ||
+      (_, AsyncError(:final error)) => FlowScaffold(
+        title: l.noMeetingTitle,
+        footer: [OutlinedButton(onPressed: _retry, child: Text(l.errorRetry))],
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              message,
-              key: const Key('no-meeting-load-error'),
-              textAlign: TextAlign.center,
-            ),
+          InlineNotice(
+            key: const Key('no-meeting-load-error'),
+            message: noMeetingFailureMessage(l, error),
+            tone: NoticeTone.error,
           ),
-          TextButton(onPressed: _retry, child: Text(l.errorRetry)),
         ],
       ),
-    );
+      _ => FlowScaffold(
+        title: l.noMeetingTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      ),
+    };
   }
 
   Widget _content(NoMeetingOutput state, ListingOutput listing) {
@@ -241,77 +224,95 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
         .where((item) => item.participantId != me)
         .firstOrNull;
     final completed = state.completed;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              key: const Key('no-meeting-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        Text(l.noMeetingIntro),
-        const SizedBox(height: 16),
-        _consent(
-          key: const Key('no-meeting-your-consent'),
-          label: l.noMeetingYourConsent,
-          confirmedAt: mine?.confirmedAt,
-          timezone: listing.cityTimezone,
-          city: city,
-        ),
-        const SizedBox(height: 8),
-        _consent(
-          key: const Key('no-meeting-other-consent'),
-          label: l.noMeetingOtherConsent,
-          confirmedAt: other?.confirmedAt,
-          timezone: listing.cityTimezone,
-          city: city,
-        ),
-        if (state.agreedAt != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            l.noMeetingAgreedAt(
-              _time(l, state.agreedAt!, listing.cityTimezone, city),
-            ),
-            key: const Key('no-meeting-agreed-at'),
-          ),
-        ],
-        if (completed) ...[
-          const SizedBox(height: 16),
-          Chip(
-            key: const Key('no-meeting-completed'),
-            avatar: const Icon(Icons.check_circle_outline, size: 18),
-            label: Text(l.noMeetingCompletedStatus),
-          ),
-          if (state.completedAt != null)
-            Text(
-              l.noMeetingCompletedAt(
-                _time(l, state.completedAt!, listing.cityTimezone, city),
-              ),
-              key: const Key('no-meeting-completed-at'),
-            ),
-        ] else if (state.confirmedByMe) ...[
-          const SizedBox(height: 16),
-          Text(l.noMeetingWaiting, key: const Key('no-meeting-waiting')),
-          TextButton.icon(
+    return FlowScaffold(
+      title: l.noMeetingTitle,
+      icon: Icons.handshake_outlined,
+      pinFooter: true,
+      onRefresh: _refresh,
+      footer: [
+        if (!completed && state.confirmedByMe)
+          OutlinedButton.icon(
             key: const Key('no-meeting-refresh'),
             onPressed: _busy ? null : _refresh,
             icon: const Icon(Icons.refresh),
             label: Text(l.noMeetingRefresh),
-          ),
-        ] else ...[
-          const SizedBox(height: 16),
-          FilledButton.icon(
+          )
+        else if (!completed)
+          BusyAction(
             key: const Key('no-meeting-confirm'),
-            onPressed: _busy ? null : _confirm,
-            icon: const Icon(Icons.check),
-            label: Text(l.noMeetingConfirm),
+            onPressed: _confirm,
+            busy: _busy,
+            label: l.noMeetingConfirm,
           ),
-        ],
+      ],
+      children: [
+        FormSection(
+          title: listing.title,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CampusSpace.sm,
+            children: [
+              Text(l.noMeetingIntro),
+              if (state.agreedAt case final agreedAt?)
+                Text(
+                  l.noMeetingAgreedAt(
+                    _time(l, agreedAt, listing.cityTimezone, city),
+                  ),
+                  key: const Key('no-meeting-agreed-at'),
+                ),
+            ],
+          ),
+        ),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: CampusSpace.page,
+            child: Column(
+              children: [
+                _consent(
+                  key: const Key('no-meeting-your-consent'),
+                  label: l.noMeetingYourConsent,
+                  confirmedAt: mine?.confirmedAt,
+                  timezone: listing.cityTimezone,
+                  city: city,
+                ),
+                const Divider(),
+                _consent(
+                  key: const Key('no-meeting-other-consent'),
+                  label: l.noMeetingOtherConsent,
+                  confirmedAt: other?.confirmedAt,
+                  timezone: listing.cityTimezone,
+                  city: city,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_error != null)
+          InlineNotice(
+            message: _error!,
+            tone: NoticeTone.error,
+            key: const Key('no-meeting-error'),
+          ),
+        if (completed) ...[
+          InlineNotice(
+            message: l.noMeetingCompletedStatus,
+            tone: NoticeTone.success,
+            key: const Key('no-meeting-completed'),
+          ),
+          if (state.completedAt case final completedAt?)
+            Text(
+              l.noMeetingCompletedAt(
+                _time(l, completedAt, listing.cityTimezone, city),
+              ),
+              key: const Key('no-meeting-completed-at'),
+            ),
+        ] else if (state.confirmedByMe)
+          InlineNotice(
+            message: l.noMeetingWaiting,
+            tone: NoticeTone.warning,
+            key: const Key('no-meeting-waiting'),
+          ),
       ],
     );
   }
@@ -324,20 +325,15 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
     required String city,
   }) {
     final l = context.l10n;
-    return Padding(
+    return TimelineEntry(
       key: key,
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          Text(
-            confirmedAt == null
-                ? l.noMeetingNotConfirmed
-                : l.noMeetingConfirmedAt(_time(l, confirmedAt, timezone, city)),
-          ),
-        ],
-      ),
+      title: label,
+      icon: confirmedAt == null
+          ? Icons.schedule_outlined
+          : Icons.check_circle_outline,
+      detail: confirmedAt == null
+          ? l.noMeetingNotConfirmed
+          : l.noMeetingConfirmedAt(_time(l, confirmedAt, timezone, city)),
     );
   }
 
@@ -352,5 +348,6 @@ class _NoMeetingScreenState extends ConsumerState<NoMeetingScreen>
     city: city,
     l10n: l,
     includeDate: true,
+    alwaysShowZone: true,
   );
 }

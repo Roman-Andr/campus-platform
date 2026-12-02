@@ -487,6 +487,7 @@ class EventSummary extends StatelessWidget {
   const EventSummary({
     required this.listing,
     this.showEmptySeats = false,
+    this.alwaysShowZone = false,
     super.key,
   });
 
@@ -497,6 +498,7 @@ class EventSummary extends StatelessWidget {
   /// Participants get the "no seats left" state from the seat section; the
   /// author needs the counter to see that the last seat has been taken.
   final bool showEmptySeats;
+  final bool alwaysShowZone;
 
   @override
   Widget build(BuildContext context) {
@@ -511,6 +513,7 @@ class EventSummary extends StatelessWidget {
       city: listing.cityTimezone,
       l10n: l,
       includeDate: true,
+      alwaysShowZone: alwaysShowZone,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

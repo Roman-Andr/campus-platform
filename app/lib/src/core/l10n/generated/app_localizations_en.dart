@@ -1010,6 +1010,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meetingChangeProposal => 'Change proposal';
 
   @override
+  String get meetingProposalNextStep =>
+      'The other participant must confirm the new time and place. Any current meeting stays in effect until then.';
+
+  @override
   String get meetingFormTitle => 'Time and place';
 
   @override
@@ -1949,6 +1953,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String lessonCounterpart(String name) {
     return 'With: $name';
   }
+
+  @override
+  String get lessonProposalNextStep =>
+      'The other participant will review your options and can confirm a time.';
 
   @override
   String lessonOptionsHint(int min, int max) {
@@ -3094,6 +3102,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noShowReasonLabel => 'Reason';
+
+  @override
+  String get interactionReasonLabel => 'Reason';
 
   @override
   String get noShowAnswerLabel => 'Why the meeting did take place';
