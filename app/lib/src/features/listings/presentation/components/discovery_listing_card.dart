@@ -61,6 +61,7 @@ class DiscoveryListingCard extends StatelessWidget {
                         children: [
                           Wrap(
                             spacing: CampusSpace.xs,
+                            runSpacing: CampusSpace.xs,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               if (pinned)
@@ -76,6 +77,13 @@ class DiscoveryListingCard extends StatelessWidget {
                                       : listingKindName(l, kind.apiValue),
                                 ),
                               ),
+                              if (kind != null &&
+                                  item.status != ListingStatus.active)
+                                StatusLabel(
+                                  data: StatusViewData(
+                                    label: listingStatusLabel(l, item.status),
+                                  ),
+                                ),
                             ],
                           ),
                           Text(item.title, style: typography.titleSmall),

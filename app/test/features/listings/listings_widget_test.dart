@@ -87,7 +87,9 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final server =
-        FakeHttpAdapter(feed: pageJson([listingJson(author: 'other')]))..route(
+        FakeHttpAdapter(
+          feed: pageJson([listingJson(author: 'other', status: 'busy')]),
+        )..route(
           (options) => options.path.endsWith('/token/refresh')
               ? jsonBody(200, tokensJson(1))
               : options.path.endsWith('/waitlist/me')
@@ -97,6 +99,7 @@ void main() {
               : jsonBody(200, listingJson(author: 'other')),
         );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    expect(find.text('Reserved'), findsOneWidget);
     await tester.tap(find.text('A desk'));
     await tester.pumpAndSettle();
     expect(find.text('Author: Ivan Ivanov'), findsOneWidget);
