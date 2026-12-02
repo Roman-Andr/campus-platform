@@ -28851,9 +28851,11 @@
             "title": "Reason"
           },
           "refunds_confirmed": {
-            "type": "boolean",
-            "title": "Refunds Confirmed",
-            "default": false
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Refunds Confirmed"
           }
         },
         "additionalProperties": false,

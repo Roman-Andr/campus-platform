@@ -3621,11 +3621,8 @@ export interface components {
     CancelListingInput: {
       /** Reason */
       reason?: string | null;
-      /**
-       * Refunds Confirmed
-       * @default false
-       */
-      refunds_confirmed: boolean;
+      /** Refunds Confirmed */
+      refunds_confirmed?: boolean | null;
     };
     /**
      * CancellationActor

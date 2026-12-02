@@ -572,7 +572,7 @@ class CancelListingInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     reason: str | None = None
-    refunds_confirmed: bool = False
+    refunds_confirmed: bool | None = None
 
 
 class ListingCancellationPreview(BaseModel):
@@ -1708,7 +1708,7 @@ async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
             listing,
             reason or "listing_cancelled",
             actor_id=principal.user_id,
-            refunds_confirmed=data is not None and data.refunds_confirmed,
+            refunds_confirmed=data is not None and data.refunds_confirmed is True,
         )
     else:
         await cancel_listing_by_author(
