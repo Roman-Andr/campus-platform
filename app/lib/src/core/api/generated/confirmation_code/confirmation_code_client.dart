@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/code_confirm_input.dart' as models show CodeConfirmInput;
 import 'models/code_confirm_output.dart' as models show CodeConfirmOutput;
+import 'models/code_issue_input.dart' as models show CodeIssueInput;
 import 'models/code_issue_output.dart' as models show CodeIssueOutput;
 
 class ConfirmationCodeClient {
@@ -15,11 +16,11 @@ class ConfirmationCodeClient {
 
   /// Issue Code
   ///
-  /// Issue a six-digit code for this participant to show to the other one.
+  /// Issue a six-digit code for the selected action.
   ///
-  /// The code has six decimal digits (leading zeroes included), lives for the
-  /// configured 30 seconds and carries the cumulative limit of incorrect
-  /// entries. Reissuing replaces the code but never resets that limit.
+  /// Both participants can request their own code. A new request replaces
+  /// only that presenter's code. Codes live for the configured 30 seconds
+  /// and share the interaction's cumulative limit of incorrect entries.
   Future<models.CodeIssueOutput> issueCode({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -33,6 +34,7 @@ class ConfirmationCodeClient {
     Options? options,
     required String listingId,
     required String interactionId,
+    required models.CodeIssueInput body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
       throw ArgumentError('Invalid path segment.');
@@ -44,7 +46,13 @@ class ConfirmationCodeClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
@@ -54,6 +62,7 @@ class ConfirmationCodeClient {
           Uri.encodeComponent(interactionId) +
           "/code",
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.CodeIssueOutput.fromJson(
@@ -63,7 +72,7 @@ class ConfirmationCodeClient {
 
   /// Confirm Code
   ///
-  /// Complete an accepted interaction with the other participant's code.
+  /// Apply the action bound to the other participant's code.
   ///
   /// The server checks the code against a keyed hash and increments the
   /// counter in the request transaction. A wrong entry is returned as an

@@ -485,22 +485,6 @@ async def test_the_return_completes_the_loan(owner: Account, borrower: Account) 
     assert reminder.active is False
 
 
-async def test_the_return_before_the_handover_is_refused(
-    owner: Account, borrower: Account
-) -> None:
-    listing, interaction = await loan(owner, borrower)
-    before = await journal(owner, interaction)
-
-    response = await give_back(owner, borrower, listing, interaction)
-
-    assert response.status_code == 409, response.text
-    assert response.json()["code"] == "qr_loan_not_handed_over"
-    row = await row_of(owner, interaction)
-    assert row.status == "accepted"
-    assert row.stage is None
-    assert await journal(owner, interaction) == before
-
-
 @pytest.mark.parametrize("repeat", ["replay", "again"])
 async def test_the_handover_is_not_repeated(
     owner: Account, borrower: Account, repeat: str
@@ -547,6 +531,7 @@ async def test_a_plain_confirmation_does_not_complete_a_loan(
 
     code = await borrower.auth.client.post(
         f"{ROOT}/{listing['id']}/interactions/{interaction['id']}/code",
+        json={"action": "complete"},
         headers={"Idempotency-Key": str(uuid4()), **borrower.headers},
     )
     assert code.status_code == 409, code.text

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../chat/chat_fixtures.dart' show chatJson, testChatId;
 import 'fixtures.dart';
 
 const organizerId = '01890a5d-ac96-774b-bcce-b302099a8058';
@@ -127,6 +128,20 @@ class FakeEventBackend {
   ResponseBody reply(RequestOptions options) {
     final path = options.path;
     final method = options.method;
+    if (method == 'GET' && path == '/api/v1/chats') {
+      return jsonBody(
+        200,
+        pageJson([
+          if (participants.contains(viewer))
+            chatJson(
+              id: testChatId,
+              kind: 'event',
+              listingId: id,
+              listingTitle: title,
+            ).toJson(),
+        ]),
+      );
+    }
     if (path.endsWith('/token/refresh')) {
       return jsonBody(200, tokensJson(1));
     }
@@ -410,6 +425,7 @@ void main() {
 
     expect(find.byKey(const Key('event-seat-open')), findsOneWidget);
     expect(find.text('Seats left: 2'), findsOneWidget);
+    expect(find.byKey(const Key('listing-group-chat')), findsNothing);
     expect(find.text('Sign up'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('event-signup')));
@@ -420,6 +436,14 @@ void main() {
           request.path == '/api/v1/listings/event-1/signup',
     );
     expect(signup.json['join_queue'], isFalse);
+    expect(find.byKey(const Key('listing-group-chat')), findsOneWidget);
+    expect(
+      server.sent.any(
+        (request) =>
+            request.path == '/api/v1/chats' && request.query['kind'] == 'event',
+      ),
+      isTrue,
+    );
     expect(find.byKey(const Key('event-seat-registered')), findsOneWidget);
     expect(find.text('You are registered'), findsOneWidget);
     expect(find.text('Seats left: 1'), findsOneWidget);
@@ -435,6 +459,8 @@ void main() {
       isNotEmpty,
     );
     expect(find.byKey(const Key('event-seat-open')), findsOneWidget);
+
+    expect(find.byKey(const Key('listing-group-chat')), findsNothing);
 
     // Somebody else takes the last seats while the card is open.
     backend

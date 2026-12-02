@@ -12,7 +12,9 @@ part 'chat_api.g.dart';
 /// testable without a network and carries the explicit message idempotency
 /// key, which the queue persists with the row.
 abstract interface class ChatApi {
-  Future<PageChatOutput> listChats({String? cursor});
+  Future<PageChatOutput> listChats({String? cursor, ListChatsKind? kind});
+
+  Future<List<MemberOutput>> listMembers(String chatId);
 
   Future<PageChatSearchResult> searchChats({
     required String query,
@@ -105,8 +107,16 @@ class GeneratedChatApi implements ChatApi {
   ChatsClient get _chats => _api.chats;
 
   @override
-  Future<PageChatOutput> listChats({String? cursor}) =>
-      _chats.listChats(orderBy: ListChatsOrderBy.updatedAt, cursor: cursor);
+  Future<PageChatOutput> listChats({String? cursor, ListChatsKind? kind}) =>
+      _chats.listChats(
+        orderBy: ListChatsOrderBy.updatedAt,
+        cursor: cursor,
+        kind: kind,
+      );
+
+  @override
+  Future<List<MemberOutput>> listMembers(String chatId) =>
+      _chats.listChatMembers(chatId: chatId);
 
   @override
   Future<PageChatSearchResult> searchChats({

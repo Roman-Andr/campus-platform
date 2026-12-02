@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/generated/campus_api.dart';
+import '../../../core/design_system/components/components.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
@@ -248,14 +249,17 @@ class _ResultTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final other = otherParticipant(result.chat, user?.id);
-    final name = other == null ? l10n.chatsUnnamed : participantName(other);
+    final name = chatDisplayName(l10n, result.chat, user?.id);
     return ListTile(
       key: ValueKey('chat-search-result-${result.message.id}'),
       onTap: onTap,
-      leading: CircleAvatar(
-        child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase()),
-      ),
+      leading: isGroupChat(result.chat)
+          ? CampusAvatar(label: name)
+          : CircleAvatar(
+              child: Text(
+                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              ),
+            ),
       title: Row(
         children: [
           Expanded(

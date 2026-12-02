@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../application/skills.dart';
@@ -15,7 +18,6 @@ class SkillsForm extends ConsumerWidget {
   const SkillsForm({
     required this.submitLabel,
     required this.onSaved,
-    this.secondary,
     super.key,
   });
 
@@ -23,9 +25,6 @@ class SkillsForm extends ConsumerWidget {
 
   /// Called after the server saved the lists.
   final VoidCallback onSaved;
-
-  /// An extra action next to saving, e.g. skipping the step.
-  final Widget? secondary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +38,6 @@ class SkillsForm extends ConsumerWidget {
         initial: skills.value,
         submitLabel: submitLabel,
         onSaved: onSaved,
-        secondary: secondary,
       ),
       _ => const Center(child: CircularProgressIndicator()),
     };
@@ -51,13 +49,11 @@ class _SkillsEditor extends ConsumerStatefulWidget {
     required this.initial,
     required this.submitLabel,
     required this.onSaved,
-    this.secondary,
   });
 
   final SkillsOutput? initial;
   final String submitLabel;
   final VoidCallback onSaved;
-  final Widget? secondary;
 
   @override
   ConsumerState<_SkillsEditor> createState() => _SkillsEditorState();
@@ -74,7 +70,7 @@ class _SkillsEditorState extends ConsumerState<_SkillsEditor> {
     final tag = await showModalBottomSheet<SkillTagOutput>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      sheetAnimationStyle: CampusMotion.modalStyle(context),
       builder: (context) =>
           SkillSearchSheet(exclude: {for (final tag in chosen) tag.id}),
     );
@@ -126,7 +122,7 @@ class _SkillsEditorState extends ConsumerState<_SkillsEditor> {
             () => _can = [..._can.where((other) => other.id != tag.id)],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: CampusSpace.md),
         _SkillSection(
           key: const Key('skills-wants'),
           title: l10n.profileSkillsWants,
@@ -139,23 +135,20 @@ class _SkillsEditorState extends ConsumerState<_SkillsEditor> {
         ),
         if (error != null)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Text(
-              error,
+            padding: const EdgeInsets.only(top: CampusSpace.md),
+            child: InlineNotice(
               key: const Key('skills-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              message: error,
+              tone: NoticeTone.error,
             ),
           ),
-        const SizedBox(height: 24),
-        FilledButton(
+        const SizedBox(height: CampusSpace.lg),
+        BusyAction(
           key: const Key('skills-save'),
-          onPressed: _busy ? null : () => unawaited(_save()),
-          child: Text(widget.submitLabel),
+          busy: _busy,
+          onPressed: () => unawaited(_save()),
+          label: widget.submitLabel,
         ),
-        if (widget.secondary case final secondary?) ...[
-          const SizedBox(height: 8),
-          secondary,
-        ],
       ],
     );
   }
@@ -180,31 +173,27 @@ class _SkillSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final tag in tags)
-              InputChip(
-                key: Key('skill-${tag.code}'),
-                label: Text(tag.name),
-                deleteButtonTooltipMessage: l10n.profileSkillRemove(tag.name),
-                onDeleted: enabled ? () => onRemove(tag) : null,
-              ),
-            ActionChip(
-              key: const Key('skills-add'),
-              avatar: const Icon(Icons.add),
-              label: Text(l10n.profileSkillsAdd),
-              onPressed: enabled ? onAdd : null,
+    return FormSection(
+      title: title,
+      child: Wrap(
+        spacing: CampusSpace.sm,
+        runSpacing: CampusSpace.sm,
+        children: [
+          for (final tag in tags)
+            InputChip(
+              key: Key('skill-${tag.code}'),
+              label: Text(tag.name),
+              deleteButtonTooltipMessage: l10n.profileSkillRemove(tag.name),
+              onDeleted: enabled ? () => onRemove(tag) : null,
             ),
-          ],
-        ),
-      ],
+          ActionChip(
+            key: const Key('skills-add'),
+            avatar: const Icon(Icons.add),
+            label: Text(l10n.profileSkillsAdd),
+            onPressed: enabled ? onAdd : null,
+          ),
+        ],
+      ),
     );
   }
 }

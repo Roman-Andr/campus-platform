@@ -16,6 +16,13 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
 void main() {
+  final requiredChoice = find.byKey(const Key('consent-required'));
+  final acceptAction = find.byKey(const Key('consent-accept'));
+  final acceptButton = find.descendant(
+    of: acceptAction,
+    matching: find.byType(FilledButton),
+  );
+
   test('required documents exclude the optional cross-border decision', () {
     final documents = consentDocumentsJson
         .map(DocumentOutput.fromJson)
@@ -82,6 +89,12 @@ void main() {
   testWidgets(
     'new versions block controls, then retry and restore the screen',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 700);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final server = FakeHttpAdapter();
       var accepted = false;
       server.route((options) {
@@ -125,17 +138,31 @@ void main() {
       expect(find.text('Обновление документов'), findsOneWidget);
       expect(find.byKey(const Key('consent-accept')), findsOneWidget);
       expect(completed, isFalse);
-      expect(
-        tester
-            .widget<FilledButton>(find.byKey(const Key('consent-accept')))
-            .onPressed,
-        isNull,
-      );
+      expect(tester.widget<FilledButton>(acceptButton).onPressed, isNull);
       // Back and changing the underlying route cannot expose its controls.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Обновление документов'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('consent-required')));
+      final rules = find.text('Правила сообщества');
+      await tester.ensureVisible(rules);
+      await tester.tap(rules);
+      await tester.pumpAndSettle();
+      expect(find.text('Document text'), findsOneWidget);
+      expect(find.widgetWithText(AlertDialog, 'Версия 1'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Document text'), findsNothing);
+      expect(completed, isFalse);
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.byKey(const Key('consent-cross-border')),
+            )
+            .value,
+        isFalse,
+      );
+      await tester.ensureVisible(requiredChoice);
+      await tester.tap(requiredChoice);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('consent-accept')));
       await tester.tap(find.byKey(const Key('consent-accept')));
@@ -190,18 +217,14 @@ void main() {
             .then<void>((_) {}, onError: (Object _) {}),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('consent-required')));
+      await tester.ensureVisible(requiredChoice);
+      await tester.tap(requiredChoice);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('consent-accept')));
       await tester.tap(find.byKey(const Key('consent-accept')));
       await tester.pumpAndSettle();
       expect(container.read(consentGateProvider), isTrue);
-      expect(
-        tester
-            .widget<FilledButton>(find.byKey(const Key('consent-accept')))
-            .onPressed,
-        isNull,
-      );
+      expect(tester.widget<FilledButton>(acceptButton).onPressed, isNull);
       expect(
         tester
             .widget<CheckboxListTile>(find.byKey(const Key('consent-required')))
@@ -250,7 +273,9 @@ void main() {
           ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Выйти из аккаунта'));
+    final signOut = find.text('Выйти из аккаунта');
+    await tester.ensureVisible(signOut);
+    await tester.tap(signOut);
     await tester.pumpAndSettle();
     expect(rejected, isTrue);
     expect(find.text('Вход'), findsOneWidget);
