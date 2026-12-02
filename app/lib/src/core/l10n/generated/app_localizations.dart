@@ -3818,6 +3818,60 @@ abstract class AppLocalizations {
   /// **'Вы не можете действовать по этому запросу.'**
   String get helpForbidden;
 
+  /// Explains a concurrent change when the author acts on a response.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклики изменились. Обновите запрос, чтобы узнать, выбран ли уже исполнитель.'**
+  String get helpSelectionConflict;
+
+  /// Status of a help request with a selected executor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Исполнитель выбран'**
+  String get helpExecutorFound;
+
+  /// Explains why a busy help request does not accept new responses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Исполнитель уже выбран. Новые отклики закрыты.'**
+  String get helpResponsesClosed;
+
+  /// Reloads the listing and responses after a concurrent change.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить запрос'**
+  String get helpRefreshRequest;
+
+  /// Moves to the responses to an owned help request.
+  ///
+  /// In ru, this message translates to:
+  /// **'К откликам'**
+  String get helpViewResponses;
+
+  /// Moves to the lesson requests for an owned skill listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'К занятиям'**
+  String get skillViewLessons;
+
+  /// Empty state for an owned help request.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откликов пока нет.'**
+  String get helpNoResponses;
+
+  /// Empty state for an owned skill listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Занятий пока нет.'**
+  String get skillNoLessons;
+
+  /// Explains the consequences of choosing an executor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите одного исполнителя. Остальные отклики останутся в резерве.'**
+  String get helpResponseSelectionHint;
+
   /// Heading of the applications to a help request.
   ///
   /// In ru, this message translates to:

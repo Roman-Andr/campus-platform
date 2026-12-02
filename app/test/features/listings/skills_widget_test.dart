@@ -427,8 +427,9 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await openSkillListing(tester);
     expect(find.text('Online meeting'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('lesson-repeat-request-1')));
-    await tester.pumpAndSettle();
+    expect(find.text('Busy'), findsNothing);
+    expect(find.byKey(const Key('lesson-propose')), findsNothing);
+    await tapVisible(tester, find.byKey(const Key('lesson-repeat-request-1')));
     expect(find.text('Another lesson with Petr Petrov'), findsOneWidget);
     expect(find.text('With: Petr Petrov'), findsOneWidget);
     await tester.enterText(
