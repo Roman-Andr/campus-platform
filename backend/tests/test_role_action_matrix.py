@@ -15,6 +15,7 @@ from campus.modules.identity import (
     User,
 )
 from campus.modules.moderation import ComplaintCase, ComplaintReason
+from tests.panel import open_panel
 from tests.role_action_matrix import (
     ALIASES,
     COLUMNS,
@@ -167,6 +168,7 @@ async def actor(case: Case, auth: Auth, places: Places) -> Account:
             )
         )
     await auth.db.commit()
+    await open_panel(auth.db, account.tokens)
     return account
 
 

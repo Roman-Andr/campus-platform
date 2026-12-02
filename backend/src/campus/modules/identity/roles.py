@@ -36,6 +36,7 @@ from campus.core.web import (
     api_router,
 )
 from campus.modules.identity.models import User
+from campus.modules.identity.panel import require_panel_session
 
 FORBIDDEN = ProblemType("forbidden", 403, N_("Forbidden"))
 
@@ -170,11 +171,28 @@ def require_roles(*roles: Role) -> Callable[..., None]:
 
 
 def admin_router() -> APIRouter:
-    """All panel routes must be included beneath this protected router."""
+    """All panel routes must be included beneath this protected router.
+
+    It requires a moderator or administrator role, then a live web panel
+    session that passed the second factor.
+    """
     return api_router(
         prefix="/admin",
-        dependencies=[Depends(require_roles(Role.MODERATOR, Role.ADMINISTRATOR))],
+        dependencies=[
+            Depends(require_roles(Role.MODERATOR, Role.ADMINISTRATOR)),
+            Depends(require_panel_session),
+        ],
         responses={
-            403: {"model": Problem, "description": "Permission denied (forbidden)."}
+            401: {
+                "model": Problem,
+                "description": "Invalid credentials or the web panel session"
+                " ended (unauthorized, panel_session_expired).",
+            },
+            403: {
+                "model": Problem,
+                "description": "Permission denied (forbidden), not a web panel"
+                " session (panel_session_required) or the second factor not"
+                " passed (second_factor_required).",
+            },
         },
     )

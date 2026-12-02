@@ -213,6 +213,53 @@ class Settings(BaseSettings):
         ),
     )
 
+    # Web panel of moderators and administrators (specification, 5.5.4;
+    # Appendix 4): a short session and a mandatory TOTP second factor.
+    panel_session_ttl: timedelta = Field(
+        default=timedelta(hours=12),
+        gt=timedelta(0),
+        description="Longest life of a web panel session from its sign-in.",
+    )
+    panel_session_idle_timeout: timedelta = Field(
+        default=timedelta(minutes=30),
+        gt=timedelta(0),
+        description="A web panel session without activity this long ends.",
+    )
+    second_factor_recovery_codes: int = Field(
+        default=10, ge=1, description="Recovery codes issued with the second factor."
+    )
+    second_factor_max_attempts: int = Field(
+        default=5,
+        ge=1,
+        description="Wrong TOTP or recovery codes in a row before input is locked.",
+    )
+    second_factor_lockout: timedelta = Field(
+        default=timedelta(minutes=15),
+        gt=timedelta(0),
+        description="How long second factor input stays locked after the attempts.",
+    )
+    second_factor_valid_window: int = Field(
+        default=1,
+        ge=0,
+        le=2,
+        description="TOTP time steps accepted before and after the current one.",
+    )
+    second_factor_issuer: str = Field(
+        default="Campus",
+        min_length=1,
+        max_length=64,
+        description="Issuer shown by authenticator apps.",
+    )
+    second_factor_encryption_keys: Annotated[list[SecretStr], NoDecode] = Field(
+        default_factory=list,
+        description=(
+            "Keys that encrypt TOTP secrets (AES-256-GCM): comma-separated"
+            " base64 32-byte keys. The first one encrypts, all decrypt; required"
+            " by second factor endpoints. Secrets live as long as the second"
+            " factor, so keep an old key until no secret is sealed with it."
+        ),
+    )
+
     profile_max_course: int = Field(
         default=6,
         ge=1,
@@ -243,14 +290,16 @@ class Settings(BaseSettings):
                 ip_address(entry)
         return ",".join(entries)
 
-    @field_validator("idempotency_encryption_keys", mode="before")
+    @field_validator(
+        "idempotency_encryption_keys", "second_factor_encryption_keys", mode="before"
+    )
     @classmethod
     def _split_encryption_keys(cls, value: object) -> object:
         if isinstance(value, str):
             return [key.strip() for key in value.split(",") if key.strip()]
         return value
 
-    @field_validator("idempotency_encryption_keys")
+    @field_validator("idempotency_encryption_keys", "second_factor_encryption_keys")
     @classmethod
     def _check_encryption_keys(cls, value: list[SecretStr]) -> list[SecretStr]:
         keys = [encryption_key(key) for key in value]

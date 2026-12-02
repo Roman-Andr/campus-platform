@@ -23,7 +23,9 @@ from campus.modules.identity.emails import router as email_router
 from campus.modules.identity.models import (
     Block,
     NameChange,
+    RecoveryCode,
     RefreshToken,
+    SecondFactor,
     Session,
     SignInCode,
     SkillTag,
@@ -53,6 +55,10 @@ from campus.modules.identity.roles import (
     admin_router,
     require_roles,
 )
+from campus.modules.identity.second_factor import (
+    admin_router as second_factor_admin_router,
+)
+from campus.modules.identity.second_factor import router as second_factor_router
 from campus.modules.identity.session_events import (
     SessionsRevoked,
     replay_session_events,
@@ -76,10 +82,12 @@ __all__ = [
     "PermissionContext",
     "Permissions",
     "ProfiledUser",
+    "RecoveryCode",
     "RefreshToken",
     "RemovedRole",
     "Role",
     "RoleAssignment",
+    "SecondFactor",
     "Session",
     "SessionsRevoked",
     "SignInCode",
@@ -107,6 +115,8 @@ __all__ = [
     "revoke_role",
     "revoke_user_roles",
     "router",
+    "second_factor_admin_router",
+    "second_factor_router",
     "seed_documents",
     "seed_skill_tags",
     "serialize_contact_pair",

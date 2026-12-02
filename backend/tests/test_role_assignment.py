@@ -33,6 +33,7 @@ from campus.modules.identity import (
 )
 from campus.modules.identity.models import User
 from tests import test_profile
+from tests.panel import open_panel
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places, moscow_profile
 
@@ -71,6 +72,7 @@ async def sign_in(
 ) -> tuple[Account, UUID]:
     """An account with a completed profile and, if given, the future type."""
     account = Account(auth, await auth.login(email=email))
+    await open_panel(auth.db, account.tokens)
     employee = kind in {"employee", "former_employee"}
     profile = moscow_profile(places, course=None if employee else 2)
     assert (await account.put(profile)).status_code == 200

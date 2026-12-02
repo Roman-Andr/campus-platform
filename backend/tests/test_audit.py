@@ -40,6 +40,7 @@ from campus.modules.identity import (
     admin_router,
 )
 from tests import test_profile
+from tests.panel import open_panel
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places
 
@@ -74,6 +75,7 @@ class Staff:
 
 async def sign_in(auth: Auth, email: str) -> tuple[Account, UUID]:
     account = Account(auth, await auth.login(email=email))
+    await open_panel(auth.db, account.tokens)
     return account, UUID(account.tokens["user"]["id"])
 
 

@@ -44,6 +44,7 @@ from campus.modules.reputation import (
     ProfileAggregate,
     refresh_aggregates,
 )
+from tests.panel import open_panel
 from tests.test_event_attendance import event_at, signup
 from tests.test_identity import Auth
 from tests.test_listing_purchase import (
@@ -151,6 +152,7 @@ async def grant(account: Account, role: Role, places: Places | None = None) -> N
         scope["dormitory_id"] = places.dubki
     db.add(RoleAssignment(user_id=user_id(account), role=role, **scope))
     await db.commit()
+    await open_panel(db, account.tokens)
 
 
 @pytest.fixture

@@ -135,6 +135,8 @@ enum ProblemCodeValue {
   notificationQuietHoursInvalid("notification_quiet_hours_invalid"),
   notificationSettingsVersionConflict("notification_settings_version_conflict"),
   notificationTypeUnknown("notification_type_unknown"),
+  panelSessionExpired("panel_session_expired"),
+  panelSessionRequired("panel_session_required"),
   photoUnavailable("photo_unavailable"),
   profileIncomplete("profile_incomplete"),
   purchasePaymentCancelled("purchase_payment_cancelled"),
@@ -185,6 +187,13 @@ enum ProblemCodeValue {
   reviewWindowClosed("review_window_closed"),
   roleAlreadyAssigned("role_already_assigned"),
   roleAssignmentNotFound("role_assignment_not_found"),
+  secondFactorCodeInvalid("second_factor_code_invalid"),
+  secondFactorEnrolled("second_factor_enrolled"),
+  secondFactorLocked("second_factor_locked"),
+  secondFactorNotEnrolled("second_factor_not_enrolled"),
+  secondFactorNotFound("second_factor_not_found"),
+  secondFactorRequired("second_factor_required"),
+  secondFactorResetSelf("second_factor_reset_self"),
   sessionNotFound("session_not_found"),
   signInCodeAttemptsExceeded("sign_in_code_attempts_exceeded"),
   signInCodeExpired("sign_in_code_expired"),
@@ -564,6 +573,12 @@ sealed class ProblemCode {
   static const notificationTypeUnknown = ProblemCodeKnown(
     ProblemCodeValue.notificationTypeUnknown,
   );
+  static const panelSessionExpired = ProblemCodeKnown(
+    ProblemCodeValue.panelSessionExpired,
+  );
+  static const panelSessionRequired = ProblemCodeKnown(
+    ProblemCodeValue.panelSessionRequired,
+  );
   static const photoUnavailable = ProblemCodeKnown(
     ProblemCodeValue.photoUnavailable,
   );
@@ -691,6 +706,27 @@ sealed class ProblemCode {
   );
   static const roleAssignmentNotFound = ProblemCodeKnown(
     ProblemCodeValue.roleAssignmentNotFound,
+  );
+  static const secondFactorCodeInvalid = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorCodeInvalid,
+  );
+  static const secondFactorEnrolled = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorEnrolled,
+  );
+  static const secondFactorLocked = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorLocked,
+  );
+  static const secondFactorNotEnrolled = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorNotEnrolled,
+  );
+  static const secondFactorNotFound = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorNotFound,
+  );
+  static const secondFactorRequired = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorRequired,
+  );
+  static const secondFactorResetSelf = ProblemCodeKnown(
+    ProblemCodeValue.secondFactorResetSelf,
   );
   static const sessionNotFound = ProblemCodeKnown(
     ProblemCodeValue.sessionNotFound,
