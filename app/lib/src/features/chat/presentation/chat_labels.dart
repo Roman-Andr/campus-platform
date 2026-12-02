@@ -1,7 +1,10 @@
+import 'package:intl/intl.dart';
+
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/generated/campus_api.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/time/city_time.dart';
 import '../application/chat_access.dart';
 import '../domain/chat.dart';
 
@@ -76,6 +79,7 @@ String outgoingFailureMessage(
   OutgoingChatFailure.unexpected => l10n.chatFailureUnexpected,
 };
 
+/// A group uses its listing title, while a personal chat uses its peer.
 String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
   if (isGroupChat(chat)) {
     final title = chat.listingTitle?.trim();
@@ -83,5 +87,20 @@ String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
     return chat.kind == 'event' ? l10n.chatEventGroup : l10n.chatPurchaseGroup;
   }
   final other = otherParticipant(chat, myId);
-  return other == null ? l10n.chatsUnnamed : participantName(other);
+  final name = other == null ? null : participantName(other);
+  return name == null || name.isEmpty ? l10n.chatsUnnamed : name;
+}
+
+/// The moment of a chat message in the city zone of the user (ТЗ #44).
+String chatTime(DateTime instant, UserOutput? user, AppLocalizations l10n) {
+  final timezone = user?.cityTimezone;
+  if (timezone == null) {
+    return DateFormat.Hm(l10n.localeName).format(instant.toLocal());
+  }
+  return formatCityTime(
+    instant,
+    timezone: timezone,
+    city: timezone,
+    l10n: l10n,
+  );
 }

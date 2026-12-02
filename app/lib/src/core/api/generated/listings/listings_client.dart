@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, CancelToken, ListParam, ListFormat;
 
+import 'models/actual_purchase_price.dart' as models show ActualPurchasePrice;
 import 'models/cancel_listing_request.dart' as models show CancelListingRequest;
 import 'models/category_list.dart' as models show CategoryList;
 import 'models/event_edit.dart' as models show EventEdit;
@@ -50,6 +51,7 @@ import 'models/publication_input.dart' as models show PublicationInput;
 import 'models/purchase_composition.dart' as models show PurchaseComposition;
 import 'models/purchase_edit.dart' as models show PurchaseEdit;
 import 'models/purchase_input.dart' as models show PurchaseInput;
+import 'models/purchase_pickup_input.dart' as models show PurchasePickupInput;
 import 'models/purchase_share_output.dart' as models show PurchaseShareOutput;
 import 'models/purchase_share_output_meeting.dart' as models show MeetingOutput;
 import 'models/share_input.dart' as models show ShareInput;
@@ -1950,6 +1952,136 @@ class ListingsClient {
     return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Change Actual Purchase Price
+  ///
+  /// Recalculate fixed shares and open the penalty-free withdrawal window.
+  Future<models.ListingOutput> changeActualPurchasePrice({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.ActualPurchasePrice body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" +
+          Uri.encodeComponent(listingId) +
+          "/purchase/actual-price",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Start Purchase Payment
+  ///
+  /// Open payment and schedule the shared pickup.
+  Future<models.ListingOutput> startPurchasePayment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.PurchasePickupInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" +
+          Uri.encodeComponent(listingId) +
+          "/purchase/payment",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Reschedule Purchase Pickup
+  ///
+  /// Move pickup for every accepted share and replace its meeting timers.
+  Future<models.ListingOutput> reschedulePurchasePickup({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.PurchasePickupInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" + Uri.encodeComponent(listingId) + "/purchase/pickup",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Purchase Composition
   ///
   /// The whole composition is visible to the organiser only.
@@ -2066,7 +2198,7 @@ class ListingsClient {
 
   /// Leave My Purchase Share
   ///
-  /// Leave while collecting; a fixed purchase needs the organiser's consent.
+  /// Leave while collecting or during the actual-price withdrawal window.
   Future<void> leaveMyPurchaseShare({
     Map<String, Object?> extra = const {
       "openapi.security": [
