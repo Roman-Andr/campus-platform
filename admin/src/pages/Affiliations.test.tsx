@@ -174,7 +174,9 @@ describe('official list uploads', () => {
     await submit(browser);
     expect(await screen.findByText(lists.loadError)).toBeInTheDocument();
     await browser.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     await openUpload(browser);
     await submit(browser);
     expect(await screen.findByText(lists.storageError)).toBeInTheDocument();
@@ -214,7 +216,9 @@ describe('official list uploads', () => {
     await submit(browser);
     expect(await screen.findByText('The upload was rejected.')).toBeInTheDocument();
     await browser.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     await pick(browser, 'new.csv');
     await openUpload(browser);
     await submit(browser);
