@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -17,6 +18,7 @@ import '../application/qr_providers.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
 import '../domain/qr_signing.dart';
+import 'confirmation_code_screen.dart';
 import 'meeting_qr_code.dart';
 
 /// Route of the showing side of the online QR confirmation of [action] for
@@ -345,6 +347,19 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
             onPressed: _busy ? null : () => unawaited(_load()),
             icon: const Icon(Icons.refresh),
             label: Text(l.qrPresenterRefresh),
+          ),
+        ),
+        Center(
+          child: OutlinedButton(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: true,
+                action: widget.action,
+              ),
+            ),
+            child: Text(l.confirmationCodeShow),
           ),
         ),
       ],

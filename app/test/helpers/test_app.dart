@@ -133,6 +133,7 @@ extension PumpCampusApp on WidgetTester {
     MyCache? myCache,
     Stream<bool>? network,
     FeedFiltersRepository? filters,
+    PhotoImageFactory? photoImageFactory,
     Map<String, String> secure = signedInStorage,
     List<Override> overrides = const [],
   }) async {
@@ -145,6 +146,7 @@ extension PumpCampusApp on WidgetTester {
           network: network,
           settings: repository,
           filters: filters,
+          photoImageFactory: photoImageFactory,
           secure: secure,
         ),
         ...overrides,

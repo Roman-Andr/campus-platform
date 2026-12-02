@@ -76,7 +76,13 @@ RetryInterceptor retryInterceptor(Dio dio, List<Duration> delays) =>
         DioExceptionType.receiveTimeout => true,
         DioExceptionType.badResponse => switch (error.response?.statusCode) {
           408 || 502 || 503 || 504 => true,
-          429 => _waitFits(retryAfterOf(error.response), delays[attempt - 1]),
+          429 => switch (ApiFailure.from(error)) {
+            ProblemFailure(
+              code: ProblemCode.confirmationCodeAttemptsExceeded,
+            ) =>
+              false,
+            _ => _waitFits(retryAfterOf(error.response), delays[attempt - 1]),
+          },
           _ => false,
         },
         _ => false,
