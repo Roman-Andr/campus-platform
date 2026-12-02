@@ -43,7 +43,8 @@ internal object AndroidPushNotifications {
     private fun preferences(context: Context) =
         context.getSharedPreferences("campus_push", Context.MODE_PRIVATE)
 
-    private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+    private fun manager(context: Context) =
+        requireNotNull(context.getSystemService(NotificationManager::class.java))
 
     fun hasPermission(context: Context): Boolean =
         (Build.VERSION.SDK_INT < 33 ||
@@ -168,6 +169,7 @@ internal object AndroidPushNotifications {
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setContentIntent(tap)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .build()
         if (!prefs.edit().putString("seen", (seen + id).takeLast(SEEN_LIMIT).joinToString(","))
                 .commit()
