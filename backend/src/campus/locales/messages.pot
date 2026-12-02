@@ -89,9 +89,6 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr ""
 
-msgid "A return can be confirmed only after the handover of the item."
-msgstr ""
-
 msgid "A review cannot be changed after it is revealed."
 msgstr ""
 
@@ -778,11 +775,6 @@ msgstr ""
 msgid "The interaction cannot be reviewed"
 msgstr ""
 
-msgid ""
-"The interaction is already completed by a stored QR confirmation; this "
-"offline confirmation was not stored."
-msgstr ""
-
 msgid "The interaction is not accepted and cannot be completed."
 msgstr ""
 
@@ -808,9 +800,6 @@ msgstr ""
 msgid ""
 "The item was handed over; the loan ends with its return or the owner's "
 "'not returned' mark."
-msgstr ""
-
-msgid "The item was not handed over yet"
 msgstr ""
 
 msgid "The listing and the interaction do not belong together."
@@ -857,6 +846,11 @@ msgid "The meeting has been rescheduled."
 msgstr ""
 
 msgid "The meeting is scheduled."
+msgstr ""
+
+msgid ""
+"The meeting or stage is already confirmed. The client should treat this "
+"as 'already confirmed' and remove the offline code from its queue."
 msgstr ""
 
 msgid "The meeting place must not be empty or too long."
