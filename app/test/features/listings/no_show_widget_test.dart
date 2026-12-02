@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,13 +119,11 @@ class FakeNoShowBackend {
     DateTime? autoAfter,
     DateTime? meetingAt,
   }) : markFrom =
-           markFrom ??
-           DateTime.now().toUtc().subtract(const Duration(hours: 1)),
+           markFrom ?? clock.now().toUtc().subtract(const Duration(hours: 1)),
        autoAfter =
-           autoAfter ?? DateTime.now().toUtc().add(const Duration(days: 5)),
+           autoAfter ?? clock.now().toUtc().add(const Duration(days: 5)),
        meetingAt =
-           meetingAt ??
-           DateTime.now().toUtc().subtract(const Duration(days: 2));
+           meetingAt ?? clock.now().toUtc().subtract(const Duration(days: 2));
 
   final String listingId = 'listing-1';
   final String interactionId = 'request-1';
@@ -176,7 +175,7 @@ class FakeNoShowBackend {
     'mark_from': markFrom.toIso8601String(),
     'auto_after': autoAfter.toIso8601String(),
     'can_mark': canMark,
-    'server_time': DateTime.now().toUtc().toIso8601String(),
+    'server_time': clock.now().toUtc().toIso8601String(),
   };
 
   Map<String, Object?> disputeJson({
@@ -298,7 +297,7 @@ class FakeEventNoShowBackend {
     DateTime? endsAt,
     this.cityTimezone = 'Europe/Moscow',
   }) : endsAt =
-           endsAt ?? DateTime.now().toUtc().subtract(const Duration(hours: 2));
+           endsAt ?? clock.now().toUtc().subtract(const Duration(hours: 2));
 
   final String listingId = 'event-1';
   final DateTime endsAt;
@@ -350,7 +349,7 @@ class FakeEventNoShowBackend {
     'can_vote': canVote && viewer != authorId,
     'can_dispute': canDispute && viewer == authorId,
     'voted': voted,
-    'server_time': DateTime.now().toUtc().toIso8601String(),
+    'server_time': clock.now().toUtc().toIso8601String(),
   };
 
   Map<String, Object?> disputeJson({String status = 'open'}) => {
@@ -508,25 +507,29 @@ void main() {
       expect(find.byKey(const Key('no-show-submit')), findsNothing);
     });
 
-    testWidgets('is unavailable before the window and opens by city time', (
-      tester,
-    ) async {
-      final backend = FakeNoShowBackend(
-        cityTimezone: 'Asia/Tokyo',
-        markFrom: DateTime.utc(2026, 11, 21, 9),
-      )..viewer = authorId;
-      await open(
-        tester,
-        backend.reply,
-        '/listings/listing-1/interactions/request-1/no-show',
-        viewer: authorId,
-      );
+    testWidgets(
+      'is unavailable before the window and opens by city time',
+      (tester) => withClock(
+        Clock.fixed(DateTime.utc(2026, 11, 21, 8)),
+        () async {
+          final backend = FakeNoShowBackend(
+            cityTimezone: 'Asia/Tokyo',
+            markFrom: DateTime.utc(2026, 11, 21, 9),
+          )..viewer = authorId;
+          await open(
+            tester,
+            backend.reply,
+            '/listings/listing-1/interactions/request-1/no-show',
+            viewer: authorId,
+          );
 
-      expect(find.byKey(const Key('no-show-phase-before')), findsOneWidget);
-      expect(find.byKey(const Key('no-show-submit')), findsNothing);
-      // 09:00 UTC is 18:00 in Tokyo, not the device time.
-      expect(find.textContaining('18:00'), findsOneWidget);
-    });
+          expect(find.byKey(const Key('no-show-phase-before')), findsOneWidget);
+          expect(find.byKey(const Key('no-show-submit')), findsNothing);
+          // 09:00 UTC is 18:00 in Tokyo, not the device time.
+          expect(find.textContaining('18:00'), findsOneWidget);
+        },
+      ),
+    );
 
     testWidgets('is closed after the automatic deadline', (tester) async {
       final backend = FakeNoShowBackend(
@@ -858,34 +861,35 @@ void main() {
       expect(find.text('The dispute was opened.'), findsOneWidget);
     });
 
-    testWidgets('the vote window is shown in the city of the event', (
-      tester,
-    ) async {
-      // Ended six days before the moment of this test: the week of voting is
-      // still open, and the window times are shown in the city, not the
-      // device zone.
-      final backend = FakeEventNoShowBackend(
-        endsAt: DateTime.utc(2026, 11, 10, 12),
-        cityTimezone: 'Asia/Tokyo',
-      )..viewer = participantId;
-      await open(
+    testWidgets(
+      'the vote window is shown in the city of the event',
+      (
         tester,
-        backend.reply,
-        '/event/event-1/no-show',
-        viewer: participantId,
-      );
+      ) => withClock(Clock.fixed(DateTime.utc(2026, 11, 16, 12)), () async {
+        // The event ended six days ago, so the seven-day voting window is open.
+        final backend = FakeEventNoShowBackend(
+          endsAt: DateTime.utc(2026, 11, 10, 12),
+          cityTimezone: 'Asia/Tokyo',
+        )..viewer = participantId;
+        await open(
+          tester,
+          backend.reply,
+          '/event/event-1/no-show',
+          viewer: participantId,
+        );
 
-      expect(
-        find.byKey(const Key('event-no-show-window-open')),
-        findsOneWidget,
-      );
-      // 12:00 UTC is 21:00 in Tokyo; the device zone is not UTC in general,
-      // so the value proves the city zone is used.
-      final window = tester.widget<Text>(
-        find.byKey(const Key('event-no-show-window-open')),
-      );
-      expect(window.data, contains('21:00'));
-    });
+        expect(
+          find.byKey(const Key('event-no-show-window-open')),
+          findsOneWidget,
+        );
+        // 12:00 UTC is 21:00 in Tokyo; the device zone is not UTC in general,
+        // so the value proves the city zone is used.
+        final window = tester.widget<Text>(
+          find.byKey(const Key('event-no-show-window-open')),
+        );
+        expect(window.data, contains('21:00'));
+      }),
+    );
 
     testWidgets('a closed vote updates the screen from the server', (
       tester,
