@@ -11,6 +11,7 @@ import time_machine
 from sqlalchemy import update
 
 from campus.core import clock
+from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import Interaction
 from tests.test_confirmation_code import confirm as enter_code
 from tests.test_confirmation_code import issue
@@ -24,7 +25,7 @@ from tests.test_listings import (
 from tests.test_loan import confirm as online_scan
 from tests.test_loan import give_back, hand_over, journal, loan, long_lived_test_access
 from tests.test_offline_qr import offline_body, offline_scan, register_at
-from tests.test_profile import Account
+from tests.test_profile import Account, Places
 from tests.test_qr import Signer, accepted, register_key, scan, user_id
 
 __all__ = ["auth", "borrower", "long_lived_test_access", "owner", "places", "staff"]
@@ -323,7 +324,7 @@ async def test_six_digit_handover_cannot_advance_an_already_issued_loan(
 
 @pytest.mark.parametrize("channel", ["online", "offline", "code"])
 @pytest.mark.parametrize("action", ["loan_handover", "loan_return"])
-@pytest.mark.parametrize("scanner_kind", ["self", "staff"])
+@pytest.mark.parametrize("scanner_kind", ["self", "staff", "administrator"])
 async def test_loan_confirmation_requires_the_other_participant(  # noqa: PLR0913, PLR0917
     owner: Account,
     borrower: Account,
@@ -335,11 +336,81 @@ async def test_loan_confirmation_requires_the_other_participant(  # noqa: PLR091
     listing, interaction = await loan(owner, borrower)
     signer = Signer.generate()
     assert (await register_key(owner, signer)).status_code == 200
+    if scanner_kind == "administrator":
+        staff.auth.db.add(
+            RoleAssignment(user_id=user_id(staff), role=Role.ADMINISTRATOR)
+        )
+        await staff.auth.db.commit()
     scanner = owner if scanner_kind == "self" else staff
     response = await submit(
         channel, action, owner, scanner, listing, interaction, signer=signer
     )
     assert_problem(response, 403)
-    if channel == "code" and scanner_kind == "staff":
+    if channel == "code" and scanner_kind != "self":
         denied = await issue(staff, listing, interaction, action=action)
         assert_problem(denied, 403, "confirmation_code_not_participant")
+
+
+@pytest.mark.parametrize("channel", ["online", "offline", "code"])
+@pytest.mark.parametrize(
+    ("account_type", "role"),
+    [
+        ("student", None),
+        ("employee", None),
+        ("alumni", None),
+        ("student", Role.HEADMAN),
+        ("student", Role.MODERATOR),
+        ("student", Role.ADMINISTRATOR),
+    ],
+)
+async def test_existing_loan_confirmation_follows_the_role_matrix(  # noqa: PLR0913, PLR0917
+    owner: Account,
+    borrower: Account,
+    places: Places,
+    channel: str,
+    account_type: str,
+    role: Role | None,
+) -> None:
+    listing, interaction = await loan(owner, borrower)
+    db = borrower.auth.db
+    await db.execute(
+        update(User)
+        .where(User.id == user_id(borrower))
+        .values(
+            account_type=account_type, course=None if account_type == "employee" else 2
+        )
+    )
+    if role is not None:
+        db.add(
+            RoleAssignment(
+                user_id=user_id(borrower),
+                role=role,
+                dormitory_id=places.dubki if role == Role.HEADMAN else None,
+            )
+        )
+    await db.commit()
+    signer = Signer.generate()
+    assert (await register_key(borrower, signer)).status_code == 200
+
+    handover = await submit(
+        channel,
+        "loan_handover",
+        borrower,
+        owner,
+        listing,
+        interaction,
+        signer=signer,
+    )
+    assert handover.status_code == 200, handover.text
+    assert handover.json()["stage"] == "issued"
+    returned = await submit(
+        channel,
+        "loan_return",
+        borrower,
+        owner,
+        listing,
+        interaction,
+        signer=signer,
+    )
+    assert returned.status_code == 200, returned.text
+    assert returned.json()["completed"] is True
