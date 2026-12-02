@@ -21,6 +21,7 @@ class EditMessageDialog extends ConsumerStatefulWidget {
     required this.chatId,
     required this.item,
     required this.history,
+    super.key,
   });
 
   final String chatId;
