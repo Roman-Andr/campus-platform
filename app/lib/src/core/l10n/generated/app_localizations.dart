@@ -2804,6 +2804,294 @@ abstract class AppLocalizations {
   /// **'Для этого уведомления в приложении пока нет экрана.'**
   String get notificationsNoScreen;
 
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки уведомлений'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsChatTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления чата'**
+  String get notificationSettingsChatTitle;
+
+  /// No description provided for @notificationSettingsChatSection.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот чат'**
+  String get notificationSettingsChatSection;
+
+  /// No description provided for @notificationSettingsChatDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщения этого чата остаются доступны в приложении.'**
+  String get notificationSettingsChatDescription;
+
+  /// No description provided for @notificationSettingsMute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить уведомления этого чата'**
+  String get notificationSettingsMute;
+
+  /// No description provided for @notificationSettingsQuiet.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тихие часы'**
+  String get notificationSettingsQuiet;
+
+  /// No description provided for @notificationSettingsQuietDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'В тихие часы вне приложения приходят только важные уведомления.'**
+  String get notificationSettingsQuietDescription;
+
+  /// No description provided for @notificationSettingsQuietEnabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить тихие часы'**
+  String get notificationSettingsQuietEnabled;
+
+  /// No description provided for @notificationSettingsZone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часовой пояс города: {zone}'**
+  String notificationSettingsZone(String zone);
+
+  /// No description provided for @notificationSettingsStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начало'**
+  String get notificationSettingsStart;
+
+  /// No description provided for @notificationSettingsEnd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Окончание'**
+  String get notificationSettingsEnd;
+
+  /// No description provided for @notificationSettingsNextDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'{time} (на следующий день)'**
+  String notificationSettingsNextDay(String time);
+
+  /// No description provided for @notificationSettingsEqualTimes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите разное время начала и окончания.'**
+  String get notificationSettingsEqualTimes;
+
+  /// No description provided for @notificationSettingsTypes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Типы уведомлений'**
+  String get notificationSettingsTypes;
+
+  /// No description provided for @notificationSettingsTypesDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.'**
+  String get notificationSettingsTypesDescription;
+
+  /// No description provided for @notificationSettingsSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения'**
+  String get notificationSettingsSave;
+
+  /// No description provided for @notificationSettingsSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменения сохранены'**
+  String get notificationSettingsSaved;
+
+  /// No description provided for @notificationSettingsSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить изменения. {reason}'**
+  String notificationSettingsSaveFailed(String reason);
+
+  /// No description provided for @notificationSettingsConflict.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки изменились на другом устройстве. Проверьте актуальные значения и повторите попытку.'**
+  String get notificationSettingsConflict;
+
+  /// No description provided for @notificationSettingsChatForbidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить уведомления этого чата могут только его участники.'**
+  String get notificationSettingsChatForbidden;
+
+  /// No description provided for @notificationSettingsTypeUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот тип уведомлений недоступен.'**
+  String get notificationSettingsTypeUnavailable;
+
+  /// No description provided for @notificationTypeListingActivity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активность в объявлениях'**
+  String get notificationTypeListingActivity;
+
+  /// No description provided for @notificationTypeListingCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена объявлений'**
+  String get notificationTypeListingCancelled;
+
+  /// No description provided for @notificationTypeWaitlistJoined.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые участники очереди'**
+  String get notificationTypeWaitlistJoined;
+
+  /// No description provided for @notificationTypeWaitlistCleared.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена очереди'**
+  String get notificationTypeWaitlistCleared;
+
+  /// No description provided for @notificationTypeWaitlistOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободные места для участников очереди'**
+  String get notificationTypeWaitlistOpen;
+
+  /// No description provided for @notificationTypeOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложения места из очереди'**
+  String get notificationTypeOffer;
+
+  /// No description provided for @notificationTypeOfferExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Истечение предложений из очереди'**
+  String get notificationTypeOfferExpired;
+
+  /// No description provided for @notificationTypePurchaseConditions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменение условий совместной закупки'**
+  String get notificationTypePurchaseConditions;
+
+  /// No description provided for @notificationTypePurchaseFixed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фиксация совместной закупки'**
+  String get notificationTypePurchaseFixed;
+
+  /// No description provided for @notificationTypePurchaseCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена совместной закупки'**
+  String get notificationTypePurchaseCancelled;
+
+  /// No description provided for @notificationTypePurchaseReminder.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о совместной закупке'**
+  String get notificationTypePurchaseReminder;
+
+  /// No description provided for @notificationTypeWithdrawalRequested.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросы на выход из закупки'**
+  String get notificationTypeWithdrawalRequested;
+
+  /// No description provided for @notificationTypeWithdrawalDecided.
+  ///
+  /// In ru, this message translates to:
+  /// **'Решения по выходу из закупки'**
+  String get notificationTypeWithdrawalDecided;
+
+  /// No description provided for @notificationTypePurchasePayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата совместной закупки'**
+  String get notificationTypePurchasePayment;
+
+  /// No description provided for @notificationTypeMeetingProposed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложения о встрече'**
+  String get notificationTypeMeetingProposed;
+
+  /// No description provided for @notificationTypeMeetingScheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Назначенные встречи'**
+  String get notificationTypeMeetingScheduled;
+
+  /// No description provided for @notificationTypeMeetingRescheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перенос встреч'**
+  String get notificationTypeMeetingRescheduled;
+
+  /// No description provided for @notificationTypeMeetingReminder.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о встречах'**
+  String get notificationTypeMeetingReminder;
+
+  /// No description provided for @notificationTypeResponse.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые отклики'**
+  String get notificationTypeResponse;
+
+  /// No description provided for @notificationTypeBooking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменения бронирований'**
+  String get notificationTypeBooking;
+
+  /// No description provided for @notificationTypeStatus.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменения статусов'**
+  String get notificationTypeStatus;
+
+  /// No description provided for @notificationTypeMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые сообщения в чатах'**
+  String get notificationTypeMessage;
+
+  /// No description provided for @notificationTypeDeadline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о сроках'**
+  String get notificationTypeDeadline;
+
+  /// No description provided for @notificationTypeModeration.
+  ///
+  /// In ru, this message translates to:
+  /// **'Решения модераторов'**
+  String get notificationTypeModeration;
+
+  /// No description provided for @notificationTypeEvent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о мероприятиях'**
+  String get notificationTypeEvent;
+
+  /// No description provided for @notificationTypeReturn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о возврате'**
+  String get notificationTypeReturn;
+
+  /// No description provided for @notificationTypeOther.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другой тип уведомления ({type})'**
+  String notificationTypeOther(String type);
+
   /// Listing kind name: event with seats.
   ///
   /// In ru, this message translates to:

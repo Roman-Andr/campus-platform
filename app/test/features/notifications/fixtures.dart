@@ -31,3 +31,20 @@ Map<String, Object?> notificationPage(
   // The server counts the whole inbox; tests default to the page itself.
   'unread_count': unread ?? items.where((row) => row['read'] != true).length,
 };
+
+const notificationSettingsPath = '/api/v1/notifications/settings';
+
+Map<String, Object?> notificationSettingsJson({
+  int version = 3,
+  bool messages = true,
+  bool quiet = true,
+  String start = '23:00:00',
+  String end = '08:00:00',
+  List<String> muted = const [],
+}) => {
+  'version': version,
+  'types': {'message.received': messages},
+  'quiet_hours': {'enabled': quiet, 'start': start, 'end': end},
+  'muted_chat_ids': muted,
+  'timezone': 'Asia/Yekaterinburg',
+};

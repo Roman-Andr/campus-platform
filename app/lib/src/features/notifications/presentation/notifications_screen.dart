@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/router/notification_route.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
@@ -123,6 +124,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
       appBar: AppBar(
         title: Text(l10n.notificationsTitle),
         actions: [
+          IconButton(
+            tooltip: l10n.notificationSettingsTitle,
+            onPressed: () => context.push(AppRoutes.notificationSettings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
           IconButton(
             key: const Key('notifications-mark-all-read'),
             tooltip: l10n.notificationsMarkAllRead,
