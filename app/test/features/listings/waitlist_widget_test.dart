@@ -324,6 +324,15 @@ void main() {
     expect(find.text('Sofa'), findsOneWidget);
     expect(find.byKey(const Key('offer-countdown-listing-1')), findsOneWidget);
     expect(find.text('Your queues'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('waitlist-row-entry-wait')),
+      150,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('queue-active')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Lamp'), findsOneWidget);
     expect(find.text('Your place in the queue: 2'), findsOneWidget);
   });

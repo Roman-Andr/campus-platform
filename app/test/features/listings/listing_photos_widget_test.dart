@@ -215,8 +215,6 @@ void main() {
       adapter: server,
     );
     // The row carries the preview: the feed makes no photo request.
-    await tester.tap(find.byKey(const Key('activity-tab-own')));
-    await tester.pumpAndSettle();
     final thumbnail = tester.widget<CampusPhoto>(
       find.byKey(const Key('listing-thumbnail-listing-1')),
     );
