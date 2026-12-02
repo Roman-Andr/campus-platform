@@ -1510,6 +1510,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingKindSkill => 'Skill';
 
   @override
+  String get listingEditorDetails => 'Details';
+
+  @override
+  String get listingEditorVisibility => 'Who can see it';
+
+  @override
+  String get listingEditorPreview => 'Preview';
+
+  @override
+  String get listingEditorTerms => 'Participation';
+
+  @override
+  String get listingEditorFree => 'Free';
+
+  @override
+  String get listingEditorCheckField => 'Check this value.';
+
+  @override
+  String get listingEditorCategoryInvalid => 'Choose an available category.';
+
+  @override
+  String get helpEditorTask => 'What needs to be done?';
+
+  @override
   String get skillDirection => 'Direction';
 
   @override
@@ -3314,6 +3338,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReviews => 'Reviews';
+
+  @override
+  String get profileReputationAndReviews => 'Reputation and reviews';
+
+  @override
+  String get profileReputationTitle => 'Reputation';
+
+  @override
+  String get profileReputationFewRatings => 'Few ratings';
+
+  @override
+  String profileReputationRating(num rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating $ratingString';
+  }
+
+  @override
+  String get profileReputationRatingUnavailable => 'Rating unavailable';
+
+  @override
+  String profileReputationCompleted(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Completed interactions: $countString';
+  }
+
+  @override
+  String profileReputationNoShows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'No-shows: $countString';
+  }
+
+  @override
+  String profileReputationCancelled(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Cancelled after acceptance: $countString';
+  }
+
+  @override
+  String profileReputationLateCancellations(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Late cancellations: $countString';
+  }
+
+  @override
+  String get profileReputationTags => 'Review tags';
+
+  @override
+  String profileReputationTagCount(String tag, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$tag · $countString';
+  }
 
   @override
   String get profileReviewsTitle => 'Reviews about me';

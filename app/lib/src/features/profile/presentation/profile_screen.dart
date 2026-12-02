@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
@@ -11,9 +12,11 @@ import '../../privacy/presentation/privacy_labels.dart';
 import '../../public_profile/domain/public_profile.dart';
 import '../../public_profile/presentation/public_profile_labels.dart';
 import '../application/my_profile.dart';
+import '../application/profile_reputation.dart';
 import '../application/skills.dart';
 import 'name_change_dialog.dart';
 import 'profile_photo_editor.dart';
+import 'profile_reputation_section.dart';
 
 /// The signed-in user's own profile, with a way to change it.
 class ProfileScreen extends ConsumerWidget {
@@ -44,7 +47,18 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: switch (profile) {
-        AsyncValue(value: final user?) => _ProfileDetails(user),
+        AsyncValue(value: final user?) => RefreshIndicator(
+          onRefresh: () async {
+            final reputation = profileReputationProvider(user.id);
+            ref.invalidate(reputation);
+            try {
+              await ref.read(reputation.future);
+            } on Object {
+              // The reputation section displays the request failure.
+            }
+          },
+          child: _ProfileDetails(user),
+        ),
         AsyncValue(:final error?) => ApiErrorView(
           error: error,
           onRetry: () => ref.invalidate(myProfileProvider),
@@ -99,6 +113,7 @@ class _ProfileDetails extends ConsumerWidget {
     };
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 16),
@@ -162,6 +177,10 @@ class _ProfileDetails extends ConsumerWidget {
           ),
         const Divider(),
         const _Skills(),
+        Padding(
+          padding: CampusSpace.page,
+          child: ProfileReputationSection(userId: user.id),
+        ),
         const Divider(),
         ListTile(
           key: const Key('profile-reviews'),
