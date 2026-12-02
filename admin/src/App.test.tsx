@@ -3,62 +3,193 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { en } from './i18n/en';
 import { ru } from './i18n/ru';
+import { panelAuth } from './providers';
 
-/**
- * The locale menu button has an empty aria-label, so find it by its text
- * (the closed menu is kept mounted and shows the same names in items).
- */
-const localeButton = async (name: string): Promise<HTMLElement> => {
-  const buttons = (await screen.findAllByText(name))
-    .map((element) => element.closest('button'))
-    .filter((button) => button !== null);
-  if (buttons.length !== 1 || !buttons[0]) {
-    throw new Error(
-      `Expected one locale button showing "${name}", found ${String(buttons.length)}`,
-    );
-  }
-  return buttons[0];
+vi.mock('qrcode', () => ({ toCanvas: vi.fn().mockResolvedValue(undefined) }));
+
+const fetchMock = vi.fn<typeof fetch>();
+const login = en.app.login;
+const userOutput = { id: '1', first_name: 'A', last_name: 'Staff', roles: [{ role: 'moderator' }] };
+const tokens = { access_token: 'access', refresh_token: 'refresh', user: userOutput };
+
+const response = (status: number, code?: string, detail?: string, retryAfter?: string) =>
+  Response.json(
+    { type: `urn:problem:campus:${code}`, title: detail, status, detail, code },
+    { status, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
+  );
+
+const backend = ({
+  enrolled = true,
+  forbidden = false,
+  verification = () => new Response(null, { status: 204 }),
+  confirmation = () => Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
+} = {}) => {
+  let passed = false;
+  fetchMock.mockImplementation(async (url, options) => {
+    const headers = new Headers(options?.headers);
+    if (headers.get('X-Client-Platform') !== 'admin') throw new Error('Expected panel platform');
+    switch (String(url)) {
+      case '/api/v1/auth/sign-in-codes':
+        return new Response(null, { status: 202 });
+      case '/api/v1/auth/sign-in':
+        return Response.json(tokens);
+      case '/api/v1/auth/second-factor':
+        return forbidden
+          ? response(403, 'forbidden', 'Forbidden')
+          : Response.json({ enrolled: enrolled || passed, passed, recovery_codes_left: 2 });
+      case '/api/v1/auth/second-factor/verify': {
+        const result = verification();
+        passed = result.ok;
+        return result;
+      }
+      case '/api/v1/auth/second-factor/enrollment':
+        return Response.json(
+          { secret: 'SETUPKEY', otpauth_uri: 'otpauth://totp/Campus' },
+          { status: 201 },
+        );
+      case '/api/v1/auth/second-factor/enrollment/confirm': {
+        const result = confirmation();
+        passed = result.ok;
+        return result;
+      }
+      case '/api/v1/me':
+        return Response.json(userOutput);
+      case '/api/v1/auth/sign-out':
+        return new Response(null, { status: 204 });
+      default:
+        throw new Error(`Unexpected request to ${String(url)}`);
+    }
+  });
 };
 
-const switchLocale = async (from: string, to: string) => {
-  const user = userEvent.setup();
-  await user.click(await localeButton(from));
-  await user.click(await screen.findByRole('menuitem', { name: to }));
+const click = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
+  user.click(await screen.findByRole('button', { name, exact: true }));
+
+const enterEmailCode = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(await screen.findByRole('textbox', { name: login.email }), 'staff@example.edu');
+  await click(user, login.action.email);
+  await user.type(await screen.findByRole('textbox', { name: login.emailCode }), '123456');
+  await click(user, login.action.emailCode);
 };
 
 describe('App', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/');
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
   });
 
-  it('shows the login stub and switches between English and Russian', async () => {
-    render(<App />);
-
-    // jsdom reports en-US, so the panel starts in English.
-    expect(await screen.findByRole('heading', { name: en.app.login.title })).toBeInTheDocument();
-    expect(screen.getByText(en.app.login.stub)).toBeInTheDocument();
-
-    await switchLocale('English', 'Русский');
-    expect(await screen.findByRole('heading', { name: ru.app.login.title })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ru.app.login.continue })).toBeInTheDocument();
-
-    await switchLocale('Русский', 'English');
-    expect(await screen.findByRole('heading', { name: en.app.login.title })).toBeInTheDocument();
+  afterEach(async () => {
+    await panelAuth.cancelSignIn();
+    vi.unstubAllGlobals();
   });
 
-  it('opens the dashboard after the stub sign-in, in the chosen language', async () => {
+  it('protects a direct URL even with the old marker and localizes the login', async () => {
+    localStorage.setItem('campus-admin.stub-session', '1');
+    window.history.replaceState(null, '', '/#/api-status');
     const user = userEvent.setup();
     render(<App />);
 
-    await switchLocale('English', 'Русский');
-    await user.click(await screen.findByRole('button', { name: ru.app.login.continue }));
+    expect(await screen.findByRole('heading', { name: login.title })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.app.apiStatus.title })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await click(user, 'English');
+    await user.click(await screen.findByRole('menuitem', { name: 'Русский' }));
+    expect(await screen.findByRole('heading', { name: ru.app.login.title })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ru.app.login.action.email })).toBeInTheDocument();
+    await click(user, 'Русский');
+    await user.click(await screen.findByRole('menuitem', { name: 'English' }));
+  });
 
+  it('shows the server denial after a correct email code for a non-staff account', async () => {
+    backend({ forbidden: true });
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    expect(await screen.findByText(login.forbidden)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.app.dashboard.title })).not.toBeInTheDocument();
+  });
+
+  it('stays on the second factor after a wrong TOTP or used recovery code and opens on success', async () => {
+    let tries = 0;
+    backend({
+      verification: () =>
+        ++tries <= 2
+          ? response(
+              400,
+              'second_factor_code_invalid',
+              'The code is wrong or has already been used.',
+            )
+          : new Response(null, { status: 204 }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
+    await click(user, login.action.verify);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The code is wrong or has already been used.',
+    );
+    await click(user, login.useRecovery);
+    const recovery = await screen.findByRole('textbox', { name: login.recoveryCode });
+    await user.type(recovery, 'abcde-fghjk');
+    await click(user, login.action.verify);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The code is wrong or has already been used.',
+    );
+    expect(screen.queryByRole('heading', { name: en.app.dashboard.title })).not.toBeInTheDocument();
+
+    await user.clear(recovery);
+    await user.type(recovery, 'vwxyz-fghjk');
+    await click(user, login.action.verify);
     expect(
-      await screen.findByRole('heading', { name: ru.app.dashboard.title }),
+      await screen.findByRole('heading', { name: en.app.dashboard.title }),
     ).toBeInTheDocument();
-    // react-admin's own strings are translated too.
-    expect(screen.getAllByText('Главная').length).toBeGreaterThan(0);
-    const menuItem = screen.getByRole('menuitem', { name: ru.app.apiStatus.menu });
-    expect(menuItem).toHaveAttribute('href', '#/api-status');
+  });
+
+  it('shows enrollment conflicts and saves the issued recovery codes before opening the panel', async () => {
+    let tries = 0;
+    backend({
+      enrolled: false,
+      confirmation: () =>
+        ++tries === 1
+          ? response(
+              409,
+              'idempotency_conflict',
+              'The operation conflicts with an existing request.',
+            )
+          : Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await click(user, login.action.setup);
+    expect(await screen.findByRole('img', { name: login.qr })).toBeInTheDocument();
+    expect(screen.getByText('SETUPKEY')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: login.totpCode }), '234567');
+    await click(user, login.action.confirm);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The operation conflicts with an existing request.',
+    );
+    await click(user, login.action.confirm);
+    expect(await screen.findByText('abcde-fghjk')).toBeInTheDocument();
+    expect(screen.queryByText('SETUPKEY')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.app.dashboard.title })).not.toBeInTheDocument();
+    await click(user, login.action.recovery);
+    expect(
+      await screen.findByRole('heading', { name: en.app.dashboard.title }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the second-factor lock deadline with its timezone', async () => {
+    backend({
+      verification: () => response(429, 'second_factor_locked', 'Code input is locked.', '900'),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
+    await click(user, login.action.verify);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Try again at .+ UTC\./);
   });
 });
