@@ -2119,6 +2119,36 @@ class AppLocalizationsRu extends AppLocalizations {
   String get helpForbidden => 'Вы не можете действовать по этому запросу.';
 
   @override
+  String get helpSelectionConflict =>
+      'Отклики изменились. Обновите запрос, чтобы узнать, выбран ли уже исполнитель.';
+
+  @override
+  String get helpExecutorFound => 'Исполнитель выбран';
+
+  @override
+  String get helpResponsesClosed =>
+      'Исполнитель уже выбран. Новые отклики закрыты.';
+
+  @override
+  String get helpRefreshRequest => 'Обновить запрос';
+
+  @override
+  String get helpViewResponses => 'К откликам';
+
+  @override
+  String get skillViewLessons => 'К занятиям';
+
+  @override
+  String get helpNoResponses => 'Откликов пока нет.';
+
+  @override
+  String get skillNoLessons => 'Занятий пока нет.';
+
+  @override
+  String get helpResponseSelectionHint =>
+      'Выберите одного исполнителя. Остальные отклики останутся в резерве.';
+
+  @override
   String get helpIncoming => 'Отклики';
 
   @override

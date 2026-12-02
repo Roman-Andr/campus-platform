@@ -62,7 +62,8 @@ String utcOffset(Duration offset) {
 }
 
 /// Formats in the city zone. Compare device offsets at the displayed instant,
-/// so the annotation also respects daylight saving on the device.
+/// so the annotation also respects daylight saving on the device. Set
+/// [alwaysShowZone] when the city and UTC offset are part of the display.
 String formatCityTime(
   DateTime instant, {
   required String timezone,

@@ -2122,6 +2122,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpForbidden => 'You cannot act on this help request.';
 
   @override
+  String get helpSelectionConflict =>
+      'The responses changed while you were acting. Refresh to see whether an executor has already been selected.';
+
+  @override
+  String get helpExecutorFound => 'Executor selected';
+
+  @override
+  String get helpResponsesClosed =>
+      'An executor has been selected. New responses are closed.';
+
+  @override
+  String get helpRefreshRequest => 'Refresh request';
+
+  @override
+  String get helpViewResponses => 'View responses';
+
+  @override
+  String get skillViewLessons => 'View lessons';
+
+  @override
+  String get helpNoResponses => 'No responses yet.';
+
+  @override
+  String get skillNoLessons => 'No lessons yet.';
+
+  @override
+  String get helpResponseSelectionHint =>
+      'Choose one executor. Other responses stay in reserve.';
+
+  @override
   String get helpIncoming => 'Responses';
 
   @override

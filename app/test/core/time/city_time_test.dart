@@ -61,6 +61,20 @@ void main() {
     );
   });
 
+  test('an explicit zone is shown even when it matches the device', () {
+    expect(
+      formatCityTime(
+        DateTime.utc(2026, 11, 16, 13),
+        timezone: perm,
+        city: 'Perm',
+        l10n: lookupAppLocalizations(const Locale('en')),
+        alwaysShowZone: true,
+        deviceLocation: cityLocation(perm),
+      ),
+      '18:00, Perm, UTC+5',
+    );
+  });
+
   test('calendar rollover and fractional offsets', () {
     final instant = cityTimeToUtc(
       timezone: 'Asia/Kolkata',

@@ -7,13 +7,16 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
+import '../application/help_actions.dart';
 import '../application/listings.dart';
 import '../domain/event.dart';
 import '../domain/feed.dart';
@@ -23,6 +26,7 @@ import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'attendance_screen.dart';
 import 'cancellation.dart';
+import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
 import 'event_no_show_screen.dart';
 import 'event_screen.dart';
@@ -37,6 +41,7 @@ import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
 import 'publication_screen.dart';
 import 'purchase_screen.dart';
+import 'service_listing_screen.dart';
 import 'status_labels.dart';
 import 'waitlist_widgets.dart';
 
@@ -187,6 +192,16 @@ class ListingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
+    final listing = ref.watch(listingProvider(id));
+    if (listing.value case final item?
+        when isSkillListing(item) || isHelpRequest(item)) {
+      return ServiceListingScreen(
+        key: ValueKey(item.id),
+        listing: item,
+        loadError: listing.error,
+        refreshing: listing.isLoading,
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l.listingDetails)),
       body: ref
@@ -209,9 +224,6 @@ class ListingScreen extends ConsumerWidget {
               final publication = item.kind == 'publication';
               final event = item.kind == 'event';
               final exchange = item.kind == 'exchange';
-              final skill = isSkillListing(item);
-              final direction = skillDirectionOf(item);
-              final help = isHelpRequest(item);
               final purchase = isPurchase(item);
               final loan = item.kind == loanKind;
               final pinned = isPinnedAt(item, clock.now());
@@ -234,13 +246,7 @@ class ListingScreen extends ConsumerWidget {
                     children: [
                       Expanded(child: Text(l.listingAuthor(item.authorName))),
                       if (user != null && item.authorId != user.id) ...[
-                        IconButton(
-                          icon: const Icon(Icons.rate_review_outlined),
-                          tooltip: l.profileReputationAndReviews,
-                          onPressed: () => context.push(
-                            AppRoutes.userReviewsOf(item.authorId),
-                          ),
-                        ),
+                        ListingAuthorReviewsButton(authorId: item.authorId),
                         ListingChatButton(
                           recipientId: item.authorId,
                           listingId: id,
@@ -261,17 +267,10 @@ class ListingScreen extends ConsumerWidget {
                         l.loanPeriodValue(days),
                         key: const Key('loan-period'),
                       ),
-                  ] else if (publication || exchange || skill || purchase)
+                  ] else if (publication || exchange || purchase)
                     Text(listingKindName(l, item.kind))
-                  else if (help)
-                    Text(
-                      '${listingKindName(l, item.kind)} · '
-                      '${listingName(l, item.status)}',
-                    )
                   else
                     Text(listingName(l, item.status)),
-                  if (direction != null)
-                    Text(skillDirectionLabel(l, direction)),
                   if (publication && pinned) ...[
                     Text(l.feedPinned),
                     Text(
@@ -295,19 +294,6 @@ class ListingScreen extends ConsumerWidget {
                           ? ListChatsKind.event
                           : ListChatsKind.purchase,
                     ),
-                  if (help && item.expiresAt != null)
-                    Text(
-                      l.helpRelevantUntil(
-                        formatCityTime(
-                          item.expiresAt!,
-                          timezone: item.cityTimezone,
-                          city: item.cityTimezone,
-                          l10n: l,
-                          includeDate: true,
-                        ),
-                      ),
-                      key: const Key('help-relevant-until'),
-                    ),
                   if (item.hiddenReason != null)
                     Text(l.listingHiddenReason(item.hiddenReason!)),
                   if (publication && item.authorId == user?.id)
@@ -325,8 +311,6 @@ class ListingScreen extends ConsumerWidget {
                     ),
                   if (!publication &&
                       !event &&
-                      !skill &&
-                      !help &&
                       !purchase &&
                       item.authorId == user?.id)
                     ListingOwnerActions(item: item),
@@ -344,8 +328,6 @@ class ListingScreen extends ConsumerWidget {
                   if (!publication &&
                       !event &&
                       !exchange &&
-                      !skill &&
-                      !help &&
                       !purchase &&
                       item.authorId != user?.id &&
                       user != null)
@@ -362,17 +344,11 @@ class ListingScreen extends ConsumerWidget {
                     IncomingList(id: id),
                   if (purchase && item.authorId == user?.id)
                     PurchaseCompositionSection(listingId: id),
-                  if (skill && user != null && item.authorId != user.id)
-                    LessonParticipationSection(listing: item),
-                  if (help && user != null && item.authorId != user.id)
-                    HelpRequestSection(listing: item),
                   if (purchase && user != null && item.authorId != user.id)
                     PurchaseShareSection(listing: item),
                   if (!publication &&
                       !event &&
                       !exchange &&
-                      !skill &&
-                      !help &&
                       !purchase &&
                       user != null &&
                       item.authorId != user.id)
@@ -390,18 +366,29 @@ class InvalidListingForm implements Exception {
 }
 
 class ReservationTile extends ConsumerWidget {
-  const ReservationTile({required this.item, super.key});
+  const ReservationTile({
+    required this.item,
+    this.onListing = false,
+    super.key,
+  });
+  final bool onListing;
   final InteractionOutput item;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final listing = ref.watch(listingProvider(item.listingId));
     return Column(
+      crossAxisAlignment: onListing
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
-        ListTile(
-          title: Text(listing.value?.title ?? context.l10n.listingDetails),
-          subtitle: InteractionStatusText(item: item),
-          onTap: () => context.push('/listings/${item.listingId}'),
-        ),
+        if (onListing)
+          InteractionStatusText(item: item)
+        else
+          ListTile(
+            title: Text(listing.value?.title ?? context.l10n.listingDetails),
+            subtitle: InteractionStatusText(item: item),
+            onTap: () => context.push('/listings/${item.listingId}'),
+          ),
         TimelineButton(item: item),
         if (listing.value case final value?)
           MeetingSummary(
@@ -483,149 +470,260 @@ class IncomingList extends ConsumerStatefulWidget {
 
 class _IncomingListState extends ConsumerState<IncomingList> {
   String? cursor;
+  ({String id, InteractionStatus status})? _decision;
+  Object? _decisionError;
+
+  Future<void> _decideHelp(
+    InteractionOutput response,
+    InteractionStatus status,
+  ) async {
+    if (_decision != null) return;
+    setState(() {
+      _decision = (id: response.id, status: status);
+      _decisionError = null;
+    });
+    try {
+      await decideHelpResponse(ref, response, status);
+      if (!mounted) return;
+      refreshListings(ref);
+      if (status == InteractionStatus.accepted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.helpSelected)));
+      }
+    } on Object catch (error) {
+      if (mounted) setState(() => _decisionError = error);
+    } finally {
+      if (mounted) setState(() => _decision = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final listing = ref.watch(listingProvider(widget.id)).value;
+    final listingState = ref.watch(listingProvider(widget.id));
+    final listing = listingState.value;
     final skill = listing != null && isSkillListing(listing);
     final help = listing != null && isHelpRequest(listing);
-    return ref
-        .watch(incomingProvider(widget.id, cursor))
-        .when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Column(
-            children: [
-              Text(apiFailureMessage(l, e)),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(incomingProvider(widget.id, cursor)),
-                child: Text(l.errorRetry),
-              ),
-            ],
+    final decisionError = _decisionError;
+    final conflict = decisionError != null && isHelpConflict(decisionError);
+    final incoming = ref.watch(incomingProvider(widget.id, cursor));
+    final helpReady =
+        !listingState.isLoading &&
+        !listingState.hasError &&
+        !incoming.isLoading &&
+        !incoming.hasError &&
+        !conflict &&
+        _decision == null;
+    return incoming.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (e, _) => Column(
+        children: [
+          Text(apiFailureMessage(l, e)),
+          TextButton(
+            onPressed: () =>
+                ref.invalidate(incomingProvider(widget.id, cursor)),
+            child: Text(l.errorRetry),
           ),
-          data: (page) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                help ? l.helpIncoming : l.listingIncoming,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (page.items.isEmpty) Text(l.listingsEmpty),
-              for (final item in page.items)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.participantName),
-                    InteractionStatusText(item: item),
-                    if (help && helpIsExecutor(item))
-                      Text(
-                        l.helpExecutor,
-                        key: Key('help-executor-${item.id}'),
-                      ),
-                    if (help && helpIsReserve(listing, item))
-                      Text(l.helpReserve, key: Key('help-reserve-${item.id}')),
-                    TimelineButton(item: item),
-                    if (listing != null)
-                      MeetingSummary(
-                        item: item,
-                        timezone: listing.cityTimezone,
-                        city: listing.cityTimezone,
-                      ),
-                    if (listing != null)
-                      NoMeetingSummary(item: item, kind: listing.kind),
-                    if (listing != null)
-                      QrConfirmationSummary(item: item, kind: listing.kind),
-                    if (listing != null)
-                      NoShowSummary(
-                        item: item,
-                        kind: listing.kind,
-                        timezone: listing.cityTimezone,
-                        city: listing.cityTimezone,
-                        otherName: item.participantName,
-                      ),
-                    if (listing != null)
-                      LoanSummary(
-                        item: item,
-                        kind: listing.kind,
-                        timezone: listing.cityTimezone,
-                        city: listing.cityTimezone,
-                      ),
-                    if (listing != null)
-                      ReviewSummary(
-                        item: item,
-                        kind: listing.kind,
-                        authorId: listing.authorId,
-                        eventEndsAt: listing.eventEndsAt,
-                      ),
-                    if (listing != null && skill)
-                      LessonOptionsCard(item: item, listing: listing),
-                    if (listing != null && skill)
-                      LessonRepeatButton(item: item, listing: listing),
-                    if (item.status == InteractionStatus.pending)
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final status in [
-                            if (!skill &&
-                                (!help ||
-                                    listing.status == ListingStatus.active))
-                              InteractionStatus.accepted,
-                            InteractionStatus.rejected,
-                          ])
-                            ListingAction(
-                              label: status == InteractionStatus.accepted
-                                  ? help
-                                        ? l.helpSelectExecutor
-                                        : l.reservationAccept
-                                  : l.reservationReject,
-                              buttonKey: help
-                                  ? Key(
-                                      status == InteractionStatus.accepted
-                                          ? 'help-select-${item.id}'
-                                          : 'help-reject-${item.id}',
-                                    )
-                                  : null,
-                              failureMessage: help
-                                  ? helpFailureMessage
-                                  : listingFailureMessage,
-                              after:
-                                  help && status == InteractionStatus.accepted
-                                  ? () => ScaffoldMessenger.maybeOf(context)
-                                        ?.showSnackBar(
-                                          SnackBar(
-                                            content: Text(l.helpSelected),
-                                          ),
-                                        )
-                                  : null,
-                              run: () async {
-                                await ref
-                                    .read(campusApiProvider)
-                                    .listings
-                                    .transitionInteraction(
-                                      listingId: widget.id,
-                                      interactionId: item.id,
-                                      body: TransitionInput(status: status),
-                                    );
-                              },
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-              if (page.nextPage != null)
-                TextButton(
-                  onPressed: () => setState(() => cursor = page.nextPage),
-                  child: Text(l.listingsMore),
-                ),
-              if (cursor != null)
-                TextButton(
-                  onPressed: () => setState(() => cursor = null),
-                  child: Text(l.listingsFirst),
-                ),
-            ],
-          ),
-        );
+        ],
+      ),
+      data: (page) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (help || skill)
+            SectionHeading(title: help ? l.helpIncoming : l.skillViewLessons)
+          else
+            Text(
+              l.listingIncoming,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          if (decisionError != null)
+            InlineNotice(
+              key: const Key('help-decision-error'),
+              message: conflict
+                  ? l.helpSelectionConflict
+                  : helpFailureMessage(l, decisionError),
+              tone: conflict ? NoticeTone.warning : NoticeTone.error,
+              action: conflict
+                  ? TextButton(
+                      onPressed: () {
+                        setState(() => _decisionError = null);
+                        refreshListings(ref);
+                      },
+                      child: Text(l.helpRefreshRequest),
+                    )
+                  : null,
+            ),
+          if (page.items.isEmpty)
+            Text(
+              help
+                  ? l.helpNoResponses
+                  : skill
+                  ? l.skillNoLessons
+                  : l.listingsEmpty,
+            ),
+          if (help &&
+              listing.status == ListingStatus.active &&
+              page.items.any(
+                (item) => item.status == InteractionStatus.pending,
+              ))
+            Padding(
+              padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+              child: InlineNotice(message: l.helpResponseSelectionHint),
+            ),
+          for (final item in [
+            if (help) ...[
+              ...page.items.where(helpIsExecutor),
+              ...page.items.where((item) => !helpIsExecutor(item)),
+            ] else
+              ...page.items,
+          ])
+            _incomingRow(
+              item.id,
+              styled: help || skill,
+              children: [
+                Text(item.participantName),
+                InteractionStatusText(item: item),
+                if (help && helpIsExecutor(item))
+                  StatusLabel(
+                    data: StatusViewData(
+                      label: l.helpExecutor,
+                      tone: NoticeTone.success,
+                    ),
+                    key: Key('help-executor-${item.id}'),
+                  ),
+                if (help && helpIsReserve(listing, item))
+                  StatusLabel(
+                    data: StatusViewData(label: l.helpReserve),
+                    key: Key('help-reserve-${item.id}'),
+                  ),
+                TimelineButton(item: item),
+                if (listing != null)
+                  MeetingSummary(
+                    item: item,
+                    timezone: listing.cityTimezone,
+                    city: listing.cityTimezone,
+                  ),
+                if (listing != null)
+                  NoMeetingSummary(item: item, kind: listing.kind),
+                if (listing != null)
+                  QrConfirmationSummary(item: item, kind: listing.kind),
+                if (listing != null)
+                  NoShowSummary(
+                    item: item,
+                    kind: listing.kind,
+                    timezone: listing.cityTimezone,
+                    city: listing.cityTimezone,
+                    otherName: item.participantName,
+                  ),
+                if (listing != null)
+                  LoanSummary(
+                    item: item,
+                    kind: listing.kind,
+                    timezone: listing.cityTimezone,
+                    city: listing.cityTimezone,
+                  ),
+                if (listing != null)
+                  ReviewSummary(
+                    item: item,
+                    kind: listing.kind,
+                    authorId: listing.authorId,
+                    eventEndsAt: listing.eventEndsAt,
+                  ),
+                if (listing != null && skill)
+                  LessonOptionsCard(item: item, listing: listing),
+                if (listing != null && skill)
+                  LessonRepeatButton(item: item, listing: listing),
+                if (item.status == InteractionStatus.pending &&
+                    (listing == null ||
+                        !(help || skill) ||
+                        listing.status == ListingStatus.active ||
+                        listing.status == ListingStatus.busy))
+                  if (help)
+                    Wrap(
+                      spacing: CampusSpace.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (listing.status == ListingStatus.active)
+                          BusyAction(
+                            key: Key('help-select-${item.id}'),
+                            label: l.helpSelectExecutor,
+                            busy:
+                                _decision ==
+                                (
+                                  id: item.id,
+                                  status: InteractionStatus.accepted,
+                                ),
+                            onPressed: helpReady
+                                ? () => _decideHelp(
+                                    item,
+                                    InteractionStatus.accepted,
+                                  )
+                                : null,
+                          ),
+                        TextButton(
+                          key: Key('help-reject-${item.id}'),
+                          onPressed: helpReady
+                              ? () => _decideHelp(
+                                  item,
+                                  InteractionStatus.rejected,
+                                )
+                              : null,
+                          child: Text(l.reservationReject),
+                        ),
+                      ],
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final status in [
+                          if (!skill) InteractionStatus.accepted,
+                          InteractionStatus.rejected,
+                        ])
+                          ListingAction(
+                            label: status == InteractionStatus.accepted
+                                ? l.reservationAccept
+                                : l.reservationReject,
+                            run: () async {
+                              await ref
+                                  .read(campusApiProvider)
+                                  .listings
+                                  .transitionInteraction(
+                                    listingId: widget.id,
+                                    interactionId: item.id,
+                                    body: TransitionInput(status: status),
+                                  );
+                            },
+                          ),
+                      ],
+                    ),
+              ],
+            ),
+          if (page.nextPage != null)
+            TextButton(
+              onPressed: () => setState(() => cursor = page.nextPage),
+              child: Text(l.listingsMore),
+            ),
+          if (cursor != null)
+            TextButton(
+              onPressed: () => setState(() => cursor = null),
+              child: Text(l.listingsFirst),
+            ),
+        ],
+      ),
+    );
   }
+
+  Widget _incomingRow(
+    String id, {
+    required bool styled,
+    required List<Widget> children,
+  }) => styled
+      ? ServiceInteractionCard(key: ValueKey(id), children: children)
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
 }
 
 /// Cancels an own listing after showing the reason requirement and, when
@@ -792,73 +890,4 @@ class ListingParticipation extends ConsumerWidget {
           children: [for (final item in items) ReservationTile(item: item)],
         ),
       );
-}
-
-/// The participant's state and actions on a help request: respond, wait for
-/// the author, or stay in the reserve behind the selected executor.
-class HelpRequestSection extends ConsumerWidget {
-  const HelpRequestSection({required this.listing, super.key});
-
-  final ListingOutput listing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final me = ref.watch(myProfileProvider).value?.id;
-    return ref
-        .watch(listingParticipationProvider(listing.id))
-        .when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(helpFailureMessage(l, e)),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(listingParticipationProvider(listing.id)),
-                child: Text(l.errorRetry),
-              ),
-            ],
-          ),
-          data: (items) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final item in items) ...[
-                ReservationTile(item: item),
-                if (helpIsExecutor(item))
-                  Text(
-                    l.helpYouAreExecutor,
-                    key: Key('help-executor-${item.id}'),
-                  ),
-                if (helpIsReserve(listing, item))
-                  Text(
-                    l.helpReserveNotice,
-                    key: Key('help-reserve-${item.id}'),
-                  ),
-                if (item.status == InteractionStatus.pending &&
-                    listing.status == ListingStatus.active)
-                  Text(l.helpApplicationPending),
-              ],
-              if (helpCanRespond(listing, me, items))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: ListingAction(
-                    label: l.helpRespond,
-                    buttonKey: const Key('help-respond'),
-                    failureMessage: helpFailureMessage,
-                    after: () => ScaffoldMessenger.maybeOf(
-                      context,
-                    )?.showSnackBar(SnackBar(content: Text(l.helpResponded))),
-                    run: () async {
-                      await ref
-                          .read(campusApiProvider)
-                          .listings
-                          .respondToHelp(listingId: listing.id);
-                    },
-                  ),
-                ),
-            ],
-          ),
-        );
-  }
 }

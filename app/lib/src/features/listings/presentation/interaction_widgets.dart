@@ -4,10 +4,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/no_meeting.dart';
 import 'interaction_timeline_screen.dart';
 import 'status_labels.dart';
+
+class ListingAuthorReviewsButton extends StatelessWidget {
+  const ListingAuthorReviewsButton({required this.authorId, super.key});
+
+  final String authorId;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.rate_review_outlined),
+    tooltip: context.l10n.profileReputationAndReviews,
+    onPressed: () => context.push(AppRoutes.userReviewsOf(authorId)),
+  );
+}
 
 /// The status of an interaction and, once it is rejected or cancelled, the
 /// reason the server recorded. An author cancellation carries its reason;
