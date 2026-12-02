@@ -124,7 +124,7 @@ void main() {
             adapter: adapter,
             settings: settings,
             secure: signedInStorage,
-            photoImage: (_, {required cacheKey}) => memory,
+            photoImageFactory: (_, {required cacheKey}) => memory,
           ),
           publicProfileApiProvider.overrideWithValue(api),
         ],
