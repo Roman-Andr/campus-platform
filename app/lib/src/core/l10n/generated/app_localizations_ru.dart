@@ -3469,4 +3469,72 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get profilePhotoPickerFailed =>
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
+
+  @override
+  String get discoveryCampus => 'Весь кампус';
+
+  @override
+  String get discoveryArea => 'Область';
+
+  @override
+  String get discoveryKind => 'Тип объявления';
+
+  @override
+  String get discoveryCategory => 'Категория';
+
+  @override
+  String get discoveryFilters => 'Фильтры';
+
+  @override
+  String get discoveryApply => 'Применить фильтры';
+
+  @override
+  String get discoveryUnavailableFilter => 'Вариант недоступен';
+
+  @override
+  String get discoveryAreaLimited =>
+      'В этой области вам доступны только объявления для всего университета.';
+
+  @override
+  String get discoveryThings => 'Вещи';
+
+  @override
+  String get discoverySkills => 'Навыки';
+
+  @override
+  String get discoveryHelp => 'Помощь';
+
+  @override
+  String get discoveryEvents => 'События';
+
+  @override
+  String get discoveryPurchases => 'Закупки';
+
+  @override
+  String get discoveryFeed => 'Лента кампуса';
+
+  @override
+  String get discoveryResults => 'Результаты';
+
+  @override
+  String get discoveryLoading => 'Загружаем объявления';
+
+  @override
+  String get discoveryLoadFailed => 'Не удалось загрузить объявления';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Не удалось загрузить ещё. $reason';
+  }
+
+  @override
+  String get discoveryEmptyFeed => 'Здесь появятся новые объявления.';
+
+  @override
+  String get discoveryEmptyResults =>
+      'Попробуйте другой запрос или расширьте фильтры.';
+
+  @override
+  String get discoveryEmptyFavorites =>
+      'Сохраните объявление, чтобы найти его здесь позже.';
 }

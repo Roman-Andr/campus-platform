@@ -3484,4 +3484,71 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profilePhotoPickerFailed =>
       'Could not open the photo picker. Check permissions and try again.';
+
+  @override
+  String get discoveryCampus => 'Whole campus';
+
+  @override
+  String get discoveryArea => 'Area';
+
+  @override
+  String get discoveryKind => 'Listing type';
+
+  @override
+  String get discoveryCategory => 'Category';
+
+  @override
+  String get discoveryFilters => 'Filters';
+
+  @override
+  String get discoveryApply => 'Apply filters';
+
+  @override
+  String get discoveryUnavailableFilter => 'Unavailable option';
+
+  @override
+  String get discoveryAreaLimited =>
+      'This area shows only university-wide listings for your account.';
+
+  @override
+  String get discoveryThings => 'Things';
+
+  @override
+  String get discoverySkills => 'Skills';
+
+  @override
+  String get discoveryHelp => 'Help';
+
+  @override
+  String get discoveryEvents => 'Events';
+
+  @override
+  String get discoveryPurchases => 'Group purchases';
+
+  @override
+  String get discoveryFeed => 'Latest listings';
+
+  @override
+  String get discoveryResults => 'Results';
+
+  @override
+  String get discoveryLoading => 'Loading listings';
+
+  @override
+  String get discoveryLoadFailed => 'Could not load listings';
+
+  @override
+  String discoveryMoreFailed(String reason) {
+    return 'Could not load more. $reason';
+  }
+
+  @override
+  String get discoveryEmptyFeed => 'New listings will appear here.';
+
+  @override
+  String get discoveryEmptyResults =>
+      'Try a different search or broaden your filters.';
+
+  @override
+  String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
 }
