@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { HttpError, Title, useLocaleState, useTranslate } from 'react-admin';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -52,7 +52,7 @@ function ProofDialog({
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['affiliation-card', user] }),
     onSuccess: close,
   });
-  const save = (event: FormEvent) => {
+  const save = (event: SubmitEvent) => {
     event.preventDefault();
     if (action === 'confirm' ? document : reason.trim()) mutation.mutate();
   };
@@ -69,7 +69,9 @@ function ProofDialog({
                 required
                 label={t('app.affiliations.document')}
                 value={document}
-                onChange={(event) => setDocument(event.target.value as AffiliationDocument)}
+                onChange={(event) => {
+                  setDocument(event.target.value as AffiliationDocument);
+                }}
               >
                 <MenuItem value="student_id">{t('app.affiliations.documents.student_id')}</MenuItem>
                 <MenuItem value="pass">{t('app.affiliations.documents.pass')}</MenuItem>
@@ -81,7 +83,9 @@ function ProofDialog({
                 required
                 multiline
                 value={reason}
-                onChange={(event) => setReason(event.target.value)}
+                onChange={(event) => {
+                  setReason(event.target.value);
+                }}
               />
             )}
             {mutation.error && (
@@ -158,12 +162,20 @@ export function UserAffiliations({ userId }: { userId: string }) {
             )}
             <Stack direction="row" spacing={1}>
               {claim?.can_confirm && (
-                <Button onClick={() => setOperation({ claim, action: 'confirm' })}>
+                <Button
+                  onClick={() => {
+                    setOperation({ claim, action: 'confirm' });
+                  }}
+                >
                   {t('app.affiliations.confirm')}
                 </Button>
               )}
               {claim?.can_revoke && (
-                <Button onClick={() => setOperation({ claim, action: 'revoke' })}>
+                <Button
+                  onClick={() => {
+                    setOperation({ claim, action: 'revoke' });
+                  }}
+                >
                   {t('app.affiliations.revoke')}
                 </Button>
               )}
@@ -172,7 +184,13 @@ export function UserAffiliations({ userId }: { userId: string }) {
         );
       })}
       {operation && (
-        <ProofDialog user={userId} {...operation} close={() => setOperation(undefined)} />
+        <ProofDialog
+          user={userId}
+          {...operation}
+          close={() => {
+            setOperation(undefined);
+          }}
+        />
       )}
     </Stack>
   );
@@ -185,7 +203,7 @@ export function AffiliationCardPage() {
   const { userId } = useParams();
   const [input, setInput] = useState('');
   const navigate = useNavigate();
-  const open = (event: FormEvent) => {
+  const open = (event: SubmitEvent) => {
     event.preventDefault();
     if (USER_ID.test(input.trim())) void navigate(`/affiliation-cards/${input.trim()}`);
   };
@@ -200,7 +218,9 @@ export function AffiliationCardPage() {
           id="affiliation-user"
           label={t('app.affiliations.userId')}
           value={input}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => {
+            setInput(event.target.value);
+          }}
         />
         <Button type="submit" variant="contained" disabled={!USER_ID.test(input.trim())}>
           {t('app.affiliations.open')}

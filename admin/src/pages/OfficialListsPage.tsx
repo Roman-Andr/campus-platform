@@ -11,7 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useRef, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 import { HttpError, Title, useLocaleState, useTranslate } from 'react-admin';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -119,7 +119,9 @@ export function OfficialListsPage() {
       ));
       if (!current.stored) {
         const form = new FormData();
-        Object.entries(signed.fields).forEach(([key, value]) => form.append(key, value));
+        Object.entries(signed.fields).forEach(([key, value]) => {
+          form.append(key, value);
+        });
         form.append('file', current.file, 'affiliations.csv');
         const response = await fetch(signed.url, {
           method: 'POST',
@@ -144,7 +146,7 @@ export function OfficialListsPage() {
     },
   });
 
-  const prepare = (event: FormEvent) => {
+  const prepare = (event: SubmitEvent) => {
     event.preventDefault();
     if (area && file?.size) {
       upload.reset();
@@ -268,7 +270,12 @@ export function OfficialListsPage() {
           )}
         </DialogContent>
         <DialogActions>
-          <Button disabled={upload.isPending} onClick={() => setConfirming(false)}>
+          <Button
+            disabled={upload.isPending}
+            onClick={() => {
+              setConfirming(false);
+            }}
+          >
             {t('ra.action.cancel')}
           </Button>
           <Button
