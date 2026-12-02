@@ -19,6 +19,7 @@ from campus.modules.reputation import (
     base64url_encode,
     offline_signing_key,
 )
+from campus.modules.reputation.service import ConfirmationAction
 from tests import test_profile
 from tests.test_identity import EMAIL, Auth
 from tests.test_profile import Account, Places
@@ -245,6 +246,7 @@ async def test_recovery_revokes_credentials_and_notifies_once(
         payload = OfflineQrPayload(
             v=2,
             confirmation_id=uuid4(),
+            action=ConfirmationAction.COMPLETE,
             listing_id=uuid4(),
             interaction_id=uuid4(),
             presenter_id=UUID(user_id),
