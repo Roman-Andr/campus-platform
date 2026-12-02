@@ -323,9 +323,7 @@ async def confirm_affiliation(  # noqa: PLR0913 - identification and trusted evi
     """Apply trusted proof to a specific current claim; channel checks are upstream."""
     user = await lock_affiliation_user(session, user_id)
     row = await current_affiliation(session, user, claim_id)
-    if (appeal_decision_id != row.revocation_audit_id) or (
-        row.state == AffiliationState.REVOKED and appeal_decision_id is None
-    ):
+    if appeal_decision_id != row.revocation_audit_id:
         raise ProblemError(AFFILIATION_STATE_CONFLICT)
     now = clock.now()
     window = None
