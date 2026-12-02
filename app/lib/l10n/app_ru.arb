@@ -3413,14 +3413,12 @@
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
   },
-  "listingEditorDetails": "Содержание",
-  "@listingEditorDetails": {},
-  "listingEditorVisibility": "Видимость и аудитория",
-  "@listingEditorVisibility": {},
+  "collectiveEditorDetails": "Содержание",
+  "@collectiveEditorDetails": {},
+  "listingEditorScopeAndAudience": "Видимость и аудитория",
+  "@listingEditorScopeAndAudience": {},
   "listingEditorRequired": "Заполните это поле.",
   "@listingEditorRequired": {},
-  "listingEditorPreview": "Предпросмотр",
-  "@listingEditorPreview": {},
   "listingEditorDraftRetained": "{message} Введённые данные сохранены в форме.",
   "@listingEditorDraftRetained": {
     "placeholders": {

@@ -1980,14 +1980,12 @@
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
   },
-  "listingEditorDetails": "Details",
-  "@listingEditorDetails": {},
-  "listingEditorVisibility": "Visibility and audience",
-  "@listingEditorVisibility": {},
+  "collectiveEditorDetails": "Details",
+  "@collectiveEditorDetails": {},
+  "listingEditorScopeAndAudience": "Visibility and audience",
+  "@listingEditorScopeAndAudience": {},
   "listingEditorRequired": "Fill in this field.",
   "@listingEditorRequired": {},
-  "listingEditorPreview": "Preview",
-  "@listingEditorPreview": {},
   "listingEditorDraftRetained": "{message} Your draft is still here.",
   "@listingEditorDraftRetained": {
     "placeholders": {

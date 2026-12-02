@@ -3486,16 +3486,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not open the photo picker. Check permissions and try again.';
 
   @override
-  String get listingEditorDetails => 'Details';
+  String get collectiveEditorDetails => 'Details';
 
   @override
-  String get listingEditorVisibility => 'Visibility and audience';
+  String get listingEditorScopeAndAudience => 'Visibility and audience';
 
   @override
   String get listingEditorRequired => 'Fill in this field.';
-
-  @override
-  String get listingEditorPreview => 'Preview';
 
   @override
   String listingEditorDraftRetained(String message) {

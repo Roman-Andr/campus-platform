@@ -6080,29 +6080,23 @@ abstract class AppLocalizations {
   /// **'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.'**
   String get profilePhotoPickerFailed;
 
-  /// No description provided for @listingEditorDetails.
+  /// No description provided for @collectiveEditorDetails.
   ///
   /// In ru, this message translates to:
   /// **'Содержание'**
-  String get listingEditorDetails;
+  String get collectiveEditorDetails;
 
-  /// No description provided for @listingEditorVisibility.
+  /// No description provided for @listingEditorScopeAndAudience.
   ///
   /// In ru, this message translates to:
   /// **'Видимость и аудитория'**
-  String get listingEditorVisibility;
+  String get listingEditorScopeAndAudience;
 
   /// No description provided for @listingEditorRequired.
   ///
   /// In ru, this message translates to:
   /// **'Заполните это поле.'**
   String get listingEditorRequired;
-
-  /// No description provided for @listingEditorPreview.
-  ///
-  /// In ru, this message translates to:
-  /// **'Предпросмотр'**
-  String get listingEditorPreview;
 
   /// No description provided for @listingEditorDraftRetained.
   ///

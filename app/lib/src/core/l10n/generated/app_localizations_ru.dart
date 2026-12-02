@@ -3471,16 +3471,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
 
   @override
-  String get listingEditorDetails => 'Содержание';
+  String get collectiveEditorDetails => 'Содержание';
 
   @override
-  String get listingEditorVisibility => 'Видимость и аудитория';
+  String get listingEditorScopeAndAudience => 'Видимость и аудитория';
 
   @override
   String get listingEditorRequired => 'Заполните это поле.';
-
-  @override
-  String get listingEditorPreview => 'Предпросмотр';
 
   @override
   String listingEditorDraftRetained(String message) {

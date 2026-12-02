@@ -192,7 +192,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
       ],
       sections: [
         FormSection(
-          title: l.listingEditorDetails,
+          title: l.collectiveEditorDetails,
           child: EditorFieldGroup(
             children: [
               categories.when(
@@ -334,7 +334,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
           ),
         ),
         FormSection(
-          title: l.listingEditorVisibility,
+          title: l.listingEditorScopeAndAudience,
           child: EditorFieldGroup(
             children: [
               DropdownButtonFormField<Visibility>(

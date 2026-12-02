@@ -265,7 +265,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           )
         else
           FormSection(
-            title: l.listingEditorDetails,
+            title: l.collectiveEditorDetails,
             child: EditorFieldGroup(
               children: [
                 TextFormField(
@@ -393,7 +393,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         ),
         if (!editing)
           FormSection(
-            title: l.listingEditorVisibility,
+            title: l.listingEditorScopeAndAudience,
             child: EditorFieldGroup(
               children: [
                 DropdownButtonFormField<Visibility>(

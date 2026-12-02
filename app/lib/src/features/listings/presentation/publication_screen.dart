@@ -235,7 +235,7 @@ class _CreatePublicationScreenState
                 ),
         ),
         FormSection(
-          title: l.listingEditorDetails,
+          title: l.collectiveEditorDetails,
           child: EditorFieldGroup(
             children: [
               TextFormField(
