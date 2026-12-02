@@ -276,6 +276,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
   return {
     httpClient,
     authProvider,
+    isSignedIn: () => Boolean(current?.ready && remaining(current) > 0),
     requestCode: (email: string) => request(raw, '/api/v1/auth/sign-in-codes', 'post', { email }),
     signIn: async (email: string, code: string) => {
       const attempt = generation;

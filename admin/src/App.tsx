@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Admin, CustomRoutes } from 'react-admin';
-import { Route } from 'react-router-dom';
+import { HashRouter, Navigate, Route, useLocation } from 'react-router-dom';
 import { i18nProvider } from './i18n';
 import { Layout } from './layout/Layout';
 import { ApiStatusPage } from './pages/ApiStatusPage';
@@ -8,8 +8,13 @@ import { Dashboard } from './pages/Dashboard';
 import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
-export const App = () => {
-  useEffect(() => panelAuth.syncLogout(), []);
+const Panel = () => {
+  const { pathname, search } = useLocation();
+  // An anonymous deep link goes straight to login without starting react-admin logout.
+  if (pathname !== '/login' && !panelAuth.isSignedIn()) {
+    return <Navigate to="/login" replace state={{ nextPathname: pathname, nextSearch: search }} />;
+  }
+
   return (
     <Admin
       title="app.title"
@@ -25,5 +30,14 @@ export const App = () => {
         <Route path="/api-status" element={<ApiStatusPage httpClient={httpClient} />} />
       </CustomRoutes>
     </Admin>
+  );
+};
+
+export const App = () => {
+  useEffect(() => panelAuth.syncLogout(), []);
+  return (
+    <HashRouter>
+      <Panel />
+    </HashRouter>
   );
 };
