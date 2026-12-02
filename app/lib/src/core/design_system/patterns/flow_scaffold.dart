@@ -21,6 +21,8 @@ class FlowScaffold extends StatelessWidget {
     this.onRefresh,
     this.wrapBody,
     this.pinFooter = false,
+    this.titleInAppBar = false,
+    this.contentPadding = CampusSpace.section,
     super.key,
   });
 
@@ -36,17 +38,22 @@ class FlowScaffold extends StatelessWidget {
   final RefreshCallback? onRefresh;
   final Widget Function(Widget body)? wrapBody;
   final bool pinFooter;
+  final bool titleInAppBar;
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   Widget build(BuildContext context) {
     final body = SafeArea(child: LayoutBuilder(builder: _layout));
     return Scaffold(
       appBar:
-          leading != null ||
+          titleInAppBar ||
+              leading != null ||
               appBarActions.isNotEmpty ||
               (automaticallyImplyLeading &&
                   (ModalRoute.of(context)?.impliesAppBarDismissal ?? false))
           ? AppBar(
+              title: titleInAppBar ? Text(title) : null,
+              centerTitle: titleInAppBar ? true : null,
               leading: leading,
               automaticallyImplyLeading: automaticallyImplyLeading,
               actions: appBarActions,
@@ -100,16 +107,13 @@ class FlowScaffold extends StatelessWidget {
   }) => SingleChildScrollView(
     key: scrollKey,
     physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-    padding: CampusSpace.section,
+    padding: contentPadding,
     child: Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: CampusGeometry.readingWidth,
           minHeight: inlineFooter
-              ? math.max(
-                  0,
-                  constraints.maxHeight - CampusSpace.section.vertical,
-                )
+              ? math.max(0, constraints.maxHeight - contentPadding.vertical)
               : 0,
         ),
         child: Column(
@@ -131,17 +135,19 @@ class FlowScaffold extends StatelessWidget {
                   ),
                   const SizedBox(height: CampusSpace.md),
                 ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style:
-                        titleStyle ??
-                        Theme.of(context).textTheme.headlineMedium,
+                if (!titleInAppBar)
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style:
+                          titleStyle ??
+                          Theme.of(context).textTheme.headlineMedium,
+                    ),
                   ),
-                ),
-                for (final child in children) ...[
-                  const SizedBox(height: CampusSpace.md),
+                for (final (index, child) in children.indexed) ...[
+                  if (!titleInAppBar || index > 0)
+                    const SizedBox(height: CampusSpace.md),
                   child,
                 ],
               ],

@@ -9442,6 +9442,16 @@
               }
             },
             "description": "Conflict"
+          },
+          "200": {
+            "description": "Existing dispute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeDetailOut"
+                }
+              }
+            }
           }
         }
       }

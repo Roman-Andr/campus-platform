@@ -7999,6 +7999,216 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В этой области нет подтверждённых участников.'**
   String get affiliationRosterEmpty;
+
+  /// Dispute flow: Dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Спор'**
+  String get disputeTitle;
+
+  /// Dispute flow: Open a dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть спор'**
+  String get disputeOpen;
+
+  /// Dispute flow: View dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть карточку спора'**
+  String get disputeView;
+
+  /// Dispute flow: What happened
+  ///
+  /// In ru, this message translates to:
+  /// **'Суть спора'**
+  String get disputeReason;
+
+  /// Dispute flow: Describe what happened and why you dispute the mark.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опишите, что произошло и почему вы оспариваете отметку.'**
+  String get disputeReasonHint;
+
+  /// Dispute flow: Describe why you are opening a dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опишите причину спора.'**
+  String get disputeReasonRequired;
+
+  /// Dispute flow: Enter a reason within the allowed length.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите причину спора допустимой длины.'**
+  String get disputeReasonInvalid;
+
+  /// Dispute flow: Submit dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить спор'**
+  String get disputeSubmit;
+
+  /// Dispute flow: Under review
+  ///
+  /// In ru, this message translates to:
+  /// **'На рассмотрении'**
+  String get disputeUnderReview;
+
+  /// Dispute flow: Moderators are reviewing the case and will make a decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Модераторы изучают ситуацию и примут решение.'**
+  String get disputeUnderReviewDetail;
+
+  /// Dispute flow: Decision made
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято решение'**
+  String get disputeDecided;
+
+  /// Dispute flow: The timeline shows the outcome and the reason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Результат и обоснование указаны в хронологии.'**
+  String get disputeDecidedDetail;
+
+  /// Dispute flow: Dispute decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Решение по спору'**
+  String get disputeDecisionTitle;
+
+  /// Dispute flow: Pending
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидается'**
+  String get disputeDecisionPending;
+
+  /// Dispute flow: Timeline
+  ///
+  /// In ru, this message translates to:
+  /// **'Хронология'**
+  String get disputeTimeline;
+
+  /// Earlier entries below the decision timeline row
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущие события'**
+  String get disputeEarlierEvents;
+
+  /// Dispute flow: Dispute opened
+  ///
+  /// In ru, this message translates to:
+  /// **'Спор открыт'**
+  String get disputeOpened;
+
+  /// Dispute flow: No-show
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявка'**
+  String get disputeNoShow;
+
+  /// Dispute flow: No-show under dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявка оспорена'**
+  String get disputeNoShowUnderReview;
+
+  /// Short label for a loan dispute
+  ///
+  /// In ru, this message translates to:
+  /// **'Невозврат вещи'**
+  String get disputeNotReturned;
+
+  /// Dispute flow feedback
+  ///
+  /// In ru, this message translates to:
+  /// **'Взаимодействие не состоялось'**
+  String get disputeInteractionNotHeld;
+
+  /// Dispute flow feedback
+  ///
+  /// In ru, this message translates to:
+  /// **'Тип спора больше не соответствует отметке. Откройте актуальное событие.'**
+  String get disputeWrongSubject;
+
+  /// Dispute flow feedback
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер уже получил запрос с другими данными. Откройте карточку события повторно.'**
+  String get disputeRequestChanged;
+
+  /// Dispute flow: Share payment mark
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка об оплате доли'**
+  String get disputePayment;
+
+  /// Dispute flow: Dispute the payment mark
+  ///
+  /// In ru, this message translates to:
+  /// **'Оспорить отметку об оплате'**
+  String get disputeOpenPayment;
+
+  /// Dispute flow: Mark upheld
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка оставлена в силе'**
+  String get disputeDecisionKeep;
+
+  /// Dispute flow: No-show removed
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявка снята'**
+  String get disputeDecisionLift;
+
+  /// Dispute flow: Payment confirmed
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата подтверждена'**
+  String get disputeDecisionConfirmPayment;
+
+  /// Dispute flow: Payment mark rejected
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка об оплате отклонена'**
+  String get disputeDecisionRejectPayment;
+
+  /// Dispute flow: You do not have access to this dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас нет доступа к этому спору.'**
+  String get disputeForbidden;
+
+  /// Dispute flow: You cannot open a dispute about this event now.
+  ///
+  /// In ru, this message translates to:
+  /// **'По этому событию сейчас нельзя открыть спор.'**
+  String get disputeUnavailable;
+
+  /// Dispute flow: The dispute window has closed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок подачи спора истёк.'**
+  String get disputeWindowClosed;
+
+  /// Dispute flow: The dispute window has not opened yet.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спор пока нельзя открыть.'**
+  String get disputeTooEarly;
+
+  /// Dispute flow: You can open a dispute from {time}.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спор можно открыть с {time}.'**
+  String disputeAvailableAt(String time);
+
+  /// Dispute flow: The listing is unavailable. Times are shown in UTC.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление недоступно. Время указано по UTC.'**
+  String get disputeListingUnavailable;
 }
 
 class _AppLocalizationsDelegate

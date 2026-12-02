@@ -346,7 +346,11 @@ async def get_my_dispute(
     return await detail_of(session, dispute, participants, principal.user_id)
 
 
-@disputes_router.post("", status_code=201)
+@disputes_router.post(
+    "",
+    status_code=201,
+    responses={200: {"model": DisputeDetailOut, "description": "Existing dispute"}},
+)
 async def open_my_dispute(
     data: DisputeOpenInput,
     response: Response,

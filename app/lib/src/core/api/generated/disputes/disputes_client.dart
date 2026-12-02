@@ -109,7 +109,8 @@ class DisputesClient {
           if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
       },
-      validateStatus: (status) => status != null && (status == 201),
+      validateStatus: (status) =>
+          status != null && (status == 200 || status == 201),
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/disputes",

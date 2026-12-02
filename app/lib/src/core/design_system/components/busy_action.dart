@@ -8,17 +8,22 @@ class BusyAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
+    this.backgroundGradient,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
+  final Gradient? backgroundGradient;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: busy,
-    child: FilledButton(
+  Widget build(BuildContext context) {
+    final gradient = !busy && onPressed != null ? backgroundGradient : null;
+    final button = FilledButton(
+      style: gradient == null
+          ? null
+          : FilledButton.styleFrom(backgroundColor: Colors.transparent),
       onPressed: busy ? null : onPressed,
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -35,6 +40,23 @@ class BusyAction extends StatelessWidget {
           Text(label, textAlign: TextAlign.center),
         ],
       ),
-    ),
-  );
+    );
+    return Semantics(
+      liveRegion: busy,
+      child: gradient == null
+          ? button
+          : Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.controlRadius,
+                  ),
+                  gradient: gradient,
+                ),
+                child: button,
+              ),
+            ),
+    );
+  }
 }

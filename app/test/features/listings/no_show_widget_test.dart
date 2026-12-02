@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/realtime/fake_centrifuge.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../disputes/fixtures.dart' as cases;
 import 'fixtures.dart';
 
 const authorId = '01890a5d-ac96-774b-bcce-b302099a8058';
@@ -632,7 +633,7 @@ void main() {
       expect(backend.marks, hasLength(1));
     });
 
-    testWidgets('an answer stays possible after the mark window closed', (
+    testWidgets('a dispute stays possible after the first mark window closed', (
       tester,
     ) async {
       final backend =
@@ -649,34 +650,41 @@ void main() {
                 .subtract(const Duration(hours: 2))
                 .toIso8601String()
             ..marks = [markJson()];
+      var opened = false;
       final (_, server) = await open(
         tester,
-        backend.reply,
+        (options) {
+          if (options.path == '/api/v1/disputes' && options.method == 'POST') {
+            opened = true;
+            return jsonBody(201, cases.disputeJson(kind: 'no_show'));
+          }
+          if (options.path == '/api/v1/disputes/dispute-1' && opened) {
+            return jsonBody(200, cases.disputeJson(kind: 'no_show'));
+          }
+          return backend.reply(options);
+        },
         '/listings/listing-1/interactions/request-1/no-show',
         viewer: participantId,
       );
 
-      // The other participant marked it; the answer window runs from the mark
-      // and outlives the mark window itself.
-      expect(find.byKey(const Key('no-show-answer-hint')), findsOneWidget);
       expect(find.byKey(const Key('no-show-phase-closed')), findsNothing);
-      expect(find.byKey(const Key('no-show-submit')), findsOneWidget);
+      expect(find.byKey(const Key('no-show-submit')), findsNothing);
+      final action = find.byKey(const Key('no-show-open-dispute'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('dispute-reason')), 'We met');
+      await tester.tap(find.byKey(const Key('dispute-submit')));
+      await settle(tester);
 
-      await submitReason(tester, 'We met');
-
-      expect(
-        sentTo(server, 'POST', backend.statePath).single.json['reason'],
-        'We met',
-      );
-      expect(find.byKey(const Key('no-show-dispute-open')), findsOneWidget);
-      expect(find.text('Mutual marks: under dispute'), findsOneWidget);
-      expect(find.textContaining('suspended by a dispute'), findsNWidgets(2));
-      expect(
-        find.text(
-          'Your answer was recorded; a moderator will decide the case.',
-        ),
-        findsOneWidget,
-      );
+      expect(sentTo(server, 'POST', '/api/v1/disputes').single.json, {
+        'kind': 'no_show',
+        'listing_id': 'listing-1',
+        'interaction_id': 'request-1',
+        'reason': 'We met',
+      });
+      expect(sentTo(server, 'POST', backend.statePath), isEmpty);
+      expect(find.text('Under review'), findsOneWidget);
     });
 
     testWidgets('a mutual allegation is shown as an open dispute', (
@@ -713,7 +721,7 @@ void main() {
       );
 
       expect(find.byKey(const Key('no-show-dispute-open')), findsOneWidget);
-      expect(find.text('Mutual marks: under dispute'), findsOneWidget);
+      expect(find.text('No-show under dispute'), findsOneWidget);
       expect(find.textContaining('suspended by a dispute'), findsNWidgets(2));
       expect(find.byKey(const Key('no-show-submit')), findsNothing);
     });
@@ -859,6 +867,8 @@ void main() {
       );
       expect(find.byKey(const Key('event-no-show-dispute')), findsNothing);
       expect(find.text('The dispute was opened.'), findsOneWidget);
+      expect(post.data, isNull);
+      expect(find.text('View dispute'), findsOneWidget);
     });
 
     testWidgets(

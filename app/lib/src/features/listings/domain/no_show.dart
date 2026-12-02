@@ -5,6 +5,7 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import 'feed.dart' show FeedKind;
+import 'loan.dart' show loanNotReturnedReason;
 
 /// Kinds of listings whose personal meeting is judged by the no-show rules.
 ///
@@ -103,8 +104,14 @@ String noShowBasisName(AppLocalizations l, NoShowOutput state) =>
         l.noShowBasisMarked,
       NoShowOutputBasisKnown(value: NoShowOutputBasisValue.automatic) =>
         l.noShowBasisAutomatic,
+      NoShowOutputBasisKnown(value: NoShowOutputBasisValue.mutualDispute)
+          when noShowDisputeOpen(state) =>
+        l.disputeNoShowUnderReview,
+      NoShowOutputBasisKnown(value: NoShowOutputBasisValue.mutualDispute)
+          when state.marks.any((mark) => mark.status == NoShowStatus.counted) =>
+        l.noShowBasisMarked,
       NoShowOutputBasisKnown(value: NoShowOutputBasisValue.mutualDispute) =>
-        l.noShowBasisMutualDispute,
+        l.disputeDecided,
       NoShowOutputBasisKnown(value: NoShowOutputBasisValue.completed) =>
         l.noShowBasisCompleted,
       _ => l.noShowBasisUnmarked,
@@ -118,7 +125,7 @@ String noShowMarkStatusName(
   NoShowStatusKnown(value: NoShowStatusValue.counted) => l.noShowMarkCounted,
   NoShowStatusKnown(value: NoShowStatusValue.disputed) => l.noShowMarkDisputed,
   NoShowStatusKnown(value: NoShowStatusValue.removed) => l.noShowMarkRemoved,
-  _ => l.noShowMarkCounted,
+  _ => l.listingStatusUnknown,
 };
 
 /// Who the mark is charged to, in the words of the viewer.
@@ -272,3 +279,24 @@ String Function(DateTime instant) noShowCityTime(
       includeDate: true,
       alwaysShowZone: true,
     );
+
+/// The server's current answer capability and the counted mark against this
+/// viewer identify the subject. The opening endpoint validates it again.
+DisputeKind? interactionDisputeKind(NoShowOutput state, String? viewerId) {
+  if (viewerId == null ||
+      !state.canMark ||
+      state.status != InteractionStatus.noShow ||
+      state.dispute is NoShowDisputeOutput) {
+    return null;
+  }
+  final against = state.marks.where(
+    (mark) =>
+        mark.subjectId == viewerId &&
+        mark.kind.toJson() == 'personal' &&
+        mark.status.toJson() == 'counted',
+  );
+  if (against.isEmpty) return null;
+  return against.any((mark) => mark.reason == loanNotReturnedReason)
+      ? DisputeKind.notReturned
+      : DisputeKind.noShow;
+}

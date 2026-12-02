@@ -15338,6 +15338,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Existing dispute */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DisputeDetailOut'];
+        };
+      };
       /** @description Successful Response */
       201: {
         headers: {
