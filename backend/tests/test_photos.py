@@ -36,6 +36,7 @@ from campus.modules.files.service import (
 )
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import Listing
+from tests.affiliation_helpers import confirm_areas
 from tests.test_identity import Auth
 from tests.test_listings import (
     auth,
@@ -453,6 +454,8 @@ async def test_attached_survives_expiry_then_detach_is_cleaned(
 async def test_photo_links_follow_listing_visibility(
     owner: Account, borrower: Account, staff: Account, storage: Storage, visibility: str
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     assert storage
     listing = await publish(owner, visibility=visibility)
     file_id = await ready(owner)
@@ -497,6 +500,8 @@ async def test_photo_links_follow_listing_visibility(
 async def test_photo_author_role_matrix(
     owner: Account, borrower: Account, storage: Storage, actor: str
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     assert storage
     file_id = await ready(owner)
     listing = await publish(owner, audience="community")
@@ -542,8 +547,10 @@ async def test_photo_author_role_matrix(
         403 if kind in {"alumni", "former_employee"} else 201
     ), response.text
     for other in foreign:
-        visible = kind == "student" or (
-            other["audience"] == "community" and other["visibility"] != "dormitory"
+        visible = (
+            kind == "student"
+            or (role == Role.ADMINISTRATOR and other["visibility"] == "dormitory")
+            or (other["audience"] == "community" and other["visibility"] != "dormitory")
         )
         photos = await request(owner, "GET", f"/{other['id']}/photos")
         assert photos.status_code == (200 if visible else 404), photos.text
@@ -634,6 +641,8 @@ async def test_historical_participant_keeps_photo_access(
     storage: Storage,
     account_type: str,
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     assert storage
     listing = await publish(owner, visibility="dormitory")
     file_id = await ready(owner)
@@ -700,6 +709,8 @@ async def test_listing_without_photos_has_no_preview(
 async def test_preview_follows_listing_visibility(
     owner: Account, borrower: Account, storage: Storage, places: Places
 ) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
     assert storage
     home = await publish(owner, visibility="dormitory")
     file_id = await ready(owner)

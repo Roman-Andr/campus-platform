@@ -6,149 +6,135 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/auth_session.dart';
-import '../../../core/design_system/foundations/palette.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../application/settings_controller.dart';
-import '../domain/app_settings.dart';
+import 'settings_preference_screen.dart';
 
-/// Device settings: interface language and theme; signing out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final settings =
-        ref.watch(settingsControllerProvider).value ?? const AppSettings();
-    final controller = ref.read(settingsControllerProvider.notifier);
+    final settings = ref.watch(settingsControllerProvider).value;
     final signedIn =
         ref.watch(authStatusProvider).value ==
         AuthenticationStatus.authenticated;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
-      body: ListView(
-        children: [
-          _SectionHeader(l10n.settingsLanguage),
-          RadioGroup<AppLanguage>(
-            groupValue: settings.language,
-            onChanged: (value) {
-              if (value != null) unawaited(controller.setLanguage(value));
-            },
+    return FlowScaffold(
+      title: l10n.settingsTitle,
+      footer: [
+        if (signedIn)
+          OutlinedButton.icon(
+            key: const Key('sign-out'),
+            onPressed: () => unawaited(ref.read(authServiceProvider).signOut()),
+            icon: const Icon(Icons.logout),
+            label: Text(l10n.signOut),
+          ),
+      ],
+      children: [
+        _SettingsLink(
+          title: l10n.settingsAppearance,
+          subtitle: settings == null
+              ? null
+              : l10n.settingsAppearanceSummary(
+                  paletteLabel(l10n, settings.paletteId),
+                  themeModeLabel(l10n, settings.themeMode),
+                ),
+          icon: Icons.palette_outlined,
+          path: AppRoutes.appearance,
+        ),
+        _SettingsLink(
+          title: l10n.settingsLanguage,
+          subtitle: settings == null
+              ? null
+              : languageLabel(l10n, settings.language),
+          icon: Icons.language,
+          path: AppRoutes.settingsLanguage,
+        ),
+        if (signedIn) ...[
+          _SettingsLink(
+            title: l10n.notificationsTitle,
+            subtitle: l10n.settingsNotificationInbox,
+            icon: Icons.notifications_outlined,
+            path: AppRoutes.notifications,
+          ),
+          FormSection(
+            title: l10n.settingsPrivacy,
             child: Column(
               children: [
-                for (final language in AppLanguage.values)
-                  RadioListTile<AppLanguage>(
-                    key: ValueKey(language),
-                    value: language,
-                    title: Text(_languageLabel(l10n, language)),
-                  ),
+                _SettingsLink(
+                  title: l10n.messagePolicyTitle,
+                  icon: Icons.chat_bubble_outline,
+                  path: AppRoutes.messagePolicy,
+                ),
+                const SizedBox(height: CampusSpace.sm),
+                _SettingsLink(
+                  title: l10n.blockedUsersTitle,
+                  icon: Icons.block,
+                  path: AppRoutes.blockedUsers,
+                ),
               ],
             ),
           ),
-          const Divider(),
-          _SectionHeader(l10n.settingsTheme),
-          RadioGroup<ThemeMode>(
-            groupValue: settings.themeMode,
-            onChanged: (value) {
-              if (value != null) unawaited(controller.setThemeMode(value));
-            },
+          FormSection(
+            title: l10n.settingsAccount,
             child: Column(
               children: [
-                for (final mode in ThemeMode.values)
-                  RadioListTile<ThemeMode>(
-                    key: ValueKey(mode),
-                    value: mode,
-                    title: Text(_themeLabel(l10n, mode)),
-                  ),
+                _SettingsLink(
+                  title: l10n.profileEmails,
+                  icon: Icons.alternate_email,
+                  path: AppRoutes.profileEmails,
+                ),
+                const SizedBox(height: CampusSpace.sm),
+                _SettingsLink(
+                  key: const Key('devices'),
+                  title: l10n.devicesTitle,
+                  icon: Icons.devices,
+                  path: AppRoutes.devices,
+                ),
               ],
             ),
           ),
-          const Divider(),
-          _SectionHeader(l10n.settingsPalette),
-          RadioGroup<PaletteId>(
-            groupValue: settings.paletteId,
-            onChanged: (value) {
-              if (value != null) unawaited(controller.setPalette(value));
-            },
-            child: Column(
-              children: [
-                for (final palette in PaletteId.values)
-                  RadioListTile<PaletteId>(
-                    key: ValueKey(palette),
-                    value: palette,
-                    title: Text(switch (palette) {
-                      PaletteId.lavender => l10n.paletteLavender,
-                      PaletteId.sage => l10n.paletteSage,
-                      PaletteId.sky => l10n.paletteSky,
-                      PaletteId.peach => l10n.palettePeach,
-                    }),
-                  ),
-              ],
-            ),
+          _SettingsLink(
+            key: const Key('consents'),
+            title: l10n.consentDocuments,
+            icon: Icons.description_outlined,
+            path: AppRoutes.consents,
           ),
-          if (signedIn) ...[
-            const Divider(),
-            _SectionHeader(l10n.settingsAccount),
-            ListTile(
-              key: const Key('devices'),
-              leading: const Icon(Icons.devices),
-              title: Text(l10n.devicesTitle),
-              onTap: () => context.push(AppRoutes.devices),
-            ),
-            ListTile(
-              key: const Key('consents'),
-              title: Text(l10n.consentDocuments),
-              leading: const Icon(Icons.description_outlined),
-              onTap: () => context.push(AppRoutes.consents),
-            ),
-            ListTile(
-              key: const Key('sign-out'),
-              leading: const Icon(Icons.logout),
-              title: Text(l10n.signOut),
-              onTap: () => unawaited(ref.read(authServiceProvider).signOut()),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
-
-  static String _languageLabel(AppLocalizations l10n, AppLanguage language) =>
-      switch (language) {
-        AppLanguage.system => l10n.settingsLanguageSystem,
-        AppLanguage.russian => l10n.settingsLanguageRussian,
-        AppLanguage.english => l10n.settingsLanguageEnglish,
-      };
-
-  static String _themeLabel(AppLocalizations l10n, ThemeMode mode) =>
-      switch (mode) {
-        ThemeMode.system => l10n.settingsThemeSystem,
-        ThemeMode.light => l10n.settingsThemeLight,
-        ThemeMode.dark => l10n.settingsThemeDark,
-      };
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.title);
+class _SettingsLink extends StatelessWidget {
+  const _SettingsLink({
+    required this.title,
+    required this.icon,
+    required this.path,
+    this.subtitle,
+    super.key,
+  });
 
   final String title;
+  final IconData icon;
+  final String path;
+  final String? subtitle;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      leading: CircleAvatar(child: Icon(icon)),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(path),
+    ),
+  );
 }

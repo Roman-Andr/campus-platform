@@ -12,6 +12,37 @@
   "settingsThemeSystem": "System default",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Notification inbox",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Privacy",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Couldn't save your preference on this device.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Couldn't load preferences from this device.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Can't reach the server. Check your internet connection and try again.",
   "errorServer": "Something went wrong on the server. Please try again later.",
   "errorRequest": "Couldn't complete the action. Please try again.",
@@ -75,6 +106,7 @@
   "profileEmail": "E-mail",
   "profileAccountStudent": "Student",
   "profileAccountEmployee": "Employee",
+  "profileAccountAlumni": "Alumnus",
   "profileAccountFormerEmployee": "Former employee",
   "profileCourseValue": "Year {course}",
   "profileEmails": "E-mail addresses",
@@ -94,6 +126,18 @@
   "emailsDeleted": "Address deleted",
   "emailsSaved": "Address added",
   "emailsLastCorporateNote": "The only corporate address cannot be deleted.",
+  "emailsEmpty": "No linked addresses",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Add an address and confirm it with the code we send you.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Verified",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "This address is already in use. Use another one.",
   "emailsErrorCorporateDomain": "Use an address in a university domain.",
   "emailsErrorBackupDomain": "A backup address must not be in a university domain.",
@@ -223,6 +267,18 @@
   "@chooseCityDateTime": {},
   "@cityTimeDoesNotExist": {},
   "consentDocuments": "Consents and documents",
+  "consentOptionalTitle": "Optional consent",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "No documents available",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Try loading the current versions again.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Community rules",
   "consentPrivacy": "Privacy policy",
   "consentProcessing": "Personal data processing consent",
@@ -269,6 +325,22 @@
     }
   },
   "devicesEmpty": "No active sessions",
+  "devicesConfirmCurrent": "Sign out of this device?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "You will return to the sign-in screen.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "You will stay signed in on this device.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Pull to refresh the list of sessions.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Web browser} desktop{Desktop} telegram{Telegram} admin{Admin panel} other{Other platform}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -319,6 +391,33 @@
   "listingSaveDraft": "Save draft",
   "listingSaveChanges": "Save changes",
   "listingEditDraft": "Edit draft",
+  "itemEditorNew": "New item",
+  "itemEditorFormat": "Format",
+  "itemEditorGiveaway": "Give away",
+  "itemEditorExchange": "Exchange",
+  "itemEditorLoan": "Lend",
+  "itemEditorDetails": "About the item",
+  "itemEditorExchangeHint": "Include what you would like in return.",
+  "itemEditorLoanTerms": "Return terms",
+  "itemEditorArea": "Area",
+  "itemEditorUnavailableScope": "This area is unavailable. Choose another one.",
+  "itemEditorVisibilityFixed": "Area and audience are set when you create the listing.",
+  "itemEditorEmployeeAudience": "Staff listings are visible to the whole community.",
+  "itemEditorPhotos": "Photos",
+  "itemEditorLoadingPhotos": "Loading attached photos…",
+  "itemEditorCover": "Cover photo",
+  "itemEditorPhotoReady": "Photo ready",
+  "itemEditorPhotoLater": "Move photo later",
+  "itemEditorLoadingCategories": "Loading categories…",
+  "itemEditorOffline": "You can keep editing offline. Connect to save or publish.",
+  "itemEditorPreview": "Preview",
+  "itemEditorPreviewNotice": "Review your listing before publishing.",
+  "itemEditorUnsavedTitle": "Save your changes?",
+  "itemEditorUnsavedBody": "Save your changes to return to them later. Leaving without saving discards your edits.",
+  "itemEditorKeepEditing": "Keep editing",
+  "itemEditorDiscard": "Leave without saving",
+  "itemEditorPhotosUnsaved": "The listing was saved. Photos still need to be attached.",
+  "itemEditorSavePhotos": "Save photos",
   "listingRepublish": "Publish again",
   "listingExtend": "Extend listing",
   "listingsArchive": "Archive",
@@ -634,6 +733,38 @@
   "@mySectionBusy": {
     "description": "Own listings filter: reserved (busy) listings."
   },
+  "activityAll": "All",
+  "@activityAll": {},
+  "activityNext": "Next up",
+  "@activityNext": {},
+  "activityParticipationEmpty": "No participation in this section.",
+  "@activityParticipationEmpty": {},
+  "activityEmptyPage": "No matching tasks on this page.",
+  "@activityEmptyPage": {},
+  "activityMeetingAt": "Meeting: {time}",
+  "@activityMeetingAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHoldUntil": "Reservation ends: {time}",
+  "@activityHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityResponseBy": "Response due: {time}",
+  "@activityResponseBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindGiveaway": "Giveaway",
   "@listingKindGiveaway": {
     "description": "Listing kind name: giveaway."
@@ -672,6 +803,8 @@
     }
   },
   "timelineTitle": "Interaction history",
+  "activityHistory": "History",
+  "@activityHistory": {},
   "timelineOpen": "History",
   "timelineEmpty": "No events yet",
   "timelineForbidden": "Only the listing author and the participant can see this history.",
@@ -682,6 +815,12 @@
   "timelineTransition": "Status changed",
   "timelineAutoRejected": "Request rejected automatically",
   "timelineStageChanged": "Stage changed",
+  "timelineMeetingProposed": "Time proposed",
+  "@timelineMeetingProposed": {},
+  "timelineMeetingScheduled": "Time agreed",
+  "@timelineMeetingScheduled": {},
+  "timelineMeetingRescheduled": "Time changed",
+  "@timelineMeetingRescheduled": {},
   "timelineOther": "Action",
   "timelineStatusChange": "{from} → {to}",
   "timelineReason": "Reason: {reason}",
@@ -736,6 +875,14 @@
   "waitlistWaiting": "Waiting in the queue",
   "waitlistEmpty": "You are not in any queue and have no place offers",
   "waitlistSection": "Your queues",
+  "activityQueueError": "The queue could not be loaded.",
+  "@activityQueueError": {},
+  "activityQueueLeft": "You left the queue",
+  "@activityQueueLeft": {},
+  "activityQueueRemoved": "Removed from the queue",
+  "@activityQueueRemoved": {},
+  "activityQueueArchiveEmpty": "No archived queue entries.",
+  "@activityQueueArchiveEmpty": {},
   "waitlistFree": "A place is already free: reserve the item instead.",
   "waitlistDuplicate": "You are already in this queue.",
   "waitlistParticipating": "You already participate in this listing.",
@@ -754,6 +901,14 @@
   "offerDeclined": "Offer declined.",
   "offerUnavailable": "This offer is no longer available.",
   "offerOpenListing": "Open listing",
+  "activityOfferClaimed": "Offer accepted",
+  "@activityOfferClaimed": {},
+  "activityOfferBy": "Confirm by {time}",
+  "@activityOfferBy": {"placeholders": {"time": {"type": "String"}}},
+  "activityOfferHint": "Confirm your place before the offer expires.",
+  "@activityOfferHint": {},
+  "activityOfferOffline": "Connect to respond to the offer.",
+  "@activityOfferOffline": {},
   "realtimeConnecting": "Connecting to realtime…",
   "realtimeReconnecting": "Realtime connection lost. Reconnecting…",
   "realtimeConnected": "Realtime connected",
@@ -767,6 +922,10 @@
   "realtimeNetworkLost": "No connection. Reconnecting…",
   "realtimeError": "Could not update realtime. Try again later.",
   "realtimeLastEvent": "Last event: {time}",
+  "pushGenericBody": "You have a new notification.",
+  "@pushGenericBody": {
+    "description": "Android system notification when personal text is unavailable"
+  },
   "notificationsTitle": "Notifications",
   "notificationsEmpty": "No notifications yet",
   "notificationsMarkAllRead": "Mark all as read",
@@ -826,6 +985,22 @@
 
   "listingKindSkill": "Skill",
   "@listingKindSkill": {"description": "Listing kind name: skill."},
+  "listingEditorDetails": "Details",
+  "@listingEditorDetails": {"description": "Section heading for a listing title, description, and category."},
+  "listingEditorVisibility": "Who can see it",
+  "@listingEditorVisibility": {"description": "Section heading for controls for a listing visibility and audience."},
+  "listingEditorPreview": "Preview",
+  "@listingEditorPreview": {"description": "Action and dialog title to review a listing before publishing."},
+  "listingEditorTerms": "Participation",
+  "@listingEditorTerms": {"description": "Label for terms such as free participation in a listing preview."},
+  "listingEditorFree": "Free",
+  "@listingEditorFree": {"description": "Current free participation terms for skill and help listings."},
+  "listingEditorCheckField": "Check this value.",
+  "@listingEditorCheckField": {"description": "Field message when the server rejects a form value."},
+  "listingEditorCategoryInvalid": "Choose an available category.",
+  "@listingEditorCategoryInvalid": {"description": "Field message when the server rejects the selected category."},
+  "helpEditorTask": "What needs to be done?",
+  "@helpEditorTask": {"description": "Label for the help request description field."},
   "skillDirection": "Direction",
   "@skillDirection": {"description": "Field of the skill listing direction."},
   "skillCreateTitle": "New skill listing",
@@ -962,9 +1137,19 @@
   "helpRelevantUntil": "Relevant until {date}",
   "@helpRelevantUntil": {"description": "Relevance deadline shown on a help request."},
 
+  "chatsEmptyTitle": "No chats yet",
+  "@chatsEmptyTitle": {"description": "Heading for the empty chats list."},
+  "chatsPhotoPreview": "Photo",
+  "@chatsPhotoPreview": {"description": "Preview for a message that contains only photos."},
+  "chatsReconnecting": "Reconnecting… Saved chats are still available.",
+  "@chatsReconnecting": {"description": "Shown while reloading saved chats after a connection is restored."},
+  "chatSearchUpdating": "Searching for messages…",
+  "@chatSearchUpdating": {"description": "Shown while waiting for results of the current query."},
+  "chatSearchAnotherQuery": "Try a different word or phrase.",
+  "@chatSearchAnotherQuery": {"description": "Guidance after a search returns no results."},
   "chatsTitle": "Chats",
   "@chatsTitle": {"description":  "Title of the personal chats list."},
-  "chatsEmpty": "No chats yet. Write to the author of a listing.",
+  "chatsEmpty": "Write to the author of a listing to start a chat.",
   "@chatsEmpty": {"description":  "Empty personal chats list."},
   "chatsNoMessages": "No messages yet",
   "@chatsNoMessages": {"description":  "The chat has no messages yet."},
@@ -1193,6 +1378,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "No one is blocked yet.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "When you unblock someone, your message settings apply again.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "Blocked on {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Load more",
@@ -1789,6 +1978,91 @@
   "@reviewErrorNotFound": {"description": "Отказ not_found: отзыв скрыт или ещё не раскрыт."},
   "profileReviews": "Reviews",
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
+  "profileReputationAndReviews": "Reputation and reviews",
+  "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileReputationTitle": "Reputation",
+  "@profileReputationTitle": {
+    "description": "Heading of the profile reputation section."
+  },
+  "profileReputationFewRatings": "Few ratings",
+  "@profileReputationFewRatings": {
+    "description": "Label for the server state few_reviews."
+  },
+  "profileReputationRating": "Rating {rating}",
+  "@profileReputationRating": {
+    "description": "Server-computed rating out of five.",
+    "placeholders": {
+      "rating": {
+        "type": "num",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        }
+      }
+    }
+  },
+  "profileReputationRatingUnavailable": "Rating unavailable",
+  "@profileReputationRatingUnavailable": {
+    "description": "Shown when a numeric rating cannot be displayed."
+  },
+  "profileReputationCompleted": "Completed interactions: {count}",
+  "@profileReputationCompleted": {
+    "description": "Count of completed interactions.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationNoShows": "No-shows: {count}",
+  "@profileReputationNoShows": {
+    "description": "Count of undisputed no-shows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationCancelled": "Cancelled after acceptance: {count}",
+  "@profileReputationCancelled": {
+    "description": "Count of cancellations after acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationLateCancellations": "Late cancellations: {count}",
+  "@profileReputationLateCancellations": {
+    "description": "Count of late cancellations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationTags": "Review tags",
+  "@profileReputationTags": {
+    "description": "Heading of tag counters from published reviews."
+  },
+  "profileReputationTagCount": "{tag} · {count}",
+  "@profileReputationTagCount": {
+    "description": "A localized review tag and its count.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+
   "profileReviewsTitle": "Reviews about me",
   "@profileReviewsTitle": {"description": "Заголовок списка опубликованных отзывов о себе."},
   "profileReviewsIntro": "Published reviews about you. Hidden and unrevealed reviews are not shown here.",
@@ -1878,5 +2152,152 @@
   "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
-  }
+  },
+  "discoveryCampus": "Whole campus",
+  "@discoveryCampus": {
+    "description": "Label for the broadest existing campus feed area."
+  },
+  "discoveryArea": "Area",
+  "@discoveryArea": {
+    "description": "Label for the feed area selector."
+  },
+  "discoveryKind": "Listing type",
+  "@discoveryKind": {
+    "description": "Label for the listing type selector."
+  },
+  "discoveryCategory": "Category",
+  "@discoveryCategory": {
+    "description": "Label for the feed category selector."
+  },
+  "discoveryFilters": "Filters",
+  "@discoveryFilters": {
+    "description": "Title and action for the discovery filters sheet."
+  },
+  "discoveryApply": "Apply filters",
+  "@discoveryApply": {
+    "description": "Action to confirm pending filter changes."
+  },
+  "discoveryUnavailableFilter": "Unavailable option",
+  "@discoveryUnavailableFilter": {
+    "description": "Fallback when a saved filter is missing from the available options."
+  },
+  "discoveryAreaLimited": "This area shows only university-wide listings for your account.",
+  "@discoveryAreaLimited": {
+    "description": "Explains why a selected faculty or dormitory scope may have limited results."
+  },
+  "discoveryThings": "Things",
+  "@discoveryThings": {
+    "description": "Entry to giveaway, exchange and lending listings."
+  },
+  "discoverySkills": "Skills",
+  "@discoverySkills": {
+    "description": "Entry to skill listings."
+  },
+  "discoveryHelp": "Help",
+  "@discoveryHelp": {
+    "description": "Entry to help requests."
+  },
+  "discoveryEvents": "Events",
+  "@discoveryEvents": {
+    "description": "Entry to event listings."
+  },
+  "discoveryPurchases": "Group purchases",
+  "@discoveryPurchases": {
+    "description": "Entry to group purchase listings."
+  },
+  "discoveryFeed": "Latest listings",
+  "@discoveryFeed": {
+    "description": "Heading for the main feed."
+  },
+  "discoveryResults": "Results",
+  "@discoveryResults": {
+    "description": "Heading for search and filter results."
+  },
+  "discoveryLoading": "Loading listings",
+  "@discoveryLoading": {
+    "description": "Accessibility label for a listing progress indicator."
+  },
+  "discoveryLoadFailed": "Could not load listings",
+  "@discoveryLoadFailed": {
+    "description": "Heading for a listing load failure."
+  },
+  "discoveryMoreFailed": "Could not load more. {reason}",
+  "@discoveryMoreFailed": {
+    "description": "Pagination error shown after the existing results.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "discoveryEmptyFeed": "New listings will appear here.",
+  "@discoveryEmptyFeed": {
+    "description": "Explanation for an empty home feed."
+  },
+  "discoveryEmptyResults": "Try a different search or broaden your filters.",
+  "@discoveryEmptyResults": {
+    "description": "Suggestion for an empty set of search results."
+  },
+  "discoveryEmptyFavorites": "Save a listing to find it here later.",
+  "@discoveryEmptyFavorites": {
+    "description": "Explanation for an empty favorites list."
+  },
+  "collectiveEditorDetails": "Details",
+  "@collectiveEditorDetails": {},
+  "listingEditorScopeAndAudience": "Visibility and audience",
+  "@listingEditorScopeAndAudience": {},
+  "listingEditorRequired": "Fill in this field.",
+  "@listingEditorRequired": {},
+  "listingEditorDraftRetained": "{message} Your draft is still here.",
+  "@listingEditorDraftRetained": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditorVersionChanged": "This listing has changed. Review the current version before saving. Your draft is still here.",
+  "@listingEditorVersionChanged": {},
+  "listingEditorViewVersion": "View current version",
+  "@listingEditorViewVersion": {},
+  "listingEditorLoadingVersion": "Loading current version…",
+  "@listingEditorLoadingVersion": {},
+  "listingEditorCurrentVersion": "Current version",
+  "@listingEditorCurrentVersion": {},
+  "listingEditorKeepDraft": "Continue with my draft",
+  "@listingEditorKeepDraft": {},
+  "listingEditorReviewHint": "If you continue with your draft, the next save will replace the editable fields shown here.",
+  "@listingEditorReviewHint": {},
+  "eventEditorSchedule": "Schedule",
+  "@eventEditorSchedule": {},
+  "eventEditorVenue": "Venue",
+  "@eventEditorVenue": {},
+  "eventEditorCapacity": "Capacity",
+  "@eventEditorCapacity": {},
+  "eventEditorRegistered": "Registered participants: {count}",
+  "@eventEditorRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEditorReadOnly": "The title, description and audience are fixed. Participants are notified if the time or location changes.",
+  "@eventEditorReadOnly": {},
+  "purchaseEditorTerms": "Price and quantity",
+  "@purchaseEditorTerms": {},
+  "purchaseEditorDirectPayment": "Participants pay the organiser directly.",
+  "@purchaseEditorDirectPayment": {},
+  "publicationEditorScope": "Role and scope",
+  "@publicationEditorScope": {},
+  "publicationEditorRole": "Headmen can publish and pin notices in their assigned areas.",
+  "@publicationEditorRole": {},
+  "publicationEditorFixedScope": "The publication stays in its original area.",
+  "@publicationEditorFixedScope": {},
+  "publicationEditorPermissionChanged": "You no longer have permission to publish and pin in this area.",
+  "@publicationEditorPermissionChanged": {},
+  "publicationEditorPin": "Pinning",
+  "@publicationEditorPin": {},
+  "publicationEditorUnpinned": "Unpinned",
+  "@publicationEditorUnpinned": {}
 }

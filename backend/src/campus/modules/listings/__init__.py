@@ -11,6 +11,7 @@ from campus.modules.listings.api import (
 from campus.modules.listings.event_api import router
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
+    PURCHASE_PAID,
     AttendanceMode,
     Audience,
     CancellationActor,
@@ -68,6 +69,7 @@ from campus.modules.listings.service import (
     TypePolicy,
     accept_lesson_option,
     accepted_at,
+    accepted_between,
     active_offer,
     active_waitlist,
     append_event,
@@ -121,6 +123,7 @@ __all__ = [
     "LOAN_IN_PROGRESS",
     "LOAN_PERIOD_INVALID",
     "PERMANENT_KINDS",
+    "PURCHASE_PAID",
     "RELATED_INTERACTION_STATUSES",
     "RESERVATION_EXPIRED",
     "RESERVATION_KINDS",
@@ -158,6 +161,7 @@ __all__ = [
     "WaitlistStatus",
     "accept_lesson_option",
     "accepted_at",
+    "accepted_between",
     "active_offer",
     "active_waitlist",
     "append_event",

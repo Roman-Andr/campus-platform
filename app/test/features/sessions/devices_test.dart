@@ -53,10 +53,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder signOut(String id) => find.descendant(
-    of: find.byKey(ValueKey(id)),
-    matching: find.byType(IconButton),
-  );
+  Finder deviceTile(String name) =>
+      find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+
+  Finder signOut(String name) =>
+      find.descendant(of: deviceTile(name), matching: find.byType(IconButton));
 
   testWidgets('settings links to consents and devices', (tester) async {
     final container = await tester.pumpCampusApp(
@@ -97,19 +98,24 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(signOut('browser'));
+    await tester.tap(signOut('Unnamed device'));
     await tester.pumpAndSettle();
     expect(find.text('Sign out of Unnamed device?'), findsOneWidget);
+    expect(
+      find.text('You will stay signed in on this device.'),
+      findsOneWidget,
+    );
     expect(server.sent.where((r) => r.method == 'DELETE'), isEmpty);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('browser')), findsOneWidget);
-    await tester.tap(signOut('browser'));
+    expect(deviceTile('Unnamed device'), findsOneWidget);
+    await tester.tap(signOut('Unnamed device'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-revoke')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('browser')), findsNothing);
+    expect(deviceTile('Unnamed device'), findsNothing);
     expect(find.text('My phone'), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-email')), findsNothing);
     final sent = server.sent.singleWhere((r) => r.method == 'DELETE');
     expect(sent.path, '/api/v1/me/sessions/browser');
     expect(sent.headers['Idempotency-Key'], isNotEmpty);
@@ -121,12 +127,17 @@ void main() {
     ) async {
       await open(tester);
       await tester.tap(
-        all ? find.byKey(const Key('revoke-all')) : signOut('phone'),
+        all ? find.byKey(const Key('revoke-all')) : signOut('My phone'),
       );
       await tester.pumpAndSettle();
       if (all) {
         expect(
           find.text('Sign out of all devices, including this one?'),
+          findsOneWidget,
+        );
+      } else {
+        expect(
+          find.text('You will return to the sign-in screen.'),
           findsOneWidget,
         );
       }

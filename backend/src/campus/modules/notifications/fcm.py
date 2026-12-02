@@ -3,7 +3,7 @@
 The payload depends on the current cross-border consent: the full
 notification text is sent only while the current document version is
 accepted. Without consent the message carries opaque identifiers and a
-generic body only. The adapter rechecks the decision right before every
+generic localization key. The adapter rechecks the decision right before every
 transfer and never caches a grant, so a late replayed "allowed" event
 cannot restore text after a revocation.
 
@@ -13,7 +13,9 @@ and the channel job succeeds: the stored notification remains in the feed
 and a bad payload is not retried forever.
 """
 
+import json
 from datetime import timedelta
+from hashlib import sha256
 from http import HTTPStatus
 from typing import Any
 from uuid import UUID
@@ -26,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.core.config import Settings, get_settings
-from campus.core.i18n import N_, translate
 from campus.modules.identity import (
     ConsentChange,
     Session,
@@ -43,8 +44,9 @@ logger = structlog.get_logger(__name__)
 
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 OAUTH_ENDPOINT = "https://oauth2.googleapis.com/token"
-PUSH_TITLE = "Campus"
-GENERIC_BODY = N_("You have a new notification.")
+# FCM caps the whole payload at 4096 bytes. Leave room for routing fields
+# and the registration token when including rendered inbox text.
+MAX_LOCALIZATION_ARGS_BYTES = 3000
 ASSERTION_TTL = timedelta(minutes=5)
 
 
@@ -188,38 +190,43 @@ def push_payload(
     settings: Settings,
     notification: Notification,
     delivery_id: UUID,
+    token: PushToken,
     *,
     allowed: bool,
 ) -> dict[str, Any]:
-    """The FCM message of one notification, with or without personal text."""
-    notification_id = str(notification.id)
+    """Build a data-only message for the recipient's device."""
+    recipient = f"{notification.recipient_id}:{token.token}"
     data = {
-        "notification_id": notification_id,
+        "version": "1",
+        "recipient_id": sha256(recipient.encode()).hexdigest(),
+        "notification_id": str(notification.id),
         "sequence": str(notification.sequence),
         "delivery_id": str(delivery_id),
+        "type": "generic",
+        "localization_key": "pushGenericBody",
+        "localization_args": "{}",
     }
     if allowed:
-        body = (
-            notification.text.get(settings.default_locale)
-            or notification.text.get("en")
-            or notification.text.get("ru")
-            or ""
+        args = json.dumps(
+            {
+                locale: notification.text[locale]
+                for locale in ("ru", "en")
+                if notification.text.get(locale)
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
         )
         data["type"] = notification.type
+        if args != "{}" and len(args.encode()) <= MAX_LOCALIZATION_ARGS_BYTES:
+            data["localization_key"] = "pushLocalizedBody"
+            data["localization_args"] = args
         if notification.object_id is not None:
             data["object_id"] = str(notification.object_id)
-    else:
-        body = translate(GENERIC_BODY, settings.default_locale)
     return {
-        "notification": {"title": PUSH_TITLE, "body": body},
         "data": data,
         "android": {
-            "priority": "high",
-            "collapse_key": notification_id,
-            "notification": {
-                "tag": notification_id,
-                "channel_id": "campus_notifications",
-            },
+            "priority": settings.fcm_android_priority,
+            "ttl": f"{settings.fcm_android_ttl_seconds}s",
         },
     }
 
@@ -249,9 +256,11 @@ async def deliver_push(
     await lock_consent_state(session, notification.recipient_id)
     allowed = await cross_border_allowed(session, notification.recipient_id)
     settings = get_settings()
-    payload = push_payload(settings, notification, delivery_id, allowed=allowed)
     temporary: FcmTemporaryError | None = None
     for token in tokens:
+        payload = push_payload(
+            settings, notification, delivery_id, token, allowed=allowed
+        )
         try:
             await send_message(settings, token.token, payload)
         except FcmTokenInvalidError:

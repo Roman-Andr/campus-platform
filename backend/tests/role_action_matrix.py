@@ -156,9 +156,13 @@ LIVE = {
         "feed_students",
         "feed_dormitory",
         "feed_dormitory_community",
+        "feed_faculty",
+        "feed_faculty_community",
         "detail_students",
         "detail_dormitory",
         "detail_dormitory_community",
+        "detail_faculty",
+        "detail_faculty_community",
     ),
 }
 ALIASES = {

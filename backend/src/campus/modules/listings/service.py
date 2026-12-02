@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
-from sqlalchemy import and_, func, or_, select, text
+from sqlalchemy import ColumnElement, and_, func, or_, select, text, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -18,8 +18,12 @@ from campus.core.jobs import JobInfo
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import (
+    AreaKind,
+    Role,
+    RoleAssignment,
     User,
     blocked_between,
+    confirmed_areas,
     serialize_contact_pair,
 )
 from campus.modules.listings.models import (
@@ -38,6 +42,8 @@ from campus.modules.listings.models import (
     LoanStage,
     Meeting,
     NoMeetingConfirmation,
+    PaymentClaim,
+    PaymentClaimStatus,
     PurchaseStage,
     Visibility,
     WaitlistEntry,
@@ -191,6 +197,16 @@ PURCHASE_CAPACITY_CONFLICT = ProblemType(
     409,
     N_("The maximum is below the taken volume."),
     N_("The current volume is {taken} units."),
+)
+PURCHASE_REFUND_REQUIRED = ProblemType(
+    "listing_purchase_refund_required",
+    409,
+    N_("Confirm that all marked payments were refunded."),
+)
+PURCHASE_SHARE_PAYMENT_PENDING = ProblemType(
+    "listing_purchase_share_payment_pending",
+    409,
+    N_("A share with a recorded payment cannot be withdrawn."),
 )
 PURCHASE_APPROVAL_REQUIRED = ProblemType(
     "listing_purchase_leave_requires_approval",
@@ -399,21 +415,107 @@ RELATED_INTERACTION_STATUSES = (
 )
 
 
-def visible(listing: Listing, user: User) -> bool:
+AREA_KINDS = {
+    Visibility.DORMITORY: AreaKind.DORMITORY,
+    Visibility.FACULTY: AreaKind.FACULTY,
+}
+
+
+@dataclass(frozen=True)
+class ListingAccess:
+    areas: dict[AreaKind, UUID]
+    administrator: bool
+
+    def feed_scope(self, user: User) -> ColumnElement[bool]:
+        same_city = Listing.city_id == user.city_id
+        audience = (
+            Listing.audience == Audience.COMMUNITY
+            if user.account_type != AccountType.STUDENT
+            else true()
+        )
+        scopes = [
+            and_(
+                audience,
+                or_(
+                    Listing.visibility == Visibility.UNIVERSITY,
+                    and_(same_city, Listing.visibility == Visibility.CITY),
+                ),
+            ),
+        ]
+        if self.administrator:
+            scopes.append(Listing.visibility.in_(AREA_KINDS))
+        else:
+            for visibility, kind in AREA_KINDS.items():
+                area_id = self.areas.get(kind)
+                if area_id is not None:
+                    column = (
+                        Listing.dormitory_id
+                        if kind == AreaKind.DORMITORY
+                        else Listing.faculty_id
+                    )
+                    scopes.append(
+                        and_(
+                            same_city,
+                            Listing.visibility == visibility,
+                            column == area_id,
+                        )
+                    )
+        return or_(*scopes)
+
+
+async def listing_access(session: AsyncSession, user: User) -> ListingAccess:
+    administrator = await session.scalar(
+        select(RoleAssignment.id).where(
+            RoleAssignment.user_id == user.id, RoleAssignment.role == Role.ADMINISTRATOR
+        )
+    )
+    return ListingAccess(
+        await confirmed_areas(session, user)
+        if user.account_type == AccountType.STUDENT
+        else {},
+        administrator is not None,
+    )
+
+
+def _visible(
+    listing: Listing, user: User, access: ListingAccess, *, read_only: bool
+) -> bool:
     if listing.status in (ListingStatus.DRAFT, ListingStatus.HIDDEN):
         return False
+    kind = AREA_KINDS.get(Visibility(listing.visibility))
+    if kind is not None:
+        if read_only and access.administrator:
+            return True
+        area_id = (
+            listing.dormitory_id if kind == AreaKind.DORMITORY else listing.faculty_id
+        )
+        return (
+            listing.city_id == user.city_id
+            and area_id is not None
+            and access.areas.get(kind) == area_id
+        )
     if listing.visibility != Visibility.UNIVERSITY and listing.city_id != user.city_id:
         return False
-    if user.account_type != AccountType.STUDENT and (
-        listing.audience == Audience.STUDENTS
-        or listing.visibility == Visibility.DORMITORY
-    ):
-        return False
-    if listing.visibility == Visibility.DORMITORY:
-        return listing.dormitory_id == user.dormitory_id
-    if listing.visibility == Visibility.FACULTY:
-        return listing.faculty_id == user.faculty_id
-    return True
+    return (
+        user.account_type == AccountType.STUDENT
+        or listing.audience == Audience.COMMUNITY
+    )
+
+
+async def visible(
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    access: ListingAccess | None = None,
+    *,
+    read_only: bool = True,
+) -> bool:
+    return _visible(
+        listing,
+        user,
+        access or await listing_access(session, user),
+        read_only=read_only,
+    )
 
 
 async def locked(session: AsyncSession, listing_id: UUID) -> Listing:
@@ -467,6 +569,30 @@ async def no_showed_at(session: AsyncSession, interaction_id: UUID) -> datetime 
             ListingEvent.interaction_id == interaction_id,
             ListingEvent.status == InteractionStatus.NO_SHOW.value,
         )
+    )
+
+
+async def accepted_between(session: AsyncSession, first: UUID, second: UUID) -> bool:
+    """Whether either user accepted an interaction with the other."""
+    return (
+        await session.scalar(
+            select(Interaction.id)
+            .join(Listing, Listing.id == Interaction.listing_id)
+            .join(ListingEvent, ListingEvent.interaction_id == Interaction.id)
+            .where(
+                or_(
+                    and_(
+                        Interaction.participant_id == first, Listing.author_id == second
+                    ),
+                    and_(
+                        Interaction.participant_id == second, Listing.author_id == first
+                    ),
+                ),
+                ListingEvent.status == InteractionStatus.ACCEPTED,
+            )
+            .limit(1)
+        )
+        is not None
     )
 
 
@@ -587,13 +713,17 @@ def is_late_cancellation(
     """
     if interaction.status != InteractionStatus.ACCEPTED:
         return False
+    if listing.kind == "purchase":
+        return (
+            listing.purchase_stage == PurchaseStage.FIXED
+            and not purchase_price_withdrawal_open(listing, interaction, settings)
+            and interaction.conditions_changed_at is None
+        )
     if (
         interaction.conditions_changed_at is not None
         and interaction.conditions_changed_by_id != interaction.participant_id
     ):
         return False
-    if listing.kind == "purchase":
-        return listing.purchase_stage == PurchaseStage.FIXED
     start = interaction_start(listing, interaction)
     return (
         start is not None
@@ -985,7 +1115,7 @@ async def claim_offer(
     if listing.kind == "event":
         return await accept_event_offer(session, listing, user, settings)
     if listing.kind == "purchase":
-        return await claim_purchase_offer(session, listing, user)
+        return await claim_purchase_offer(session, listing, user, settings)
     entry = await active_waitlist(session, listing.id, user.id)
     if entry is None or entry.status != WaitlistStatus.OFFERED:
         raise ProblemError(OFFER_MISSING)
@@ -1336,24 +1466,65 @@ async def change_purchase_units(  # noqa: PLR0913 - share and offer context
         )
 
 
+def purchase_price_withdrawal_open(
+    listing: Listing, interaction: Interaction, settings: Settings
+) -> bool:
+    changed_at = listing.purchase_price_changed_at
+    return (
+        changed_at is not None
+        and interaction.created_at <= changed_at
+        and clock.now() < changed_at + settings.listing_purchase_price_withdrawal_window
+    )
+
+
+async def purchase_has_marked_payment(
+    session: AsyncSession, listing_id: UUID, *, interaction_id: UUID | None = None
+) -> bool:
+    query = select(PaymentClaim.id).where(
+        PaymentClaim.listing_id == listing_id,
+        PaymentClaim.status.in_(
+            (
+                PaymentClaimStatus.CLAIMED,
+                PaymentClaimStatus.CONFIRMED,
+                PaymentClaimStatus.DISPUTED,
+            )
+        ),
+    )
+    if interaction_id is not None:
+        query = query.where(PaymentClaim.interaction_id == interaction_id)
+    return await session.scalar(query.limit(1)) is not None
+
+
+async def end_purchase_pickup(
+    session: AsyncSession, listing: Listing, interaction: Interaction
+) -> None:
+    from campus.modules.reputation import disarm_no_show_timer  # noqa: PLC0415
+
+    await cancel_meeting_reminders(session, interaction.id)
+    await disarm_no_show_timer(session, listing, interaction)
+
+
 async def leave_purchase(
     session: AsyncSession,
     listing: Listing,
     interaction: Interaction,
-    *,
-    offer_timeout: timedelta,
-    open_all_before: timedelta,
+    settings: Settings,
 ) -> None:
-    """Leave a collecting purchase; after fixation the organiser decides."""
+    """Leave during collection or within the actual-price withdrawal window."""
     stage = purchase_stage_of(listing)
     if stage == PurchaseStage.FIXED:
-        raise ProblemError(PURCHASE_APPROVAL_REQUIRED)
-    if stage != PurchaseStage.COLLECTING:
-        raise ProblemError(PURCHASE_CLOSED)
-    if purchase_collection_ended(listing):
+        if not purchase_price_withdrawal_open(listing, interaction, settings):
+            raise ProblemError(PURCHASE_APPROVAL_REQUIRED)
+        if await purchase_has_marked_payment(
+            session, listing.id, interaction_id=interaction.id
+        ):
+            raise ProblemError(PURCHASE_SHARE_PAYMENT_PENDING)
+    elif stage != PurchaseStage.COLLECTING or purchase_collection_ended(listing):
         raise ProblemError(PURCHASE_CLOSED)
     if interaction.status != InteractionStatus.ACCEPTED:
         raise ProblemError(CONFLICT)
+    await end_purchase_pickup(session, listing, interaction)
+    interaction.leave_requested_at = None
     units = interaction.units or 0
     interaction.status = InteractionStatus.CANCELLED
     interaction.stage = None
@@ -1372,6 +1543,7 @@ async def leave_purchase(
         details={"units": units, "late": False},
     )
     refresh_profile_aggregates(session, {listing.author_id, interaction.participant_id})
+    offer_timeout, open_all_before = offer_timing(settings)
     await offer_next(
         session,
         listing,
@@ -1461,9 +1633,16 @@ async def decide_purchase_withdrawal(  # noqa: PLR0913 - decision fields
         raise ProblemError(PURCHASE_NOT_FIXED)
     if interaction.leave_requested_at is None:
         raise ProblemError(PURCHASE_WITHDRAWAL_MISSING)
+    if interaction.status != InteractionStatus.ACCEPTED:
+        raise ProblemError(CONFLICT)
+    if approve and await purchase_has_marked_payment(
+        session, listing.id, interaction_id=interaction.id
+    ):
+        raise ProblemError(PURCHASE_SHARE_PAYMENT_PENDING)
     interaction.leave_requested_at = None
     listing.version += 1
     if approve:
+        await end_purchase_pickup(session, listing, interaction)
         units = interaction.units or 0
         late = is_late_cancellation(listing, interaction, settings or get_settings())
         interaction.status = InteractionStatus.CANCELLED
@@ -1711,20 +1890,33 @@ async def cancel_purchase(
     reason: str | None,
     *,
     actor_id: UUID | None = None,
+    refunds_confirmed: bool = False,
 ) -> None:
-    """Cancel a collecting purchase and every share in it.
+    """Cancel a purchase and its accepted shares.
 
     The organiser supplies a reason that every participant can read; a
     deadline cancellation is attributed to the server instead.
     """
-    if listing.purchase_stage != PurchaseStage.COLLECTING:
+    if listing.purchase_stage not in (PurchaseStage.COLLECTING, PurchaseStage.FIXED):
         raise ProblemError(PURCHASE_CLOSED)
+    refund_required = await purchase_has_marked_payment(session, listing.id)
+    if refund_required and not refunds_confirmed:
+        raise ProblemError(PURCHASE_REFUND_REQUIRED)
+    if refund_required:
+        append_event(
+            session,
+            listing,
+            actor_id,
+            "purchase_refunds_confirmed",
+            listing.status,
+        )
     shares = await accepted_interactions(session, listing.id)
     recipients = {share.participant_id for share in shares}
     actor = (
         CancellationActor.AUTHOR if actor_id is not None else CancellationActor.SYSTEM
     )
     for share in shares:
+        await end_purchase_pickup(session, listing, share)
         share.status = InteractionStatus.CANCELLED
         share.stage = None
         share.cancelled_by = actor.value
@@ -1936,7 +2128,7 @@ async def offer_purchase_units(
 
 
 async def claim_purchase_offer(
-    session: AsyncSession, listing: Listing, user: User
+    session: AsyncSession, listing: Listing, user: User, settings: Settings
 ) -> Interaction:
     """Turn an offered volume into an accepted share."""
     entry = await active_waitlist(session, listing.id, user.id)
@@ -1976,6 +2168,8 @@ async def claim_purchase_offer(
     entry.status = WaitlistStatus.CLAIMED
     entry.interaction_id = interaction.id
     await cancel_deadline(session, offer_key(entry.id))
+    if listing.purchase_pickup_at is not None:
+        await assign_purchase_pickup(session, listing, interaction, settings)
     listing.purchase_taken_units += units
     listing.version += 1
     record_waitlist(session, listing, user.id, "offer_accepted", entry, previous)
@@ -2562,7 +2756,10 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         raise ProblemError(CONFLICT)
     # Purchase shares have their own endpoints: joining, changing units and
     # leaving depend on the collection stage and the volume counter.
-    if listing.kind == "purchase":
+    if listing.kind == "purchase" and (
+        target not in (InteractionStatus.COMPLETED, InteractionStatus.NO_SHOW)
+        or (target == InteractionStatus.COMPLETED and completion_method is None)
+    ):
         raise ProblemError(CONFLICT)
     settings = settings or get_settings()
     completion = target == InteractionStatus.COMPLETED and completion_method is not None
@@ -2625,6 +2822,8 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         if target == InteractionStatus.ACCEPTED
         else None
     )
+    if listing.kind == "purchase" and target == InteractionStatus.NO_SHOW:
+        interaction.stage = previous_stage
     if completion and completion_method is not None:
         interaction.completion_method = completion_method
         interaction.completed_at = clock.now()
@@ -2671,7 +2870,8 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
             released = True
         listing.version += 1
     elif (
-        target
+        listing.kind != "purchase"
+        and target
         in (
             InteractionStatus.REJECTED,
             InteractionStatus.CANCELLED,
@@ -2687,7 +2887,11 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         else:
             change_listing(session, listing, ListingStatus.ACTIVE, actor_id, "released")
             released = True
-    elif target == InteractionStatus.COMPLETED and listing.status == ListingStatus.BUSY:
+    elif (
+        target == InteractionStatus.COMPLETED
+        and listing.status == ListingStatus.BUSY
+        and listing.kind != "purchase"
+    ):
         change_listing(session, listing, ListingStatus.COMPLETED, actor_id, "completed")
         if listing.kind == "help":
             await reject_pending(session, listing, "help_completed")
@@ -3078,6 +3282,26 @@ async def propose_lesson_counter(  # noqa: PLR0913, PLR0917 - aggregate and prop
     )
     await session.flush()
     return option
+
+
+async def assign_purchase_pickup(
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    settings: Settings,
+) -> None:
+    """Project the shared pickup to the share's meeting and deadline jobs."""
+    meeting = interaction.meeting
+    if meeting is None:
+        meeting = Meeting(interaction_id=interaction.id, version=1)
+        interaction.meeting = meeting
+        session.add(meeting)
+    else:
+        meeting.version += 1
+    meeting.scheduled_at = listing.purchase_pickup_at
+    meeting.location = listing.purchase_pickup_location
+    meeting.scheduled_by_id = listing.author_id
+    await schedule_meeting_reminders(session, settings, listing, interaction, meeting)
 
 
 MEETING_REMINDER_TOPIC = "listing.meeting_reminder"

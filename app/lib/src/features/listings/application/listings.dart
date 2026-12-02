@@ -12,6 +12,7 @@ import '../data/listings_repository.dart';
 import '../domain/feed.dart';
 import 'feed_filters.dart';
 import 'interaction_timeline.dart';
+import 'meeting.dart';
 import 'my_listings.dart';
 import 'purchase.dart';
 import 'waitlist.dart';
@@ -150,24 +151,27 @@ InteractionOutput asInteraction(ParticipationOutput item) =>
     InteractionOutput.fromJson(item.toJson());
 
 /// Refresh every affected view after a successful mutation.
-void refreshListings(WidgetRef ref) {
-  ref.invalidate(listingGroupChatProvider);
-  ref.invalidate(chatDialogsProvider);
-  ref.invalidate(listingFeedProvider);
-  ref.invalidate(listingProvider);
-  ref.invalidate(myListingsProvider);
-  ref.invalidate(myParticipationProvider);
-  ref.invalidate(favoritesProvider);
-  ref.invalidate(incomingProvider);
-  ref.invalidate(listingPhotosProvider);
-  ref.invalidate(interactionReasonProvider);
-  ref.invalidate(listingParticipationProvider);
-  ref.invalidate(interactionTimelineProvider);
-  ref.invalidate(myWaitlistProvider);
-  ref.invalidate(myWaitlistEntryProvider);
-  ref.invalidate(myPurchaseShareProvider);
-  ref.invalidate(purchaseCompositionProvider);
-  ref.invalidate(exchangeOffersProvider);
+void refreshListings(WidgetRef ref) => _refreshListingViews(ref.invalidate);
+
+void _refreshListingViews(void Function(ProviderOrFamily) invalidate) {
+  invalidate(listingGroupChatProvider);
+  invalidate(chatDialogsProvider);
+  invalidate(listingFeedProvider);
+  invalidate(listingProvider);
+  invalidate(myListingsProvider);
+  invalidate(myParticipationProvider);
+  invalidate(favoritesProvider);
+  invalidate(incomingProvider);
+  invalidate(listingPhotosProvider);
+  invalidate(interactionReasonProvider);
+  invalidate(listingParticipationProvider);
+  invalidate(interactionTimelineProvider);
+  invalidate(meetingInteractionProvider);
+  invalidate(myWaitlistProvider);
+  invalidate(myWaitlistEntryProvider);
+  invalidate(myPurchaseShareProvider);
+  invalidate(purchaseCompositionProvider);
+  invalidate(exchangeOffersProvider);
 }
 
 /// Every offer of an exchange listing: all of them for the author, only the
@@ -191,6 +195,7 @@ void refreshInteractionLists(WidgetRef ref) {
   ref.invalidate(interactionReasonProvider);
   ref.invalidate(listingParticipationProvider);
   ref.invalidate(interactionTimelineProvider);
+  ref.invalidate(meetingInteractionProvider);
 }
 
 /// The latest reason why an interaction was rejected, cancelled or closed;
@@ -232,3 +237,21 @@ final listingParticipationProvider = FutureProvider.autoDispose
       } while (cursor != null);
       return items;
     }, retry: listingRetry);
+
+final listingPublisherProvider = Provider(ListingPublisher.new);
+
+class ListingPublisher {
+  ListingPublisher(this._ref);
+
+  final Ref _ref;
+
+  Future<void> publishSkill(SkillInput body) async {
+    await _ref.read(campusApiProvider).listings.publishSkill(body: body);
+    if (_ref.mounted) _refreshListingViews(_ref.invalidate);
+  }
+
+  Future<void> publishHelpRequest(HelpRequestInput body) async {
+    await _ref.read(campusApiProvider).listings.publishHelpRequest(body: body);
+    if (_ref.mounted) _refreshListingViews(_ref.invalidate);
+  }
+}

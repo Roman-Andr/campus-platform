@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/login_recovery_input.dart' as models show LoginRecoveryInput;
 import 'models/role_assignment_input.dart' as models show RoleAssignmentInput;
 import 'models/role_assignment_list.dart' as models show RoleAssignmentList;
 import 'models/role_assignment_out.dart' as models show RoleAssignmentOut;
@@ -12,6 +13,47 @@ class AdministrationClient {
   AdministrationClient(this._transport);
 
   final Dio _transport;
+
+  /// Recover Login
+  ///
+  /// Recover the user's login after checking their document in person.
+  Future<void> recoverLogin({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+    required models.LoginRecoveryInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/admin/users/" + Uri.encodeComponent(userId) + "/login-recovery",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
 
   /// List User Roles
   ///
@@ -53,9 +95,10 @@ class AdministrationClient {
   ///
   /// Assign the role with its scope to the user.
   ///
-  /// A headman must be a student with exactly one existing dormitory or
-  /// faculty; a moderator or an administrator is a student or an employee
-  /// without a scope; a graduate and a former employee hold no roles.
+  /// A headman must be a student with confirmed affiliation to the
+  /// selected dormitory or faculty. A moderator or administrator can be a
+  /// student or an employee without a scope. Graduates and former employees
+  /// hold no roles.
   Future<models.RoleAssignmentOut> createUserRole({
     Map<String, Object?> extra = const {
       "openapi.security": [

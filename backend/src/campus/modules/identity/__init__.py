@@ -1,5 +1,15 @@
 """Public interface of the identity module."""
 
+from campus.modules.identity.affiliations import (
+    Affiliation,
+    AreaKind,
+    ConfirmationChannel,
+    confirm_affiliation,
+    confirmed_areas,
+    lock_affiliation_user,
+    revoke_user_affiliations,
+    user_affiliations,
+)
 from campus.modules.identity.api import router
 from campus.modules.identity.bootstrap import FirstAdminInput, create_first_admin
 from campus.modules.identity.consent_events import (
@@ -32,8 +42,9 @@ from campus.modules.identity.models import (
     UserSkill,
 )
 from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
-from campus.modules.identity.profile import ProfiledUser
+from campus.modules.identity.profile import ProfiledUser, public_profile_router
 from campus.modules.identity.profile import router as profile_router
+from campus.modules.identity.recovery import recover_login_email
 from campus.modules.identity.retention import delete_expired_credentials
 from campus.modules.identity.role_management import (
     LAST_ADMINISTRATOR,
@@ -58,6 +69,7 @@ from campus.modules.identity.session_events import (
     replay_session_events,
     session_consumers,
 )
+from campus.modules.identity.sessions import revoke_user_sessions
 from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
 from campus.modules.identity.skills import router as skills_router
@@ -66,7 +78,10 @@ __all__ = [
     "LAST_ADMINISTRATOR",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
+    "Affiliation",
+    "AreaKind",
     "Block",
+    "ConfirmationChannel",
     "ConsentChange",
     "ConsentDecision",
     "DocumentKind",
@@ -91,21 +106,28 @@ __all__ = [
     "assign_role",
     "blocked_between",
     "check_consents",
+    "confirm_affiliation",
+    "confirmed_areas",
     "consent_consumers",
     "consent_router",
     "create_first_admin",
     "cross_border_allowed",
     "delete_expired_credentials",
     "email_router",
+    "lock_affiliation_user",
     "lock_consent_state",
     "notify_account_security",
     "profile_router",
+    "public_profile_router",
     "publish_document",
+    "recover_login_email",
     "replay_consent_events",
     "replay_session_events",
     "require_roles",
     "revoke_role",
+    "revoke_user_affiliations",
     "revoke_user_roles",
+    "revoke_user_sessions",
     "router",
     "seed_documents",
     "seed_skill_tags",
@@ -113,5 +135,6 @@ __all__ = [
     "session_consumers",
     "sessions_router",
     "skills_router",
+    "user_affiliations",
     "user_role_assignments",
 ]

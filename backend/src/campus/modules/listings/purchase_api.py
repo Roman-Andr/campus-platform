@@ -7,11 +7,13 @@ from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from campus.core import clock
 from campus.core.config import Settings
-from campus.core.web import DbSession, ProblemError
+from campus.core.i18n import N_
+from campus.core.web import DbSession, ProblemError, ProblemType
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND, ProblemResponse, problem_response
-from campus.modules.identity import ProfiledUser
+from campus.modules.identity import ProfiledUser, lock_affiliation_user
 from campus.modules.listings.api import (
     InteractionOutput,
     ListingOutput,
@@ -36,9 +38,14 @@ from campus.modules.listings.models import (
 from campus.modules.listings.service import (
     CONFLICT,
     FORBIDDEN,
+    MEETING_RESCHEDULED,
+    MEETING_SCHEDULED,
     PURCHASE_CLOSED,
     PURCHASE_SHARE_EXISTS,
     STALE,
+    accepted_interactions,
+    append_event,
+    assign_purchase_pickup,
     cancel_purchase_withdrawal,
     change_purchase_units,
     decide_purchase_withdrawal,
@@ -46,15 +53,19 @@ from campus.modules.listings.service import (
     join_purchase,
     leave_purchase,
     locked,
+    mark_conditions_changed,
     offer_timing,
+    purchase_has_marked_payment,
     record,
     request_purchase_withdrawal,
     require_live,
     schedule_purchase_deadlines,
     update_purchase_conditions,
+    validate_meeting,
     validate_purchase,
     visible,
 )
+from campus.modules.notifications import PURCHASE_CONDITIONS_CHANGED, notify
 from campus.modules.university import City
 
 __all__ = ["router"]
@@ -86,6 +97,28 @@ class PurchaseEdit(BaseModel):
     collection_deadline: Instant | None = None
 
 
+class ActualPurchasePrice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    price_per_unit: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    reason: str
+
+
+class PurchasePickupInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    time: Instant
+    location: str
+
+
+ACTUAL_PRICE_REASON_INVALID = ProblemType(
+    "listing_purchase_price_reason_invalid",
+    422,
+    N_("Enter a reason for the price change."),
+    N_("The reason must be at most {max} characters."),
+)
+
+
 class ShareInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     units: int = Field(ge=1)
@@ -114,6 +147,8 @@ class PurchaseComposition(BaseModel):
 
     listing_id: UUID
     stage: PurchaseStage
+    pickup_at: Instant | None = None
+    pickup_location: str | None = None
     unit_price: Decimal
     min_units: int
     max_units: int
@@ -184,12 +219,12 @@ async def publish_purchase(
     principal: ProfiledUser,
 ) -> ListingOutput:
     """Publish a group purchase with its unit price and volume bounds."""
-    user = await user_for(session, principal)
+    user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
     visibility = data.visibility
     audience = data.audience
-    check_publish_access(user, visibility, audience)
+    await check_publish_access(session, user, visibility, audience)
     await check_category(session, data.category_id)
     validate_purchase(
         data.price_per_unit,
@@ -286,6 +321,187 @@ async def edit_purchase(
     return ListingOutput.model_validate(listing)
 
 
+async def fixed_purchase_for_author(
+    session: DbSession, listing_id: UUID, actor_id: UUID
+) -> Listing:
+    listing = await locked(session, listing_id)
+    if listing.kind != "purchase":
+        raise ProblemError(NOT_FOUND)
+    if listing.author_id != actor_id:
+        raise ProblemError(FORBIDDEN)
+    require_live(listing)
+    if listing.purchase_stage != PurchaseStage.FIXED:
+        raise ProblemError(PURCHASE_CLOSED)
+    return listing
+
+
+@router.patch("/{listing_id}/purchase/actual-price")
+async def change_actual_purchase_price(
+    listing_id: UUID,
+    data: ActualPurchasePrice,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput:
+    """Recalculate fixed shares and open the penalty-free withdrawal window."""
+    listing = await fixed_purchase_for_author(session, listing_id, principal.user_id)
+    if (
+        listing.purchase_pickup_at is not None
+        or listing.purchase_unit_price == data.price_per_unit
+        or await purchase_has_marked_payment(session, listing.id)
+    ):
+        raise ProblemError(CONFLICT)
+    settings: Settings = request.app.state.settings
+    reason = data.reason.strip()
+    if not reason or len(reason) > settings.listing_cancellation_reason_max_length:
+        raise ProblemError(
+            ACTUAL_PRICE_REASON_INVALID,
+            max=settings.listing_cancellation_reason_max_length,
+        )
+    previous_price = listing.purchase_unit_price
+    changed_at = clock.now()
+    listing.purchase_price_changed_at = changed_at
+    listing.purchase_unit_price = data.price_per_unit
+    listing.version += 1
+    details = {
+        "previous_price": str(previous_price),
+        "unit_price": str(data.price_per_unit),
+        "withdrawal_until": (
+            changed_at + settings.listing_purchase_price_withdrawal_window
+        ).isoformat(),
+    }
+    append_event(
+        session,
+        listing,
+        principal.user_id,
+        "purchase_price_changed",
+        listing.status,
+        reason=reason,
+        details=details,
+    )
+    for share in await accepted_interactions(session, listing.id):
+        notify(
+            session,
+            {share.participant_id},
+            "listing.purchase.conditions_changed",
+            {
+                "listing_id": str(listing.id),
+                "interaction_id": str(share.id),
+                "reason": reason,
+                "amount": str(purchase_amount(listing, share.units or 0)),
+                **details,
+            },
+            message=PURCHASE_CONDITIONS_CHANGED,
+        )
+    await session.flush()
+    return ListingOutput.model_validate(listing)
+
+
+async def set_purchase_pickup(
+    session: DbSession,
+    listing: Listing,
+    actor_id: UUID,
+    data: PurchasePickupInput,
+    settings: Settings,
+) -> ListingOutput:
+    location = validate_meeting(data.time, data.location, settings)
+    previous_at = listing.purchase_pickup_at
+    previous_location = listing.purchase_pickup_location
+    details = {"time": data.time.isoformat(), "location": location}
+    if previous_at is not None:
+        details["previous_time"] = previous_at.isoformat()
+        details["previous_location"] = previous_location or ""
+    listing.purchase_pickup_at = data.time
+    listing.purchase_pickup_location = location
+    listing.version += 1
+
+    append_event(
+        session,
+        listing,
+        actor_id,
+        "purchase_payment_started"
+        if previous_at is None
+        else "purchase_pickup_rescheduled",
+        listing.status,
+        details=details,
+    )
+    for share in await accepted_interactions(session, listing.id):
+        if previous_at is not None and (
+            previous_at != data.time or previous_location != location
+        ):
+            mark_conditions_changed(share, actor_id)
+        await assign_purchase_pickup(session, listing, share, settings)
+        action, message = (
+            ("scheduled", MEETING_SCHEDULED)
+            if previous_at is None
+            else ("rescheduled", MEETING_RESCHEDULED)
+        )
+        append_event(
+            session,
+            listing,
+            actor_id,
+            f"meeting_{action}",
+            share.status,
+            share,
+            details=details,
+        )
+        notify(
+            session,
+            {share.participant_id},
+            f"listing.meeting.{action}",
+            {
+                "listing_id": str(listing.id),
+                "interaction_id": str(share.id),
+                **details,
+            },
+            message=message,
+        )
+    await session.flush()
+    return ListingOutput.model_validate(listing)
+
+
+@router.post("/{listing_id}/purchase/payment")
+async def start_purchase_payment(
+    listing_id: UUID,
+    data: PurchasePickupInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput:
+    """Open payment and schedule the shared pickup."""
+    listing = await fixed_purchase_for_author(session, listing_id, principal.user_id)
+    if listing.purchase_pickup_at is not None:
+        raise ProblemError(CONFLICT)
+    return await set_purchase_pickup(
+        session,
+        listing,
+        principal.user_id,
+        data,
+        request.app.state.settings,
+    )
+
+
+@router.patch("/{listing_id}/purchase/pickup")
+async def reschedule_purchase_pickup(
+    listing_id: UUID,
+    data: PurchasePickupInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput:
+    """Move pickup for every accepted share and replace its meeting timers."""
+    listing = await fixed_purchase_for_author(session, listing_id, principal.user_id)
+    if listing.purchase_pickup_at is None:
+        raise ProblemError(CONFLICT)
+    return await set_purchase_pickup(
+        session,
+        listing,
+        principal.user_id,
+        data,
+        request.app.state.settings,
+    )
+
+
 @router.post("/{listing_id}/shares", status_code=201)
 async def join_listing_purchase(
     listing_id: UUID,
@@ -300,7 +516,7 @@ async def join_listing_purchase(
         raise ProblemError(CONFLICT)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    if not visible(listing, user):
+    if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     duplicate = await session.scalar(
@@ -361,19 +577,12 @@ async def leave_my_purchase_share(
     session: DbSession,
     principal: ProfiledUser,
 ) -> Response:
-    """Leave while collecting; a fixed purchase needs the organiser's consent."""
+    """Leave while collecting or during the actual-price withdrawal window."""
     listing = await locked(session, listing_id)
     if listing.kind != "purchase":
         raise ProblemError(NOT_FOUND)
     interaction = await active_share(session, listing, principal.user_id)
-    offer_timeout, open_all_before = offer_timing(request.app.state.settings)
-    await leave_purchase(
-        session,
-        listing,
-        interaction,
-        offer_timeout=offer_timeout,
-        open_all_before=open_all_before,
-    )
+    await leave_purchase(session, listing, interaction, request.app.state.settings)
     await session.flush()
     return Response(status_code=204)
 
@@ -458,6 +667,8 @@ async def purchase_composition(
     return PurchaseComposition(
         listing_id=listing.id,
         stage=PurchaseStage(listing.purchase_stage),
+        pickup_at=listing.purchase_pickup_at,
+        pickup_location=listing.purchase_pickup_location,
         unit_price=price,
         min_units=listing.purchase_min_units,
         max_units=listing.purchase_max_units,

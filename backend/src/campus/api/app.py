@@ -98,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.router, prefix=API_PREFIX)
     app.include_router(identity.consent_router, prefix=API_PREFIX)
     app.include_router(identity.profile_router, prefix=API_PREFIX)
+    app.include_router(identity.public_profile_router, prefix=API_PREFIX)
     app.include_router(identity.skills_router, prefix=API_PREFIX)
     app.include_router(moderation.router, prefix=API_PREFIX)
     app.include_router(moderation.disputes_router, prefix=API_PREFIX)

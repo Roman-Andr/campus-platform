@@ -100,6 +100,11 @@ async def list_user_roles(user_id: UUID, session: DbSession) -> RoleAssignmentLi
     "/{user_id}/roles",
     status_code=201,
     responses={
+        403: {
+            "model": Problem,
+            "description": "Permission denied, or the headman lacks confirmed"
+            " affiliation to the scope (affiliation_required).",
+        },
         404: {"model": Problem, "description": "No such user."},
         409: {
             "model": Problem,
@@ -123,9 +128,10 @@ async def create_user_role(
 ) -> RoleAssignmentOut:
     """Assign the role with its scope to the user.
 
-    A headman must be a student with exactly one existing dormitory or
-    faculty; a moderator or an administrator is a student or an employee
-    without a scope; a graduate and a former employee hold no roles.
+    A headman must be a student with confirmed affiliation to the
+    selected dormitory or faculty. A moderator or administrator can be a
+    student or an employee without a scope. Graduates and former employees
+    hold no roles.
     """
     assignment = await assign_role(
         session,

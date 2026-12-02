@@ -13,8 +13,13 @@ import 'status_labels.dart';
 /// reason the server recorded. An author cancellation carries its reason;
 /// a participant cancellation has none, so only the status is shown then.
 class InteractionStatusText extends ConsumerWidget {
-  const InteractionStatusText({required this.item, super.key});
+  const InteractionStatusText({
+    required this.item,
+    this.showStatus = true,
+    super.key,
+  });
   final InteractionOutput item;
+  final bool showStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,7 +41,7 @@ class InteractionStatusText extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(status),
+          if (showStatus) Text(status),
           Text(
             l.listingCancelledByAuthor(authorReason),
             key: Key('author-cancellation-${item.id}'),
@@ -46,14 +51,14 @@ class InteractionStatusText extends ConsumerWidget {
     }
     if (item.status != InteractionStatus.rejected &&
         item.status != InteractionStatus.cancelled) {
-      return Text(status);
+      return showStatus ? Text(status) : const SizedBox.shrink();
     }
     final provider = interactionReasonProvider((item.listingId, item.id));
     final rejected = item.status == InteractionStatus.rejected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(status),
+        if (showStatus) Text(status),
         ref
             .watch(provider)
             .when(

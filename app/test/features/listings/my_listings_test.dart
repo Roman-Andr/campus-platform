@@ -242,7 +242,17 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final server = serverWith(
-      (uri, method) => method == 'DELETE' ? 204 : favoritesJson(),
+      (uri, method) => method == 'DELETE'
+          ? 204
+          : pageJson([
+              ...(favoritesJson()['items'] as List<Object?>).take(1),
+              {
+                'listing_id': 'gone',
+                'created_at': '2026-11-13T00:00:00Z',
+                'available': false,
+                'listing': {...listingJson(id: 'gone'), 'title': 'Hidden desk'},
+              },
+            ]),
     );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await tester.tap(find.byKey(const Key('home-favorites')));
@@ -250,7 +260,13 @@ void main() {
     expect(find.text('A desk'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsOneWidget);
     expect(find.text('Listing unavailable'), findsOneWidget);
-    await tester.tap(find.byTooltip('Remove from favorites').last);
+    expect(find.text('Hidden desk'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('favorite-unavailable-gone')),
+        matching: find.text('Remove from favorites'),
+      ),
+    );
     await tester.pumpAndSettle();
     final delete = server.sent.lastWhere((r) => r.method == 'DELETE');
     expect(delete.path, '/api/v1/listings/gone/favorite');
@@ -269,6 +285,7 @@ void main() {
         );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     expect(find.byIcon(Icons.star_border), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('favorite-listing-1')));
     await tester.tap(find.byKey(const Key('favorite-listing-1')));
     await tester.pumpAndSettle();
     final put = server.sent.lastWhere((r) => r.method == 'PUT');
@@ -299,6 +316,8 @@ void main() {
     });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await tester.tap(find.byKey(const Key('shell-tasks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-archive')));
     await tester.pumpAndSettle();

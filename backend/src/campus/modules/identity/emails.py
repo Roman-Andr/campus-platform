@@ -105,13 +105,18 @@ async def notify_account_security(
         )
 
 
-async def check_address(session: DbSession, data: AddressInput) -> None:
+async def check_address(
+    session: AsyncSession, data: AddressInput, *, owner_id: UUID | None = None
+) -> None:
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
     if (domain is not None) != (data.kind == "corporate"):
         raise ProblemError(EMAIL_KIND_INVALID)
-    if await session.scalar(select(UserEmail.id).where(UserEmail.email == data.email)):
+    owner = await session.scalar(
+        select(UserEmail.user_id).where(UserEmail.email == data.email)
+    )
+    if owner is not None and owner != owner_id:
         raise ProblemError(EMAIL_CONFLICT)
 
 
