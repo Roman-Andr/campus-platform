@@ -1800,5 +1800,25 @@
   "palettePeach": "Peach",
   "@palettePeach": {
     "description": "Appearance palette label."
+  },
+  "shellHome": "Home",
+  "@shellHome": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellTasks": "My tasks",
+  "@shellTasks": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreate": "Create",
+  "@shellCreate": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreateLoading": "Profile is not available yet. Try again after it loads.",
+  "@shellCreateLoading": {
+    "description": "Application shell label or create availability explanation."
+  },
+  "shellCreateUnavailable": "Creation is available to current students and employees.",
+  "@shellCreateUnavailable": {
+    "description": "Application shell label or create availability explanation."
   }
 }

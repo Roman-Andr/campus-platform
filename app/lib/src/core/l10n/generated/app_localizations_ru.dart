@@ -3300,4 +3300,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get palettePeach => 'Персик';
+
+  @override
+  String get shellHome => 'Главная';
+
+  @override
+  String get shellTasks => 'Мои дела';
+
+  @override
+  String get shellCreate => 'Создать';
+
+  @override
+  String get shellCreateLoading =>
+      'Профиль пока недоступен. Повторите после его загрузки.';
+
+  @override
+  String get shellCreateUnavailable =>
+      'Создание доступно действующим студентам и сотрудникам.';
 }

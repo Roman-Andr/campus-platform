@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +96,7 @@ Future<ProviderContainer> openMy(
     InMemorySettingsRepository(),
     adapter: server,
   );
-  unawaited(container.read(appRouterProvider).push('/my-listings'));
+  container.read(appRouterProvider).go(AppRoutes.tasks);
   await tester.pumpAndSettle();
   await tester.tap(find.text('My participation'));
   await tester.pumpAndSettle();

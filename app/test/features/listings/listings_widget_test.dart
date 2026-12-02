@@ -62,7 +62,9 @@ void main() {
             : problemBody(503, 'internal_error');
       });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     expect(
       find.text('Something went wrong on the server. Please try again later.'),
@@ -122,7 +124,9 @@ void main() {
             : jsonBody(201, listingJson()),
       );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byKey(const Key('shell-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-/giveaway/new')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Publish'));
     await tester.pumpAndSettle();
@@ -317,9 +321,7 @@ void main() {
         return jsonBody(200, listingJson());
       });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-my-listings')));
+    await tester.tap(find.byKey(const Key('shell-tasks')));
     await tester.pumpAndSettle();
     expect(find.text('A desk'), findsOneWidget);
     await tester.tap(find.text('My participation'));
