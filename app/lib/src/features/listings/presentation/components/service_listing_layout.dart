@@ -13,6 +13,7 @@ class ServiceListingLayout extends StatelessWidget {
     required this.favorite,
     required this.gallery,
     this.chat,
+    this.authorTrailing,
     this.details = const [],
     this.actions = const [],
     super.key,
@@ -25,6 +26,7 @@ class ServiceListingLayout extends StatelessWidget {
   final Widget favorite;
   final Widget gallery;
   final Widget? chat;
+  final Widget? authorTrailing;
   final List<Widget> details;
   final List<Widget> actions;
 
@@ -68,7 +70,7 @@ class ServiceListingLayout extends StatelessWidget {
                 const SizedBox(height: CampusSpace.md),
                 ServiceInteractionCard(
                   children: [
-                    AuthorRow(data: author),
+                    AuthorRow(data: author, trailing: authorTrailing),
                     if (chat != null)
                       Align(
                         alignment: AlignmentDirectional.centerStart,

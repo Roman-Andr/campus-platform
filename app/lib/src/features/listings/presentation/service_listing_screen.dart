@@ -15,6 +15,7 @@ import '../domain/help.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
 import 'components/service_listing_layout.dart';
+import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
 import 'listings_screens.dart';
@@ -120,6 +121,9 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         name: listing.authorName,
         redactedLabel: l.listingStatusUnknown,
       ),
+      authorTrailing: user != null && !owner
+          ? ListingAuthorReviewsButton(authorId: listing.authorId)
+          : null,
       favorite: FavoriteButton(listing: listing),
       gallery: ListingGallery(id: listing.id),
       chat: user != null && !owner

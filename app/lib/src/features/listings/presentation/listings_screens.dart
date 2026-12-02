@@ -11,7 +11,6 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../profile/application/my_profile.dart';
@@ -247,13 +246,7 @@ class ListingScreen extends ConsumerWidget {
                     children: [
                       Expanded(child: Text(l.listingAuthor(item.authorName))),
                       if (user != null && item.authorId != user.id) ...[
-                        IconButton(
-                          icon: const Icon(Icons.rate_review_outlined),
-                          tooltip: l.profileReputationAndReviews,
-                          onPressed: () => context.push(
-                            AppRoutes.userReviewsOf(item.authorId),
-                          ),
-                        ),
+                        ListingAuthorReviewsButton(authorId: item.authorId),
                         ListingChatButton(
                           recipientId: item.authorId,
                           listingId: id,
