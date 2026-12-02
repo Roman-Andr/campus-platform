@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared accent and status colors for both brightness modes.
+/// Semantic colors shared by the Soft Grid palettes.
 @immutable
 class CampusColors extends ThemeExtension<CampusColors> {
   const CampusColors({
@@ -8,16 +8,14 @@ class CampusColors extends ThemeExtension<CampusColors> {
     required this.onSuccess,
     required this.warning,
     required this.onWarning,
-    required this.warmContainer,
-    required this.onWarmContainer,
+    required this.highlightSurface,
   });
 
   final Color success;
   final Color onSuccess;
   final Color warning;
   final Color onWarning;
-  final Color warmContainer;
-  final Color onWarmContainer;
+  final Color highlightSurface;
 
   static CampusColors of(BuildContext context) =>
       Theme.of(context).extension<CampusColors>()!;
@@ -29,16 +27,14 @@ class CampusColors extends ThemeExtension<CampusColors> {
           onSuccess: Color(0xff153d27),
           warning: Color(0xffffe5b0),
           onWarning: Color(0xff493200),
-          warmContainer: Color(0xfffae9c9),
-          onWarmContainer: Color(0xff422c14),
+          highlightSurface: Color(0xfff6eddf),
         )
       : const CampusColors(
           success: Color(0xff254c35),
           onSuccess: Color(0xffc0edcf),
           warning: Color(0xff554014),
           onWarning: Color(0xffffe1a0),
-          warmContainer: Color(0xff4c3823),
-          onWarmContainer: Color(0xffffe4b8),
+          highlightSurface: Color(0xff342c25),
         );
 
   @override
@@ -47,15 +43,13 @@ class CampusColors extends ThemeExtension<CampusColors> {
     Color? onSuccess,
     Color? warning,
     Color? onWarning,
-    Color? warmContainer,
-    Color? onWarmContainer,
+    Color? highlightSurface,
   }) => CampusColors(
     success: success ?? this.success,
     onSuccess: onSuccess ?? this.onSuccess,
     warning: warning ?? this.warning,
     onWarning: onWarning ?? this.onWarning,
-    warmContainer: warmContainer ?? this.warmContainer,
-    onWarmContainer: onWarmContainer ?? this.onWarmContainer,
+    highlightSurface: highlightSurface ?? this.highlightSurface,
   );
 
   @override
@@ -66,10 +60,9 @@ class CampusColors extends ThemeExtension<CampusColors> {
           onSuccess: Color.lerp(onSuccess, other.onSuccess, t)!,
           warning: Color.lerp(warning, other.warning, t)!,
           onWarning: Color.lerp(onWarning, other.onWarning, t)!,
-          warmContainer: Color.lerp(warmContainer, other.warmContainer, t)!,
-          onWarmContainer: Color.lerp(
-            onWarmContainer,
-            other.onWarmContainer,
+          highlightSurface: Color.lerp(
+            highlightSurface,
+            other.highlightSurface,
             t,
           )!,
         );

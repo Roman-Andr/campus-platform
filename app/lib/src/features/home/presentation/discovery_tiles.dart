@@ -24,14 +24,14 @@ class DiscoveryTiles extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final warm = CampusColors.of(context);
+    final highlight = CampusColors.of(context).highlightSurface;
     final things = _DiscoveryTile(
       key: const Key('discovery-things'),
       label: l.discoveryThings,
       description: l.discoveryThingsHint,
       icon: Icons.inventory_2_outlined,
-      background: warm.warmContainer,
-      foreground: warm.onWarmContainer,
+      background: highlight,
+      foreground: colors.onSurface,
       onTap: onThings,
       featured: true,
       preview: thingsPreview,
@@ -68,8 +68,8 @@ class DiscoveryTiles extends StatelessWidget {
       label: l.discoveryPurchases,
       description: l.discoveryPurchasesHint,
       icon: Icons.shopping_basket_outlined,
-      background: warm.warmContainer,
-      foreground: warm.onWarmContainer,
+      background: highlight,
+      foreground: colors.onSurface,
       onTap: () => onKind(FeedKind.purchase),
     );
     return LayoutBuilder(

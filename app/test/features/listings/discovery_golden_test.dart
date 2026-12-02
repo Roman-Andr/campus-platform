@@ -42,8 +42,9 @@ Future<void> mount(
   FakeHttpAdapter server, {
   ThemeMode mode = ThemeMode.light,
   PhotoImageFactory? photoImageFactory,
+  Size size = const Size(390, 844),
 }) async {
-  await tester.binding.setSurfaceSize(const Size(390, 844));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final container = ProviderContainer(
     overrides: apiOverrides(
@@ -74,6 +75,24 @@ Future<void> capture(String name) => expectLater(
   find.byKey(frame),
   matchesGoldenFile('goldens/discovery_$name.png'),
 );
+
+Future<MemoryImage> _loadDeskLamp(WidgetTester tester) async {
+  // Retro desk lamp by WANGYIFAN2024, CC0 1.0.
+  // https://commons.wikimedia.org/wiki/File:Retro_desk_lamp.jpg
+  final photo = MemoryImage(
+    File('test/features/listings/fixtures/desk_lamp.jpg').readAsBytesSync(),
+  );
+  await tester.pumpWidget(
+    const Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(key: frame),
+    ),
+  );
+  await tester.runAsync(
+    () => precacheImage(photo, tester.element(find.byKey(frame))),
+  );
+  return photo;
+}
 
 void main() {
   setUpAll(() async {
@@ -113,20 +132,7 @@ void main() {
     testWidgets('$name shows the visible listing photo in the tile and feed', (
       tester,
     ) async {
-      // Retro desk lamp by WANGYIFAN2024, CC0 1.0.
-      // https://commons.wikimedia.org/wiki/File:Retro_desk_lamp.jpg
-      final photo = MemoryImage(
-        File('test/features/listings/fixtures/desk_lamp.jpg').readAsBytesSync(),
-      );
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: SizedBox(key: frame),
-        ),
-      );
-      await tester.runAsync(
-        () => precacheImage(photo, tester.element(find.byKey(frame))),
-      );
+      final photo = await _loadDeskLamp(tester);
       final server = FakeHttpAdapter(
         feed: pageJson([
           {
@@ -163,6 +169,49 @@ void main() {
       await capture(name);
     });
   }
+
+  testWidgets('photo card keeps its metadata readable at 200% text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final photo = await _loadDeskLamp(tester);
+    await mount(
+      tester,
+      FakeHttpAdapter(
+        feed: pageJson([
+          {...desk, 'preview_url': 'https://storage.test/preview/lamp'},
+        ]),
+      ),
+      size: const Size(320, 640),
+      photoImageFactory: (url, {required cacheKey}) => photo,
+    );
+
+    final feed = find.descendant(
+      of: find.byKey(const PageStorageKey('discovery-feed')),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    final row = find.byKey(const ValueKey('lamp'));
+    await tester.scrollUntilVisible(row, 160, scrollable: feed);
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Отдам даром',
+      'Доступно',
+      'Настольная лампа',
+      'Анна Смирнова',
+    ]) {
+      final text = find.descendant(of: row, matching: find.text(label));
+      expect(text.hitTestable(), findsOneWidget);
+      final paragraph = tester.widget<Text>(text);
+      expect(paragraph.maxLines, isNull);
+      expect(paragraph.overflow, isNull);
+    }
+    expect(tester.takeException(), isNull);
+    await capture('home_large_text');
+  });
 
   testWidgets('search results', (tester) async {
     await mount(tester, FakeHttpAdapter(feed: pageJson([desk])));
