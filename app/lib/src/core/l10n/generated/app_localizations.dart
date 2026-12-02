@@ -170,6 +170,42 @@ abstract class AppLocalizations {
   /// **'Тёмная'**
   String get settingsThemeDark;
 
+  /// settingsAppearance
+  ///
+  /// In ru, this message translates to:
+  /// **'Оформление'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAppearanceSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{palette} · {mode}'**
+  String settingsAppearanceSummary(String palette, String mode);
+
+  /// settingsNotificationInbox
+  ///
+  /// In ru, this message translates to:
+  /// **'Лента уведомлений'**
+  String get settingsNotificationInbox;
+
+  /// settingsPrivacy
+  ///
+  /// In ru, this message translates to:
+  /// **'Приватность'**
+  String get settingsPrivacy;
+
+  /// settingsSaveError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку на этом устройстве.'**
+  String get settingsSaveError;
+
+  /// settingsLoadError
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить настройки с этого устройства.'**
+  String get settingsLoadError;
+
   /// Request failed because the server could not be reached or did not answer in time.
   ///
   /// In ru, this message translates to:
@@ -668,6 +704,24 @@ abstract class AppLocalizations {
   /// **'Единственный корпоративный адрес нельзя удалить.'**
   String get emailsLastCorporateNote;
 
+  /// emailsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связанных адресов'**
+  String get emailsEmpty;
+
+  /// emailsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте адрес и подтвердите его кодом из письма.'**
+  String get emailsEmptyHint;
+
+  /// emailsVerified
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждён'**
+  String get emailsVerified;
+
   /// The address belongs to another account.
   ///
   /// In ru, this message translates to:
@@ -1028,6 +1082,24 @@ abstract class AppLocalizations {
   /// **'Согласия и документы'**
   String get consentDocuments;
 
+  /// consentOptionalTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительное согласие'**
+  String get consentOptionalTitle;
+
+  /// consentDocumentsEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных документов'**
+  String get consentDocumentsEmpty;
+
+  /// consentDocumentsEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробуйте снова загрузить актуальные версии.'**
+  String get consentDocumentsEmptyHint;
+
   /// Community rules
   ///
   /// In ru, this message translates to:
@@ -1177,6 +1249,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Нет активных сессий'**
   String get devicesEmpty;
+
+  /// devicesConfirmCurrent
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти на этом устройстве?'**
+  String get devicesConfirmCurrent;
+
+  /// devicesCurrentEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вернётесь на экран входа.'**
+  String get devicesCurrentEffect;
+
+  /// devicesOtherEffect
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesOtherEffect;
+
+  /// devicesEmptyHint
+  ///
+  /// In ru, this message translates to:
+  /// **'Потяните вниз, чтобы обновить список сеансов.'**
+  String get devicesEmptyHint;
 
   /// No description provided for @devicesPlatform.
   ///
@@ -1994,6 +2090,48 @@ abstract class AppLocalizations {
   /// **'Занятые'**
   String get mySectionBusy;
 
+  /// No description provided for @activityAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get activityAll;
+
+  /// No description provided for @activityNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшее дело'**
+  String get activityNext;
+
+  /// No description provided for @activityParticipationEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом разделе пока нет участий.'**
+  String get activityParticipationEmpty;
+
+  /// No description provided for @activityEmptyPage.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой странице нет подходящих дел.'**
+  String get activityEmptyPage;
+
+  /// No description provided for @activityMeetingAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встреча: {time}'**
+  String activityMeetingAt(String time);
+
+  /// No description provided for @activityHoldUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бронь действует до {time}'**
+  String activityHoldUntil(String time);
+
+  /// No description provided for @activityResponseBy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок ответа: {time}'**
+  String activityResponseBy(String time);
+
   /// Listing kind name: giveaway.
   ///
   /// In ru, this message translates to:
@@ -2047,6 +2185,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'История взаимодействия'**
   String get timelineTitle;
+
+  /// No description provided for @activityHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хронология'**
+  String get activityHistory;
 
   /// No description provided for @timelineOpen.
   ///
@@ -2107,6 +2251,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Этап изменён'**
   String get timelineStageChanged;
+
+  /// No description provided for @timelineMeetingProposed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложено время'**
+  String get timelineMeetingProposed;
+
+  /// No description provided for @timelineMeetingScheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время согласовано'**
+  String get timelineMeetingScheduled;
+
+  /// No description provided for @timelineMeetingRescheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время изменено'**
+  String get timelineMeetingRescheduled;
 
   /// No description provided for @timelineOther.
   ///
@@ -2378,6 +2540,30 @@ abstract class AppLocalizations {
   /// **'Ваши очереди'**
   String get waitlistSection;
 
+  /// No description provided for @activityQueueError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить очередь.'**
+  String get activityQueueError;
+
+  /// No description provided for @activityQueueLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы вышли из очереди'**
+  String get activityQueueLeft;
+
+  /// No description provided for @activityQueueRemoved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись снята с очереди'**
+  String get activityQueueRemoved;
+
+  /// No description provided for @activityQueueArchiveEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В архиве очереди пока нет записей.'**
+  String get activityQueueArchiveEmpty;
+
   /// The listing has a free place, so a queue is not available.
   ///
   /// In ru, this message translates to:
@@ -2485,6 +2671,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть объявление'**
   String get offerOpenListing;
+
+  /// No description provided for @activityOfferClaimed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложение принято'**
+  String get activityOfferClaimed;
+
+  /// No description provided for @activityOfferBy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите до {time}'**
+  String activityOfferBy(String time);
+
+  /// No description provided for @activityOfferHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите место, пока действует предложение.'**
+  String get activityOfferHint;
+
+  /// No description provided for @activityOfferOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к сети, чтобы ответить на предложение.'**
+  String get activityOfferOffline;
 
   /// Shown while the realtime client connects.
   ///
@@ -2603,13 +2813,13 @@ abstract class AppLocalizations {
   /// Tooltip and title of the event creation screen.
   ///
   /// In ru, this message translates to:
-  /// **'Новое мероприятие'**
+  /// **'Новое событие'**
   String get eventCreate;
 
   /// Title of the event edit screen and its action.
   ///
   /// In ru, this message translates to:
-  /// **'Редактировать мероприятие'**
+  /// **'Изменить событие'**
   String get eventEdit;
 
   /// Label of the event start field.
@@ -4063,6 +4273,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В чёрном списке пока никого нет.'**
   String get blockedUsersEmpty;
+
+  /// blockedUsersHint
+  ///
+  /// In ru, this message translates to:
+  /// **'После разблокировки снова действуют ваши настройки сообщений.'**
+  String get blockedUsersHint;
 
   /// When a user was blocked.
   ///
@@ -6409,6 +6625,144 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сохраните объявление, чтобы найти его здесь позже.'**
   String get discoveryEmptyFavorites;
+
+  /// No description provided for @collectiveEditorDetails.
+  ///
+  /// In ru, this message translates to:
+  /// **'Содержание'**
+  String get collectiveEditorDetails;
+
+  /// No description provided for @listingEditorScopeAndAudience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видимость и аудитория'**
+  String get listingEditorScopeAndAudience;
+
+  /// No description provided for @listingEditorRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполните это поле.'**
+  String get listingEditorRequired;
+
+  /// No description provided for @listingEditorDraftRetained.
+  ///
+  /// In ru, this message translates to:
+  /// **'{message} Введённые данные сохранены в форме.'**
+  String listingEditorDraftRetained(String message);
+
+  /// No description provided for @listingEditorVersionChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.'**
+  String get listingEditorVersionChanged;
+
+  /// No description provided for @listingEditorViewVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть актуальную версию'**
+  String get listingEditorViewVersion;
+
+  /// No description provided for @listingEditorLoadingVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем актуальную версию…'**
+  String get listingEditorLoadingVersion;
+
+  /// No description provided for @listingEditorCurrentVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Актуальная версия'**
+  String get listingEditorCurrentVersion;
+
+  /// No description provided for @listingEditorKeepDraft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить со своими правками'**
+  String get listingEditorKeepDraft;
+
+  /// No description provided for @listingEditorReviewHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.'**
+  String get listingEditorReviewHint;
+
+  /// No description provided for @eventEditorSchedule.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расписание'**
+  String get eventEditorSchedule;
+
+  /// No description provided for @eventEditorVenue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место проведения'**
+  String get eventEditorVenue;
+
+  /// No description provided for @eventEditorCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вместимость'**
+  String get eventEditorCapacity;
+
+  /// No description provided for @eventEditorRegistered.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записано участников: {count}'**
+  String eventEditorRegistered(int count);
+
+  /// No description provided for @eventEditorReadOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.'**
+  String get eventEditorReadOnly;
+
+  /// No description provided for @purchaseEditorTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена и объём'**
+  String get purchaseEditorTerms;
+
+  /// No description provided for @purchaseEditorDirectPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники платят организатору напрямую.'**
+  String get purchaseEditorDirectPayment;
+
+  /// No description provided for @publicationEditorScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Роль и область публикации'**
+  String get publicationEditorScope;
+
+  /// No description provided for @publicationEditorRole.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старосты могут публиковать и закреплять объявления в назначенных областях.'**
+  String get publicationEditorRole;
+
+  /// No description provided for @publicationEditorFixedScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Публикация остаётся в исходной области.'**
+  String get publicationEditorFixedScope;
+
+  /// No description provided for @publicationEditorPermissionChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас больше нет права публиковать и закреплять объявления в этой области.'**
+  String get publicationEditorPermissionChanged;
+
+  /// No description provided for @publicationEditorPin.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепление'**
+  String get publicationEditorPin;
+
+  /// No description provided for @publicationEditorUnpinned.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не закреплено'**
+  String get publicationEditorUnpinned;
 }
 
 class _AppLocalizationsDelegate

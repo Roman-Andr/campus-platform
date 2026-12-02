@@ -7,12 +7,18 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/my_listings.dart';
 import '../application/waitlist.dart';
 import 'cancellation.dart';
+import 'components/task_card.dart';
+import 'interaction_timeline_screen.dart';
 
 /// Explains the queue and offer conflicts of the server (Problem Details).
 String waitlistFailureMessage(
@@ -300,8 +306,8 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   bool get _expired => _remaining == Duration.zero;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _startTicker();
   }
 
@@ -316,7 +322,7 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
 
   void _startTicker() {
     ticker?.cancel();
-    if (_expired) return;
+    if (_expired || !TickerMode.valuesOf(context).enabled) return;
     ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {});
@@ -342,6 +348,11 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
     String doneMessage,
     VoidCallback? done,
   ) async {
+    if (_expired) {
+      setState(() {});
+      return;
+    }
+    if (busy || !ref.read(networkStatusProvider)) return;
     setState(() {
       busy = true;
       error = null;
@@ -369,85 +380,93 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final position = widget.entry.position;
+    final online = ref.watch(networkStatusProvider);
+    final listingId = widget.entry.listingId;
     return Card(
-      key: Key('place-offer-${widget.entry.listingId}'),
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      key: Key('place-offer-$listingId'),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: CampusSpace.page,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l.offerOffered,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (widget.title case final title?) Text(title),
+            if (widget.title case final title?)
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
             if (position != null) Text(l.waitlistPosition(position)),
-            if (_expired)
-              Text(
-                l.offerExpired,
-                key: Key('offer-expired-${widget.entry.listingId}'),
-              )
-            else
-              Text(
-                l.offerCountdown(formatOfferCountdown(_remaining)),
-                key: Key('offer-countdown-${widget.entry.listingId}'),
+            const SizedBox(height: CampusSpace.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusLabel(
+                key: Key(
+                  _expired
+                      ? 'offer-expired-$listingId'
+                      : 'offer-countdown-$listingId',
+                ),
+                data: StatusViewData(
+                  label: _expired
+                      ? l.offerExpired
+                      : l.offerCountdown(formatOfferCountdown(_remaining)),
+                  tone: NoticeTone.warning,
+                ),
               ),
+            ),
+            if (!_expired) ...[
+              const SizedBox(height: CampusSpace.sm),
+              Text(l.activityOfferHint),
+            ],
             if (error != null)
-              Text(
-                error!,
-                key: Key('offer-error-${widget.entry.listingId}'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              InlineNotice(
+                key: Key('offer-error-$listingId'),
+                message: error!,
+                tone: NoticeTone.error,
               ),
-            const SizedBox(height: 8),
+            if (!online && !_expired)
+              InlineNotice(
+                message: l.activityOfferOffline,
+                tone: NoticeTone.warning,
+              ),
+            const SizedBox(height: CampusSpace.sm),
             if (_expired)
               TextButton(
-                key: Key('offer-refresh-${widget.entry.listingId}'),
+                key: Key('offer-refresh-$listingId'),
                 onPressed: _refresh,
                 child: Text(l.waitlistRefresh),
               )
-            else
-              Wrap(
-                spacing: 8,
-                children: [
-                  FilledButton(
-                    key: Key('offer-accept-${widget.entry.listingId}'),
-                    onPressed: busy
-                        ? null
-                        : () => _run(
-                            () async {
-                              await ref
-                                  .read(campusApiProvider)
-                                  .listings
-                                  .acceptPlaceOffer(
-                                    listingId: widget.entry.listingId,
-                                  );
-                            },
-                            l.offerConfirmed,
-                            widget.onAccepted,
-                          ),
-                    child: Text(l.offerAccept),
-                  ),
-                  TextButton(
-                    key: Key('offer-decline-${widget.entry.listingId}'),
-                    onPressed: busy
-                        ? null
-                        : () => _run(
-                            () async {
-                              await ref
-                                  .read(campusApiProvider)
-                                  .listings
-                                  .declinePlaceOffer(
-                                    listingId: widget.entry.listingId,
-                                  );
-                            },
-                            l.offerDeclined,
-                            widget.onDeclined,
-                          ),
-                    child: Text(l.offerDecline),
-                  ),
-                ],
+            else ...[
+              BusyAction(
+                key: Key('offer-accept-$listingId'),
+                label: l.offerAccept,
+                busy: busy,
+                onPressed: !online
+                    ? null
+                    : () => _run(
+                        () async {
+                          await ref
+                              .read(campusApiProvider)
+                              .listings
+                              .acceptPlaceOffer(listingId: listingId);
+                        },
+                        l.offerConfirmed,
+                        widget.onAccepted,
+                      ),
               ),
+              OutlinedButton(
+                key: Key('offer-decline-$listingId'),
+                onPressed: busy || !online
+                    ? null
+                    : () => _run(
+                        () async {
+                          await ref
+                              .read(campusApiProvider)
+                              .listings
+                              .declinePlaceOffer(listingId: listingId);
+                        },
+                        l.offerDeclined,
+                        widget.onDeclined,
+                      ),
+                child: Text(l.offerDecline),
+              ),
+            ],
           ],
         ),
       ),
@@ -470,22 +489,39 @@ class WaitlistEntryTile extends ConsumerWidget {
     if (entry.status == WaitlistStatus.offered) {
       return PlaceOfferCard(entry: entry, title: title);
     }
-    final position = entry.position;
-    return Column(
-      children: [
-        ListTile(
-          key: Key('waitlist-row-${entry.id}'),
-          title: Text(title),
-          subtitle: Text(
-            position == null ? l.waitlistWaiting : l.waitlistPosition(position),
-          ),
-          onTap: () => context.push('/listings/${entry.listingId}'),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: WaitlistQueueControls(entry: entry, showPosition: false),
-        ),
-      ],
+    final status = switch (entry.status) {
+      WaitlistStatusKnown(value: WaitlistStatusValue.waiting) =>
+        switch (entry.position) {
+          final int position => l.waitlistPosition(position),
+          null => l.waitlistWaiting,
+        },
+      WaitlistStatusKnown(value: WaitlistStatusValue.claimed) =>
+        l.activityOfferClaimed,
+      WaitlistStatusKnown(value: WaitlistStatusValue.declined) =>
+        l.offerDeclined,
+      WaitlistStatusKnown(value: WaitlistStatusValue.expired) => l.offerExpired,
+      WaitlistStatusKnown(value: WaitlistStatusValue.left) =>
+        l.activityQueueLeft,
+      WaitlistStatusKnown(value: WaitlistStatusValue.removed) =>
+        l.activityQueueRemoved,
+      _ => l.listingStatusUnknown,
+    };
+    final interactionId = entry.interactionId;
+    return TaskCard(
+      key: Key('waitlist-row-${entry.id}'),
+      data: TaskCardData(
+        title: title,
+        status: StatusViewData(label: status),
+      ),
+      leading: const Icon(Icons.groups_outlined),
+      onOpen: () => context.push(
+        entry.status == WaitlistStatus.claimed && interactionId != null
+            ? interactionTimelinePath(entry.listingId, interactionId)
+            : '/listings/${Uri.encodeComponent(entry.listingId)}',
+      ),
+      actions: entry.status == WaitlistStatus.waiting
+          ? WaitlistQueueControls(entry: entry, showPosition: false)
+          : null,
     );
   }
 }

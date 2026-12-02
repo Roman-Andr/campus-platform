@@ -577,7 +577,10 @@ void main() {
       );
       expect(find.byKey(const Key('qr-show-$qrInteractionId')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('qr-scan-$qrInteractionId')));
+      final scan = find.byKey(const Key('qr-scan-$qrInteractionId'));
+      await tester.ensureVisible(scan);
+      await tester.pumpAndSettle();
+      await tester.tap(scan);
       await tester.pumpAndSettle();
       expect(find.text(_l.qrScannerTitle), findsOneWidget);
       expect(find.byKey(const Key('qr-scanner-camera')), findsOneWidget);

@@ -399,7 +399,7 @@ void main() {
     expect(
       find.text(
         'The seat limit cannot be lower than the number of registered '
-        'participants.',
+        'participants. Your draft is still here.',
       ),
       findsOneWidget,
     );

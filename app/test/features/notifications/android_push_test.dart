@@ -48,6 +48,7 @@ void main() {
   late Map<String, String>? pendingOpen;
   late int disconnected;
   late int lookupStatus;
+  late Map<String, Object?> inboxItem;
   late StreamController<bool> network;
 
   setUp(() {
@@ -58,6 +59,7 @@ void main() {
     pendingOpen = null;
     disconnected = 0;
     lookupStatus = 200;
+    inboxItem = notificationJson(id: 'n3', sequence: 3);
     network = StreamController<bool>();
     _messenger.setMockMethodCallHandler(_channel, (call) async {
       switch (call.method) {
@@ -105,10 +107,7 @@ void main() {
           return jsonBody(204);
         case _inboxPath:
           if (lookupStatus == 403) return problemBody(403, 'forbidden');
-          return jsonBody(
-            200,
-            notificationPage([notificationJson(id: 'n3', sequence: 3)]),
-          );
+          return jsonBody(200, notificationPage([inboxItem]));
         case '$_inboxPath/read':
           return jsonBody(200, {'sequence': 3, 'unread_count': 0});
         default:
@@ -135,6 +134,15 @@ void main() {
           path: '/listings/:id',
           builder: (_, state) => Text('Listing ${state.pathParameters['id']}'),
         ),
+        for (final path in [
+          AppRoutes.chatPath,
+          AppRoutes.placeOfferPath,
+          '/listings/:id/interactions/:interactionId',
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, state) => Text(state.uri.toString()),
+          ),
       ],
     );
     final container = ProviderContainer(
@@ -248,6 +256,39 @@ void main() {
       expect(lookup.query, {'after_sequence': 2, 'ascending': true, 'size': 1});
     },
   );
+
+  for (final (type, params, location) in [
+    (
+      'message.received',
+      {'chat_id': 'chat-1', 'message_sequence': 12},
+      '/chats/chat-1?message=12',
+    ),
+    (
+      'listing.cancelled',
+      {'listing_id': 'listing-1', 'interaction_id': 'interaction-1'},
+      '/listings/listing-1/interactions/interaction-1',
+    ),
+    (
+      'listing.purchase.payment',
+      {'listing_id': 'listing-1', 'interaction_id': 'share-1'},
+      '/listings/listing-1/interactions/share-1',
+    ),
+    (
+      'listing.offer',
+      {'listing_id': 'listing-1', 'entry_id': 'entry-1'},
+      '/offers/listing-1?entry=entry-1',
+    ),
+  ]) {
+    testWidgets('a local Android tap opens $type in context', (tester) async {
+      inboxItem = {
+        ...notificationJson(id: 'n3', sequence: 3, type: type),
+        'params': params,
+      };
+      pendingOpen = _target;
+      await start(tester);
+      expect(find.text(location), findsOneWidget);
+    });
+  }
 
   testWidgets('a forbidden lookup opens the inbox without the push target', (
     tester,

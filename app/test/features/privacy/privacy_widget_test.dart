@@ -216,8 +216,9 @@ void main() {
         const Offset(0, -700),
       );
       await tester.pumpAndSettle();
+      final retry = find.byKey(const Key('blocked-more-retry')).hitTestable();
       await tester.scrollUntilVisible(
-        find.byKey(const Key('blocked-more-retry')),
+        retry,
         120,
         scrollable: find.descendant(
           of: find.byKey(const Key('blocked-list')),
@@ -230,7 +231,7 @@ void main() {
       expect(container.read(blockedUsersProvider).value!.moreError, isNotNull);
 
       api.listError = null;
-      await tester.tap(find.byKey(const Key('blocked-more-retry')));
+      await tester.tap(retry);
       await tester.pumpAndSettle();
 
       expect(container.read(blockedUsersProvider).value!.items, hasLength(12));

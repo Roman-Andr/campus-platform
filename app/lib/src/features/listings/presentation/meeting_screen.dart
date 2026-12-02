@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/city_date_time_picker.dart';
@@ -15,7 +16,9 @@ import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/meeting.dart';
 import '../domain/reservation.dart';
+import '../domain/skills.dart';
 import 'cancellation.dart';
+import 'lesson_widgets.dart';
 import 'loan_widgets.dart';
 import 'no_meeting_screen.dart';
 
@@ -421,6 +424,26 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
     final interaction = ref.watch(meetingInteractionProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));
     final cities = ref.watch(citiesProvider).value;
+    // Counterproposals for pending lessons share the meeting notification.
+    if (interaction.value case final item?
+        when interaction.hasValue &&
+            !interaction.hasError &&
+            listing.hasValue &&
+            !listing.hasError &&
+            item.status == InteractionStatus.pending &&
+            listing.value?.kind == skillKind) {
+      final skill = listing.value!;
+      return FlowScaffold(
+        title: skill.title,
+        children: [
+          LessonOptionsCard(
+            item: item,
+            listing: skill,
+            onChanged: () => ref.invalidate(meetingInteractionProvider(_ids)),
+          ),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l.meetingTitle)),
       body: switch ((interaction, listing)) {

@@ -37,6 +37,18 @@ class ConsentDocuments extends ConsumerWidget {
           onRetry: () => ref.invalidate(documentsProvider),
         ),
         data: (documents) {
+          if (documents.isEmpty) {
+            final l10n = context.l10n;
+            return StatePanel(
+              title: l10n.consentDocumentsEmpty,
+              description: l10n.consentDocumentsEmptyHint,
+              icon: Icons.description_outlined,
+              action: TextButton(
+                onPressed: () => ref.invalidate(documentsProvider),
+                child: Text(l10n.errorRetry),
+              ),
+            );
+          }
           final list = _DocumentList(documents: documents);
           if (!collapsible) return list;
           return ExpansionTile(

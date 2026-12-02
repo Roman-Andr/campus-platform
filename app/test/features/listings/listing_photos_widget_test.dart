@@ -287,6 +287,8 @@ void main() {
     );
     container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
+    await tester.pumpAndSettle();
     final thumbnail = tester.widget<CampusPhoto>(
       find.byKey(const Key('listing-thumbnail-listing-1')),
     );
@@ -344,6 +346,8 @@ void main() {
       ],
     );
     container.read(appRouterProvider).go(AppRoutes.tasks);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-drafts')));
     await tester.pumpAndSettle();

@@ -47,6 +47,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsThemeDark => 'Тёмная';
 
   @override
+  String get settingsAppearance => 'Оформление';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Лента уведомлений';
+
+  @override
+  String get settingsPrivacy => 'Приватность';
+
+  @override
+  String get settingsSaveError =>
+      'Не удалось сохранить настройку на этом устройстве.';
+
+  @override
+  String get settingsLoadError =>
+      'Не удалось загрузить настройки с этого устройства.';
+
+  @override
   String get errorNetwork =>
       'Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.';
 
@@ -331,6 +353,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Единственный корпоративный адрес нельзя удалить.';
 
   @override
+  String get emailsEmpty => 'Нет связанных адресов';
+
+  @override
+  String get emailsEmptyHint =>
+      'Добавьте адрес и подтвердите его кодом из письма.';
+
+  @override
+  String get emailsVerified => 'Подтверждён';
+
+  @override
   String get emailsErrorTaken => 'Этот адрес уже занят. Укажите другой.';
 
   @override
@@ -525,6 +557,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentDocuments => 'Согласия и документы';
 
   @override
+  String get consentOptionalTitle => 'Дополнительное согласие';
+
+  @override
+  String get consentDocumentsEmpty => 'Нет доступных документов';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Попробуйте снова загрузить актуальные версии.';
+
+  @override
   String get consentRules => 'Правила сообщества';
 
   @override
@@ -609,6 +651,20 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'Нет активных сессий';
+
+  @override
+  String get devicesConfirmCurrent => 'Выйти на этом устройстве?';
+
+  @override
+  String get devicesCurrentEffect => 'Вы вернётесь на экран входа.';
+
+  @override
+  String get devicesOtherEffect =>
+      'На этом устройстве вы останетесь в аккаунте.';
+
+  @override
+  String get devicesEmptyHint =>
+      'Потяните вниз, чтобы обновить список сеансов.';
 
   @override
   String devicesPlatform(String platform) {
@@ -1083,6 +1139,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mySectionBusy => 'Занятые';
 
   @override
+  String get activityAll => 'Все';
+
+  @override
+  String get activityNext => 'Ближайшее дело';
+
+  @override
+  String get activityParticipationEmpty => 'В этом разделе пока нет участий.';
+
+  @override
+  String get activityEmptyPage => 'На этой странице нет подходящих дел.';
+
+  @override
+  String activityMeetingAt(String time) {
+    return 'Встреча: $time';
+  }
+
+  @override
+  String activityHoldUntil(String time) {
+    return 'Бронь действует до $time';
+  }
+
+  @override
+  String activityResponseBy(String time) {
+    return 'Срок ответа: $time';
+  }
+
+  @override
   String get listingKindGiveaway => 'Отдам даром';
 
   @override
@@ -1110,6 +1193,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get timelineTitle => 'История взаимодействия';
+
+  @override
+  String get activityHistory => 'Хронология';
 
   @override
   String get timelineOpen => 'История';
@@ -1141,6 +1227,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get timelineStageChanged => 'Этап изменён';
+
+  @override
+  String get timelineMeetingProposed => 'Предложено время';
+
+  @override
+  String get timelineMeetingScheduled => 'Время согласовано';
+
+  @override
+  String get timelineMeetingRescheduled => 'Время изменено';
 
   @override
   String get timelineOther => 'Действие';
@@ -1298,6 +1393,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get waitlistSection => 'Ваши очереди';
 
   @override
+  String get activityQueueError => 'Не удалось загрузить очередь.';
+
+  @override
+  String get activityQueueLeft => 'Вы вышли из очереди';
+
+  @override
+  String get activityQueueRemoved => 'Запись снята с очереди';
+
+  @override
+  String get activityQueueArchiveEmpty => 'В архиве очереди пока нет записей.';
+
+  @override
   String get waitlistFree => 'Место уже свободно: забронируйте вещь.';
 
   @override
@@ -1353,6 +1460,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get offerOpenListing => 'Открыть объявление';
+
+  @override
+  String get activityOfferClaimed => 'Предложение принято';
+
+  @override
+  String activityOfferBy(String time) {
+    return 'Подтвердите до $time';
+  }
+
+  @override
+  String get activityOfferHint =>
+      'Подтвердите место, пока действует предложение.';
+
+  @override
+  String get activityOfferOffline =>
+      'Подключитесь к сети, чтобы ответить на предложение.';
 
   @override
   String get realtimeConnecting => 'Подключение к реальному времени…';
@@ -1419,10 +1542,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingKindEvent => 'Мероприятие';
 
   @override
-  String get eventCreate => 'Новое мероприятие';
+  String get eventCreate => 'Новое событие';
 
   @override
-  String get eventEdit => 'Редактировать мероприятие';
+  String get eventEdit => 'Изменить событие';
 
   @override
   String get eventStartsAt => 'Начало';
@@ -2261,6 +2384,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'В чёрном списке пока никого нет.';
+
+  @override
+  String get blockedUsersHint =>
+      'После разблокировки снова действуют ваши настройки сообщений.';
 
   @override
   String blockedUsersBlockedAt(String date) {
@@ -3648,4 +3775,84 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get discoveryEmptyFavorites =>
       'Сохраните объявление, чтобы найти его здесь позже.';
+
+  @override
+  String get collectiveEditorDetails => 'Содержание';
+
+  @override
+  String get listingEditorScopeAndAudience => 'Видимость и аудитория';
+
+  @override
+  String get listingEditorRequired => 'Заполните это поле.';
+
+  @override
+  String listingEditorDraftRetained(String message) {
+    return '$message Введённые данные сохранены в форме.';
+  }
+
+  @override
+  String get listingEditorVersionChanged =>
+      'Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.';
+
+  @override
+  String get listingEditorViewVersion => 'Посмотреть актуальную версию';
+
+  @override
+  String get listingEditorLoadingVersion => 'Загружаем актуальную версию…';
+
+  @override
+  String get listingEditorCurrentVersion => 'Актуальная версия';
+
+  @override
+  String get listingEditorKeepDraft => 'Продолжить со своими правками';
+
+  @override
+  String get listingEditorReviewHint =>
+      'Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.';
+
+  @override
+  String get eventEditorSchedule => 'Расписание';
+
+  @override
+  String get eventEditorVenue => 'Место проведения';
+
+  @override
+  String get eventEditorCapacity => 'Вместимость';
+
+  @override
+  String eventEditorRegistered(int count) {
+    return 'Записано участников: $count';
+  }
+
+  @override
+  String get eventEditorReadOnly =>
+      'Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.';
+
+  @override
+  String get purchaseEditorTerms => 'Цена и объём';
+
+  @override
+  String get purchaseEditorDirectPayment =>
+      'Участники платят организатору напрямую.';
+
+  @override
+  String get publicationEditorScope => 'Роль и область публикации';
+
+  @override
+  String get publicationEditorRole =>
+      'Старосты могут публиковать и закреплять объявления в назначенных областях.';
+
+  @override
+  String get publicationEditorFixedScope =>
+      'Публикация остаётся в исходной области.';
+
+  @override
+  String get publicationEditorPermissionChanged =>
+      'У вас больше нет права публиковать и закреплять объявления в этой области.';
+
+  @override
+  String get publicationEditorPin => 'Закрепление';
+
+  @override
+  String get publicationEditorUnpinned => 'Не закреплено';
 }

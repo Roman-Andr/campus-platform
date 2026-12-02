@@ -12,6 +12,37 @@
   "settingsThemeSystem": "System default",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Notification inbox",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Privacy",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Couldn't save your preference on this device.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Couldn't load preferences from this device.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Can't reach the server. Check your internet connection and try again.",
   "errorServer": "Something went wrong on the server. Please try again later.",
   "errorRequest": "Couldn't complete the action. Please try again.",
@@ -95,6 +126,18 @@
   "emailsDeleted": "Address deleted",
   "emailsSaved": "Address added",
   "emailsLastCorporateNote": "The only corporate address cannot be deleted.",
+  "emailsEmpty": "No linked addresses",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Add an address and confirm it with the code we send you.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Verified",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "This address is already in use. Use another one.",
   "emailsErrorCorporateDomain": "Use an address in a university domain.",
   "emailsErrorBackupDomain": "A backup address must not be in a university domain.",
@@ -224,6 +267,18 @@
   "@chooseCityDateTime": {},
   "@cityTimeDoesNotExist": {},
   "consentDocuments": "Consents and documents",
+  "consentOptionalTitle": "Optional consent",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "No documents available",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Try loading the current versions again.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Community rules",
   "consentPrivacy": "Privacy policy",
   "consentProcessing": "Personal data processing consent",
@@ -270,6 +325,22 @@
     }
   },
   "devicesEmpty": "No active sessions",
+  "devicesConfirmCurrent": "Sign out of this device?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "You will return to the sign-in screen.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "You will stay signed in on this device.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Pull to refresh the list of sessions.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Web browser} desktop{Desktop} telegram{Telegram} admin{Admin panel} other{Other platform}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -662,6 +733,38 @@
   "@mySectionBusy": {
     "description": "Own listings filter: reserved (busy) listings."
   },
+  "activityAll": "All",
+  "@activityAll": {},
+  "activityNext": "Next up",
+  "@activityNext": {},
+  "activityParticipationEmpty": "No participation in this section.",
+  "@activityParticipationEmpty": {},
+  "activityEmptyPage": "No matching tasks on this page.",
+  "@activityEmptyPage": {},
+  "activityMeetingAt": "Meeting: {time}",
+  "@activityMeetingAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHoldUntil": "Reservation ends: {time}",
+  "@activityHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityResponseBy": "Response due: {time}",
+  "@activityResponseBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindGiveaway": "Giveaway",
   "@listingKindGiveaway": {
     "description": "Listing kind name: giveaway."
@@ -700,6 +803,8 @@
     }
   },
   "timelineTitle": "Interaction history",
+  "activityHistory": "History",
+  "@activityHistory": {},
   "timelineOpen": "History",
   "timelineEmpty": "No events yet",
   "timelineForbidden": "Only the listing author and the participant can see this history.",
@@ -710,6 +815,12 @@
   "timelineTransition": "Status changed",
   "timelineAutoRejected": "Request rejected automatically",
   "timelineStageChanged": "Stage changed",
+  "timelineMeetingProposed": "Time proposed",
+  "@timelineMeetingProposed": {},
+  "timelineMeetingScheduled": "Time agreed",
+  "@timelineMeetingScheduled": {},
+  "timelineMeetingRescheduled": "Time changed",
+  "@timelineMeetingRescheduled": {},
   "timelineOther": "Action",
   "timelineStatusChange": "{from} → {to}",
   "timelineReason": "Reason: {reason}",
@@ -764,6 +875,14 @@
   "waitlistWaiting": "Waiting in the queue",
   "waitlistEmpty": "You are not in any queue and have no place offers",
   "waitlistSection": "Your queues",
+  "activityQueueError": "The queue could not be loaded.",
+  "@activityQueueError": {},
+  "activityQueueLeft": "You left the queue",
+  "@activityQueueLeft": {},
+  "activityQueueRemoved": "Removed from the queue",
+  "@activityQueueRemoved": {},
+  "activityQueueArchiveEmpty": "No archived queue entries.",
+  "@activityQueueArchiveEmpty": {},
   "waitlistFree": "A place is already free: reserve the item instead.",
   "waitlistDuplicate": "You are already in this queue.",
   "waitlistParticipating": "You already participate in this listing.",
@@ -782,6 +901,14 @@
   "offerDeclined": "Offer declined.",
   "offerUnavailable": "This offer is no longer available.",
   "offerOpenListing": "Open listing",
+  "activityOfferClaimed": "Offer accepted",
+  "@activityOfferClaimed": {},
+  "activityOfferBy": "Confirm by {time}",
+  "@activityOfferBy": {"placeholders": {"time": {"type": "String"}}},
+  "activityOfferHint": "Confirm your place before the offer expires.",
+  "@activityOfferHint": {},
+  "activityOfferOffline": "Connect to respond to the offer.",
+  "@activityOfferOffline": {},
   "realtimeConnecting": "Connecting to realtime…",
   "realtimeReconnecting": "Realtime connection lost. Reconnecting…",
   "realtimeConnected": "Realtime connected",
@@ -1251,6 +1378,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "No one is blocked yet.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "When you unblock someone, your message settings apply again.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "Blocked on {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Load more",
@@ -2110,5 +2241,63 @@
   "discoveryEmptyFavorites": "Save a listing to find it here later.",
   "@discoveryEmptyFavorites": {
     "description": "Explanation for an empty favorites list."
-  }
+  },
+  "collectiveEditorDetails": "Details",
+  "@collectiveEditorDetails": {},
+  "listingEditorScopeAndAudience": "Visibility and audience",
+  "@listingEditorScopeAndAudience": {},
+  "listingEditorRequired": "Fill in this field.",
+  "@listingEditorRequired": {},
+  "listingEditorDraftRetained": "{message} Your draft is still here.",
+  "@listingEditorDraftRetained": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditorVersionChanged": "This listing has changed. Review the current version before saving. Your draft is still here.",
+  "@listingEditorVersionChanged": {},
+  "listingEditorViewVersion": "View current version",
+  "@listingEditorViewVersion": {},
+  "listingEditorLoadingVersion": "Loading current version…",
+  "@listingEditorLoadingVersion": {},
+  "listingEditorCurrentVersion": "Current version",
+  "@listingEditorCurrentVersion": {},
+  "listingEditorKeepDraft": "Continue with my draft",
+  "@listingEditorKeepDraft": {},
+  "listingEditorReviewHint": "If you continue with your draft, the next save will replace the editable fields shown here.",
+  "@listingEditorReviewHint": {},
+  "eventEditorSchedule": "Schedule",
+  "@eventEditorSchedule": {},
+  "eventEditorVenue": "Venue",
+  "@eventEditorVenue": {},
+  "eventEditorCapacity": "Capacity",
+  "@eventEditorCapacity": {},
+  "eventEditorRegistered": "Registered participants: {count}",
+  "@eventEditorRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEditorReadOnly": "The title, description and audience are fixed. Participants are notified if the time or location changes.",
+  "@eventEditorReadOnly": {},
+  "purchaseEditorTerms": "Price and quantity",
+  "@purchaseEditorTerms": {},
+  "purchaseEditorDirectPayment": "Participants pay the organiser directly.",
+  "@purchaseEditorDirectPayment": {},
+  "publicationEditorScope": "Role and scope",
+  "@publicationEditorScope": {},
+  "publicationEditorRole": "Headmen can publish and pin notices in their assigned areas.",
+  "@publicationEditorRole": {},
+  "publicationEditorFixedScope": "The publication stays in its original area.",
+  "@publicationEditorFixedScope": {},
+  "publicationEditorPermissionChanged": "You no longer have permission to publish and pin in this area.",
+  "@publicationEditorPermissionChanged": {},
+  "publicationEditorPin": "Pinning",
+  "@publicationEditorPin": {},
+  "publicationEditorUnpinned": "Unpinned",
+  "@publicationEditorUnpinned": {}
 }

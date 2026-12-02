@@ -51,17 +51,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
-    expect(find.text('Язык'), findsOneWidget);
+    await tester.tap(find.text('Язык'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey(AppLanguage.english)));
     await tester.pumpAndSettle();
     expect(find.text('Language'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Appearance'));
+    await tester.pumpAndSettle();
     expect(find.text('Theme'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey(ThemeMode.dark)));
+    final dark = find.byKey(const ValueKey(ThemeMode.dark));
+    await tester.ensureVisible(dark);
+    await tester.tap(dark);
     await tester.pumpAndSettle();
     expect(_brightness(tester), Brightness.dark);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('profile-settings')), findsOneWidget);
