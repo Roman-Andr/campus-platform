@@ -1889,13 +1889,13 @@ abstract class AppLocalizations {
   /// Explains what happens after a meeting proposal is sent.
   ///
   /// In ru, this message translates to:
-  /// **'Другой участник должен подтвердить новые время и место. До этого действует прежняя договорённость, если она есть.'**
+  /// **'Второй участник должен подтвердить предложение. До этого действует прежняя договорённость, если она есть.'**
   String get meetingProposalNextStep;
 
   /// Title of the meeting proposal form.
   ///
   /// In ru, this message translates to:
-  /// **'Время и место'**
+  /// **'Предложить встречу'**
   String get meetingFormTitle;
 
   /// Field label of the meeting place.
@@ -1903,6 +1903,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Место встречи'**
   String get meetingPlaceLabel;
+
+  /// Label of the meeting date picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата'**
+  String get meetingDateLabel;
+
+  /// Label of the meeting time picker.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время'**
+  String get meetingTimeLabel;
+
+  /// Label of the city and UTC offset for the selected meeting time.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часовой пояс кампуса'**
+  String get meetingCampusZone;
 
   /// A meeting place is required.
   ///
