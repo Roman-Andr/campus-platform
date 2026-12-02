@@ -1258,6 +1258,8 @@
   "@chatTyping": {"description": "Typing status in a direct chat."},
   "chatGroupTyping": "Someone is typing…",
   "@chatGroupTyping": {"description": "Typing status in a group chat."},
+  "chatsNoUnreadMessages": "No unread messages",
+  "@chatsNoUnreadMessages": {"description": "Accessible chat list status for a confirmed zero unread count."},
   "chatsUnreadCount": "{count, plural, one{{count} unread message} other{{count} unread messages}}",
   "@chatsUnreadCount": {
     "description": "Accessible label for the number of unread messages.",
