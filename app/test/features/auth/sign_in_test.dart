@@ -51,6 +51,7 @@ void main() {
     String email = 'ivanov@edu.hse.ru',
   ]) async {
     await tester.enterText(_email, email);
+    await tester.ensureVisible(_getCode);
     await tester.tap(_getCode);
     await tester.pumpAndSettle();
   }
@@ -70,9 +71,85 @@ void main() {
   testWidgets('a signed-out user starts on the sign-in screen', (tester) async {
     await start(tester);
 
-    expect(find.text('Вход'), findsOneWidget);
-    expect(find.text('Почта вуза или резервная'), findsOneWidget);
-    expect(find.textContaining('или резервным личным адресом'), findsOneWidget);
+    expect(find.text('Кампус'), findsOneWidget);
+    expect(find.text('Электронная почта'), findsOneWidget);
+    expect(
+      find.textContaining('или привязанным резервным адресом'),
+      findsOneWidget,
+    );
+
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pump();
+      final field = tester.getSemantics(find.byType(EditableText));
+      expect(field.flagsCollection.isTextField, isTrue);
+      expect(field.label, contains('Электронная почта'));
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('opens the legal documents from the e-mail step', (tester) async {
+    await start(tester);
+
+    final documents = find.text('Согласия и документы');
+    await tester.ensureVisible(documents);
+    await tester.tap(documents);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Правила сообщества'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Document text'), findsOneWidget);
+  });
+
+  testWidgets('validates and sends a backup address with the keyboard open', (
+    tester,
+  ) async {
+    const size = Size(320, 640);
+    const keyboardHeight = 260.0;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await start(tester, language: 'en');
+    expect(find.text('Campus'), findsOneWidget);
+    expect(find.textContaining('linked backup address'), findsOneWidget);
+    expect(Theme.of(tester.element(_email)).brightness, Brightness.dark);
+
+    await tester.ensureVisible(_email);
+    await tester.showKeyboard(_email);
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
+    await tester.enterText(_email, 'personal');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter an e-mail address, e.g. ivanov@edu.hse.ru.'),
+      findsOneWidget,
+    );
+    expect(sentTo(_codes), isEmpty);
+
+    server.reply(202, null);
+    await tester.ensureVisible(_email);
+    await tester.enterText(_email, 'personal@example.com');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_getCode);
+    expect(
+      tester.getBottomLeft(_getCode).dy,
+      lessThanOrEqualTo(size.height - keyboardHeight),
+    );
+    await tester.tap(_getCode);
+    await tester.pumpAndSettle();
+
+    expect(sentTo(_codes).single.json['email'], 'personal@example.com');
+    expect(_code, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
   });
 
   testWidgets('an existing user signs in with the code from the e-mail', (
@@ -591,7 +668,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Вход'), findsOneWidget);
+    expect(_email, findsOneWidget);
   });
 
   testWidgets('signing out from settings returns to the sign-in screen', (
@@ -616,7 +693,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sentTo('/api/v1/auth/sign-out'), hasLength(1));
-    expect(find.text('Вход'), findsOneWidget);
+    expect(_email, findsOneWidget);
   });
 
   testWidgets('other screens need a signed-in user', (tester) async {
