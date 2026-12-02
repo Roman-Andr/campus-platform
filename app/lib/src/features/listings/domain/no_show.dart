@@ -270,4 +270,5 @@ String Function(DateTime instant) noShowCityTime(
       city: listing.cityTimezone,
       l10n: l,
       includeDate: true,
+      alwaysShowZone: true,
     );

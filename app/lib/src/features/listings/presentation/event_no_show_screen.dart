@@ -249,7 +249,7 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
       children: [
         FormSection(
           title: listing.title,
-          child: EventSummary(listing: listing),
+          child: EventSummary(listing: listing, alwaysShowZone: true),
         ),
         InlineNotice(message: l.eventNoShowIntro),
         Text(
