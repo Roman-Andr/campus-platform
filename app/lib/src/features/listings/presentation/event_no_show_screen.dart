@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
 import '../../profile/application/my_profile.dart';
@@ -176,47 +179,42 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
     });
     final state = ref.watch(_provider);
     final listing = ref.watch(listingProvider(widget.id));
-    return Scaffold(
-      appBar: AppBar(title: Text(l.eventNoShowTitle)),
-      body: switch ((state, listing)) {
-        (AsyncData(value: final result), AsyncData(value: final event)) =>
-          RealtimeStatusBanner(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: _content(result, event),
-            ),
-          ),
-        (AsyncError(:final error), _) => _failure(
-          eventNoShowFailureMessage(l, error, cityTime: _cityTime(l)),
-        ),
-        (_, AsyncError(:final error)) => _failure(
-          listingFailureMessage(l, error),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    );
+    return switch ((state, listing)) {
+      (AsyncData(value: final result), AsyncData(value: final listing)) =>
+        _content(result, listing),
+      (AsyncError(:final error), _) => _failure(
+        eventNoShowFailureMessage(l, error, cityTime: _cityTime(l)),
+      ),
+      (_, AsyncError(:final error)) => _failure(
+        listingFailureMessage(l, error),
+      ),
+      _ => FlowScaffold(
+        title: l.eventNoShowTitle,
+        children: const [Center(child: CircularProgressIndicator())],
+      ),
+    };
   }
 
   Widget _failure(String message) {
     final l = context.l10n;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              message,
-              key: const Key('event-no-show-load-error'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          TextButton(
-            onPressed: () => ref.invalidate(_provider),
-            child: Text(l.errorRetry),
-          ),
-        ],
-      ),
+    return FlowScaffold(
+      title: l.eventNoShowTitle,
+      footer: [
+        OutlinedButton(
+          onPressed: () {
+            ref.invalidate(_provider);
+            ref.invalidate(listingProvider(widget.id));
+          },
+          child: Text(l.errorRetry),
+        ),
+      ],
+      children: [
+        InlineNotice(
+          message: message,
+          tone: NoticeTone.error,
+          key: const Key('event-no-show-load-error'),
+        ),
+      ],
     );
   }
 
@@ -235,17 +233,29 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
       final NoShowMarkOutput mark => mark,
       _ => null,
     };
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+    return FlowScaffold(
+      title: l.eventNoShowTitle,
+      icon: Icons.event_busy_outlined,
+      onRefresh: _refresh,
+      wrapBody: (body) => RealtimeStatusBanner(child: body),
+      footer: [
+        TextButton.icon(
+          key: const Key('event-no-show-refresh'),
+          onPressed: _busy ? null : () => unawaited(_refresh()),
+          icon: const Icon(Icons.refresh),
+          label: Text(l.noShowRefresh),
+        ),
+      ],
       children: [
-        EventSummary(listing: listing),
-        const SizedBox(height: 12),
-        Text(l.eventNoShowIntro),
-        const SizedBox(height: 8),
+        FormSection(
+          title: listing.title,
+          child: EventSummary(listing: listing),
+        ),
+        InlineNotice(message: l.eventNoShowIntro),
         Text(
           l.eventNoShowVotes(state.votes, state.threshold, state.registered),
           key: const Key('event-no-show-votes'),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         switch (phase) {
           EventNoShowPhase.before => Text(
@@ -266,29 +276,22 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
           ),
         },
         if (_message != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(_message!, key: const Key('event-no-show-result')),
+          InlineNotice(
+            message: _message!,
+            tone: NoticeTone.success,
+            key: const Key('event-no-show-result'),
           ),
         if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _error!,
-              key: const Key('event-no-show-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          InlineNotice(
+            message: _error!,
+            tone: NoticeTone.error,
+            key: const Key('event-no-show-error'),
           ),
-        const SizedBox(height: 12),
         if (organizer)
           _organizer(state, cityTime, organizerMark, dispute, openDispute)
         else
           _participant(state, phase),
-        const Divider(height: 32),
-        Text(
-          l.eventNoShowParticipantMarksTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        SectionHeading(title: l.eventNoShowParticipantMarksTitle),
         if (state.participantMarks.isEmpty)
           Text(l.eventNoShowParticipantMarksEmpty)
         else
@@ -312,15 +315,7 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
                 ].join(' · '),
               ),
             ),
-        const SizedBox(height: 8),
-        Text(l.eventNoShowModerationNote),
-        const SizedBox(height: 16),
-        TextButton.icon(
-          key: const Key('event-no-show-refresh'),
-          onPressed: _busy ? null : () => unawaited(_refresh()),
-          icon: const Icon(Icons.refresh),
-          label: Text(l.noShowRefresh),
-        ),
+        InlineNotice(message: l.eventNoShowModerationNote),
       ],
     );
   }
@@ -335,7 +330,8 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
   ) {
     final l = context.l10n;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
       children: [
         if (organizerMark != null) ...[
           Text(
@@ -354,16 +350,17 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
         if (state.canDispute) ...[
           if (state.disputeDeadline case final deadline?)
             Text(l.eventNoShowDisputeUntil(cityTime(deadline))),
-          FilledButton.icon(
+          BusyAction(
             key: const Key('event-no-show-dispute'),
-            onPressed: _busy ? null : () => unawaited(_dispute()),
-            icon: const Icon(Icons.gavel_outlined),
-            label: Text(l.eventNoShowDisputeAction),
+            onPressed: _dispute,
+            busy: _busy,
+            label: l.eventNoShowDisputeAction,
           ),
         ],
         if (openDispute)
-          Text(
-            l.eventNoShowDisputeOpen,
+          InlineNotice(
+            message: l.eventNoShowDisputeOpen,
+            tone: NoticeTone.warning,
             key: const Key('event-no-show-dispute-open'),
           )
         else if (dispute != null)
@@ -384,11 +381,11 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
     if (!state.canVote || phase != EventNoShowPhase.open) {
       return Text(l.eventNoShowNoVote, key: const Key('event-no-show-no-vote'));
     }
-    return FilledButton.icon(
+    return BusyAction(
       key: const Key('event-no-show-vote'),
-      onPressed: _busy ? null : () => unawaited(_vote()),
-      icon: const Icon(Icons.event_busy_outlined),
-      label: Text(l.eventNoShowVoteAction),
+      onPressed: _vote,
+      busy: _busy,
+      label: l.eventNoShowVoteAction,
     );
   }
 }

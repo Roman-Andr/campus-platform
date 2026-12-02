@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/purchase.dart';
+import 'interaction_form_fields.dart';
 
 /// The participant kept the interaction; action wrappers treat it as a
 /// successful no-op so they do not refresh or show a success message.
@@ -25,27 +28,82 @@ Future<InteractionCancellationPreview> loadInteractionCancellationPreview(
       interactionId: interactionId,
     );
 
-/// The late-cancellation and approval notices shown before an action.
-Widget interactionCancellationWarning(
-  BuildContext context,
-  AppLocalizations l,
-  InteractionCancellationPreview preview,
-) => Column(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    if (preview.late2)
-      Text(
-        l.interactionLateCancellation,
-        key: const Key('late-cancellation-warning'),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
+/// Presents the server's cancellation consequences before a mutation.
+Future<bool?> showInteractionCancellationDialog(
+  BuildContext context, {
+  required InteractionCancellationPreview preview,
+  required String title,
+  required String description,
+  required String keepLabel,
+  required String confirmLabel,
+  String? subject,
+}) => showCampusDialog<bool>(
+  context: context,
+  builder: (context) {
+    final l = context.l10n;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CampusSpace.sm,
+        children: [
+          if (subject != null)
+            Text(subject, style: Theme.of(context).textTheme.titleMedium),
+          Text(description),
+          if (preview.late2)
+            InlineNotice(
+              message: l.interactionLateCancellation,
+              tone: NoticeTone.warning,
+              key: const Key('late-cancellation-warning'),
+            ),
+          if (preview.requiresApproval)
+            InlineNotice(
+              message: l.interactionCancellationApproval,
+              tone: NoticeTone.warning,
+              key: const Key('cancellation-approval-warning'),
+            ),
+        ],
       ),
-    if (preview.requiresApproval)
-      Text(
-        l.interactionCancellationApproval,
-        key: const Key('cancellation-approval-warning'),
+      actions: _cancellationActions(
+        context,
+        keepLabel: keepLabel,
+        confirmLabel: confirmLabel,
+        keepKey: const Key('interaction-cancel-keep'),
+        confirmKey: const Key('interaction-cancel-confirm'),
+        onConfirm: () => Navigator.of(context).pop(true),
       ),
-  ],
+    );
+  },
 );
+
+List<Widget> _cancellationActions(
+  BuildContext context, {
+  required String keepLabel,
+  required String confirmLabel,
+  required Key keepKey,
+  required Key confirmKey,
+  required VoidCallback onConfirm,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  return [
+    TextButton(
+      key: keepKey,
+      onPressed: () => Navigator.of(context).pop(),
+      child: Text(keepLabel),
+    ),
+    FilledButton(
+      key: confirmKey,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.errorContainer,
+        foregroundColor: colors.onErrorContainer,
+      ),
+      onPressed: onConfirm,
+      child: Text(confirmLabel),
+    ),
+  ];
+}
 
 /// Whether the owner may cancel this listing at all; the server has the
 /// final say, but hidden and fixed states should not offer the action.
@@ -79,31 +137,14 @@ Future<void> ensureParticipantCancellation(
     throw const CancellationDismissed();
   }
   if (!preview.late2 && !preview.requiresApproval) return;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.interactionCancelTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.interactionCancelBody),
-          interactionCancellationWarning(context, context.l10n, preview),
-        ],
-      ),
-      actions: [
-        TextButton(
-          key: const Key('interaction-cancel-keep'),
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(context.l10n.interactionCancelKeep),
-        ),
-        FilledButton(
-          key: const Key('interaction-cancel-confirm'),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(context.l10n.interactionCancelConfirm),
-        ),
-      ],
-    ),
+  final l = context.l10n;
+  final confirmed = await showInteractionCancellationDialog(
+    context,
+    preview: preview,
+    title: l.interactionCancelTitle,
+    description: l.interactionCancelBody,
+    keepLabel: l.interactionCancelKeep,
+    confirmLabel: l.interactionCancelConfirm,
   );
   if (confirmed != true) throw const CancellationDismissed();
 }
@@ -115,7 +156,7 @@ Future<void> ensureParticipantCancellation(
 Future<String?> showListingCancellationDialog(
   BuildContext context, {
   required ListingCancellationPreview preview,
-}) => showDialog<String>(
+}) => showCampusDialog<String>(
   context: context,
   builder: (context) => _ListingCancellationDialog(preview: preview),
 );
@@ -147,69 +188,57 @@ class _ListingCancellationDialogState
     final preview = widget.preview;
     return AlertDialog(
       key: const Key('listing-cancellation-dialog'),
+      scrollable: true,
       title: Text(l.listingCancelTitle),
       content: Form(
         key: _form,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.listingCancelBody),
-              if (preview.acceptedInteractions > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    l.listingCancelAcceptedWarning(
-                      preview.acceptedInteractions,
-                    ),
-                    key: const Key('listing-cancel-accepted-warning'),
-                  ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CampusSpace.md,
+          children: [
+            Text(l.listingCancelBody),
+            if (preview.acceptedInteractions > 0)
+              InlineNotice(
+                message: l.listingCancelAcceptedWarning(
+                  preview.acceptedInteractions,
                 ),
-              TextFormField(
-                key: const Key('listing-cancel-reason'),
-                controller: _reason,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: preview.reasonMaxLength,
-                decoration: InputDecoration(
-                  labelText: l.listingCancelReason,
-                  helperText: preview.reasonRequired
-                      ? l.listingCancelReasonRequired
-                      : null,
-                ),
-                validator: (value) {
-                  final text = (value ?? '').trim();
-                  if (preview.reasonRequired && text.isEmpty) {
-                    return l.listingCancelReasonMissing;
-                  }
-                  if (text.length > preview.reasonMaxLength) {
-                    return l.listingCancelReasonTooLong(
-                      preview.reasonMaxLength,
-                    );
-                  }
-                  return null;
-                },
+                tone: NoticeTone.warning,
+                key: const Key('listing-cancel-accepted-warning'),
               ),
-            ],
-          ),
+            InteractionReasonField(
+              fieldKey: const Key('listing-cancel-reason'),
+              controller: _reason,
+              maxLength: preview.reasonMaxLength,
+              label: l.listingCancelReason,
+              hint: preview.reasonRequired
+                  ? l.listingCancelReasonRequired
+                  : null,
+              validator: (value) {
+                final text = (value ?? '').trim();
+                if (preview.reasonRequired && text.isEmpty) {
+                  return l.listingCancelReasonMissing;
+                }
+                if (text.length > preview.reasonMaxLength) {
+                  return l.listingCancelReasonTooLong(preview.reasonMaxLength);
+                }
+                return null;
+              },
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          key: const Key('listing-cancel-keep'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.listingCancelKeep),
-        ),
-        FilledButton(
-          key: const Key('listing-cancel-confirm'),
-          onPressed: () {
-            if (!(_form.currentState?.validate() ?? false)) return;
-            Navigator.of(context).pop(_reason.text.trim());
-          },
-          child: Text(l.listingCancelConfirm),
-        ),
-      ],
+      actions: _cancellationActions(
+        context,
+        keepLabel: l.listingCancelKeep,
+        confirmLabel: l.listingCancelConfirm,
+        keepKey: const Key('listing-cancel-keep'),
+        confirmKey: const Key('listing-cancel-confirm'),
+        onConfirm: () {
+          if (!(_form.currentState?.validate() ?? false)) return;
+          Navigator.of(context).pop(_reason.text.trim());
+        },
+      ),
     );
   }
 }
