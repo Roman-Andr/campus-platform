@@ -206,7 +206,10 @@ void main() {
     );
     await openMy(tester, server);
 
-    await tester.tap(find.text('Cancel request or reservation'));
+    final cancel = find.text('Cancel request or reservation');
+    await tester.ensureVisible(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('late-cancellation-warning')), findsOneWidget);
     expect(
@@ -232,7 +235,10 @@ void main() {
     );
     await openMy(tester, server);
 
-    await tester.tap(find.text('Cancel request or reservation'));
+    final cancel = find.text('Cancel request or reservation');
+    await tester.ensureVisible(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('late-cancellation-warning')), findsNothing);
     expect(find.byKey(const Key('interaction-cancel-confirm')), findsNothing);

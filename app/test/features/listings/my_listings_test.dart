@@ -317,6 +317,8 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await tester.tap(find.byKey(const Key('shell-tasks')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-archive')));
     await tester.pumpAndSettle();
     expect(requested.last, ['expired', 'completed', 'cancelled', 'hidden']);

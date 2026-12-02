@@ -60,7 +60,7 @@ final class InteractionTimelineProvider
 }
 
 String _$interactionTimelineHash() =>
-    r'26a3abd5e700ecd10fece5421472364594262874';
+    r'1dbee38928fee3379d4b22fead8e011b1f06e309';
 
 /// The append-only history of an interaction as the server orders it
 /// (time, then id). Pages are merged by event id, so a page boundary that

@@ -12,6 +12,7 @@ import '../data/listings_repository.dart';
 import '../domain/feed.dart';
 import 'feed_filters.dart';
 import 'interaction_timeline.dart';
+import 'meeting.dart';
 import 'my_listings.dart';
 import 'purchase.dart';
 import 'waitlist.dart';
@@ -165,6 +166,7 @@ void _refreshListingViews(void Function(ProviderOrFamily) invalidate) {
   invalidate(interactionReasonProvider);
   invalidate(listingParticipationProvider);
   invalidate(interactionTimelineProvider);
+  invalidate(meetingInteractionProvider);
   invalidate(myWaitlistProvider);
   invalidate(myWaitlistEntryProvider);
   invalidate(myPurchaseShareProvider);
@@ -193,6 +195,7 @@ void refreshInteractionLists(WidgetRef ref) {
   ref.invalidate(interactionReasonProvider);
   ref.invalidate(listingParticipationProvider);
   ref.invalidate(interactionTimelineProvider);
+  ref.invalidate(meetingInteractionProvider);
 }
 
 /// The latest reason why an interaction was rejected, cancelled or closed;

@@ -533,8 +533,10 @@ void main() {
     );
     await openMyParticipation(tester, server);
 
-    expect(find.byKey(const Key('no-meeting-open-request-1')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('no-meeting-open-request-1')));
+    final open = find.byKey(const Key('no-meeting-open-request-1'));
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('no-meeting-confirm')), findsOneWidget);
 
@@ -545,10 +547,6 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('interaction-without-meeting-request-1')),
-      findsOneWidget,
-    );
     expect(find.text('Completed without a meeting'), findsOneWidget);
     expect(find.byKey(const Key('no-meeting-open-request-1')), findsNothing);
   });

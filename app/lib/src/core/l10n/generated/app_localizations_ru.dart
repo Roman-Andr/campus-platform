@@ -1136,6 +1136,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mySectionBusy => 'Занятые';
 
   @override
+  String get activityAll => 'Все';
+
+  @override
+  String get activityNext => 'Ближайшее дело';
+
+  @override
+  String get activityParticipationEmpty => 'В этом разделе пока нет участий.';
+
+  @override
+  String get activityEmptyPage => 'На этой странице нет подходящих дел.';
+
+  @override
+  String activityMeetingAt(String time) {
+    return 'Встреча: $time';
+  }
+
+  @override
+  String activityHoldUntil(String time) {
+    return 'Бронь действует до $time';
+  }
+
+  @override
+  String activityResponseBy(String time) {
+    return 'Срок ответа: $time';
+  }
+
+  @override
   String get listingKindGiveaway => 'Отдам даром';
 
   @override
@@ -1163,6 +1190,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get timelineTitle => 'История взаимодействия';
+
+  @override
+  String get activityHistory => 'Хронология';
 
   @override
   String get timelineOpen => 'История';
@@ -1194,6 +1224,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get timelineStageChanged => 'Этап изменён';
+
+  @override
+  String get timelineMeetingProposed => 'Предложено время';
+
+  @override
+  String get timelineMeetingScheduled => 'Время согласовано';
+
+  @override
+  String get timelineMeetingRescheduled => 'Время изменено';
 
   @override
   String get timelineOther => 'Действие';
@@ -1351,6 +1390,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get waitlistSection => 'Ваши очереди';
 
   @override
+  String get activityQueueError => 'Не удалось загрузить очередь.';
+
+  @override
+  String get activityQueueLeft => 'Вы вышли из очереди';
+
+  @override
+  String get activityQueueRemoved => 'Запись снята с очереди';
+
+  @override
+  String get activityQueueArchiveEmpty => 'В архиве очереди пока нет записей.';
+
+  @override
   String get waitlistFree => 'Место уже свободно: забронируйте вещь.';
 
   @override
@@ -1406,6 +1457,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get offerOpenListing => 'Открыть объявление';
+
+  @override
+  String get activityOfferClaimed => 'Предложение принято';
+
+  @override
+  String activityOfferBy(String time) {
+    return 'Подтвердите до $time';
+  }
+
+  @override
+  String get activityOfferHint =>
+      'Подтвердите место, пока действует предложение.';
+
+  @override
+  String get activityOfferOffline =>
+      'Подключитесь к сети, чтобы ответить на предложение.';
 
   @override
   String get realtimeConnecting => 'Подключение к реальному времени…';
