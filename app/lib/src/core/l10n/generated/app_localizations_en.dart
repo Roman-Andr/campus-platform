@@ -1802,6 +1802,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStart => 'Write a message';
 
   @override
+  String get chatGroupOpen => 'Open group chat';
+
+  @override
+  String get chatGroupMembers => 'Members';
+
+  @override
+  String get chatGroupOrganizer => 'Organizer';
+
+  @override
+  String get chatEventGroup => 'Event group chat';
+
+  @override
+  String get chatPurchaseGroup => 'Purchase group chat';
+
+  @override
+  String get chatGroupFormerMember => 'Former member';
+
+  @override
+  String chatGroupLoadFailed(String error) {
+    return 'Could not load the group chat. $error';
+  }
+
+  @override
   String get chatNotFound => 'Chat unavailable';
 
   @override

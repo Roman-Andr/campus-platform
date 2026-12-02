@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show FutureProvider, WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
@@ -5,6 +9,7 @@ import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
 import '../data/chat_api.dart';
 import '../data/chat_store.dart';
+import 'chat_access.dart';
 
 part 'chats.g.dart';
 
@@ -42,10 +47,14 @@ class ChatDialogs extends _$ChatDialogs {
     if (status != AuthenticationStatus.authenticated) {
       return const ChatDialogsState();
     }
+    final denied = ref.watch(chatAccessProvider);
     final owner = await ref.read(authStorageProvider).cacheNamespace();
     if (!_isGeneration(generation)) return const ChatDialogsState();
     final cache = ref.read(chatStoreProvider);
-    final cached = await cache.loadDialogs(owner);
+    final cached = [
+      for (final chat in await cache.loadDialogs(owner))
+        if (!denied.containsKey(chat.id)) chat,
+    ];
     if (!_isGeneration(generation)) return const ChatDialogsState();
     _owner = owner;
     _store = cache;
@@ -131,24 +140,45 @@ class ChatDialogs extends _$ChatDialogs {
 Future<ChatOutput?> chat(Ref ref, String chatId) async {
   final status = ref.watch(authStatusProvider).value;
   if (status != AuthenticationStatus.authenticated) return null;
+  final online = ref.watch(networkStatusProvider);
   final owner = await ref.read(authStorageProvider).cacheNamespace();
+  if (!ref.mounted) return null;
   final store = ref.read(chatStoreProvider);
-  ChatOutput? cached;
-  for (final chat in await store.loadDialogs(owner)) {
-    if (chat.id == chatId) {
-      cached = chat;
-      break;
+  final previousDenial = ref.read(chatAccessProvider)[chatId];
+
+  Future<ChatOutput?> cachedChat() async {
+    final chats = await store.loadDialogs(owner);
+    if (!ref.mounted) return null;
+    if (ref.read(chatAccessProvider).containsKey(chatId)) {
+      throw const ChatAccessLost();
     }
+    return chats.where((chat) => chat.id == chatId).firstOrNull;
   }
+
+  if (!online) return cachedChat();
   try {
     final chat = await ref.read(chatApiProvider).readChat(chatId);
-    final current = await ref.read(authStorageProvider).cacheNamespace();
-    if (!ref.mounted || current != owner) return chat;
+    if (!ref.mounted) return null;
+    if (ref.read(chatAccessProvider)[chatId] != previousDenial) {
+      throw const ChatAccessLost();
+    }
     await store.upsertDialogs(owner, [chat]);
+    if (!ref.mounted) return null;
+    if (ref.read(chatAccessProvider)[chatId] != previousDenial) {
+      throw const ChatAccessLost();
+    }
+    ref.read(chatAccessProvider.notifier).confirm(chatId, previousDenial);
     return chat;
   } on Object catch (error) {
-    if (ApiFailure.from(error) is NetworkFailure && cached != null) {
-      return cached;
+    if (!ref.mounted) return null;
+    if (chatAccessDenied(error, membershipCheck: true)) {
+      await ref
+          .read(chatAccessProvider.notifier)
+          .revoke(chatId, owner: owner, reason: error);
+    }
+    if (ApiFailure.from(error) is NetworkFailure) {
+      final cached = await cachedChat();
+      if (cached != null) return cached;
     }
     rethrow;
   }
@@ -180,3 +210,67 @@ class ChatStarter {
 
 @Riverpod(keepAlive: true)
 ChatStarter chatStarter(Ref ref) => ChatStarter(ref);
+
+/// A listing group is created by the server. Only the viewer's active
+/// dialogs are candidates, including when the match is on a later page.
+final listingGroupChatProvider = FutureProvider.autoDispose
+    .family<ChatOutput?, (String, ListChatsKind)>((ref, listing) async {
+      final status = ref.watch(authStatusProvider).value;
+      final online = ref.watch(networkStatusProvider);
+      final denied = ref.watch(chatAccessProvider);
+      if (status != AuthenticationStatus.authenticated) return null;
+      final (listingId, kind) = listing;
+      if (!online) {
+        final owner = await ref.read(authStorageProvider).cacheNamespace();
+        if (!ref.mounted) return null;
+        final chats = await ref.read(chatStoreProvider).loadDialogs(owner);
+        return chats
+            .where(
+              (chat) =>
+                  chat.listingId == listingId &&
+                  chat.kind == kind.toJson() &&
+                  !denied.containsKey(chat.id),
+            )
+            .firstOrNull;
+      }
+      final api = ref.watch(chatApiProvider);
+      String? cursor;
+      do {
+        final page = await api.listChats(cursor: cursor, kind: kind);
+        if (!ref.mounted) return null;
+        for (final chat in page.items) {
+          if (chat.listingId == listingId && chat.kind == kind.toJson()) {
+            return chat;
+          }
+        }
+        cursor = page.nextPage;
+      } while (cursor != null);
+      return null;
+    }, retry: chatRetry);
+
+final chatMembersProvider = FutureProvider.autoDispose
+    .family<List<MemberOutput>, String>((ref, chatId) async {
+      final api = ref.watch(chatApiProvider);
+      final owner = await ref.read(authStorageProvider).cacheNamespace();
+      try {
+        return await api.listMembers(chatId);
+      } on Object catch (error) {
+        if (ref.mounted && chatAccessDenied(error, membershipCheck: true)) {
+          await ref
+              .read(chatAccessProvider.notifier)
+              .revoke(chatId, owner: owner, reason: error);
+        }
+        rethrow;
+      }
+    }, retry: chatRetry);
+
+/// Hides a locally cancelled group as soon as the server confirms the leave.
+void revokeListingGroup(WidgetRef ref, String listingId, ListChatsKind kind) {
+  final group = ref.read(listingGroupChatProvider((listingId, kind))).value;
+  final access = ref.read(chatAccessProvider.notifier);
+  unawaited(
+    group == null
+        ? access.revokeCachedGroup(listingId)
+        : access.revoke(group.id),
+  );
+}
