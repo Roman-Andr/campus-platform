@@ -20,7 +20,7 @@ type Success<Operation> = Operation extends { responses: infer Responses }
   ? JsonResponse<Responses[Extract<keyof Responses, 200 | 201 | 202 | 204>]>
   : never;
 
-type Session = {
+interface Session {
   tokens: Tokens;
   deviceId: string;
   started: number;
@@ -29,12 +29,13 @@ type Session = {
   refreshing?: Promise<string>;
   refreshKey?: string;
   checking?: Promise<void>;
-};
+}
 
 const secondFactor = '/api/v1/auth/second-factor';
 const logoutSignal = 'campus-admin.sign-out';
 
-const statusOf = (error: unknown) => (error instanceof HttpError ? error.status : undefined);
+const statusOf = (error: unknown) =>
+  error instanceof HttpError && typeof error.status === 'number' ? error.status : undefined;
 const sessionExpired = (error: unknown) =>
   error instanceof HttpError &&
   isProblemDetails(error.body) &&
@@ -66,7 +67,10 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     const session = current;
     current = undefined;
     clearTimeout(expiry);
-    if (session && notify) listeners.forEach((listener) => listener());
+    if (session && notify)
+      listeners.forEach((listener) => {
+        listener();
+      });
     return session;
   };
 
@@ -230,7 +234,10 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
         if (requireSession() !== session) throw authRequired();
         const changed = roles(user).join() !== roles(session.tokens.user).join();
         session.tokens = { ...session.tokens, user };
-        if (changed) permissionListeners.forEach((listener) => listener());
+        if (changed)
+          permissionListeners.forEach((listener) => {
+            listener();
+          });
       } catch (error) {
         if (current === session && statusOf(error) === 403) void end(false);
         throw error;
@@ -312,7 +319,9 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
         if (event.key === logoutSignal && event.newValue) void end(false);
       };
       window.addEventListener('storage', onStorage);
-      return () => window.removeEventListener('storage', onStorage);
+      return () => {
+        window.removeEventListener('storage', onStorage);
+      };
     },
   };
 }

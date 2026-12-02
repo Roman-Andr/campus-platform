@@ -9,7 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
 export const App = () => {
-  useEffect(panelAuth.syncLogout, []);
+  useEffect(() => panelAuth.syncLogout(), []);
   return (
     <Admin
       title="app.title"

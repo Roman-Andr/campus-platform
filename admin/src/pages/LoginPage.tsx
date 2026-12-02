@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { HttpError, LocalesMenuButton, useLocaleState, useLogin, useTranslate } from 'react-admin';
 import type { components } from '../api/schema';
 import { panelAuth } from '../providers';
@@ -69,7 +69,7 @@ export const LoginPage = () => {
     }
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     void run(async () => {
       switch (step.name) {
@@ -164,7 +164,9 @@ export const LoginPage = () => {
                 required
                 disabled={pending}
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
                 sx={input}
               />
             )}
@@ -210,7 +212,9 @@ export const LoginPage = () => {
                 required
                 disabled={pending}
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                }}
                 sx={input}
               />
             )}

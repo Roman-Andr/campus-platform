@@ -88,17 +88,23 @@ it.each(['student', 'employee', 'alumni', 'headman'])(
 it('rotates once for concurrent 401s and replays each write with its own original key', async () => {
   const auth = await live();
   const seen: [string | null, string | null, string | null][] = [];
-  fetchMock.mockImplementation(async (url, init) => {
+  fetchMock.mockImplementation((url, init) => {
     const headers = new Headers(init?.headers);
     const authorization = headers.get('Authorization');
     expect(init?.credentials).toBe('omit');
     if (url === '/api/v1/auth/token/refresh') {
       expect(authorization).toBeNull();
       expect(init?.body).toContain('"refresh_token":"r1"');
-      return json(credentials('a2', 'r2'));
+      return Promise.resolve(json(credentials('a2', 'r2')));
     }
-    seen.push([String(url), authorization, headers.get('Idempotency-Key')]);
-    return authorization === 'Bearer a1' ? problem(401, 'unauthorized') : json({ ok: true });
+    seen.push([
+      typeof url === 'string' ? url : null,
+      authorization,
+      headers.get('Idempotency-Key'),
+    ]);
+    return Promise.resolve(
+      authorization === 'Bearer a1' ? problem(401, 'unauthorized') : json({ ok: true }),
+    );
   });
   await Promise.all([
     auth.httpClient('/api/v1/admin/a', { method: 'POST', body: '{}' }),
@@ -187,7 +193,7 @@ it('expires at the absolute boundary even with recent panel requests', async () 
   const auth = await live();
   const ended = vi.fn();
   auth.subscribe(ended, vi.fn());
-  fetchMock.mockImplementation(async () => json({}));
+  fetchMock.mockImplementation(() => Promise.resolve(json({})));
   for (let elapsed = 0; elapsed < lifetimeMs - idleMs / 2; elapsed += idleMs / 2) {
     await vi.advanceTimersByTimeAsync(idleMs / 2);
     await auth.httpClient('/api/v1/admin/items');
@@ -204,7 +210,7 @@ it('broadcasts an opaque logout signal and revokes the other tab on receipt', as
   const ended = vi.fn();
   other.subscribe(ended, vi.fn());
   const unsubscribe = other.syncLogout();
-  fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+  fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })));
   await first.authProvider.logout();
   const key = localStorage.key(0);
   const newValue = key && localStorage.getItem(key);

@@ -12,7 +12,7 @@ const login = en.app.login;
 const userOutput = { id: '1', first_name: 'A', last_name: 'Staff', roles: [{ role: 'moderator' }] };
 const tokens = { access_token: 'access', refresh_token: 'refresh', user: userOutput };
 
-const response = (status: number, code?: string, detail?: string, retryAfter?: string) =>
+const response = (status: number, code: string, detail: string, retryAfter?: string) =>
   Response.json(
     { type: `urn:problem:campus:${code}`, title: detail, status, detail, code },
     { status, headers: retryAfter ? { 'Retry-After': retryAfter } : {} },
@@ -25,10 +25,10 @@ const backend = ({
   confirmation = () => Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
 } = {}) => {
   let passed = false;
-  fetchMock.mockImplementation(async (url, options) => {
+  const handle = (url: string, options?: RequestInit) => {
     const headers = new Headers(options?.headers);
     if (headers.get('X-Client-Platform') !== 'admin') throw new Error('Expected panel platform');
-    switch (String(url)) {
+    switch (url) {
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
       case '/api/v1/auth/sign-in':
@@ -57,9 +57,12 @@ const backend = ({
       case '/api/v1/auth/sign-out':
         return new Response(null, { status: 204 });
       default:
-        throw new Error(`Unexpected request to ${String(url)}`);
+        throw new Error(`Unexpected request to ${url}`);
     }
-  });
+  };
+  fetchMock.mockImplementation((input, options) =>
+    Promise.resolve(handle(typeof input === 'string' ? input : '', options)),
+  );
 };
 
 const click = async (user: ReturnType<typeof userEvent.setup>, name: string) =>

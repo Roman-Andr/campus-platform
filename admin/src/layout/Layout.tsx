@@ -40,7 +40,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       previousPath.current = pathname;
       recheck();
     }
-    return () => window.removeEventListener('focus', recheck);
+    return () => {
+      window.removeEventListener('focus', recheck);
+    };
   }, [pathname]);
 
   return (
