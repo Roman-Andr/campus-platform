@@ -1,0 +1,253 @@
+import 'dart:convert';
+
+import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/realtime/realtime_service.dart';
+import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/chat/application/chat_history.dart';
+import 'package:campus/src/features/chat/data/chat_api.dart';
+import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/realtime/fake_centrifuge.dart';
+import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
+import '../chat/chat_fixtures.dart';
+import 'fixtures.dart';
+
+void main() {
+  const otherChat = '01890a5d-ac96-774b-bcce-b302099a8061';
+  const messageKey = ValueKey('message.received');
+  late FakeHttpAdapter server;
+  late Map<String, Object?> settings;
+  late int? rejection;
+
+  setUp(() {
+    settings = notificationSettingsJson();
+    rejection = null;
+    server = FakeHttpAdapter()
+      ..route((options) {
+        if (options.path == '/api/v1/auth/token/refresh') {
+          return jsonBody(200, tokensJson(1));
+        }
+        if (options.path == '/api/v1/realtime/subscription-token') {
+          return jsonBody(200, {
+            'token': 'subscription-token',
+            'expires_at': '2030-01-01T00:00:00Z',
+            'channel': (options.data! as Map<String, Object?>)['channel'],
+          });
+        }
+        if (options.path != notificationSettingsPath) {
+          throw StateError('Unexpected ${options.method} ${options.path}');
+        }
+        if (options.method == 'GET') return jsonBody(200, settings);
+        final patch =
+            jsonDecode(options.data! as String) as Map<String, Object?>;
+        switch (rejection) {
+          case 403:
+            return problemBody(403, 'notification_chat_forbidden');
+          case 409:
+            settings = notificationSettingsJson(version: 4, quiet: false);
+            return problemBody(409, 'notification_settings_version_conflict');
+        }
+        settings = {
+          ...settings,
+          'version': (settings['version']! as int) + 1,
+          'types': {
+            ...settings['types']! as Map<String, Object?>,
+            ...?patch['types'] as Map<String, Object?>?,
+          },
+          'quiet_hours': {
+            ...settings['quiet_hours']! as Map<String, Object?>,
+            ...?patch['quiet_hours'] as Map<String, Object?>?,
+          },
+          'muted_chat_ids':
+              patch['muted_chat_ids'] ?? settings['muted_chat_ids'],
+        };
+        return jsonBody(200, settings);
+      });
+  });
+
+  Future<void> configureViewport(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+
+  Future<void> openSettings(WidgetTester tester, {bool russian = false}) async {
+    await configureViewport(tester);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        AppSettings(
+          language: russian ? AppLanguage.russian : AppLanguage.english,
+        ),
+      ),
+      adapter: server,
+    );
+    container.read(appRouterProvider).go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(russian ? 'Настройки уведомлений' : 'Notification settings'),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  List<SentRequest> requests(String method) => [
+    for (final request in server.sent)
+      if (request.path == notificationSettingsPath && request.method == method)
+        request,
+  ];
+
+  testWidgets('opens settings from the inbox and returns to the inbox', (
+    tester,
+  ) async {
+    await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: server,
+      overrides: [
+        realtimeClientProvider.overrideWithValue(FakeCentrifugeClient()),
+      ],
+    );
+    await tap(tester, find.byKey(const Key('home-notifications')));
+    await tap(tester, find.byTooltip('Notification settings'));
+    expect(find.text('Quiet hours'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text('Notifications'), findsOneWidget);
+  });
+
+  testWidgets('edits wall time and types and reloads saved values in Russian', (
+    tester,
+  ) async {
+    await openSettings(tester, russian: true);
+    expect(
+      find.text('Часовой пояс города: Asia/Yekaterinburg (UTC+5)'),
+      findsOneWidget,
+    );
+    expect(find.text('08:00 (на следующий день)'), findsOneWidget);
+
+    await tap(tester, find.text('Начало'));
+    await tap(tester, find.byIcon(Icons.keyboard_outlined));
+    final dialog = find.byType(TimePickerDialog);
+    final fields = find.descendant(
+      of: dialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), '22');
+    await tester.enterText(fields.at(1), '15');
+    await tap(
+      tester,
+      find.descendant(of: dialog, matching: find.byType(TextButton)).last,
+    );
+
+    await tap(tester, find.byKey(messageKey));
+    await tap(tester, find.text('Сохранить изменения'));
+    expect(requests('PATCH').single.json, {
+      'version': 3,
+      'types': {'message.received': false},
+      'quiet_hours': {'start': '22:15:00'},
+    });
+    expect(find.text('Изменения сохранены'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.text('Настройки уведомлений'));
+
+    expect(requests('GET'), hasLength(2));
+    expect(find.text('22:15'), findsOneWidget);
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(messageKey)).value,
+      isFalse,
+    );
+
+    await tap(tester, find.text('Включить тихие часы'));
+    await tap(tester, find.text('Сохранить изменения'));
+    expect(requests('PATCH').last.json, {
+      'version': 4,
+      'quiet_hours': {'enabled': false},
+    });
+  });
+
+  testWidgets('opens from a chat, preserves other mutes and reports a denial', (
+    tester,
+  ) async {
+    settings = notificationSettingsJson(muted: [otherChat]);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: server,
+      overrides: [
+        appDatabaseProvider.overrideWithValue(createTestDatabase()),
+        chatApiProvider.overrideWithValue(
+          FakeChatApi(chats: [chatJson(id: testChatId, listingId: null)]),
+        ),
+        chatRealtimeProvider.overrideWithValue(FakeChatRealtime()),
+      ],
+    );
+    container.read(appRouterProvider).go(AppRoutes.chatOf(testChatId));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Chat notifications'));
+
+    final mute = find.widgetWithText(SwitchListTile, 'Mute this chat');
+    await tap(tester, mute);
+    await tap(tester, find.text('Save changes'));
+    expect(requests('PATCH').single.json, {
+      'version': 3,
+      'muted_chat_ids': [testChatId, otherChat],
+    });
+    expect(find.text('Changes saved'), findsOneWidget);
+
+    rejection = 403;
+    await tap(tester, mute);
+    await tap(tester, find.text('Save changes'));
+    expect(requests('PATCH').last.json, {
+      'version': 4,
+      'muted_chat_ids': [otherChat],
+    });
+    expect(find.textContaining('Only members of this chat'), findsOneWidget);
+    expect(find.text('Changes saved'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Chat notifications'));
+    expect(tester.widget<SwitchListTile>(mute).value, isTrue);
+  });
+
+  testWidgets('reloads server values on conflict without announcing success', (
+    tester,
+  ) async {
+    rejection = 409;
+    await openSettings(tester);
+    await tap(tester, find.byKey(messageKey));
+    await tap(tester, find.text('Save changes'));
+
+    expect(requests('GET'), hasLength(2));
+    expect(requests('PATCH'), hasLength(1));
+    expect(
+      find.textContaining('The settings changed on another device'),
+      findsOneWidget,
+    );
+    expect(find.text('Changes saved'), findsNothing);
+    expect(tester.widget<SwitchListTile>(find.byKey(messageKey)).value, isTrue);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(SwitchListTile, 'Enable quiet hours'),
+          )
+          .value,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Save changes'),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
+}

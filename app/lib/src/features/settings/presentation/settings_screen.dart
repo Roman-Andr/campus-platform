@@ -92,6 +92,11 @@ class SettingsScreen extends ConsumerWidget {
             const Divider(),
             _SectionHeader(l10n.settingsAccount),
             ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: Text(l10n.notificationSettingsTitle),
+              onTap: () => context.push(AppRoutes.notificationSettings),
+            ),
+            ListTile(
               key: const Key('devices'),
               leading: const Icon(Icons.devices),
               title: Text(l10n.devicesTitle),

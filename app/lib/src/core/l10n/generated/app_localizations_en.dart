@@ -1318,6 +1318,168 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get notificationSettingsTitle => 'Notification settings';
+
+  @override
+  String get notificationSettingsChatTitle => 'Chat notifications';
+
+  @override
+  String get notificationSettingsChatSection => 'This chat';
+
+  @override
+  String get notificationSettingsChatDescription =>
+      'Messages in this chat remain available in the app.';
+
+  @override
+  String get notificationSettingsMute => 'Mute this chat';
+
+  @override
+  String get notificationSettingsQuiet => 'Quiet hours';
+
+  @override
+  String get notificationSettingsQuietDescription =>
+      'During quiet hours, only important notifications are delivered outside the app.';
+
+  @override
+  String get notificationSettingsQuietEnabled => 'Enable quiet hours';
+
+  @override
+  String notificationSettingsZone(String zone) {
+    return 'City time zone: $zone';
+  }
+
+  @override
+  String get notificationSettingsStart => 'Start time';
+
+  @override
+  String get notificationSettingsEnd => 'End time';
+
+  @override
+  String notificationSettingsNextDay(String time) {
+    return '$time (next day)';
+  }
+
+  @override
+  String get notificationSettingsEqualTimes =>
+      'Choose different start and end times.';
+
+  @override
+  String get notificationSettingsTypes => 'Notification types';
+
+  @override
+  String get notificationSettingsTypesDescription =>
+      'Choose what to receive outside the app. The in-app inbox still shows all notifications.';
+
+  @override
+  String get notificationSettingsSave => 'Save changes';
+
+  @override
+  String get notificationSettingsSaved => 'Changes saved';
+
+  @override
+  String notificationSettingsSaveFailed(String reason) {
+    return 'Could not save changes. $reason';
+  }
+
+  @override
+  String get notificationSettingsConflict =>
+      'The settings changed on another device. Review the current values and try again.';
+
+  @override
+  String get notificationSettingsChatForbidden =>
+      'Only members of this chat can change its notifications.';
+
+  @override
+  String get notificationSettingsTypeUnavailable =>
+      'This notification type is unavailable.';
+
+  @override
+  String get notificationTypeListingActivity => 'Activity on listings';
+
+  @override
+  String get notificationTypeListingCancelled => 'Listing cancellations';
+
+  @override
+  String get notificationTypeWaitlistJoined => 'New waitlist entries';
+
+  @override
+  String get notificationTypeWaitlistCleared => 'Waitlist cancellations';
+
+  @override
+  String get notificationTypeWaitlistOpen => 'Available places in a waitlist';
+
+  @override
+  String get notificationTypeOffer => 'Offers from a waitlist';
+
+  @override
+  String get notificationTypeOfferExpired => 'Expired waitlist offers';
+
+  @override
+  String get notificationTypePurchaseConditions => 'Group purchase changes';
+
+  @override
+  String get notificationTypePurchaseFixed => 'Group purchase confirmations';
+
+  @override
+  String get notificationTypePurchaseCancelled =>
+      'Group purchase cancellations';
+
+  @override
+  String get notificationTypePurchaseReminder => 'Group purchase reminders';
+
+  @override
+  String get notificationTypeWithdrawalRequested =>
+      'Purchase withdrawal requests';
+
+  @override
+  String get notificationTypeWithdrawalDecided =>
+      'Purchase withdrawal decisions';
+
+  @override
+  String get notificationTypePurchasePayment => 'Group purchase payments';
+
+  @override
+  String get notificationTypeMeetingProposed => 'Meeting proposals';
+
+  @override
+  String get notificationTypeMeetingScheduled => 'Scheduled meetings';
+
+  @override
+  String get notificationTypeMeetingRescheduled => 'Rescheduled meetings';
+
+  @override
+  String get notificationTypeMeetingReminder => 'Meeting reminders';
+
+  @override
+  String get notificationTypeResponse => 'New responses';
+
+  @override
+  String get notificationTypeBooking => 'Booking changes';
+
+  @override
+  String get notificationTypeStatus => 'Status changes';
+
+  @override
+  String get notificationTypeMessage => 'New chat messages';
+
+  @override
+  String get notificationTypeDeadline => 'Deadline reminders';
+
+  @override
+  String get notificationTypeModeration => 'Moderation decisions';
+
+  @override
+  String get notificationTypeEvent => 'Event reminders';
+
+  @override
+  String get notificationTypeReturn => 'Return reminders';
+
+  @override
+  String notificationTypeOther(String type) {
+    return 'Other notification type ($type)';
+  }
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override

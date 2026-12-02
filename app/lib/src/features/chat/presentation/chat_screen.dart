@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../listings/application/listings.dart';
 import '../../privacy/application/privacy.dart';
@@ -530,6 +532,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (history.value != null)
+            IconButton(
+              tooltip: l10n.notificationSettingsChatTitle,
+              onPressed: () =>
+                  context.push(AppRoutes.chatNotificationSettingsOf(widget.id)),
+              icon: const Icon(Icons.notifications_outlined),
+            ),
           if (personal && other != null && other.id != user?.id)
             PopupMenuButton<_ChatPrivacyAction>(
               key: const Key('chat-menu'),

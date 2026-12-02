@@ -1309,6 +1309,170 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get notificationSettingsTitle => 'Настройки уведомлений';
+
+  @override
+  String get notificationSettingsChatTitle => 'Уведомления чата';
+
+  @override
+  String get notificationSettingsChatSection => 'Этот чат';
+
+  @override
+  String get notificationSettingsChatDescription =>
+      'Сообщения этого чата остаются доступны в приложении.';
+
+  @override
+  String get notificationSettingsMute => 'Отключить уведомления этого чата';
+
+  @override
+  String get notificationSettingsQuiet => 'Тихие часы';
+
+  @override
+  String get notificationSettingsQuietDescription =>
+      'В тихие часы вне приложения приходят только важные уведомления.';
+
+  @override
+  String get notificationSettingsQuietEnabled => 'Включить тихие часы';
+
+  @override
+  String notificationSettingsZone(String zone) {
+    return 'Часовой пояс города: $zone';
+  }
+
+  @override
+  String get notificationSettingsStart => 'Начало';
+
+  @override
+  String get notificationSettingsEnd => 'Окончание';
+
+  @override
+  String notificationSettingsNextDay(String time) {
+    return '$time (на следующий день)';
+  }
+
+  @override
+  String get notificationSettingsEqualTimes =>
+      'Укажите разное время начала и окончания.';
+
+  @override
+  String get notificationSettingsTypes => 'Типы уведомлений';
+
+  @override
+  String get notificationSettingsTypesDescription =>
+      'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.';
+
+  @override
+  String get notificationSettingsSave => 'Сохранить изменения';
+
+  @override
+  String get notificationSettingsSaved => 'Изменения сохранены';
+
+  @override
+  String notificationSettingsSaveFailed(String reason) {
+    return 'Не удалось сохранить изменения. $reason';
+  }
+
+  @override
+  String get notificationSettingsConflict =>
+      'Настройки изменились на другом устройстве. Проверьте актуальные значения и повторите попытку.';
+
+  @override
+  String get notificationSettingsChatForbidden =>
+      'Изменить уведомления этого чата могут только его участники.';
+
+  @override
+  String get notificationSettingsTypeUnavailable =>
+      'Этот тип уведомлений недоступен.';
+
+  @override
+  String get notificationTypeListingActivity => 'Активность в объявлениях';
+
+  @override
+  String get notificationTypeListingCancelled => 'Отмена объявлений';
+
+  @override
+  String get notificationTypeWaitlistJoined => 'Новые участники очереди';
+
+  @override
+  String get notificationTypeWaitlistCleared => 'Отмена очереди';
+
+  @override
+  String get notificationTypeWaitlistOpen =>
+      'Свободные места для участников очереди';
+
+  @override
+  String get notificationTypeOffer => 'Предложения места из очереди';
+
+  @override
+  String get notificationTypeOfferExpired => 'Истечение предложений из очереди';
+
+  @override
+  String get notificationTypePurchaseConditions =>
+      'Изменение условий совместной закупки';
+
+  @override
+  String get notificationTypePurchaseFixed => 'Фиксация совместной закупки';
+
+  @override
+  String get notificationTypePurchaseCancelled => 'Отмена совместной закупки';
+
+  @override
+  String get notificationTypePurchaseReminder =>
+      'Напоминания о совместной закупке';
+
+  @override
+  String get notificationTypeWithdrawalRequested =>
+      'Запросы на выход из закупки';
+
+  @override
+  String get notificationTypeWithdrawalDecided =>
+      'Решения по выходу из закупки';
+
+  @override
+  String get notificationTypePurchasePayment => 'Оплата совместной закупки';
+
+  @override
+  String get notificationTypeMeetingProposed => 'Предложения о встрече';
+
+  @override
+  String get notificationTypeMeetingScheduled => 'Назначенные встречи';
+
+  @override
+  String get notificationTypeMeetingRescheduled => 'Перенос встреч';
+
+  @override
+  String get notificationTypeMeetingReminder => 'Напоминания о встречах';
+
+  @override
+  String get notificationTypeResponse => 'Новые отклики';
+
+  @override
+  String get notificationTypeBooking => 'Изменения бронирований';
+
+  @override
+  String get notificationTypeStatus => 'Изменения статусов';
+
+  @override
+  String get notificationTypeMessage => 'Новые сообщения в чатах';
+
+  @override
+  String get notificationTypeDeadline => 'Напоминания о сроках';
+
+  @override
+  String get notificationTypeModeration => 'Решения модераторов';
+
+  @override
+  String get notificationTypeEvent => 'Напоминания о мероприятиях';
+
+  @override
+  String get notificationTypeReturn => 'Напоминания о возврате';
+
+  @override
+  String notificationTypeOther(String type) {
+    return 'Другой тип уведомления ($type)';
+  }
+
+  @override
   String get notificationsTitle => 'Уведомления';
 
   @override
