@@ -46,8 +46,13 @@ from campus.core.web.problems import NOT_FOUND, VALIDATION_FAILED
 from campus.modules.identity.consents import cross_border_allowed
 from campus.modules.identity.models import Block, NameChange, User
 from campus.modules.identity.privacy import serialize_contact_pair
-from campus.modules.identity.roles import RoleOutput, user_roles
+from campus.modules.identity.roles import FORBIDDEN, RoleOutput, user_roles
 from campus.modules.university import AccountType, City, Dormitory, Faculty
+
+AccountKind = Literal["student", "employee", "alumni", "former_employee"]
+"""The account type a profile is labelled with."""
+DetailsPolicy = Literal["students", "related"]
+"""Who sees the dormitory, faculty and course of a public profile."""
 
 PROFILE_INCOMPLETE = ProblemType(
     "profile_incomplete",
@@ -77,6 +82,14 @@ router = api_router(
     tags=["Profile"],
     responses={401: {"model": Problem, "description": "Not signed in."}},
 )
+privacy_router = api_router(
+    prefix="/users/{user_id}/privacy",
+    tags=["Profile"],
+    responses={
+        401: {"model": Problem, "description": "Not signed in."},
+        403: {"model": Problem, "description": "Not the owner of the settings."},
+    },
+)
 
 
 class UserOutput(BaseModel):
@@ -89,7 +102,7 @@ class UserOutput(BaseModel):
     email: str
     first_name: str
     last_name: str
-    account_type: Literal["student", "employee", "former_employee"]
+    account_type: AccountKind
     city_id: UUID | None = Field(description="Campus city; empty until filled in.")
     city_timezone: str | None
     dormitory_id: UUID | None = Field(
@@ -108,6 +121,12 @@ class UserOutput(BaseModel):
         default="all",
         description="Who may start a personal dialog: everybody or only"
         " users with a permitted listing or interaction relation.",
+    )
+    details_policy: DetailsPolicy = Field(
+        default="students",
+        description="Who sees the dormitory, faculty and course on the public"
+        " profile: every student, or only the other side of an accepted"
+        " interaction.",
     )
 
 
@@ -347,7 +366,7 @@ class BlockedUserOutput(BaseModel):
     id: UUID
     first_name: str
     last_name: str
-    account_type: Literal["student", "employee", "former_employee"]
+    account_type: AccountKind
     blocked_at: Instant
 
 
@@ -390,9 +409,7 @@ def blocked_user_output(user: User, blocked_at: datetime) -> BlockedUserOutput:
         id=user.id,
         first_name=user.first_name,
         last_name=user.last_name,
-        account_type=cast(
-            Literal["student", "employee", "former_employee"], user.account_type
-        ),
+        account_type=cast(AccountKind, user.account_type),
         blocked_at=blocked_at,
     )
 
@@ -483,3 +500,51 @@ async def unblock_user(
     block = await session.get(Block, (principal.user_id, blocked_id))
     if block is not None:
         await session.delete(block)
+
+
+class PrivacyInput(BaseModel):
+    """The new profile privacy settings."""
+
+    model_config = ConfigDict(extra="forbid")
+    details_policy: DetailsPolicy = Field(
+        description="``students``: every student sees the dormitory, faculty and"
+        " course; employees and graduates see them only after an accepted"
+        " interaction. ``related``: only the other side of an accepted"
+        " interaction sees them."
+    )
+
+
+class PrivacyOutput(BaseModel):
+    details_policy: DetailsPolicy
+
+
+def _owner(user_id: UUID, principal: Principal) -> None:
+    """Only the user changes or reads their privacy settings; a moderator or
+    an administrator is refused too. Unknown ids answer the same 403, so the
+    check reveals nothing about other accounts."""
+    if user_id != principal.user_id:
+        raise ProblemError(FORBIDDEN)
+
+
+@privacy_router.get("")
+async def get_privacy(
+    user_id: UUID, session: DbSession, principal: CurrentUser
+) -> PrivacyOutput:
+    """The profile privacy settings; only their owner reads them."""
+    _owner(user_id, principal)
+    user = await _user(session, principal)
+    return PrivacyOutput(details_policy=cast(DetailsPolicy, user.details_policy))
+
+
+@privacy_router.put("", responses={422: {"model": Problem}})
+async def update_privacy(
+    user_id: UUID, data: PrivacyInput, session: DbSession, principal: CurrentUser
+) -> PrivacyOutput:
+    """Change who sees the dormitory, faculty and course on the public
+    profile. Only the owner may: any other user answers ``403 forbidden``."""
+    _owner(user_id, principal)
+    user = await session.get(User, principal.user_id, with_for_update=True)
+    assert user is not None  # noqa: S101 - see _user
+    user.details_policy = data.details_policy
+    await session.flush()
+    return PrivacyOutput(details_policy=data.details_policy)

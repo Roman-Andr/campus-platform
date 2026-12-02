@@ -32,10 +32,16 @@ from campus.modules.identity.models import (
     UserSkill,
 )
 from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
-from campus.modules.identity.profile import ProfiledUser
+from campus.modules.identity.profile import (
+    AccountKind,
+    DetailsPolicy,
+    ProfiledUser,
+    privacy_router,
+)
 from campus.modules.identity.profile import router as profile_router
 from campus.modules.identity.retention import delete_expired_credentials
 from campus.modules.identity.role_management import (
+    INACTIVE_ACCOUNT_TYPES,
     LAST_ADMINISTRATOR,
     ROLE_ALREADY_ASSIGNED,
     ROLE_ASSIGNMENT_NOT_FOUND,
@@ -60,15 +66,19 @@ from campus.modules.identity.session_events import (
 )
 from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
+from campus.modules.identity.skills import SkillsOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
 
 __all__ = [
+    "INACTIVE_ACCOUNT_TYPES",
     "LAST_ADMINISTRATOR",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
+    "AccountKind",
     "Block",
     "ConsentChange",
     "ConsentDecision",
+    "DetailsPolicy",
     "DocumentKind",
     "DocumentVersion",
     "FirstAdminInput",
@@ -84,6 +94,7 @@ __all__ = [
     "SessionsRevoked",
     "SignInCode",
     "SkillTag",
+    "SkillsOutput",
     "User",
     "UserEmail",
     "UserSkill",
@@ -99,6 +110,7 @@ __all__ = [
     "email_router",
     "lock_consent_state",
     "notify_account_security",
+    "privacy_router",
     "profile_router",
     "publish_document",
     "replay_consent_events",
@@ -114,4 +126,5 @@ __all__ = [
     "sessions_router",
     "skills_router",
     "user_role_assignments",
+    "user_skills",
 ]

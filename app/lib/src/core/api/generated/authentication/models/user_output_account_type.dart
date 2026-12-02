@@ -3,6 +3,7 @@
 enum UserOutputAccountTypeValue {
   student("student"),
   employee("employee"),
+  alumni("alumni"),
   formerEmployee("former_employee");
 
   const UserOutputAccountTypeValue(this.value);
@@ -16,6 +17,9 @@ sealed class UserOutputAccountType {
   );
   static const employee = UserOutputAccountTypeKnown(
     UserOutputAccountTypeValue.employee,
+  );
+  static const alumni = UserOutputAccountTypeKnown(
+    UserOutputAccountTypeValue.alumni,
   );
   static const formerEmployee = UserOutputAccountTypeKnown(
     UserOutputAccountTypeValue.formerEmployee,

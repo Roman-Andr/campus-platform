@@ -111,7 +111,9 @@ async def list_skill_tags(
     return SkillTagList(items=[_tag(tag, locale) for tag in tags])
 
 
-async def _skills(session: AsyncSession, user_id: UUID, locale: Locale) -> SkillsOutput:
+async def user_skills(
+    session: AsyncSession, user_id: UUID, locale: Locale
+) -> SkillsOutput:
     rows = await session.execute(
         select(UserSkill.kind, SkillTag)
         .join(SkillTag, SkillTag.id == UserSkill.tag_id)
@@ -130,7 +132,7 @@ async def get_my_skills(
 ) -> SkillsOutput:
     """Skills of the signed-in user's profile."""
     locale = _localized(request, response)
-    return await _skills(session, principal.user_id, locale)
+    return await user_skills(session, principal.user_id, locale)
 
 
 @router.put("/me/skills", tags=["Profile"], responses={422: {"model": Problem}})
@@ -185,4 +187,4 @@ async def set_my_skills(
     ]
     if rows:
         await session.execute(insert(UserSkill).values(rows))
-    return await _skills(session, principal.user_id, locale)
+    return await user_skills(session, principal.user_id, locale)

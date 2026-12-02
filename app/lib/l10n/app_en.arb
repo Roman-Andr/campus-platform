@@ -1878,5 +1878,30 @@
   "profilePhotoPickerFailed": "Could not open the photo picker. Check permissions and try again.",
   "@profilePhotoPickerFailed": {
     "description": "Feedback after the platform could not open the photo picker."
-  }
+  },
+  "profileAccountAlumni": "Graduate",
+  "publicProfileTitle": "Profile",
+  "publicProfileLimited": "A graduate's or former employee's profile shows only the rating and reviews.",
+  "publicProfileRating": "Rating",
+  "publicProfileRatingValue": "{rating} of 5 · ratings: {count}",
+  "@publicProfileRatingValue": {"description": "Smoothed rating and the number of eligible ratings.", "placeholders": {"rating": {"type": "String"}, "count": {"type": "int"}}},
+  "publicProfileFewReviews": "Too few reviews yet",
+  "publicProfileCounters": "Interactions",
+  "publicProfileCompleted": "Completed",
+  "publicProfileNoShows": "No-shows",
+  "publicProfileCancelledAfterAcceptance": "Cancelled after acceptance",
+  "publicProfileLateCancellations": "Late cancellations",
+  "publicProfileTags": "Mentioned in reviews",
+  "publicProfileTagCount": "{tag}: {count}",
+  "@publicProfileTagCount": {"description": "A review tag and the number of reviews with it.", "placeholders": {"tag": {"type": "String"}, "count": {"type": "int"}}},
+  "publicProfileDetails": "Study and housing",
+  "publicProfileDetailsHidden": "The dormitory, faculty and year are hidden by privacy settings.",
+  "publicProfileDetailsEmpty": "The profile is not filled in yet.",
+  "publicProfilePreview": "How others see my profile",
+  "detailsPolicyTitle": "Who sees my dormitory, faculty and year",
+  "detailsPolicyIntro": "This setting applies on all your devices. Your e-mail is never shown on your profile.",
+  "detailsPolicyStudents": "All students",
+  "detailsPolicyStudentsHint": "Students always see them; employees and graduates only after an accepted interaction with you.",
+  "detailsPolicyRelated": "Only people I've interacted with",
+  "detailsPolicyRelatedHint": "Only the other side of an interaction the listing author accepted sees them. Unaccepted responders do not."
 }

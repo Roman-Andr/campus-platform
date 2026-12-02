@@ -454,6 +454,44 @@ async def accepted_at(session: AsyncSession, interaction_id: UUID) -> datetime |
     )
 
 
+async def shared_interaction(session: AsyncSession, first: UUID, second: UUID) -> bool:
+    """Whether one user is the other side of an interaction the other's
+    listing accepted, in either direction.
+
+    The journal decides: an interaction counts once the author accepted it,
+    even if it was later cancelled, completed or marked as a no-show; a
+    response that was never accepted does not.
+    """
+    if first == second:
+        return False
+    found = await session.scalar(
+        select(
+            select(Interaction.id)
+            .join(Listing, Listing.id == Interaction.listing_id)
+            .where(
+                or_(
+                    and_(
+                        Listing.author_id == first,
+                        Interaction.participant_id == second,
+                    ),
+                    and_(
+                        Listing.author_id == second,
+                        Interaction.participant_id == first,
+                    ),
+                ),
+                select(ListingEvent.id)
+                .where(
+                    ListingEvent.interaction_id == Interaction.id,
+                    ListingEvent.status == InteractionStatus.ACCEPTED.value,
+                )
+                .exists(),
+            )
+            .exists()
+        )
+    )
+    return bool(found)
+
+
 async def no_showed_at(session: AsyncSession, interaction_id: UUID) -> datetime | None:
     """The journal moment the interaction became "did not take place".
 

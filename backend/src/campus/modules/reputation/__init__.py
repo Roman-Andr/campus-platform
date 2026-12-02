@@ -11,7 +11,11 @@ from campus.modules.reputation.aggregates import (
     rebuild_aggregates,
     refresh_aggregates,
 )
-from campus.modules.reputation.aggregates_api import reputation_router
+from campus.modules.reputation.aggregates_api import (
+    ProfileReputationOutput,
+    public_reputation,
+    reputation_router,
+)
 from campus.modules.reputation.api import (
     code_router,
     device_router,
@@ -149,6 +153,7 @@ __all__ = [
     "ProfileAggregate",
     "ProfileAggregates",
     "ProfileReputation",
+    "ProfileReputationOutput",
     "QrMode",
     "QrPayload",
     "QrResult",
@@ -199,6 +204,7 @@ __all__ = [
     "profile_reputation",
     "public",
     "public_key_bytes",
+    "public_reputation",
     "qr_router",
     "queue_profile_refresh",
     "rebuild_aggregates",

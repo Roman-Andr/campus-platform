@@ -13,11 +13,14 @@ import 'models/name_input.dart' as models show NameInput;
 import 'models/page_blocked_user_output.dart'
     as models
     show PageBlockedUserOutput;
+import 'models/privacy_input.dart' as models show PrivacyInput;
+import 'models/privacy_output.dart' as models show PrivacyOutput;
 import 'models/profile_input.dart' as models show ProfileInput;
-import 'models/profile_photo.dart' as models show ProfilePhoto;
 import 'models/profile_photo_input.dart' as models show ProfilePhotoInput;
+import 'models/public_profile_output.dart' as models show PublicProfileOutput;
+import 'models/public_profile_output_photo.dart' as models show ProfilePhoto;
+import 'models/public_profile_output_skills.dart' as models show SkillsOutput;
 import 'models/skills_input.dart' as models show SkillsInput;
-import 'models/skills_output.dart' as models show SkillsOutput;
 
 class ProfileClient {
   ProfileClient(this._transport);
@@ -329,6 +332,83 @@ class ProfileClient {
     );
   }
 
+  /// Get Privacy
+  ///
+  /// The profile privacy settings; only their owner reads them.
+  Future<models.PrivacyOutput> getPrivacy({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/users/" + Uri.encodeComponent(userId) + "/privacy",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PrivacyOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Update Privacy
+  ///
+  /// Change who sees the dormitory, faculty and course on the public
+  /// profile. Only the owner may: any other user answers ``403 forbidden``.
+  Future<models.PrivacyOutput> updatePrivacy({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+    required models.PrivacyInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/users/" + Uri.encodeComponent(userId) + "/privacy",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.PrivacyOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Get My Skills
   ///
   /// Skills of the signed-in user's profile.
@@ -495,6 +575,46 @@ class ProfileClient {
       "/api/v1/me/photo",
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Get Public Profile
+  ///
+  /// The public profile page of a user as the signed-in reader sees it.
+  ///
+  /// The reviews are paged by ``GET /users/{user_id}/reviews``. Names of
+  /// places and skills are in the request language. The photo links are
+  /// signed and expire, so the response is not cached.
+  Future<models.PublicProfileOutput> getPublicProfile({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String userId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(userId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/users/" + Uri.encodeComponent(userId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PublicProfileOutput.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 }

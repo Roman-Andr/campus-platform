@@ -17,19 +17,19 @@ class ProfileReputationOutput {
     /// Eligible ratings: published, not hidden by moderation and within the pair limit of the UTC calendar month.
     required this.ratingCount,
 
-    /// Completed interactions of either side of the profile.
+    /// Completed interactions of either side of the profile. Null for a graduate or a former employee: their profile shows only the rating.
     required this.completedInteractions,
 
-    /// Counted no-shows only: a disputed or removed mark is not final and is not included.
+    /// Counted no-shows only: a disputed or removed mark is not final and is not included. Null for a graduate or a former employee: their profile shows only the rating.
     required this.noShows,
 
-    /// Cancellations the user made after the acceptance.
+    /// Cancellations the user made after the acceptance. Null for a graduate or a former employee: their profile shows only the rating.
     required this.cancelledAfterAcceptance,
 
-    /// Late cancellations charged to the user.
+    /// Late cancellations charged to the user. Null for a graduate or a former employee: their profile shows only the rating.
     required this.lateCancellations,
 
-    /// Tag counters of the public reviews about the user, most used first.
+    /// Tag counters of the public reviews about the user, most used first. Null for a graduate or a former employee: their profile shows only the rating.
     required this.tags,
     this.additionalProperties = const {},
   });
@@ -38,6 +38,23 @@ class ProfileReputationOutput {
     if (!json.containsKey("rating")) {
       throw ArgumentError("Missing required property: rating");
     }
+    if (!json.containsKey("completed_interactions")) {
+      throw ArgumentError("Missing required property: completed_interactions");
+    }
+    if (!json.containsKey("no_shows")) {
+      throw ArgumentError("Missing required property: no_shows");
+    }
+    if (!json.containsKey("cancelled_after_acceptance")) {
+      throw ArgumentError(
+        "Missing required property: cancelled_after_acceptance",
+      );
+    }
+    if (!json.containsKey("late_cancellations")) {
+      throw ArgumentError("Missing required property: late_cancellations");
+    }
+    if (!json.containsKey("tags")) {
+      throw ArgumentError("Missing required property: tags");
+    }
     return ProfileReputationOutput(
       userId: json["user_id"] as String,
       rating: json["rating"] as num?,
@@ -45,15 +62,26 @@ class ProfileReputationOutput {
         json["rating_state"],
       ),
       ratingCount: _readJsonInteger(json["rating_count"]),
-      completedInteractions: _readJsonInteger(json["completed_interactions"]),
-      noShows: _readJsonInteger(json["no_shows"]),
-      cancelledAfterAcceptance: _readJsonInteger(
-        json["cancelled_after_acceptance"],
-      ),
-      lateCancellations: _readJsonInteger(json["late_cancellations"]),
-      tags: (json["tags"] as List<Object?>)
-          .map((item) => TagCountOutput.fromJson(item as Map<String, Object?>))
-          .toList(),
+      completedInteractions: json["completed_interactions"] == null
+          ? null
+          : _readJsonInteger(json["completed_interactions"]),
+      noShows: json["no_shows"] == null
+          ? null
+          : _readJsonInteger(json["no_shows"]),
+      cancelledAfterAcceptance: json["cancelled_after_acceptance"] == null
+          ? null
+          : _readJsonInteger(json["cancelled_after_acceptance"]),
+      lateCancellations: json["late_cancellations"] == null
+          ? null
+          : _readJsonInteger(json["late_cancellations"]),
+      tags: json["tags"] == null
+          ? null
+          : (json["tags"] as List<Object?>)
+                .map(
+                  (item) =>
+                      TagCountOutput.fromJson(item as Map<String, Object?>),
+                )
+                .toList(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -72,20 +100,20 @@ class ProfileReputationOutput {
   /// Eligible ratings: published, not hidden by moderation and within the pair limit of the UTC calendar month.
   final int ratingCount;
 
-  /// Completed interactions of either side of the profile.
-  final int completedInteractions;
+  /// Completed interactions of either side of the profile. Null for a graduate or a former employee: their profile shows only the rating.
+  final int? completedInteractions;
 
-  /// Counted no-shows only: a disputed or removed mark is not final and is not included.
-  final int noShows;
+  /// Counted no-shows only: a disputed or removed mark is not final and is not included. Null for a graduate or a former employee: their profile shows only the rating.
+  final int? noShows;
 
-  /// Cancellations the user made after the acceptance.
-  final int cancelledAfterAcceptance;
+  /// Cancellations the user made after the acceptance. Null for a graduate or a former employee: their profile shows only the rating.
+  final int? cancelledAfterAcceptance;
 
-  /// Late cancellations charged to the user.
-  final int lateCancellations;
+  /// Late cancellations charged to the user. Null for a graduate or a former employee: their profile shows only the rating.
+  final int? lateCancellations;
 
-  /// Tag counters of the public reviews about the user, most used first.
-  final List<TagCountOutput> tags;
+  /// Tag counters of the public reviews about the user, most used first. Null for a graduate or a former employee: their profile shows only the rating.
+  final List<TagCountOutput>? tags;
 
   static const _knownKeys = <String>{
     "user_id",
@@ -112,7 +140,7 @@ class ProfileReputationOutput {
     "no_shows": this.noShows,
     "cancelled_after_acceptance": this.cancelledAfterAcceptance,
     "late_cancellations": this.lateCancellations,
-    "tags": this.tags.map((item) => item.toJson()).toList(),
+    "tags": this.tags?.map((item) => item.toJson()).toList(),
   };
 }
 

@@ -8,6 +8,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../privacy/domain/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
+import '../../public_profile/domain/public_profile.dart';
+import '../../public_profile/presentation/public_profile_labels.dart';
 import '../application/my_profile.dart';
 import '../application/skills.dart';
 import 'name_change_dialog.dart';
@@ -92,6 +94,7 @@ class _ProfileDetails extends ConsumerWidget {
     final accountType = switch (user.accountType) {
       UserOutputAccountType.employee => l10n.profileAccountEmployee,
       UserOutputAccountType.formerEmployee => l10n.profileAccountFormerEmployee,
+      UserOutputAccountType.alumni => l10n.profileAccountAlumni,
       _ => l10n.profileAccountStudent,
     };
 
@@ -166,6 +169,12 @@ class _ProfileDetails extends ConsumerWidget {
           title: Text(l10n.profileReviews),
           onTap: () => context.push(AppRoutes.userReviewsOf(user.id)),
         ),
+        ListTile(
+          key: const Key('profile-public-preview'),
+          leading: const Icon(Icons.visibility_outlined),
+          title: Text(l10n.publicProfilePreview),
+          onTap: () => context.push(AppRoutes.userProfileOf(user.id)),
+        ),
         const Divider(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -182,6 +191,18 @@ class _ProfileDetails extends ConsumerWidget {
             messagePolicyLabel(l10n, userMessagePolicyOf(user.messagePolicy)),
           ),
           onTap: () => context.push(AppRoutes.messagePolicy),
+        ),
+        ListTile(
+          key: const Key('profile-details-policy'),
+          leading: const Icon(Icons.school_outlined),
+          title: Text(l10n.detailsPolicyTitle),
+          subtitle: Text(
+            detailsPolicyLabel(
+              l10n,
+              detailsPolicyOf(user.detailsPolicy.toJson()),
+            ),
+          ),
+          onTap: () => context.push(AppRoutes.detailsPolicy),
         ),
         ListTile(
           key: const Key('profile-blocked-users'),

@@ -44,6 +44,9 @@ class User(Entity):
         ),
         CheckConstraint("course >= 1", name="course_positive"),
         CheckConstraint("message_policy IN ('all', 'related')", name="message_policy"),
+        CheckConstraint(
+            "details_policy IN ('students', 'related')", name="details_policy"
+        ),
         ForeignKeyConstraint(
             ["city_id", "dormitory_id"],
             ["university_dormitory.city_id", "university_dormitory.id"],
@@ -73,6 +76,12 @@ class User(Entity):
     # contact policy, not only by clients.
     message_policy: Mapped[str] = mapped_column(
         String(16), default="all", server_default=text("'all'")
+    )
+    # Who sees the dormitory, faculty and course on the public profile: every
+    # student, or only the other side of an accepted interaction. Graduates
+    # and former employees show none of them whatever the choice.
+    details_policy: Mapped[str] = mapped_column(
+        String(16), default="students", server_default=text("'students'")
     )
 
     @property
