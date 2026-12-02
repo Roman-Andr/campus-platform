@@ -305,6 +305,27 @@ void main() {
     },
   );
 
+  testWidgets('an empty document list offers a retry', (tester) async {
+    final server = FakeHttpAdapter(documents: [])..reply(200, tokensJson(1));
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: server,
+    );
+    container.read(appRouterProvider).go(AppRoutes.consents);
+    await tester.pumpAndSettle();
+
+    expect(find.text('No documents available'), findsOneWidget);
+    expect(find.byKey(const Key('consent-transfer-switch')), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(
+      server.sent.where((request) => request.path.endsWith('/documents')),
+      hasLength(2),
+    );
+  });
+
   for (final language in [AppLanguage.russian, AppLanguage.english]) {
     testWidgets(
       'settings read localized documents and confirm revocation: $language',

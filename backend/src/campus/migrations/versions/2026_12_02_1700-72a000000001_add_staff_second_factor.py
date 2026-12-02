@@ -8,7 +8,7 @@ session records when it passed the second factor in
 ``identity_session.second_factor_at``; existing sessions have not.
 
 Revision ID: 72a000000001
-Revises: 91a000000001
+Revises: 80a000000001
 """
 
 from collections.abc import Sequence
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "72a000000001"
-down_revision: str | Sequence[str] | None = "426a00000001"
+down_revision: str | Sequence[str] | None = "80a000000001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

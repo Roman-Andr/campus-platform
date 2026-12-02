@@ -828,7 +828,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/users/{user_id}': {
+  '/api/v1/users/{user_id}/privacy': {
     parameters: {
       query?: never;
       header?: never;
@@ -836,11 +836,16 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Read Public Profile
-     * @description Read the public profile's area fields, subject to the owner's privacy.
+     * Get Privacy
+     * @description The profile privacy settings; only their owner reads them.
      */
-    get: operations['read_public_profile'];
-    put?: never;
+    get: operations['get_privacy'];
+    /**
+     * Update Privacy
+     * @description Change who sees the dormitory, faculty and course on the public
+     *     profile. Only the owner may: any other user answers ``403 forbidden``.
+     */
+    put: operations['update_privacy'];
     post?: never;
     delete?: never;
     options?: never;
@@ -2754,6 +2759,75 @@ export interface paths {
     patch: operations['edit_message_view'];
     trace?: never;
   };
+  '/api/v1/chats/{chat_id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Read
+     * @description Move the caller's read cursor to a message of this chat.
+     *
+     *     Only an active member may move their own cursor. A message of another
+     *     chat and a nonexistent message are rejected with the same ``404``. The
+     *     stored cursor only grows, so a delayed mark from a second device cannot
+     *     move it back; the answer reports the unread count after the mark. The
+     *     committed position is published to the member's other devices through
+     *     the outbox, and a missed publication is recovered by reading the chat.
+     */
+    post: operations['mark_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/chats/{chat_id}/presence': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Chat Presence
+     * @description Who of the other members is typing and has the chat open right now.
+     *
+     *     Both indicators are ephemeral and expire with their configured TTL; a
+     *     participant who is not an active member any more is dropped even before
+     *     the TTL, so a removed member cannot keep broadcasting presence. Only a
+     *     member sees this state, and the caller's own flags are not repeated.
+     */
+    get: operations['read_chat_presence'];
+    put?: never;
+    /**
+     * Chat Presence Heartbeat
+     * @description One heartbeat of this device: refresh typing and/or the open flag.
+     *
+     *     The membership is checked on every heartbeat, so a removed member cannot
+     *     publish activity. Omitting a flag keeps its current value; closing the
+     *     chat (``open: false``) also stops typing of this device. The state lives
+     *     in Redis and expires after the configured TTL, so a lost device stops
+     *     being visible without a close request.
+     */
+    post: operations['chat_presence_heartbeat'];
+    /**
+     * Close Chat Presence
+     * @description Close the chat on this device: drop its typing and open flag now.
+     *
+     *     Repeating the request is harmless. Another open device of the same
+     *     member keeps its own flag; only this device session is closed.
+     */
+    delete: operations['close_chat_presence'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/device-key': {
     parameters: {
       query?: never;
@@ -3337,9 +3411,34 @@ export interface paths {
      *     The response carries no contact data, and the counters never include a
      *     review that is not published or is hidden by moderation, so the rating
      *     and the tags cannot reveal such a review. A profile without enough
-     *     eligible ratings reports ``few_reviews`` and no number.
+     *     eligible ratings reports ``few_reviews`` and no number. A graduate or a
+     *     former employee shows only the rating: the counters and tags are null.
      */
     get: operations['read_profile_reputation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{user_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Public Profile
+     * @description The public profile page of a user as the signed-in reader sees it.
+     *
+     *     The reviews are paged by ``GET /users/{user_id}/reviews``. Names of
+     *     places and skills are in the request language. The photo links are
+     *     signed and expire, so the response is not cached.
+     */
+    get: operations['get_public_profile'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3531,23 +3630,6 @@ export interface components {
        * @enum {string}
        */
       policy: 'students' | 'related';
-    };
-    /** AreaProfileOutput */
-    AreaProfileOutput: {
-      /**
-       * Dormitory Id
-       * @description Empty when there is no visible dormitory.
-       */
-      dormitory_id?: string | null;
-      /** Faculty Id */
-      faculty_id?: string | null;
-      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
-      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
-      /**
-       * Course
-       * @description Year of study.
-       */
-      course?: number | null;
     };
     /** AttendanceCodeInput */
     AttendanceCodeInput: {
@@ -3824,7 +3906,7 @@ export interface components {
        * Account Type
        * @enum {string}
        */
-      account_type: 'student' | 'employee' | 'former_employee';
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
       /**
        * Blocked At
        * Format: date-time
@@ -3961,6 +4043,8 @@ export interface components {
       /** Participants */
       participants: components['schemas']['ParticipantOutput'][];
       last_message?: components['schemas']['MessageOutput'] | null;
+      /** @description Read cursor and unread count of the current member. */
+      read_state?: components['schemas']['ChatReadOutput'];
     };
     /** ChatPhotoOutput */
     ChatPhotoOutput: {
@@ -3984,6 +4068,27 @@ export interface components {
     ChatPhotosOutput: {
       /** Items */
       items: components['schemas']['ChatPhotoOutput'][];
+    };
+    /**
+     * ChatReadOutput
+     * @description Where the member's read cursor is and how much is left after it.
+     *
+     *     The cursor is the sequence of the last message the member marked read;
+     *     it only grows. The unread count is derived by the server from visible
+     *     messages of other members after the cursor, so two devices of one member
+     *     show the same number after a cold start.
+     */
+    ChatReadOutput: {
+      /**
+       * Last Read Sequence
+       * @description Sequence of the last message marked read.
+       */
+      last_read_sequence: number;
+      /**
+       * Unread Count
+       * @description Visible messages of other members after the cursor; never negative.
+       */
+      unread_count: number;
     };
     /**
      * ChatSearchResult
@@ -6732,12 +6837,115 @@ export interface components {
       /** Items */
       items: components['schemas']['PhotoOutput'][];
     };
+    /**
+     * PlaceOutput
+     * @description A city, faculty or dormitory of the university reference data.
+     */
+    PlaceOutput: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Name
+       * @description In the request language.
+       */
+      name: string;
+    };
     /** Position */
     Position: {
       /** Epoch */
       epoch: string;
       /** Offset */
       offset: number;
+    };
+    /**
+     * PresenceHeartbeatInput
+     * @description One heartbeat of this device; omitted flags keep their current value.
+     */
+    PresenceHeartbeatInput: {
+      /**
+       * Typing
+       * @description Composing state; repeat the heartbeat before chat_typing_ttl ends, otherwise the indicator disappears.
+       */
+      typing?: boolean | null;
+      /**
+       * Open
+       * @description The chat is open on this device. False closes it, which also stops typing; omitted keeps the current flag.
+       */
+      open?: boolean | null;
+    };
+    /**
+     * PresenceItemOutput
+     * @description Activity of another member; the caller's own state is not repeated.
+     */
+    PresenceItemOutput: {
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Typing */
+      typing: boolean;
+      /** Open */
+      open: boolean;
+    };
+    /** PresenceOutput */
+    PresenceOutput: {
+      /**
+       * Chat Id
+       * Format: uuid
+       */
+      chat_id: string;
+      /** Items */
+      items: components['schemas']['PresenceItemOutput'][];
+      /** Heartbeat Interval Seconds */
+      heartbeat_interval_seconds: number;
+    };
+    /**
+     * PresenceStateOutput
+     * @description The caller's own ephemeral state and when it needs the next beat.
+     */
+    PresenceStateOutput: {
+      /**
+       * Chat Id
+       * Format: uuid
+       */
+      chat_id: string;
+      /** Typing */
+      typing: boolean;
+      /** Open */
+      open: boolean;
+      /** Typing Expires At */
+      typing_expires_at: string | null;
+      /** Open Expires At */
+      open_expires_at: string | null;
+      /**
+       * Heartbeat Interval Seconds
+       * @description Send the next open-chat heartbeat after this interval.
+       */
+      heartbeat_interval_seconds: number;
+    };
+    /**
+     * PrivacyInput
+     * @description The new profile privacy settings.
+     */
+    PrivacyInput: {
+      /**
+       * Details Policy
+       * @description ``students``: every student sees the dormitory, faculty and course; employees and graduates see them only after an accepted interaction. ``related``: only the other side of an accepted interaction sees them.
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
+    };
+    /** PrivacyOutput */
+    PrivacyOutput: {
+      /**
+       * Details Policy
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
     };
     /**
      * Problem
@@ -6780,6 +6988,7 @@ export interface components {
         | 'chat_not_found'
         | 'chat_photo_expired'
         | 'chat_photo_invalid'
+        | 'chat_presence_unavailable'
         | 'chat_rate_limited'
         | 'chat_search_invalid'
         | 'chat_self'
@@ -6994,6 +7203,21 @@ export interface components {
       available_at?: string | null;
     };
     /**
+     * ProfileDetailsOutput
+     * @description Where the user studies and lives, shown by the privacy settings.
+     */
+    ProfileDetailsOutput: {
+      city: components['schemas']['PlaceOutput'];
+      faculty: components['schemas']['PlaceOutput'];
+      /** @description Empty when the user does not live in a dormitory. */
+      dormitory: components['schemas']['PlaceOutput'] | null;
+      /**
+       * Course
+       * @description Year of study; employees have none.
+       */
+      course: number | null;
+    };
+    /**
      * ProfileInput
      * @description The whole profile; omitted fields are not kept.
      */
@@ -7080,29 +7304,29 @@ export interface components {
       rating_count: number;
       /**
        * Completed Interactions
-       * @description Completed interactions of either side of the profile.
+       * @description Completed interactions of either side of the profile. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      completed_interactions: number;
+      completed_interactions: number | null;
       /**
        * No Shows
-       * @description Counted no-shows only: a disputed or removed mark is not final and is not included.
+       * @description Counted no-shows only: a disputed or removed mark is not final and is not included. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      no_shows: number;
+      no_shows: number | null;
       /**
        * Cancelled After Acceptance
-       * @description Cancellations the user made after the acceptance.
+       * @description Cancellations the user made after the acceptance. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      cancelled_after_acceptance: number;
+      cancelled_after_acceptance: number | null;
       /**
        * Late Cancellations
-       * @description Late cancellations charged to the user.
+       * @description Late cancellations charged to the user. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      late_cancellations: number;
+      late_cancellations: number | null;
       /**
        * Tags
-       * @description Tag counters of the public reviews about the user, most used first.
+       * @description Tag counters of the public reviews about the user, most used first. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      tags: components['schemas']['TagCountOutput'][];
+      tags: components['schemas']['TagCountOutput'][] | null;
     };
     /** PublicComplaintReasonList */
     PublicComplaintReasonList: {
@@ -7127,6 +7351,58 @@ export interface components {
       rules_version: number;
       /** Rules Clause */
       rules_clause: string;
+    };
+    /**
+     * PublicProfileOutput
+     * @description What another user sees on a profile page; never an e-mail address.
+     */
+    PublicProfileOutput: {
+      /**
+       * Dormitory Id
+       * @description Empty when there is no visible dormitory.
+       */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
+      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
+      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
+      /**
+       * Course
+       * @description Year of study.
+       */
+      course?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
+      /**
+       * Account Type
+       * @description The type label of the account.
+       * @enum {string}
+       */
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
+      /**
+       * Limited
+       * @description A graduate or a former employee: only the name, the type label, the rating and the reviews are shown.
+       */
+      limited: boolean;
+      /** @description Empty without a photo and on a limited profile. */
+      photo: components['schemas']['ProfilePhoto'] | null;
+      /** @description Empty on a limited profile. */
+      skills: components['schemas']['SkillsOutput'] | null;
+      reputation: components['schemas']['ProfileReputationOutput'];
+      /** @description Dormitory, faculty and course; empty when hidden by the privacy settings, not filled in yet or on a limited profile. */
+      details: components['schemas']['ProfileDetailsOutput'] | null;
+      /**
+       * Details Hidden
+       * @description The details exist but the privacy settings hide them from the reader.
+       */
+      details_hidden: boolean;
     };
     /** PublicationInput */
     PublicationInput: {
@@ -7524,6 +7800,36 @@ export interface components {
        * @description Mark this notification and earlier ones read.
        */
       through_id: string;
+    };
+    /**
+     * ReadReceiptInput
+     * @description Mark one visible message of the chat and everything before it read.
+     */
+    ReadReceiptInput: {
+      /**
+       * Through Id
+       * Format: uuid
+       * @description Message of the same chat to mark read; a message of another chat and a nonexistent one are rejected.
+       */
+      through_id: string;
+    };
+    /** ReadReceiptOutput */
+    ReadReceiptOutput: {
+      /**
+       * Last Read Sequence
+       * @description Sequence of the last message marked read.
+       */
+      last_read_sequence: number;
+      /**
+       * Unread Count
+       * @description Visible messages of other members after the cursor; never negative.
+       */
+      unread_count: number;
+      /**
+       * Chat Id
+       * Format: uuid
+       */
+      chat_id: string;
     };
     /** RecoverInput */
     RecoverInput: {
@@ -8193,6 +8499,13 @@ export interface components {
        * @enum {string}
        */
       message_policy: 'all' | 'related';
+      /**
+       * Details Policy
+       * @description Who sees the dormitory, faculty and course on the public profile: every student, or only the other side of an accepted interaction.
+       * @default students
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
     };
     /**
      * Visibility
@@ -12471,7 +12784,7 @@ export interface operations {
       };
     };
   };
-  read_public_profile: {
+  get_privacy: {
     parameters: {
       query?: never;
       header: {
@@ -12493,7 +12806,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AreaProfileOutput'];
+          'application/json': components['schemas']['PrivacyOutput'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -12505,7 +12818,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Unauthorized */
+      /** @description Not signed in. */
       401: {
         headers: {
           [name: string]: unknown;
@@ -12514,7 +12827,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      /** @description Not the owner of the settings. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -12523,8 +12836,8 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Not Found */
-      404: {
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -12532,7 +12845,85 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  update_privacy: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrivacyInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PrivacyOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not the owner of the settings. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
       422: {
         headers: {
           [name: string]: unknown;
@@ -24645,6 +25036,450 @@ export interface operations {
       };
     };
   };
+  mark_read: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        chat_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReadReceiptInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReadReceiptOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  read_chat_presence: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        chat_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PresenceOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  chat_presence_heartbeat: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        chat_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PresenceHeartbeatInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PresenceStateOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  close_chat_presence: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        chat_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   register_key: {
     parameters: {
       query?: never;
@@ -27462,6 +28297,96 @@ export interface operations {
         };
       };
       /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_public_profile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicProfileOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
       422: {
         headers: {
           [name: string]: unknown;

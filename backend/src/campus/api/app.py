@@ -28,6 +28,7 @@ from campus.modules import (
     listings,
     moderation,
     notifications,
+    profiles,
     realtime,
     reputation,
     university,
@@ -99,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.second_factor_router, prefix=API_PREFIX)
     app.include_router(identity.consent_router, prefix=API_PREFIX)
     app.include_router(identity.profile_router, prefix=API_PREFIX)
-    app.include_router(identity.public_profile_router, prefix=API_PREFIX)
+    app.include_router(identity.privacy_router, prefix=API_PREFIX)
     app.include_router(identity.skills_router, prefix=API_PREFIX)
     app.include_router(moderation.router, prefix=API_PREFIX)
     app.include_router(moderation.disputes_router, prefix=API_PREFIX)
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(reputation.review_router, prefix=API_PREFIX)
     app.include_router(reputation.reviews_router, prefix=API_PREFIX)
     app.include_router(reputation.reputation_router, prefix=API_PREFIX)
+    app.include_router(profiles.router, prefix=API_PREFIX)
 
     # The last added middleware is the outermost: the request ID is set
     # before the access log record is written.

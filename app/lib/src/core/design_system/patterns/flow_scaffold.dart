@@ -13,6 +13,7 @@ class FlowScaffold extends StatelessWidget {
     required this.children,
     this.footer = const [],
     this.icon,
+    this.titleStyle,
     this.leading,
     this.appBarActions = const [],
     this.automaticallyImplyLeading = true,
@@ -24,6 +25,7 @@ class FlowScaffold extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> footer;
   final IconData? icon;
+  final TextStyle? titleStyle;
   final Widget? leading;
   final List<Widget> appBarActions;
   final bool automaticallyImplyLeading;
@@ -81,7 +83,7 @@ class FlowScaffold extends StatelessWidget {
                           header: true,
                           child: Text(
                             title,
-                            style: theme.textTheme.headlineMedium,
+                            style: titleStyle ?? theme.textTheme.headlineMedium,
                           ),
                         ),
                         for (final child in children) ...[

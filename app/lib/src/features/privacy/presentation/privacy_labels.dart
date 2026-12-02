@@ -39,6 +39,7 @@ String blockedAccountLabel(
 ) => switch (type.toJson()) {
   'employee' => l10n.profileAccountEmployee,
   'former_employee' => l10n.profileAccountFormerEmployee,
+  'alumni' => l10n.profileAccountAlumni,
   _ => l10n.profileAccountStudent,
 };
 

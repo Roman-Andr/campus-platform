@@ -2,6 +2,7 @@
 
 import 'role_output.dart';
 import 'user_output_account_type.dart';
+import 'user_output_details_policy.dart';
 import 'user_output_dormitory_affiliation.dart';
 import 'user_output_faculty_affiliation.dart';
 import 'user_output_message_policy.dart';
@@ -38,6 +39,9 @@ class UserOutput {
 
     /// Who may start a personal dialog: everybody or only users with a permitted listing or interaction relation.
     this.messagePolicy = UserOutputMessagePolicy.all,
+
+    /// Who sees the dormitory, faculty and course on the public profile: every student, or only the other side of an accepted interaction.
+    this.detailsPolicy = UserOutputDetailsPolicy.students,
     this.additionalProperties = const {},
   });
 
@@ -101,6 +105,9 @@ class UserOutput {
       messagePolicy: json.containsKey("message_policy")
           ? UserOutputMessagePolicy.fromJson(json["message_policy"])
           : UserOutputMessagePolicy.all,
+      detailsPolicy: json.containsKey("details_policy")
+          ? UserOutputDetailsPolicy.fromJson(json["details_policy"])
+          : UserOutputDetailsPolicy.students,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -148,6 +155,9 @@ class UserOutput {
   /// Who may start a personal dialog: everybody or only users with a permitted listing or interaction relation.
   final UserOutputMessagePolicy messagePolicy;
 
+  /// Who sees the dormitory, faculty and course on the public profile: every student, or only the other side of an accepted interaction.
+  final UserOutputDetailsPolicy detailsPolicy;
+
   static const _knownKeys = <String>{
     "cross_border_transfer_allowed",
     "roles",
@@ -166,6 +176,7 @@ class UserOutput {
     "profile_complete",
     "name_change_available_at",
     "message_policy",
+    "details_policy",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -194,6 +205,7 @@ class UserOutput {
         ?.toUtc()
         .toIso8601String(),
     "message_policy": this.messagePolicy.toJson(),
+    "details_policy": this.detailsPolicy.toJson(),
   };
 }
 

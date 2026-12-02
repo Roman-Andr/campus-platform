@@ -45,7 +45,7 @@ void main() {
     expect(initial.cancelledAfterAcceptance, 2);
     expect(initial.lateCancellations, 3);
     expect(initial.noShows, 1);
-    expect(initial.tags.single.tag, 'punctual');
+    expect(initial.tags?.single.tag, 'punctual');
 
     completed = 13;
     expect(

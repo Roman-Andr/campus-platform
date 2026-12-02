@@ -13,6 +13,7 @@ import '../application/lesson_config.dart';
 import '../application/listings.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
+import 'interaction_widgets.dart';
 import 'meeting_screen.dart';
 import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
@@ -761,64 +762,12 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
   }
 }
 
-/// A lesson row of the participant: options, meeting, repeat and withdrawal.
-class LessonParticipationSection extends ConsumerWidget {
-  const LessonParticipationSection({required this.listing, super.key});
-
-  final ListingOutput listing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final config = ref.watch(lessonConfigProvider);
-    return ref
-        .watch(listingParticipationProvider(listing.id))
-        .when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                lessonFailureMessage(
-                  l,
-                  e,
-                  minOptions: config.minOptions,
-                  maxOptions: config.maxOptions,
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    ref.invalidate(listingParticipationProvider(listing.id)),
-                child: Text(l.errorRetry),
-              ),
-            ],
-          ),
-          data: (items) {
-            final active = lessonHasActiveLesson(items);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final item in items)
-                  _LessonParticipationCard(item: item, listing: listing),
-                if (!active)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: FilledButton.icon(
-                      key: const Key('lesson-propose'),
-                      onPressed: () => openLessonForm(context, ref, listing),
-                      icon: const Icon(Icons.event_available_outlined),
-                      label: Text(l.lessonPropose),
-                    ),
-                  ),
-              ],
-            );
-          },
-        );
-  }
-}
-
-class _LessonParticipationCard extends ConsumerWidget {
-  const _LessonParticipationCard({required this.item, required this.listing});
+class LessonParticipationCard extends ConsumerWidget {
+  const LessonParticipationCard({
+    required this.item,
+    required this.listing,
+    super.key,
+  });
 
   final InteractionOutput item;
   final ListingOutput listing;
@@ -841,6 +790,7 @@ class _LessonParticipationCard extends ConsumerWidget {
         ),
         if (active || lessonOptionsOf(item).isNotEmpty)
           LessonOptionsCard(item: item, listing: listing),
+        TimelineButton(item: item),
         MeetingSummary(item: item, timezone: listing.cityTimezone, city: city),
         LessonRepeatButton(item: item, listing: listing),
         NoMeetingSummary(item: item, kind: listing.kind),

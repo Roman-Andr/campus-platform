@@ -4,17 +4,36 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/no_meeting.dart';
 import 'interaction_timeline_screen.dart';
 import 'status_labels.dart';
 
+class ListingAuthorReviewsButton extends StatelessWidget {
+  const ListingAuthorReviewsButton({required this.authorId, super.key});
+
+  final String authorId;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.rate_review_outlined),
+    tooltip: context.l10n.profileReputationAndReviews,
+    onPressed: () => context.push(AppRoutes.userReviewsOf(authorId)),
+  );
+}
+
 /// The status of an interaction and, once it is rejected or cancelled, the
 /// reason the server recorded. An author cancellation carries its reason;
 /// a participant cancellation has none, so only the status is shown then.
 class InteractionStatusText extends ConsumerWidget {
-  const InteractionStatusText({required this.item, super.key});
+  const InteractionStatusText({
+    required this.item,
+    this.showStatus = true,
+    super.key,
+  });
   final InteractionOutput item;
+  final bool showStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,7 +55,7 @@ class InteractionStatusText extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(status),
+          if (showStatus) Text(status),
           Text(
             l.listingCancelledByAuthor(authorReason),
             key: Key('author-cancellation-${item.id}'),
@@ -46,14 +65,14 @@ class InteractionStatusText extends ConsumerWidget {
     }
     if (item.status != InteractionStatus.rejected &&
         item.status != InteractionStatus.cancelled) {
-      return Text(status);
+      return showStatus ? Text(status) : const SizedBox.shrink();
     }
     final provider = interactionReasonProvider((item.listingId, item.id));
     final rejected = item.status == InteractionStatus.rejected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(status),
+        if (showStatus) Text(status),
         ref
             .watch(provider)
             .when(

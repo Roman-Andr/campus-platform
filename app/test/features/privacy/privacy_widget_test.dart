@@ -157,6 +157,8 @@ void main() {
       300,
       scrollable: profileScroll,
     );
+    await tester.ensureVisible(find.byKey(const Key('profile-message-policy')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-message-policy')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('policy-all')), findsOneWidget);
@@ -168,6 +170,8 @@ void main() {
       300,
       scrollable: profileScroll,
     );
+    await tester.ensureVisible(find.byKey(const Key('profile-blocked-users')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-blocked-users')));
     await tester.pumpAndSettle();
     expect(find.text('Blocked users'), findsOneWidget);
@@ -216,8 +220,9 @@ void main() {
         const Offset(0, -700),
       );
       await tester.pumpAndSettle();
+      final retry = find.byKey(const Key('blocked-more-retry')).hitTestable();
       await tester.scrollUntilVisible(
-        find.byKey(const Key('blocked-more-retry')),
+        retry,
         120,
         scrollable: find.descendant(
           of: find.byKey(const Key('blocked-list')),
@@ -230,7 +235,7 @@ void main() {
       expect(container.read(blockedUsersProvider).value!.moreError, isNotNull);
 
       api.listError = null;
-      await tester.tap(find.byKey(const Key('blocked-more-retry')));
+      await tester.tap(retry);
       await tester.pumpAndSettle();
 
       expect(container.read(blockedUsersProvider).value!.items, hasLength(12));

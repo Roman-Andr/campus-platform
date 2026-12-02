@@ -49,6 +49,7 @@ class _ReputationDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final rating = value.rating;
+    final tags = value.tags ?? const <TagCountOutput>[];
     final ratingLabel = switch (value.ratingState) {
       ProfileReputationOutputRatingStateKnown(
         value: ProfileReputationOutputRatingStateValue.fewReviews,
@@ -66,18 +67,23 @@ class _ReputationDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         StatusLabel(data: StatusViewData(label: ratingLabel)),
-        const SizedBox(height: CampusSpace.sm),
-        Text(l10n.profileReputationCompleted(value.completedInteractions)),
-        Text(l10n.profileReputationNoShows(value.noShows)),
-        Text(l10n.profileReputationCancelled(value.cancelledAfterAcceptance)),
-        Text(l10n.profileReputationLateCancellations(value.lateCancellations)),
-        if (value.tags.isNotEmpty) ...[
+        if (value.completedInteractions != null || tags.isNotEmpty)
+          const SizedBox(height: CampusSpace.sm),
+        if (value.completedInteractions case final completed?)
+          Text(l10n.profileReputationCompleted(completed)),
+        if (value.noShows case final noShows?)
+          Text(l10n.profileReputationNoShows(noShows)),
+        if (value.cancelledAfterAcceptance case final cancelled?)
+          Text(l10n.profileReputationCancelled(cancelled)),
+        if (value.lateCancellations case final lateCancellations?)
+          Text(l10n.profileReputationLateCancellations(lateCancellations)),
+        if (tags.isNotEmpty) ...[
           SectionHeading(title: l10n.profileReputationTags),
           Wrap(
             spacing: CampusSpace.sm,
             runSpacing: CampusSpace.xs,
             children: [
-              for (final tag in value.tags)
+              for (final tag in tags)
                 StatusLabel(
                   data: StatusViewData(
                     label: l10n.profileReputationTagCount(

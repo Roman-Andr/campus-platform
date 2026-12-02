@@ -18,7 +18,8 @@ class ReputationClient {
   /// The response carries no contact data, and the counters never include a
   /// review that is not published or is hidden by moderation, so the rating
   /// and the tags cannot reveal such a review. A profile without enough
-  /// eligible ratings reports ``few_reviews`` and no number.
+  /// eligible ratings reports ``few_reviews`` and no number. A graduate or a
+  /// former employee shows only the rating: the counters and tags are null.
   Future<models.ProfileReputationOutput> readProfileReputation({
     Map<String, Object?> extra = const {
       "openapi.security": [
