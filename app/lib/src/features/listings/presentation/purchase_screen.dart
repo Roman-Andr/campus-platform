@@ -17,6 +17,7 @@ import '../application/purchase.dart';
 import '../domain/purchase.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
+import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
 import 'listings_screens.dart';
 
@@ -129,9 +130,9 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final price = normalizePurchasePrice(_price.text)!;
     final min = int.parse(_min.text.trim());
     final max = int.parse(_max.text.trim());
-    final employee =
-        ref.read(myProfileProvider).value?.accountType ==
-        UserOutputAccountType.employee;
+    final user = ref.read(myProfileProvider).value;
+    if (!listingEditorScopes(user).contains(_scope)) return;
+    final employee = user?.accountType == UserOutputAccountType.employee;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final body = PurchaseInput(
       trustMinCompleted: _trust.minimumForCreation,
@@ -162,6 +163,8 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final l = context.l10n;
     final config = ref.watch(helpConfigProvider);
     final user = ref.watch(myProfileProvider).value;
+    final scopes = listingEditorScopes(user);
+    final scopeAvailable = scopes.contains(_scope);
     final employee = user?.accountType == UserOutputAccountType.employee;
     final categories = ref.watch(listingCategoriesProvider);
     final timezone = user?.cityTimezone ?? 'UTC';
@@ -172,7 +175,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
       title: l.purchaseCreateTitle,
       submitLabel: l.listingPublish,
       submitKey: const Key('purchase-submit'),
-      enabled: user != null,
+      enabled: user != null && scopeAvailable,
       save: _save,
       failureMessage: purchaseFailureMessage,
       preview: () => [
@@ -340,21 +343,22 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
           ),
         ),
         FormSection(
+          key: ValueKey(('purchase-visibility', scopeAvailable)),
           title: l.listingEditorScopeAndAudience,
           child: EditorFieldGroup(
             children: [
               DropdownButtonFormField<Visibility>(
                 key: const Key('purchase-scope'),
                 isExpanded: true,
-                initialValue: _scope,
-                decoration: InputDecoration(labelText: l.listingScope),
+                initialValue: scopeAvailable ? _scope : null,
+                decoration: InputDecoration(
+                  labelText: l.listingScope,
+                  errorText: scopeAvailable
+                      ? null
+                      : l.itemEditorUnavailableScope,
+                ),
                 items: [
-                  for (final scope in [
-                    Visibility.city,
-                    if (user?.facultyId != null) Visibility.faculty,
-                    if (user?.dormitoryId != null && !employee)
-                      Visibility.dormitory,
-                  ])
+                  for (final scope in scopes)
                     DropdownMenuItem(
                       value: scope,
                       child: Text(scopeName(l, scope)),

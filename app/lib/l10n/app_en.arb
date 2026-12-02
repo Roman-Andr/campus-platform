@@ -1263,6 +1263,16 @@
     "description": "Accessible label for the number of unread messages.",
     "placeholders": {"count": {"type": "int"}}
   },
+  "chatIncomingRead": "Read by you",
+  "@chatIncomingRead": {"description": "Current member’s read cursor marker in the thread."},
+  "chatGroupInputHint": "Message the group",
+  "@chatGroupInputHint": {"description": "Placeholder for the group conversation composer."},
+  "chatOpenContext": "Open linked listing",
+  "@chatOpenContext": {"description": "Opens the listing linked to a group conversation."},
+  "chatListingContext": "Linked listing",
+  "@chatListingContext": {"description": "Subtitle for the listing linked to a personal conversation."},
+  "chatPhotoReady": "Photo ready",
+  "@chatPhotoReady": {"description": "A photo in the message draft is ready to send."},
   "chatEmpty": "No messages yet. Say hello.",
   "@chatEmpty": {"description":  "Empty personal chat history."},
   "chatInputHint": "Message",
@@ -2563,5 +2573,129 @@
   "listingTrustCompleted": "Completed interactions: {count}",
   "listingTrustNoShowCount": "Uncontested no-shows: {count}",
   "listingTrustDoesNotMeet": "Does not meet trust requirements",
-  "listingTrustRejected": "You do not meet this listing’s trust requirements."
+  "listingTrustRejected": "You do not meet this listing’s trust requirements.",
+  "affiliationConfirmed": "Verified",
+  "@affiliationConfirmed": {
+    "description": "Verified"
+  },
+  "affiliationUnconfirmed": "Unverified",
+  "@affiliationUnconfirmed": {
+    "description": "Unverified"
+  },
+  "affiliationExpired": "Verification expired",
+  "@affiliationExpired": {
+    "description": "Verification expired"
+  },
+  "affiliationRevoked": "Verification revoked",
+  "@affiliationRevoked": {
+    "description": "Verification revoked"
+  },
+  "affiliationNoArea": "Area not selected",
+  "@affiliationNoArea": {
+    "description": "Area not selected"
+  },
+  "affiliationChooseArea": "Select your area in your profile to verify it.",
+  "@affiliationChooseArea": {
+    "description": "Select your area in your profile to verify it."
+  },
+  "affiliationMethods": "Verification is automatic if your university email is on the official list. Otherwise, show your document and code to the headman. If your area has no headman, bring your document to a campus administrator.",
+  "@affiliationMethods": {
+    "description": "Verification is automatic if your university email is on the official list. Otherwise, show your document and code to the headman. If your area has no headman, bring your document to a campus administrator."
+  },
+  "affiliationAppealHint": "You can appeal this decision.",
+  "@affiliationAppealHint": {
+    "description": "You can appeal this decision."
+  },
+  "affiliationShowCode": "Show code to headman",
+  "@affiliationShowCode": {
+    "description": "Show code to headman"
+  },
+  "affiliationRenewalCode": "Show renewal code",
+  "@affiliationRenewalCode": {
+    "description": "Show renewal code"
+  },
+  "affiliationCodeInstructions": "Show this code and your document to the headman. The code refreshes automatically.",
+  "@affiliationCodeInstructions": {
+    "description": "Show this code and your document to the headman. The code refreshes automatically."
+  },
+  "affiliationCodeExpired": "The code has expired. Ask the holder to show a new code and scan it again.",
+  "@affiliationCodeExpired": {
+    "description": "The code has expired. Ask the holder to show a new code and scan it again."
+  },
+  "affiliationCodeUsed": "This code has already been used.",
+  "@affiliationCodeUsed": {
+    "description": "This code has already been used."
+  },
+  "affiliationInvalidCode": "Scan a valid area verification code.",
+  "@affiliationInvalidCode": {
+    "description": "Scan a valid area verification code."
+  },
+  "affiliationWrongArea": "Only the headman of this area can perform this action.",
+  "@affiliationWrongArea": {
+    "description": "Only the headman of this area can perform this action."
+  },
+  "affiliationClaimChanged": "The holder’s claimed area has changed. Ask for a new code.",
+  "@affiliationClaimChanged": {
+    "description": "The holder’s claimed area has changed. Ask for a new code."
+  },
+  "affiliationStateChanged": "Verification is unavailable for the current status. Check the profile for updates.",
+  "@affiliationStateChanged": {
+    "description": "Verification is unavailable for the current status. Check the profile for updates."
+  },
+  "affiliationFeedLocked": "Verify your affiliation to see this area’s feed.",
+  "@affiliationFeedLocked": {
+    "description": "Verify your affiliation to see this area’s feed."
+  },
+  "affiliationHowToVerify": "How to verify",
+  "@affiliationHowToVerify": {
+    "description": "How to verify"
+  },
+  "affiliationScan": "Scan verification code",
+  "@affiliationScan": {
+    "description": "Scan verification code"
+  },
+  "affiliationScanInstructions": "Point the camera at the area verification code.",
+  "@affiliationScanInstructions": {
+    "description": "Point the camera at the area verification code."
+  },
+  "affiliationCheckDocument": "Check the holder’s dormitory pass or student ID before confirming.",
+  "@affiliationCheckDocument": {
+    "description": "Check the holder’s dormitory pass or student ID before confirming."
+  },
+  "affiliationConfirm": "I confirm",
+  "@affiliationConfirm": {
+    "description": "I confirm"
+  },
+  "affiliationScanAgain": "Scan another code",
+  "@affiliationScanAgain": {
+    "description": "Scan another code"
+  },
+  "affiliationManagedClaims": "Verified in your areas",
+  "@affiliationManagedClaims": {
+    "description": "Verified in your areas"
+  },
+  "affiliationRevoke": "Revoke verification",
+  "@affiliationRevoke": {
+    "description": "Revoke verification"
+  },
+  "affiliationReason": "Reason for revocation",
+  "@affiliationReason": {
+    "description": "Reason for revocation"
+  },
+  "affiliationReasonRequired": "Enter a reason for revocation.",
+  "@affiliationReasonRequired": {
+    "description": "Enter a reason for revocation."
+  },
+  "affiliationCancel": "Cancel",
+  "@affiliationCancel": {
+    "description": "Cancel"
+  },
+  "affiliationRoster": "Verified members",
+  "@affiliationRoster": {
+    "description": "The headman’s roster of verified area members."
+  },
+  "affiliationRosterEmpty": "There are no verified members in this area.",
+  "@affiliationRosterEmpty": {
+    "description": "Empty state of the verified area roster."
+  }
 }

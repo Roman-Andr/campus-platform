@@ -705,7 +705,10 @@ async def test_rollback_does_not_publish(session: AsyncSession) -> None:
     )
     assert created_message
     assert await session.scalar(select(func.count()).select_from(ChatMessage)) == 1
-    assert await session.scalar(select(func.count()).select_from(OutboxMessage)) == 1
+    assert set(await session.scalars(select(OutboxMessage.topic))) == {
+        "chat.message",
+        "notifications.send",
+    }
     await session.rollback()
     assert await session.scalar(select(func.count()).select_from(ChatMessage)) == 0
     assert await session.scalar(select(func.count()).select_from(OutboxMessage)) == 0
@@ -739,7 +742,7 @@ async def test_outbox_publishes_stored_message(
         calls.append((channel, data, delivery_id))
 
     monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", fake_publish)
-    assert await process_outbox(sessions, default_chat_settings()) == 1
+    await process_outbox(sessions, default_chat_settings())
     assert len(calls) == 1
     channel, payload, delivery_id = calls[0]
     assert channel == f"chat:{chat.id}"
@@ -763,15 +766,17 @@ async def test_realtime_failure_keeps_message(
         raise ConnectionError("realtime is down")
 
     monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", broken)
-    # Sign-in codes also write the outbox; keep only this message's job.
+    # Clear the sign-in jobs before committing the message.
     await chat_auth.db.execute(delete(OutboxMessage))
     await chat_auth.db.commit()
     sent = await send_message(alice, chat_id, "saved anyway")
     assert sent.status_code == 201, sent.text
 
     # The failed publication stays in the outbox for a retry.
-    assert await process_outbox(sessions, chat_auth.settings) == 1
-    outbox = await chat_auth.db.scalar(select(OutboxMessage))
+    await process_outbox(sessions, chat_auth.settings)
+    outbox = await chat_auth.db.scalar(
+        select(OutboxMessage).where(OutboxMessage.topic == "chat.message")
+    )
     assert outbox is not None
     assert outbox.processed_at is None
     assert outbox.failed_at is None

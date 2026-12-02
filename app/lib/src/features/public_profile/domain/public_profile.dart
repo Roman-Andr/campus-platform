@@ -57,10 +57,14 @@ class ProfileDetails {
     required this.faculty,
     this.dormitory,
     this.course,
+    this.dormitoryAffiliation,
+    this.facultyAffiliation,
   });
 
   final String city;
   final String faculty;
+  final AffiliationState? dormitoryAffiliation;
+  final AffiliationState? facultyAffiliation;
 
   /// Null when the user does not live in a dormitory.
   final String? dormitory;
@@ -144,6 +148,20 @@ class PublicProfile {
                 _ => null,
               },
               course: details.course,
+              dormitoryAffiliation: switch (output.dormitoryAffiliation) {
+                PublicProfileOutputDormitoryAffiliationAffiliationState(
+                  :final value,
+                ) =>
+                  value,
+                _ => null,
+              },
+              facultyAffiliation: switch (output.facultyAffiliation) {
+                PublicProfileOutputFacultyAffiliationAffiliationState(
+                  :final value,
+                ) =>
+                  value,
+                _ => null,
+              },
             )
           : null,
       detailsHidden: output.detailsHidden,

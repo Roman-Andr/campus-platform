@@ -10,6 +10,8 @@ from campus.core.i18n import N_, translate
 from campus.core.outbox import add_message
 
 LISTING_CHANGED = N_("There is an update to your listing.")
+HELP_EXECUTOR_SELECTED = N_("You were selected to help with the request.")
+CHAT_MESSAGE_RECEIVED = N_("You have a new chat message.")
 LISTING_CANCELLED = N_("The author cancelled the listing: {reason}")
 LISTING_WAITLIST_JOINED = N_("Someone joined the queue of your listing.")
 LISTING_WAITLIST_CLEARED = N_("The listing is closed; you are no longer in its queue.")
@@ -38,6 +40,7 @@ CONTENT_RESTORED = N_("The moderator restored your hidden content.")
 IMPORTANT_TYPES = frozenset(
     {
         "listing.offer",
+        "listing.meeting.reminder",
         "listing.purchase.payment",
         "moderation.decided",
         "moderation.hidden",
@@ -55,6 +58,7 @@ def notify(  # noqa: PLR0913 - public producer contract
     *,
     event_id: UUID | None = None,
     message_params: dict[str, Any] | None = None,
+    important: bool = False,
 ) -> None:
     """Enqueue a notification in the caller's transaction, without delivery.
 
@@ -70,7 +74,7 @@ def notify(  # noqa: PLR0913 - public producer contract
             "event_id": str(event_id) if event_id else None,
             "recipients": sorted(str(value) for value in recipients),
             "type": notification_type,
-            "important": notification_type in IMPORTANT_TYPES,
+            "important": important or notification_type in IMPORTANT_TYPES,
             "params": params,
             "text": {
                 locale: translate(message, locale, **(message_params or {}))

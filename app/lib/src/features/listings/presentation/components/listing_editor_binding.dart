@@ -5,14 +5,13 @@ import '../../../../core/api/api_client.dart';
 import '../../../../core/api/api_failure_message.dart';
 import '../../../../core/design_system/components/components.dart';
 import '../../../../core/l10n/l10n.dart';
+import '../../../affiliations/domain/affiliation.dart';
 import 'listing_editor_sections.dart';
 
 List<Visibility> listingEditorScopes(UserOutput? user) => [
   Visibility.city,
-  if (user?.facultyId != null) Visibility.faculty,
-  if (user?.dormitoryId != null &&
-      user?.accountType != UserOutputAccountType.employee)
-    Visibility.dormitory,
+  if (user?.confirmedAreaId(AreaKind.faculty) != null) Visibility.faculty,
+  if (user?.confirmedAreaId(AreaKind.dormitory) != null) Visibility.dormitory,
 ];
 
 String listingEditorAudience(AppLocalizations l, Audience audience) =>

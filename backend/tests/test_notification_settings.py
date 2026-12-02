@@ -12,6 +12,7 @@ import time_machine
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from campus.core import clock
 from campus.modules.identity import User
 from campus.modules.notifications import (
     EffectiveSettings,
@@ -469,6 +470,10 @@ async def test_disabled_type_and_muted_chat_suppress_external(
             auth, owner, kind="message.received", params={"chat_id": str(chat_id)}
         )
         await drain(engine, auth)
+        with time_machine.travel(
+            clock.now() + auth.settings.notification_group_window, tick=False
+        ):
+            await drain(engine, auth)
         assert external == []
         assert len((await feed(owner))["items"]) == 2
 
@@ -481,6 +486,10 @@ async def test_disabled_type_and_muted_chat_suppress_external(
             auth, owner, kind="message.received", params={"chat_id": str(chat_id)}
         )
         await drain(engine, auth)
+        with time_machine.travel(
+            clock.now() + auth.settings.notification_group_window, tick=False
+        ):
+            await drain(engine, auth)
 
     assert len(external) == 1
 

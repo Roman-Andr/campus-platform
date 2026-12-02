@@ -85,6 +85,7 @@ Future<void> _open(
         (_, _) => UserOutput.fromJson({
           ...userJson,
           ...filledProfileJson,
+          if (headman) 'dormitory_affiliation': 'confirmed',
           'roles': headman ? _headmanRoles : const [],
         }),
       ),

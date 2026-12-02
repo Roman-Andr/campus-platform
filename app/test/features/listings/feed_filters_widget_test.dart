@@ -221,23 +221,19 @@ void main() {
       final request = server.sent.lastWhere(
         (request) => request.path == '/api/v1/listings',
       );
-      expect(request.query['area'], 'dormitory');
+      expect(request.query['area'], 'city');
       expect(
-        find.text(
-          'This area shows only university-wide listings for your account.',
-        ),
+        find.text('Verify your affiliation to see this area’s feed.'),
         findsOneWidget,
       );
-      expect(find.text('University notice'), findsOneWidget);
+      expect(find.text('University notice'), findsNothing);
 
       await tester.tap(find.byKey(const Key('shell-tasks')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('shell-home')));
       await tester.pumpAndSettle();
       expect(
-        find.text(
-          'This area shows only university-wide listings for your account.',
-        ),
+        find.text('Verify your affiliation to see this area’s feed.'),
         findsOneWidget,
       );
 
@@ -299,7 +295,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     final headman = FakeHttpAdapter(
-      me: {...userJson, ...filledProfileJson, 'roles': headmanRoles},
+      me: {
+        ...userJson,
+        ...filledProfileJson,
+        'dormitory_affiliation': 'confirmed',
+        'roles': headmanRoles,
+      },
     );
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: headman);
     await tester.tap(find.byKey(const Key('shell-create')));
@@ -311,7 +312,12 @@ void main() {
     english(tester);
     final server =
         FakeHttpAdapter(
-          me: {...userJson, ...filledProfileJson, 'roles': headmanRoles},
+          me: {
+            ...userJson,
+            ...filledProfileJson,
+            'dormitory_affiliation': 'confirmed',
+            'roles': headmanRoles,
+          },
         )..route((options) {
           if (options.path.endsWith('/publications')) {
             return jsonBody(
@@ -372,7 +378,12 @@ void main() {
     };
     final server =
         FakeHttpAdapter(
-          me: {...userJson, ...filledProfileJson, 'roles': headmanRoles},
+          me: {
+            ...userJson,
+            ...filledProfileJson,
+            'dormitory_affiliation': 'confirmed',
+            'roles': headmanRoles,
+          },
         )..route((options) {
           if (options.path.endsWith('/unpin')) {
             return jsonBody(200, {...publication, 'pinned_until': null});
@@ -416,7 +427,12 @@ void main() {
     };
     final server =
         FakeHttpAdapter(
-          me: {...userJson, ...filledProfileJson, 'roles': headmanRoles},
+          me: {
+            ...userJson,
+            ...filledProfileJson,
+            'dormitory_affiliation': 'confirmed',
+            'roles': headmanRoles,
+          },
         )..route((options) {
           if (options.method == 'PATCH' &&
               options.path == '/api/v1/listings/pub-1') {

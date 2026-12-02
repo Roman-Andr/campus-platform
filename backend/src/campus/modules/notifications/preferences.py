@@ -4,8 +4,8 @@ The notification row is always stored: quiet hours, a disabled type and a
 muted chat only suppress external delivery (the in-app feed stays complete).
 Quiet hours use the wall clock of the user's city, read live from the
 profile, so a city change applies without touching the settings row.
-Important events bypass quiet hours, but not an explicit type or chat mute;
-grouping and priority are a separate policy (#88).
+Important events bypass quiet hours. The explicit type and chat preferences
+apply to every external delivery.
 """
 
 from dataclasses import dataclass

@@ -47,6 +47,11 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
   Future<void> _publish(SkillInput body) async {
     if (_busy) return;
     final l = context.l10n;
+    final viewer = ref.read(myProfileProvider).value;
+    if (!listingEditorScopes(viewer).contains(body.visibility)) {
+      setState(() => _error = l.itemEditorUnavailableScope);
+      return;
+    }
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() {
       _busy = true;

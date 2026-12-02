@@ -307,28 +307,35 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final scopes = <Object?>[];
-    final server = FakeHttpAdapter(feed: null)
-      ..route((options) {
-        if (options.path.endsWith('/token/refresh')) {
-          return jsonBody(200, tokensJson(1));
-        }
-        final area = options.queryParameters['area'];
-        scopes.add(area);
-        final more = options.queryParameters['cursor'] != null;
-        return jsonBody(
-          200,
-          pageJson([
-            {
-              ...listingJson(id: more ? 'second' : 'first'),
-              'title': more
-                  ? 'Second desk'
-                  : area == 'faculty'
-                  ? 'Faculty desk'
-                  : 'City desk',
-            },
-          ], next: more ? null : 'next'),
-        );
-      });
+    final server =
+        FakeHttpAdapter(
+          feed: null,
+          me: {
+            ...userJson,
+            ...filledProfileJson,
+            'faculty_affiliation': 'confirmed',
+          },
+        )..route((options) {
+          if (options.path.endsWith('/token/refresh')) {
+            return jsonBody(200, tokensJson(1));
+          }
+          final area = options.queryParameters['area'];
+          scopes.add(area);
+          final more = options.queryParameters['cursor'] != null;
+          return jsonBody(
+            200,
+            pageJson([
+              {
+                ...listingJson(id: more ? 'second' : 'first'),
+                'title': more
+                    ? 'Second desk'
+                    : area == 'faculty'
+                    ? 'Faculty desk'
+                    : 'City desk',
+              },
+            ], next: more ? null : 'next'),
+          );
+        });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     expect(find.text('City desk'), findsOneWidget);
     await tester.ensureVisible(find.text('Load more'));

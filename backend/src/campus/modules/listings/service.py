@@ -50,6 +50,7 @@ from campus.modules.listings.models import (
     WaitlistStatus,
 )
 from campus.modules.notifications import (
+    HELP_EXECUTOR_SELECTED,
     LISTING_CANCELLED,
     LISTING_OFFER,
     LISTING_OFFER_EXPIRED,
@@ -2341,22 +2342,32 @@ def record(  # noqa: PLR0913, PLR0917 - event fields
         via_assistant=via_assistant,
         offline_qr=offline_qr,
     )
+    params = {
+        "listing_id": str(listing.id),
+        "interaction_id": str(interaction.id) if interaction else None,
+        "action": action,
+        "status": interaction.status if interaction else listing.status,
+        "reason": reason,
+        "version": listing.version,
+    }
     recipients = {listing.author_id}
-    if interaction:
-        recipients.add(interaction.participant_id)
-    notify(
-        session,
-        recipients,
-        "listing.activity",
-        {
-            "listing_id": str(listing.id),
-            "interaction_id": str(interaction.id) if interaction else None,
-            "action": action,
-            "status": interaction.status if interaction else listing.status,
-            "reason": reason,
-            "version": listing.version,
-        },
-    )
+    if interaction is not None:
+        if (
+            listing.kind == "help"
+            and previous == InteractionStatus.PENDING
+            and interaction.status == InteractionStatus.ACCEPTED
+        ):
+            notify(
+                session,
+                {interaction.participant_id},
+                "listing.activity",
+                params,
+                message=HELP_EXECUTOR_SELECTED,
+                important=True,
+            )
+        else:
+            recipients.add(interaction.participant_id)
+    notify(session, recipients, "listing.activity", params)
 
 
 def change_listing(  # noqa: PLR0913 - transition fields
