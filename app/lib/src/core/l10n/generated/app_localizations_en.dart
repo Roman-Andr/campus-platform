@@ -285,7 +285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountEmployee => 'Employee';
 
   @override
-  String get profileAccountAlumni => 'Alumnus';
+  String get profileAccountAlumni => 'Graduate';
 
   @override
   String get profileAccountFormerEmployee => 'Former employee';
@@ -3770,6 +3770,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReputationTitle => 'Reputation';
+
+  @override
+  String get publicProfileTitle => 'Profile';
+
+  @override
+  String get publicProfileLimited =>
+      'A graduate\'s or former employee\'s profile shows only the rating and reviews.';
+
+  @override
+  String get publicProfileRating => 'Rating';
+
+  @override
+  String publicProfileRatingValue(String rating, int count) {
+    return '$rating of 5 · ratings: $count';
+  }
+
+  @override
+  String get publicProfileFewReviews => 'Too few reviews yet';
+
+  @override
+  String get publicProfileCounters => 'Interactions';
+
+  @override
+  String get publicProfileCompleted => 'Completed';
+
+  @override
+  String get publicProfileNoShows => 'No-shows';
+
+  @override
+  String get publicProfileCancelledAfterAcceptance =>
+      'Cancelled after acceptance';
+
+  @override
+  String get publicProfileLateCancellations => 'Late cancellations';
+
+  @override
+  String get publicProfileTags => 'Mentioned in reviews';
+
+  @override
+  String publicProfileTagCount(String tag, int count) {
+    return '$tag: $count';
+  }
+
+  @override
+  String get publicProfileDetails => 'Study and housing';
+
+  @override
+  String get publicProfileDetailsHidden =>
+      'The dormitory, faculty and year are hidden by privacy settings.';
+
+  @override
+  String get publicProfileDetailsEmpty => 'The profile is not filled in yet.';
+
+  @override
+  String get publicProfilePreview => 'How others see my profile';
+
+  @override
+  String get detailsPolicyTitle => 'Who sees my dormitory, faculty and year';
+
+  @override
+  String get detailsPolicyIntro =>
+      'This setting applies on all your devices. Your e-mail is never shown on your profile.';
+
+  @override
+  String get detailsPolicyStudents => 'All students';
+
+  @override
+  String get detailsPolicyStudentsHint =>
+      'Students always see them; employees and graduates only after an accepted interaction with you.';
+
+  @override
+  String get detailsPolicyRelated => 'Only people I\'ve interacted with';
+
+  @override
+  String get detailsPolicyRelatedHint =>
+      'Only the other side of an interaction the listing author accepted sees them. Unaccepted responders do not.';
 
   @override
   String get profileReputationFewRatings => 'Few ratings';

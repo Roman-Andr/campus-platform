@@ -922,7 +922,7 @@ async def test_a_reader_of_every_role_sees_the_same_aggregates_without_contacts(
     assert unknown.json()["code"] == "not_found"
 
 
-async def test_an_alumni_profile_keeps_its_rating_and_counters(
+async def test_an_alumni_profile_keeps_its_rating_and_hides_counters(
     auth: Auth, places: Places, owner: Account
 ) -> None:
     author = await new_account(auth, places, "alumni-author@university.example")
@@ -951,7 +951,16 @@ async def test_an_alumni_profile_keeps_its_rating_and_counters(
     assert profile["rating"] == pytest.approx(5.0)
     assert profile["rating_state"] == "rated"
     assert profile["rating_count"] == 4
-    assert profile["completed_interactions"] == 4
+    # Module 2, item 4: a graduate shows only the rating; the counters are
+    # kept in the projection but left out of the public output.
+    assert profile["completed_interactions"] is None
+    assert profile["tags"] is None
+    stored = await owner.auth.db.scalar(
+        select(ProfileAggregate.completed_interactions).where(
+            ProfileAggregate.user_id == g
+        )
+    )
+    assert stored == 4
 
 
 async def test_the_smoothing_constant_and_weights_are_configuration(

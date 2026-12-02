@@ -5,8 +5,12 @@ from uuid import UUID
 
 from fastapi import Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from campus.core.config import Settings
 from campus.core.web import CurrentUser, DbSession, Problem, api_router
+from campus.modules.identity import INACTIVE_ACCOUNT_TYPES, User
 from campus.modules.reputation.aggregates import (
     ProfileReputation,
     profile_reputation,
@@ -20,6 +24,11 @@ reputation_router = api_router(
         404: {"model": Problem},
         422: {"model": Problem},
     },
+)
+
+
+LIMITED = (
+    " Null for a graduate or a former employee: their profile shows only the rating."
 )
 
 
@@ -53,31 +62,49 @@ class ProfileReputationOutput(BaseModel):
             " the pair limit of the UTC calendar month."
         ),
     )
-    completed_interactions: int = Field(
-        ge=0, description="Completed interactions of either side of the profile."
+    completed_interactions: int | None = Field(
+        ge=0,
+        description="Completed interactions of either side of the profile." + LIMITED,
     )
-    no_shows: int = Field(
+    no_shows: int | None = Field(
         ge=0,
         description=(
             "Counted no-shows only: a disputed or removed mark is not final"
-            " and is not included."
+            " and is not included." + LIMITED
         ),
     )
-    cancelled_after_acceptance: int = Field(
-        ge=0, description="Cancellations the user made after the acceptance."
+    cancelled_after_acceptance: int | None = Field(
+        ge=0,
+        description="Cancellations the user made after the acceptance." + LIMITED,
     )
-    late_cancellations: int = Field(
-        ge=0, description="Late cancellations charged to the user."
+    late_cancellations: int | None = Field(
+        ge=0, description="Late cancellations charged to the user." + LIMITED
     )
-    tags: list[TagCountOutput] = Field(
+    tags: list[TagCountOutput] | None = Field(
         description=(
             "Tag counters of the public reviews about the user, most used first."
+            + LIMITED
         )
     )
 
 
-def output(value: ProfileReputation) -> ProfileReputationOutput:
+def output(
+    value: ProfileReputation, *, limited: bool = False
+) -> ProfileReputationOutput:
+    """The output of ``value``; a ``limited`` profile keeps only the rating."""
     ordered = sorted(value.tag_counts.items(), key=lambda item: (-item[1], item[0]))
+    if limited:
+        return ProfileReputationOutput(
+            user_id=value.user_id,
+            rating=value.rating,
+            rating_state=value.rating_state,
+            rating_count=value.rating_count,
+            completed_interactions=None,
+            no_shows=None,
+            cancelled_after_acceptance=None,
+            late_cancellations=None,
+            tags=None,
+        )
     return ProfileReputationOutput(
         user_id=value.user_id,
         rating=value.rating,
@@ -89,6 +116,22 @@ def output(value: ProfileReputation) -> ProfileReputationOutput:
         late_cancellations=value.late_cancellations,
         tags=[TagCountOutput(tag=tag, count=count) for tag, count in ordered],
     )
+
+
+async def public_reputation(
+    session: AsyncSession, user_id: UUID, settings: Settings
+) -> ProfileReputationOutput:
+    """The aggregates a profile page may show, by the subject's account type.
+
+    A graduate or a former employee shows only the rating (specification,
+    5.1.1, module 2, item 4): the counters and the tags are left out for
+    every reader. An unknown user answers 404.
+    """
+    value = await profile_reputation(session, user_id, settings)
+    account_type = await session.scalar(
+        select(User.account_type).where(User.id == user_id)
+    )
+    return output(value, limited=account_type in INACTIVE_ACCOUNT_TYPES)
 
 
 @reputation_router.get("")
@@ -103,7 +146,7 @@ async def read_profile_reputation(
     The response carries no contact data, and the counters never include a
     review that is not published or is hidden by moderation, so the rating
     and the tags cannot reveal such a review. A profile without enough
-    eligible ratings reports ``few_reviews`` and no number.
+    eligible ratings reports ``few_reviews`` and no number. A graduate or a
+    former employee shows only the rating: the counters and tags are null.
     """
-    value = await profile_reputation(session, user_id, request.app.state.settings)
-    return output(value)
+    return await public_reputation(session, user_id, request.app.state.settings)

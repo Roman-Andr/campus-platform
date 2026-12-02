@@ -75,7 +75,9 @@ class User(Entity):
     message_policy: Mapped[str] = mapped_column(
         String(16), default="all", server_default=text("'all'")
     )
-
+    # Who sees the dormitory, faculty and course on the public profile: every
+    # student, or only the other side of an accepted interaction. Graduates
+    # and former employees show none of them whatever the choice.
     area_privacy: Mapped[str] = mapped_column(
         String(8), default="students", server_default=text("'students'")
     )

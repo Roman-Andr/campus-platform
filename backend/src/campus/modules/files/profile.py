@@ -84,6 +84,14 @@ async def _discard(session: AsyncSession, settings: Settings, file: File) -> Non
         await storage_io(storage.delete, file.key + suffix)
 
 
+async def profile_photo(
+    session: AsyncSession, settings: Settings, user_id: UUID
+) -> ProfilePhoto | None:
+    """The user's profile photo with fresh signed links, or ``None``."""
+    file = await session.scalar(select(File).where(File.profile_user_id == user_id))
+    return None if file is None else photo_output(settings, file)
+
+
 @router.get("", responses={404: {"model": Problem, "description": "No photo."}})
 async def get_my_photo(
     request: Request, response: Response, session: DbSession, principal: CurrentUser

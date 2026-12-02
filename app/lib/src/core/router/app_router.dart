@@ -35,6 +35,8 @@ import '../../features/profile/application/my_profile.dart';
 import '../../features/profile/presentation/profile_form_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/profile_steps.dart';
+import '../../features/public_profile/presentation/details_policy_screen.dart';
+import '../../features/public_profile/presentation/public_profile_screen.dart';
 import '../../features/qr/domain/qr_availability.dart';
 import '../../features/qr/presentation/qr_presenter_screen.dart';
 import '../../features/qr/presentation/qr_scanner_screen.dart';
@@ -73,6 +75,7 @@ abstract final class AppRoutes {
   static const profileSkills = '/profile/skills';
   static const messagePolicy = '/profile/message-policy';
   static const blockedUsers = '/profile/blocked';
+  static const detailsPolicy = '/profile/details-privacy';
   static const notifications = '/notifications';
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
@@ -89,6 +92,13 @@ abstract final class AppRoutes {
 
   /// The place offer opened by a notification; the path keeps the listing id.
   static const placeOfferPath = '/offers/:listingId';
+
+  /// Another user's public profile.
+  static const userProfilePath = '/users/:userId';
+
+  /// The public profile of [userId].
+  static String userProfileOf(String userId) =>
+      '/users/${Uri.encodeComponent(userId)}';
 
   /// The published reviews about a user.
   static const userReviewsPath = '/users/:userId/reviews';
@@ -330,6 +340,11 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
+        path: AppRoutes.userProfilePath,
+        builder: (context, state) =>
+            PublicProfileScreen(userId: state.pathParameters['userId']!),
+      ),
+      GoRoute(
         path: AppRoutes.userReviewsPath,
         builder: (context, state) =>
             ProfileReviewsScreen(userId: state.pathParameters['userId']!),
@@ -465,6 +480,10 @@ GoRoute _branchRoute(
       GoRoute(
         path: AppRoutes.blockedUsers.split('/').last,
         builder: (context, state) => const BlockedUsersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.detailsPolicy.split('/').last,
+        builder: (context, state) => const DetailsPolicyScreen(),
       ),
     ],
   ),

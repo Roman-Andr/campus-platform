@@ -584,7 +584,7 @@ abstract class AppLocalizations {
   /// **'Сотрудник'**
   String get profileAccountEmployee;
 
-  /// Account type label of university graduates.
+  /// Account type label of graduates.
   ///
   /// In ru, this message translates to:
   /// **'Выпускник'**
@@ -6655,6 +6655,138 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Репутация'**
   String get profileReputationTitle;
+
+  /// Title of another user's public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль'**
+  String get publicProfileTitle;
+
+  /// Notice on a limited public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль выпускника или бывшего сотрудника: видны только рейтинг и отзывы.'**
+  String get publicProfileLimited;
+
+  /// Rating row of a public profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг'**
+  String get publicProfileRating;
+
+  /// Smoothed rating and the number of eligible ratings.
+  ///
+  /// In ru, this message translates to:
+  /// **'{rating} из 5 · оценок: {count}'**
+  String publicProfileRatingValue(String rating, int count);
+
+  /// Shown instead of a rating while a profile has up to three ratings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока мало отзывов'**
+  String get publicProfileFewReviews;
+
+  /// Heading of the public profile counters.
+  ///
+  /// In ru, this message translates to:
+  /// **'Взаимодействия'**
+  String get publicProfileCounters;
+
+  /// Counter of completed interactions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершено'**
+  String get publicProfileCompleted;
+
+  /// Counter of counted no-shows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявки'**
+  String get publicProfileNoShows;
+
+  /// Counter of cancellations after acceptance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменено после принятия'**
+  String get publicProfileCancelledAfterAcceptance;
+
+  /// Counter of late cancellations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздние отмены'**
+  String get publicProfileLateCancellations;
+
+  /// Heading of review tag counters.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечают в отзывах'**
+  String get publicProfileTags;
+
+  /// A review tag and the number of reviews with it.
+  ///
+  /// In ru, this message translates to:
+  /// **'{tag}: {count}'**
+  String publicProfileTagCount(String tag, int count);
+
+  /// Heading of the dormitory, faculty and course section.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учёба и проживание'**
+  String get publicProfileDetails;
+
+  /// Shown when the owner's settings hide the details from the reader.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общежитие, факультет и курс скрыты настройками приватности.'**
+  String get publicProfileDetailsHidden;
+
+  /// Shown when the owner has not filled in the profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль ещё не заполнен.'**
+  String get publicProfileDetailsEmpty;
+
+  /// Own profile link to the public profile page.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как мой профиль видят другие'**
+  String get publicProfilePreview;
+
+  /// Title of the profile details privacy screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто видит общежитие, факультет и курс'**
+  String get detailsPolicyTitle;
+
+  /// Explains that the setting is stored on the server.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройка действует на всех ваших устройствах. Почта в профиле не показывается никому.'**
+  String get detailsPolicyIntro;
+
+  /// Policy: every student sees the details.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все студенты'**
+  String get detailsPolicyStudents;
+
+  /// Explanation of the all students policy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Студенты видят их всегда; сотрудники и выпускники — после принятого взаимодействия с вами.'**
+  String get detailsPolicyStudentsHint;
+
+  /// Policy: only the other side of an accepted interaction sees the details.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только участники общих взаимодействий'**
+  String get detailsPolicyRelated;
+
+  /// Explanation of the related-only policy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видны только второй стороне взаимодействия, принятого автором объявления. Откликнувшиеся без принятия их не видят.'**
+  String get detailsPolicyRelatedHint;
 
   /// Label for the server state few_reviews.
   ///

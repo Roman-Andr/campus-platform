@@ -705,7 +705,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/users/{user_id}': {
+  '/api/v1/users/{user_id}/privacy': {
     parameters: {
       query?: never;
       header?: never;
@@ -713,11 +713,16 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Read Public Profile
-     * @description Read the public profile's area fields, subject to the owner's privacy.
+     * Get Privacy
+     * @description The profile privacy settings; only their owner reads them.
      */
-    get: operations['read_public_profile'];
-    put?: never;
+    get: operations['get_privacy'];
+    /**
+     * Update Privacy
+     * @description Change who sees the dormitory, faculty and course on the public
+     *     profile. Only the owner may: any other user answers ``403 forbidden``.
+     */
+    put: operations['update_privacy'];
     post?: never;
     delete?: never;
     options?: never;
@@ -3283,9 +3288,34 @@ export interface paths {
      *     The response carries no contact data, and the counters never include a
      *     review that is not published or is hidden by moderation, so the rating
      *     and the tags cannot reveal such a review. A profile without enough
-     *     eligible ratings reports ``few_reviews`` and no number.
+     *     eligible ratings reports ``few_reviews`` and no number. A graduate or a
+     *     former employee shows only the rating: the counters and tags are null.
      */
     get: operations['read_profile_reputation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{user_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Public Profile
+     * @description The public profile page of a user as the signed-in reader sees it.
+     *
+     *     The reviews are paged by ``GET /users/{user_id}/reviews``. Names of
+     *     places and skills are in the request language. The photo links are
+     *     signed and expire, so the response is not cached.
+     */
+    get: operations['get_public_profile'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3477,23 +3507,6 @@ export interface components {
        * @enum {string}
        */
       policy: 'students' | 'related';
-    };
-    /** AreaProfileOutput */
-    AreaProfileOutput: {
-      /**
-       * Dormitory Id
-       * @description Empty when there is no visible dormitory.
-       */
-      dormitory_id?: string | null;
-      /** Faculty Id */
-      faculty_id?: string | null;
-      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
-      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
-      /**
-       * Course
-       * @description Year of study.
-       */
-      course?: number | null;
     };
     /** AttendanceCodeInput */
     AttendanceCodeInput: {
@@ -3770,7 +3783,7 @@ export interface components {
        * Account Type
        * @enum {string}
        */
-      account_type: 'student' | 'employee' | 'former_employee';
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
       /**
        * Blocked At
        * Format: date-time
@@ -6678,6 +6691,22 @@ export interface components {
       /** Items */
       items: components['schemas']['PhotoOutput'][];
     };
+    /**
+     * PlaceOutput
+     * @description A city, faculty or dormitory of the university reference data.
+     */
+    PlaceOutput: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Name
+       * @description In the request language.
+       */
+      name: string;
+    };
     /** Position */
     Position: {
       /** Epoch */
@@ -6751,6 +6780,26 @@ export interface components {
        * @description Send the next open-chat heartbeat after this interval.
        */
       heartbeat_interval_seconds: number;
+    };
+    /**
+     * PrivacyInput
+     * @description The new profile privacy settings.
+     */
+    PrivacyInput: {
+      /**
+       * Details Policy
+       * @description ``students``: every student sees the dormitory, faculty and course; employees and graduates see them only after an accepted interaction. ``related``: only the other side of an accepted interaction sees them.
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
+    };
+    /** PrivacyOutput */
+    PrivacyOutput: {
+      /**
+       * Details Policy
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
     };
     /**
      * Problem
@@ -6999,6 +7048,21 @@ export interface components {
       available_at?: string | null;
     };
     /**
+     * ProfileDetailsOutput
+     * @description Where the user studies and lives, shown by the privacy settings.
+     */
+    ProfileDetailsOutput: {
+      city: components['schemas']['PlaceOutput'];
+      faculty: components['schemas']['PlaceOutput'];
+      /** @description Empty when the user does not live in a dormitory. */
+      dormitory: components['schemas']['PlaceOutput'] | null;
+      /**
+       * Course
+       * @description Year of study; employees have none.
+       */
+      course: number | null;
+    };
+    /**
      * ProfileInput
      * @description The whole profile; omitted fields are not kept.
      */
@@ -7085,29 +7149,29 @@ export interface components {
       rating_count: number;
       /**
        * Completed Interactions
-       * @description Completed interactions of either side of the profile.
+       * @description Completed interactions of either side of the profile. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      completed_interactions: number;
+      completed_interactions: number | null;
       /**
        * No Shows
-       * @description Counted no-shows only: a disputed or removed mark is not final and is not included.
+       * @description Counted no-shows only: a disputed or removed mark is not final and is not included. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      no_shows: number;
+      no_shows: number | null;
       /**
        * Cancelled After Acceptance
-       * @description Cancellations the user made after the acceptance.
+       * @description Cancellations the user made after the acceptance. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      cancelled_after_acceptance: number;
+      cancelled_after_acceptance: number | null;
       /**
        * Late Cancellations
-       * @description Late cancellations charged to the user.
+       * @description Late cancellations charged to the user. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      late_cancellations: number;
+      late_cancellations: number | null;
       /**
        * Tags
-       * @description Tag counters of the public reviews about the user, most used first.
+       * @description Tag counters of the public reviews about the user, most used first. Null for a graduate or a former employee: their profile shows only the rating.
        */
-      tags: components['schemas']['TagCountOutput'][];
+      tags: components['schemas']['TagCountOutput'][] | null;
     };
     /** PublicComplaintReasonList */
     PublicComplaintReasonList: {
@@ -7132,6 +7196,58 @@ export interface components {
       rules_version: number;
       /** Rules Clause */
       rules_clause: string;
+    };
+    /**
+     * PublicProfileOutput
+     * @description What another user sees on a profile page; never an e-mail address.
+     */
+    PublicProfileOutput: {
+      /**
+       * Dormitory Id
+       * @description Empty when there is no visible dormitory.
+       */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
+      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
+      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
+      /**
+       * Course
+       * @description Year of study.
+       */
+      course?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
+      /**
+       * Account Type
+       * @description The type label of the account.
+       * @enum {string}
+       */
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
+      /**
+       * Limited
+       * @description A graduate or a former employee: only the name, the type label, the rating and the reviews are shown.
+       */
+      limited: boolean;
+      /** @description Empty without a photo and on a limited profile. */
+      photo: components['schemas']['ProfilePhoto'] | null;
+      /** @description Empty on a limited profile. */
+      skills: components['schemas']['SkillsOutput'] | null;
+      reputation: components['schemas']['ProfileReputationOutput'];
+      /** @description Dormitory, faculty and course; empty when hidden by the privacy settings, not filled in yet or on a limited profile. */
+      details: components['schemas']['ProfileDetailsOutput'] | null;
+      /**
+       * Details Hidden
+       * @description The details exist but the privacy settings hide them from the reader.
+       */
+      details_hidden: boolean;
     };
     /** PublicationInput */
     PublicationInput: {
@@ -8194,6 +8310,13 @@ export interface components {
        * @enum {string}
        */
       message_policy: 'all' | 'related';
+      /**
+       * Details Policy
+       * @description Who sees the dormitory, faculty and course on the public profile: every student, or only the other side of an accepted interaction.
+       * @default students
+       * @enum {string}
+       */
+      details_policy: 'students' | 'related';
     };
     /**
      * Visibility
@@ -11906,7 +12029,7 @@ export interface operations {
       };
     };
   };
-  read_public_profile: {
+  get_privacy: {
     parameters: {
       query?: never;
       header: {
@@ -11928,7 +12051,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AreaProfileOutput'];
+          'application/json': components['schemas']['PrivacyOutput'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -11940,7 +12063,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Unauthorized */
+      /** @description Not signed in. */
       401: {
         headers: {
           [name: string]: unknown;
@@ -11949,7 +12072,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      /** @description Not the owner of the settings. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -11958,8 +12081,8 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Not Found */
-      404: {
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -11967,7 +12090,85 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  update_privacy: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrivacyInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PrivacyOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not the owner of the settings. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
       422: {
         headers: {
           [name: string]: unknown;
@@ -27341,6 +27542,96 @@ export interface operations {
         };
       };
       /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_public_profile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicProfileOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
       422: {
         headers: {
           [name: string]: unknown;

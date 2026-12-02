@@ -358,7 +358,16 @@ async def test_public_fields_and_states_use_same_privacy(
         response = await account.auth.client.get(path, headers=account.headers)
         assert response.status_code == 200
         result: dict[str, object] = response.json()
-        return result
+        return {
+            key: result[key]
+            for key in (
+                "dormitory_id",
+                "faculty_id",
+                "course",
+                "dormitory_affiliation",
+                "faculty_affiliation",
+            )
+        }
 
     shown = await public(borrower)
     assert shown["dormitory_id"]

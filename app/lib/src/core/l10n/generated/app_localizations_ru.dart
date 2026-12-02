@@ -3763,6 +3763,81 @@ class AppLocalizationsRu extends AppLocalizations {
   String get profileReputationTitle => 'Репутация';
 
   @override
+  String get publicProfileTitle => 'Профиль';
+
+  @override
+  String get publicProfileLimited =>
+      'Профиль выпускника или бывшего сотрудника: видны только рейтинг и отзывы.';
+
+  @override
+  String get publicProfileRating => 'Рейтинг';
+
+  @override
+  String publicProfileRatingValue(String rating, int count) {
+    return '$rating из 5 · оценок: $count';
+  }
+
+  @override
+  String get publicProfileFewReviews => 'Пока мало отзывов';
+
+  @override
+  String get publicProfileCounters => 'Взаимодействия';
+
+  @override
+  String get publicProfileCompleted => 'Завершено';
+
+  @override
+  String get publicProfileNoShows => 'Неявки';
+
+  @override
+  String get publicProfileCancelledAfterAcceptance => 'Отменено после принятия';
+
+  @override
+  String get publicProfileLateCancellations => 'Поздние отмены';
+
+  @override
+  String get publicProfileTags => 'Отмечают в отзывах';
+
+  @override
+  String publicProfileTagCount(String tag, int count) {
+    return '$tag: $count';
+  }
+
+  @override
+  String get publicProfileDetails => 'Учёба и проживание';
+
+  @override
+  String get publicProfileDetailsHidden =>
+      'Общежитие, факультет и курс скрыты настройками приватности.';
+
+  @override
+  String get publicProfileDetailsEmpty => 'Профиль ещё не заполнен.';
+
+  @override
+  String get publicProfilePreview => 'Как мой профиль видят другие';
+
+  @override
+  String get detailsPolicyTitle => 'Кто видит общежитие, факультет и курс';
+
+  @override
+  String get detailsPolicyIntro =>
+      'Настройка действует на всех ваших устройствах. Почта в профиле не показывается никому.';
+
+  @override
+  String get detailsPolicyStudents => 'Все студенты';
+
+  @override
+  String get detailsPolicyStudentsHint =>
+      'Студенты видят их всегда; сотрудники и выпускники — после принятого взаимодействия с вами.';
+
+  @override
+  String get detailsPolicyRelated => 'Только участники общих взаимодействий';
+
+  @override
+  String get detailsPolicyRelatedHint =>
+      'Видны только второй стороне взаимодействия, принятого автором объявления. Откликнувшиеся без принятия их не видят.';
+
+  @override
   String get profileReputationFewRatings => 'Мало оценок';
 
   @override

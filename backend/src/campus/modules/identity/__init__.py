@@ -42,11 +42,19 @@ from campus.modules.identity.models import (
     UserSkill,
 )
 from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
-from campus.modules.identity.profile import ProfiledUser, public_profile_router
+from campus.modules.identity.profile import (
+    AccountKind,
+    AreaProfileOutput,
+    DetailsPolicy,
+    ProfiledUser,
+    area_profile_output,
+    privacy_router,
+)
 from campus.modules.identity.profile import router as profile_router
 from campus.modules.identity.recovery import recover_login_email
 from campus.modules.identity.retention import delete_expired_credentials
 from campus.modules.identity.role_management import (
+    INACTIVE_ACCOUNT_TYPES,
     LAST_ADMINISTRATOR,
     ROLE_ALREADY_ASSIGNED,
     ROLE_ASSIGNMENT_NOT_FOUND,
@@ -72,18 +80,23 @@ from campus.modules.identity.session_events import (
 from campus.modules.identity.sessions import revoke_user_sessions
 from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
+from campus.modules.identity.skills import SkillsOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
 
 __all__ = [
+    "INACTIVE_ACCOUNT_TYPES",
     "LAST_ADMINISTRATOR",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
+    "AccountKind",
     "Affiliation",
     "AreaKind",
+    "AreaProfileOutput",
     "Block",
     "ConfirmationChannel",
     "ConsentChange",
     "ConsentDecision",
+    "DetailsPolicy",
     "DocumentKind",
     "DocumentVersion",
     "FirstAdminInput",
@@ -99,10 +112,12 @@ __all__ = [
     "SessionsRevoked",
     "SignInCode",
     "SkillTag",
+    "SkillsOutput",
     "User",
     "UserEmail",
     "UserSkill",
     "admin_router",
+    "area_profile_output",
     "assign_role",
     "blocked_between",
     "check_consents",
@@ -117,8 +132,8 @@ __all__ = [
     "lock_affiliation_user",
     "lock_consent_state",
     "notify_account_security",
+    "privacy_router",
     "profile_router",
-    "public_profile_router",
     "publish_document",
     "recover_login_email",
     "replay_consent_events",
@@ -137,4 +152,5 @@ __all__ = [
     "skills_router",
     "user_affiliations",
     "user_role_assignments",
+    "user_skills",
 ]

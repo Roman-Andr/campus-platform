@@ -157,6 +157,8 @@ void main() {
       300,
       scrollable: profileScroll,
     );
+    await tester.ensureVisible(find.byKey(const Key('profile-message-policy')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-message-policy')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('policy-all')), findsOneWidget);
@@ -168,6 +170,8 @@ void main() {
       300,
       scrollable: profileScroll,
     );
+    await tester.ensureVisible(find.byKey(const Key('profile-blocked-users')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-blocked-users')));
     await tester.pumpAndSettle();
     expect(find.text('Blocked users'), findsOneWidget);
