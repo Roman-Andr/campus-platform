@@ -14,14 +14,14 @@ from uuid import UUID, uuid4, uuid5
 import httpx2
 import pytest
 import time_machine
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus.core import clock
 from campus.core.audit import AuditRecord
 from campus.core.db import create_session_factory
 from campus.core.outbox import OutboxMessage, process_outbox
-from campus.modules.identity import Role, RoleAssignment
+from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import (
     Interaction,
     InteractionStatus,
@@ -49,6 +49,7 @@ from tests.test_event_attendance import event_at, signup
 from tests.test_identity import Auth
 from tests.test_listing_purchase import (
     join,
+    open_payment,
     publish_purchase,
 )
 from tests.test_listings import (
@@ -668,6 +669,8 @@ async def test_payment_dispute_closes_after_seven_days(
     assert (await join(borrower, listing, 1)).status_code == 201
     with at(deadline + timedelta(seconds=1)):
         assert await _deadlines(owner) == 1
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
         claim = await api_request(
             borrower,
             "POST",
@@ -721,6 +724,8 @@ async def test_payment_read_endpoints_and_answers(  # noqa: PLR0915 - one flow
     assert (await join(borrower, listing, 1)).status_code == 201
     with at(deadline + timedelta(seconds=1)):
         assert await _deadlines(owner) == 1
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
         share = await api_request(
             borrower, "GET", f"{API}/listings/{listing['id']}/shares/me"
         )
@@ -804,6 +809,9 @@ async def test_payment_read_endpoints_and_answers(  # noqa: PLR0915 - one flow
         )
         assert rejected.status_code == 200, rejected.text
         assert rejected.json()["status"] == "rejected"
+        assert (await request(borrower, "GET", f"/{listing['id']}/shares/me")).json()[
+            "stage"
+        ] == "fixed"
         refused = await api_request(
             owner,
             "POST",
@@ -823,7 +831,7 @@ async def test_payment_read_endpoints_and_answers(  # noqa: PLR0915 - one flow
             owner,
             "POST",
             f"{API}/listings/{listing['id']}/shares/{interaction_id}/payment/decision",
-            {"approve": True, "version": 1},
+            {"approve": True, "version": second.json()["claim"]["version"]},
         )
         assert confirmed.status_code == 200, confirmed.text
         assert confirmed.json()["status"] == "confirmed"
@@ -875,6 +883,8 @@ async def test_payment_dispute_window_and_decision(
     assert (await join(borrower, listing, 2)).status_code == 201
     with at(deadline + timedelta(seconds=1)):
         assert await _deadlines(owner) == 1
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
         # There is no payment mark yet, so there is nothing to dispute.
         no_claim = await open_case(
             borrower,
@@ -912,7 +922,14 @@ async def test_payment_dispute_window_and_decision(
             timedelta(hours=24)
         )
 
-    with at(deadline + timedelta(hours=24, minutes=1)):
+    available_at = parse_instant(claim.json()["dispute_available_at"])
+    path = f"{API}/listings/{listing['id']}/shares/me/payment"
+    with at(available_at - timedelta(microseconds=1)):
+        state = await api_request(borrower, "GET", path)
+        assert state.json()["can_dispute"] is False
+    with at(available_at):
+        state = await api_request(borrower, "GET", path)
+        assert state.json()["can_dispute"] is True
         opened = await open_case(
             borrower,
             DisputeKind.PAYMENT,
@@ -931,6 +948,8 @@ async def test_payment_dispute_window_and_decision(
         decided = await decide(moderator, body["id"], DisputeAction.CONFIRM_PAYMENT)
         assert decided.status_code == 200, decided.text
         assert decided.json()["payment"]["status"] == "confirmed"
+        share = await request(borrower, "GET", f"/{listing['id']}/shares/me")
+        assert share.json()["stage"] == "paid"
 
     await owner.auth.db.rollback()
     stored = await owner.auth.db.get(PaymentClaim, UUID(claim.json()["claim"]["id"]))
@@ -954,6 +973,8 @@ async def test_payment_mark_belongs_to_the_two_sides(
     assert (await join(borrower, listing, 1)).status_code == 201
     with at(deadline + timedelta(seconds=1)):
         assert await _deadlines(owner) == 1
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
         refused = await api_request(
             owner, "POST", f"{API}/listings/{listing['id']}/shares/me/payment/claims"
         )
@@ -1002,6 +1023,8 @@ async def test_payment_obligation_survives_a_refused_response(
     assert (await join(borrower, listing, 1)).status_code == 201
     with at(deadline + timedelta(seconds=1)):
         assert await _deadlines(owner) == 1
+        started = await open_payment(owner, listing, deadline + timedelta(days=3))
+        assert started.status_code == 200, started.text
         claim = await api_request(
             borrower,
             "POST",
@@ -1176,3 +1199,73 @@ async def test_loan_not_returned_dispute_completes_the_loan(
     stored = await owner.auth.db.get(Listing, UUID(listing["id"]))
     assert stored is not None
     assert stored.status == ListingStatus.CANCELLED.value
+
+
+@pytest.mark.parametrize(
+    "role", ["student", "staff", "alumni", "headman", "moderator", "admin"]
+)
+async def test_nonorganisers_cannot_manage_another_purchase(  # noqa: PLR0913, PLR0917 - role fixtures
+    role: str,
+    owner: Account,
+    borrower: Account,
+    staff: Account,
+    moderator: Account,
+    administrator: Account,
+    places: Places,
+) -> None:
+    outsider = {
+        "staff": staff,
+        "moderator": moderator,
+        "admin": administrator,
+    }.get(role)
+    if outsider is None:
+        outsider = await new_student(owner.auth, places, 54)
+        if role == "headman":
+            await grant(outsider, Role.HEADMAN, places)
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, min_units=1, audience="community", collection_deadline=instant(deadline)
+    )
+    share = (await join(borrower, listing, 1)).json()
+    route = f"/{listing['id']}"
+    claim_path = f"{route}/shares/me/payment/claims"
+    assert (await request(outsider, "POST", claim_path)).status_code == 404
+    own = await join(outsider, listing, 1)
+    assert own.status_code == 201, own.text
+    if role == "alumni":
+        await owner.auth.db.execute(
+            update(User)
+            .where(User.id == user_id(outsider))
+            .values(account_type="alumni")
+        )
+        await owner.auth.db.commit()
+    price = {"price_per_unit": "15.00", "reason": "Supplier update"}
+    pickup = {"time": instant(deadline + timedelta(days=2)), "location": "Library"}
+    with at(deadline + timedelta(seconds=1)):
+        await _deadlines(owner)
+        for actor in (outsider, borrower):
+            for method, path, body in (
+                ("PATCH", "purchase/actual-price", price),
+                ("POST", "purchase/payment", pickup),
+                ("PATCH", "purchase/pickup", pickup),
+                ("POST", "cancel", {"reason": "Cancelled", "refunds_confirmed": True}),
+            ):
+                response = await request(actor, method, f"{route}/{path}", body)
+                assert response.status_code == 403, response.text
+
+        assert (
+            await open_payment(owner, listing, deadline + timedelta(days=2))
+        ).status_code == 200
+        own_claim = await request(outsider, "POST", claim_path)
+        assert own_claim.status_code == 201, own_claim.text
+        assert own_claim.json()["interaction_id"] == own.json()["id"]
+        assert (await request(owner, "POST", claim_path)).status_code == 404
+        claimed = await request(borrower, "POST", claim_path)
+        assert claimed.status_code == 201, claimed.text
+        refused = await request(
+            outsider,
+            "POST",
+            f"{route}/shares/{share['id']}/payment/decision",
+            {"approve": True, "version": claimed.json()["claim"]["version"]},
+        )
+        assert refused.status_code == 403, refused.text

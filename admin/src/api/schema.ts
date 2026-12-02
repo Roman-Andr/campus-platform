@@ -24,6 +24,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/users/{user_id}/login-recovery': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recover Login
+     * @description Recover the user's login after checking their document in person.
+     */
+    post: operations['recover_login'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users/{user_id}/roles': {
     parameters: {
       query?: never;
@@ -1874,6 +1894,66 @@ export interface paths {
     patch: operations['edit_purchase'];
     trace?: never;
   };
+  '/api/v1/listings/{listing_id}/purchase/actual-price': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change Actual Purchase Price
+     * @description Recalculate fixed shares and open the penalty-free withdrawal window.
+     */
+    patch: operations['change_actual_purchase_price'];
+    trace?: never;
+  };
+  '/api/v1/listings/{listing_id}/purchase/payment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Purchase Payment
+     * @description Open payment and schedule the shared pickup.
+     */
+    post: operations['start_purchase_payment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{listing_id}/purchase/pickup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Reschedule Purchase Pickup
+     * @description Move pickup for every accepted share and replace its meeting timers.
+     */
+    patch: operations['reschedule_purchase_pickup'];
+    trace?: never;
+  };
   '/api/v1/listings/{listing_id}/shares': {
     parameters: {
       query?: never;
@@ -1911,7 +1991,7 @@ export interface paths {
     post?: never;
     /**
      * Leave My Purchase Share
-     * @description Leave while collecting; a fixed purchase needs the organiser's consent.
+     * @description Leave while collecting or during the actual-price withdrawal window.
      */
     delete: operations['leave_my_purchase_share'];
     options?: never;
@@ -3238,6 +3318,13 @@ export interface components {
      * @enum {string}
      */
     AccountType: 'student' | 'employee';
+    /** ActualPurchasePrice */
+    ActualPurchasePrice: {
+      /** Price Per Unit */
+      price_per_unit: number | string;
+      /** Reason */
+      reason: string;
+    };
     /** AddressInput */
     AddressInput: {
       /**
@@ -3677,6 +3764,8 @@ export interface components {
     CancelListingInput: {
       /** Reason */
       reason?: string | null;
+      /** Refunds Confirmed */
+      refunds_confirmed?: boolean | null;
     };
     /**
      * CancellationActor
@@ -5336,6 +5425,11 @@ export interface components {
       can_cancel: boolean;
       /** Reason Max Length */
       reason_max_length: number;
+      /**
+       * Refunds Required
+       * @default false
+       */
+      refunds_required: boolean;
     };
     /** ListingEdit */
     ListingEdit: {
@@ -5439,6 +5533,12 @@ export interface components {
       purchase_collection_deadline?: string | null;
       purchase_stage?: components['schemas']['PurchaseStage'] | null;
       /**
+       * Purchase Payment Started
+       * @description Whether the organiser opened payment and set pickup.
+       * @default false
+       */
+      purchase_payment_started: boolean;
+      /**
        * Favorite
        * @description Whether the current user bookmarked it.
        * @default false
@@ -5500,6 +5600,21 @@ export interface components {
        * @description The author's loan period in days; the return deadline is the confirmed handover plus this period.
        */
       loan_days: number;
+    };
+    /** LoginRecoveryInput */
+    LoginRecoveryInput: {
+      /**
+       * New Email
+       * Format: email
+       */
+      new_email: string;
+      /**
+       * Replaced Email
+       * Format: email
+       */
+      replaced_email: string;
+      /** @description Document the administrator checked in person. */
+      document_type: components['schemas']['RecoveryDocument'];
     };
     /** MeetingAcceptInput */
     MeetingAcceptInput: {
@@ -6677,7 +6792,10 @@ export interface components {
         | 'listing_purchase_deadline_invalid'
         | 'listing_purchase_leave_requires_approval'
         | 'listing_purchase_not_fixed'
+        | 'listing_purchase_price_reason_invalid'
+        | 'listing_purchase_refund_required'
         | 'listing_purchase_share_exists'
+        | 'listing_purchase_share_payment_pending'
         | 'listing_purchase_units_unavailable'
         | 'listing_purchase_volume_invalid'
         | 'listing_purchase_withdrawal_exists'
@@ -6768,6 +6886,7 @@ export interface components {
         | 'second_factor_not_found'
         | 'second_factor_required'
         | 'second_factor_reset_self'
+        | 'self_login_recovery'
         | 'session_not_found'
         | 'sign_in_code_attempts_exceeded'
         | 'sign_in_code_expired'
@@ -6970,6 +7089,10 @@ export interface components {
        */
       listing_id: string;
       stage: components['schemas']['PurchaseStage'];
+      /** Pickup At */
+      pickup_at?: string | null;
+      /** Pickup Location */
+      pickup_location?: string | null;
       /** Unit Price */
       unit_price: string;
       /** Min Units */
@@ -7033,6 +7156,17 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       collection_deadline: string;
+    };
+    /** PurchasePickupInput */
+    PurchasePickupInput: {
+      /**
+       * Time
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      time: string;
+      /** Location */
+      location: string;
     };
     /**
      * PurchaseShareOutput
@@ -7340,6 +7474,11 @@ export interface components {
        */
       codes: string[];
     };
+    /**
+     * RecoveryDocument
+     * @enum {string}
+     */
+    RecoveryDocument: 'student_id' | 'pass';
     /** RefreshInput */
     RefreshInput: {
       /** Refresh Token */
@@ -7938,7 +8077,7 @@ export interface components {
        * Account Type
        * @enum {string}
        */
-      account_type: 'student' | 'employee' | 'former_employee';
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
       /**
        * City Id
        * @description Campus city; empty until filled in.
@@ -8130,6 +8269,109 @@ export interface operations {
         };
       };
       /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  recover_login: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LoginRecoveryInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description An administrator other than the user is required. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such user or address on the account. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The new address is in use or is the replaced address. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request, address domain or reused Idempotency-Key. */
       422: {
         headers: {
           [name: string]: unknown;
@@ -18754,6 +18996,348 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['PurchaseEdit'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  change_actual_purchase_price: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ActualPurchasePrice'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  start_purchase_payment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchasePickupInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  reschedule_purchase_pickup: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchasePickupInput'];
       };
     };
     responses: {

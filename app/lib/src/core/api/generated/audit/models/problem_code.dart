@@ -103,7 +103,10 @@ enum ProblemCodeValue {
     "listing_purchase_leave_requires_approval",
   ),
   listingPurchaseNotFixed("listing_purchase_not_fixed"),
+  listingPurchasePriceReasonInvalid("listing_purchase_price_reason_invalid"),
+  listingPurchaseRefundRequired("listing_purchase_refund_required"),
   listingPurchaseShareExists("listing_purchase_share_exists"),
+  listingPurchaseSharePaymentPending("listing_purchase_share_payment_pending"),
   listingPurchaseUnitsUnavailable("listing_purchase_units_unavailable"),
   listingPurchaseVolumeInvalid("listing_purchase_volume_invalid"),
   listingPurchaseWithdrawalExists("listing_purchase_withdrawal_exists"),
@@ -194,6 +197,7 @@ enum ProblemCodeValue {
   secondFactorNotFound("second_factor_not_found"),
   secondFactorRequired("second_factor_required"),
   secondFactorResetSelf("second_factor_reset_self"),
+  selfLoginRecovery("self_login_recovery"),
   sessionNotFound("session_not_found"),
   signInCodeAttemptsExceeded("sign_in_code_attempts_exceeded"),
   signInCodeExpired("sign_in_code_expired"),
@@ -483,8 +487,17 @@ sealed class ProblemCode {
   static const listingPurchaseNotFixed = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseNotFixed,
   );
+  static const listingPurchasePriceReasonInvalid = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchasePriceReasonInvalid,
+  );
+  static const listingPurchaseRefundRequired = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchaseRefundRequired,
+  );
   static const listingPurchaseShareExists = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseShareExists,
+  );
+  static const listingPurchaseSharePaymentPending = ProblemCodeKnown(
+    ProblemCodeValue.listingPurchaseSharePaymentPending,
   );
   static const listingPurchaseUnitsUnavailable = ProblemCodeKnown(
     ProblemCodeValue.listingPurchaseUnitsUnavailable,
@@ -727,6 +740,9 @@ sealed class ProblemCode {
   );
   static const secondFactorResetSelf = ProblemCodeKnown(
     ProblemCodeValue.secondFactorResetSelf,
+  );
+  static const selfLoginRecovery = ProblemCodeKnown(
+    ProblemCodeValue.selfLoginRecovery,
   );
   static const sessionNotFound = ProblemCodeKnown(
     ProblemCodeValue.sessionNotFound,

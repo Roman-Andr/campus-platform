@@ -429,6 +429,9 @@ class Settings(BaseSettings):
     listing_purchase_reminder_before: timedelta = Field(
         default=timedelta(hours=24), gt=timedelta(0)
     )
+    listing_purchase_price_withdrawal_window: timedelta = Field(
+        default=timedelta(hours=24), gt=timedelta(0)
+    )
     # Closer to the start than this, places are not offered by queue: they
     # open to everyone and the whole queue is notified at once.
     listing_open_to_all_before: timedelta = Field(
@@ -839,6 +842,16 @@ class Settings(BaseSettings):
     )
     fcm_timeout: float = Field(
         default=5.0, gt=0, description="Seconds to wait for FCM or its OAuth endpoint."
+    )
+
+    fcm_android_priority: Literal["high", "normal"] = Field(
+        default="high", description="FCM delivery priority for Android alerts."
+    )
+    fcm_android_ttl_seconds: int = Field(
+        default=300,
+        ge=0,
+        le=2_419_200,
+        description="Maximum lifetime of an Android push in the FCM queue.",
     )
 
     # Centrifugo (specification, 4.4, 4.6): the API issues JWT tokens signed

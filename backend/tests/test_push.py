@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -26,6 +27,7 @@ from campus.modules.notifications import (
 from campus.modules.notifications import (
     fcm as fcm_module,
 )
+from campus.modules.notifications.delivery import NOTIFICATION_TYPES
 from campus.modules.notifications.fcm import (
     FcmNotConfiguredError,
     FcmPermanentError,
@@ -39,7 +41,6 @@ from tests.test_profile import Account
 __all__ = ["auth", "borrower", "owner", "places"]
 
 ROOT = "/api/v1/notifications/push-token"
-GENERIC_RU = "У вас новое уведомление."  # noqa: RUF001 - expected Russian
 
 
 async def put_token(account: Account, token: str, key: str | None = None) -> Any:
@@ -218,6 +219,65 @@ def fcm_settings() -> Settings:
     )
 
 
+@pytest.mark.parametrize("kind", sorted(NOTIFICATION_TYPES))
+@pytest.mark.parametrize("allowed", [False, True])
+def test_android_data_only_contract(kind: str, allowed: bool) -> None:
+    settings = Settings(fcm_android_priority="normal", fcm_android_ttl_seconds=42)
+    account_id = uuid4()
+    installation = str(uuid4())
+    token = PushToken(token=installation, user_id=account_id, session_id=uuid4())
+    item = Notification(
+        id=uuid4(),
+        recipient_id=account_id,
+        sequence=18,
+        type=kind,
+        object_id=uuid4(),
+        params={"listing_title": "Private listing"},
+        text={"en": "Full message", "ru": "Полный текст"},
+    )
+    delivery_id = uuid4()
+
+    payload = fcm_module.push_payload(
+        settings, item, delivery_id, token, allowed=allowed
+    )
+
+    expected = {
+        "version": "1",
+        "recipient_id": sha256(f"{account_id}:{installation}".encode()).hexdigest(),
+        "notification_id": str(item.id),
+        "delivery_id": str(delivery_id),
+        "sequence": "18",
+        "type": kind if allowed else "generic",
+        "localization_key": "pushLocalizedBody" if allowed else "pushGenericBody",
+        "localization_args": '{"ru":"Полный текст","en":"Full message"}'
+        if allowed
+        else "{}",
+    }
+    if allowed:
+        expected["object_id"] = str(item.object_id)
+    assert payload == {
+        "data": expected,
+        "android": {"priority": "normal", "ttl": "42s"},
+    }
+
+
+def test_large_push_uses_generic_text() -> None:
+    item = Notification(
+        id=uuid4(),
+        recipient_id=uuid4(),
+        sequence=1,
+        type="message.received",
+        object_id=None,
+        text={"en": "🚀" * 1000},
+    )
+    payload = fcm_module.push_payload(
+        Settings(), item, uuid4(), PushToken(token=str(uuid4())), allowed=True
+    )
+    assert payload["data"]["localization_key"] == "pushGenericBody"
+    assert payload["data"]["localization_args"] == "{}"
+    assert payload["android"] == {"priority": "high", "ttl": "300s"}
+
+
 async def test_registration_is_idempotent_and_owner_only(
     auth: Auth, owner: Account, borrower: Account
 ) -> None:
@@ -354,7 +414,9 @@ async def test_push_text_requires_live_consent(
 
     assert len(fcm.calls) == 1
     allowed = fcm.calls[0][1]
-    assert allowed["notification"]["body"] == message
+    assert "notification" not in allowed
+    assert json.loads(allowed["data"]["localization_args"])["en"] == message
+    assert allowed["data"]["localization_key"] == "pushLocalizedBody"
     assert allowed["data"]["type"] == "status.changed"
     assert allowed["data"]["notification_id"]
     assert allowed["data"]["delivery_id"]
@@ -378,12 +440,12 @@ async def test_push_text_requires_live_consent(
 
     assert len(fcm.calls) == 2
     sanitized = fcm.calls[1][1]
-    assert sanitized["notification"]["body"] == GENERIC_RU
-    assert set(sanitized["data"]) == {
-        "notification_id",
-        "sequence",
-        "delivery_id",
-    }
+    assert "notification" not in sanitized
+    assert sanitized["data"]["type"] == "generic"
+    assert sanitized["data"]["localization_key"] == "pushGenericBody"
+    assert sanitized["data"]["localization_args"] == "{}"
+    assert sanitized["data"]["recipient_id"] == allowed["data"]["recipient_id"]
+    assert "object_id" not in sanitized["data"]
     assert "Anna" not in json.dumps(sanitized, ensure_ascii=False)
     assert len((await feed(owner))["items"]) == 2
 

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 17:53+0300\n"
+"POT-Creation-Date: 2026-12-02 18:25+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -108,13 +108,6 @@ msgstr "Участник отметил свою долю закупки как 
 msgid "A payment cannot be marked here"
 msgstr "Здесь нельзя отметить оплату."
 
-msgid ""
-"A payment is marked for a fixed purchase share with a positive number of "
-"units."
-msgstr ""
-"Отметка об оплате ставится по зафиксированной доле закупки с "
-"положительным числом единиц."
-
 msgid "A photo must be ready, belong to this chat and not be attached yet."
 msgstr ""
 "Фото должно быть готово, принадлежать этому чату и ещё не быть "
@@ -150,8 +143,14 @@ msgstr ""
 "Отзыв можно оставить в течение {days} дней после завершения "
 "взаимодействия."
 
+msgid "A share with a recorded payment cannot be withdrawn."
+msgstr "Из доли с отметкой об оплате нельзя выйти."
+
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr "Принятые взаимодействия можно отменить только с указанием причины."
+
+msgid "Administrators cannot recover their own login"
+msgstr "Администратор не может восстановить вход в свой аккаунт"
 
 msgid "An event is reviewed by its participants; the organiser answers."
 msgstr "Мероприятие оценивают его участники, а организатор отвечает."
@@ -255,6 +254,9 @@ msgstr "Не указана версия клиента"
 msgid "Code input is locked for a while after too many wrong codes."
 msgstr "После слишком многих неверных кодов ввод временно заблокирован."
 
+msgid "Confirm that all marked payments were refunded."
+msgstr "Подтвердите возврат денег по всем отмеченным оплатам."
+
 msgid ""
 "Confirm the current scenario stage by its own action; a confirmation code"
 " completes only the final meeting."
@@ -332,6 +334,9 @@ msgstr "Домен электронной почты не соответству
 
 msgid "Employees have no course."
 msgstr "У сотрудников нет курса."
+
+msgid "Enter a reason for the price change."
+msgstr "Укажите причину изменения цены."
 
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
@@ -1083,6 +1088,9 @@ msgstr "Организатор принял решение по вашему з�
 msgid "The organiser has no charged no-show at this event yet."
 msgstr "У организатора пока нет начисленной неявки на мероприятии."
 
+msgid "The organiser must open payment for the fixed purchase share."
+msgstr "Организатор должен открыть оплату зафиксированной доли закупки."
+
 msgid "The organiser rejected your payment mark."
 msgstr "Организатор отклонил вашу отметку об оплате."
 
@@ -1379,9 +1387,6 @@ msgstr "Нельзя заблокировать себя."
 msgid "You cannot complain about yourself"
 msgstr "Нельзя пожаловаться на себя"
 
-msgid "You have a new notification."
-msgstr "У вас новое уведомление."
-
 msgid "You have already reviewed the other participant of this interaction."
 msgstr "Вы уже оставили отзыв о втором участнике этого взаимодействия."
 
@@ -1416,12 +1421,4 @@ msgstr "Срок вашего предложения места истёк."
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
-
-#~ msgid "E-mail domain not allowed"
-#~ msgstr "Домен почты не разрешён"
-
-#~ msgid "Alumni and former employees can write only in existing chats."
-#~ msgstr ""
-#~ "Выпускники и бывшие сотрудники могут "
-#~ "писать только в существующих чатах."
 

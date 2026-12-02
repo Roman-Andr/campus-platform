@@ -2,15 +2,17 @@
 
 import hashlib
 import hmac
+import json
 import secrets
 from uuid import UUID
 
 import jwt
-from fastapi import Request, Response
+from fastapi import Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.core.config import ClientPlatform, Settings
@@ -23,9 +25,10 @@ from campus.core.web import (
     ProblemError,
     ProblemType,
     api_router,
+    replayed_response,
     request_locale,
 )
-from campus.core.web.auth import CurrentUser, digest, rate_limit, secret
+from campus.core.web.auth import UNAUTHORIZED, CurrentUser, digest, rate_limit, secret
 from campus.modules.identity.consents import (
     current_documents,
     record_decision,
@@ -128,6 +131,25 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+async def check_token_replay(session: DbSession) -> None:
+    """Replay issued credentials only while their session is still active."""
+    replay = replayed_response()
+    if replay is None:
+        return
+    credentials = json.loads(bytes(replay.body))
+    active = await session.scalar(
+        select(Session.id)
+        .join(RefreshToken, RefreshToken.session_id == Session.id)
+        .where(
+            RefreshToken.token_hash == token_hash(credentials["refresh_token"]),
+            Session.revoked_at.is_(None),
+        )
+        .with_for_update(of=Session)
+    )
+    if active is None:
+        raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
+
+
 @router.post("/sign-in-codes", status_code=202)
 async def request_sign_in_code(
     data: EmailInput, request: Request, session: DbSession
@@ -136,12 +158,30 @@ async def request_sign_in_code(
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
-    known = await session.scalar(
-        select(UserEmail.id).where(UserEmail.email == data.email)
-    )
-    if domain is None and known is None:
+    user = await lock_sign_in_account(session, data.email)
+    if domain is None and user is None:
         return
-    await send_code(data.email, request, session)
+    await send_code(
+        data.email, request, session, user_id=user.id if user is not None else None
+    )
+
+
+async def lock_sign_in_account(session: AsyncSession, email: str) -> User | None:
+    """Serialize a linked address's sign-in with account recovery."""
+    user = await session.scalar(
+        select(User)
+        .join(UserEmail, UserEmail.user_id == User.id)
+        .where(UserEmail.email == email)
+        .with_for_update(of=User)
+    )
+    # The join may have seen the address before waiting on the account lock.
+    if user is not None and not await session.scalar(
+        select(UserEmail.id).where(
+            UserEmail.email == email, UserEmail.user_id == user.id
+        )
+    ):
+        return None
+    return user
 
 
 async def send_code(
@@ -250,6 +290,7 @@ async def issue_tokens(
 
 @router.post(
     "/sign-in",
+    dependencies=[Depends(check_token_replay)],
     responses={409: {"model": Problem, "description": "Address claimed concurrently."}},
 )
 async def sign_in(data: SignInInput, request: Request, session: DbSession) -> Tokens:
@@ -258,7 +299,10 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
-    challenge_id, expected = await count_attempt(request, data.email)
+    user = await lock_sign_in_account(session, data.email)
+    challenge_id, expected = await count_attempt(
+        request, data.email, user_id=user.id if user is not None else None
+    )
     if not hmac.compare_digest(
         expected, digest(settings, data.email + ":" + data.code)
     ):
@@ -274,12 +318,6 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         or challenge.expires_at <= clock.now()
     ):
         raise ProblemError(CODE_EXPIRED)
-    user = await session.scalar(
-        select(User)
-        .join(UserEmail, UserEmail.user_id == User.id)
-        .where(UserEmail.email == data.email)
-        .with_for_update(of=User)
-    )
     registering = user is None
     if user is None:
         if domain is None:
@@ -310,6 +348,8 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
                 await session.flush()
         except IntegrityError:
             raise ProblemError(EMAIL_CONFLICT) from None
+        # Subsequent sign-in codes for this address replace this challenge.
+        challenge.user_id = user.id
     challenge.consumed_at = clock.now()
     old_devices = (
         await session.scalars(
@@ -343,7 +383,7 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     return await issue_tokens(session, device, user, settings)
 
 
-@router.post("/token/refresh")
+@router.post("/token/refresh", dependencies=[Depends(check_token_replay)])
 async def refresh_tokens(
     data: RefreshInput, request: Request, session: DbSession
 ) -> Tokens:

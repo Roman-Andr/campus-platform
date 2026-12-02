@@ -118,6 +118,9 @@ class PurchaseStage(StrEnum):
     CANCELLED = "cancelled"
 
 
+PURCHASE_PAID = "paid"
+
+
 class PaymentClaimStatus(StrEnum):
     """Two-sided payment mark of a fixed purchase share.
 
@@ -198,6 +201,12 @@ class Listing(Entity):
             "AND purchase_fixed_units IS NULL AND purchase_taken_units = 0)",
             name="purchase_absent",
         ),
+        CheckConstraint(
+            "(purchase_pickup_at IS NULL AND purchase_pickup_location IS NULL) OR "
+            "(kind = 'purchase' AND purchase_pickup_at IS NOT NULL "
+            "AND purchase_pickup_location IS NOT NULL)",
+            name="purchase_pickup_complete",
+        ),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint(
             "status IN ('draft','active','busy','completed',"
@@ -250,6 +259,13 @@ class Listing(Entity):
     purchase_fixed_units: Mapped[int | None]
     purchase_collection_deadline: Mapped[datetime | None]
     purchase_stage: Mapped[str | None] = mapped_column(String(16))
+    purchase_price_changed_at: Mapped[datetime | None]
+    purchase_pickup_at: Mapped[datetime | None]
+    purchase_pickup_location: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def purchase_payment_started(self) -> bool:
+        return self.purchase_pickup_at is not None
 
     @property
     def purchase_limit(self) -> int | None:

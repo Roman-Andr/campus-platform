@@ -10,6 +10,10 @@ class PurchaseComposition {
 
     /// Stages of a group purchase owned by the listing aggregate.
     required this.stage,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.pickupAt,
+    this.pickupLocation,
     required this.unitPrice,
     required this.minUnits,
     required this.maxUnits,
@@ -31,6 +35,14 @@ class PurchaseComposition {
     return PurchaseComposition(
       listingId: json["listing_id"] as String,
       stage: PurchaseStage.fromJson(json["stage"]),
+      pickupAt: json.containsKey("pickup_at")
+          ? json["pickup_at"] == null
+                ? null
+                : DateTime.parse(json["pickup_at"] as String).toUtc()
+          : null,
+      pickupLocation: json.containsKey("pickup_location")
+          ? json["pickup_location"] as String?
+          : null,
       unitPrice: json["unit_price"] as String,
       minUnits: _readJsonInteger(json["min_units"]),
       maxUnits: _readJsonInteger(json["max_units"]),
@@ -63,6 +75,11 @@ class PurchaseComposition {
   /// Stages of a group purchase owned by the listing aggregate.
   final PurchaseStage stage;
 
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? pickupAt;
+
+  final String? pickupLocation;
+
   final String unitPrice;
 
   final int minUnits;
@@ -85,6 +102,8 @@ class PurchaseComposition {
   static const _knownKeys = <String>{
     "listing_id",
     "stage",
+    "pickup_at",
+    "pickup_location",
     "unit_price",
     "min_units",
     "max_units",
@@ -103,6 +122,9 @@ class PurchaseComposition {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "listing_id": this.listingId,
     "stage": this.stage.toJson(),
+    if (this.pickupAt != null)
+      "pickup_at": this.pickupAt?.toUtc().toIso8601String(),
+    if (this.pickupLocation != null) "pickup_location": this.pickupLocation,
     "unit_price": this.unitPrice,
     "min_units": this.minUnits,
     "max_units": this.maxUnits,
