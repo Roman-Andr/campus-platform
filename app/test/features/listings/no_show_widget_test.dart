@@ -511,9 +511,10 @@ void main() {
     testWidgets('is unavailable before the window and opens by city time', (
       tester,
     ) async {
+      final today = DateTime.now().toUtc();
       final backend = FakeNoShowBackend(
         cityTimezone: 'Asia/Tokyo',
-        markFrom: DateTime.utc(2026, 11, 21, 9),
+        markFrom: DateTime.utc(today.year, today.month, today.day + 1, 9),
       )..viewer = authorId;
       await open(
         tester,
@@ -861,11 +862,11 @@ void main() {
     testWidgets('the vote window is shown in the city of the event', (
       tester,
     ) async {
-      // Ended six days before the moment of this test: the week of voting is
-      // still open, and the window times are shown in the city, not the
-      // device zone.
+      // Keep the event within the voting week and retain a known UTC hour
+      // for the city-time assertion.
+      final today = DateTime.now().toUtc();
       final backend = FakeEventNoShowBackend(
-        endsAt: DateTime.utc(2026, 11, 10, 12),
+        endsAt: DateTime.utc(today.year, today.month, today.day - 6, 12),
         cityTimezone: 'Asia/Tokyo',
       )..viewer = participantId;
       await open(
