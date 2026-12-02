@@ -1795,6 +1795,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatStart => 'Написать сообщение';
 
   @override
+  String get chatGroupOpen => 'Открыть групповой чат';
+
+  @override
+  String get chatGroupMembers => 'Участники';
+
+  @override
+  String get chatGroupOrganizer => 'Организатор';
+
+  @override
+  String get chatEventGroup => 'Чат мероприятия';
+
+  @override
+  String get chatPurchaseGroup => 'Чат закупки';
+
+  @override
+  String get chatGroupFormerMember => 'Бывший участник';
+
+  @override
+  String chatGroupLoadFailed(String error) {
+    return 'Не удалось загрузить групповой чат. $error';
+  }
+
+  @override
   String get chatNotFound => 'Диалог недоступен';
 
   @override

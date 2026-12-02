@@ -11,6 +11,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../data/chat_photo_uploader.dart';
+import 'chat_access.dart';
 import 'chat_config.dart';
 
 part 'chat_photo_draft.g.dart';
@@ -283,6 +284,14 @@ class ChatPhotoDraft extends _$ChatPhotoDraft {
       if (cancel.isCancelled) return;
       if (!await _stillOwner(owner)) {
         _dropAccountChange();
+        return;
+      }
+      if (chatAccessDenied(error)) {
+        unawaited(
+          ref
+              .read(chatAccessProvider.notifier)
+              .revoke(chatId, owner: owner, reason: error),
+        );
         return;
       }
       final failure = ApiFailure.from(error);
