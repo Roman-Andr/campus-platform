@@ -27,6 +27,7 @@ import '../../features/listings/presentation/place_offer_screen.dart';
 import '../../features/listings/presentation/publication_screen.dart';
 import '../../features/listings/presentation/purchase_screen.dart';
 import '../../features/listings/presentation/skill_screen.dart';
+import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/privacy/presentation/blocked_users_screen.dart';
 import '../../features/privacy/presentation/message_policy_screen.dart';
@@ -42,6 +43,7 @@ import '../../features/qr/presentation/qr_scanner_screen.dart';
 import '../../features/reviews/presentation/profile_reviews_screen.dart';
 import '../../features/reviews/presentation/review_screen.dart';
 import '../../features/sessions/presentation/devices_screen.dart';
+import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/client_update.dart';
@@ -58,8 +60,11 @@ abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
   static const settings = '/settings';
+  static const appearance = '/settings/appearance';
+  static const settingsLanguage = '/settings/language';
   static const devices = '/settings/devices';
   static const consents = '/settings/consents';
+  static const notificationSettings = '/settings/notifications';
   static const updateRequired = '/update-required';
   static const signIn = '/sign-in';
   static const signInCode = '/sign-in/code';
@@ -82,6 +87,9 @@ abstract final class AppRoutes {
     return messageSequence == null ? path : '$path?message=$messageSequence';
   }
 
+  static String chatNotificationSettingsOf(String chatId) =>
+      '${chatOf(chatId)}/notification-settings';
+
   /// The place offer opened by a notification; the path keeps the listing id.
   static const placeOfferPath = '/offers/:listingId';
 
@@ -100,8 +108,10 @@ abstract final class AppRoutes {
       '/users/${Uri.encodeComponent(userId)}/reviews';
 
   /// Location of the place offer of [listingId].
-  static String placeOfferOf(String listingId) =>
-      '/offers/${Uri.encodeComponent(listingId)}';
+  static String placeOfferOf(String listingId, {String? entryId}) => Uri(
+    pathSegments: ['', 'offers', listingId],
+    queryParameters: entryId == null ? null : {'entry': entryId},
+  ).toString();
 
   /// Filling in the profile after the first sign-in.
   static const profileSetup = '/welcome';
@@ -200,8 +210,10 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.placeOfferPath,
-        builder: (context, state) =>
-            PlaceOfferScreen(listingId: state.pathParameters['listingId']!),
+        builder: (context, state) => PlaceOfferScreen(
+          listingId: state.pathParameters['listingId']!,
+          entryId: state.uri.queryParameters['entry'],
+        ),
       ),
       GoRoute(
         path: '/listings/:id',
@@ -385,6 +397,20 @@ GoRoute _branchRoute(
         routes: [
           GoRoute(
             parentNavigatorKey: rootNavigator,
+            path: 'appearance',
+            builder: (context, state) => const SettingsPreferenceScreen(
+              preference: SettingsPreference.appearance,
+            ),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'language',
+            builder: (context, state) => const SettingsPreferenceScreen(
+              preference: SettingsPreference.language,
+            ),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
             path: 'devices',
             builder: (context, state) => const DevicesScreen(),
           ),
@@ -392,6 +418,11 @@ GoRoute _branchRoute(
             parentNavigatorKey: rootNavigator,
             path: 'consents',
             builder: (context, state) => const ConsentsScreen(),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'notifications',
+            builder: (context, state) => const NotificationSettingsScreen(),
           ),
         ],
       ),
@@ -418,6 +449,15 @@ GoRoute _branchRoute(
             state.uri.queryParameters['message'] ?? '',
           ),
         ),
+        routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'notification-settings',
+            builder: (context, state) => NotificationSettingsScreen(
+              chatId: state.pathParameters['chatId']!,
+            ),
+          ),
+        ],
       ),
     ],
   ),

@@ -48,6 +48,37 @@
   "@settingsThemeDark": {
     "description": "Dark theme option."
   },
+  "settingsAppearance": "Оформление",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsAppearanceSummary": "{palette} · {mode}",
+  "@settingsAppearanceSummary": {
+    "placeholders": {
+      "palette": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationInbox": "Лента уведомлений",
+  "@settingsNotificationInbox": {
+    "description": "settingsNotificationInbox"
+  },
+  "settingsPrivacy": "Приватность",
+  "@settingsPrivacy": {
+    "description": "settingsPrivacy"
+  },
+  "settingsSaveError": "Не удалось сохранить настройку на этом устройстве.",
+  "@settingsSaveError": {
+    "description": "settingsSaveError"
+  },
+  "settingsLoadError": "Не удалось загрузить настройки с этого устройства.",
+  "@settingsLoadError": {
+    "description": "settingsLoadError"
+  },
   "errorNetwork": "Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.",
   "@errorNetwork": {
     "description": "Request failed because the server could not be reached or did not answer in time."
@@ -429,6 +460,18 @@
   "@emailsLastCorporateNote": {
     "description": "Note that the last corporate address cannot be deleted."
   },
+  "emailsEmpty": "Нет связанных адресов",
+  "@emailsEmpty": {
+    "description": "emailsEmpty"
+  },
+  "emailsEmptyHint": "Добавьте адрес и подтвердите его кодом из письма.",
+  "@emailsEmptyHint": {
+    "description": "emailsEmptyHint"
+  },
+  "emailsVerified": "Подтверждён",
+  "@emailsVerified": {
+    "description": "emailsVerified"
+  },
   "emailsErrorTaken": "Этот адрес уже занят. Укажите другой.",
   "@emailsErrorTaken": {
     "description": "The address belongs to another account."
@@ -695,6 +738,18 @@
   "@consentDocuments": {
     "description": "Consents and documents"
   },
+  "consentOptionalTitle": "Дополнительное согласие",
+  "@consentOptionalTitle": {
+    "description": "consentOptionalTitle"
+  },
+  "consentDocumentsEmpty": "Нет доступных документов",
+  "@consentDocumentsEmpty": {
+    "description": "consentDocumentsEmpty"
+  },
+  "consentDocumentsEmptyHint": "Попробуйте снова загрузить актуальные версии.",
+  "@consentDocumentsEmptyHint": {
+    "description": "consentDocumentsEmptyHint"
+  },
   "consentRules": "Правила сообщества",
   "@consentRules": {
     "description": "Community rules"
@@ -786,6 +841,22 @@
     }
   },
   "devicesEmpty": "Нет активных сессий",
+  "devicesConfirmCurrent": "Выйти на этом устройстве?",
+  "@devicesConfirmCurrent": {
+    "description": "devicesConfirmCurrent"
+  },
+  "devicesCurrentEffect": "Вы вернётесь на экран входа.",
+  "@devicesCurrentEffect": {
+    "description": "devicesCurrentEffect"
+  },
+  "devicesOtherEffect": "На этом устройстве вы останетесь в аккаунте.",
+  "@devicesOtherEffect": {
+    "description": "devicesOtherEffect"
+  },
+  "devicesEmptyHint": "Потяните вниз, чтобы обновить список сеансов.",
+  "@devicesEmptyHint": {
+    "description": "devicesEmptyHint"
+  },
   "devicesPlatform": "{platform, select, android{Android} web{Браузер} desktop{Компьютер} telegram{Telegram} admin{Панель администратора} other{Другая платформа}}",
   "@devicesPlatform": {
     "placeholders": {
@@ -934,6 +1005,112 @@
   "listingSaveDraft": "Сохранить черновик",
   "listingSaveChanges": "Сохранить изменения",
   "listingEditDraft": "Редактировать черновик",
+  "itemEditorNew": "Новая вещь",
+  "@itemEditorNew": {"description": "Title of the item creation screen."},
+  "itemEditorFormat": "Формат",
+  "@itemEditorFormat": {
+    "description": "Item editor: Format."
+  },
+  "itemEditorGiveaway": "Отдам",
+  "@itemEditorGiveaway": {
+    "description": "Item editor: Giveaway."
+  },
+  "itemEditorExchange": "Обменяю",
+  "@itemEditorExchange": {
+    "description": "Item editor: Exchange."
+  },
+  "itemEditorLoan": "Одолжу",
+  "@itemEditorLoan": {
+    "description": "Item editor: Loan."
+  },
+  "itemEditorDetails": "О вещи",
+  "@itemEditorDetails": {
+    "description": "Item editor: Details."
+  },
+  "itemEditorExchangeHint": "Укажите в описании, что хотите взамен.",
+  "@itemEditorExchangeHint": {
+    "description": "Item editor: ExchangeHint."
+  },
+  "itemEditorLoanTerms": "Условия возврата",
+  "@itemEditorLoanTerms": {
+    "description": "Item editor: LoanTerms."
+  },
+  "itemEditorArea": "Область",
+  "@itemEditorArea": {
+    "description": "Item editor: Area."
+  },
+  "itemEditorUnavailableScope": "Эта область недоступна. Выберите другую.",
+  "@itemEditorUnavailableScope": {
+    "description": "Item editor: UnavailableScope."
+  },
+  "itemEditorVisibilityFixed": "Область и аудитория задаются при создании.",
+  "@itemEditorVisibilityFixed": {
+    "description": "Item editor: VisibilityFixed."
+  },
+  "itemEditorEmployeeAudience": "Сотрудники публикуют для всего сообщества.",
+  "@itemEditorEmployeeAudience": {
+    "description": "Item editor: EmployeeAudience."
+  },
+  "itemEditorPhotos": "Фотографии",
+  "@itemEditorPhotos": {
+    "description": "Item editor: Photos."
+  },
+  "itemEditorLoadingPhotos": "Загружаем прикреплённые фотографии…",
+  "@itemEditorLoadingPhotos": {
+    "description": "Item editor: LoadingPhotos."
+  },
+  "itemEditorCover": "Обложка",
+  "@itemEditorCover": {
+    "description": "Item editor: Cover."
+  },
+  "itemEditorPhotoReady": "Фото готово",
+  "@itemEditorPhotoReady": {
+    "description": "Item editor: PhotoReady."
+  },
+  "itemEditorPhotoLater": "Переместить фото дальше",
+  "@itemEditorPhotoLater": {
+    "description": "Item editor: PhotoLater."
+  },
+  "itemEditorLoadingCategories": "Загружаем категории…",
+  "@itemEditorLoadingCategories": {
+    "description": "Item editor: LoadingCategories."
+  },
+  "itemEditorOffline": "Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.",
+  "@itemEditorOffline": {
+    "description": "Item editor: Offline."
+  },
+  "itemEditorPreview": "Предпросмотр",
+  "@itemEditorPreview": {
+    "description": "Item editor: Preview."
+  },
+  "itemEditorPreviewNotice": "Так объявление будет выглядеть перед публикацией.",
+  "@itemEditorPreviewNotice": {
+    "description": "Item editor: PreviewNotice."
+  },
+  "itemEditorUnsavedTitle": "Сохранить изменения?",
+  "@itemEditorUnsavedTitle": {
+    "description": "Item editor: UnsavedTitle."
+  },
+  "itemEditorUnsavedBody": "Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.",
+  "@itemEditorUnsavedBody": {
+    "description": "Item editor: UnsavedBody."
+  },
+  "itemEditorKeepEditing": "Продолжить редактирование",
+  "@itemEditorKeepEditing": {
+    "description": "Item editor: KeepEditing."
+  },
+  "itemEditorDiscard": "Выйти без сохранения",
+  "@itemEditorDiscard": {
+    "description": "Item editor: Discard."
+  },
+  "itemEditorPhotosUnsaved": "Объявление сохранено. Осталось прикрепить фотографии.",
+  "@itemEditorPhotosUnsaved": {
+    "description": "Item editor: PhotosUnsaved."
+  },
+  "itemEditorSavePhotos": "Сохранить фотографии",
+  "@itemEditorSavePhotos": {
+    "description": "Item editor: SavePhotos."
+  },
   "listingRepublish": "Опубликовать снова",
   "listingExtend": "Продлить объявление",
   "listingsArchive": "Архив",
@@ -1249,6 +1426,38 @@
   "@mySectionBusy": {
     "description": "Own listings filter: reserved (busy) listings."
   },
+  "activityAll": "Все",
+  "@activityAll": {},
+  "activityNext": "Ближайшее дело",
+  "@activityNext": {},
+  "activityParticipationEmpty": "В этом разделе пока нет участий.",
+  "@activityParticipationEmpty": {},
+  "activityEmptyPage": "На этой странице нет подходящих дел.",
+  "@activityEmptyPage": {},
+  "activityMeetingAt": "Встреча: {time}",
+  "@activityMeetingAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHoldUntil": "Бронь действует до {time}",
+  "@activityHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityResponseBy": "Срок ответа: {time}",
+  "@activityResponseBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindGiveaway": "Отдам даром",
   "@listingKindGiveaway": {
     "description": "Listing kind name: giveaway."
@@ -1288,6 +1497,8 @@
   },
   "timelineTitle": "История взаимодействия",
   "@timelineTitle": {},
+  "activityHistory": "Хронология",
+  "@activityHistory": {},
   "timelineOpen": "История",
   "@timelineOpen": {},
   "timelineEmpty": "Событий пока нет",
@@ -1308,6 +1519,12 @@
   "@timelineAutoRejected": {},
   "timelineStageChanged": "Этап изменён",
   "@timelineStageChanged": {},
+  "timelineMeetingProposed": "Предложено время",
+  "@timelineMeetingProposed": {},
+  "timelineMeetingScheduled": "Время согласовано",
+  "@timelineMeetingScheduled": {},
+  "timelineMeetingRescheduled": "Время изменено",
+  "@timelineMeetingRescheduled": {},
   "timelineOther": "Действие",
   "@timelineOther": {},
   "timelineStatusChange": "{from} → {to}",
@@ -1516,6 +1733,14 @@
   "@waitlistSection": {
     "description": "Heading of active queues in the My tab."
   },
+  "activityQueueError": "Не удалось загрузить очередь.",
+  "@activityQueueError": {},
+  "activityQueueLeft": "Вы вышли из очереди",
+  "@activityQueueLeft": {},
+  "activityQueueRemoved": "Запись снята с очереди",
+  "@activityQueueRemoved": {},
+  "activityQueueArchiveEmpty": "В архиве очереди пока нет записей.",
+  "@activityQueueArchiveEmpty": {},
   "waitlistFree": "Место уже свободно: забронируйте вещь.",
   "@waitlistFree": {
     "description": "The listing has a free place, so a queue is not available."
@@ -1593,6 +1818,14 @@
   "@offerOpenListing": {
     "description": "Opens the listing of an unavailable place offer."
   },
+  "activityOfferClaimed": "Предложение принято",
+  "@activityOfferClaimed": {},
+  "activityOfferBy": "Подтвердите до {time}",
+  "@activityOfferBy": {"placeholders": {"time": {"type": "String"}}},
+  "activityOfferHint": "Подтвердите место, пока действует предложение.",
+  "@activityOfferHint": {},
+  "activityOfferOffline": "Подключитесь к сети, чтобы ответить на предложение.",
+  "@activityOfferOffline": {},
   "realtimeConnecting": "Подключение к реальному времени…",
   "@realtimeConnecting": {
     "description": "Shown while the realtime client connects."
@@ -1670,15 +1903,135 @@
   "@notificationsNoScreen": {
     "description": "The notification type has no known destination; the app does not open a wrong screen."
   },
+  "notificationSettingsTitle": "Настройки уведомлений",
+  "@notificationSettingsTitle": {},
+  "notificationSettingsChatTitle": "Уведомления чата",
+  "@notificationSettingsChatTitle": {},
+  "notificationSettingsChatSection": "Этот чат",
+  "@notificationSettingsChatSection": {},
+  "notificationSettingsChatDescription": "Сообщения этого чата остаются доступны в приложении.",
+  "@notificationSettingsChatDescription": {},
+  "notificationSettingsMute": "Отключить уведомления этого чата",
+  "@notificationSettingsMute": {},
+  "notificationSettingsQuiet": "Тихие часы",
+  "@notificationSettingsQuiet": {},
+  "notificationSettingsQuietDescription": "В тихие часы вне приложения приходят только важные уведомления.",
+  "@notificationSettingsQuietDescription": {},
+  "notificationSettingsQuietEnabled": "Включить тихие часы",
+  "@notificationSettingsQuietEnabled": {},
+  "notificationSettingsZone": "Часовой пояс города: {zone}",
+  "@notificationSettingsZone": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsStart": "Начало",
+  "@notificationSettingsStart": {},
+  "notificationSettingsEnd": "Окончание",
+  "@notificationSettingsEnd": {},
+  "notificationSettingsNextDay": "{time} (на следующий день)",
+  "@notificationSettingsNextDay": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsEqualTimes": "Укажите разное время начала и окончания.",
+  "@notificationSettingsEqualTimes": {},
+  "notificationSettingsTypes": "Типы уведомлений",
+  "@notificationSettingsTypes": {},
+  "notificationSettingsTypesDescription": "Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.",
+  "@notificationSettingsTypesDescription": {},
+  "notificationSettingsSave": "Сохранить изменения",
+  "@notificationSettingsSave": {},
+  "notificationSettingsSaved": "Изменения сохранены",
+  "@notificationSettingsSaved": {},
+  "notificationSettingsSaveFailed": "Не удалось сохранить изменения. {reason}",
+  "@notificationSettingsSaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationSettingsConflict": "Настройки изменились на другом устройстве. Проверьте актуальные значения и повторите попытку.",
+  "@notificationSettingsConflict": {},
+  "notificationSettingsChatForbidden": "Изменить уведомления этого чата могут только его участники.",
+  "@notificationSettingsChatForbidden": {},
+  "notificationSettingsTypeUnavailable": "Этот тип уведомлений недоступен.",
+  "@notificationSettingsTypeUnavailable": {},
+  "notificationTypeListingActivity": "Активность в объявлениях",
+  "@notificationTypeListingActivity": {},
+  "notificationTypeListingCancelled": "Отмена объявлений",
+  "@notificationTypeListingCancelled": {},
+  "notificationTypeWaitlistJoined": "Новые участники очереди",
+  "@notificationTypeWaitlistJoined": {},
+  "notificationTypeWaitlistCleared": "Отмена очереди",
+  "@notificationTypeWaitlistCleared": {},
+  "notificationTypeWaitlistOpen": "Свободные места для участников очереди",
+  "@notificationTypeWaitlistOpen": {},
+  "notificationTypeOffer": "Предложения места из очереди",
+  "@notificationTypeOffer": {},
+  "notificationTypeOfferExpired": "Истечение предложений из очереди",
+  "@notificationTypeOfferExpired": {},
+  "notificationTypePurchaseConditions": "Изменение условий совместной закупки",
+  "@notificationTypePurchaseConditions": {},
+  "notificationTypePurchaseFixed": "Фиксация совместной закупки",
+  "@notificationTypePurchaseFixed": {},
+  "notificationTypePurchaseCancelled": "Отмена совместной закупки",
+  "@notificationTypePurchaseCancelled": {},
+  "notificationTypePurchaseReminder": "Напоминания о совместной закупке",
+  "@notificationTypePurchaseReminder": {},
+  "notificationTypeWithdrawalRequested": "Запросы на выход из закупки",
+  "@notificationTypeWithdrawalRequested": {},
+  "notificationTypeWithdrawalDecided": "Решения по выходу из закупки",
+  "@notificationTypeWithdrawalDecided": {},
+  "notificationTypePurchasePayment": "Оплата совместной закупки",
+  "@notificationTypePurchasePayment": {},
+  "notificationTypeMeetingProposed": "Предложения о встрече",
+  "@notificationTypeMeetingProposed": {},
+  "notificationTypeMeetingScheduled": "Назначенные встречи",
+  "@notificationTypeMeetingScheduled": {},
+  "notificationTypeMeetingRescheduled": "Перенос встреч",
+  "@notificationTypeMeetingRescheduled": {},
+  "notificationTypeMeetingReminder": "Напоминания о встречах",
+  "@notificationTypeMeetingReminder": {},
+  "notificationTypeResponse": "Новые отклики",
+  "@notificationTypeResponse": {},
+  "notificationTypeBooking": "Изменения бронирований",
+  "@notificationTypeBooking": {},
+  "notificationTypeStatus": "Изменения статусов",
+  "@notificationTypeStatus": {},
+  "notificationTypeMessage": "Новые сообщения в чатах",
+  "@notificationTypeMessage": {},
+  "notificationTypeDeadline": "Напоминания о сроках",
+  "@notificationTypeDeadline": {},
+  "notificationTypeModeration": "Решения модераторов",
+  "@notificationTypeModeration": {},
+  "notificationTypeEvent": "Напоминания о мероприятиях",
+  "@notificationTypeEvent": {},
+  "notificationTypeReturn": "Напоминания о возврате",
+  "@notificationTypeReturn": {},
+  "notificationTypeOther": "Другой тип уведомления ({type})",
+  "@notificationTypeOther": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "listingKindEvent": "Мероприятие",
   "@listingKindEvent": {
     "description": "Listing kind name: event with seats."
   },
-  "eventCreate": "Новое мероприятие",
+  "eventCreate": "Новое событие",
   "@eventCreate": {
     "description": "Tooltip and title of the event creation screen."
   },
-  "eventEdit": "Редактировать мероприятие",
+  "eventEdit": "Изменить событие",
   "@eventEdit": {
     "description": "Title of the event edit screen and its action."
   },
@@ -2063,6 +2416,24 @@
   "@helpConflict": {"description": "The help request changed after it was loaded."},
   "helpForbidden": "Вы не можете действовать по этому запросу.",
   "@helpForbidden": {"description": "The user may not act on this help request."},
+  "helpSelectionConflict": "Отклики изменились. Обновите запрос, чтобы узнать, выбран ли уже исполнитель.",
+  "@helpSelectionConflict": {"description": "Explains a concurrent change when the author acts on a response."},
+  "helpExecutorFound": "Исполнитель выбран",
+  "@helpExecutorFound": {"description": "Status of a help request with a selected executor."},
+  "helpResponsesClosed": "Исполнитель уже выбран. Новые отклики закрыты.",
+  "@helpResponsesClosed": {"description": "Explains why a busy help request does not accept new responses."},
+  "helpRefreshRequest": "Обновить запрос",
+  "@helpRefreshRequest": {"description": "Reloads the listing and responses after a concurrent change."},
+  "helpViewResponses": "К откликам",
+  "@helpViewResponses": {"description": "Moves to the responses to an owned help request."},
+  "skillViewLessons": "К занятиям",
+  "@skillViewLessons": {"description": "Moves to the lesson requests for an owned skill listing."},
+  "helpNoResponses": "Откликов пока нет.",
+  "@helpNoResponses": {"description": "Empty state for an owned help request."},
+  "skillNoLessons": "Занятий пока нет.",
+  "@skillNoLessons": {"description": "Empty state for an owned skill listing."},
+  "helpResponseSelectionHint": "Выберите одного исполнителя. Остальные отклики останутся в резерве.",
+  "@helpResponseSelectionHint": {"description": "Explains the consequences of choosing an executor."},
   "helpIncoming": "Отклики",
   "@helpIncoming": {"description": "Heading of the applications to a help request."},
   "helpDeadlineHint": "Не позже срока жизни объявления ({days} дн.).",
@@ -2313,6 +2684,10 @@
   "@blockedUsersTitle": {"description": "Title of the blacklist screen."},
   "blockedUsersEmpty": "В чёрном списке пока никого нет.",
   "@blockedUsersEmpty": {"description": "Empty state of the blacklist."},
+  "blockedUsersHint": "После разблокировки снова действуют ваши настройки сообщений.",
+  "@blockedUsersHint": {
+    "description": "blockedUsersHint"
+  },
   "blockedUsersBlockedAt": "В чёрном списке с {date}",
   "@blockedUsersBlockedAt": {"description": "When a user was blocked.", "placeholders": {"date": {"type": "String"}}},
   "blockedUsersMore": "Загрузить ещё",
@@ -3561,5 +3936,63 @@
   "discoveryEmptyFavorites": "Сохраните объявление, чтобы найти его здесь позже.",
   "@discoveryEmptyFavorites": {
     "description": "Explanation for an empty favorites list."
-  }
+  },
+  "collectiveEditorDetails": "Содержание",
+  "@collectiveEditorDetails": {},
+  "listingEditorScopeAndAudience": "Видимость и аудитория",
+  "@listingEditorScopeAndAudience": {},
+  "listingEditorRequired": "Заполните это поле.",
+  "@listingEditorRequired": {},
+  "listingEditorDraftRetained": "{message} Введённые данные сохранены в форме.",
+  "@listingEditorDraftRetained": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditorVersionChanged": "Объявление изменилось. Посмотрите актуальную версию перед сохранением. Ваши правки остались в форме.",
+  "@listingEditorVersionChanged": {},
+  "listingEditorViewVersion": "Посмотреть актуальную версию",
+  "@listingEditorViewVersion": {},
+  "listingEditorLoadingVersion": "Загружаем актуальную версию…",
+  "@listingEditorLoadingVersion": {},
+  "listingEditorCurrentVersion": "Актуальная версия",
+  "@listingEditorCurrentVersion": {},
+  "listingEditorKeepDraft": "Продолжить со своими правками",
+  "@listingEditorKeepDraft": {},
+  "listingEditorReviewHint": "Если продолжить со своими правками, следующее сохранение заменит изменяемые поля, показанные здесь.",
+  "@listingEditorReviewHint": {},
+  "eventEditorSchedule": "Расписание",
+  "@eventEditorSchedule": {},
+  "eventEditorVenue": "Место проведения",
+  "@eventEditorVenue": {},
+  "eventEditorCapacity": "Вместимость",
+  "@eventEditorCapacity": {},
+  "eventEditorRegistered": "Записано участников: {count}",
+  "@eventEditorRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventEditorReadOnly": "Название, описание и аудитория заданы при создании. Если время или место изменятся, участники получат уведомление.",
+  "@eventEditorReadOnly": {},
+  "purchaseEditorTerms": "Цена и объём",
+  "@purchaseEditorTerms": {},
+  "purchaseEditorDirectPayment": "Участники платят организатору напрямую.",
+  "@purchaseEditorDirectPayment": {},
+  "publicationEditorScope": "Роль и область публикации",
+  "@publicationEditorScope": {},
+  "publicationEditorRole": "Старосты могут публиковать и закреплять объявления в назначенных областях.",
+  "@publicationEditorRole": {},
+  "publicationEditorFixedScope": "Публикация остаётся в исходной области.",
+  "@publicationEditorFixedScope": {},
+  "publicationEditorPermissionChanged": "У вас больше нет права публиковать и закреплять объявления в этой области.",
+  "@publicationEditorPermissionChanged": {},
+  "publicationEditorPin": "Закрепление",
+  "@publicationEditorPin": {},
+  "publicationEditorUnpinned": "Не закреплено",
+  "@publicationEditorUnpinned": {}
 }

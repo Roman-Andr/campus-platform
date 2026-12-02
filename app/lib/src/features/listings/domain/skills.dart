@@ -126,6 +126,8 @@ bool lessonCanRepeat(
   String? userId,
 ) =>
     isSkillListing(listing) &&
+    (listing.status == ListingStatus.active ||
+        listing.status == ListingStatus.busy) &&
     userId != null &&
     (userId == listing.authorId || userId == item.participantId) &&
     (item.status == InteractionStatus.accepted ||

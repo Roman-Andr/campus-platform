@@ -5,16 +5,18 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
-import '../../../core/widgets/city_date_time_picker.dart';
 import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
+import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
 import '../application/purchase.dart';
 import '../domain/purchase.dart';
 import 'cancellation.dart';
+import 'components/listing_editor.dart';
 import 'listings_screens.dart';
 
 /// Explains the purchase conflicts of the server (Problem Details).
@@ -97,7 +99,7 @@ class CreatePurchaseScreen extends ConsumerStatefulWidget {
 }
 
 class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
-  final _form = GlobalKey<FormState>();
+  final _mutation = ListingEditorMutation();
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _price = TextEditingController();
@@ -107,7 +109,6 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
   Audience _audience = Audience.students;
   String? _categoryId;
   late DateTime _deadline = clock.now().add(const Duration(days: 3));
-  String? _deadlineError;
 
   @override
   void dispose() {
@@ -121,53 +122,31 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
 
   Future<void> _save() async {
     final l = context.l10n;
-    final config = ref.read(helpConfigProvider);
-    final issue = purchaseDeadlineIssue(
-      _deadline,
-      lifetime: config.listingLifetime,
-    );
-    if (issue != null) {
-      setState(
-        () => _deadlineError = purchaseDeadlineError(
-          l,
-          issue,
-          lifetimeDays: config.listingLifetimeDays,
-        ),
-      );
-      throw const InvalidListingForm();
-    }
-    setState(() => _deadlineError = null);
-    if (!(_form.currentState?.validate() ?? false)) {
-      throw const InvalidListingForm();
-    }
-    final price = normalizePurchasePrice(_price.text);
-    final min = int.tryParse(_min.text.trim());
-    final max = int.tryParse(_max.text.trim());
-    if (price == null || min == null || max == null) {
-      throw const InvalidListingForm();
-    }
+    final price = normalizePurchasePrice(_price.text)!;
+    final min = int.parse(_min.text.trim());
+    final max = int.parse(_max.text.trim());
     final employee =
         ref.read(myProfileProvider).value?.accountType ==
         UserOutputAccountType.employee;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    await ref
-        .read(campusApiProvider)
-        .listings
-        .publishPurchase(
-          body: PurchaseInput(
-            title: _title.text.trim(),
-            description: _description.text.trim(),
-            visibility: _scope,
-            audience: employee ? Audience.community : _audience,
-            categoryId: _categoryId,
-            pricePerUnit: PurchaseInputPricePerUnit.fromJson(price),
-            minUnits: min,
-            maxUnits: max,
-            collectionDeadline: _deadline,
-          ),
-        );
-    refreshListings(ref);
+    final body = PurchaseInput(
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      visibility: _scope,
+      audience: employee ? Audience.community : _audience,
+      categoryId: _categoryId,
+      pricePerUnit: PurchaseInputPricePerUnit.fromJson(price),
+      minUnits: min,
+      maxUnits: max,
+      collectionDeadline: _deadline,
+    );
+    final api = ref.read(campusApiProvider).listings;
+    await _mutation.save(
+      body,
+      (options) => api.publishPurchase(body: body, options: options),
+    );
     if (!mounted) return;
+    refreshListings(ref);
     Navigator.of(context).pop();
     messenger?.showSnackBar(SnackBar(content: Text(l.purchasePublished)));
   }
@@ -183,166 +162,223 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(config.listingLifetime);
-    final pickerValue = _deadline.isBefore(firstDate) ? firstDate : _deadline;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.purchaseCreateTitle)),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            categories.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Column(
-                children: [
-                  Text(apiFailureMessage(l, error)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(listingCategoriesProvider),
-                    child: Text(l.errorRetry),
+    return ListingEditorFrame(
+      title: l.purchaseCreateTitle,
+      submitLabel: l.listingPublish,
+      submitKey: const Key('purchase-submit'),
+      enabled: user != null,
+      save: _save,
+      failureMessage: purchaseFailureMessage,
+      preview: () => [
+        Text(_title.text.trim(), style: Theme.of(context).textTheme.titleLarge),
+        Text(_description.text.trim()),
+        EditorSnapshotValue(
+          l.purchasePrice,
+          formatPurchaseMoney(l, normalizePurchasePrice(_price.text)!),
+        ),
+        EditorSnapshotValue(l.purchaseMinUnits, _min.text.trim()),
+        EditorSnapshotValue(l.purchaseMaxUnits, _max.text.trim()),
+        EditorSnapshotValue(
+          l.purchaseCollectionDeadline,
+          editorCityTime(l, _deadline, timezone),
+        ),
+        EditorSnapshotValue(l.listingScope, scopeName(l, _scope)),
+        EditorSnapshotValue(
+          l.listingAudience,
+          employee || _audience == Audience.community
+              ? l.listingCommunity
+              : l.listingStudents,
+        ),
+      ],
+      sections: [
+        FormSection(
+          title: l.collectiveEditorDetails,
+          child: EditorFieldGroup(
+            children: [
+              categories.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) => Column(
+                  children: [
+                    Text(apiFailureMessage(l, error)),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(listingCategoriesProvider),
+                      child: Text(l.errorRetry),
+                    ),
+                  ],
+                ),
+                data: (items) => items.isEmpty
+                    ? Text(l.listingCategoriesEmpty)
+                    : DropdownButtonFormField<String>(
+                        key: const Key('purchase-category'),
+                        isExpanded: true,
+                        initialValue:
+                            items.any((item) => item.id == _categoryId)
+                            ? _categoryId
+                            : null,
+                        decoration: InputDecoration(
+                          labelText: l.listingCategory,
+                        ),
+                        items: [
+                          for (final item in items)
+                            DropdownMenuItem(
+                              value: item.id,
+                              child: Text(item.name),
+                            ),
+                        ],
+                        validator: (value) =>
+                            items.any((item) => item.id == value)
+                            ? null
+                            : l.profileChoose,
+                        onChanged: (value) =>
+                            setState(() => _categoryId = value),
+                      ),
+              ),
+              TextFormField(
+                key: const Key('purchase-title'),
+                controller: _title,
+                decoration: InputDecoration(labelText: l.listingTitle),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? l.listingEditorRequired
+                    : null,
+              ),
+              TextFormField(
+                key: const Key('purchase-description'),
+                controller: _description,
+                decoration: InputDecoration(labelText: l.listingDescription),
+                minLines: 3,
+                maxLines: null,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? l.listingEditorRequired
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        FormSection(
+          title: l.purchaseEditorTerms,
+          description: l.purchaseEditorDirectPayment,
+          child: EditorFieldGroup(
+            children: [
+              TextFormField(
+                key: const Key('purchase-price'),
+                controller: _price,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: l.purchasePrice,
+                  errorMaxLines: 6,
+                ),
+                validator: (value) =>
+                    normalizePurchasePrice(value ?? '') == null
+                    ? l.purchasePriceInvalid
+                    : null,
+              ),
+              TextFormField(
+                key: const Key('purchase-min-units'),
+                controller: _min,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l.purchaseMinUnits,
+                  errorMaxLines: 6,
+                ),
+                validator: (value) {
+                  final min = int.tryParse(value?.trim() ?? '');
+                  return min == null || min < 1 ? l.purchaseMinInvalid : null;
+                },
+              ),
+              TextFormField(
+                key: const Key('purchase-max-units'),
+                controller: _max,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l.purchaseMaxUnits,
+                  errorMaxLines: 6,
+                ),
+                validator: (value) {
+                  final max = int.tryParse(value?.trim() ?? '');
+                  final min = int.tryParse(_min.text.trim());
+                  if (max == null || max < 1) return l.purchaseMinInvalid;
+                  if (min != null && max < min) {
+                    return l.purchaseMaxBelowMin(min);
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        FormSection(
+          title: l.purchaseCollectionDeadline,
+          child: EditorDateTimeField(
+            key: const Key('purchase-deadline-field'),
+            value: _deadline,
+            timezone: timezone,
+            firstDate: firstDate,
+            lastDate: lastDate,
+            validator: () {
+              final issue = purchaseDeadlineIssue(
+                _deadline,
+                lifetime: config.listingLifetime,
+              );
+              return issue == null
+                  ? null
+                  : purchaseDeadlineError(
+                      l,
+                      issue,
+                      lifetimeDays: config.listingLifetimeDays,
+                    );
+            },
+            onChanged: (value) => setState(() => _deadline = value),
+          ),
+        ),
+        FormSection(
+          title: l.listingEditorScopeAndAudience,
+          child: EditorFieldGroup(
+            children: [
+              DropdownButtonFormField<Visibility>(
+                key: const Key('purchase-scope'),
+                isExpanded: true,
+                initialValue: _scope,
+                decoration: InputDecoration(labelText: l.listingScope),
+                items: [
+                  for (final scope in [
+                    Visibility.city,
+                    if (user?.facultyId != null) Visibility.faculty,
+                    if (user?.dormitoryId != null && !employee)
+                      Visibility.dormitory,
+                  ])
+                    DropdownMenuItem(
+                      value: scope,
+                      child: Text(scopeName(l, scope)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _scope = value!),
+              ),
+              DropdownButtonFormField<Audience>(
+                key: const Key('purchase-audience'),
+                isExpanded: true,
+                initialValue: employee ? Audience.community : _audience,
+                decoration: InputDecoration(labelText: l.listingAudience),
+                items: [
+                  DropdownMenuItem(
+                    value: Audience.students,
+                    child: Text(l.listingStudents),
+                  ),
+                  DropdownMenuItem(
+                    value: Audience.community,
+                    child: Text(l.listingCommunity),
                   ),
                 ],
+                onChanged: user == null || employee
+                    ? null
+                    : (value) => setState(() => _audience = value!),
               ),
-              data: (items) => items.isEmpty
-                  ? Text(l.listingCategoriesEmpty)
-                  : DropdownButtonFormField<String>(
-                      key: const Key('purchase-category'),
-                      initialValue: items.any((item) => item.id == _categoryId)
-                          ? _categoryId
-                          : null,
-                      decoration: InputDecoration(labelText: l.listingCategory),
-                      items: [
-                        for (final item in items)
-                          DropdownMenuItem(
-                            value: item.id,
-                            child: Text(item.name),
-                          ),
-                      ],
-                      validator: (value) =>
-                          items.any((item) => item.id == value)
-                          ? null
-                          : l.profileChoose,
-                      onChanged: (value) => setState(() => _categoryId = value),
-                    ),
-            ),
-            TextFormField(
-              key: const Key('purchase-title'),
-              controller: _title,
-              decoration: InputDecoration(labelText: l.listingTitle),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l.signInNameRequired
-                  : null,
-            ),
-            TextFormField(
-              key: const Key('purchase-description'),
-              controller: _description,
-              decoration: InputDecoration(labelText: l.listingDescription),
-              minLines: 3,
-              maxLines: null,
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? l.signInNameRequired
-                  : null,
-            ),
-            DropdownButtonFormField<Visibility>(
-              key: const Key('purchase-scope'),
-              initialValue: _scope,
-              decoration: InputDecoration(labelText: l.listingScope),
-              items: [
-                for (final scope in [
-                  Visibility.city,
-                  if (user?.facultyId != null) Visibility.faculty,
-                  if (user?.dormitoryId != null && !employee)
-                    Visibility.dormitory,
-                ])
-                  DropdownMenuItem(
-                    value: scope,
-                    child: Text(scopeName(l, scope)),
-                  ),
-              ],
-              onChanged: (value) => setState(() => _scope = value!),
-            ),
-            DropdownButtonFormField<Audience>(
-              key: const Key('purchase-audience'),
-              initialValue: employee ? Audience.community : _audience,
-              decoration: InputDecoration(labelText: l.listingAudience),
-              items: [
-                DropdownMenuItem(
-                  value: Audience.students,
-                  child: Text(l.listingStudents),
-                ),
-                DropdownMenuItem(
-                  value: Audience.community,
-                  child: Text(l.listingCommunity),
-                ),
-              ],
-              onChanged: user == null || employee
-                  ? null
-                  : (value) => setState(() => _audience = value!),
-            ),
-            TextFormField(
-              key: const Key('purchase-price'),
-              controller: _price,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(labelText: l.purchasePrice),
-              validator: (value) => normalizePurchasePrice(value ?? '') == null
-                  ? l.purchasePriceInvalid
-                  : null,
-            ),
-            TextFormField(
-              key: const Key('purchase-min-units'),
-              controller: _min,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.purchaseMinUnits),
-              validator: (value) {
-                final min = int.tryParse(value?.trim() ?? '');
-                return min == null || min < 1 ? l.purchaseMinInvalid : null;
-              },
-            ),
-            TextFormField(
-              key: const Key('purchase-max-units'),
-              controller: _max,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.purchaseMaxUnits),
-              validator: (value) {
-                final max = int.tryParse(value?.trim() ?? '');
-                final min = int.tryParse(_min.text.trim());
-                if (max == null || max < 1) return l.purchaseMinInvalid;
-                if (min != null && max < min) {
-                  return l.purchaseMaxBelowMin(min);
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l.purchaseCollectionDeadline,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            CityDateTimePicker(
-              value: pickerValue,
-              timezone: timezone,
-              city: timezone,
-              firstDate: firstDate,
-              lastDate: lastDate,
-              onChanged: (value) => setState(() {
-                _deadline = value;
-                _deadlineError = null;
-              }),
-            ),
-            if (_deadlineError != null)
-              Text(_deadlineError!, key: const Key('purchase-deadline-error')),
-            const SizedBox(height: 16),
-            ListingAction(
-              key: const Key('purchase-submit'),
-              label: l.listingPublish,
-              failureMessage: purchaseFailureMessage,
-              enabled: user != null,
-              run: _save,
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

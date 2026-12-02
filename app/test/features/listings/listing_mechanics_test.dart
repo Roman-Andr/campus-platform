@@ -159,6 +159,8 @@ void main() {
     );
     container.read(appRouterProvider).go(AppRoutes.tasks);
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-drafts')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Draft'), findsWidgets);
@@ -255,6 +257,8 @@ void main() {
       adapter: server,
     );
     container.read(appRouterProvider).go(AppRoutes.tasks);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-tab-own')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('my-section-archive')));
     await tester.pumpAndSettle();

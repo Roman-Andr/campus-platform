@@ -62,13 +62,15 @@ String utcOffset(Duration offset) {
 }
 
 /// Formats in the city zone. Compare device offsets at the displayed instant,
-/// so the annotation also respects daylight saving on the device.
+/// so the annotation also respects daylight saving on the device. Set
+/// [alwaysShowZone] when the city and UTC offset are part of the display.
 String formatCityTime(
   DateTime instant, {
   required String timezone,
   required String city,
   required AppLocalizations l10n,
   bool includeDate = false,
+  bool alwaysShowZone = false,
   tz.Location? deviceLocation,
 }) {
   final local = tz.TZDateTime.from(instant, cityLocation(timezone));
@@ -79,7 +81,7 @@ String formatCityTime(
   final text = includeDate
       ? '${DateFormat.yMd(l10n.localeName).format(local)}, $time'
       : time;
-  return local.timeZoneOffset == deviceOffset
+  return !alwaysShowZone && local.timeZoneOffset == deviceOffset
       ? text
       : l10n.cityTimeZone(text, city, utcOffset(local.timeZoneOffset));
 }

@@ -317,8 +317,7 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await openSkillListing(tester);
     expect(find.byKey(const Key('lesson-option-option-1')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('lesson-accept-option-2')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('lesson-accept-option-2')));
     final sent = server.sent.singleWhere(
       (request) => request.path.endsWith('/lesson/accept'),
     );
@@ -427,8 +426,9 @@ void main() {
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await openSkillListing(tester);
     expect(find.text('Online meeting'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('lesson-repeat-request-1')));
-    await tester.pumpAndSettle();
+    expect(find.text('Busy'), findsNothing);
+    expect(find.byKey(const Key('lesson-propose')), findsNothing);
+    await tapVisible(tester, find.byKey(const Key('lesson-repeat-request-1')));
     expect(find.text('Another lesson with Petr Petrov'), findsOneWidget);
     expect(find.text('With: Petr Petrov'), findsOneWidget);
     await tester.enterText(

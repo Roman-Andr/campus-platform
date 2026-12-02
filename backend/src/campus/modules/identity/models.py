@@ -82,6 +82,10 @@ class User(Entity):
         String(8), default="students", server_default=text("'students'")
     )
 
+    area_privacy: Mapped[str] = mapped_column(
+        String(8), default="students", server_default=text("'students'")
+    )
+
     @property
     def profile_complete(self) -> bool:
         """Whether the profile is filled in; required to publish and respond."""

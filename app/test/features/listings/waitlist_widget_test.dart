@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
@@ -190,6 +192,7 @@ void main() {
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: delegates(),
+            theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
             home: Scaffold(
               body: PlaceOfferCard(entry: offer, now: () => now),
             ),
@@ -321,6 +324,15 @@ void main() {
     expect(find.text('Sofa'), findsOneWidget);
     expect(find.byKey(const Key('offer-countdown-listing-1')), findsOneWidget);
     expect(find.text('Your queues'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('waitlist-row-entry-wait')),
+      150,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('queue-active')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Lamp'), findsOneWidget);
     expect(find.text('Your place in the queue: 2'), findsOneWidget);
   });
@@ -358,6 +370,7 @@ void main() {
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: delegates(),
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
           home: Scaffold(body: PlaceOfferCard(entry: offer)),
         ),
       ),

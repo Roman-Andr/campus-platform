@@ -52,6 +52,7 @@ FakeHttpAdapter helpServer({
   List<Map<String, Object?>> participations = const [],
   ResponseBody Function(RequestOptions options)? onPublish,
   ResponseBody Function(RequestOptions options)? onRespond,
+  ResponseBody Function(RequestOptions options)? onTransition,
 }) {
   final item = listing ?? helpListingJson(author: 'other');
   return FakeHttpAdapter(
@@ -65,6 +66,9 @@ FakeHttpAdapter helpServer({
     if (options.method == 'GET' &&
         options.path == '/api/v1/listings/reservations/mine') {
       return jsonBody(200, pageJson(participations));
+    }
+    if (options.method == 'GET' && options.path.endsWith('/events')) {
+      return jsonBody(200, pageJson([]));
     }
     if (options.method == 'GET' && options.path.endsWith('/interactions')) {
       return jsonBody(200, pageJson(incoming));
@@ -80,6 +84,7 @@ FakeHttpAdapter helpServer({
           (_) => jsonBody(201, helpListingJson(author: 'author')))(options);
     }
     if (options.method == 'POST' && options.path.endsWith('/transition')) {
+      if (onTransition != null) return onTransition(options);
       final id = transitionedId(options);
       final status = requestStatus(options);
       final application = incoming.firstWhere(
@@ -252,6 +257,85 @@ void main() {
       'accepted',
     );
     expect(find.byKey(const Key('help-executor-request-2')), findsOneWidget);
+  });
+
+  testWidgets(
+    'the author can decline a response without choosing an executor',
+    (tester) async {
+      english(tester);
+      tallScreen(tester);
+      final server = helpServer(
+        listing: helpListingJson(),
+        incoming: [
+          helpInteractionJson(participant: 'first', participantName: 'Dana'),
+          helpInteractionJson(
+            id: 'request-2',
+            participant: 'second',
+            participantName: 'Egor',
+          ),
+        ],
+      );
+      await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+      await tester.tap(find.text('Help to move a couch'));
+      await tester.pumpAndSettle();
+
+      await tapVisible(tester, find.byKey(const Key('help-reject-request-1')));
+      final sent = server.sent.singleWhere(
+        (request) => request.path.endsWith('/request-1/transition'),
+      );
+      expect(sent.json['status'], 'rejected');
+      expect(sent.headers['Idempotency-Key'], isNotEmpty);
+      expect(find.text('The author rejected the request.'), findsOneWidget);
+      expect(find.byKey(const Key('help-select-request-1')), findsNothing);
+      expect(find.byKey(const Key('help-select-request-2')), findsOneWidget);
+    },
+  );
+
+  testWidgets('concurrent selection prompts the author to refresh', (
+    tester,
+  ) async {
+    english(tester);
+    tallScreen(tester);
+    final listing = helpListingJson();
+    final first = helpInteractionJson(
+      participant: 'first',
+      participantName: 'Dana',
+    );
+    final second = helpInteractionJson(
+      id: 'request-2',
+      participant: 'second',
+      participantName: 'Egor',
+    );
+    final server = helpServer(
+      listing: listing,
+      incoming: [first, second],
+      onTransition: (_) {
+        listing['status'] = 'busy';
+        second['status'] = 'accepted';
+        second['executor'] = true;
+        return problemBody(409, 'listing_conflict');
+      },
+    );
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    await tester.tap(find.text('Help to move a couch'));
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.byKey(const Key('help-select-request-1')));
+    expect(find.textContaining('The responses changed'), findsOneWidget);
+    final otherAction = find.descendant(
+      of: find.byKey(const Key('help-select-request-2')),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.widget<FilledButton>(otherAction).onPressed, isNull);
+
+    await tapVisible(tester, find.text('Refresh request'));
+    expect(find.byKey(const Key('help-executor-request-2')), findsOneWidget);
+    expect(find.byKey(const Key('help-reserve-request-1')), findsOneWidget);
+    expect(find.byKey(const Key('help-select-request-1')), findsNothing);
+    expect(
+      server.sent.where((request) => request.path.endsWith('/transition')),
+      hasLength(1),
+    );
   });
 
   testWidgets('a respondent applies and sees the reserve notice', (

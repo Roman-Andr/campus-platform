@@ -47,6 +47,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeDark => 'Dark';
 
   @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String settingsAppearanceSummary(String palette, String mode) {
+    return '$palette · $mode';
+  }
+
+  @override
+  String get settingsNotificationInbox => 'Notification inbox';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsSaveError =>
+      'Couldn\'t save your preference on this device.';
+
+  @override
+  String get settingsLoadError =>
+      'Couldn\'t load preferences from this device.';
+
+  @override
   String get errorNetwork =>
       'Can\'t reach the server. Check your internet connection and try again.';
 
@@ -331,6 +353,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The only corporate address cannot be deleted.';
 
   @override
+  String get emailsEmpty => 'No linked addresses';
+
+  @override
+  String get emailsEmptyHint =>
+      'Add an address and confirm it with the code we send you.';
+
+  @override
+  String get emailsVerified => 'Verified';
+
+  @override
   String get emailsErrorTaken =>
       'This address is already in use. Use another one.';
 
@@ -527,6 +559,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentDocuments => 'Consents and documents';
 
   @override
+  String get consentOptionalTitle => 'Optional consent';
+
+  @override
+  String get consentDocumentsEmpty => 'No documents available';
+
+  @override
+  String get consentDocumentsEmptyHint =>
+      'Try loading the current versions again.';
+
+  @override
   String get consentRules => 'Community rules';
 
   @override
@@ -612,6 +654,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesEmpty => 'No active sessions';
+
+  @override
+  String get devicesConfirmCurrent => 'Sign out of this device?';
+
+  @override
+  String get devicesCurrentEffect => 'You will return to the sign-in screen.';
+
+  @override
+  String get devicesOtherEffect => 'You will stay signed in on this device.';
+
+  @override
+  String get devicesEmptyHint => 'Pull to refresh the list of sessions.';
 
   @override
   String devicesPlatform(String platform) {
@@ -703,6 +757,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingEditDraft => 'Edit draft';
+
+  @override
+  String get itemEditorNew => 'New item';
+
+  @override
+  String get itemEditorFormat => 'Format';
+
+  @override
+  String get itemEditorGiveaway => 'Give away';
+
+  @override
+  String get itemEditorExchange => 'Exchange';
+
+  @override
+  String get itemEditorLoan => 'Lend';
+
+  @override
+  String get itemEditorDetails => 'About the item';
+
+  @override
+  String get itemEditorExchangeHint => 'Include what you would like in return.';
+
+  @override
+  String get itemEditorLoanTerms => 'Return terms';
+
+  @override
+  String get itemEditorArea => 'Area';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'This area is unavailable. Choose another one.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Area and audience are set when you create the listing.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Staff listings are visible to the whole community.';
+
+  @override
+  String get itemEditorPhotos => 'Photos';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Loading attached photos…';
+
+  @override
+  String get itemEditorCover => 'Cover photo';
+
+  @override
+  String get itemEditorPhotoReady => 'Photo ready';
+
+  @override
+  String get itemEditorPhotoLater => 'Move photo later';
+
+  @override
+  String get itemEditorLoadingCategories => 'Loading categories…';
+
+  @override
+  String get itemEditorOffline =>
+      'You can keep editing offline. Connect to save or publish.';
+
+  @override
+  String get itemEditorPreview => 'Preview';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Review your listing before publishing.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Save your changes?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Save your changes to return to them later. Leaving without saving discards your edits.';
+
+  @override
+  String get itemEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get itemEditorDiscard => 'Leave without saving';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'The listing was saved. Photos still need to be attached.';
+
+  @override
+  String get itemEditorSavePhotos => 'Save photos';
 
   @override
   String get listingRepublish => 'Publish again';
@@ -1001,6 +1143,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mySectionBusy => 'Reserved';
 
   @override
+  String get activityAll => 'All';
+
+  @override
+  String get activityNext => 'Next up';
+
+  @override
+  String get activityParticipationEmpty => 'No participation in this section.';
+
+  @override
+  String get activityEmptyPage => 'No matching tasks on this page.';
+
+  @override
+  String activityMeetingAt(String time) {
+    return 'Meeting: $time';
+  }
+
+  @override
+  String activityHoldUntil(String time) {
+    return 'Reservation ends: $time';
+  }
+
+  @override
+  String activityResponseBy(String time) {
+    return 'Response due: $time';
+  }
+
+  @override
   String get listingKindGiveaway => 'Giveaway';
 
   @override
@@ -1028,6 +1197,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineTitle => 'Interaction history';
+
+  @override
+  String get activityHistory => 'History';
 
   @override
   String get timelineOpen => 'History';
@@ -1059,6 +1231,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineStageChanged => 'Stage changed';
+
+  @override
+  String get timelineMeetingProposed => 'Time proposed';
+
+  @override
+  String get timelineMeetingScheduled => 'Time agreed';
+
+  @override
+  String get timelineMeetingRescheduled => 'Time changed';
 
   @override
   String get timelineOther => 'Action';
@@ -1217,6 +1398,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitlistSection => 'Your queues';
 
   @override
+  String get activityQueueError => 'The queue could not be loaded.';
+
+  @override
+  String get activityQueueLeft => 'You left the queue';
+
+  @override
+  String get activityQueueRemoved => 'Removed from the queue';
+
+  @override
+  String get activityQueueArchiveEmpty => 'No archived queue entries.';
+
+  @override
   String get waitlistFree =>
       'A place is already free: reserve the item instead.';
 
@@ -1277,6 +1470,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerOpenListing => 'Open listing';
 
   @override
+  String get activityOfferClaimed => 'Offer accepted';
+
+  @override
+  String activityOfferBy(String time) {
+    return 'Confirm by $time';
+  }
+
+  @override
+  String get activityOfferHint =>
+      'Confirm your place before the offer expires.';
+
+  @override
+  String get activityOfferOffline => 'Connect to respond to the offer.';
+
+  @override
   String get realtimeConnecting => 'Connecting to realtime…';
 
   @override
@@ -1335,6 +1543,168 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationsNoScreen =>
       'There is no screen for this notification in the app yet.';
+
+  @override
+  String get notificationSettingsTitle => 'Notification settings';
+
+  @override
+  String get notificationSettingsChatTitle => 'Chat notifications';
+
+  @override
+  String get notificationSettingsChatSection => 'This chat';
+
+  @override
+  String get notificationSettingsChatDescription =>
+      'Messages in this chat remain available in the app.';
+
+  @override
+  String get notificationSettingsMute => 'Mute this chat';
+
+  @override
+  String get notificationSettingsQuiet => 'Quiet hours';
+
+  @override
+  String get notificationSettingsQuietDescription =>
+      'During quiet hours, only important notifications are delivered outside the app.';
+
+  @override
+  String get notificationSettingsQuietEnabled => 'Enable quiet hours';
+
+  @override
+  String notificationSettingsZone(String zone) {
+    return 'City time zone: $zone';
+  }
+
+  @override
+  String get notificationSettingsStart => 'Start time';
+
+  @override
+  String get notificationSettingsEnd => 'End time';
+
+  @override
+  String notificationSettingsNextDay(String time) {
+    return '$time (next day)';
+  }
+
+  @override
+  String get notificationSettingsEqualTimes =>
+      'Choose different start and end times.';
+
+  @override
+  String get notificationSettingsTypes => 'Notification types';
+
+  @override
+  String get notificationSettingsTypesDescription =>
+      'Choose what to receive outside the app. The in-app inbox still shows all notifications.';
+
+  @override
+  String get notificationSettingsSave => 'Save changes';
+
+  @override
+  String get notificationSettingsSaved => 'Changes saved';
+
+  @override
+  String notificationSettingsSaveFailed(String reason) {
+    return 'Could not save changes. $reason';
+  }
+
+  @override
+  String get notificationSettingsConflict =>
+      'The settings changed on another device. Review the current values and try again.';
+
+  @override
+  String get notificationSettingsChatForbidden =>
+      'Only members of this chat can change its notifications.';
+
+  @override
+  String get notificationSettingsTypeUnavailable =>
+      'This notification type is unavailable.';
+
+  @override
+  String get notificationTypeListingActivity => 'Activity on listings';
+
+  @override
+  String get notificationTypeListingCancelled => 'Listing cancellations';
+
+  @override
+  String get notificationTypeWaitlistJoined => 'New waitlist entries';
+
+  @override
+  String get notificationTypeWaitlistCleared => 'Waitlist cancellations';
+
+  @override
+  String get notificationTypeWaitlistOpen => 'Available places in a waitlist';
+
+  @override
+  String get notificationTypeOffer => 'Offers from a waitlist';
+
+  @override
+  String get notificationTypeOfferExpired => 'Expired waitlist offers';
+
+  @override
+  String get notificationTypePurchaseConditions => 'Group purchase changes';
+
+  @override
+  String get notificationTypePurchaseFixed => 'Group purchase confirmations';
+
+  @override
+  String get notificationTypePurchaseCancelled =>
+      'Group purchase cancellations';
+
+  @override
+  String get notificationTypePurchaseReminder => 'Group purchase reminders';
+
+  @override
+  String get notificationTypeWithdrawalRequested =>
+      'Purchase withdrawal requests';
+
+  @override
+  String get notificationTypeWithdrawalDecided =>
+      'Purchase withdrawal decisions';
+
+  @override
+  String get notificationTypePurchasePayment => 'Group purchase payments';
+
+  @override
+  String get notificationTypeMeetingProposed => 'Meeting proposals';
+
+  @override
+  String get notificationTypeMeetingScheduled => 'Scheduled meetings';
+
+  @override
+  String get notificationTypeMeetingRescheduled => 'Rescheduled meetings';
+
+  @override
+  String get notificationTypeMeetingReminder => 'Meeting reminders';
+
+  @override
+  String get notificationTypeResponse => 'New responses';
+
+  @override
+  String get notificationTypeBooking => 'Booking changes';
+
+  @override
+  String get notificationTypeStatus => 'Status changes';
+
+  @override
+  String get notificationTypeMessage => 'New chat messages';
+
+  @override
+  String get notificationTypeDeadline => 'Deadline reminders';
+
+  @override
+  String get notificationTypeModeration => 'Moderation decisions';
+
+  @override
+  String get notificationTypeEvent => 'Event reminders';
+
+  @override
+  String get notificationTypeReturn => 'Return reminders';
+
+  @override
+  String notificationTypeOther(String type) {
+    return 'Other notification type ($type)';
+  }
 
   @override
   String get listingKindEvent => 'Event';
@@ -1750,6 +2120,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpForbidden => 'You cannot act on this help request.';
+
+  @override
+  String get helpSelectionConflict =>
+      'The responses changed while you were acting. Refresh to see whether an executor has already been selected.';
+
+  @override
+  String get helpExecutorFound => 'Executor selected';
+
+  @override
+  String get helpResponsesClosed =>
+      'An executor has been selected. New responses are closed.';
+
+  @override
+  String get helpRefreshRequest => 'Refresh request';
+
+  @override
+  String get helpViewResponses => 'View responses';
+
+  @override
+  String get skillViewLessons => 'View lessons';
+
+  @override
+  String get helpNoResponses => 'No responses yet.';
+
+  @override
+  String get skillNoLessons => 'No lessons yet.';
+
+  @override
+  String get helpResponseSelectionHint =>
+      'Choose one executor. Other responses stay in reserve.';
 
   @override
   String get helpIncoming => 'Responses';
@@ -2180,6 +2580,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockedUsersEmpty => 'No one is blocked yet.';
+
+  @override
+  String get blockedUsersHint =>
+      'When you unblock someone, your message settings apply again.';
 
   @override
   String blockedUsersBlockedAt(String date) {
@@ -3649,4 +4053,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryEmptyFavorites => 'Save a listing to find it here later.';
+
+  @override
+  String get collectiveEditorDetails => 'Details';
+
+  @override
+  String get listingEditorScopeAndAudience => 'Visibility and audience';
+
+  @override
+  String get listingEditorRequired => 'Fill in this field.';
+
+  @override
+  String listingEditorDraftRetained(String message) {
+    return '$message Your draft is still here.';
+  }
+
+  @override
+  String get listingEditorVersionChanged =>
+      'This listing has changed. Review the current version before saving. Your draft is still here.';
+
+  @override
+  String get listingEditorViewVersion => 'View current version';
+
+  @override
+  String get listingEditorLoadingVersion => 'Loading current version…';
+
+  @override
+  String get listingEditorCurrentVersion => 'Current version';
+
+  @override
+  String get listingEditorKeepDraft => 'Continue with my draft';
+
+  @override
+  String get listingEditorReviewHint =>
+      'If you continue with your draft, the next save will replace the editable fields shown here.';
+
+  @override
+  String get eventEditorSchedule => 'Schedule';
+
+  @override
+  String get eventEditorVenue => 'Venue';
+
+  @override
+  String get eventEditorCapacity => 'Capacity';
+
+  @override
+  String eventEditorRegistered(int count) {
+    return 'Registered participants: $count';
+  }
+
+  @override
+  String get eventEditorReadOnly =>
+      'The title, description and audience are fixed. Participants are notified if the time or location changes.';
+
+  @override
+  String get purchaseEditorTerms => 'Price and quantity';
+
+  @override
+  String get purchaseEditorDirectPayment =>
+      'Participants pay the organiser directly.';
+
+  @override
+  String get publicationEditorScope => 'Role and scope';
+
+  @override
+  String get publicationEditorRole =>
+      'Headmen can publish and pin notices in their assigned areas.';
+
+  @override
+  String get publicationEditorFixedScope =>
+      'The publication stays in its original area.';
+
+  @override
+  String get publicationEditorPermissionChanged =>
+      'You no longer have permission to publish and pin in this area.';
+
+  @override
+  String get publicationEditorPin => 'Pinning';
+
+  @override
+  String get publicationEditorUnpinned => 'Unpinned';
 }
