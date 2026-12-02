@@ -3350,4 +3350,101 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get profilePhotoPickerFailed =>
       'Не удалось открыть фото. Проверьте разрешения и попробуйте ещё раз.';
+
+  @override
+  String get itemEditorNew => 'Новая вещь';
+
+  @override
+  String get itemEditorPublished => 'Объявление опубликовано.';
+
+  @override
+  String get itemEditorDraftSaved => 'Черновик сохранён.';
+
+  @override
+  String get itemEditorChangesSaved => 'Изменения сохранены.';
+
+  @override
+  String get itemEditorFormat => 'Формат';
+
+  @override
+  String get itemEditorGiveaway => 'Отдам';
+
+  @override
+  String get itemEditorExchange => 'Обменяю';
+
+  @override
+  String get itemEditorLoan => 'Одолжу';
+
+  @override
+  String get itemEditorDetails => 'О вещи';
+
+  @override
+  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+
+  @override
+  String get itemEditorLoanTerms => 'Условия возврата';
+
+  @override
+  String get itemEditorArea => 'Область';
+
+  @override
+  String get itemEditorUnavailableScope =>
+      'Эта область недоступна. Выберите другую.';
+
+  @override
+  String get itemEditorVisibilityFixed =>
+      'Область и аудитория задаются при создании.';
+
+  @override
+  String get itemEditorEmployeeAudience =>
+      'Сотрудники публикуют для всего сообщества.';
+
+  @override
+  String get itemEditorPhotos => 'Фотографии';
+
+  @override
+  String get itemEditorLoadingPhotos => 'Загружаем прикреплённые фотографии…';
+
+  @override
+  String get itemEditorCover => 'Обложка';
+
+  @override
+  String get itemEditorPhotoReady => 'Фото готово';
+
+  @override
+  String get itemEditorPhotoLater => 'Переместить фото дальше';
+
+  @override
+  String get itemEditorLoadingCategories => 'Загружаем категории…';
+
+  @override
+  String get itemEditorOffline =>
+      'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.';
+
+  @override
+  String get itemEditorPreview => 'Предпросмотр';
+
+  @override
+  String get itemEditorPreviewNotice =>
+      'Так объявление будет выглядеть перед публикацией.';
+
+  @override
+  String get itemEditorUnsavedTitle => 'Сохранить изменения?';
+
+  @override
+  String get itemEditorUnsavedBody =>
+      'Сохраните изменения, чтобы вернуться к ним позже. Если выйти без сохранения, правки будут потеряны.';
+
+  @override
+  String get itemEditorKeepEditing => 'Продолжить редактирование';
+
+  @override
+  String get itemEditorDiscard => 'Выйти без сохранения';
+
+  @override
+  String get itemEditorPhotosUnsaved =>
+      'Объявление сохранено. Осталось прикрепить фотографии.';
+
+  @override
+  String get itemEditorSavePhotos => 'Сохранить фотографии';
 }
