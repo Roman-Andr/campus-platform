@@ -2720,6 +2720,54 @@ abstract class AppLocalizations {
   /// **'Навык'**
   String get listingKindSkill;
 
+  /// Section heading for a listing title, description, and category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подробности'**
+  String get listingEditorDetails;
+
+  /// Section heading for controls for a listing visibility and audience.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто увидит объявление'**
+  String get listingEditorVisibility;
+
+  /// Action and dialog title to review a listing before publishing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр'**
+  String get listingEditorPreview;
+
+  /// Label for terms such as free participation in a listing preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия участия'**
+  String get listingEditorTerms;
+
+  /// Current free participation terms for skill and help listings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безвозмездно'**
+  String get listingEditorFree;
+
+  /// Field message when the server rejects a form value.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте значение.'**
+  String get listingEditorCheckField;
+
+  /// Field message when the server rejects the selected category.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите доступную категорию.'**
+  String get listingEditorCategoryInvalid;
+
+  /// Label for the help request description field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что нужно сделать?'**
+  String get helpEditorTask;
+
   /// Поле направления объявления о навыке.
   ///
   /// In ru, this message translates to:
@@ -5833,6 +5881,72 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отзывы'**
   String get profileReviews;
+
+  /// Opens the public reputation and reviews of the listing author.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация и отзывы'**
+  String get profileReputationAndReviews;
+
+  /// Heading of the profile reputation section.
+  ///
+  /// In ru, this message translates to:
+  /// **'Репутация'**
+  String get profileReputationTitle;
+
+  /// Label for the server state few_reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало оценок'**
+  String get profileReputationFewRatings;
+
+  /// Server-computed rating out of five.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг {rating}'**
+  String profileReputationRating(num rating);
+
+  /// Shown when a numeric rating cannot be displayed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг недоступен'**
+  String get profileReputationRatingUnavailable;
+
+  /// Count of completed interactions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые взаимодействия: {count}'**
+  String profileReputationCompleted(int count);
+
+  /// Count of undisputed no-shows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неявки: {count}'**
+  String profileReputationNoShows(int count);
+
+  /// Count of cancellations after acceptance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмены после принятия: {count}'**
+  String profileReputationCancelled(int count);
+
+  /// Count of late cancellations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздние отмены: {count}'**
+  String profileReputationLateCancellations(int count);
+
+  /// Heading of tag counters from published reviews.
+  ///
+  /// In ru, this message translates to:
+  /// **'Теги отзывов'**
+  String get profileReputationTags;
+
+  /// A localized review tag and its count.
+  ///
+  /// In ru, this message translates to:
+  /// **'{tag} · {count}'**
+  String profileReputationTagCount(String tag, int count);
 
   /// Заголовок списка опубликованных отзывов о себе.
   ///

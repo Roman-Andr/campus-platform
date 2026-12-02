@@ -86,6 +86,7 @@ void tallScreen(WidgetTester tester) {
 /// Scrolls [finder] into view and taps it: a jump of the list needs a frame
 /// to relayout before hit testing.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.pumpAndSettle();
   await tester.ensureVisible(finder);
   await tester.pump();
   await tester.tap(finder);
@@ -119,8 +120,7 @@ void main() {
     await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(CreateSkillScreen), findsOneWidget);
-    await tester.tap(find.byKey(const Key('skill-publish')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('skill-publish')));
     expect(find.text('Fill in this field.'), findsNWidgets(2));
     expect(
       server.sent.where((r) => r.path.endsWith('/listings/skills')),
@@ -134,17 +134,27 @@ void main() {
       find.byKey(const Key('skill-description')),
       'I can teach chords',
     );
-    await tester.tap(find.byKey(const Key('skill-category')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('skill-category')));
     await tester.tap(find.text('Items').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('skill-direction')));
+    await tapVisible(tester, find.text('I want to learn'));
+    await tapVisible(tester, find.text('Preview'));
+    final preview = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: preview, matching: find.text('I want to learn')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: preview, matching: find.text('Free')),
+      findsOneWidget,
+    );
+    expect(
+      server.sent.where((r) => r.path.endsWith('/listings/skills')),
+      isEmpty,
+    );
+    await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('I want to learn').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('skill-publish')));
-    await tester.tap(find.byKey(const Key('skill-publish')));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('skill-publish')));
     final sent = server.sent.singleWhere(
       (request) => request.path == '/api/v1/listings/skills',
     );
@@ -161,41 +171,52 @@ void main() {
     expect(find.text('The skill listing has been published.'), findsOneWidget);
   });
 
-  testWidgets('a rejected skill listing explains the Problem Details', (
-    tester,
-  ) async {
-    english(tester);
-    final server = skillServer(
-      onPublish: (_) => problemBody(422, 'listing_content_invalid'),
-    );
-    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-    await tester.tap(find.byKey(const Key('shell-create')));
-    await tester.pumpAndSettle();
-    final action = find.byKey(const Key('create-/skills/new'));
-    await tester.ensureVisible(action);
-    await tester.tap(action);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('skill-title')),
-      'Guitar lessons',
-    );
-    await tester.enterText(
-      find.byKey(const Key('skill-description')),
-      'Too long description',
-    );
-    await tester.tap(find.byKey(const Key('skill-category')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Items').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('skill-publish')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('skill-error')), findsOneWidget);
-    expect(
-      find.text('Please check the information you entered.'),
-      findsOneWidget,
-    );
-    expect(find.byType(CreateSkillScreen), findsOneWidget);
-  });
+  testWidgets(
+    'a rejected skill listing marks the field and retains the retry payload',
+    (tester) async {
+      english(tester);
+      var attempts = 0;
+      final server = skillServer(
+        onPublish: (_) => ++attempts == 1
+            ? problemBody(422, 'listing_category_invalid')
+            : jsonBody(201, skillListingJson()),
+      );
+      await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+      await tester.tap(find.byKey(const Key('shell-create')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('create-/skills/new'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('skill-title')),
+        'Guitar lessons',
+      );
+      await tester.enterText(
+        find.byKey(const Key('skill-description')),
+        'Too long description',
+      );
+      await tapVisible(tester, find.byKey(const Key('skill-category')));
+      await tester.tap(find.text('Items').last);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const Key('skill-publish')));
+      expect(find.byKey(const Key('skill-error')), findsOneWidget);
+      expect(
+        find.text('Please check the information you entered.'),
+        findsOneWidget,
+      );
+      expect(find.byType(CreateSkillScreen), findsOneWidget);
+      expect(find.text('Choose an available category.'), findsOneWidget);
+      expect(find.text('Too long description'), findsOneWidget);
+      await tapVisible(tester, find.byKey(const Key('skill-publish')));
+      final requests = server.sent
+          .where((r) => r.path.endsWith('/listings/skills'))
+          .toList();
+      expect(requests, hasLength(2));
+      expect(requests.last.json, requests.first.json);
+      expect(find.byType(CreateSkillScreen), findsNothing);
+    },
+  );
 
   testWidgets('the lesson form needs two options and refuses a fourth', (
     tester,

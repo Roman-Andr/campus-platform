@@ -1914,6 +1914,22 @@
 
   "listingKindSkill": "Навык",
   "@listingKindSkill": {"description": "Название вида объявления: навык."},
+  "listingEditorDetails": "Подробности",
+  "@listingEditorDetails": {"description": "Section heading for a listing title, description, and category."},
+  "listingEditorVisibility": "Кто увидит объявление",
+  "@listingEditorVisibility": {"description": "Section heading for controls for a listing visibility and audience."},
+  "listingEditorPreview": "Предпросмотр",
+  "@listingEditorPreview": {"description": "Action and dialog title to review a listing before publishing."},
+  "listingEditorTerms": "Условия участия",
+  "@listingEditorTerms": {"description": "Label for terms such as free participation in a listing preview."},
+  "listingEditorFree": "Безвозмездно",
+  "@listingEditorFree": {"description": "Current free participation terms for skill and help listings."},
+  "listingEditorCheckField": "Проверьте значение.",
+  "@listingEditorCheckField": {"description": "Field message when the server rejects a form value."},
+  "listingEditorCategoryInvalid": "Выберите доступную категорию.",
+  "@listingEditorCategoryInvalid": {"description": "Field message when the server rejects the selected category."},
+  "helpEditorTask": "Что нужно сделать?",
+  "@helpEditorTask": {"description": "Label for the help request description field."},
   "skillDirection": "Направление",
   "@skillDirection": {"description": "Поле направления объявления о навыке."},
   "skillCreateTitle": "Новое объявление о навыке",
@@ -3222,6 +3238,91 @@
   "@reviewErrorNotFound": {"description": "Отказ not_found: отзыв скрыт или ещё не раскрыт."},
   "profileReviews": "Отзывы",
   "@profileReviews": {"description": "Пункт профиля и заголовок списка отзывов."},
+  "profileReputationAndReviews": "Репутация и отзывы",
+  "@profileReputationAndReviews": {"description": "Opens the public reputation and reviews of the listing author."},
+  "profileReputationTitle": "Репутация",
+  "@profileReputationTitle": {
+    "description": "Heading of the profile reputation section."
+  },
+  "profileReputationFewRatings": "Мало оценок",
+  "@profileReputationFewRatings": {
+    "description": "Label for the server state few_reviews."
+  },
+  "profileReputationRating": "Рейтинг {rating}",
+  "@profileReputationRating": {
+    "description": "Server-computed rating out of five.",
+    "placeholders": {
+      "rating": {
+        "type": "num",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 2
+        }
+      }
+    }
+  },
+  "profileReputationRatingUnavailable": "Рейтинг недоступен",
+  "@profileReputationRatingUnavailable": {
+    "description": "Shown when a numeric rating cannot be displayed."
+  },
+  "profileReputationCompleted": "Завершённые взаимодействия: {count}",
+  "@profileReputationCompleted": {
+    "description": "Count of completed interactions.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationNoShows": "Неявки: {count}",
+  "@profileReputationNoShows": {
+    "description": "Count of undisputed no-shows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationCancelled": "Отмены после принятия: {count}",
+  "@profileReputationCancelled": {
+    "description": "Count of cancellations after acceptance.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationLateCancellations": "Поздние отмены: {count}",
+  "@profileReputationLateCancellations": {
+    "description": "Count of late cancellations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileReputationTags": "Теги отзывов",
+  "@profileReputationTags": {
+    "description": "Heading of tag counters from published reviews."
+  },
+  "profileReputationTagCount": "{tag} · {count}",
+  "@profileReputationTagCount": {
+    "description": "A localized review tag and its count.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+
   "profileReviewsTitle": "Отзывы обо мне",
   "@profileReviewsTitle": {"description": "Заголовок списка опубликованных отзывов о себе."},
   "profileReviewsIntro": "Опубликованные отзывы о вас. Скрытые и нераскрытые отзывы здесь не показываются.",

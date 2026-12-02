@@ -42,12 +42,12 @@ class _CityDateTimePickerState extends State<CityDateTimePicker> {
       widget.value,
       cityLocation(widget.timezone),
     );
-    final day = DateTime(local.year, local.month, local.day);
-    final initialDate = day.isBefore(widget.firstDate)
+    final localDate = DateTime(local.year, local.month, local.day);
+    final initialDate = localDate.isBefore(widget.firstDate)
         ? widget.firstDate
-        : day.isAfter(widget.lastDate)
+        : localDate.isAfter(widget.lastDate)
         ? widget.lastDate
-        : day;
+        : localDate;
     final date = await showDatePicker(
       context: context,
       initialDate: initialDate,
