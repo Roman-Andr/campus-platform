@@ -57,14 +57,15 @@ def redis_client(request: Request) -> Redis:
     return client
 
 
-async def authenticate(
-    request: Request, *, operation: str | None = None
-) -> Principal | None:
+def check_member_read(request: Request, operation: str) -> None:
     member_operation = request.scope.get(MEMBER_READ_OPERATION)
     if member_operation is not None and (
         request.method != "GET" or member_operation != operation
     ):
         raise ProblemError(UNAUTHORIZED)
+
+
+async def authenticate(request: Request) -> Principal | None:
     authorization = request.headers.get("Authorization")
     if authorization is None:
         request.state.principal = None
