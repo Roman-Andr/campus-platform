@@ -91,7 +91,11 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('listing-description')),
-      'Атлас в хорошем состоянии. Ищу книгу по истории архитектуры.',
+      'Атлас в хорошем состоянии.',
+    );
+    await tester.enterText(
+      find.byKey(const Key('listing-exchange-terms')),
+      'Книгу по истории архитектуры.',
     );
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
