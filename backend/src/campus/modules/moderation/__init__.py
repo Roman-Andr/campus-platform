@@ -53,9 +53,14 @@ from campus.modules.moderation.targets import (
     TargetInfo,
     register_target,
 )
+from campus.modules.moderation.user_history import (
+    AdminUserComplaintCase,
+    admin_user_complaint_cases,
+)
 
 __all__ = [
     "DISPUTE_ACTIONS_BY_KIND",
+    "AdminUserComplaintCase",
     "CaseDecision",
     "Complaint",
     "ComplaintCase",
@@ -73,6 +78,7 @@ __all__ = [
     "ReporterStanding",
     "TargetInfo",
     "admin_router",
+    "admin_user_complaint_cases",
     "appeals_admin_router",
     "appeals_router",
     "attach_dispute_photos",

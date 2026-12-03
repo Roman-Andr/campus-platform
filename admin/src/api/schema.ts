@@ -4133,6 +4133,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Search Users
+     * @description Search by allowed profile fields, newest user IDs first.
+     */
+    get: operations['admin_search_users'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/users/{user_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Get User Card
+     * @description View a profile and its history. Each history has an independent cursor.
+     *
+     *     The cursor parameter advances interactions. The named cursors advance
+     *     complaints and blocks. Complaint case IDs refer to the separately
+     *     authorized complaint case API.
+     */
+    get: operations['admin_get_user_card'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4435,6 +4479,149 @@ export interface components {
        * @description The other participant of an interaction case; null for an event.
        */
       participant_id: string | null;
+    };
+    /** AdminIdentityProfile */
+    AdminIdentityProfile: {
+      /** Dormitory Id */
+      dormitory_id: string | null;
+      /** Faculty Id */
+      faculty_id: string | null;
+      dormitory_affiliation?: components['schemas']['AffiliationState'] | null;
+      faculty_affiliation?: components['schemas']['AffiliationState'] | null;
+      /**
+       * Course
+       * @description Year of study.
+       */
+      course?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
+      /**
+       * Account Type
+       * @enum {string}
+       */
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
+      /**
+       * Email
+       * @description Current verified primary address, if any.
+       */
+      email: string | null;
+      /** City Id */
+      city_id: string | null;
+      /** Profile Complete */
+      profile_complete: boolean;
+    };
+    /** AdminUserBlock */
+    AdminUserBlock: {
+      /**
+       * Decision Id
+       * Format: uuid
+       */
+      decision_id: string;
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
+      /** Ends At */
+      ends_at: string | null;
+      /** Lifted At */
+      lifted_at: string | null;
+      /** Active */
+      active: boolean;
+    };
+    /** AdminUserCard */
+    AdminUserCard: {
+      profile: components['schemas']['AdminIdentityProfile'];
+      photo: components['schemas']['ProfilePhoto'] | null;
+      skills: components['schemas']['SkillsOutput'];
+      /** Roles */
+      roles: components['schemas']['RoleAssignmentOut'][];
+      interactions: components['schemas']['Page_AdminUserInteraction_'];
+      complaints: components['schemas']['Page_AdminUserComplaintCase_'];
+      blocks: components['schemas']['Page_AdminUserBlock_'];
+    };
+    /** AdminUserComplaintCase */
+    AdminUserComplaintCase: {
+      /**
+       * Id
+       * Format: uuid
+       * @description Case ID for the separate complaint case API.
+       */
+      id: string;
+      target_type: components['schemas']['ComplaintTargetType'];
+      status: components['schemas']['ComplaintCaseStatus'];
+      /**
+       * Opened At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      opened_at: string;
+      /** Is Reporter */
+      is_reporter: boolean;
+      /** Is Subject */
+      is_subject: boolean;
+    };
+    /** AdminUserInteraction */
+    AdminUserInteraction: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Listing Id
+       * Format: uuid
+       */
+      listing_id: string;
+      /** Listing Type */
+      listing_type: string;
+      /** Is Listing Author */
+      is_listing_author: boolean;
+      status: components['schemas']['InteractionStatus'];
+      /** Stage */
+      stage: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      created_at: string;
+    };
+    /** AdminUserSummary */
+    AdminUserSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
+      /**
+       * Account Type
+       * @enum {string}
+       */
+      account_type: 'student' | 'employee' | 'alumni' | 'former_employee';
+      /**
+       * Email
+       * @description Current verified primary address, if any.
+       */
+      email: string | null;
+      /** City Id */
+      city_id: string | null;
+      /** Dormitory Id */
+      dormitory_id: string | null;
+      /** Faculty Id */
+      faculty_id: string | null;
     };
     /** AffiliationCard */
     AffiliationCard: {
@@ -7889,6 +8076,46 @@ export interface components {
     Page_AdminDisputeSummaryOut_: {
       /** Items */
       items: components['schemas']['AdminDisputeSummaryOut'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AdminUserBlock] */
+    Page_AdminUserBlock_: {
+      /** Items */
+      items: components['schemas']['AdminUserBlock'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AdminUserComplaintCase] */
+    Page_AdminUserComplaintCase_: {
+      /** Items */
+      items: components['schemas']['AdminUserComplaintCase'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AdminUserInteraction] */
+    Page_AdminUserInteraction_: {
+      /** Items */
+      items: components['schemas']['AdminUserInteraction'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[AdminUserSummary] */
+    Page_AdminUserSummary_: {
+      /** Items */
+      items: components['schemas']['AdminUserSummary'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -33380,6 +33607,196 @@ export interface operations {
         };
       };
       /** @description Not signed in. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  admin_search_users: {
+    parameters: {
+      query?: {
+        /** @description Name substring, exact primary email or exact user ID. Name and email matching are case-insensitive. */
+        q?: string;
+        account_type?: ('student' | 'employee' | 'alumni' | 'former_employee') | null;
+        role?: components['schemas']['Role'] | null;
+        city_id?: string | null;
+        dormitory_id?: string | null;
+        faculty_id?: string | null;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_AdminUserSummary_'];
+        };
+      };
+      /** @description Invalid page cursor. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  admin_get_user_card: {
+    parameters: {
+      query?: {
+        /** @description Next-page cursor from complaints. */
+        complaints_cursor?: string | null;
+        /** @description Next-page cursor from blocks. */
+        blocks_cursor?: string | null;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserCard'];
+        };
+      };
+      /** @description Invalid page cursor. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
       401: {
         headers: {
           [name: string]: unknown;

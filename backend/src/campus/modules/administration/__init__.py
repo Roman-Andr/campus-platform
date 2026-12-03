@@ -17,6 +17,7 @@ from campus.modules.administration.roles import (
 from campus.modules.administration.roles import (
     router as roles_router,
 )
+from campus.modules.administration.users import router as users_router
 
 __all__ = [
     "AuditRecordOut",
@@ -25,4 +26,5 @@ __all__ = [
     "purge_audit_records",
     "recovery_router",
     "roles_router",
+    "users_router",
 ]
