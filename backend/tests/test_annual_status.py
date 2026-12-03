@@ -289,11 +289,12 @@ async def test_authenticated_code_proof_is_bound_to_owned_corporate_address(
         time.move_to(when)
         if when == CLOSE:
             await run_jobs(auth)
-        tokens = await auth.login(email=BACKUP)
-        account = Account(auth, tokens)
-        assert tokens["user"]["account_type"] == (
-            "alumni" if when == CLOSE else "student"
-        )
+        account = Account(auth, await auth.login(email=BACKUP))
+        account = await refresh(account)
+        tokens = account.tokens
+        account_type = "alumni" if when == CLOSE else "student"
+        assert tokens["user"]["account_type"] == account_type
+        assert (await account.me()).json()["account_type"] == account_type
         assert (tokens["user"]["annual_status_confirmation"] is not None) == (
             when == OPEN
         )

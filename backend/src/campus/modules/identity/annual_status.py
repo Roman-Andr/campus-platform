@@ -1,7 +1,7 @@
 """Annual corporate address confirmation and scheduled account transitions."""
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 from typing import Annotated
 from uuid import UUID
@@ -66,6 +66,15 @@ class Window:
     last_day: date
 
 
+def _local_day_start(day: date, timezone: str) -> datetime:
+    try:
+        return local_to_utc(day, time.min, timezone)
+    except ValueError:
+        # A zone can move its clocks forward at midnight. Move the annual
+        # boundary through that gap instead of failing to schedule the day.
+        return datetime.combine(day, time.min, ZoneInfo(timezone)).astimezone(UTC)
+
+
 @lru_cache(maxsize=256)
 def _window(
     year: int,
@@ -77,11 +86,11 @@ def _window(
     start = date(year, *start_day)
     last_day = date(year, *end_day)
     return Window(
-        start=local_to_utc(start, time.min, timezone),
-        final_reminder=local_to_utc(
-            max(start, last_day - timedelta(days=reminder_days)), time.min, timezone
+        start=_local_day_start(start, timezone),
+        final_reminder=_local_day_start(
+            max(start, last_day - timedelta(days=reminder_days)), timezone
         ),
-        end=local_to_utc(last_day + timedelta(days=1), time.min, timezone),
+        end=_local_day_start(last_day + timedelta(days=1), timezone),
         last_day=last_day,
     )
 
