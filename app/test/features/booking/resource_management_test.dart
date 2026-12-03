@@ -157,8 +157,10 @@ void main() {
       find.widgetWithText(TextFormField, 'Consecutive slots per person'),
       '1',
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+    expect(writes, 2);
     expect(
       find.textContaining('Schedule or area change pending until'),
       findsOneWidget,

@@ -319,11 +319,10 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
     final optional = name == 'description';
     return TextFormField(
       initialValue: _fields[name],
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: label, errorText: _errors[name]),
       enabled: !_saving,
       keyboardType: number ? TextInputType.number : TextInputType.text,
       maxLines: optional ? 3 : 1,
-      forceErrorText: _errors[name],
       onChanged: (value) => setState(() {
         _fields[name] = value;
         _errors.remove(name);
@@ -356,8 +355,8 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
             ? l10n.resourceManagementOpens
             : l10n.resourceManagementCloses,
         hintText: 'HH:mm',
+        errorText: _errors[name],
       ),
-      forceErrorText: _errors[name],
       validator: (value) {
         if (value == null || parseResourceTime(value) == null) {
           return l10n.resourceManagementTime;
