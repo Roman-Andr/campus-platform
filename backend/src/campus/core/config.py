@@ -202,6 +202,10 @@ class Settings(BaseSettings):
     )
 
     auth_secret_key: SecretStr | None = Field(default=None, min_length=32)
+    registration_guard_secret: SecretStr | None = Field(default=None, min_length=32)
+    registration_guard_retention: timedelta = Field(
+        default=timedelta(days=3 * 365), gt=timedelta(0)
+    )
     account_deletion_delay: timedelta = Field(
         default=timedelta(days=30), gt=timedelta(0)
     )

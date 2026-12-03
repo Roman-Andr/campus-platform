@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from fastapi import Request
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -255,13 +255,25 @@ async def hide_content(  # noqa: PLR0913, PLR0917 - sanction context
 
 
 async def lift_block(session: AsyncSession, decision_id: UUID) -> None:
-    block = await session.scalar(
-        select(AccountBlock)
-        .where(AccountBlock.decision_id == decision_id)
-        .with_for_update()
+    root_id = await session.scalar(
+        select(func.coalesce(AccountBlock.source_block_id, AccountBlock.id)).where(
+            AccountBlock.decision_id == decision_id
+        )
     )
-    if block is not None and block.lifted_at is None:
-        block.lifted_at = clock.now()
+    if root_id is None:
+        return
+
+    await session.scalar(
+        select(AccountBlock.id).where(AccountBlock.id == root_id).with_for_update()
+    )
+    await session.execute(
+        update(AccountBlock)
+        .where(
+            or_(AccountBlock.id == root_id, AccountBlock.source_block_id == root_id),
+            AccountBlock.lifted_at.is_(None),
+        )
+        .values(lifted_at=clock.now())
+    )
 
 
 async def restore_hidden_content(

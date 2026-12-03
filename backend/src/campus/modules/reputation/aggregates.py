@@ -44,7 +44,7 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import add_message, outbox_handlers
 from campus.core.web import ProblemError
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.identity import User
+from campus.modules.identity import InheritedNoShow, NoShowSnapshot, User
 from campus.modules.listings import (
     Interaction,
     InteractionStatus,
@@ -207,6 +207,21 @@ async def _lock(session: AsyncSession) -> None:
     )
 
 
+async def snapshot_no_shows(
+    session: AsyncSession, user_id: UUID
+) -> list[NoShowSnapshot]:
+    marks = await session.execute(
+        select(NoShowMark.created_at, Listing.kind)
+        .join(Listing, Listing.id == NoShowMark.listing_id)
+        .where(
+            NoShowMark.subject_id == user_id,
+            NoShowMark.status == NoShowStatus.COUNTED,
+        )
+        .order_by(NoShowMark.created_at, NoShowMark.id)
+    )
+    return [NoShowSnapshot(at=at.isoformat(), kind=kind) for at, kind in marks]
+
+
 async def trust_counters(
     session: AsyncSession, user_id: UUID, moment: datetime
 ) -> tuple[int, int]:
@@ -231,7 +246,13 @@ async def trust_counters(
         )
         .scalar_subquery()
     )
-    row = (await session.execute(select(completed, no_shows))).one()
+    inherited = (
+        select(func.count())
+        .select_from(InheritedNoShow)
+        .where(InheritedNoShow.user_id == user_id)
+        .scalar_subquery()
+    )
+    row = (await session.execute(select(completed, no_shows + inherited))).one()
     return int(row[0]), int(row[1])
 
 
@@ -402,6 +423,7 @@ async def _aggregate_user_ids(session: AsyncSession) -> set[UUID]:
         select(Review.author_id).distinct(),
         select(Review.subject_id).distinct(),
         select(NoShowMark.subject_id).distinct(),
+        select(InheritedNoShow.user_id).distinct(),
         select(ProfileAggregate.user_id),
     )
     for query in queries:

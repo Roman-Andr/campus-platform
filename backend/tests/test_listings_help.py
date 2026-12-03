@@ -267,17 +267,42 @@ async def test_only_author_selects_the_executor(
 
 
 async def test_executor_refusal_returns_to_the_reserve(
-    owner: Account, borrower: Account, places: Places
+    owner: Account, borrower: Account, staff: Account, places: Places
 ) -> None:
-    listing = await help_request(owner)
-    second = await participant(owner.auth, places, 1)
+    listing = await help_request(owner, audience="community")
+    second = Account(
+        owner.auth,
+        await owner.auth.login(email="reserve@university.example", first_name="Dana"),
+    )
+    assert (await second.put(moscow_profile(places))).status_code == 200
+    visitor = await participant(owner.auth, places, 1)
     first = await respond_ok(borrower, listing)
     reserve = await respond_ok(second, listing)
+    detail_path = f"/{listing['id']}"
 
     assert (await move(owner, listing, first, "accepted")).status_code == 200
+    for account, expected_name in (
+        (owner, first["participant_name"]),
+        (borrower, first["participant_name"]),
+        (second, None),
+        (visitor, None),
+        (staff, None),
+    ):
+        detail = await request(account, "GET", detail_path)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["status"] == "busy"
+        assert detail.json()["help_executor_name"] == expected_name
+        assert detail.headers["cache-control"] == "private, no-store"
+
+    participation = (await request(borrower, "GET", "/reservations/mine")).json()
+    assert participation["items"][0]["listing"].get("help_executor_name") is None
+
     refusal = await move(borrower, listing, first, "cancelled")
     assert refusal.status_code == 200, refusal.text
     assert refusal.json()["status"] == "cancelled"
+    detail = await request(owner, "GET", detail_path)
+    assert detail.json()["status"] == "active"
+    assert detail.json()["help_executor_name"] is None
 
     await reload(owner)
     row = await owner.auth.db.get(Listing, UUID(listing["id"]))
@@ -290,6 +315,16 @@ async def test_executor_refusal_returns_to_the_reserve(
     assert chosen.status_code == 200, chosen.text
     assert chosen.json()["status"] == "accepted"
     assert chosen.json()["executor"] is True
+    assert reserve["participant_name"] != first["participant_name"]
+    for account, expected_name in (
+        (owner, reserve["participant_name"]),
+        (second, reserve["participant_name"]),
+        (borrower, None),
+    ):
+        detail = await request(account, "GET", detail_path)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["status"] == "busy"
+        assert detail.json()["help_executor_name"] == expected_name
     accepted = await interactions(owner, listing, InteractionStatus.ACCEPTED)
     assert [interaction.id for interaction in accepted] == [UUID(reserve["id"])]
 

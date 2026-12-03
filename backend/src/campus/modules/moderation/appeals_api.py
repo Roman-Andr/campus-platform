@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 
 from campus.core import clock
-from campus.core.audit import REASON_MAX_LENGTH, AuditRecord
+from campus.core.audit import REASON_MAX_LENGTH, AuditRecord, record_action
 from campus.core.config import Settings
 from campus.core.web import (
     CurrentUser,
@@ -263,7 +263,7 @@ async def list_pending_appeals(
 
 @admin_router.get("/{appeal_id}", responses={404: {"model": Problem}})
 async def get_panel_appeal(
-    appeal_id: UUID, request: Request, session: DbSession
+    appeal_id: UUID, request: Request, session: DbSession, permissions: Permissions
 ) -> PanelAppealOutput:
     """Read an appeal from the moderation panel."""
     appeal = await session.get(Appeal, appeal_id)
@@ -271,6 +271,14 @@ async def get_panel_appeal(
         raise ProblemError(NOT_FOUND)
     source = await appeal_source_decision(
         session, appeal.decision_id, appeal.appellant_id
+    )
+    await record_action(
+        session,
+        actor_id=permissions.user_id,
+        action="moderation.appeal.read",
+        object_type="appeal",
+        object_id=appeal_id,
+        participant_ids=[appeal.appellant_id],
     )
     return PanelAppealOutput(
         **_with_timing(

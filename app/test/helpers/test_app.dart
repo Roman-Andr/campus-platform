@@ -13,6 +13,7 @@ import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/realtime/realtime_failure.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/features/listings/data/feed_filters_repository.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/data/listings_repository.dart';
 import 'package:campus/src/features/listings/data/my_cache.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
@@ -98,6 +99,8 @@ List<Override> _overrides(
 ) => [
   listingsCacheProvider.overrideWithValue(cache ?? InMemoryListingsCache()),
   myCacheProvider.overrideWithValue(myCache ?? InMemoryMyCache()),
+  if (!overrides.any((override) => override.origin == itemDraftStoreProvider))
+    itemDraftStoreProvider.overrideWithValue(InMemoryItemDraftStore()),
   offlineQrSavedMeetingsProvider.overrideWith((ref) => Stream.value(const {})),
   offlineQrScannedMeetingsProvider.overrideWith(
     (ref) => Stream.value(const []),
@@ -235,5 +238,31 @@ class InMemoryMyCache implements MyCache {
   @override
   Future<void> save(String owner, String key, Map<String, Object?> page) async {
     pages['$owner/$key'] = page;
+  }
+}
+
+class InMemoryItemDraftStore implements ItemDraftStore {
+  final _drafts = <(String, String), ItemDraft>{};
+
+  @override
+  Future<ItemDraft?> load(String owner, String entry) async =>
+      _drafts[(owner, entry)];
+
+  @override
+  Future<void> save(String owner, String entry, ItemDraft draft) async {
+    _drafts[(owner, entry)] = draft;
+  }
+
+  @override
+  Future<void> updateForm(String owner, String entry, ItemDraft draft) async {
+    _drafts[(owner, entry)] = ItemDraft(
+      draft.form,
+      _drafts[(owner, entry)]!.photos,
+    );
+  }
+
+  @override
+  Future<void> remove(String owner, String entry) async {
+    _drafts.remove((owner, entry));
   }
 }
