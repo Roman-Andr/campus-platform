@@ -126,9 +126,8 @@ PENDING = {
     "ai": {"search": 112, "assistant": 113, "ai_function": 146},
     "follow_personal_page": {"follow": 156, "publish": 155},
     "pin": {"own_scope": 101, "other_scope": 101, "city": 101, "university": 101},
-    "hide": {"own_scope": 93, "other_scope": 93},
     "manage_resources": {"own_scope": 135, "other_scope": 135},
-    "moderate": {"dispute": 94, "block": 93, "attached_chat": 92},
+    "moderate": {"dispute": 94, "attached_chat": 92},
     "review_appeal": {"own_decision": 96, "other_decision": 96},
     "administrate": {
         "reference_data": 99,
@@ -149,7 +148,8 @@ LIVE = {
     ),
     "finish_review": ("continue", "review"),
     "complain_dispute_appeal": ("complain",),
-    "moderate": ("complaint",),
+    "hide": ("own_scope", "other_scope"),
+    "moderate": ("complaint", "block"),
     "message": ("existing_chat", "new_chat", "read_receipt", "typing"),
     "audit_dashboard_export": ("audit",),
     "student_feed": (

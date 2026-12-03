@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:centrifuge/centrifuge.dart';
 import 'package:fixnum/fixnum.dart';
@@ -18,8 +20,8 @@ part 'realtime_service.g.dart';
 
 /// The Centrifugo client of this app installation.
 ///
-/// The SDK owns reconnects with exponential backoff and refreshes both the
-/// connection and the subscription tokens through the API. Tests replace
+/// The SDK obtains a credential for each connection and refreshes
+/// subscription tokens through the API. Tests replace
 /// this provider with a fake `Client`.
 @Riverpod(keepAlive: true)
 Client realtimeClient(Ref ref) {
@@ -29,7 +31,9 @@ Client realtimeClient(Ref ref) {
   final client = createClient(
     config.url.toString(),
     ClientConfig(
-      getToken: (_) => tokens.connectionToken(),
+      getData: () async => Uint8List.fromList(
+        utf8.encode(jsonEncode({'token': await tokens.connectionToken()})),
+      ),
       minReconnectDelay: config.minReconnectDelay,
       maxReconnectDelay: config.maxReconnectDelay,
       name: 'campus-${clientInfo.platform.value}',

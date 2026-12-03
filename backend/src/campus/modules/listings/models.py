@@ -355,6 +355,7 @@ class Listing(Entity):
     # The status before a moderation hold (#91): set only while the listing
     # is hidden until a decision, so the hold can be released without loss.
     held_status: Mapped[str | None] = mapped_column(String(16))
+    moderation_decision_id: Mapped[UUID | None]
     # When the listing last entered the archive (expired, completed or
     # cancelled); cleared when it leaves it. Retention counts from here.
     archived_at: Mapped[datetime | None]
@@ -480,6 +481,7 @@ class Interaction(Entity):
     response_due_at: Mapped[datetime | None]
     # An accepted item reservation lasts until this moment: the configured
     # reservation window, extended by a scheduled meeting to its time.
+    moderation_pending_at: Mapped[datetime | None]
     reservation_due_at: Mapped[datetime | None]
     # When the borrowed item is due back: the confirmed handover plus the
     # author's loan period. NULL for every other scenario and until the

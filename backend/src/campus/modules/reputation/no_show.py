@@ -1280,7 +1280,11 @@ async def auto_no_show(session: AsyncSession, job: JobInfo) -> None:
     if listing.kind == "event" or listing.kind not in QR_COMPLETION_KINDS:
         return
     interaction = await session.get(Interaction, UUID(job.payload["interaction_id"]))
-    if interaction is None or interaction.status != InteractionStatus.ACCEPTED:
+    if (
+        interaction is None
+        or interaction.status != InteractionStatus.ACCEPTED
+        or interaction.moderation_pending_at is not None
+    ):
         return
     if listing.kind != "purchase" and interaction.stage is not None:
         # A staged scenario (the loan handover of #214) has its own rules;

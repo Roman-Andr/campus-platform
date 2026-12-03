@@ -47,6 +47,10 @@ from campus.modules.identity.official_lists import (
 )
 from campus.modules.identity.panel import panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
+from campus.modules.identity.restrictions import (
+    AccountBlockInfo,
+    active_block,
+)
 from campus.modules.identity.sessions import revoke_sessions
 from campus.modules.university import EmailDomain
 
@@ -129,6 +133,7 @@ class Tokens(BaseModel):
     token_type: str = "bearer"  # noqa: S105 - OAuth token type
     expires_in: int
     user: UserOutput
+    account_block: AccountBlockInfo | None = None
 
 
 def token_hash(token: str) -> str:
@@ -141,8 +146,8 @@ async def check_token_replay(session: DbSession) -> None:
     if replay is None:
         return
     credentials = json.loads(bytes(replay.body))
-    active = await session.scalar(
-        select(Session.id)
+    device = await session.scalar(
+        select(Session)
         .join(RefreshToken, RefreshToken.session_id == Session.id)
         .where(
             RefreshToken.token_hash == token_hash(credentials["refresh_token"]),
@@ -150,8 +155,18 @@ async def check_token_replay(session: DbSession) -> None:
         )
         .with_for_update(of=Session)
     )
-    if active is None:
+    if device is None:
         raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
+    block = await active_block(session, device.user_id)
+    block_info = (
+        AccountBlockInfo.model_validate(block).model_dump(mode="json")
+        if (block is not None)
+        else None
+    )
+    if credentials.get("account_block") != block_info:
+        credentials["account_block"] = block_info
+        replay.body = json.dumps(credentials).encode()
+        replay.headers["content-length"] = str(len(replay.body))
 
 
 @router.post("/sign-in-codes", status_code=202)
@@ -284,11 +299,13 @@ async def issue_tokens(
         secret(settings),
         algorithm="HS256",
     )
+    block = await active_block(session, user.id)
     return Tokens(
         access_token=access,
         refresh_token=refresh,
         expires_in=int(settings.access_token_ttl.total_seconds()),
         user=await user_output(session, user, settings),
+        account_block=AccountBlockInfo.model_validate(block) if block else None,
     )
 
 

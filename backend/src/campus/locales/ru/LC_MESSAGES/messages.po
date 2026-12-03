@@ -84,6 +84,9 @@ msgstr ""
 msgid "A meeting time and place were proposed."
 msgstr "Второй участник предложил время и место встречи."
 
+msgid "A moderator blocked your account."
+msgstr "Модератор заблокировал ваш аккаунт."
+
 msgid "A moderator or an administrator has no scope."
 msgstr "У модератора и администратора нет области."
 
@@ -154,6 +157,9 @@ msgstr "Из доли с отметкой об оплате нельзя вый�
 
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr "Принятые взаимодействия можно отменить только с указанием причины."
+
+msgid "Account blocked"
+msgstr "Аккаунт заблокирован"
 
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
@@ -321,6 +327,9 @@ msgstr "Требуется подтверждённая принадлежнос
 
 msgid "Connect the second factor first."
 msgstr "Сначала подключите второй фактор."
+
+msgid "Could not revoke realtime access."
+msgstr "Не удалось отключить соединения в реальном времени."
 
 msgid "Current documents must be accepted"
 msgstr "Необходимо принять актуальные документы"
@@ -837,6 +846,9 @@ msgstr "Время QR-кода слишком опережает серверн�
 msgid "The X-Client-Platform and X-Client-Version headers are required."
 msgstr "Нужны заголовки X-Client-Platform и X-Client-Version."
 
+msgid "The account already has an active block."
+msgstr "На аккаунте уже действует блокировка."
+
 msgid "The action does not fit the subject"
 msgstr "Действие не подходит к предмету спора."
 
@@ -852,6 +864,9 @@ msgstr "Заявленная принадлежность к области из
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"
 msgstr "Автор отменил объявление: {reason}"
+
+msgid "The block must end in the future."
+msgstr "Срок блокировки должен истекать в будущем."
 
 msgid "The capacity cannot be less than the number registered."
 msgstr "Лимит мест не может быть меньше числа записавшихся."
@@ -1310,6 +1325,9 @@ msgstr "По этой апелляции уже принято окончате�
 
 msgid "This code belongs to the other attendance mode of the event."
 msgstr "Код относится к другому режиму отметки мероприятия."
+
+msgid "This content cannot be hidden."
+msgstr "Этот контент нельзя скрыть."
 
 msgid "This decision already has an appeal."
 msgstr "На это решение уже подана апелляция."

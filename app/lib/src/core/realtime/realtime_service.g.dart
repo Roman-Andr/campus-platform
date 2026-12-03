@@ -10,8 +10,8 @@ part of 'realtime_service.dart';
 // ignore_for_file: type=lint, type=warning
 /// The Centrifugo client of this app installation.
 ///
-/// The SDK owns reconnects with exponential backoff and refreshes both the
-/// connection and the subscription tokens through the API. Tests replace
+/// The SDK obtains a credential for each connection and refreshes
+/// subscription tokens through the API. Tests replace
 /// this provider with a fake `Client`.
 
 @ProviderFor(realtimeClient)
@@ -19,8 +19,8 @@ final realtimeClientProvider = RealtimeClientProvider._();
 
 /// The Centrifugo client of this app installation.
 ///
-/// The SDK owns reconnects with exponential backoff and refreshes both the
-/// connection and the subscription tokens through the API. Tests replace
+/// The SDK obtains a credential for each connection and refreshes
+/// subscription tokens through the API. Tests replace
 /// this provider with a fake `Client`.
 
 final class RealtimeClientProvider
@@ -28,8 +28,8 @@ final class RealtimeClientProvider
     with $Provider<Client> {
   /// The Centrifugo client of this app installation.
   ///
-  /// The SDK owns reconnects with exponential backoff and refreshes both the
-  /// connection and the subscription tokens through the API. Tests replace
+  /// The SDK obtains a credential for each connection and refreshes
+  /// subscription tokens through the API. Tests replace
   /// this provider with a fake `Client`.
   RealtimeClientProvider._()
     : super(
@@ -64,7 +64,7 @@ final class RealtimeClientProvider
   }
 }
 
-String _$realtimeClientHash() => r'625eed9ef8461460b308f07debd5b65229de1fde';
+String _$realtimeClientHash() => r'1012a4e68f677b2839d57b294509d18224353114';
 
 /// Lifecycle of realtime subscriptions of the signed-in session.
 ///

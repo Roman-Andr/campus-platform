@@ -1,0 +1,123 @@
+"""Account restrictions shared by HTTP authentication and realtime."""
+
+from contextlib import suppress
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from fastapi import Request
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from campus.core import clock
+from campus.core.audit import REASON_MAX_LENGTH
+from campus.core.db import Entity
+from campus.core.i18n import N_
+from campus.core.web import Instant, ProblemError, ProblemType
+from campus.core.web.auth import UNAUTHORIZED, Principal
+from campus.modules.identity.models import Session
+
+ACCOUNT_BLOCKED = ProblemType("account_blocked", 403, N_("Account blocked"), "{reason}")
+BLOCK_ACTION = "moderation.account.block"
+ALLOWED_WHILE_BLOCKED = frozenset(
+    {
+        "get_my_appeal",
+        "submit_appeal",
+        "export_my_data",
+        "delete_my_account",
+        "cancel_my_account_deletion",
+        "sign_out",
+    }
+)
+
+
+class AccountBlock(Entity):
+    __tablename__ = "moderation_account_block"
+    __table_args__ = (
+        CheckConstraint("ends_at IS NULL OR ends_at > created_at", name="future_end"),
+        CheckConstraint("char_length(btrim(reason)) > 0", name="reason_not_empty"),
+        Index("ix_moderation_account_block_user", "user_id", "created_at"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("identity_user.id"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("identity_user.id"))
+    decision_id: Mapped[UUID] = mapped_column(unique=True)
+    reason: Mapped[str] = mapped_column(String(REASON_MAX_LENGTH))
+    ends_at: Mapped[datetime | None]
+    lifted_at: Mapped[datetime | None]
+
+
+class AccountBlockInfo(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    decision_id: UUID
+    reason: str
+    ends_at: Instant | None
+
+
+async def active_block(session: AsyncSession, user_id: UUID) -> AccountBlock | None:
+    return await session.scalar(
+        select(AccountBlock)
+        .where(
+            AccountBlock.user_id == user_id,
+            AccountBlock.lifted_at.is_(None),
+            or_(AccountBlock.ends_at.is_(None), AccountBlock.ends_at > clock.now()),
+        )
+        .order_by(AccountBlock.created_at.desc(), AccountBlock.id.desc())
+        .limit(1)
+    )
+
+
+async def lock_account_access(
+    session: AsyncSession, user_id: UUID, *, exclusive: bool = False
+) -> None:
+    """Serialize account restrictions with requests without locking user FKs."""
+    key = func.hashtextextended(f"account-access:{user_id}", 0)
+    lock: Any = (
+        func.pg_advisory_xact_lock(key)
+        if exclusive
+        else func.pg_advisory_xact_lock_shared(key)
+    )
+    await session.execute(select(lock))
+
+
+async def live_session(session: AsyncSession, principal: Principal) -> bool:
+    return (
+        await session.scalar(
+            select(Session.id).where(
+                Session.id == principal.session_id,
+                Session.user_id == principal.user_id,
+                Session.revoked_at.is_(None),
+            )
+        )
+        is not None
+    )
+
+
+async def check_account_access(
+    request: Request, session: AsyncSession, principal: Principal
+) -> bool:
+    """Enforce the allowlist before consent and idempotency checks."""
+    route_name = request.scope["route"].name
+    target_id = None
+    if route_name == "block_moderation_account":
+        with suppress(ValueError):
+            target_id = UUID(request.path_params["user_id"])
+    account_ids = {principal.user_id}
+    if target_id is not None:
+        account_ids.add(target_id)
+    for user_id in sorted(account_ids):
+        await lock_account_access(session, user_id, exclusive=user_id == target_id)
+
+    if not await live_session(session, principal):
+        raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
+    block = await active_block(session, principal.user_id)
+    if block is None:
+        return False
+    if route_name not in ALLOWED_WHILE_BLOCKED:
+        raise ProblemError(
+            ACCOUNT_BLOCKED, reason=block.reason, available_at=block.ends_at
+        )
+    return True
