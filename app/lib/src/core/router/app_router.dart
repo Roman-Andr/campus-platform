@@ -11,6 +11,7 @@ import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/appeals/presentation/appeals_screen.dart';
+import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
@@ -149,6 +150,7 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
+  static const assistant = '/chats/assistant';
   static const chatPath = '/chats/:chatId';
 
   /// The dialog with [chatId], optionally opened at a message sequence.
@@ -738,6 +740,11 @@ GoRoute _branchRoute(
       GoRoute(
         path: 'search',
         builder: (context, state) => const ChatSearchScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: 'assistant',
+        builder: (context, state) => const AssistantScreen(),
       ),
       GoRoute(
         parentNavigatorKey: rootNavigator,

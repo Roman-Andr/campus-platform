@@ -9931,6 +9931,132 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.'**
   String get annualStatusRestricted;
+
+  /// No description provided for @assistantTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ассистент'**
+  String get assistantTitle;
+
+  /// No description provided for @assistantOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть ассистента'**
+  String get assistantOpen;
+
+  /// No description provided for @assistantPrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение ассистенту'**
+  String get assistantPrompt;
+
+  /// No description provided for @assistantEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Задайте ассистенту вопрос, чтобы начать диалог.'**
+  String get assistantEmpty;
+
+  /// No description provided for @assistantSend.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить сообщение'**
+  String get assistantSend;
+
+  /// No description provided for @assistantEarlier.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ранние сообщения'**
+  String get assistantEarlier;
+
+  /// No description provided for @assistantClear.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить историю'**
+  String get assistantClear;
+
+  /// No description provided for @assistantClearPrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безвозвратно удалить этот диалог на всех ваших устройствах?'**
+  String get assistantClearPrompt;
+
+  /// No description provided for @assistantYou.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы'**
+  String get assistantYou;
+
+  /// No description provided for @assistantResponding.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ассистент отвечает'**
+  String get assistantResponding;
+
+  /// No description provided for @assistantUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ассистент временно недоступен. Попробуйте позже.'**
+  String get assistantUnavailable;
+
+  /// No description provided for @assistantQuota.
+  ///
+  /// In ru, this message translates to:
+  /// **'Квота ИИ исчерпана. Попробуйте снова после её обновления.'**
+  String get assistantQuota;
+
+  /// No description provided for @assistantConsentRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чтобы пользоваться ассистентом, разрешите передачу запросов поставщику ИИ.'**
+  String get assistantConsentRequired;
+
+  /// No description provided for @assistantReviewConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия согласия'**
+  String get assistantReviewConsent;
+
+  /// No description provided for @assistantProviderConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передача данных поставщику ИИ'**
+  String get assistantProviderConsent;
+
+  /// No description provided for @assistantConsentConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить передачу поставщику ИИ'**
+  String get assistantConsentConfirm;
+
+  /// No description provided for @assistantBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ассистент уже отвечает. Попробуйте чуть позже.'**
+  String get assistantBusy;
+
+  /// No description provided for @assistantCleared.
+  ///
+  /// In ru, this message translates to:
+  /// **'История была очищена на другом устройстве.'**
+  String get assistantCleared;
+
+  /// No description provided for @assistantCrossBorderConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить трансграничную передачу данных'**
+  String get assistantCrossBorderConfirm;
+
+  /// No description provided for @assistantReadCall.
+  ///
+  /// In ru, this message translates to:
+  /// **'Функция чтения: {name}'**
+  String assistantReadCall(String name);
+
+  /// No description provided for @assistantListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get assistantListing;
 }
 
 class _AppLocalizationsDelegate

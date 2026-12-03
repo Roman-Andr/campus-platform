@@ -1,0 +1,87 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:dio_smart_retry/dio_smart_retry.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/interceptors.dart';
+
+final assistantApiProvider = Provider<AssistantApi>(
+  (ref) => AssistantApi(ref.watch(campusApiProvider).assistant),
+);
+
+class AssistantApi {
+  const AssistantApi(this._client);
+
+  final AssistantClient _client;
+
+  Future<AssistantHistory> history(CancelToken cancel, {String? cursor}) =>
+      _client.listAssistantMessages(cursor: cursor, cancelToken: cancel);
+
+  Future<void> clear(String key, CancelToken cancel) =>
+      _client.clearAssistantMessages(
+        cancelToken: cancel,
+        options: Options(headers: {idempotencyKeyHeader: key}),
+      );
+
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel,
+  ) async* {
+    final frames = _client.sendAssistantMessage(
+      body: AssistantInput(text: text),
+      options: Options(headers: {idempotencyKeyHeader: key})
+        ..disableRetry = true,
+      cancelToken: cancel,
+    );
+    await for (final frame in frames) {
+      final data = jsonDecode(frame['data'] as String) as Map<String, Object?>;
+      switch (frame['event']) {
+        case 'delta':
+          yield AssistantDelta(data['text'] as String);
+        case 'read_call':
+          yield AssistantReadCall(data['function'] as String);
+        case 'listing':
+          yield AssistantListing(data['listing_id'] as String);
+        case 'done':
+          yield AssistantDone(
+            AssistantExchange.fromJson(
+              data['exchange'] as Map<String, Object?>,
+            ),
+          );
+          return;
+        case 'error':
+          throw ProblemFailure(
+            Problem.fromJson(data['problem'] as Map<String, Object?>),
+          );
+      }
+    }
+    throw const NetworkFailure();
+  }
+}
+
+sealed class AssistantUpdate {
+  const AssistantUpdate();
+}
+
+final class AssistantDelta extends AssistantUpdate {
+  const AssistantDelta(this.text);
+  final String text;
+}
+
+final class AssistantDone extends AssistantUpdate {
+  const AssistantDone(this.exchange);
+  final AssistantExchange exchange;
+}
+
+final class AssistantListing extends AssistantUpdate {
+  const AssistantListing(this.id);
+  final String id;
+}
+
+final class AssistantReadCall extends AssistantUpdate {
+  const AssistantReadCall(this.name);
+  final String name;
+}

@@ -12,6 +12,7 @@ import 'exports.dart'
         AdminUsersClient,
         AffiliationsClient,
         AppealsClient,
+        AssistantClient,
         AuthenticationClient,
         ChatsClient,
         ComplaintsClient,
@@ -75,6 +76,9 @@ final class CampusApi {
   late final clients.AffiliationsClient affiliations =
       clients.AffiliationsClient(_client);
   late final clients.AppealsClient appeals = clients.AppealsClient(_client);
+  late final clients.AssistantClient assistant = clients.AssistantClient(
+    _client,
+  );
   late final clients.AuthenticationClient authentication =
       clients.AuthenticationClient(_client);
   late final clients.ChatsClient chats = clients.ChatsClient(_client);

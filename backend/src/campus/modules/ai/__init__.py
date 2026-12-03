@@ -2,6 +2,15 @@
 
 from campus.modules.ai.admin_api import router as admin_router
 from campus.modules.ai.api import router
+from campus.modules.ai.assistant import router as assistant_router
+from campus.modules.ai.assistant import stream_router as assistant_stream_router
 from campus.modules.ai.gateway import AiGateway, Embedding
 
-__all__ = ["AiGateway", "Embedding", "admin_router", "router"]
+__all__ = [
+    "AiGateway",
+    "Embedding",
+    "admin_router",
+    "assistant_router",
+    "assistant_stream_router",
+    "router",
+]

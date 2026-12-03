@@ -13,6 +13,7 @@ import 'client_update.dart';
 import 'generated/campus_api.dart';
 import 'interceptors.dart';
 import 'network_status.dart';
+import 'streaming_adapter.dart';
 
 export 'api_failure.dart';
 export 'generated/campus_api.dart';
@@ -59,7 +60,7 @@ Dio _createTransport(
       receiveTimeout: config.receiveTimeout,
     ),
   );
-  if (adapter != null) dio.httpClientAdapter = adapter;
+  useStreamingTransport(dio, adapter);
   dio.interceptors.add(ClientHeadersInterceptor(client, language));
   return dio;
 }
