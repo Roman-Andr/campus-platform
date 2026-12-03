@@ -13,14 +13,14 @@ from sqlalchemy import func, select, update
 from campus.core import clock
 from campus.core.audit import AuditRecord
 from campus.core.web import CurrentUser, api_router
-from campus.modules.identity import BLOCK_ACTION, Role, RoleAssignment
+from campus.modules.identity import BLOCK_ACTION, RefreshToken, Role, RoleAssignment
 from campus.modules.listings import Interaction, Listing, ListingEvent, WaitlistEntry
 from campus.modules.moderation import ComplaintCase
 from campus.modules.moderation.sanctions import CONTENT_HIDE_ACTION
 from campus.modules.realtime import centrifugo
 from campus.modules.realtime.tokens import connection_token
 from tests.affiliation_helpers import confirm_areas
-from tests.test_identity import CENTRIFUGO_SECRET, Auth
+from tests.test_identity import CENTRIFUGO_SECRET, DEVICE, Auth, refresh
 from tests.test_listing_purchase import join, open_payment, publish_purchase
 from tests.test_listings import (
     auth,
@@ -243,6 +243,95 @@ async def test_block_revokes_devices_gates_requests_and_preserves_privacy_routes
     assert count == 1
 
 
+async def test_block_signal_rechecks_current_status_without_rotating(
+    owner: Account, moderator: Account
+) -> None:
+    auth = owner.auth
+    until = clock.now() + timedelta(hours=2)
+    await block_account(moderator, owner, ends_at=instant(until))
+    data = {"refresh_token": owner.tokens["refresh_token"], "device_id": DEVICE}
+    key = {"Idempotency-Key": str(uuid4())}
+    for _ in range(2):
+        signal = await auth.post("/token/refresh", data, **key)
+        assert_problem(signal, 403, "account_blocked")
+        assert signal.headers["cache-control"] == "no-store"
+        assert signal.json()["detail"] == REASON
+        assert signal.json()["available_at"] == instant(until)
+        assert "access_token" not in signal.json()
+        assert "refresh_token" not in signal.json()
+    tokens = (
+        await auth.db.scalars(
+            select(RefreshToken).where(
+                RefreshToken.session_id == UUID(session_id(owner.tokens))
+            )
+        )
+    ).all()
+    assert len(tokens) == 1
+    assert tokens[0].used_at is None
+    await auth.db.rollback()
+    assert_problem(await call(owner, "POST", "/auth/sign-out"), 401, "unauthorized")
+    with time_machine.travel(until, tick=False):
+        expired = await auth.post("/token/refresh", data, **key)
+        assert_problem(expired, 401, "refresh_token_invalid")
+        assert_problem(await owner.me(), 401, "unauthorized")
+
+
+async def test_block_reason_requires_its_own_current_device_credential(
+    owner: Account, borrower: Account, moderator: Account
+) -> None:
+    auth = owner.auth
+    other_device = str(uuid4())
+    signed_out = Account(auth, await auth.login(device_id=other_device))
+    assert (await call(signed_out, "POST", "/auth/sign-out")).status_code == 204
+    original = {"refresh_token": owner.tokens["refresh_token"], "device_id": DEVICE}
+    key = {"Idempotency-Key": str(uuid4())}
+    rotated = await auth.post("/token/refresh", original, **key)
+    assert rotated.status_code == 200, rotated.text
+    current = rotated.json()["refresh_token"]
+
+    await block_account(moderator, owner)
+    for token, device_id in (
+        (original["refresh_token"], DEVICE),
+        (current, other_device),
+        (signed_out.tokens["refresh_token"], other_device),
+        ("unknown", DEVICE),
+    ):
+        denied = await refresh(auth, token, device_id)
+        assert_problem(denied, 401, "refresh_token_invalid")
+        assert "detail" not in denied.json()
+        assert "available_at" not in denied.json()
+    assert_problem(
+        await auth.post("/token/refresh", original, **key), 401, "unauthorized"
+    )
+    other_account = await refresh(auth, borrower.tokens["refresh_token"])
+    assert other_account.status_code == 200, other_account.text
+    assert other_account.json()["account_block"] is None
+    signal = await refresh(auth, current)
+    assert_problem(signal, 403, "account_blocked")
+    assert signal.json()["detail"] == REASON
+    assert "available_at" not in signal.json()
+    with time_machine.travel(clock.now() + auth.settings.refresh_token_ttl, tick=False):
+        assert_problem(await refresh(auth, current), 401, "refresh_token_invalid")
+
+
+async def test_refresh_racing_block_never_leaves_live_credentials(
+    owner: Account, moderator: Account
+) -> None:
+    auth = owner.auth
+    result, _ = await asyncio.gather(
+        refresh(auth, owner.tokens["refresh_token"]), block_account(moderator, owner)
+    )
+    if result.status_code == 200:
+        # Rotation won the session lock; the block must revoke its descendant.
+        owner = Account(auth, result.json())
+    else:
+        assert_problem(result, 403, "account_blocked")
+    assert_problem(await owner.me(), 401, "unauthorized")
+    assert_problem(
+        await refresh(auth, owner.tokens["refresh_token"]), 403, "account_blocked"
+    )
+
+
 async def test_indefinite_block_and_own_case(
     owner: Account, moderator: Account
 ) -> None:
@@ -272,6 +361,17 @@ async def test_indefinite_block_and_own_case(
     )
     assert decision.status_code == 200, decision.text
     assert (await account.me()).status_code == 200
+    assert_problem(
+        await refresh(auth, moderator.tokens["refresh_token"]),
+        401,
+        "refresh_token_invalid",
+    )
+    await block_account(reviewer, moderator)
+    assert_problem(
+        await refresh(auth, moderator.tokens["refresh_token"]),
+        401,
+        "refresh_token_invalid",
+    )
 
 
 async def test_block_cancels_and_advances_queue_once(

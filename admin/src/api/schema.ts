@@ -14597,7 +14597,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      /** @description account_blocked: the current block revoked this session. An unused, unexpired refresh token and its device ID confirm ownership. detail is the reason and available_at is the end (omitted if indefinite). This response issues no credentials. */
       403: {
         headers: {
           [name: string]: unknown;

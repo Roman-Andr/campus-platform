@@ -36,7 +36,11 @@ class SessionOutput(BaseModel):
 
 
 async def revoke_sessions(
-    request: Request, session: AsyncSession, devices: Sequence[Session]
+    request: Request,
+    session: AsyncSession,
+    devices: Sequence[Session],
+    *,
+    block_id: UUID | None = None,
 ) -> None:
     """Call with session row locks held, including for refresh reuse."""
     active = [device for device in devices if device.revoked_at is None]
@@ -44,6 +48,7 @@ async def revoke_sessions(
         return
     for device in active:
         device.revoked_at = clock.now()
+        device.revoked_by_block_id = block_id
         await revoke_access(request, device.id)
     add_message(
         session,
@@ -116,7 +121,11 @@ async def revoke_all_sessions(
 
 
 async def revoke_user_sessions(
-    request: Request, session: AsyncSession, user_id: UUID
+    request: Request,
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    block_id: UUID | None = None,
 ) -> None:
     """Revoke all active sessions with the account row lock held."""
     devices = (
@@ -127,4 +136,4 @@ async def revoke_user_sessions(
             .with_for_update()
         )
     ).all()
-    await revoke_sessions(request, session, devices)
+    await revoke_sessions(request, session, devices, block_id=block_id)

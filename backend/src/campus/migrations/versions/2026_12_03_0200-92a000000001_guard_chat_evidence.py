@@ -1,13 +1,13 @@
 """Prevent changes to captured complaint messages and photo references.
 
 Revision ID: 92a000000001
-Revises: 968f6567e7d5
+Revises: 535a00000001
 """
 
 from alembic import op
 
 revision = "92a000000001"
-down_revision = "968f6567e7d5"
+down_revision = "535a00000001"
 branch_labels = None
 depends_on = None
 
