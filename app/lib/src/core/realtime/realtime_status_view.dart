@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../api/network_status.dart';
+import '../design_system/foundations/tokens.dart';
 import '../l10n/l10n.dart';
 import '../time/city_time.dart';
 import 'realtime_failure.dart';
@@ -26,6 +27,12 @@ class RealtimeStatusBanner extends ConsumerWidget {
       return child;
     }
     final (text, icon, background, foreground) = _banner(context, status);
+    final media = MediaQuery.of(context);
+    // Keep the status readable without spending most of a short viewport on
+    // wrapped text. The strip scrolls when the message needs more room.
+    final labelHeight = ((media.size.height - media.viewInsets.bottom) / 8)
+        .clamp(CampusGeometry.target, double.infinity)
+        .toDouble();
     return Column(
       children: [
         Material(
@@ -45,7 +52,16 @@ class RealtimeStatusBanner extends ConsumerWidget {
                     Icon(icon, size: 18, color: foreground),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(text, style: TextStyle(color: foreground)),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: labelHeight),
+                        child: SingleChildScrollView(
+                          primary: false,
+                          child: Text(
+                            text,
+                            style: TextStyle(color: foreground),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
