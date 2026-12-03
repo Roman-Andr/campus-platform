@@ -1610,11 +1610,29 @@ abstract class AppLocalizations {
   /// **'О вещи'**
   String get itemEditorDetails;
 
-  /// Item editor: ExchangeHint.
+  /// Action and screen title for editing a published item.
   ///
   /// In ru, this message translates to:
-  /// **'Укажите в описании, что хотите взамен.'**
-  String get itemEditorExchangeHint;
+  /// **'Редактировать объявление'**
+  String get itemEditorEdit;
+
+  /// Label for the exchange author's preferences.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что хотите взамен'**
+  String get itemExchangeTerms;
+
+  /// Hint for the optional exchange terms field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Необязательно'**
+  String get itemExchangeTermsOptional;
+
+  /// Error when exchange terms exceed the server limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сократите текст в поле «Что хотите взамен».'**
+  String get itemExchangeTermsTooLong;
 
   /// Item editor: LoanTerms.
   ///
@@ -9511,6 +9529,90 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Срок рассмотрения истёк {time}'**
   String appealOverdue(String time);
+
+  /// Settings entry and title of the personal data export screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выгрузить мои данные'**
+  String get dataExportTitle;
+
+  /// Explains the archive format and readiness email.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросите архив своих данных Кампуса в формате JSON. Когда он будет готов, мы пришлём письмо.'**
+  String get dataExportDescription;
+
+  /// Button to start generating a personal data export.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросить выгрузку'**
+  String get dataExportRequest;
+
+  /// Button to check export status again.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить статус'**
+  String get dataExportRefresh;
+
+  /// Empty state when the account has never requested an export.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы ещё не запрашивали выгрузку.'**
+  String get dataExportEmpty;
+
+  /// Status of an export that the worker is preparing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готовим архив'**
+  String get dataExportPending;
+
+  /// Status of an export available for download.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готов к скачиванию'**
+  String get dataExportReady;
+
+  /// Status of an export that failed permanently.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось подготовить выгрузку. Можно запросить новый архив.'**
+  String get dataExportFailed;
+
+  /// Status of an export past its retention period.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок хранения архива истёк'**
+  String get dataExportExpired;
+
+  /// Fallback for an export status the client does not recognize.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус недоступен'**
+  String get dataExportUnknown;
+
+  /// The local date and time when the archive expires.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступен до {date}'**
+  String dataExportAvailableUntil(String date);
+
+  /// Button to download the JSON archive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скачать JSON'**
+  String get dataExportDownload;
+
+  /// Error when the platform could not open the download URL.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть ссылку для скачивания. Попробуйте ещё раз.'**
+  String get dataExportDownloadFailed;
+
+  /// Button to load another page of export history.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать предыдущие выгрузки'**
+  String get dataExportLoadMore;
 }
 
 class _AppLocalizationsDelegate

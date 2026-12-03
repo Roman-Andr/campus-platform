@@ -407,6 +407,9 @@ msgstr "Укажите причину длиной от 1 до {max} симво�
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
 
+msgid "Exchange terms are too long."
+msgstr "Условия обмена слишком длинные."
+
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr "Сначала заполните профиль: город-кампус, факультет и курс."
 
@@ -1600,3 +1603,9 @@ msgstr "Удаление аккаунта отложено"
 
 msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
 msgstr "Аккаунт не удалён из-за невыполненных обязательств. Удаление продолжится автоматически после их выполнения."
+
+msgid "Open Campus to download your data before the export expires."
+msgstr "Откройте Кампус, чтобы скачать свои данные до истечения срока выгрузки."
+
+msgid "Your Campus data export is ready"
+msgstr "Выгрузка ваших данных Кампуса готова"

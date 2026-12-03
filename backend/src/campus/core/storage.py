@@ -95,12 +95,27 @@ class Storage:
             CacheControl="private, no-store",
         )
 
+    def write_json_archive(self, key: str, data: bytes) -> None:
+        self.client.put_object(
+            Bucket=self.settings.s3_bucket,
+            Key=key,
+            Body=data,
+            ContentType="application/json",
+            ContentDisposition='attachment; filename="campus-data.json"',
+            CacheControl="private, no-store",
+        )
+
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.settings.s3_bucket, Key=key)
 
     def url(self, key: str) -> str:
+        return self.presigned_get(
+            key, int(self.settings.photo_read_ttl.total_seconds())
+        )
+
+    def presigned_get(self, key: str, expires_in: int) -> str:
         return self.client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self.settings.s3_bucket, "Key": key},
-            ExpiresIn=int(self.settings.photo_read_ttl.total_seconds()),
+            ExpiresIn=expires_in,
         )
