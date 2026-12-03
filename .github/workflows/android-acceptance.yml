@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/android-acceptance.yml
+      - app/integration_test/**
+      - backend/tests/test_*_client.py
       - docs/design/redesign-v2/verification/acceptance.md
   workflow_dispatch:
 
@@ -16,9 +18,13 @@ concurrency:
 
 jobs:
   journeys:
-    name: Android real API journeys
+    name: Android real API (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sign-in, listings]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -41,6 +47,7 @@ jobs:
           cache: true
           pub-cache: true
       - run: uv sync --project backend --locked
+        if: matrix.suite == 'listings'
       - run: flutter pub get --enforce-lockfile
         working-directory: app
       - name: Enable KVM
@@ -50,6 +57,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run Android journeys on a disposable API stand
+        if: matrix.suite == 'listings'
         uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
         env:
           CAMPUS_RUN_EVENT_CLIENT: "1"
@@ -68,3 +76,32 @@ jobs:
             adb shell getprop ro.build.fingerprint
             git rev-parse HEAD
             uv run --directory backend --frozen pytest --no-cov -v -s tests/test_event_client.py tests/test_exchange_client.py tests/test_giveaway_client.py tests/test_help_client.py tests/test_photo_client.py tests/test_purchase_client.py
+      - name: Start the sign-in API, worker and Mailpit
+        if: matrix.suite == 'sign-in'
+        working-directory: infra
+        run: |
+          cp .env.example .env
+          export CAMPUS_AUTH_SECRET_KEY="$(openssl rand -hex 32)"
+          cat > "$RUNNER_TEMP/sign-in.yml" <<'YAML'
+          services:
+            api:
+              ports:
+                - '127.0.0.1:8000:8000'
+          YAML
+          docker compose -f compose.yaml -f compose.override.yaml \
+            -f "$RUNNER_TEMP/sign-in.yml" up --build -d --wait api worker mailpit
+          docker compose run --rm --no-deps migrate campus-seed
+      - name: Run sign-in against the API and Mailpit
+        if: matrix.suite == 'sign-in'
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb shell getprop ro.build.version.sdk
+            adb shell getprop ro.build.fingerprint
+            git rev-parse HEAD
+            adb reverse tcp:8000 tcp:8000
+            adb reverse tcp:8025 tcp:8025
+            cd app && flutter test --no-pub integration_test/sign_in_test.dart -d emulator-5554
