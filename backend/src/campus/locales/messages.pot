@@ -1585,3 +1585,26 @@ msgstr ""
 
 msgid "The assistant history was cleared"
 msgstr ""
+
+msgid "Browse or search listings"
+msgstr ""
+
+msgid ""
+"I reached the limit for Campus lookups. Ask a more specific question to "
+"continue."
+msgstr ""
+
+msgid "Read a listing"
+msgstr ""
+
+msgid "Read a public profile"
+msgstr ""
+
+msgid "Read my bookings, sign-ups and applications"
+msgstr ""
+
+msgid "Read my listings"
+msgstr ""
+
+msgid "Read my waitlist entries"
+msgstr ""

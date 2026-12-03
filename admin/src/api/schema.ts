@@ -4553,7 +4553,6 @@ export interface paths {
      *     text, a read_call carries function, and a listing carries listing_id.
      *     The terminal done event carries the saved AssistantExchange in exchange.
      *     A terminal error carries RFC 9457 Problem Details in problem.
-     *     Only delta, done, and error are emitted until reading tools are enabled.
      */
     post: operations['send_assistant_message'];
     /** Clear Assistant Messages */

@@ -1010,7 +1010,9 @@ def check_expected_publish_area(
         raise ProblemError(FORBIDDEN)
 
 
-async def readable(session: DbSession, listing_id: UUID, user: User) -> Listing:
+async def readable(
+    session: DbSession, listing_id: UUID, user: User, *, member_only: bool = False
+) -> Listing:
     listing = await session.get(Listing, listing_id)
     if listing is None:
         raise ProblemError(NOT_FOUND)
@@ -1029,7 +1031,8 @@ async def readable(session: DbSession, listing_id: UUID, user: User) -> Listing:
         if started is None:
             raise ProblemError(NOT_FOUND)
         return listing
-    if await visible(session, listing, user):
+    access = await listing_access(session, user, member_only=member_only)
+    if await visible(session, listing, user, access):
         return listing
     # A finished, rejected or cancelled application still preserves the
     # historical card for a participant whose account lost visibility.
@@ -1396,7 +1399,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     settings: Settings = request.app.state.settings
     user = await user_for(session, principal)
     snapshot, params = feed_snapshot(page, settings)
-    access = await listing_access(session, user)
+    access = await listing_access(session, user, member_only=principal.member_only)
     query = select(Listing).where(
         access.feed_scope(user),
         open_listing(snapshot),
@@ -1957,7 +1960,9 @@ async def get_listing(
     principal: CurrentUser,
 ) -> ListingOutput:
     user = await user_for(session, principal)
-    result = ListingOutput.model_validate(await readable(session, listing_id, user))
+    result = ListingOutput.model_validate(
+        await readable(session, listing_id, user, member_only=principal.member_only)
+    )
     if result.kind == "help" and result.status == ListingStatus.BUSY:
         response.headers["Cache-Control"] = "private, no-store"
         selection = select(Interaction).where(

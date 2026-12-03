@@ -1,8 +1,9 @@
 """The only caller of AI providers, for both text and embedding requests."""
 
 import asyncio
-from collections.abc import AsyncGenerator, AsyncIterator, Sequence
-from contextlib import AsyncExitStack, asynccontextmanager
+import json
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, overload
 from uuid import UUID
@@ -17,16 +18,25 @@ from pydantic_ai.exceptions import (
     UserError,
 )
 from pydantic_ai.messages import (
+    AgentStreamEvent,
+    FunctionToolCallEvent,
+    FunctionToolResultEvent,
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
     TextPart,
+    TextPartDelta,
+    ToolCallPart,
+    ToolReturn,
     UserPromptPart,
 )
 from pydantic_ai.models import infer_model, parse_model_id
 from pydantic_ai.models.openai import OpenAIResponsesModelSettings
 from pydantic_ai.providers import Provider
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.tools import Tool
 from pydantic_ai.usage import RunUsage, UsageLimits
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -35,6 +45,7 @@ from campus.core.web import ProblemError
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
+from campus.modules.ai.read_tools import MemberReads, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.identity import ai_provider_allowed, lock_consent_state
 
@@ -50,6 +61,7 @@ class _Text:
     prompt: str
     instructions: str = ""
     history: tuple[tuple[str, str], ...] = ()
+    tool_schema_bytes: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +89,21 @@ class TextDone:
     tokens: int
 
 
+@dataclass(frozen=True, slots=True)
+class ReadCalled:
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class ListingsRead:
+    ids: tuple[UUID, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ReadLimit:
+    pass
+
+
 @dataclass(slots=True)
 class _Prepared:
     model: str
@@ -86,6 +113,7 @@ class _Prepared:
     usage: RunUsage
     history: list[ModelMessage]
     charged: int | None = None
+    initial_finished: bool = False
 
     @property
     def billed_tokens(self) -> int:
@@ -172,45 +200,172 @@ class AiGateway:
         *,
         instructions: str,
         history: tuple[tuple[str, str], ...],
-    ) -> AsyncGenerator[str | TextDone]:
-        """Stream restored text and report final usage after settling the quota."""
+        reads: MemberReads,
+    ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
+        """Stream pseudonym-restored text and member reads through one agent run."""
+        schema_bytes = len(
+            json.dumps(
+                [
+                    (name, operation.description, operation.schema)
+                    for name, operation in reads.catalog.items()
+                ],
+                ensure_ascii=False,
+            ).encode()
+        )
         async with self._prepare(
-            user_id, _Text(prompt, instructions, history)
+            user_id, _Text(prompt, instructions, history, schema_bytes)
         ) as prepared:
             deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout
+            stream = self._stream_reads(
+                user_id, prepared, reads, deadline, schema_bytes
+            )
             pending = ""
-            async with AsyncExitStack() as stack:
-                async with asyncio.timeout_at(deadline):
-                    # An interrupted provider call may still be billable.
-                    prepared.charged = prepared.reservation.tokens
-                    response = await stack.enter_async_context(
-                        _agent(prepared.model).run_stream(
-                            prepared.masked[0],
-                            instructions=prepared.masked[1] or None,
-                            message_history=prepared.history,
-                            usage=prepared.usage,
-                            usage_limits=UsageLimits(request_limit=1),
-                            model_settings=_model_settings(
-                                prepared.reservation.output_tokens
-                            ),
+            async with aclosing(stream):
+                async for chunk in stream:
+                    if isinstance(chunk, str):
+                        text, pending = prepared.aliases.restore_fragment(
+                            pending + chunk
                         )
-                    )
-                fragments = response.stream_text(delta=True, debounce_by=None)
-                while True:
-                    async with asyncio.timeout_at(deadline):
-                        chunk = await anext(fragments, None)
-                    if chunk is None:
-                        break
-                    text, pending = prepared.aliases.restore_fragment(pending + chunk)
-                    if text:
-                        yield text
-                if response.response.state != "complete":
-                    raise ProblemError(AI_UNAVAILABLE)
-                if pending:
-                    yield prepared.aliases.restore(pending)
-            prepared.charged = prepared.billed_tokens
-            done = TextDone(prepared.charged)
+                        if text:
+                            yield text
+                    else:
+                        if pending:
+                            yield prepared.aliases.restore(pending)
+                            pending = ""
+                        yield chunk
+            if pending:
+                yield prepared.aliases.restore(pending)
+            done = TextDone(prepared.usage.total_tokens or prepared.billed_tokens)
         yield done
+
+    async def _stream_reads(
+        self,
+        user_id: UUID,
+        prepared: _Prepared,
+        reads: MemberReads,
+        deadline: float,
+        schema_bytes: int,
+    ) -> AsyncGenerator[str | ReadCalled | ListingsRead | ReadLimit]:
+        agent = _agent(
+            prepared.model,
+            tools=[
+                Tool.from_schema(
+                    self._read_tool(reads, name, prepared.aliases),
+                    name,
+                    operation.description,
+                    operation.schema,
+                    sequential=True,
+                )
+                for name, operation in reads.catalog.items()
+            ],
+        )
+        output_tokens = prepared.reservation.output_tokens
+        calls_left = self._settings.assistant_read_calls
+        async with agent.iter(
+            prepared.masked[0],
+            instructions=prepared.masked[1] or None,
+            message_history=prepared.history,
+            usage=prepared.usage,
+            usage_limits=UsageLimits(request_limit=calls_left + 1),
+            model_settings=lambda _: _model_settings(output_tokens),
+        ) as run:
+            async for node in run:
+                async with AsyncExitStack() as stack:
+                    if Agent.is_model_request_node(node):
+                        async with asyncio.timeout_at(deadline):
+                            if prepared.usage.requests:
+                                estimate = (
+                                    len(run.all_messages_json())
+                                    + schema_bytes
+                                    + len(prepared.masked[1].encode())
+                                    + self._settings.ai_prompt_overhead_tokens
+                                )
+                                output_tokens = await stack.enter_async_context(
+                                    self._reserve_continuation(
+                                        user_id, prepared.usage, estimate
+                                    )
+                                )
+                            else:
+                                await stack.enter_async_context(
+                                    self._provider_access(user_id)
+                                )
+                                prepared.charged = prepared.reservation.tokens
+                            response = await stack.enter_async_context(
+                                node.stream(run.ctx)
+                            )
+                        async for text in _text_fragments(aiter(response), deadline):
+                            yield text
+                        if response.response.state != "complete":
+                            raise ProblemError(AI_UNAVAILABLE)
+                        calls_left -= sum(
+                            isinstance(part, ToolCallPart)
+                            for part in response.response.parts
+                        )
+                    elif Agent.is_call_tools_node(node):
+                        if prepared.usage.requests == 1:
+                            prepared.charged = prepared.billed_tokens
+                            prepared.initial_finished = True
+                        if calls_left < 0:
+                            yield ReadLimit()
+                            return
+                        events = await stack.enter_async_context(node.stream(run.ctx))
+                        async for event in _timed_events(events, deadline):
+                            if (
+                                isinstance(event, FunctionToolCallEvent)
+                                and event.args_valid
+                            ):
+                                yield ReadCalled(event.part.tool_name)
+                            elif (
+                                isinstance(event, FunctionToolResultEvent)
+                                and event.part.metadata
+                            ):
+                                yield ListingsRead(event.part.metadata)
+
+    def _read_tool(
+        self, reads: MemberReads, name: str, aliases: Pseudonyms
+    ) -> Callable[..., Awaitable[ToolReturn[str]]]:
+        async def read(**arguments: Any) -> ToolReturn[str]:
+            async with self._sessions() as session:
+                result, ids = await read_result(
+                    reads,
+                    name,
+                    arguments,
+                    session=session,
+                    aliases=aliases,
+                    limit=self._settings.assistant_read_result_bytes,
+                )
+            return ToolReturn(result, metadata=ids)
+
+        return read
+
+    @asynccontextmanager
+    async def _reserve_continuation(
+        self, user_id: UUID, usage: RunUsage, estimate: int
+    ) -> AsyncIterator[int]:
+        async with self._sessions.begin() as session:
+            policy = effective_policy(
+                await policy_row(session, lock="read"), self._settings
+            )
+            reservation = await reserve(
+                session, user_id, self._settings, policy, estimate, embedding=False
+            )
+        before = usage.total_tokens
+        actual = None
+        try:
+            async with self._provider_access(user_id):
+                try:
+                    yield reservation.output_tokens
+                finally:
+                    actual = usage.total_tokens - before or reservation.tokens
+        finally:
+            with CancelScope(shield=True):
+                async with self._sessions.begin() as session:
+                    await settle(
+                        session,
+                        self._settings,
+                        reservation,
+                        actual,
+                    )
 
     @asynccontextmanager
     async def _prepare(
@@ -245,8 +400,8 @@ class AiGateway:
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
             estimated = sum(len(value.encode()) for value in masked[:2]) + history_cost
-            if not embedding:
-                estimated += settings.ai_prompt_overhead_tokens
+            if isinstance(call, _Text):
+                estimated += settings.ai_prompt_overhead_tokens + call.tool_schema_bytes
             reservation = await reserve(
                 session,
                 user_id,
@@ -260,26 +415,57 @@ class AiGateway:
             model_name, masked, aliases, reservation, RunUsage(), history
         )
         try:
-            async with self._sessions.begin() as session:
-                if not (await policy_row(session, lock="read")).enabled:
-                    raise ProblemError(AI_UNAVAILABLE)
-                # Recheck after committing the reservation. Keep publication
-                # and revocation blocked while data is in flight.
-                await self._check_consent(session, user_id)
+            if isinstance(call, _Text) and call.tool_schema_bytes:
+                # Tool dispatch needs its own API transaction. Hold the
+                # consent lock during provider rounds, then release it.
                 yield prepared
-        except ModelHTTPError:
-            prepared.charged = prepared.usage.total_tokens
-            raise ProblemError(AI_UNAVAILABLE) from None
-        except UserError, ImportError, ValueError, OpenAIError:
-            prepared.charged = prepared.usage.total_tokens
+            else:
+                async with self._provider_access(user_id):
+                    yield prepared
+        except ModelHTTPError, UserError, ImportError, ValueError, OpenAIError:
+            if not prepared.initial_finished:
+                prepared.charged = prepared.usage.total_tokens
             raise ProblemError(AI_UNAVAILABLE) from None
         except AgentRunError, TimeoutError:
-            prepared.charged = prepared.usage.total_tokens or prepared.charged
+            if not prepared.initial_finished:
+                prepared.charged = prepared.usage.total_tokens or prepared.charged
             raise ProblemError(AI_UNAVAILABLE) from None
         finally:
             with CancelScope(shield=True):
                 async with self._sessions.begin() as session:
                     await settle(session, settings, reservation, prepared.charged)
+
+    @asynccontextmanager
+    async def _provider_access(self, user_id: UUID) -> AsyncIterator[None]:
+        async with self._sessions.begin() as session:
+            if not (await policy_row(session, lock="read")).enabled:
+                raise ProblemError(AI_UNAVAILABLE)
+            # Recheck after reserving tokens. Keep publication and revocation
+            # blocked while data is in flight.
+            await self._check_consent(session, user_id)
+            yield
+
+
+async def _text_fragments(
+    events: AsyncIterator[AgentStreamEvent], deadline: float
+) -> AsyncGenerator[str]:
+    async for event in _timed_events(events, deadline):
+        match event:
+            case PartStartEvent(part=TextPart(content=content)):
+                yield content
+            case PartDeltaEvent(delta=TextPartDelta(content_delta=content)):
+                yield content
+
+
+async def _timed_events[T](
+    events: AsyncIterator[T], deadline: float
+) -> AsyncGenerator[T]:
+    while True:
+        async with asyncio.timeout_at(deadline):
+            event = await anext(events, None)
+        if event is None:
+            return
+        yield event
 
 
 def _model_history(
@@ -306,8 +492,8 @@ def _model_history(
     return history, cost
 
 
-def _agent(model_name: str) -> Agent[None, str]:
-    agent = Agent(infer_model(model_name), retries=0)
+def _agent(model_name: str, *, tools: Sequence[Tool[None]] = ()) -> Agent[None, str]:
+    agent = Agent(infer_model(model_name), retries=0, tools=tools)
     agent.instrument = False
     return agent
 

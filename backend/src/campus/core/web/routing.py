@@ -46,7 +46,7 @@ from campus.core.idempotency import (
     claim_idempotency_key,
     store_response,
 )
-from campus.core.web.auth import authenticate
+from campus.core.web.auth import authenticate, check_member_read
 from campus.core.web.clients import (
     PLATFORM_HEADER,
     VERSION_HEADER,
@@ -281,6 +281,9 @@ class ApiRoute(APIRoute):
         async def route_handler(request: Request) -> Response:
             settings: Settings = request.app.state.settings
             check_client_version(request, settings)
+            # OpenAPI uses the handler name when no explicit ID is set.
+            # Included routers can retain their own default unique ID.
+            check_member_read(request, self.operation_id or self.name)
             principal = await authenticate(request)
             key = _idempotency_key(request) if mutating else None
             request.state.idempotency_key = key

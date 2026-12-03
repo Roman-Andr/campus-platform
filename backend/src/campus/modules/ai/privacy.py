@@ -30,9 +30,15 @@ class Pseudonyms:
     def __init__(self, names: Iterable[str], inputs: Iterable[str]) -> None:
         self._originals: dict[str, str] = {}
         self._labels: dict[tuple[str, str], str] = {}
-        self._used = {label for value in inputs for label in _LABEL.findall(value)}
+        self._used: set[str] = set()
         self._next: dict[str, int] = {}
-        spellings = sorted(set(names) - {""}, key=lambda name: (-len(name), name))
+        self._names: set[str] = set()
+        self.extend(names, inputs)
+
+    def extend(self, names: Iterable[str], inputs: Iterable[str]) -> None:
+        self._used.update(label for value in inputs for label in _LABEL.findall(value))
+        self._names.update(set(names) - {""})
+        spellings = sorted(self._names, key=lambda name: (-len(name), name))
         people = r"|\b(?P<P>" + "|".join(map(re.escape, spellings)) + r")\b"
         self._pattern = re.compile(_CONTACTS + (people if spellings else ""), re.I)
 
@@ -71,7 +77,11 @@ class Pseudonyms:
 
 
 async def pseudonymize(
-    session: AsyncSession, inputs: tuple[str, ...]
+    session: AsyncSession,
+    inputs: tuple[str, ...],
+    *,
+    aliases: Pseudonyms | None = None,
+    names: Iterable[str] = (),
 ) -> tuple[tuple[str, ...], Pseudonyms]:
     inputs = tuple(normalize("NFKC", value) for value in inputs)
     # Read only account names that occur in the source text. Names are also
@@ -88,11 +98,14 @@ async def pseudonymize(
             ),
         )
     )
-    names: set[str] = set()
+    spellings = {normalize("NFKC", name).strip() for name in names}
     for first_name, last_name in rows:
         given, surname = (
             normalize("NFKC", name).strip() for name in (first_name, last_name)
         )
-        names.update((given, surname, f"{given} {surname}", f"{surname} {given}"))
-    aliases = Pseudonyms(names, inputs)
+        spellings.update((given, surname, f"{given} {surname}", f"{surname} {given}"))
+    if aliases is None:
+        aliases = Pseudonyms(spellings, inputs)
+    else:
+        aliases.extend(spellings, inputs)
     return tuple(aliases.mask(value) for value in inputs), aliases

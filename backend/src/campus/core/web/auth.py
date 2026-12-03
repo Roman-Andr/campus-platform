@@ -23,6 +23,8 @@ from campus.core.web.problems import ProblemError, ProblemType
 UNAUTHORIZED = ProblemType("unauthorized", 401, N_("Authentication required"))
 RATE_LIMITED = ProblemType("rate_limited", 429, N_("Too many requests"))
 bearer = HTTPBearer(auto_error=False)
+# ASGI scope only. HTTP clients cannot set this marker through headers.
+MEMBER_READ_OPERATION = "campus.member_read_operation"
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,7 @@ class Principal:
 
     user_id: UUID
     session_id: UUID
+    member_only: bool = False
 
 
 def secret(settings: Settings) -> bytes:
@@ -54,6 +57,14 @@ def redis_client(request: Request) -> Redis:
     return client
 
 
+def check_member_read(request: Request, operation: str) -> None:
+    member_operation = request.scope.get(MEMBER_READ_OPERATION)
+    if member_operation is not None and (
+        request.method != "GET" or member_operation != operation
+    ):
+        raise ProblemError(UNAUTHORIZED)
+
+
 async def authenticate(request: Request) -> Principal | None:
     authorization = request.headers.get("Authorization")
     if authorization is None:
@@ -72,7 +83,11 @@ async def authenticate(request: Request) -> Principal | None:
         )
         if float(payload["exp"]) <= clock.now().timestamp():
             raise ValueError
-        principal = Principal(UUID(payload["sub"]), UUID(payload["sid"]))
+        principal = Principal(
+            UUID(payload["sub"]),
+            UUID(payload["sid"]),
+            member_only=MEMBER_READ_OPERATION in request.scope,
+        )
         if await redis_client(request).exists(f"auth:revoked:{principal.session_id}"):
             raise ValueError
     except jwt.InvalidTokenError, ValueError, TypeError, KeyError:
