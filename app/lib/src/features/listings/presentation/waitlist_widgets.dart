@@ -68,6 +68,7 @@ class WaitlistAction extends ConsumerStatefulWidget {
     required this.run,
     this.buttonKey,
     this.filled = true,
+    this.enabled = true,
     this.after,
     this.failureMessage,
     super.key,
@@ -77,6 +78,7 @@ class WaitlistAction extends ConsumerStatefulWidget {
   final Future<void> Function() run;
   final Key? buttonKey;
   final bool filled;
+  final bool enabled;
   final VoidCallback? after;
   final String Function(AppLocalizations, Object)? failureMessage;
 
@@ -116,7 +118,7 @@ class _WaitlistActionState extends ConsumerState<WaitlistAction> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = busy ? null : _run;
+    final onPressed = busy || !widget.enabled ? null : _run;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,6 +214,7 @@ class PlaceOfferCard extends ConsumerStatefulWidget {
     this.title,
     this.allowChanges = true,
     this.now,
+    this.offerHint,
     this.onAccepted,
     this.onDeclined,
     super.key,
@@ -226,6 +229,7 @@ class PlaceOfferCard extends ConsumerStatefulWidget {
   /// Current instant; tests pass a controllable clock.
   final DateTime Function()? now;
 
+  final String? offerHint;
   final VoidCallback? onAccepted;
   final VoidCallback? onDeclined;
 
@@ -299,8 +303,7 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   }
 
   Future<void> _run(
-    Future<void> Function() action,
-    String doneMessage,
+    Future<String> Function() action,
     VoidCallback? done,
   ) async {
     if (_expired) {
@@ -315,14 +318,14 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
       error = null;
     });
     try {
-      await action();
+      final message = await action();
       if (!mounted) return;
       refreshListings(ref);
       if (done != null) {
         done();
       } else {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(doneMessage)));
+            ?.showSnackBar(SnackBar(content: Text(message)));
       }
     } on Object catch (e) {
       if (mounted) {
@@ -390,7 +393,12 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
             ),
             if (!_expired) ...[
               const SizedBox(height: CampusSpace.sm),
-              Text(l.activityOfferHint),
+              if (widget.entry.offerUnits case final offered?)
+                Text(
+                  l.purchaseQueueOffer(offered, widget.entry.units ?? offered),
+                )
+              else
+                Text(widget.offerHint ?? l.activityOfferHint),
             ],
             if (error != null)
               InlineNotice(
@@ -421,37 +429,37 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
                   busy: busy,
                   onPressed: !online
                       ? null
-                      : () => _run(
-                          () async {
-                            await ref
-                                .read(campusApiProvider)
-                                .listings
-                                .acceptPlaceOffer(
-                                  listingId: listingId,
-                                  body: reply,
-                                );
-                          },
-                          l.offerConfirmed,
-                          widget.onAccepted,
-                        ),
+                      : () => _run(() async {
+                          final interaction = await ref
+                              .read(campusApiProvider)
+                              .listings
+                              .acceptPlaceOffer(
+                                listingId: listingId,
+                                body: reply,
+                              );
+                          if (interaction.status !=
+                              InteractionStatus.accepted) {
+                            return l.offerConfirmed;
+                          }
+                          return widget.entry.offerUnits != null
+                              ? l.purchaseShareJoined
+                              : l.activityOfferClaimed;
+                        }, widget.onAccepted),
                 ),
               OutlinedButton(
                 key: Key('offer-decline-$listingId'),
                 onPressed: busy || !online
                     ? null
-                    : () => _run(
-                        () async {
-                          await ref
-                              .read(campusApiProvider)
-                              .listings
-                              .declinePlaceOffer(
-                                listingId: listingId,
-                                body: reply,
-                              );
-                        },
-                        l.offerDeclined,
-                        widget.onDeclined,
-                      ),
+                    : () => _run(() async {
+                        await ref
+                            .read(campusApiProvider)
+                            .listings
+                            .declinePlaceOffer(
+                              listingId: listingId,
+                              body: reply,
+                            );
+                        return l.offerDeclined;
+                      }, widget.onDeclined),
                 child: Text(l.offerDecline),
               ),
             ],

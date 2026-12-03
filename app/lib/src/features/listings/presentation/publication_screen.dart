@@ -5,15 +5,18 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
+import '../domain/feed.dart';
 import '../domain/publication.dart';
 import 'components/listing_editor.dart';
 import 'components/local_listing_draft.dart';
+import 'components/service_listing_layout.dart';
 import 'listings_screens.dart';
 
 /// A headman publishes a pinned notice for their dormitory or faculty
@@ -334,6 +337,61 @@ class _CreatePublicationScreenState
   }
 }
 
+/// The publication audience and the currently effective pin.
+class PublicationDetails extends ConsumerWidget {
+  const PublicationDetails({required this.item, super.key});
+
+  final ListingOutput item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final areaId = switch (item.visibility) {
+      VisibilityKnown(value: VisibilityValue.dormitory) => item.dormitoryId,
+      VisibilityKnown(value: VisibilityValue.faculty) => item.facultyId,
+      _ => null,
+    };
+    final places = areaId == null
+        ? null
+        : ref
+              .watch(
+                item.visibility == Visibility.dormitory
+                    ? dormitoriesProvider(item.cityId)
+                    : facultiesProvider(item.cityId),
+              )
+              .value;
+    final area = places?.where((place) => place.id == areaId).firstOrNull;
+    final scope = area?.name ?? scopeName(l, item.visibility);
+    final pin = item.pinnedUntil;
+    return ListingDetailCard(
+      key: const Key('publication-details'),
+      children: [
+        Column(
+          spacing: CampusSpace.sm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ScopeBadge(label: scope),
+            if (pin != null && isPinnedAt(item, clock.now()))
+              InlineNotice(
+                title: l.feedPinned,
+                leadingIcon: Icons.push_pin_outlined,
+                liveRegion: false,
+                message: l.feedPinnedUntil(
+                  editorCityTime(l, pin, item.cityTimezone),
+                ),
+              )
+            else
+              ScopeBadge(
+                label: l.publicationEditorUnpinned,
+                icon: Icons.push_pin_outlined,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Edit and unpin controls of a notice; shown to its author.
 class PublicationActions extends ConsumerWidget {
   const PublicationActions({required this.item, super.key});
@@ -344,7 +402,8 @@ class PublicationActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     return Wrap(
-      spacing: 8,
+      spacing: CampusSpace.sm,
+      runSpacing: CampusSpace.sm,
       children: [
         TextButton.icon(
           key: const Key('publication-edit'),

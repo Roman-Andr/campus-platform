@@ -1,0 +1,10 @@
+[load]
+accounts = 64
+reads_per_second = 5
+writes_per_second = 2
+connections = 8
+burst_users = 8
+warmup_seconds = 5
+duration_seconds = 95
+setup_seconds = 25
+deadline_probes = 2

@@ -3303,6 +3303,16 @@
   "appealDecidedAt": "Decided {time}",
   "appealDeadline": "Target review date: {time}",
   "appealOverdue": "Review overdue since {time}",
+  "eventSeatsReserved": "The available seats are held for the queue.",
+  "@eventSeatsReserved": {},
+  "eventQueueOffer": "Confirm the offer to register for the event.",
+  "@eventQueueOffer": {},
+  "purchaseQueueFixed": "The composition is fixed. The queue can receive units that become available.",
+  "@purchaseQueueFixed": {},
+  "purchaseQueueRequested": "Requested units: {units}",
+  "@purchaseQueueRequested": {"placeholders": {"units": {"type": "int"}}},
+  "purchaseQueueOffer": "Offered units: {offered} of {requested} requested",
+  "@purchaseQueueOffer": {"placeholders": {"offered": {"type": "int"}, "requested": {"type": "int"}}},
   "dataExportTitle": "Export my data",
   "@dataExportTitle": {
     "description": "Settings entry and title of the personal data export screen."

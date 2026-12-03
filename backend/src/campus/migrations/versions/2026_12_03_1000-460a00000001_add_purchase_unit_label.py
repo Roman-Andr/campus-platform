@@ -1,4 +1,8 @@
-"""Add the purchase unit label."""
+"""Add the purchase unit label.
+
+Revision ID: 460a00000001
+Revises: 213a00000001
+"""
 
 from collections.abc import Sequence
 
