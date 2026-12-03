@@ -1,27 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
-const isCI = Boolean(process.env.CI);
-
-/**
- * End-to-end tests against the production build served by `vite preview`.
- * Scenarios with a live API come with issue #102; for now only the shell.
- */
 export default defineConfig({
   testDir: './e2e',
-  forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  fullyParallel: true,
+  forbidOnly: true,
+  workers: 2,
+  reporter: 'github',
+  timeout: 90_000,
   use: {
-    baseURL: `http://localhost:${String(PORT)}`,
-    locale: 'ru-RU',
-    trace: 'on-first-retry',
+    ...devices['Desktop Chrome'],
+    baseURL: 'https://localhost:8443',
+    ignoreHTTPSErrors: true,
+    actionTimeout: 12_000,
+    navigationTimeout: 15_000,
+    trace: {
+      mode: 'retain-on-failure',
+      screenshots: false,
+      snapshots: false,
+      sources: false,
+      attachments: false,
+    },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${String(PORT)} --strictPort`,
-    url: `http://localhost:${String(PORT)}`,
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  projects: [
+    { name: 'live-ru', testIgnore: '**/*.mock.spec.ts', use: { locale: 'ru-RU' } },
+    { name: 'live-en', testIgnore: '**/*.mock.spec.ts', use: { locale: 'en-US' } },
+    { name: 'mocked-affiliations', testMatch: '**/*.mock.spec.ts', use: { locale: 'ru-RU' } },
+  ],
 });

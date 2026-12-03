@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { installAuthRoutes, signIn } from './fixtures/panel';
+import { expect } from '@playwright/test';
+import { enterPanel, seed, test } from './fixtures/panel';
 
 const city = '018d0b6e-7f00-7000-8000-000000000001';
 const area = '018d0b6e-7f00-7000-8000-000000000002';
@@ -10,7 +10,11 @@ const claim = '018d0b6e-7f00-7000-8000-000000000005';
 test('retries an upload safely, reads the report and acts on a user affiliation', async ({
   page,
 }) => {
-  await installAuthRoutes(page, 'administrator');
+  const {
+    accounts: [administrator],
+  } = await seed('administrator');
+  await page.goto('/');
+  const authorization = await enterPanel(page, administrator, 'ru');
   const roster = `email,area_id\nstudent@university.example,${area}\n`;
   const report = {
     id: upload,
@@ -51,7 +55,7 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
   });
   await page.route('**/api/v1/admin/**', async (route) => {
     const request = route.request();
-    expect(request.headers().authorization).toBe('Bearer access');
+    expect(request.headers().authorization).toBe(authorization);
     const path = new URL(request.url()).pathname;
     if (request.method() === 'POST') {
       const key = request.headers()['idempotency-key'];
@@ -132,8 +136,6 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
     }
   });
 
-  await page.goto('/');
-  await signIn(page);
   await page.getByRole('menuitem', { name: 'Официальные списки' }).click();
   await page.getByRole('combobox', { name: 'Город-кампус' }).click();
   await page.getByRole('option', { name: 'Москва' }).click();
