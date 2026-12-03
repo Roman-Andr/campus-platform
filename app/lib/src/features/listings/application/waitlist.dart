@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
@@ -67,3 +68,20 @@ Future<WaitlistEntryOutput?> myWaitlistEntry(Ref ref, String listingId) async {
   }
   return entry;
 }
+
+/// The entry named by a link, even after it leaves the active queue.
+final waitlistEntryByIdProvider = FutureProvider.autoDispose
+    .family<WaitlistEntryOutput?, (String, String)>((ref, target) async {
+      final (listingId, entryId) = target;
+      try {
+        return await ref
+            .watch(campusApiProvider)
+            .listings
+            .myWaitlistEntryById(listingId: listingId, entryId: entryId);
+      } on Object catch (error) {
+        if (ApiFailure.from(error) case ProblemFailure(status: 404)) {
+          return null;
+        }
+        rethrow;
+      }
+    }, retry: waitlistRetry);

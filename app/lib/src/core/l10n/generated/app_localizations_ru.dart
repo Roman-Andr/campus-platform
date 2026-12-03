@@ -1510,6 +1510,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get offerDeclined => 'Вы отказались от предложения.';
 
   @override
+  String get offerRevoked => 'Предложение места отозвано.';
+
+  @override
   String get offerUnavailable => 'Это предложение больше не действует.';
 
   @override

@@ -1856,6 +1856,8 @@
   "@offerDeclined": {
     "description": "The place offer was declined."
   },
+  "offerRevoked": "Предложение места отозвано.",
+  "@offerRevoked": {},
   "offerUnavailable": "Это предложение больше не действует.",
   "@offerUnavailable": {
     "description": "The notification opens a place offer that is already gone."
