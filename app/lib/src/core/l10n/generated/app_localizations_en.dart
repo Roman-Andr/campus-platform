@@ -5669,4 +5669,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String purchaseUnitValue(String unit) {
     return 'One share unit: $unit';
   }
+
+  @override
+  String get annualStatusTitle => 'Confirm status';
+
+  @override
+  String annualStatusDeadline(String date) {
+    return 'Confirm your university email by $date to keep your current access.';
+  }
+
+  @override
+  String get annualStatusExplanation =>
+      'Verify a university email to confirm your status. If you miss the deadline, you can finish existing interactions and view your history. Creating listings and responding to new ones requires active status.';
+
+  @override
+  String get annualStatusChooseAddress =>
+      'Choose a university email to receive your code.';
+
+  @override
+  String get annualStatusNoAddresses =>
+      'Add a university email in your account settings to confirm your status.';
+
+  @override
+  String get annualStatusConfirmed => 'Your status is confirmed.';
+
+  @override
+  String get annualStatusRestricted =>
+      'Your university status has expired. You can finish existing interactions and view your history. Confirm your status to create listings and respond to new ones.';
 }

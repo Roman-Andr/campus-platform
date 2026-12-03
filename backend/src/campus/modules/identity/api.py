@@ -32,6 +32,7 @@ from campus.core.web import (
     request_locale,
 )
 from campus.core.web.auth import UNAUTHORIZED, CurrentUser, digest, rate_limit, secret
+from campus.modules.identity.annual_status import record_corporate_confirmation
 from campus.modules.identity.consents import (
     current_documents,
     record_decision,
@@ -267,6 +268,19 @@ async def lock_sign_in_account(session: AsyncSession, email: str) -> User | None
     return user
 
 
+async def _record_sign_in_status(
+    session: AsyncSession, user: User, email: str, domain: EmailDomain | None
+) -> None:
+    if domain is not None and await session.scalar(
+        select(UserEmail.id).where(
+            UserEmail.user_id == user.id,
+            UserEmail.email == email,
+            UserEmail.kind == "corporate",
+        )
+    ):
+        await record_corporate_confirmation(session, user, domain.account_type)
+
+
 async def send_code(
     email: str,
     request: Request,
@@ -459,6 +473,7 @@ async def sign_in_device(
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
         await claim_registration_guard(session, guard, user.id)
+    await _record_sign_in_status(session, user, data.email, domain)
     challenge.consumed_at = clock.now()
     user.last_sign_in_at = clock.now()
     if user.deletion_due_at is None:

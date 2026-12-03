@@ -78,6 +78,9 @@ class User(Entity):
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))
     account_type: Mapped[str] = mapped_column(String(16))
+    status_confirmed_at: Mapped[datetime | None]
+    status_opening_reminder_year: Mapped[int | None]
+    status_final_reminder_year: Mapped[int | None]
     city_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("university_city.id", ondelete="RESTRICT"), index=True
     )
@@ -107,7 +110,7 @@ class User(Entity):
         """Whether the profile is filled in; required to publish and respond."""
         return self.faculty_id is not None and (
             self.course is not None
-            or self.account_type in (AccountType.EMPLOYEE, "former_employee")
+            or self.account_type in (AccountType.EMPLOYEE, "alumni", "former_employee")
         )
 
 

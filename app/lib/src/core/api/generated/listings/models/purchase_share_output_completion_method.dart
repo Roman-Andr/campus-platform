@@ -6,8 +6,8 @@ import 'completion_method.dart';
 sealed class PurchaseShareOutputCompletionMethod {
   factory PurchaseShareOutputCompletionMethod.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches219(json)) "CompletionMethod",
-      if (_matches220(json)) "Null",
+      if (_matches224(json)) "CompletionMethod",
+      if (_matches225(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -44,8 +44,8 @@ class PurchaseShareOutputCompletionMethodNull
   Object? toJson() => value;
 }
 
-bool _matches219(Object? value) => (_matches66(value));
+bool _matches224(Object? value) => (_matches66(value));
 bool _matches66(Object? value) =>
     (const <Object?>["qr", "no_meeting", "moderator"].contains(value)) &&
     ((value is String));
-bool _matches220(Object? value) => ((value == null));
+bool _matches225(Object? value) => ((value == null));
