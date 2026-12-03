@@ -9727,6 +9727,150 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Показать предыдущие выгрузки'**
   String get dataExportLoadMore;
+
+  /// Label for keywords on a skill listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Теги'**
+  String get skillTags;
+
+  /// Label of the field and button for adding one tag.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить тег'**
+  String get skillAddTag;
+
+  /// Label of the lesson format preference.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпочтительный формат'**
+  String get skillPreferredFormat;
+
+  /// Explains that individual lesson options have their own format.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат каждого занятия можно выбрать отдельно.'**
+  String get skillPreferredFormatHint;
+
+  /// Preferred format for meeting in person.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очно'**
+  String get skillFormatInPerson;
+
+  /// The author has no lesson format preference.
+  ///
+  /// In ru, this message translates to:
+  /// **'Любой формат'**
+  String get skillFormatAny;
+
+  /// Label for a location suggested on a help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место'**
+  String get helpLocation;
+
+  /// Label of the optional help location field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предполагаемое место (необязательно)'**
+  String get helpEditorLocation;
+
+  /// Confirmation after editing a skill or help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменения сохранены'**
+  String get serviceListingSaved;
+
+  /// Button to save changes to a published skill or help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения'**
+  String get serviceListingSave;
+
+  /// Confirmation before deleting the local draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик с этого устройства?'**
+  String get serviceDraftDiscardBody;
+
+  /// Location of a saved local draft and how to reopen it.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик сохранён на этом устройстве. Чтобы открыть его снова, выберите тот же тип объявления в меню «Создать».'**
+  String get serviceDraftOnDevice;
+
+  /// Offline actions in a skill or help creation editor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик можно сохранить на этом устройстве. Для публикации нужно подключение к сети.'**
+  String get serviceDraftOffline;
+
+  /// Offline notice when editing a published listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к сети, чтобы сохранить изменения.'**
+  String get serviceEditOffline;
+
+  /// Notice for a local draft with a pending publication attempt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кампус пока не подтвердил публикацию. Повторите попытку, когда появится сеть.'**
+  String get serviceDraftRetryPending;
+
+  /// Notice after the publication retry window has expired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».'**
+  String get serviceDraftRetryExpired;
+
+  /// No description provided for @listingLocalDraftSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик сохранён на устройстве.'**
+  String get listingLocalDraftSaved;
+
+  /// No description provided for @listingLocalDraftSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить черновик на устройстве.'**
+  String get listingLocalDraftSaveFailed;
+
+  /// No description provided for @listingLocalDraftDeleteFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление сохранено. Не удалось удалить локальный черновик.'**
+  String get listingLocalDraftDeleteFailed;
+
+  /// No description provided for @listingLocalPhotoRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузите это фото снова перед публикацией.'**
+  String get listingLocalPhotoRetry;
+
+  /// No description provided for @listingLocalEventPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотографии события'**
+  String get listingLocalEventPhotos;
+
+  /// No description provided for @purchaseUnitLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Единица доли'**
+  String get purchaseUnitLabel;
+
+  /// No description provided for @purchaseUnitHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например, 1 пачка'**
+  String get purchaseUnitHint;
+
+  /// No description provided for @purchaseUnitValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Одна единица доли: {unit}'**
+  String purchaseUnitValue(String unit);
 }
 
 class _AppLocalizationsDelegate

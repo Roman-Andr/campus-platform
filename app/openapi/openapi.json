@@ -17414,7 +17414,7 @@
           "Listings"
         ],
         "summary": "Listing Feed",
-        "description": "Visible pins first, then chronology; cursors bind filters and snapshot time.\n\nNew records appear on refresh. Pin expiry during scrolling does not move\nrecords between pages; a fresh first page reflects current pin deadlines.\nA catalog narrows the visible feed; kind can narrow it to one type.\nDormitory filters apply in city and faculty feeds without widening access.\nA cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.\nWith q, title and description match Russian or English morphology and\nrelevance replaces pin ordering. Blank searches return an empty page.",
+        "description": "Visible pins first, then chronology; cursors bind filters and snapshot time.\n\nNew records appear on refresh. Pin expiry during scrolling does not move\nrecords between pages; a fresh first page reflects current pin deadlines.\nA catalog narrows the visible feed; kind can narrow it to one type.\nDormitory filters apply in city and faculty feeds without widening access.\nA cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.\nWith q, title, description and skill tags match Russian or English morphology and\nrelevance replaces pin ordering. Blank searches return an empty page.",
         "operationId": "listing_feed",
         "security": [
           {
@@ -44353,6 +44353,22 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Capacity"
+          },
+          "expected_area_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Expected Area Id"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Photo Ids"
           }
         },
         "additionalProperties": false,
@@ -45015,6 +45031,14 @@
             "format": "date-time",
             "title": "Actual Until",
             "description": "When the request stops being relevant; not after its lifetime."
+          },
+          "help_location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Help Location",
+            "description": "Optional location suggested by the author."
           }
         },
         "additionalProperties": false,
@@ -45722,6 +45746,36 @@
             ],
             "title": "Exchange Terms",
             "description": "Exchange only. Omit to keep the existing terms. Send null or blank to clear them."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ],
+            "title": "Tags",
+            "description": "Skill only. Omit to keep tags, or send [] to clear."
+          },
+          "preferred_format": {
+            "description": "Skill only. Omit to keep the preferred format.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SkillFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "help_location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Help Location",
+            "description": "Help only. Omit to keep the location, or send null or blank to clear."
           }
         },
         "additionalProperties": false,
@@ -45841,6 +45895,32 @@
               }
             ]
           },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "preferred_format": {
+            "description": "Preferred lesson format for a skill listing.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SkillFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "help_location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Help Location",
+            "description": "Suggested location for a help request."
+          },
           "loan_days": {
             "type": [
               "integer",
@@ -45932,6 +46012,13 @@
             ],
             "title": "Purchase Unit Price",
             "description": "Price of one unit of a group purchase."
+          },
+          "purchase_unit_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Purchase Unit Label"
           },
           "purchase_min_units": {
             "type": [
@@ -49430,6 +49517,7 @@
               "listing_conflict",
               "listing_content_invalid",
               "listing_forbidden",
+              "listing_help_location_invalid",
               "listing_loan_in_progress",
               "listing_loan_period_invalid",
               "listing_no_meeting_unavailable",
@@ -49450,6 +49538,7 @@
               "listing_purchase_withdrawal_exists",
               "listing_purchase_withdrawal_missing",
               "listing_rate_limited",
+              "listing_skill_tags_invalid",
               "listing_version_conflict",
               "listing_waitlist_duplicate",
               "listing_waitlist_free",
@@ -50276,6 +50365,21 @@
             ],
             "format": "uuid",
             "title": "Category Id"
+          },
+          "expected_area_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Expected Area Id"
+          },
+          "unit_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Unit Label"
           },
           "price_per_unit": {
             "anyOf": [
@@ -51787,6 +51891,16 @@
         "title": "SkillDirection",
         "description": "Whether the author can teach a skill or wants to learn it."
       },
+      "SkillFormat": {
+        "type": "string",
+        "enum": [
+          "in_person",
+          "online",
+          "any"
+        ],
+        "title": "SkillFormat",
+        "description": "The author's preference for future lessons."
+      },
       "SkillInput": {
         "properties": {
           "trust_min_completed": {
@@ -51829,6 +51943,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Category Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "preferred_format": {
+            "$ref": "#/components/schemas/SkillFormat",
+            "description": "The author's preference. Each lesson option specifies its own format.",
+            "default": "any"
           }
         },
         "additionalProperties": false,

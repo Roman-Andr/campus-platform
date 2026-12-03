@@ -3,6 +3,7 @@
 import 'audience.dart';
 import 'listing_output_direction.dart';
 import 'listing_output_event_attendance_mode.dart';
+import 'listing_output_preferred_format.dart';
 import 'listing_output_purchase_stage.dart';
 import 'listing_status.dart';
 import 'visibility.dart';
@@ -36,6 +37,13 @@ class ListingOutput {
 
     /// Direction of a skill listing; null otherwise.
     this.direction,
+    this.tags,
+
+    /// Preferred lesson format for a skill listing.
+    this.preferredFormat,
+
+    /// Suggested location for a help request.
+    this.helpLocation,
 
     /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
     this.loanDays,
@@ -60,6 +68,7 @@ class ListingOutput {
 
     /// Price of one unit of a group purchase.
     this.purchaseUnitPrice,
+    this.purchaseUnitLabel,
     this.purchaseMinUnits,
     this.purchaseMaxUnits,
     this.purchaseTakenUnits = 0,
@@ -145,6 +154,21 @@ class ListingOutput {
                 ? null
                 : ListingOutputDirection.fromJson(json["direction"])
           : null,
+      tags: json.containsKey("tags")
+          ? (json["tags"] as List<Object?>)
+                .map((item) => item as String)
+                .toList()
+          : null,
+      preferredFormat: json.containsKey("preferred_format")
+          ? json["preferred_format"] == null
+                ? null
+                : ListingOutputPreferredFormat.fromJson(
+                    json["preferred_format"],
+                  )
+          : null,
+      helpLocation: json.containsKey("help_location")
+          ? json["help_location"] as String?
+          : null,
       loanDays: json.containsKey("loan_days")
           ? json["loan_days"] == null
                 ? null
@@ -195,6 +219,9 @@ class ListingOutput {
           : null,
       purchaseUnitPrice: json.containsKey("purchase_unit_price")
           ? json["purchase_unit_price"] as String?
+          : null,
+      purchaseUnitLabel: json.containsKey("purchase_unit_label")
+          ? json["purchase_unit_label"] as String?
           : null,
       purchaseMinUnits: json.containsKey("purchase_min_units")
           ? json["purchase_min_units"] == null
@@ -299,6 +326,14 @@ class ListingOutput {
   /// Direction of a skill listing; null otherwise.
   final ListingOutputDirection? direction;
 
+  final List<String>? tags;
+
+  /// Preferred lesson format for a skill listing.
+  final ListingOutputPreferredFormat? preferredFormat;
+
+  /// Suggested location for a help request.
+  final String? helpLocation;
+
   /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
   final int? loanDays;
 
@@ -328,6 +363,8 @@ class ListingOutput {
 
   /// Price of one unit of a group purchase.
   final String? purchaseUnitPrice;
+
+  final String? purchaseUnitLabel;
 
   final int? purchaseMinUnits;
 
@@ -386,6 +423,9 @@ class ListingOutput {
     "expires_at",
     "category_id",
     "direction",
+    "tags",
+    "preferred_format",
+    "help_location",
     "loan_days",
     "pinned_until",
     "hidden_reason",
@@ -398,6 +438,7 @@ class ListingOutput {
     "event_attendance_mode",
     "remaining_places",
     "purchase_unit_price",
+    "purchase_unit_label",
     "purchase_min_units",
     "purchase_max_units",
     "purchase_taken_units",
@@ -438,6 +479,10 @@ class ListingOutput {
     "expires_at": this.expiresAt?.toUtc().toIso8601String(),
     "category_id": this.categoryId,
     if (this.direction != null) "direction": this.direction?.toJson(),
+    if (this.tags != null) "tags": this.tags?.map((item) => item).toList(),
+    if (this.preferredFormat != null)
+      "preferred_format": this.preferredFormat?.toJson(),
+    if (this.helpLocation != null) "help_location": this.helpLocation,
     if (this.loanDays != null) "loan_days": this.loanDays,
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
@@ -455,6 +500,8 @@ class ListingOutput {
     if (this.remainingPlaces != null) "remaining_places": this.remainingPlaces,
     if (this.purchaseUnitPrice != null)
       "purchase_unit_price": this.purchaseUnitPrice,
+    if (this.purchaseUnitLabel != null)
+      "purchase_unit_label": this.purchaseUnitLabel,
     if (this.purchaseMinUnits != null)
       "purchase_min_units": this.purchaseMinUnits,
     if (this.purchaseMaxUnits != null)

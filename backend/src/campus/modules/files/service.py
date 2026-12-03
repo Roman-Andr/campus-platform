@@ -1,5 +1,6 @@
 """Retryable image processing and expiry, serialized with attachment changes."""
 
+from collections.abc import Sequence
 from io import BytesIO
 from uuid import UUID
 
@@ -15,9 +16,10 @@ from campus.core.deadlines import deadline_handlers, schedule_deadline
 from campus.core.jobs import JobInfo
 from campus.core.outbox import outbox_handlers
 from campus.core.storage import Storage, storage_io
+from campus.core.web import ProblemError
 from campus.modules.files.archives import DATA_EXPORT_PURPOSE
 from campus.modules.files.models import File
-from campus.modules.listings import Listing, register_archive_purger
+from campus.modules.listings import CONFLICT, Listing, register_archive_purger
 
 register_heif_opener()
 
@@ -194,3 +196,46 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
             await expire_later(session, file)
         else:
             await session.delete(file)
+
+
+async def replace_listing_photos(
+    session: AsyncSession,
+    listing: Listing,
+    owner_id: UUID,
+    file_ids: Sequence[UUID],
+    settings: Settings,
+) -> None:
+    """Attach ready uploads to a new or locked listing in the caller transaction."""
+    if len(file_ids) > settings.photo_listing_limit or len(set(file_ids)) != len(
+        file_ids
+    ):
+        raise ProblemError(CONFLICT)
+    files = list(
+        await session.scalars(
+            select(File)
+            .where((File.listing_id == listing.id) | File.id.in_(file_ids))
+            .order_by(File.id)
+            .with_for_update()
+        )
+    )
+    by_id = {file.id: file for file in files}
+    for file_id in file_ids:
+        file = by_id.get(file_id)
+        if (
+            file is None
+            or file.owner_id != owner_id
+            or file.status != "ready"
+            or file.purpose != "listing_photo"
+            or file.listing_id not in (None, listing.id)
+            or (file.listing_id is None and file.expires_at <= clock.now())
+        ):
+            raise ProblemError(CONFLICT)
+    for file in files:
+        if file.id in file_ids:
+            file.listing_id, file.position = listing.id, file_ids.index(file.id)
+        else:
+            file.listing_id, file.position = None, None
+            file.expires_at = max(
+                file.upload_expires_at, clock.now() + settings.photo_unattached_ttl
+            )
+            await expire_later(session, file)

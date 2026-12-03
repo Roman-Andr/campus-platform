@@ -220,3 +220,17 @@ LessonSlotInput counterSlot(LessonSlotDraft draft) => draft.toInput();
 /// A future starting time of the first option of a new lesson.
 DateTime lessonInitialTime({DateTime? now}) =>
     (now ?? clock.now()).add(const Duration(days: 1));
+
+SkillFormat? skillPreferredFormatOf(ListingOutput? listing) =>
+    switch (listing?.preferredFormat) {
+      ListingOutputPreferredFormatSkillFormat(:final value) => value,
+      _ => null,
+    };
+
+String skillFormatLabel(AppLocalizations l, SkillFormat format) =>
+    switch (format) {
+      SkillFormatKnown(value: SkillFormatValue.inPerson) =>
+        l.skillFormatInPerson,
+      SkillFormatKnown(value: SkillFormatValue.online) => l.lessonOnline,
+      _ => l.skillFormatAny,
+    };

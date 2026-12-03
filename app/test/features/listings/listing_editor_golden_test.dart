@@ -1,9 +1,11 @@
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/widgets/city_date_time_picker.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/help_screen.dart';
 import 'package:campus/src/features/listings/presentation/skill_screen.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
 import 'skills_widget_test.dart' show tapVisible;
 
 const _golden = Key('listing-editor-golden');
@@ -37,6 +40,9 @@ Future<void> pumpEditor(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        itemDraftSessionProvider.overrideWith((ref, route) => ('golden', null)),
+        itemDraftStoreProvider.overrideWithValue(InMemoryItemDraftStore()),
+        networkAvailabilityProvider.overrideWith((_) => const Stream.empty()),
         myProfileProvider.overrideWithBuild(
           (_, _) => UserOutput.fromJson({
             ...userJson,
