@@ -142,6 +142,30 @@ async def test_cancel_offers_and_capacity_increase(
     assert (await signup(third, listing)).json()["result"] == "queued"
 
 
+async def test_event_edit_replaces_the_offer_on_the_same_entry(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    member = await queuer(owner.auth, places, 1)
+    with time_machine.travel(clock.now(), tick=False):
+        listing = await event(owner)
+        assert (await signup(borrower, listing)).json()["result"] == "registered"
+        assert (await signup(member, listing, True)).json()["result"] == "queued"
+        assert (await edit(owner, listing, capacity=2)).status_code == 200
+        old = (await my_entry(member, listing)).json()
+        assert (await edit(owner, listing, location="Hall B")).status_code == 200
+
+        new = (await my_entry(member, listing)).json()
+        assert new["id"] == old["id"]
+        assert new["offer_revision"] != old["offer_revision"]
+        for action in ("accept", "decline"):
+            response = await offer(member, listing, action, old)
+            assert response.status_code == 409
+            assert response.json()["code"] == "listing_offer_missing"
+        accepted = await offer(member, listing, "accept", new)
+        assert accepted.status_code == 201, accepted.text
+        assert accepted.json()["meeting"]["location"] == "Hall B"
+
+
 async def test_open_to_everyone_before_start(
     owner: Account, borrower: Account, places: Places
 ) -> None:

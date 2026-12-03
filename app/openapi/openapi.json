@@ -22142,6 +22142,169 @@
         }
       }
     },
+    "/api/v1/listings/{listing_id}/waitlist/entries/{entry_id}": {
+      "get": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "My Waitlist Entry By Id",
+        "description": "Read the caller's own queue entry, including its final state.",
+        "operationId": "my_waitlist_entry_by_id",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistEntryOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/api/v1/listings/waitlist/mine": {
       "get": {
         "tags": [
@@ -22368,6 +22531,16 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistOfferReply"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -22532,6 +22705,16 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistOfferReply"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -34456,6 +34639,23 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Data",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EventNoShowVoteInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -42795,6 +42995,19 @@
             "title": "Voted",
             "description": "Whether the requester has already voted."
           },
+          "own_vote_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Own Vote Reason",
+            "description": "Only the requesting voter's explanation."
+          },
+          "vote_reason_max_length": {
+            "type": "integer",
+            "title": "Vote Reason Max Length",
+            "description": "Maximum reason length."
+          },
           "server_time": {
             "type": "string",
             "format": "date-time",
@@ -42819,9 +43032,25 @@
           "can_vote",
           "can_dispute",
           "voted",
+          "vote_reason_max_length",
           "server_time"
         ],
         "title": "EventNoShowOutput"
+      },
+      "EventNoShowVoteInput": {
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Reason",
+            "description": "An optional explanation visible only to the voter."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventNoShowVoteInput"
       },
       "EventOutput": {
         "properties": {
@@ -43382,6 +43611,10 @@
             "type": "boolean",
             "title": "Late"
           },
+          "reason_max_length": {
+            "type": "integer",
+            "title": "Reason Max Length"
+          },
           "requires_approval": {
             "type": "boolean",
             "title": "Requires Approval",
@@ -43401,7 +43634,8 @@
         "type": "object",
         "required": [
           "allowed",
-          "late"
+          "late",
+          "reason_max_length"
         ],
         "title": "InteractionCancellationPreview",
         "description": "What a participant sees before cancelling an accepted interaction."
@@ -50468,6 +50702,13 @@
             "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
             "title": "Offered At"
           },
+          "offer_revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Offer Revision"
+          },
           "offer_expires_at": {
             "type": [
               "string",
@@ -50538,6 +50779,25 @@
         "title": "WaitlistJoinInput",
         "description": "A purchase queue position holds the units the member wants."
       },
+      "WaitlistOfferReply": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "offer_revision": {
+            "type": "string",
+            "title": "Offer Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "offer_revision"
+        ],
+        "title": "WaitlistOfferReply"
+      },
       "WaitlistQueue": {
         "properties": {
           "items": {
@@ -50596,7 +50856,6 @@
               "string",
               "null"
             ],
-            "maxLength": 500,
             "title": "Reason"
           }
         },

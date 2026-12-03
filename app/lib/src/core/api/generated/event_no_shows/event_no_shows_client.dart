@@ -8,6 +8,7 @@ import 'models/dispute_event_no_show_endpoint_request.dart'
     as models
     show DisputeEventNoShowEndpointRequest;
 import 'models/event_no_show_output.dart' as models show EventNoShowOutput;
+import 'models/vote_event_request.dart' as models show VoteEventRequest;
 
 class EventNoShowsClient {
   EventNoShowsClient(this._transport);
@@ -34,6 +35,7 @@ class EventNoShowsClient {
     CancelToken? cancelToken,
     Options? options,
     required String listingId,
+    models.VoteEventRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
       throw ArgumentError('Invalid path segment.');
@@ -42,7 +44,13 @@ class EventNoShowsClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
@@ -50,6 +58,7 @@ class EventNoShowsClient {
           Uri.encodeComponent(listingId) +
           "/event/no-show/votes",
       options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.EventNoShowOutput.fromJson(

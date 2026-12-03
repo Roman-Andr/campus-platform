@@ -129,6 +129,14 @@ class NoShowOutput(BaseModel):
     server_time: Instant
 
 
+class EventNoShowVoteInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str | None = Field(
+        default=None, description="An optional explanation visible only to the voter."
+    )
+
+
 class EventNoShowOutput(BaseModel):
     listing_id: UUID
     organizer_id: UUID
@@ -147,6 +155,10 @@ class EventNoShowOutput(BaseModel):
         description=("Whether the requester may dispute the organiser's no-show now.")
     )
     voted: bool = Field(description="Whether the requester has already voted.")
+    own_vote_reason: str | None = Field(
+        default=None, description="Only the requesting voter's explanation."
+    )
+    vote_reason_max_length: int = Field(description="Maximum reason length.")
     server_time: Instant
 
 
@@ -189,7 +201,9 @@ def no_show_output(state: NoShowState) -> NoShowOutput:
     )
 
 
-def event_output(state: EventNoShowState, viewer_id: UUID) -> EventNoShowOutput:
+def event_output(
+    state: EventNoShowState, viewer_id: UUID, reason_max_length: int
+) -> EventNoShowOutput:
     organizer_mark = state.organizer_mark
     can_dispute = (
         viewer_id == state.organizer_id
@@ -223,7 +237,9 @@ def event_output(state: EventNoShowState, viewer_id: UUID) -> EventNoShowOutput:
         vote_closes_at=state.vote_closes_at,
         can_vote=state.can_vote and viewer_id in state.registered_ids,
         can_dispute=can_dispute,
-        voted=viewer_id in state.voter_ids,
+        voted=viewer_id in state.votes_by_voter,
+        own_vote_reason=state.votes_by_voter.get(viewer_id),
+        vote_reason_max_length=reason_max_length,
         server_time=clock.now(),
     )
 
@@ -303,6 +319,7 @@ async def vote_event(
     request: Request,
     session: DbSession,
     principal: ProfiledUser,
+    data: EventNoShowVoteInput | None = None,
 ) -> EventNoShowOutput:
     """Vote that an event did not take place.
 
@@ -312,9 +329,15 @@ async def vote_event(
     participant no-shows are lifted; the organiser can dispute it (#94).
     """
     state = await vote_event_not_held(
-        session, listing_id, principal.user_id, request.app.state.settings
+        session,
+        listing_id,
+        principal.user_id,
+        request.app.state.settings,
+        reason=data.reason if data is not None else None,
     )
-    return event_output(state, principal.user_id)
+    return event_output(
+        state, principal.user_id, request.app.state.settings.no_show_reason_max_length
+    )
 
 
 class EventDisputeOpenInput(DisputeAttachmentsInput):
@@ -350,7 +373,9 @@ async def dispute_event_no_show_endpoint(
         reason=data.reason,
         attachment_ids=data.attachment_file_ids,
     )
-    return event_output(state, principal.user_id)
+    return event_output(
+        state, principal.user_id, request.app.state.settings.no_show_reason_max_length
+    )
 
 
 @event_no_show_router.get("")
@@ -367,7 +392,9 @@ async def event_no_show(
         principal.user_id,
         request.app.state.settings,
     )
-    return event_output(state, principal.user_id)
+    return event_output(
+        state, principal.user_id, request.app.state.settings.no_show_reason_max_length
+    )
 
 
 @loan_router.post("")

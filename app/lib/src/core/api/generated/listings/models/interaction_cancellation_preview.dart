@@ -5,6 +5,7 @@ class InteractionCancellationPreview {
   const InteractionCancellationPreview({
     required this.allowed,
     required this.late2,
+    required this.reasonMaxLength,
 
     /// A fixed purchase share needs the organiser's approval.
     this.requiresApproval = false,
@@ -18,6 +19,7 @@ class InteractionCancellationPreview {
       InteractionCancellationPreview(
         allowed: json["allowed"] as bool,
         late2: json["late"] as bool,
+        reasonMaxLength: _readJsonInteger(json["reason_max_length"]),
         requiresApproval: json.containsKey("requires_approval")
             ? json["requires_approval"] as bool
             : false,
@@ -36,6 +38,8 @@ class InteractionCancellationPreview {
 
   final bool late2;
 
+  final int reasonMaxLength;
+
   /// A fixed purchase share needs the organiser's approval.
   final bool requiresApproval;
 
@@ -45,6 +49,7 @@ class InteractionCancellationPreview {
   static const _knownKeys = <String>{
     "allowed",
     "late",
+    "reason_max_length",
     "requires_approval",
     "starts_at",
   };
@@ -56,8 +61,19 @@ class InteractionCancellationPreview {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "allowed": this.allowed,
     "late": this.late2,
+    "reason_max_length": this.reasonMaxLength,
     "requires_approval": this.requiresApproval,
     if (this.startsAt != null)
       "starts_at": this.startsAt?.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }
