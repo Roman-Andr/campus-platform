@@ -161,6 +161,18 @@ it('creates a reason bound to a rule clause from a later history page', async ()
   stubFetch((url, init) => {
     if (url === reasonsPath && init.method === 'POST') {
       requests.push(init);
+      if (requests.length === 1) {
+        return Response.json(
+          {
+            type: 'urn:problem:campus:validation_failed',
+            status: 422,
+            code: 'validation_failed',
+            title: 'Invalid input',
+            errors: [{ pointer: '#/code', detail: 'Use a lowercase code.' }],
+          },
+          { status: 422 },
+        );
+      }
       return Response.json(reason, { status: 201 });
     }
     if (url.startsWith(reasonsPath)) return page([reason]);
@@ -171,17 +183,24 @@ it('creates a reason bound to a rule clause from a later history page', async ()
   renderPage('/complaint-reasons/new');
   await user.click(await screen.findByRole('button', { name: moderation.more }));
   await screen.findByRole('option', { name: 'Version 1' });
-  await user.type(screen.getByRole('textbox', { name: reasons.code }), reason.code);
+  const code = screen.getByRole('textbox', { name: reasons.code });
+  await user.type(code, 'SPAM');
   await user.type(screen.getByRole('textbox', { name: moderation.ru }), reason.name_ru);
   await user.type(screen.getByRole('textbox', { name: moderation.en }), reason.name_en);
   await user.type(screen.getByRole('textbox', { name: reasons.clause }), reason.rules_clause);
   await user.selectOptions(screen.getByRole('combobox', { name: reasons.rules }), document.id);
   await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Use a lowercase code.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Rules v1 · Clause 1.2' })).not.toBeInTheDocument();
+  await user.clear(code);
+  await user.type(code, reason.code);
+  await user.click(screen.getByRole('button', { name: 'Save' }));
 
   const basis = await screen.findByRole('link', { name: 'Rules v1 · Clause 1.2' });
   expect(basis).toHaveAttribute('href', '/documents/original');
-  expect(key(requests[0])).toBeTruthy();
-  expect(requestBody(requests[0])).toEqual({
+  expect(key(requests[1])).toBeTruthy();
+  expect(key(requests[1])).not.toBe(key(requests[0]));
+  expect(requestBody(requests[1])).toEqual({
     code: 'spam',
     name_ru: 'Спам',
     name_en: 'Spam',

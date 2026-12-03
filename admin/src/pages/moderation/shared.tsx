@@ -21,9 +21,9 @@ export function RequestError({ error }: { error: unknown }) {
   return (
     <Alert severity="error">
       {message}
-      {problem?.errors?.map((field, index) => (
+      {Object.values(problem?.errors ?? {}).map((field, index) => (
         <Typography key={index} variant="body2">
-          {field.detail}
+          {typeof field === 'string' ? field : field.detail}
         </Typography>
       ))}
     </Alert>
