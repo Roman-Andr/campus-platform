@@ -11,6 +11,7 @@ from campus.modules.reputation.aggregates import (
     queue_profile_refresh,
     rebuild_aggregates,
     refresh_aggregates,
+    snapshot_no_shows,
     trust_counters,
 )
 from campus.modules.reputation.aggregates_api import (
@@ -238,6 +239,7 @@ __all__ = [
     "revoke_device_key",
     "scan_attendance",
     "set_attendance_mode",
+    "snapshot_no_shows",
     "time_router",
     "trust_counters",
     "verify_signature",

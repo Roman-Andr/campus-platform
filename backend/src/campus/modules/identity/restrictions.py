@@ -97,6 +97,9 @@ class AccountBlock(Entity):
     reason: Mapped[str] = mapped_column(String(REASON_MAX_LENGTH))
     ends_at: Mapped[datetime | None]
     lifted_at: Mapped[datetime | None]
+    source_block_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("moderation_account_block.id"), index=True
+    )
 
 
 class AccountBlockInfo(BaseModel):

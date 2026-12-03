@@ -19,6 +19,7 @@ from campus.modules.identity import (
     User,
     erase_identity,
     lock_account_access,
+    retain_registration_guard,
     revoke_user_roles,
 )
 from campus.modules.listings import (
@@ -31,6 +32,7 @@ from campus.modules.listings import (
     lock_deletion_listings,
 )
 from campus.modules.moderation import Dispute, DisputeStatus
+from campus.modules.reputation import snapshot_no_shows
 
 logger = structlog.get_logger(__name__)
 
@@ -146,8 +148,13 @@ async def _anonymize_due(
         user.deletion_retry_at = now + settings.account_deletion_retry
         return False
 
+    if settings.registration_guard_secret is None:
+        raise RuntimeError("CAMPUS_REGISTRATION_GUARD_SECRET is required")
+    no_shows = await snapshot_no_shows(session, user.id)
     await dispatch_account_anonymized(session, AccountAnonymized(user.id, settings))
-    await erase_identity(session, user)
+    anonymized_at = clock.now()
+    await retain_registration_guard(session, user.id, settings, no_shows, anonymized_at)
+    await erase_identity(session, user, anonymized_at=anonymized_at)
     return True
 
 
