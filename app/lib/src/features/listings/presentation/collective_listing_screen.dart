@@ -49,6 +49,7 @@ class CollectiveListingScreen extends ConsumerWidget {
     final fresh = listing is AsyncData;
     return ListingDetailPage(
       title: item.title,
+      appBarTitle: l.listingDetails,
       appBarActions: [
         if (viewer &&
             fresh &&
@@ -134,13 +135,6 @@ class CollectiveListingScreen extends ConsumerWidget {
           if (user != null) EventNoShowAction(item: item),
         ],
         if (purchase) ...[
-          if (owner)
-            PurchaseCompositionSection(
-              listingId: item.id,
-              listing: item,
-              fresh: fresh,
-            ),
-          if (participant) PurchaseShareSection(listing: item, fresh: fresh),
           if (purchaseStageOf(item) == PurchaseStage.fixed)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -152,6 +146,13 @@ class CollectiveListingScreen extends ConsumerWidget {
                 child: Text(l.purchaseRefreshData),
               ),
             ),
+          if (owner)
+            PurchaseCompositionSection(
+              listingId: item.id,
+              listing: item,
+              fresh: fresh,
+            ),
+          if (participant) PurchaseShareSection(listing: item, fresh: fresh),
         ],
         if (user != null && (event || purchase))
           ListingGroupChatButton(

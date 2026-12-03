@@ -12,6 +12,7 @@ class ListingDetailPage extends StatelessWidget {
     required this.author,
     required this.favorite,
     required this.gallery,
+    this.appBarTitle,
     this.chat,
     this.authorTrailing,
     this.appBarActions = const [],
@@ -27,6 +28,7 @@ class ListingDetailPage extends StatelessWidget {
   final AuthorViewData author;
   final Widget favorite;
   final Widget gallery;
+  final String? appBarTitle;
   final Widget? chat;
   final Widget? authorTrailing;
   final List<Widget> appBarActions;
@@ -36,7 +38,10 @@ class ListingDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListingDetailLayout(
-    appBar: AppBar(actions: appBarActions),
+    appBar: AppBar(
+      title: appBarTitle == null ? null : Text(appBarTitle!),
+      actions: appBarActions,
+    ),
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
