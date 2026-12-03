@@ -153,8 +153,8 @@ abstract final class AppRoutes {
         ? null
         : {
             'entry': entryId,
-            if (revision != null) 'revision': revision,
-            if (expiresAt != null) 'expires': expiresAt.toIso8601String(),
+            'revision': ?revision,
+            'expires': ?expiresAt?.toIso8601String(),
           },
   ).toString();
 

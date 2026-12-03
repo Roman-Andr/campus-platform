@@ -412,27 +412,15 @@ void main() {
 
   testWidgets('confirm and decline send the offer actions', (tester) async {
     english(tester);
-    var accepted = false;
-    var declined = false;
     final server = FakeHttpAdapter()
       ..route((options) {
         if (options.path.endsWith('/token/refresh')) {
           return jsonBody(200, tokensJson(1));
         }
         if (options.path.endsWith('/offer/accept')) {
-          expect(options.data, {
-            'entry_id': 'entry-1',
-            'offer_revision': 'revision-1',
-          });
-          accepted = true;
           return jsonBody(201, interactionJson());
         }
         if (options.path.endsWith('/offer/decline')) {
-          expect(options.data, {
-            'entry_id': 'entry-1',
-            'offer_revision': 'revision-1',
-          });
-          declined = true;
           return jsonBody(200, waitlistJson(status: 'declined'));
         }
         return problemBody(404, 'not_found');
@@ -459,7 +447,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('offer-accept-listing-1')));
     await tester.pumpAndSettle();
-    expect(accepted, isTrue);
+    const expectedReply = {
+      'entry_id': 'entry-1',
+      'offer_revision': 'revision-1',
+    };
+    expect(
+      server.sent.singleWhere((r) => r.path.endsWith('/offer/accept')).json,
+      expectedReply,
+    );
     expect(
       find.text('Offer confirmed. The application is waiting for the author.'),
       findsOneWidget,
@@ -467,6 +462,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('offer-decline-listing-1')));
     await tester.pumpAndSettle();
-    expect(declined, isTrue);
+    expect(
+      server.sent.singleWhere((r) => r.path.endsWith('/offer/decline')).json,
+      expectedReply,
+    );
   });
 }
