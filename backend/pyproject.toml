@@ -146,6 +146,8 @@ filterwarnings = [
 # under its own module names.
 source = ["src"]
 branch = true
+# Shards run in separate GitHub Actions workspaces.
+relative_files = true
 
 [tool.coverage.report]
 show_missing = true
