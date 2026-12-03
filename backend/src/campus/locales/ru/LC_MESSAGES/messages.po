@@ -1633,3 +1633,9 @@ msgstr "Некорректное место помощи"
 
 msgid "Use up to {length} characters for the location."
 msgstr "Укажите место длиной не более {length} символов."
+
+msgid "An assistant reply is already in progress"
+msgstr "Ассистент уже отвечает"
+
+msgid "The assistant history was cleared"
+msgstr "История ассистента была очищена"

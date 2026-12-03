@@ -5669,4 +5669,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String purchaseUnitValue(String unit) {
     return 'One share unit: $unit';
   }
+
+  @override
+  String get assistantTitle => 'Assistant';
+
+  @override
+  String get assistantOpen => 'Open assistant';
+
+  @override
+  String get assistantPrompt => 'Message the assistant';
+
+  @override
+  String get assistantEmpty => 'Ask the assistant a question to start.';
+
+  @override
+  String get assistantSend => 'Send message';
+
+  @override
+  String get assistantEarlier => 'Earlier messages';
+
+  @override
+  String get assistantClear => 'Clear history';
+
+  @override
+  String get assistantClearPrompt =>
+      'Permanently delete this conversation on all your devices?';
+
+  @override
+  String get assistantYou => 'You';
+
+  @override
+  String get assistantResponding => 'Assistant is responding';
+
+  @override
+  String get assistantUnavailable =>
+      'The assistant is temporarily unavailable. Try again later.';
+
+  @override
+  String get assistantQuota =>
+      'Your AI quota is exhausted. Try again when it resets.';
+
+  @override
+  String get assistantConsentRequired =>
+      'To use the assistant, allow your requests to be sent to the AI provider.';
+
+  @override
+  String get assistantProviderConsent => 'AI provider data transfer';
+
+  @override
+  String get assistantConsentConfirm => 'Allow transfer to the AI provider';
+
+  @override
+  String get assistantBusy =>
+      'The assistant is already replying. Try again shortly.';
+
+  @override
+  String get assistantCleared => 'The history was cleared on another device.';
+
+  @override
+  String get assistantCrossBorderConfirm => 'Allow cross-border data transfer';
+
+  @override
+  String assistantReadCall(String name) {
+    return 'Read function: $name';
+  }
+
+  @override
+  String get assistantListing => 'Open listing';
 }

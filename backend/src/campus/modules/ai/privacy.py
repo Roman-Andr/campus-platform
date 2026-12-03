@@ -55,6 +55,17 @@ class Pseudonyms:
 
         return self._pattern.sub(replace, value)
 
+    def restore_fragment(self, value: str) -> tuple[str, str]:
+        """Hold a trailing partial alias until its next streamed fragment."""
+        start = value.rfind("[")
+        if start >= 0:
+            tail = value[start:]
+            if any(
+                label != tail and label.startswith(tail) for label in self._originals
+            ):
+                return self.restore(value[:start]), tail
+        return self.restore(value), ""
+
     def restore(self, value: str) -> str:
         return _LABEL.sub(lambda match: self._originals.get(match[0], match[0]), value)
 

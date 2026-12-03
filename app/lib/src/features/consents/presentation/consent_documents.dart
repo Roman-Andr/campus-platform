@@ -18,6 +18,8 @@ String documentTitle(AppLocalizations l10n, DocumentKind kind) =>
         l10n.consentProcessing,
       DocumentKindKnown(value: DocumentKindValue.crossBorderTransfer) =>
         l10n.consentCrossBorder,
+      DocumentKindKnown(value: DocumentKindValue.aiProviderTransfer) =>
+        l10n.assistantProviderConsent,
       _ => l10n.consentDocuments,
     };
 
@@ -49,7 +51,7 @@ class ConsentDocuments extends ConsumerWidget {
               ),
             );
           }
-          final list = _DocumentList(documents: documents);
+          final list = ConsentDocumentList(documents: documents);
           if (!collapsible) return list;
           return ExpansionTile(
             tilePadding: EdgeInsets.zero,
@@ -60,8 +62,8 @@ class ConsentDocuments extends ConsumerWidget {
       );
 }
 
-class _DocumentList extends StatelessWidget {
-  const _DocumentList({required this.documents});
+class ConsentDocumentList extends StatelessWidget {
+  const ConsentDocumentList({required this.documents, super.key});
 
   final List<DocumentOutput> documents;
 

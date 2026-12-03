@@ -3,10 +3,20 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from campus.core.db import Base
+from campus.core.db import Base, Entity
 
 
 class DailyUsage(Base):
@@ -45,3 +55,23 @@ class MonthlyUsage(Base):
         BigInteger, server_default=text("0")
     )
     alerted: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class AssistantTurn(Entity):
+    """One exchange in the private dialogue identified by its owner."""
+
+    __tablename__ = "ai_assistant_turn"
+    __table_args__ = (
+        UniqueConstraint("user_id", "request_key"),
+        Index(None, "user_id", "created_at", "id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE")
+    )
+    request_key: Mapped[UUID]
+    prompt: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str | None] = mapped_column(Text)
+    tokens: Mapped[int | None] = mapped_column(BigInteger)
+    listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")

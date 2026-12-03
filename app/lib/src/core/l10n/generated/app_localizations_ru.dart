@@ -5664,4 +5664,72 @@ class AppLocalizationsRu extends AppLocalizations {
   String purchaseUnitValue(String unit) {
     return 'Одна единица доли: $unit';
   }
+
+  @override
+  String get assistantTitle => 'Ассистент';
+
+  @override
+  String get assistantOpen => 'Открыть ассистента';
+
+  @override
+  String get assistantPrompt => 'Сообщение ассистенту';
+
+  @override
+  String get assistantEmpty =>
+      'Задайте ассистенту вопрос, чтобы начать диалог.';
+
+  @override
+  String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantEarlier => 'Ранние сообщения';
+
+  @override
+  String get assistantClear => 'Очистить историю';
+
+  @override
+  String get assistantClearPrompt =>
+      'Безвозвратно удалить этот диалог на всех ваших устройствах?';
+
+  @override
+  String get assistantYou => 'Вы';
+
+  @override
+  String get assistantResponding => 'Ассистент отвечает';
+
+  @override
+  String get assistantUnavailable =>
+      'Ассистент временно недоступен. Попробуйте позже.';
+
+  @override
+  String get assistantQuota =>
+      'Квота ИИ исчерпана. Попробуйте снова после её обновления.';
+
+  @override
+  String get assistantConsentRequired =>
+      'Чтобы пользоваться ассистентом, разрешите передачу запросов поставщику ИИ.';
+
+  @override
+  String get assistantProviderConsent => 'Передача данных поставщику ИИ';
+
+  @override
+  String get assistantConsentConfirm => 'Разрешить передачу поставщику ИИ';
+
+  @override
+  String get assistantBusy => 'Ассистент уже отвечает. Попробуйте чуть позже.';
+
+  @override
+  String get assistantCleared => 'История была очищена на другом устройстве.';
+
+  @override
+  String get assistantCrossBorderConfirm =>
+      'Разрешить трансграничную передачу данных';
+
+  @override
+  String assistantReadCall(String name) {
+    return 'Функция чтения: $name';
+  }
+
+  @override
+  String get assistantListing => 'Открыть объявление';
 }

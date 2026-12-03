@@ -186,6 +186,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         toolbarHeight: math.max(kToolbarHeight, titleHeight + CampusSpace.md),
         title: Text(l10n.chatsTitle, style: titleStyle),
         actions: [
+          IconButton(
+            key: const Key('chats-assistant'),
+            tooltip: l10n.assistantOpen,
+            onPressed: () => context.push(AppRoutes.assistant),
+            icon: const Icon(Icons.auto_awesome_outlined),
+          ),
           if (state == null || hidesContent)
             IconButton(
               key: const Key('chats-search'),
