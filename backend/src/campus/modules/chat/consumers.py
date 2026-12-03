@@ -9,9 +9,11 @@ activity through the API.
 
 from uuid import UUID
 
+import structlog
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from campus.core import clock
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
 from campus.modules.chat.models import Chat
@@ -43,7 +45,19 @@ async def _publish_message(session: AsyncSession, job: JobInfo) -> None:
             .execution_options(synchronize_session=False)
         )
     chat_id = UUID(str(payload["chat_id"]))
+    publish_started = clock.now().timestamp()
     await publish_channel(chat_channel(chat_id).name, payload, job.id)
+    publish_ack = clock.now().timestamp()
+    if job.available_at is not None and job.claimed_at is not None:
+        structlog.get_logger(__name__).info(
+            "chat_delivery_profile",
+            client_id=payload["client_id"],
+            queued=job.available_at.timestamp(),
+            claimed=job.claimed_at.timestamp(),
+            publish_started=publish_started,
+            publish_ack=publish_ack,
+            attempt=job.attempt,
+        )
 
 
 @outbox_handlers.register(READ_TOPIC)

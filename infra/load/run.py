@@ -154,6 +154,7 @@ class Trial:
             body = {"client_id": key, "text": "Synthetic online delivery probe"}
             if self.phase == "steady":
                 self.online.pending[key] = (example["peer"], actor, monotonic())
+                self.log("delivery_start", client_id=key, observed=time())
         else:
             action = {
                 "reserve": "reservations",

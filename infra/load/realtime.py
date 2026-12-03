@@ -1,7 +1,7 @@
 """Maintain authenticated Centrifugo sockets and record peer publications."""
 
 import json
-from time import monotonic
+from time import monotonic, time
 from uuid import uuid4
 
 import gevent
@@ -53,7 +53,7 @@ class OnlinePeers:
             client, "/realtime/subscription-token", {"channel": channel}
         )
         connection = websocket.create_connection(
-            self.url, timeout=8, suppress_origin=True
+            f"{self.url}?probe_actor={actor}", timeout=8, suppress_origin=True
         )
         self.sockets.append(connection)
         commands = [
@@ -105,7 +105,7 @@ class OnlinePeers:
                         else:
                             delay = monotonic() - started
                             self.deliveries[client_id] = delay
-                            self.log("delivery", client_id=client_id, seconds=delay)
+                            self.log("delivery", client_id=client_id, seconds=delay, observed=time())
         except Exception as error:  # noqa: BLE001 - retain sanitized trial evidence
             self.errors.append(f"socket reader stopped ({type(error).__name__})")
         finally:

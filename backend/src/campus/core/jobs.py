@@ -64,6 +64,8 @@ class JobInfo:
     topic: str
     payload: dict[str, Any]
     attempt: int
+    available_at: datetime | None = None
+    claimed_at: datetime | None = None
 
 
 type Handler = Callable[[AsyncSession, JobInfo], Awaitable[None]]
@@ -165,7 +167,12 @@ async def _attempt(
 ) -> None:
     job.attempts += 1
     info = JobInfo(
-        id=job.id, topic=job.topic, payload=job.payload, attempt=job.attempts
+        id=job.id,
+        topic=job.topic,
+        payload=job.payload,
+        attempt=job.attempts,
+        available_at=job.available_at,
+        claimed_at=clock.now(),
     )
     log = logger.bind(table=job.__tablename__, job_id=str(job.id), topic=job.topic)
     try:

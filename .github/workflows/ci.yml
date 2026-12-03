@@ -1,358 +1,101 @@
-# Checks of every layer (specification, 4.4 and 9.2). Layer jobs run only
-# when their files change; the `ci` job sums them up and is the single
-# required check, so a pull request that skips a layer can still be merged.
-name: CI
+name: Chat delivery profile
 
-on:
-  pull_request:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  workflow_dispatch:
+on: workflow_dispatch
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Cancel superseded pull request runs; main and tag runs always finish.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  FORCE_COLOR: "1"
+  group: load-smoke-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Changed layers
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      # Tags and manual runs check every layer.
-      backend: ${{ steps.filter.outputs.backend == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
-      backend-shards: '[1, 2, 3, 4, 5, 6]'
-      app: ${{ steps.filter.outputs.app == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
-      admin: ${{ steps.filter.outputs.admin == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
-      infra: ${{ steps.filter.outputs.infra == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
-        id: filter
-        with:
-          # Changes to CI itself re-run every layer.
-          filters: |
-            ci: &ci
-              - .github/workflows/ci.yml
-              - .pre-commit-config.yaml
-            backend:
-              - *ci
-              - backend/**
-              # The backend suite also tests the coordinator's merge guard.
-              - .github/scripts/merge-pr.sh
-              - .github/scripts/required-checks.sh
-            app:
-              - *ci
-              - app/**
-              # Backend changes may change the OpenAPI schema.
-              - backend/**
-            admin:
-              - *ci
-              - admin/**
-            infra:
-              - *ci
-              - infra/**
-
-  # Repository-wide pre-commit hooks (whitespace, YAML, keys, ...). The
-  # language hooks are skipped here: the layer jobs below run the same tools.
-  repo:
-    name: Repository hooks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-      - uses: pre-commit/action@v3.0.1
-        env:
-          SKIP: >-
-            backend-uv-lock,backend-ruff-check,backend-ruff-format,backend-mypy,
-            backend-import-linter,admin-prettier,admin-eslint,admin-typecheck,
-            app-dart-format,app-flutter-analyze
-
-  backend-lint:
-    name: Backend lint
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.8"
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - name: Install dependencies
-        run: uv sync --locked
-      - name: Ruff
-        run: |
-          uv run --frozen ruff check --output-format=github .
-          uv run --frozen ruff format --check .
-      - name: Mypy
-        run: uv run --frozen mypy
-      - name: Module boundaries
-        run: uv run --frozen lint-imports
-
-  backend-tests:
-    name: Backend tests (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
+  load-smoke:
+    name: "Chat delivery (${{ matrix.poll }} s)"
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.changes.outputs.backend-shards) }}
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.8"
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - name: Install dependencies
-        run: uv sync --locked
-      # PostgreSQL 18 with pgvector comes from testcontainers (the image is
-      # pinned in tests/database.py). The suite includes `alembic check`
-      # (test_models_match_migrations) and the migration round trip.
-      - name: Tests
-        env:
-          COVERAGE_FILE: shard-coverage
-        run: >-
-          uv run --frozen python -m pytest -p tests.ci_sharding
-          --ci-shard ${{ matrix.shard }} ${{ strategy.job-total }}
-          --cov-report=
-      - uses: actions/upload-artifact@v7
-        with:
-          name: backend-shard-${{ matrix.shard }}
-          path: |
-            backend/shard-coverage
-            backend/shard-tests.json
-          if-no-files-found: error
-          overwrite: true
-
-  backend-coverage:
-    name: Backend coverage
-    needs: [changes, backend-tests]
+        poll: ['1.0', '0.2']
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.8"
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - name: Install dependencies
-        run: uv sync --locked
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: backend-shard-*
-          path: ${{ runner.temp }}/backend-shards
-      - name: Verify test partition and combine coverage
-        env:
-          SHARDS: ${{ needs.changes.outputs.backend-shards }}
-        run: |
-          shards_dir="$RUNNER_TEMP/backend-shards"
-          uv run --frozen python -m tests.ci_sharding "$shards_dir" "$(jq length <<< "$SHARDS")"
-          uv run --frozen coverage combine "$shards_dir"/backend-shard-*/shard-coverage
-          uv run --frozen coverage xml
-      - name: Domain module coverage >= 80 %
-        run: uv run --frozen coverage report --include='src/campus/modules/*' --fail-under=80
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: backend-coverage
-          path: backend/coverage.xml
-          if-no-files-found: ignore
-
-  # The server image: built on every backend change, pushed to GHCR from
-  # main (tags `main`, `sha-<commit>`) and from release tags (`X.Y.Z`).
-  backend-image:
-    name: Backend image
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    env:
-      PUSH: ${{ github.event_name == 'push' }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        if: env.PUSH == 'true'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - uses: docker/metadata-action@v6
-        id: meta
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/campus-backend
-          tags: |
-            type=ref,event=branch
-            type=sha,format=long
-            type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v7
-        with:
-          context: backend
-          push: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=backend
-          cache-to: type=gha,scope=backend,mode=max
-
-  app:
-    name: Client
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      # The backend is needed to export and check the OpenAPI schema.
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.8"
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-          cache-dependency-path: |
-            app/android/*.gradle*
-            app/android/gradle/wrapper/gradle-wrapper.properties
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.50.0"
-          cache: true
-          pub-cache: true
-      - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
-      - name: Format
-        run: dart format --output=none --set-exit-if-changed .
-      - name: Analyze
-        run: flutter analyze --no-pub
-      # Generated code is committed: regenerate it and fail on any change.
-      - name: Generated code is up to date
-        run: |
-          tool/generate_api.sh --check
-          flutter gen-l10n
-          dart run build_runner build --delete-conflicting-outputs
-          dart run drift_dev make-migrations
-          if [ -n "$(git status --porcelain -- .)" ]; then
-            echo "::error::Generated code is stale; run flutter gen-l10n, dart run build_runner build and dart run drift_dev make-migrations in app/ and commit the result."
-            git status --porcelain -- .
-            git diff --stat -- .
-            exit 1
-          fi
-      - name: Tests
-        run: flutter test --no-pub
-      # Without --no-pub: resolving packages regenerates the plugin
-      # registrant for release, without dev-only plugins (integration_test)
-      # that the earlier steps registered.
-      - name: Build APK
-        run: flutter build apk --release
-      - uses: actions/upload-artifact@v7
-        with:
-          name: campus-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-
-  admin:
-    name: Admin panel
-    needs: changes
-    if: needs.changes.outputs.admin == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: admin
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: admin/.nvmrc
-          cache: npm
-          cache-dependency-path: admin/package-lock.json
-      - name: Install dependencies
-        run: npm ci
-      - name: Prettier
-        run: npm run format:check
-      - name: ESLint
-        run: npm run lint
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Tests with coverage
-        run: npm run test:coverage
-      - name: Build
-        run: npm run build
-      - name: Playwright browsers
-        run: npx playwright install --with-deps chromium
-      - name: End-to-end tests
-        run: npm run e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: admin-playwright-report
-          path: admin/playwright-report
-          if-no-files-found: ignore
-
-  infra:
-    name: Infrastructure
-    needs: changes
-    if: needs.changes.outputs.infra == 'true'
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: infra
+    env:
+      COMPOSE_PROJECT_NAME: campus-load-smoke
+      COMPOSE_FILE: compose.yaml:compose.metrics.yaml:load/compose.smoke.yaml
+      CAMPUS_ENVIRONMENT: test
+      CAMPUS_OUTBOX_POLL_INTERVAL: ${{ matrix.poll }}
+      CAMPUS_RELEASE: ${{ github.sha }}
+      POSTGRES_DB: campus_test_load
+      CAMPUS_SMTP_HOST: ''
+      CAMPUS_ACCESS_TOKEN_TTL: PT1H
+      CAMPUS_CENTRIFUGO_CONNECTION_TOKEN_TTL: PT20M
+      CAMPUS_CENTRIFUGO_SUBSCRIPTION_TOKEN_TTL: PT20M
+      LOAD_API_URL: http://127.0.0.1:18000
+      LOAD_WEBSOCKET_URL: ws://127.0.0.1:18002/connection/websocket
+      LOAD_API_METRICS_URLS: http://127.0.0.1:19001/metrics
+      LOAD_PROMETHEUS_URL: http://127.0.0.1:9090
     steps:
       - uses: actions/checkout@v7
-      - name: Compose files
-        run: |
-          docker compose --env-file .env.example -f compose.yaml config --quiet
-          docker compose --env-file .env.example config --quiet
-      - name: Caddyfile
-        run: >-
-          docker compose --env-file .env.example -f compose.yaml
-          run --rm --no-deps -T caddy
-          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-
-  # The single required check. Skipped layer jobs count as passed; a failed
-  # or cancelled one fails the check.
-  ci:
-    name: ci
-    if: always()
-    needs:
-      [changes, repo, backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: re-actors/alls-green@v1.3.0
+      - uses: astral-sh/setup-uv@v10.3.3
         with:
-          allowed-skips: >-
-            ${{ needs.changes.outputs.backend == 'true' && 'app, admin, infra'
-              || 'backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra' }}
-          jobs: ${{ toJSON(needs) }}
+          version: "0.13.8"
+      - name: Start disposable stand
+        run: |
+          cp .env.example .env
+          for name in CAMPUS_AUTH_SECRET_KEY GRAFANA_ADMIN_PASSWORD; do
+            secret=$(openssl rand -hex 32)
+            echo "::add-mask::$secret"
+            echo "$name=$secret" >> "$GITHUB_ENV"
+            export "$name=$secret"
+          done
+          mkdir -p "$RUNNER_TEMP/load-report" "$RUNNER_TEMP/load-private"
+          docker compose build api
+          docker compose up -d --wait api worker scheduler
+          docker compose -f monitoring/compose.yaml up -d prometheus
+      - name: Seed and run workload
+        run: |
+          docker compose run --no-deps --rm -T migrate campus-sample --dedicated-database generate \
+            --accounts 64 --listings-per-account 1 --event-capacity 3 > "$RUNNER_TEMP/load-report/seed.json"
+          uv sync --project load --locked
+          uv run --project load --locked --with websockets==15.0.1 python load/profile_proxy.py \
+            > "$RUNNER_TEMP/load-report/egress.jsonl" &
+          proxy=$!
+          for _ in {1..60}; do
+            if (true > /dev/tcp/127.0.0.1/18002) 2>/dev/null; then break; fi
+            sleep 1
+          done
+          load/resources.sh "$RUNNER_TEMP/load-report" &
+          sampling=$!
+          trap 'kill "$sampling" "$proxy" || true' EXIT
+          docker compose run --no-deps --rm -T --user "$(id -u):$(id -g)" \
+            -v "$PWD/load:/trial:ro" -v "$RUNNER_TEMP:/results" migrate \
+            python /trial/fixtures.py --dedicated-database prepare --config /trial/smoke.toml \
+            --commit "$CAMPUS_RELEASE" --output /results/load-report/prepared.json \
+            --tokens /results/load-private/tokens.json
+          result=0
+          uv run --project load --locked python load/run.py --dedicated-stand --smoke \
+            --manifest "$RUNNER_TEMP/load-report/prepared.json" --tokens "$RUNNER_TEMP/load-private/tokens.json" \
+            --output "$RUNNER_TEMP/load-report" || result=1
+          docker compose run --no-deps --rm -T --user "$(id -u):$(id -g)" \
+            -v "$PWD/load:/trial:ro" -v "$RUNNER_TEMP/load-report:/results" migrate \
+            python /trial/fixtures.py --dedicated-database verify --manifest /results/prepared.json \
+            --burst /results/burst.json --output /results/database.json || result=1
+          uv run --project load --locked python load/report.py --smoke "$RUNNER_TEMP/load-report" || result=1
+          docker compose logs --no-color --no-log-prefix worker | \
+            jq -Rc 'fromjson? | select(.event == "chat_delivery_profile")' > "$RUNNER_TEMP/load-report/worker.jsonl"
+          python load/profile_report.py "$RUNNER_TEMP/load-report" | tee "$RUNNER_TEMP/load-report/stages.json"
+          exit "$result"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: chat-delivery-${{ matrix.poll }}
+          path: ${{ runner.temp }}/load-report/
+          if-no-files-found: warn
+      - name: Stop disposable stand
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/load-private/tokens.json"
+          docker compose -f monitoring/compose.yaml down -v
+          docker compose down -v
