@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
+import type { AuditRecord } from './api/audit';
 import { en } from './i18n/en';
 import { ru } from './i18n/ru';
 import { panelAuth } from './providers';
@@ -9,8 +10,25 @@ vi.mock('qrcode', () => ({ toCanvas: vi.fn().mockResolvedValue(undefined) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 const login = en.app.login;
+const audit = en.app.audit;
 const userOutput = { id: '1', first_name: 'A', last_name: 'Staff', roles: [{ role: 'moderator' }] };
-const tokens = { access_token: 'access', refresh_token: 'refresh', user: userOutput };
+const userId = '01900000-0000-7000-8000-000000000002';
+const firstRecord: AuditRecord = {
+  id: '01900000-0000-7000-8000-000000000004',
+  actor_id: userId,
+  occurred_at: '2026-12-03T12:30:00Z',
+  action: 'moderation.conversation.view',
+  object_type: 'dispute',
+  object_id: '01900000-0000-7000-8000-000000000003',
+  own_case: true,
+  participant_ids: [userId],
+  request_id: null,
+  reason: 'Private copied conversation',
+  before: null,
+  after: { status: 'resolved', text: 'Private message text' },
+  details: { message_count: 5, access_token: 'top-secret-token' },
+};
+const auditPath = '/api/v1/admin/audit';
 
 const response = (status: number, code: string, detail: string, retryAfter?: string) =>
   Response.json(
@@ -21,13 +39,31 @@ const response = (status: number, code: string, detail: string, retryAfter?: str
 const backend = ({
   enrolled = true,
   forbidden = false,
+  role = 'moderator',
+  getAudit = () => Response.json({ items: [], next_page: null }),
   verification = () => new Response(null, { status: 204 }),
   confirmation = () => Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
+}: {
+  enrolled?: boolean;
+  forbidden?: boolean;
+  role?: string;
+  getAudit?: (params: URLSearchParams) => Response;
+  verification?: () => Response;
+  confirmation?: () => Response;
 } = {}) => {
   let passed = false;
+  const account = { ...userOutput, roles: [{ role }] };
+  const tokens = { access_token: 'access', refresh_token: 'refresh', user: account };
   const handle = (url: string, options?: RequestInit) => {
     const headers = new Headers(options?.headers);
     if (headers.get('X-Client-Platform') !== 'admin') throw new Error('Expected panel platform');
+    const target = new URL(url, window.location.href);
+    if (target.pathname === auditPath) {
+      expect(headers.get('Authorization')).toBe('Bearer access');
+      expect(headers.get('Idempotency-Key')).toBeNull();
+      expect(headers.get('Accept-Language')).toMatch(/^(en|ru)$/);
+      return getAudit(target.searchParams);
+    }
     switch (url) {
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
@@ -53,7 +89,7 @@ const backend = ({
         return result;
       }
       case '/api/v1/me':
-        return Response.json(userOutput);
+        return Response.json(account);
       case '/api/v1/auth/sign-out':
         return new Response(null, { status: 204 });
       default:
@@ -75,6 +111,14 @@ const enterEmailCode = async (user: ReturnType<typeof userEvent.setup>) => {
   await click(user, login.action.emailCode);
 };
 
+async function openAudit() {
+  await panelAuth.signIn('staff@example.edu', '123456');
+  await panelAuth.verifyCode('234567');
+  await panelAuth.authProvider.login();
+  window.history.replaceState(null, '', '/#/audit');
+  render(<App />);
+}
+
 describe('App', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/');
@@ -89,12 +133,12 @@ describe('App', () => {
 
   it('protects a direct URL even with the old marker and localizes the login', async () => {
     localStorage.setItem('campus-admin.stub-session', '1');
-    window.history.replaceState(null, '', '/#/api-status');
+    window.history.replaceState(null, '', '/#/audit');
     const user = userEvent.setup();
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: login.title })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: en.app.apiStatus.title })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: audit.title })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     await click(user, 'English');
     await user.click(await screen.findByRole('menuitem', { name: 'Русский' }));
@@ -194,5 +238,107 @@ describe('App', () => {
     await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
     await click(user, login.action.verify);
     expect(await screen.findByRole('alert')).toHaveTextContent(/Try again at .+ UTC\./);
+  });
+
+  it('denies a moderator on the audit URL and hides the menu entry', async () => {
+    const getAudit = vi.fn(() => Response.json({ items: [], next_page: null }));
+    backend({ getAudit });
+    await openAudit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(audit.forbidden);
+    expect(screen.queryByRole('menuitem', { name: audit.title })).not.toBeInTheDocument();
+    expect(getAudit).not.toHaveBeenCalled();
+  });
+
+  it('filters audit rows in UTC, uses server cursors and shows only structured details', async () => {
+    const cursor = 'opaque+/=';
+    const secondRecord = {
+      ...firstRecord,
+      id: '01900000-0000-7000-8000-000000000001',
+    };
+    const getAudit = vi.fn((params: URLSearchParams) => {
+      if (params.get('cursor') === cursor) {
+        return Response.json({ items: [secondRecord], next_page: null });
+      }
+      return Response.json({ items: [firstRecord], next_page: cursor });
+    });
+    backend({ role: 'administrator', getAudit });
+    await openAudit();
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('menuitem', { name: audit.title })).toBeInTheDocument();
+    const form = within(await screen.findByRole('form', { name: audit.filters }));
+    fireEvent.change(form.getByLabelText(audit.field.actor_id), { target: { value: userId } });
+    fireEvent.change(form.getByLabelText(audit.field.object_type), {
+      target: { value: 'dispute' },
+    });
+    fireEvent.change(form.getByLabelText(audit.field.object_id), {
+      target: { value: firstRecord.object_id },
+    });
+    fireEvent.change(form.getByLabelText(audit.field.action), {
+      target: { value: firstRecord.action },
+    });
+    fireEvent.change(form.getByLabelText(audit.occurred_from), {
+      target: { value: '2026-12-03T12:00' },
+    });
+    fireEvent.change(form.getByLabelText(audit.occurred_to), {
+      target: { value: '2026-12-03T13:00' },
+    });
+    await user.click(form.getByRole('checkbox', { name: audit.ownOnly }));
+    await user.click(form.getByRole('button', { name: audit.apply }));
+
+    expect(await screen.findByText(firstRecord.action)).toBeInTheDocument();
+    expect(Object.fromEntries(getAudit.mock.lastCall?.[0] ?? [])).toEqual({
+      order_by: '-occurred_at',
+      actor_id: userId,
+      object_id: firstRecord.object_id,
+      object_type: 'dispute',
+      action: firstRecord.action,
+      own_case: 'true',
+      occurred_from: '2026-12-03T12:00:00.000Z',
+      occurred_to: '2026-12-03T13:00:00.000Z',
+    });
+    expect(screen.getByRole('columnheader', { name: audit.field.occurred_at })).toBeInTheDocument();
+    expect(screen.getByText(audit.yes)).toBeInTheDocument();
+
+    await click(user, audit.open);
+    const dialog = within(await screen.findByRole('dialog', { name: audit.record }));
+    expect(dialog.getByText(firstRecord.id)).toBeInTheDocument();
+    expect(dialog.getByText('resolved')).toBeInTheDocument();
+    expect(dialog.getByText(audit.field.message_count)).toBeInTheDocument();
+    expect(dialog.queryByText(/private|top-secret-token/i)).not.toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: /edit|delete/i })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await click(user, audit.next);
+    await click(user, audit.open);
+    const nextDialog = within(await screen.findByRole('dialog', { name: audit.record }));
+    expect(nextDialog.getByText(secondRecord.id)).toBeInTheDocument();
+    expect(nextDialog.queryByText(firstRecord.id)).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(getAudit.mock.lastCall?.[0].get('cursor')).toBe(cursor);
+    expect(getAudit.mock.lastCall?.[0].get('own_case')).toBe('true');
+    expect(screen.getByRole('button', { name: audit.next })).toBeDisabled();
+    await click(user, audit.previous);
+    expect(await screen.findByText(firstRecord.action)).toBeInTheDocument();
+    expect(getAudit.mock.lastCall?.[0].has('cursor')).toBe(false);
+
+    await user.click(form.getByRole('button', { name: audit.clear }));
+    expect(form.getByRole('checkbox', { name: audit.ownOnly })).not.toBeChecked();
+    expect(form.getByLabelText(audit.field.actor_id)).toHaveValue('');
+  });
+
+  it.each([
+    [403, audit.forbidden],
+    [500, audit.loadError],
+    [409, audit.conflict],
+  ])('shows a localized audit error for API status %i', async (status, message) => {
+    backend({
+      role: 'administrator',
+      getAudit: () => response(status, 'audit_error', 'Server problem'),
+    });
+    await openAudit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });
