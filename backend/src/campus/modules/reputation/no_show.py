@@ -24,6 +24,7 @@ so a scheduler outage does not lose the transition: the deadline is simply
 due on the next run after the start.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -58,6 +59,8 @@ from campus.modules.moderation import (
     Dispute,
     DisputeKind,
     DisputeStatus,
+    attach_dispute_photos,
+    normalize_reason,
 )
 from campus.modules.reputation.aggregates import queue_profile_refresh
 from campus.modules.reputation.attendance import current_attendance_participant_ids
@@ -1083,15 +1086,16 @@ async def event_dispute_of(session: AsyncSession, listing_id: UUID) -> Dispute |
     )
 
 
-async def _open_event_dispute(
+async def _open_event_dispute(  # noqa: PLR0913, PLR0917 - the parts of a case
     session: AsyncSession,
     listing: Listing,
     mark: NoShowMark,
     actor_id: UUID,
     now: datetime,
-) -> Dispute:
-    """Create the one event dispute, or return the existing one."""
-    dispute_id = await session.scalar(
+    statement: str | None,
+) -> UUID | None:
+    """Insert the event case and return its ID only if newly created."""
+    return await session.scalar(
         insert(Dispute)
         .values(
             kind=DisputeKind.NO_SHOW.value,
@@ -1101,7 +1105,7 @@ async def _open_event_dispute(
             opened_by_id=actor_id,
             event_at=mark.created_at,
             opened_at=now,
-            statement=None,
+            statement=statement,
             version=1,
             created_at=now,
             updated_at=now,
@@ -1112,22 +1116,16 @@ async def _open_event_dispute(
         )
         .returning(Dispute.id)
     )
-    if dispute_id is not None:
-        dispute = await session.get(Dispute, dispute_id)
-        if dispute is None:  # pragma: no cover - the insert just returned this id
-            raise RuntimeError("event dispute disappeared")
-        return dispute
-    existing = await event_dispute_of(session, listing.id)
-    if existing is None:  # pragma: no cover - only the unique key can race
-        raise RuntimeError("event dispute conflict without a stored case")
-    return existing
 
 
-async def dispute_event_no_show(
+async def dispute_event_no_show(  # noqa: PLR0913 - the parts of a case
     session: AsyncSession,
     listing_id: UUID,
     actor_id: UUID,
     settings: Settings,
+    *,
+    reason: str | None = None,
+    attachment_ids: Sequence[UUID] = (),
 ) -> EventNoShowState:
     """Let the organiser dispute the no-show charged by the event vote.
 
@@ -1156,6 +1154,7 @@ async def dispute_event_no_show(
         raise ProblemError(EVENT_DISPUTE_UNAVAILABLE)
     if now > mark.created_at + settings.no_show_dispute_window:
         raise ProblemError(EVENT_DISPUTE_CLOSED)
+    statement = normalize_reason(reason, settings) if reason is not None else None
     suspended = await session.scalar(
         update(NoShowMark)
         .where(
@@ -1171,7 +1170,12 @@ async def dispute_event_no_show(
     )
     if suspended is None:  # pragma: no cover - the listing lock serializes
         raise ProblemError(EVENT_DISPUTE_UNAVAILABLE)
-    dispute = await _open_event_dispute(session, listing, mark, actor_id, now)
+    dispute_id = await _open_event_dispute(
+        session, listing, mark, actor_id, now, statement
+    )
+    if dispute_id is None:  # pragma: no cover - the listing lock serializes
+        return await event_no_show_state(session, listing, settings)
+    await attach_dispute_photos(session, dispute_id, actor_id, attachment_ids, settings)
     listing.version += 1
     record(
         session,
@@ -1179,9 +1183,10 @@ async def dispute_event_no_show(
         actor_id,
         "event_no_show_disputed",
         listing.status,
+        reason=statement,
         details={
             "mark_id": str(mark.id),
-            "dispute_id": str(dispute.id),
+            "dispute_id": str(dispute_id),
             "rule": "event_vote",
         },
     )
@@ -1190,7 +1195,7 @@ async def dispute_event_no_show(
         listing,
         {
             "mark_id": str(mark.id),
-            "dispute_id": str(dispute.id),
+            "dispute_id": str(dispute_id),
             "kind": NoShowKind.EVENT_VOTE.value,
             "status": "disputed",
         },
