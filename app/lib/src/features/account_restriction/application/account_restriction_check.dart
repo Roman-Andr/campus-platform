@@ -38,7 +38,7 @@ class AccountRestrictionCheck extends Notifier<RestrictionCheckStatus> {
   @override
   RestrictionCheckStatus build() {
     Timer? expiry;
-    final lifecycle = AppLifecycleListener(onResume: _recheckRestricted);
+    final lifecycle = AppLifecycleListener(onResume: () => unawaited(check()));
     ref.onDispose(() {
       lifecycle.dispose();
       expiry?.cancel();
@@ -107,6 +107,7 @@ class AccountRestrictionCheck extends Notifier<RestrictionCheckStatus> {
     final session = ref.read(authSessionProvider);
     final storage = ref.read(authStorageProvider);
     final profile = ref.read(campusApiProvider).profile;
+    final restriction = ref.read(accountRestrictionProvider);
     state = RestrictionCheckStatus(
       checking: true,
       requiresVerification: requiresVerification,
@@ -122,7 +123,13 @@ class AccountRestrictionCheck extends Notifier<RestrictionCheckStatus> {
       } on DioException catch (error) {
         switch (ApiFailure.from(error)) {
           case ProblemFailure(code: ProblemCode.accountBlocked):
-            if (!request.isCancelled) state = const RestrictionCheckStatus();
+            if (!request.isCancelled) {
+              state = RestrictionCheckStatus(
+                requiresVerification:
+                    state.requiresVerification &&
+                    ref.read(accountRestrictionProvider) == null,
+              );
+            }
             return;
           case ProblemFailure(code: ProblemCode.consentRequired):
             // Access is checked before consent on the server.
@@ -135,7 +142,8 @@ class AccountRestrictionCheck extends Notifier<RestrictionCheckStatus> {
       if (current != null &&
           identical(current.sessionIdentity, token.sessionIdentity) &&
           !request.isCancelled &&
-          ref.read(accountRestrictionProvider) != null) {
+          restriction != null &&
+          identical(ref.read(accountRestrictionProvider), restriction)) {
         await storage.rememberRestriction(current, null);
       }
       if (!request.isCancelled) state = const RestrictionCheckStatus();

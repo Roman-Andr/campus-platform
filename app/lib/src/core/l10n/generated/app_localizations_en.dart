@@ -5217,4 +5217,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get purchaseStalePayment =>
       'The displayed payment status may be out of date.';
+
+  @override
+  String get accountAccessCheckTitle => 'Verify account access';
+
+  @override
+  String get accountAccessCheckBody =>
+      'Check with the server to continue using your account.';
+
+  @override
+  String get accountBlockTitle => 'Account blocked';
+
+  @override
+  String get accountBlockBody =>
+      'Access returns after the server confirms the block has ended.';
+
+  @override
+  String get accountBlockReason => 'Reason';
+
+  @override
+  String get accountBlockReasonUnavailable =>
+      'The server did not provide a reason.';
+
+  @override
+  String get accountBlockEnd => 'Scheduled end';
+
+  @override
+  String get accountBlockIndefinite => 'No scheduled end';
+
+  @override
+  String get accountBlockCheck => 'Check status';
+
+  @override
+  String accountBlockCheckFailed(String message) {
+    return 'Could not check account status. $message';
+  }
 }

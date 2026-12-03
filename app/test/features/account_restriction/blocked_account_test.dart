@@ -6,6 +6,7 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/auth/account_restriction.dart';
 import 'package:campus/src/core/auth/auth_service.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
@@ -209,6 +210,57 @@ void main() {
     expect(router.state.matchedLocation, AppRoutes.home);
     expect(container.read(accountRestrictionProvider), isNull);
     expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('a refresh response can confirm the block by itself', (
+    tester,
+  ) async {
+    final server = _Server();
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server.adapter,
+    );
+    final router = container.read(appRouterProvider);
+    unawaited(router.push(AppRoutes.settings));
+    await tester.pumpAndSettle();
+    final profileRequests = server.adapter.sent.where((r) => r.path == mePath);
+    final profileRequestCount = profileRequests.length;
+
+    server.blocked = true;
+    final session = container.read(authSessionProvider);
+    final current = session.token;
+    await tester.pump();
+    final refresh = session.refreshToken(tokenUsedForRequest: await current);
+    await tester.pumpAndSettle();
+    await refresh;
+
+    expect(router.state.matchedLocation, AppRoutes.accountBlocked);
+    expect(router.canPop(), isFalse);
+    expect(find.text(_reason), findsOneWidget);
+    expect(container.read(accountRestrictionProvider)?.decisionId, _decision);
+    expect(profileRequests, hasLength(profileRequestCount));
+  });
+
+  testWidgets('ordinary revocation on resume returns to sign-in', (
+    tester,
+  ) async {
+    final server = _Server();
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server.adapter,
+    );
+    final router = container.read(appRouterProvider);
+    unawaited(router.push(AppRoutes.settings));
+    await tester.pumpAndSettle();
+
+    server.revoked = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(router.state.matchedLocation, AppRoutes.signIn);
+    expect(router.canPop(), isFalse);
+    expect(container.read(accountRestrictionProvider), isNull);
   });
 
   testWidgets('revoked sessions sign out before the restricted sign-in', (

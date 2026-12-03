@@ -9103,6 +9103,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Показанный статус оплаты мог измениться.'**
   String get purchaseStalePayment;
+
+  /// Title while verifying a possibly revoked session
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка доступа к аккаунту'**
+  String get accountAccessCheckTitle;
+
+  /// Why the app asks the user to verify access
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте доступ на сервере, чтобы продолжить работу с аккаунтом.'**
+  String get accountAccessCheckBody;
+
+  /// Title of the restricted account screen
+  ///
+  /// In ru, this message translates to:
+  /// **'Аккаунт заблокирован'**
+  String get accountBlockTitle;
+
+  /// How the server confirms that access can be restored
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступ восстановится после того, как сервер подтвердит снятие блокировки.'**
+  String get accountBlockBody;
+
+  /// Label for the moderation reason
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина'**
+  String get accountBlockReason;
+
+  /// Fallback when the server gave no reason
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер не сообщил причину.'**
+  String get accountBlockReasonUnavailable;
+
+  /// Label for the scheduled end of a restriction
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок блокировки'**
+  String get accountBlockEnd;
+
+  /// A restriction with no scheduled end
+  ///
+  /// In ru, this message translates to:
+  /// **'Бессрочно'**
+  String get accountBlockIndefinite;
+
+  /// Button to refresh the current account restriction
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить статус'**
+  String get accountBlockCheck;
+
+  /// No description provided for @accountBlockCheckFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось проверить статус аккаунта. {message}'**
+  String accountBlockCheckFailed(String message);
 }
 
 class _AppLocalizationsDelegate

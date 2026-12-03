@@ -15,8 +15,8 @@ class AuthToken extends Token {
     this.expiresAt,
     this.restriction,
     this.cityTimezone,
-    this.sessionIdentity = const Object(),
-  });
+    Object? sessionIdentity,
+  }) : _sessionIdentity = sessionIdentity;
 
   /// Credentials issued by sign-in or refresh at [now].
   factory AuthToken.issued(
@@ -39,20 +39,23 @@ class AuthToken extends Token {
   );
 
   /// Credentials restored from storage: no access token yet.
-  AuthToken.restored(String refreshToken, {AccountRestriction? restriction})
-    : this(
-        accessToken: '',
-        refreshToken: refreshToken,
-        restriction: restriction,
-        sessionIdentity: Object(),
-      );
+  const AuthToken.restored(
+    String refreshToken, {
+    AccountRestriction? restriction,
+  }) : this(
+         accessToken: '',
+         refreshToken: refreshToken,
+         restriction: restriction,
+       );
 
   /// When the access token stops working; `null` when there is none.
   @override
   final DateTime? expiresAt;
   final String? cityTimezone;
   final AccountRestriction? restriction;
-  final Object sessionIdentity;
+  final Object? _sessionIdentity;
+
+  Object get sessionIdentity => _sessionIdentity ?? this;
 
   String get refresh => refreshToken!;
 
