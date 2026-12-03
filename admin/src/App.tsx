@@ -12,6 +12,7 @@ import { Dashboard } from './pages/Dashboard';
 import { ComplaintReasonsPage } from './pages/moderation/ComplaintReasonsPage';
 import { DocumentsPage } from './pages/moderation/DocumentsPage';
 import { AdministratorOnly } from './pages/moderation/shared';
+import { ReferenceDataPage } from './pages/reference-data/ReferenceDataPage';
 import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
@@ -51,6 +52,14 @@ const Panel = () => {
           element={
             <AdministratorOnly>
               <ComplaintReasonsPage />
+            </AdministratorOnly>
+          }
+        />
+        <Route
+          path="/reference-data/:kind?/:entryId?"
+          element={
+            <AdministratorOnly>
+              <ReferenceDataPage />
             </AdministratorOnly>
           }
         />
