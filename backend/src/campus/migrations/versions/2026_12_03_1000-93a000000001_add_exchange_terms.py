@@ -1,14 +1,14 @@
 """Add optional exchange terms to listings.
 
 Revision ID: 93a000000001
-Revises: 480a00000001
+Revises: 76a000000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "93a000000001"
-down_revision = "480a00000001"
+down_revision = "76a000000001"
 branch_labels = None
 depends_on = None
 
