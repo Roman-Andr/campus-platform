@@ -47,8 +47,9 @@ PRIVATE_HEADERS = {
     "Referrer-Policy": "no-referrer",
 }
 TOKEN_BYTES = 32
-MISSING_CALENDAR: dict[int | str, dict[str, Any]] = {
-    404: {"model": Problem, "description": "Calendar unavailable."}
+CALENDAR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {"content": {CALENDAR_MEDIA: {"schema": {"type": "string"}}}},
+    404: {"model": Problem, "description": "Calendar unavailable."},
 }
 EXPORTABLE_INTERACTIONS = (
     InteractionStatus.ACCEPTED,
@@ -290,7 +291,7 @@ async def disable_calendar_feed(session: DbSession, principal: ProfiledUser) -> 
 
 
 @subscription_router.get(
-    "/calendar/{token}.ics", response_class=CalendarResponse, responses=MISSING_CALENDAR
+    "/calendar/{token}.ics", response_class=Response, responses=CALENDAR_RESPONSES
 )
 async def read_calendar_subscription(
     token: str, request: Request, session: DbSession
@@ -315,8 +316,8 @@ async def read_calendar_subscription(
 
 @calendar_router.get(
     "/events/{listing_id}.ics",
-    response_class=CalendarResponse,
-    responses=MISSING_CALENDAR,
+    response_class=Response,
+    responses=CALENDAR_RESPONSES,
 )
 async def download_calendar_event(
     listing_id: UUID, request: Request, session: DbSession, principal: CurrentUser
@@ -336,8 +337,8 @@ async def download_calendar_event(
 
 @calendar_router.get(
     "/listings/{listing_id}/interactions/{interaction_id}.ics",
-    response_class=CalendarResponse,
-    responses=MISSING_CALENDAR,
+    response_class=Response,
+    responses=CALENDAR_RESPONSES,
 )
 async def download_calendar_lesson(
     listing_id: UUID,
