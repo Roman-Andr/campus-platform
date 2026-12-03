@@ -3,7 +3,8 @@
 enum AppealTargetValue {
   affiliationRevocation("affiliation_revocation"),
   accountBlock("account_block"),
-  contentHide("content_hide");
+  contentHide("content_hide"),
+  disputeResolution("dispute_resolution");
 
   const AppealTargetValue(this.value);
   final String value;
@@ -16,6 +17,9 @@ sealed class AppealTarget {
   );
   static const accountBlock = AppealTargetKnown(AppealTargetValue.accountBlock);
   static const contentHide = AppealTargetKnown(AppealTargetValue.contentHide);
+  static const disputeResolution = AppealTargetKnown(
+    AppealTargetValue.disputeResolution,
+  );
   factory AppealTarget.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "AppealTarget");

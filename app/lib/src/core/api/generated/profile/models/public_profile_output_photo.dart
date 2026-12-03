@@ -54,8 +54,8 @@ class ProfilePhoto implements AffiliationCardPhoto, PublicProfileOutputPhoto {
 sealed class AffiliationCardPhoto {
   factory AffiliationCardPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches9(json)) "ProfilePhoto",
-      if (_matches15(json)) "Null",
+      if (_matches20(json)) "ProfilePhoto",
+      if (_matches26(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -84,8 +84,8 @@ class AffiliationCardPhotoNull implements AffiliationCardPhoto {
 sealed class PublicProfileOutputPhoto {
   factory PublicProfileOutputPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches168(json)) "ProfilePhoto",
-      if (_matches169(json)) "Null",
+      if (_matches180(json)) "ProfilePhoto",
+      if (_matches181(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -110,29 +110,29 @@ class PublicProfileOutputPhotoNull implements PublicProfileOutputPhoto {
   Object? toJson() => value;
 }
 
-bool _matches9(Object? value) => (_matches10(value));
-bool _matches10(Object? value) =>
+bool _matches20(Object? value) => (_matches21(value));
+bool _matches21(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("url")) &&
     (value is! Map<String, Object?> || value.containsKey("preview_url")) &&
     (value is! Map<String, Object?> || value.containsKey("expires_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches11(value["id"])) &&
+        _matches22(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("url") ||
-        _matches12(value["url"])) &&
+        _matches23(value["url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("preview_url") ||
-        _matches13(value["preview_url"])) &&
+        _matches24(value["preview_url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expires_at") ||
-        _matches14(value["expires_at"])) &&
+        _matches25(value["expires_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches11(Object? value) => ((value is String));
-bool _matches12(Object? value) => ((value is String));
-bool _matches13(Object? value) => ((value is String));
-bool _matches14(Object? value) => ((value is String));
-bool _matches15(Object? value) => ((value == null));
-bool _matches168(Object? value) => (_matches10(value));
-bool _matches169(Object? value) => ((value == null));
+bool _matches22(Object? value) => ((value is String));
+bool _matches23(Object? value) => ((value is String));
+bool _matches24(Object? value) => ((value is String));
+bool _matches25(Object? value) => ((value is String));
+bool _matches26(Object? value) => ((value == null));
+bool _matches180(Object? value) => (_matches21(value));
+bool _matches181(Object? value) => ((value == null));
