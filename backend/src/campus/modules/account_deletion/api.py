@@ -30,13 +30,13 @@ router = api_router(prefix="/me/account-deletion", tags=["Account deletion"])
 
 class AccountDeletionStatus(BaseModel):
     scheduled_at: Instant | None = Field(description="Earliest time of anonymization.")
-    deferred: bool = Field(description="An outstanding obligation postponed deletion.")
+    postponed: bool = Field(description="An outstanding obligation postponed deletion.")
 
 
 def _status(user: User) -> AccountDeletionStatus:
     return AccountDeletionStatus(
         scheduled_at=user.deletion_due_at,
-        deferred=user.deletion_due_at is not None
+        postponed=user.deletion_due_at is not None
         and user.deletion_retry_at is not None,
     )
 

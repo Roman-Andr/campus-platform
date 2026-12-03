@@ -4068,10 +4068,10 @@ export interface components {
        */
       scheduled_at: string | null;
       /**
-       * Deferred
+       * Postponed
        * @description An outstanding obligation postponed deletion.
        */
-      deferred: boolean;
+      postponed: boolean;
     };
     /**
      * AccountType

@@ -35051,16 +35051,16 @@
             "description": "Earliest time of anonymization.",
             "title": "Scheduled At"
           },
-          "deferred": {
+          "postponed": {
             "type": "boolean",
-            "title": "Deferred",
+            "title": "Postponed",
             "description": "An outstanding obligation postponed deletion."
           }
         },
         "type": "object",
         "required": [
           "scheduled_at",
-          "deferred"
+          "postponed"
         ],
         "title": "AccountDeletionStatus"
       },

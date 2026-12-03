@@ -83,7 +83,7 @@ async def test_pending_blocks_publication_and_response_until_cancelled(
         travel.shift(timedelta(days=29))
         assert await run_deletion(owner.auth) == 0
         cancelled = await call(owner, "DELETE", PATH)
-        assert cancelled.json() == {"scheduled_at": None, "deferred": False}
+        assert cancelled.json() == {"scheduled_at": None, "postponed": False}
         travel.shift(timedelta(days=2))
         assert await run_deletion(owner.auth) == 0
         assert (await owner.me()).json()["first_name"] == "Иван"
@@ -163,7 +163,7 @@ async def test_new_obligation_postpones_once_then_resumes(
         assert await run_deletion(owner.auth) == 0
         assert (await call(borrower, "GET", PATH)).json() == {
             "scheduled_at": response.json()["scheduled_at"],
-            "deferred": True,
+            "postponed": True,
         }
         for _ in range(2):
             travel.shift(owner.auth.settings.account_deletion_retry)

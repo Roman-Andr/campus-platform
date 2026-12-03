@@ -165,7 +165,7 @@ class _AccountDeletionBannerState extends ConsumerState<AccountDeletionBanner> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                status!.deferred
+                status!.postponed
                     ? l.accountDeletionDeferred(date, time)
                     : l.accountDeletionScheduled(date, time),
               ),

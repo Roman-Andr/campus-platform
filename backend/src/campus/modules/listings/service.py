@@ -87,6 +87,10 @@ async def sync_group_chat(session: AsyncSession, listing: Listing) -> None:
     """
     if listing.kind not in GROUP_CHAT_KINDS:
         return
+    # Deleting the organizer's account cancels participation. Existing group
+    # members retain the conversation that was built around the listing.
+    if listing.status == ListingStatus.HIDDEN and listing.purged_at is not None:
+        return
     from campus.modules.chat import sync_group_chat as project  # noqa: PLC0415
 
     await project(session, listing)

@@ -45,7 +45,7 @@ void main() {
   ) async {
     final adapter = FakeHttpAdapter()
       ..reply(200, _scheduled)
-      ..reply(200, {'scheduled_at': null, 'deferred': false});
+      ..reply(200, {'scheduled_at': null, 'postponed': false});
     await _pump(tester, adapter, const AccountDeletionScreen());
     await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
     await tester.pumpAndSettle();
@@ -64,7 +64,7 @@ void main() {
     tester,
   ) async {
     final adapter = FakeHttpAdapter(
-      accountDeletionStatus: {..._scheduled, 'deferred': true},
+      accountDeletionStatus: {..._scheduled, 'postponed': true},
     );
     await _pump(
       tester,
@@ -77,7 +77,7 @@ void main() {
   });
 }
 
-const _scheduled = {'scheduled_at': '2027-02-05T12:00:00Z', 'deferred': false};
+const _scheduled = {'scheduled_at': '2027-02-05T12:00:00Z', 'postponed': false};
 
 Future<void> _pump(
   WidgetTester tester,

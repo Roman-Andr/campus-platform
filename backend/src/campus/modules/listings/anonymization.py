@@ -74,6 +74,7 @@ async def retire_listings(session: AsyncSession, event: AccountAnonymized) -> No
             previous = listing.status
             listing.status = ListingStatus.HIDDEN
             listing.held_status = None
+            listing.purged_at = clock.now()
             listing.version += 1
             append_event(session, listing, None, DELETION_REASON, previous)
             await clear_waitlist(session, listing, DELETION_REASON)
@@ -121,7 +122,6 @@ async def retire_listings(session: AsyncSession, event: AccountAnonymized) -> No
         if owner:
             listing.status = ListingStatus.HIDDEN
             listing.archived_at = None
-            listing.purged_at = clock.now()
             listing.title = "Deleted listing"
             listing.description = ""
             listing.pinned_until = None

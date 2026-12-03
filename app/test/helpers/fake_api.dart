@@ -72,7 +72,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     this.photo,
     this.accountDeletionStatus = const {
       'scheduled_at': null,
-      'deferred': false,
+      'postponed': false,
     },
   });
 

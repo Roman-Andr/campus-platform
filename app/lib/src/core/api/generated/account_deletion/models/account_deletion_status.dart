@@ -6,7 +6,7 @@ class AccountDeletionStatus {
     required this.scheduledAt,
 
     /// An outstanding obligation postponed deletion.
-    required this.deferred2,
+    required this.postponed,
     this.additionalProperties = const {},
   });
 
@@ -18,7 +18,7 @@ class AccountDeletionStatus {
       scheduledAt: json["scheduled_at"] == null
           ? null
           : DateTime.parse(json["scheduled_at"] as String).toUtc(),
-      deferred2: json["deferred"] as bool,
+      postponed: json["postponed"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,9 +30,9 @@ class AccountDeletionStatus {
   final DateTime? scheduledAt;
 
   /// An outstanding obligation postponed deletion.
-  final bool deferred2;
+  final bool postponed;
 
-  static const _knownKeys = <String>{"scheduled_at", "deferred"};
+  static const _knownKeys = <String>{"scheduled_at", "postponed"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -40,6 +40,6 @@ class AccountDeletionStatus {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "scheduled_at": this.scheduledAt?.toUtc().toIso8601String(),
-    "deferred": this.deferred2,
+    "postponed": this.postponed,
   };
 }
