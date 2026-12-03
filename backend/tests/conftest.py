@@ -34,6 +34,9 @@ def isolated_environment(
             monkeypatch.delenv(name)
     monkeypatch.setenv("CAMPUS_IDEMPOTENCY_ENCRYPTION_KEYS", ENCRYPTION_KEY)
     monkeypatch.setenv("CAMPUS_CURSOR_SECRET_KEY", CURSOR_KEY)
+    monkeypatch.setenv(
+        "CAMPUS_REGISTRATION_GUARD_SECRET", "test-registration-guard-key-32-characters"
+    )
     monkeypatch.setenv("CAMPUS_SECOND_FACTOR_ENCRYPTION_KEYS", SECOND_FACTOR_KEY)
     monkeypatch.chdir(tmp_path)
     get_settings.cache_clear()

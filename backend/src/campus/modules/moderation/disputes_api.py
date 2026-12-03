@@ -9,6 +9,7 @@ from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import selectinload
 
 from campus.core import clock
+from campus.core.audit import record_action
 from campus.core.web import (
     DbSession,
     Instant,
@@ -472,28 +473,48 @@ async def _admin_detail(
 
 @disputes_admin_router.get("/{dispute_id}")
 async def admin_get_dispute(
-    dispute_id: UUID, session: DbSession, request: Request
+    dispute_id: UUID, session: DbSession, request: Request, permissions: Permissions
 ) -> AdminDisputeDetailOut:
     """One case with its parties, subject, chronology and resolution."""
-    return await _admin_detail(session, dispute_id, request)
+    detail = await _admin_detail(session, dispute_id, request)
+    await record_action(
+        session,
+        actor_id=permissions.user_id,
+        action="moderation.dispute.read",
+        object_type="dispute",
+        object_id=dispute_id,
+        participant_ids=detail.participants,
+    )
+    return detail
 
 
 @disputes_admin_router.get(
     "/{dispute_id}/attachments/{file_id}", responses={503: {"model": Problem}}
 )
-async def admin_get_dispute_attachment(
+async def admin_get_dispute_attachment(  # noqa: PLR0913, PLR0917 - request context
     dispute_id: UUID,
     file_id: UUID,
     request: Request,
     response: Response,
     session: DbSession,
+    permissions: Permissions,
 ) -> DisputePhotoOut:
     """Issue private, short-lived photo links to a moderator or administrator."""
-    await load_case(session, dispute_id)
-    response.headers["Cache-Control"] = "private, no-store"
-    return await read_dispute_photo(
+    _dispute, _listing, participants = await load_case(session, dispute_id)
+    photo = await read_dispute_photo(
         session, dispute_id, file_id, request.app.state.settings
     )
+    await record_action(
+        session,
+        actor_id=permissions.user_id,
+        action="moderation.dispute.attachment.read",
+        object_type="dispute",
+        object_id=dispute_id,
+        participant_ids=participants,
+        details={"file_id": file_id},
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return photo
 
 
 @disputes_admin_router.post(

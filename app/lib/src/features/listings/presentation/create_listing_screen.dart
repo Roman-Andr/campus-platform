@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:dio/dio.dart' show DioException;
+import 'package:dio_smart_retry/dio_smart_retry.dart' show RequestOptionsX;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
@@ -18,6 +20,7 @@ import '../application/item_editor_submission.dart';
 import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
 import '../application/loan_config.dart';
+import '../data/item_draft_store.dart';
 import '../domain/event.dart';
 import '../domain/loan.dart';
 import 'components/item_editor_fields.dart';
@@ -25,22 +28,68 @@ import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
 import 'listing_photos.dart';
 
-class CreateListingScreen extends StatelessWidget {
+class CreateListingScreen extends ConsumerStatefulWidget {
   const CreateListingScreen({this.initial, this.kind = 'giveaway', super.key});
   final ListingOutput? initial;
   final String kind;
 
   @override
-  Widget build(BuildContext context) => ProviderScope(
-    overrides: [listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new)],
-    child: _ItemEditor(initial: initial, initialKind: kind),
-  );
+  ConsumerState<CreateListingScreen> createState() =>
+      _CreateListingScreenState();
+}
+
+class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
+  // Each route reads its own snapshot, including when a previous editor
+  // with the same entry is still mounted during its exit transition.
+  final _route = Object();
+
+  @override
+  Widget build(BuildContext context) {
+    final draftProvider = itemDraftSessionProvider((widget.kind, _route));
+    final session = widget.initial == null
+        ? ref.watch(draftProvider)
+        : const AsyncData<(String, ItemDraft?)?>(null);
+    return session.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (_, _) => Scaffold(
+        appBar: AppBar(leading: const BackButton()),
+        body: InlineNotice(
+          message: context.l10n.itemDraftReadFailed,
+          tone: NoticeTone.error,
+          action: TextButton(
+            onPressed: () => ref.invalidate(draftProvider),
+            child: Text(context.l10n.errorRetry),
+          ),
+        ),
+      ),
+      data: (local) => ProviderScope(
+        key: ValueKey(local?.$1),
+        overrides: [
+          listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new),
+        ],
+        child: _ItemEditor(
+          initial: widget.initial,
+          initialKind: widget.kind,
+          owner: local?.$1,
+          local: local?.$2,
+        ),
+      ),
+    );
+  }
 }
 
 enum _Leave { keepEditing, save, discard }
 
 class _ItemEditor extends ConsumerStatefulWidget {
-  const _ItemEditor({required this.initial, required this.initialKind});
+  const _ItemEditor({
+    required this.initial,
+    required this.initialKind,
+    required this.owner,
+    required this.local,
+  });
+  final String? owner;
+  final ItemDraft? local;
   final ListingOutput? initial;
   final String initialKind;
 
@@ -51,21 +100,52 @@ class _ItemEditor extends ConsumerStatefulWidget {
 class _ItemEditorState extends ConsumerState<_ItemEditor> {
   final _form = GlobalKey<FormState>();
   final _errorNotice = GlobalKey();
-  final _submission = ItemEditorSubmission();
-  late final _title = TextEditingController(text: widget.initial?.title ?? '');
+  Map<String, Object?> get _restored => widget.local?.form ?? const {};
+  late final _submission = ItemEditorSubmission(
+    listingId: _restored['listingId'] as String?,
+  );
+  late ItemCreateAttempt? _attempt = switch (_restored['attempt']) {
+    final Map<String, Object?> json => ItemCreateAttempt.fromJson(json),
+    _ => null,
+  };
+  late Map<String, Object?>? _savedForm = widget.local?.form;
+  List<int> _savedPhotoKeys = const [];
+  bool _localError = false;
+  bool _recoveringPhotos = false;
+  late final _title = TextEditingController(
+    text: _restored['title'] as String? ?? widget.initial?.title ?? '',
+  );
   late final _description = TextEditingController(
-    text: widget.initial?.description ?? '',
+    text:
+        _restored['description'] as String? ??
+        widget.initial?.description ??
+        '',
   );
   late final _exchangeTerms = TextEditingController(
-    text: widget.initial?.exchangeTerms ?? '',
+    text:
+        _restored['exchangeTerms'] as String? ??
+        widget.initial?.exchangeTerms ??
+        '',
   );
   late final _initialDays =
       '${widget.initial?.loanDays ?? defaultLoanPeriodDays}';
-  late final _loanDays = TextEditingController(text: _initialDays);
-  late String _kind = widget.initial?.kind ?? widget.initialKind;
-  late Visibility _scope = widget.initial?.visibility ?? Visibility.city;
-  late Audience _audience = widget.initial?.audience ?? Audience.students;
-  late String? _categoryId = widget.initial?.categoryId;
+  late final _loanDays = TextEditingController(
+    text: _restored['loanDays'] as String? ?? _initialDays,
+  );
+  late String _kind =
+      _restored['kind'] as String? ??
+      widget.initial?.kind ??
+      widget.initialKind;
+  late Visibility _scope = switch (_restored['scope']) {
+    final String value => Visibility.fromJson(value),
+    _ => widget.initial?.visibility ?? Visibility.city,
+  };
+  late Audience _audience = switch (_restored['audience']) {
+    final String value => Audience.fromJson(value),
+    _ => widget.initial?.audience ?? Audience.students,
+  };
+  late String? _categoryId =
+      _restored['categoryId'] as String? ?? widget.initial?.categoryId;
   List<int> _originalPhotoKeys = const [];
   List<String> _originalPhotoIds = const [];
   bool _receivedPhotos = false;
@@ -77,24 +157,128 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
 
   bool get _saving => _savingDraft != null;
   bool get _committed => _submission.listingCommitted;
-  bool get _locked => _saving || _committed;
+  bool get _locked => _saving || _committed || _attempt != null;
 
-  bool _dirty(List<PhotoSlot> photos) =>
-      _committed ||
-      _picking ||
-      _title.text != (widget.initial?.title ?? '') ||
-      _description.text != (widget.initial?.description ?? '') ||
-      (_kind == 'exchange' &&
-          _exchangeTerms.text != (widget.initial?.exchangeTerms ?? '')) ||
-      _loanDays.text != _initialDays ||
-      _trust.minimumCompleted != (widget.initial?.trustMinCompleted ?? 0) ||
-      _trust.noUncontestedNoShows !=
-          (widget.initial?.trustNoUncontestedNoShows ?? false) ||
-      _kind != (widget.initial?.kind ?? widget.initialKind) ||
-      _scope != (widget.initial?.visibility ?? Visibility.city) ||
-      _audience != (widget.initial?.audience ?? Audience.students) ||
-      _categoryId != widget.initial?.categoryId ||
-      !listEquals(photos.map((slot) => slot.key).toList(), _originalPhotoKeys);
+  Map<String, Object?> _formSnapshot() => {
+    'title': _title.text,
+    'description': _description.text,
+    'exchangeTerms': _exchangeTerms.text,
+    'loanDays': _loanDays.text,
+    'kind': _kind,
+    'scope': _scope.toJson(),
+    'audience': _audience.toJson(),
+    'categoryId': _categoryId,
+    'trustMinimum': _trust.minimum.text,
+    'trustNoShows': _trust.noUncontestedNoShows,
+    'listingId': _submission.listingId,
+    'attempt': _attempt?.toJson(),
+  };
+
+  Future<void> _checkpoint({bool includePhotos = true}) async {
+    final photos = ref.read(listingPhotoDraftProvider);
+    final form = _formSnapshot();
+    final draft = ItemDraft(form, [
+      for (final photo in photos)
+        if (photo.bytes case final bytes?) (name: photo.name, bytes: bytes),
+    ]);
+    final store = ref.read(itemDraftStoreProvider);
+    if (includePhotos) {
+      await store.save(widget.owner!, widget.initialKind, draft);
+    } else {
+      await store.updateForm(widget.owner!, widget.initialKind, draft);
+    }
+    _savedForm = form;
+    _savedPhotoKeys = photos.map((slot) => slot.key).toList();
+  }
+
+  Future<void> _saveLocally() async {
+    if (_saving || _picking || widget.owner == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _savingDraft = true;
+      _localError = false;
+      _error = null;
+    });
+    try {
+      await _checkpoint();
+      if (mounted) _close();
+    } catch (_) {
+      if (mounted) setState(() => _localError = true);
+    } finally {
+      if (mounted) setState(() => _savingDraft = null);
+    }
+  }
+
+  Future<void> _discardLocalDraft() async {
+    if (_saving || _picking || _confirmingLeave) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _confirmingLeave = true;
+    try {
+      final l = context.l10n;
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l.itemDraftDiscard),
+          content: Text(l.itemDraftDiscardBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: Text(l.itemEditorKeepEditing),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: Text(l.itemDraftDiscard),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      setState(() => _savingDraft = true);
+      try {
+        await ref
+            .read(itemDraftStoreProvider)
+            .remove(widget.owner!, widget.initialKind);
+        if (mounted) _close();
+      } catch (_) {
+        if (mounted) setState(() => _localError = true);
+      } finally {
+        if (mounted) setState(() => _savingDraft = null);
+      }
+    } finally {
+      _confirmingLeave = false;
+    }
+  }
+
+  bool _dirty(List<PhotoSlot> photos) {
+    if (_savedForm case final saved?) {
+      final current = _formSnapshot();
+      // Request identity belongs to the checkpoint, not to form edits.
+      return _picking ||
+          !mapEquals(
+            {...saved}..remove('attempt'),
+            current..remove('attempt'),
+          ) ||
+          !listEquals(photos.map((slot) => slot.key).toList(), _savedPhotoKeys);
+    }
+    return _committed ||
+        _picking ||
+        _title.text != (widget.initial?.title ?? '') ||
+        _description.text != (widget.initial?.description ?? '') ||
+        (_kind == 'exchange' &&
+            _exchangeTerms.text != (widget.initial?.exchangeTerms ?? '')) ||
+        _loanDays.text != _initialDays ||
+        _trust.minimumCompleted != (widget.initial?.trustMinCompleted ?? 0) ||
+        _trust.noUncontestedNoShows !=
+            (widget.initial?.trustNoUncontestedNoShows ?? false) ||
+        _kind != (widget.initial?.kind ?? widget.initialKind) ||
+        _scope != (widget.initial?.visibility ?? Visibility.city) ||
+        _audience != (widget.initial?.audience ?? Audience.students) ||
+        _categoryId != widget.initial?.categoryId ||
+        !listEquals(
+          photos.map((slot) => slot.key).toList(),
+          _originalPhotoKeys,
+        );
+  }
 
   void _receivePhotos(
     AsyncValue<List<PhotoOutput>>? _,
@@ -111,6 +295,23 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   }
 
   late final _trust = ListingTrustDraft(widget.initial);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.local case final local?) {
+      _trust.minimum.text = local.form['trustMinimum'] as String;
+      _trust.noUncontestedNoShows = local.form['trustNoShows'] as bool;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(listingPhotoDraftProvider.notifier).restoreLocal(local.photos);
+        _savedPhotoKeys = ref
+            .read(listingPhotoDraftProvider)
+            .map((photo) => photo.key)
+            .toList();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -140,53 +341,127 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   }
 
   Future<void> _save({required bool draft}) async {
+    final photoDraft = ref.read(listingPhotoDraftProvider.notifier);
     if (_saving ||
         _picking ||
-        ref.read(listingPhotoDraftProvider.notifier).busy) {
+        photoDraft.busy ||
+        !ref.read(networkStatusProvider)) {
       return;
     }
-    if (!_committed && !_validate(draft: draft)) return;
+    if (_attempt?.expired == true && !_committed) return;
+    if (!_locked && !_validate(draft: draft)) return;
     final profile = ref.read(myProfileProvider).value;
     final categories = ref.read(listingCategoriesProvider).value;
     if (_accessReason(context.l10n, profile) != null ||
-        (!_committed &&
+        (!_locked &&
             !draft &&
             (!listingEditorScopes(profile).contains(_scope) ||
                 categories?.isNotEmpty != true))) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
-    final photoIds = ref.read(listingPhotoDraftProvider.notifier).readyIds;
     setState(() {
       _savingDraft = draft;
       _error = null;
+      _localError = false;
     });
+    var firstCreate = false;
+    final durable = widget.owner != null;
     try {
+      if (durable) await _checkpoint();
+      if (!mounted) return;
+      final hadLocalPhotos = ref
+          .read(listingPhotoDraftProvider)
+          .any((photo) => photo.phase == PhotoSlotPhase.local);
+      if (hadLocalPhotos) {
+        _recoveringPhotos = true;
+        await photoDraft.uploadLocal();
+        if (!mounted) return;
+      }
+      // Restored photos stay in the form if an upload fails. The user can
+      // retry or remove the photo before submitting the listing.
+      if (_recoveringPhotos &&
+          ref
+              .read(listingPhotoDraftProvider)
+              .any(
+                (photo) =>
+                    photo.phase == PhotoSlotPhase.failed ||
+                    photo.phase == PhotoSlotPhase.rejected,
+              )) {
+        return;
+      }
+      final fields =
+          _attempt?.fields ??
+          GiveawayInput(
+            trustMinCompleted: _trust.minimumForCreation,
+            trustNoUncontestedNoShows: _trust.noShowsForCreation,
+            title: _title.text.trim(),
+            description: _description.text.trim(),
+            visibility: _scope,
+            audience: _effectiveAudience(profile),
+            categoryId: _categoryId,
+            draft: draft,
+          );
+      if (durable && !_committed && _attempt == null) {
+        _attempt = ItemCreateAttempt.start(fields);
+        try {
+          await _checkpoint(includePhotos: false);
+        } catch (_) {
+          _attempt = null;
+          rethrow;
+        }
+        if (!mounted) return;
+        firstCreate = true;
+      }
+      final photoIds = photoDraft.readyIds;
       await _submission.save(
         api: ref.read(campusApiProvider),
         kind: _kind,
-        fields: GiveawayInput(
-          trustMinCompleted: _trust.minimumForCreation,
-          trustNoUncontestedNoShows: _trust.noShowsForCreation,
-          title: _title.text.trim(),
-          description: _description.text.trim(),
-          visibility: _scope,
-          audience: _effectiveAudience(profile),
-          categoryId: _categoryId,
-          draft: draft,
-        ),
+        fields: fields,
         exchangeTerms: _kind == 'exchange' ? _exchangeTerms.text.trim() : null,
         loanDays: int.tryParse(_loanDays.text.trim()) ?? defaultLoanPeriodDays,
         initial: widget.initial,
         photoIds: photoIds,
-        photosChanged: !listEquals(_originalPhotoIds, photoIds),
+        photosChanged:
+            widget.local?.form['listingId'] != null ||
+            !listEquals(_originalPhotoIds, photoIds),
+        createKey: _attempt?.key,
+        checkpointListing: durable
+            ? () async {
+                if (!mounted) throw StateError('Editor closed during save');
+                await _checkpoint(includePhotos: false);
+              }
+            : null,
       );
+      if (!mounted) return;
+      if (durable) {
+        await ref
+            .read(itemDraftStoreProvider)
+            .remove(widget.owner!, widget.initialKind);
+      }
       if (!mounted) return;
       refreshListings(ref);
       _close();
     } catch (error) {
       if (!mounted) return;
       final failure = ApiFailure.from(error);
+      if (failure case ProblemFailure(:final status, :final code)
+          when firstCreate &&
+              !_committed &&
+              error is DioException &&
+              error.requestOptions.attempt == 0 &&
+              status >= 400 &&
+              status < 500 &&
+              status != 408 &&
+              code != ProblemCode.idempotencyKeyReused) {
+        _attempt = null;
+        try {
+          await _checkpoint(includePhotos: false);
+        } catch (_) {
+          _localError = true;
+        }
+        if (!mounted) return;
+      }
       if (_committed ||
           (failure is ProblemFailure &&
               failure.code == ProblemCode.listingVersionConflict)) {
@@ -247,10 +522,14 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     _confirmingLeave = true;
     try {
       final l = context.l10n;
+      final local = widget.owner != null && !ref.read(networkStatusProvider);
       final canSave =
           !_picking &&
-          !ref.read(listingPhotoDraftProvider.notifier).busy &&
-          _accessReason(l, ref.read(myProfileProvider).value) == null;
+          (local ||
+              (ref.read(networkStatusProvider) &&
+                  !ref.read(listingPhotoDraftProvider.notifier).busy &&
+                  _accessReason(l, ref.read(myProfileProvider).value) == null &&
+                  (_committed || _attempt?.expired != true)));
       final result = await showCampusDialog<_Leave>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -271,14 +550,20 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
               onPressed: canSave
                   ? () => Navigator.of(dialog).pop(_Leave.save)
                   : null,
-              child: Text(_draftLabel(l)),
+              child: Text(local ? l.itemDraftSaveLocal : _draftLabel(l)),
             ),
           ],
         ),
       );
       if (!mounted) return;
       if (result == _Leave.discard) _close();
-      if (result == _Leave.save) await _save(draft: true);
+      if (result == _Leave.save) {
+        if (local) {
+          await _saveLocally();
+        } else {
+          await _save(draft: true);
+        }
+      }
     } finally {
       _confirmingLeave = false;
     }
@@ -286,6 +571,8 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
 
   String _draftLabel(AppLocalizations l) => _committed
       ? l.itemEditorSavePhotos
+      : _attempt != null
+      ? l.itemDraftRetryServer
       : widget.initial == null
       ? l.listingSaveDraft
       : l.listingSaveChanges;
@@ -362,11 +649,22 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final initial = widget.initial;
-    final profile = ref.watch(myProfileProvider).value;
+    final profileState = ref.watch(myProfileProvider);
+    final profile = profileState.value;
     final categories = ref.watch(listingCategoriesProvider);
     final photos = ref.watch(listingPhotoDraftProvider);
     final online = ref.watch(networkStatusProvider);
     final loanConfig = ref.watch(loanConfigProvider);
+    ref.listen(networkAvailabilityProvider, (previous, next) {
+      if (previous?.value == false && next.value == true) {
+        if (ref.read(myProfileProvider).value == null) {
+          ref.invalidate(myProfileProvider);
+        }
+        if (ref.read(listingCategoriesProvider).value == null) {
+          ref.invalidate(listingCategoriesProvider);
+        }
+      }
+    });
     final attached = initial == null
         ? null
         : ref.watch(listingPhotosProvider(initial.id));
@@ -381,7 +679,18 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     }
     final photosBusy = _picking || photos.any((slot) => slot.busy);
     final accessReason = _accessReason(l, profile);
-    final canSave = !_saving && !photosBusy && accessReason == null;
+    final canSave =
+        online &&
+        !_saving &&
+        !photosBusy &&
+        accessReason == null &&
+        (_committed || _attempt?.expired != true);
+    final localOnly = !online && widget.owner != null;
+    final canSaveLocal = !_saving && !_picking;
+    final saveLabel = localOnly ? l.itemDraftSaveLocal : _draftLabel(l);
+    final VoidCallback? saveDraft = localOnly
+        ? (canSaveLocal ? _saveLocally : null)
+        : (canSave ? () => _save(draft: true) : null);
     final scopes = listingEditorScopes(profile);
     final canPublish =
         canSave &&
@@ -417,13 +726,56 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                   tone: NoticeTone.error,
                 ),
               ),
-            if (_committed) InlineNotice(message: l.itemEditorPhotosUnsaved),
+            if (_localError)
+              InlineNotice(
+                message: l.itemDraftWriteFailed,
+                tone: NoticeTone.error,
+              ),
+            if (_savedForm != null)
+              InlineNotice(
+                message: l.itemDraftOnDevice,
+                action: !_committed && (_attempt == null || _attempt!.expired)
+                    ? TextButton(
+                        onPressed: _saving || _picking
+                            ? null
+                            : _discardLocalDraft,
+                        child: Text(l.itemDraftDiscard),
+                      )
+                    : null,
+              ),
+            if (_committed)
+              InlineNotice(message: l.itemEditorPhotosUnsaved)
+            else if (_attempt?.expired == true)
+              InlineNotice(
+                message: l.itemDraftRetryExpired,
+                tone: NoticeTone.warning,
+              )
+            else if (_attempt != null)
+              InlineNotice(message: l.itemDraftRetryPending),
             if (!online)
               InlineNotice(
-                message: l.itemEditorOffline,
+                message: widget.owner == null
+                    ? l.itemEditorOffline
+                    : l.itemDraftOffline,
                 tone: NoticeTone.warning,
+                action: TextButton(
+                  onPressed: () {
+                    ref.invalidate(myProfileProvider);
+                    ref.invalidate(listingCategoriesProvider);
+                  },
+                  child: Text(l.errorRetry),
+                ),
               ),
-            if (accessReason != null) InlineNotice(message: accessReason),
+            if (accessReason != null && (online || widget.owner == null))
+              InlineNotice(
+                message: accessReason,
+                action: profileState.hasError
+                    ? TextButton(
+                        onPressed: () => ref.invalidate(myProfileProvider),
+                        child: Text(l.errorRetry),
+                      )
+                    : null,
+              ),
             ItemFormatSection(
               kind: _kind,
               onChanged: initial != null || _locked
@@ -525,6 +877,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                       ),
                     ),
                   ListingPhotosField(
+                    deferUpload: widget.owner != null && !online,
                     enabled: !_saving && (initial == null || _receivedPhotos),
                     onPickingChanged: (picking) =>
                         setState(() => _picking = picking),
@@ -540,7 +893,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
           ],
           actions: [
             if (photosBusy) InlineNotice(message: l.photoWait),
-            if (initial == null && !_committed) ...[
+            if (initial == null && !_committed && _attempt == null) ...[
               TextButton(
                 onPressed: !canPublish
                     ? null
@@ -555,27 +908,16 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                 child: Text(l.itemEditorPreview),
               ),
               if (_savingDraft == true)
-                BusyAction(
-                  label: l.listingSaveDraft,
-                  busy: true,
-                  onPressed: null,
-                )
+                BusyAction(label: saveLabel, busy: true, onPressed: null)
               else
-                OutlinedButton(
-                  onPressed: canSave ? () => _save(draft: true) : null,
-                  child: Text(l.listingSaveDraft),
-                ),
+                OutlinedButton(onPressed: saveDraft, child: Text(saveLabel)),
               BusyAction(
                 label: l.listingPublish,
                 busy: _savingDraft == false,
                 onPressed: canPublish ? () => _save(draft: false) : null,
               ),
             ] else
-              BusyAction(
-                label: _draftLabel(l),
-                busy: _saving,
-                onPressed: canSave ? () => _save(draft: true) : null,
-              ),
+              BusyAction(label: saveLabel, busy: _saving, onPressed: saveDraft),
           ],
         ),
       ),
