@@ -16,6 +16,7 @@ import '../../profile/application/my_profile.dart';
 import '../application/qr_messages.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
+import 'confirmation_code_screen.dart';
 import 'qr_camera.dart';
 import 'qr_presenter_screen.dart' show qrShowPath;
 
@@ -292,6 +293,21 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
           child: KeyedSubtree(
             key: const Key('qr-scanner-camera'),
             child: camera(context, _onScanned),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.all(16),
+          child: OutlinedButton(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: false,
+                action: widget.action,
+              ),
+            ),
+            child: Text(l.confirmationCodeEnter),
           ),
         ),
       ],

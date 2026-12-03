@@ -14,6 +14,7 @@ import '../../profile/application/my_profile.dart';
 import '../../qr/domain/qr_availability.dart';
 import '../../qr/presentation/qr_presenter_screen.dart';
 import '../../qr/presentation/qr_scanner_screen.dart';
+import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/loan.dart';
 import '../application/loan_config.dart';
@@ -433,6 +434,11 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanHandover,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(
+                item: item,
+                action: QrAction.loanHandover,
+              ),
             ],
             if (step == LoanStep.issued && me != null) ...[
               const SizedBox(height: 8),
@@ -464,6 +470,8 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanReturn,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(item: item, action: QrAction.loanReturn),
               if (owner) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonal(

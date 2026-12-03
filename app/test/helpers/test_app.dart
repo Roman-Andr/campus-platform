@@ -133,9 +133,9 @@ extension PumpCampusApp on WidgetTester {
     MyCache? myCache,
     Stream<bool>? network,
     FeedFiltersRepository? filters,
+    PhotoImageFactory? photoImageFactory,
     Map<String, String> secure = signedInStorage,
     List<Override> overrides = const [],
-    PhotoImageFactory? photoImageFactory,
   }) async {
     final container = ProviderContainer(
       overrides: [
@@ -146,8 +146,8 @@ extension PumpCampusApp on WidgetTester {
           network: network,
           settings: repository,
           filters: filters,
-          secure: secure,
           photoImageFactory: photoImageFactory,
+          secure: secure,
         ),
         ...overrides,
       ],

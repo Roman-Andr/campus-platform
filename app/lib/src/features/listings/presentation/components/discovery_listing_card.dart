@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
+import '../../../../core/design_system/theme/campus_colors.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/event.dart';
 import '../../domain/feed.dart';
@@ -32,6 +33,7 @@ class DiscoveryListingCard extends StatelessWidget {
     final theme = Theme.of(context);
     final typography = theme.textTheme;
     final colors = theme.colorScheme;
+    final palette = CampusColors.of(context);
     final kind = FeedKind.fromApi(item.kind);
     final seats = eventSeatsText(l, item.remainingPlaces);
     final direction = skillDirectionOf(item);
@@ -47,11 +49,11 @@ class DiscoveryListingCard extends StatelessWidget {
       if (direction != null) skillDirectionLabel(l, direction),
     ];
     final metadata = Column(
-      spacing: compact ? 0 : CampusSpace.xs,
+      spacing: compact && !hasPreview ? 0 : CampusSpace.xs,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: compact ? CampusSpace.sm : CampusSpace.xs,
+          spacing: CampusSpace.xs,
           runSpacing: CampusSpace.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -62,11 +64,25 @@ class DiscoveryListingCard extends StatelessWidget {
                 semanticLabel: l.feedPinned,
               ),
             if (compact) ...[
-              Text(
-                kind == null ? status : listingKindName(l, kind.apiValue),
-                style: typography.labelMedium?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w700,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.tintedSurface,
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.controlRadius,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CampusSpace.sm - CampusSpace.xs / 2,
+                    vertical: CampusSpace.xs / 2,
+                  ),
+                  child: Text(
+                    kind == null ? status : listingKindName(l, kind.apiValue),
+                    style: typography.labelMedium?.copyWith(
+                      color: palette.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
               if (kind != null)
@@ -92,7 +108,10 @@ class DiscoveryListingCard extends StatelessWidget {
         Text(
           item.title,
           style: compact
-              ? typography.titleMedium?.copyWith(fontWeight: FontWeight.w700)
+              ? typography.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: palette.ink,
+                )
               : typography.titleSmall,
         ),
         Text(
@@ -110,15 +129,22 @@ class DiscoveryListingCard extends StatelessWidget {
             constraints.maxWidth < CampusGeometry.target * 10 &&
             MediaQuery.textScalerOf(context).scale(CampusSpace.md) >=
                 CampusSpace.lg;
+        final widePhoto = constraints.maxWidth >= CampusGeometry.target * 7;
+        final photoWidth = widePhoto
+            ? CampusGeometry.photoWidth - CampusSpace.md
+            : CampusSpace.xl * 3;
+        final photoHeight = widePhoto || stackThumbnail
+            ? CampusSpace.xl * 3 + CampusSpace.xs
+            : CampusSpace.xl * 2 + CampusSpace.sm;
         final thumbnail = !compact
             ? ListingThumbnail(listing: item)
             : hasPreview
             ? SizedBox(
-                width: stackThumbnail ? double.infinity : CampusSpace.xl * 3,
-                height: CampusSpace.xl * 2 + CampusSpace.sm,
+                width: stackThumbnail ? double.infinity : photoWidth,
+                height: photoHeight,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(
-                    CampusGeometry.controlRadius,
+                    CampusGeometry.largeControlRadius,
                   ),
                   child: ListingPreview(
                     listing: item,
@@ -134,9 +160,9 @@ class DiscoveryListingCard extends StatelessWidget {
           shape: compact
               ? RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(
-                    CampusGeometry.cardRadius,
+                    CampusGeometry.largeControlRadius,
                   ),
-                  side: BorderSide(color: colors.outlineVariant),
+                  side: BorderSide(color: palette.tintedSurface),
                 )
               : null,
           margin: const EdgeInsets.only(bottom: CampusSpace.sm),

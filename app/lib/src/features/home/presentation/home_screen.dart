@@ -10,6 +10,7 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../affiliations/domain/affiliation.dart';
@@ -134,6 +135,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final online = ref.watch(networkStatusProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final palette = CampusColors.of(context);
     final home = !showingResults;
     final compactHeader =
         home &&
@@ -143,9 +145,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final scopeAction = filters == null
         ? null
         : ActionChip(
-            avatar: const Icon(Icons.place_outlined),
-            label: Text(discoveryAreaLabel(l, area)),
-            backgroundColor: home ? colors.secondaryContainer : null,
+            avatar: home ? null : const Icon(Icons.place_outlined),
+            label: home
+                ? Wrap(
+                    spacing: CampusSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(discoveryAreaLabel(l, area)),
+                      const ExcludeSemantics(
+                        child: Icon(Icons.expand_more, size: CampusSpace.md),
+                      ),
+                    ],
+                  )
+                : Text(discoveryAreaLabel(l, area)),
+            labelStyle: home
+                ? theme.textTheme.labelLarge?.copyWith(
+                    color: palette.ink,
+                    fontWeight: FontWeight.w600,
+                  )
+                : null,
+            backgroundColor: home ? palette.tintedSurface : null,
             shape: home ? const StadiumBorder() : null,
             side: home ? BorderSide.none : null,
             onPressed: () => _openFilters(filters),
@@ -168,8 +187,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           }).firstOrNull
         : null;
 
-    return Scaffold(
+    final scaffold = Scaffold(
+      backgroundColor: home ? Colors.transparent : null,
       appBar: AppBar(
+        backgroundColor: home ? Colors.transparent : null,
+        foregroundColor: home ? palette.ink : null,
+        scrolledUnderElevation: home ? 0 : null,
         title: Row(
           spacing: CampusSpace.sm,
           children: [
@@ -177,7 +200,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Text(
                 l.appTitle,
                 style: home
-                    ? theme.textTheme.titleLarge?.copyWith(
+                    ? theme.textTheme.headlineMedium?.copyWith(
+                        color: palette.ink,
                         fontWeight: FontWeight.w700,
                       )
                     : null,
@@ -244,38 +268,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         );
                       },
                       onSubmitted: _submitSearch,
-                      decoration: InputDecoration(
-                        labelText: l.feedSearch,
-                        prefixIcon: const Icon(Icons.search),
-                        isDense: home,
-                        constraints: home
-                            ? const BoxConstraints(
-                                minHeight: CampusGeometry.target,
-                              )
-                            : null,
-                        enabledBorder: home
-                            ? OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  CampusGeometry.controlRadius,
-                                ),
-                                borderSide: BorderSide.none,
-                              )
-                            : null,
-                        suffixIcon: ValueListenableBuilder(
-                          valueListenable: search,
-                          builder: (_, value, _) => value.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  key: const Key('feed-search-clear'),
-                                  tooltip: l.feedSearchClear,
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    search.clear();
-                                    _submitSearch('');
-                                  },
-                                ),
-                        ),
-                      ),
+                      decoration: _searchDecoration(context, home: home),
                     ),
                   ),
                   if (compactHeader)
@@ -283,6 +276,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: const Key('feed-filters-open'),
                       tooltip: l.discoveryFilters,
                       icon: const Icon(Icons.tune),
+                      style: IconButton.styleFrom(
+                        backgroundColor: palette.tintedSurface,
+                        foregroundColor: palette.ink,
+                      ),
                       onPressed: filters == null
                           ? null
                           : () => _openFilters(filters),
@@ -365,7 +362,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     header: true,
                     child: Text(
                       l.discoveryExplore,
-                      style: theme.textTheme.headlineMedium,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: palette.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -384,7 +383,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     header: true,
                     child: Text(
                       l.discoveryFeed,
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: palette.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -492,6 +492,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
     );
+    return home
+        ? DecoratedBox(
+            decoration: BoxDecoration(gradient: palette.canvasGradient),
+            child: scaffold,
+          )
+        : scaffold;
+  }
+
+  InputDecoration _searchDecoration(
+    BuildContext context, {
+    required bool home,
+  }) {
+    final l = context.l10n;
+    final base = InputDecoration(
+      labelText: l.feedSearch,
+      prefixIcon: Icon(Icons.search, size: home ? CampusSpace.lg : null),
+      isDense: home,
+      constraints: home
+          ? const BoxConstraints(minHeight: CampusGeometry.target)
+          : null,
+      suffixIcon: ValueListenableBuilder(
+        valueListenable: search,
+        builder: (_, value, _) => value.text.isEmpty
+            ? const SizedBox.shrink()
+            : IconButton(
+                key: const Key('feed-search-clear'),
+                tooltip: l.feedSearchClear,
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  search.clear();
+                  _submitSearch('');
+                },
+              ),
+      ),
+    );
+    return home ? CampusFieldStyles.tinted(context, base) : base;
   }
 
   Widget _listingCard(
