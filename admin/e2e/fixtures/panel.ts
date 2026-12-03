@@ -17,8 +17,8 @@ export const installAuthRoutes = async (
       case '/api/v1/auth/sign-in-codes':
         await route.fulfill({ status: 202 });
         break;
-      case '/api/v1/auth/sign-in':
-        await route.fulfill({ json: { access_token: 'access', refresh_token: 'refresh', user } });
+      case '/api/v1/auth/panel/sign-in':
+        await route.fulfill({ json: { access_token: 'access', user } });
         break;
       case '/api/v1/auth/second-factor':
         expect(request.headers().authorization).toBe('Bearer access');
@@ -29,7 +29,7 @@ export const installAuthRoutes = async (
         passed = true;
         await route.fulfill({ status: 204 });
         break;
-      case '/api/v1/auth/sign-out':
+      case '/api/v1/auth/panel/sign-out':
         await route.fulfill({ status: 204 });
         break;
       default:

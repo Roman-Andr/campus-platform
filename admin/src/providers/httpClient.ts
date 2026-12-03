@@ -65,7 +65,7 @@ export const createHttpClient =
       const request = {
         ...options,
         headers: fetchUtils.createHeadersFromOptions({ ...options, headers: requestHeaders }),
-        credentials: 'omit' as const,
+        credentials: options.credentials ?? ('omit' as const),
       };
       const fetchResponse = async () => {
         const response = await fetch(url, request);

@@ -10,7 +10,7 @@ vi.mock('qrcode', () => ({ toCanvas: vi.fn().mockResolvedValue(undefined) }));
 const fetchMock = vi.fn<typeof fetch>();
 const login = en.app.login;
 const userOutput = { id: '1', first_name: 'A', last_name: 'Staff', roles: [{ role: 'moderator' }] };
-const tokens = { access_token: 'access', refresh_token: 'refresh', user: userOutput };
+const tokens = { access_token: 'access', user: userOutput };
 
 const response = (status: number, code: string, detail: string, retryAfter?: string) =>
   Response.json(
@@ -31,7 +31,7 @@ const backend = ({
     switch (url) {
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
-      case '/api/v1/auth/sign-in':
+      case '/api/v1/auth/panel/sign-in':
         return Response.json(tokens);
       case '/api/v1/auth/second-factor':
         return forbidden
@@ -54,7 +54,7 @@ const backend = ({
       }
       case '/api/v1/me':
         return Response.json(userOutput);
-      case '/api/v1/auth/sign-out':
+      case '/api/v1/auth/panel/sign-out':
         return new Response(null, { status: 204 });
       default:
         throw new Error(`Unexpected request to ${url}`);

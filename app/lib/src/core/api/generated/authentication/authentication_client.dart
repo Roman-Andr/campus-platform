@@ -5,6 +5,8 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/email_input.dart' as models show EmailInput;
+import 'models/panel_device_input.dart' as models show PanelDeviceInput;
+import 'models/panel_tokens.dart' as models show PanelTokens;
 import 'models/refresh_input.dart' as models show RefreshInput;
 import 'models/sign_in_input.dart' as models show SignInInput;
 import 'models/tokens.dart' as models show Tokens;
@@ -99,6 +101,134 @@ class AuthenticationClient {
       cancelToken: cancelToken,
     );
     return models.Tokens.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Panel Sign In
+  ///
+  /// Start a device-bound panel session and put its refresh token in a cookie.
+  Future<models.PanelTokens> panelSignIn({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the admin panel.
+    String? origin,
+    String? secureCampusPanelRefresh,
+    required models.SignInInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusPanelRefresh != null)
+        "__Secure-campus-panel-refresh=" +
+            Uri.encodeComponent(secureCampusPanelRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/panel/sign-in",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.PanelTokens.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Panel Refresh
+  ///
+  /// Rotate the refresh cookie and issue a new access token for the same device.
+  Future<models.PanelTokens> panelRefresh({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the admin panel.
+    String? origin,
+    String? secureCampusPanelRefresh,
+    required models.PanelDeviceInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusPanelRefresh != null)
+        "__Secure-campus-panel-refresh=" +
+            Uri.encodeComponent(secureCampusPanelRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/panel/refresh",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.PanelTokens.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Panel Sign Out
+  ///
+  /// Revoke the panel session and clear its refresh cookie.
+  ///
+  /// An access token can sign out an older tab after another sign-in replaces
+  /// its cookie.
+  Future<void> panelSignOut({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the admin panel.
+    String? origin,
+    String? secureCampusPanelRefresh,
+    required models.PanelDeviceInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusPanelRefresh != null)
+        "__Secure-campus-panel-refresh=" +
+            Uri.encodeComponent(secureCampusPanelRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/panel/sign-out",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
   }
 
   /// Sign Out

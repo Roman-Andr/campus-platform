@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        '/api': { target: env.API_PROXY_TARGET || 'http://localhost:8000', changeOrigin: true },
+        '/api': { target: env.API_PROXY_TARGET || 'http://localhost:8000' },
       },
     },
     test: {
