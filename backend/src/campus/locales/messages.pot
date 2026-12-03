@@ -30,6 +30,9 @@ msgstr ""
 msgid "A dispute is opened within 7 days after the disputed event."
 msgstr ""
 
+msgid "A dormitory or faculty cannot change its campus city"
+msgstr ""
+
 msgid "A graduate or a former employee has no roles."
 msgstr ""
 
@@ -99,6 +102,9 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr ""
 
+msgid "A reference entry already has this code or domain"
+msgstr ""
+
 msgid "A review cannot be changed after it is revealed."
 msgstr ""
 
@@ -128,6 +134,9 @@ msgid "Account blocked"
 msgstr ""
 
 msgid "Administrators cannot recover their own login"
+msgstr ""
+
+msgid "An email domain's host and account type are fixed"
 msgstr ""
 
 msgid "An event is reviewed by its participants; the organiser answers."
@@ -297,7 +306,13 @@ msgstr ""
 msgid "Could not revoke realtime access."
 msgstr ""
 
+msgid "Create a separate entry in the destination city."
+msgstr ""
+
 msgid "Current documents must be accepted"
+msgstr ""
+
+msgid "DNS labels can contain at most 63 characters."
 msgstr ""
 
 #, python-brace-format
@@ -705,6 +720,12 @@ msgstr ""
 msgid "Realtime is unavailable"
 msgstr ""
 
+msgid "Reference entry has changed"
+msgstr ""
+
+msgid "Reference entry is in use"
+msgstr ""
+
 #, python-brace-format
 msgid "Reload the case. Its current version is {version}."
 msgstr ""
@@ -715,6 +736,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Reload the dispute. Its current version is {version}."
+msgstr ""
+
+msgid "Reload the entry before making further changes."
 msgstr ""
 
 #, python-brace-format
@@ -733,6 +757,9 @@ msgstr ""
 msgid "Reload the settings. Their current version is {version}."
 msgstr ""
 
+msgid "Remove or replace its references before deleting this entry."
+msgstr ""
+
 msgid "Renew your dormitory affiliation before the confirmation window closes."
 msgstr ""
 
@@ -746,6 +773,9 @@ msgid "Request failed"
 msgstr ""
 
 msgid "Requests that change data need an Idempotency-Key header."
+msgstr ""
+
+msgid "Retire this entry and use a separate host for new accounts."
 msgstr ""
 
 msgid "Role already assigned"
@@ -1173,6 +1203,9 @@ msgstr ""
 msgid "The request body is not valid JSON."
 msgstr ""
 
+msgid "The request body must match the reference kind"
+msgstr ""
+
 msgid "The requested kind does not match the disputed event and its participants."
 msgstr ""
 
@@ -1226,6 +1259,9 @@ msgid "The search query must be at most {max_length} characters."
 msgstr ""
 
 msgid "The second factor is already connected."
+msgstr ""
+
+msgid "The selected campus city does not exist"
 msgstr ""
 
 msgid ""
@@ -1349,6 +1385,9 @@ msgid "Upload the CSV file first."
 msgstr ""
 
 msgid "Use RFC 3339 with an explicit UTC offset."
+msgstr ""
+
+msgid "Use a valid IANA time zone."
 msgstr ""
 
 msgid "Use a wall time without a UTC offset."

@@ -176,7 +176,9 @@ async def request_sign_in_code(
 ) -> None:
     await rate_limit(request, data.email)
     domain = await session.scalar(
-        select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
+        select(EmailDomain).where(
+            EmailDomain.domain == data.email.rpartition("@")[2], EmailDomain.active
+        )
     )
     user = await lock_sign_in_account(session, data.email)
     if domain is None and user is None:
@@ -319,7 +321,9 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     settings: Settings = request.app.state.settings
     await rate_limit(request)
     domain = await session.scalar(
-        select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
+        select(EmailDomain).where(
+            EmailDomain.domain == data.email.rpartition("@")[2], EmailDomain.active
+        )
     )
     if settings.affiliation_list_secret is not None:
         await lock_official_lists(session)
