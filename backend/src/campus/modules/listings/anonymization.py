@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campus.core import clock
 from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.deadlines import cancel_deadline
+from campus.modules.listings.indexing import delete_embeddings
 from campus.modules.listings.models import (
     Favorite,
     Interaction,
@@ -123,6 +124,7 @@ async def retire_listings(session: AsyncSession, event: AccountAnonymized) -> No
             listing.status = ListingStatus.HIDDEN
             listing.archived_at = None
             listing.title = "Deleted listing"
+            await delete_embeddings(session, listing.id)
             listing.description = ""
             listing.clear_service_details()
             listing.pinned_until = None
