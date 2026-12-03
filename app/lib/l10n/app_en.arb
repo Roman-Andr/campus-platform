@@ -3556,5 +3556,14 @@
   "assistantActionChange": "Revise the proposal “{action}” for {target}. Changes: ",
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "I choose {target}. Continue with this listing.",
-  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}}
+  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "listingPanePrompt": "Choose a listing to see its details",
+  "chatPanePrompt": "Choose a chat to see its messages",
+  "keyboardHelpTitle": "Keyboard shortcuts",
+  "keyboardMove": "Move focus forward or back",
+  "keyboardActivate": "Activate the focused control",
+  "keyboardActivateKeys": "Enter or Space",
+  "keyboardDismiss": "Close a dialog or sheet",
+  "keyboardSearch": "Search the feed, catalog, or chats",
+  "keyboardCreateKeys": "Ctrl+Alt+N"
 }

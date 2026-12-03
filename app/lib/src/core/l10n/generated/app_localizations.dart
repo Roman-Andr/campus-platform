@@ -10159,6 +10159,60 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Выбираю {target}. Продолжи с этим объявлением.'**
   String assistantActionChoice(String target);
+
+  /// listingPanePrompt
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите объявление, чтобы посмотреть подробности'**
+  String get listingPanePrompt;
+
+  /// chatPanePrompt
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите чат, чтобы посмотреть сообщения'**
+  String get chatPanePrompt;
+
+  /// keyboardHelpTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Горячие клавиши'**
+  String get keyboardHelpTitle;
+
+  /// keyboardMove
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевести фокус вперёд или назад'**
+  String get keyboardMove;
+
+  /// keyboardActivate
+  ///
+  /// In ru, this message translates to:
+  /// **'Активировать элемент в фокусе'**
+  String get keyboardActivate;
+
+  /// keyboardActivateKeys
+  ///
+  /// In ru, this message translates to:
+  /// **'Enter или пробел'**
+  String get keyboardActivateKeys;
+
+  /// keyboardDismiss
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть диалог или панель'**
+  String get keyboardDismiss;
+
+  /// keyboardSearch
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск в ленте, каталоге или чатах'**
+  String get keyboardSearch;
+
+  /// keyboardCreateKeys
+  ///
+  /// In ru, this message translates to:
+  /// **'Ctrl+Alt+N'**
+  String get keyboardCreateKeys;
 }
 
 class _AppLocalizationsDelegate

@@ -18,11 +18,13 @@ import 'package:campus/src/features/chat/data/chat_api.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/consents/application/consents.dart';
 import 'package:campus/src/features/home/presentation/create_actions_sheet.dart';
+import 'package:campus/src/features/home/presentation/home_screen.dart';
 import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:campus/src/features/listings/presentation/listings_screens.dart';
 import 'package:campus/src/features/listings/presentation/place_offer_screen.dart';
 import 'package:campus/src/features/notifications/presentation/notifications_screen.dart';
 import 'package:campus/src/features/settings/presentation/settings_screen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -31,6 +33,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/chat/chat_fixtures.dart';
+import '../../features/listings/fixtures.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
@@ -165,7 +168,7 @@ void main() {
   testWidgets(
     'a landscape keyboard hides obscured navigation until dismissal',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(640, 320));
+      await tester.binding.setSurfaceSize(const Size(580, 320));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -407,6 +410,213 @@ void main() {
     });
   }
 
+  group('adaptive route goldens', () {
+    setUpAll(() async {
+      final manrope = FontLoader('Manrope');
+      for (final weight in [400, 500, 600, 700]) {
+        manrope.addFont(
+          rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
+        );
+      }
+      await manrope.load();
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    });
+
+    for (final width in [360.0, 900.0, 1440.0]) {
+      testWidgets('campus routes at ${width.toInt()}', (tester) async {
+        await _resize(tester, width);
+        const frame = Key('adaptive-route-golden');
+        final wide = width >= CampusGeometry.wideBreakpoint;
+        final listing = {...listingJson(id: 'example'), 'title': 'Desk lamp'};
+        final adapter =
+            FakeHttpAdapter(
+              feed: {
+                'items': [listing],
+                'next_page': null,
+              },
+            )..route(
+              (options) => options.path == '/api/v1/listings/example'
+                  ? jsonBody(200, listing)
+                  : jsonBody(404, {}),
+            );
+        final container = await tester.pumpCampusApp(
+          InMemorySettingsRepository(),
+          adapter: adapter,
+          overrides: _chatOverrides(),
+          repaintBoundaryKey: frame,
+        );
+        final router = container.read(appRouterProvider);
+
+        for (final destination in CampusDestination.values) {
+          final button = find.byKey(ValueKey('shell-${destination.name}'));
+          expect(button.hitTestable(), findsOneWidget);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(
+            router.routeInformationProvider.value.uri.path,
+            destination.location,
+          );
+        }
+        final rail = find.byType(NavigationRail);
+        if (width < CampusGeometry.railBreakpoint) {
+          expect(rail, findsNothing);
+        } else {
+          expect(tester.widget<NavigationRail>(rail).extended, wide);
+        }
+
+        router.go('/chats/example?message=42');
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<ChatScreen>(find.byType(ChatScreen)).id,
+          'example',
+        );
+        expect(
+          tester.widget<ChatScreen>(find.byType(ChatScreen)).initialSequence,
+          42,
+        );
+        expect(
+          find.byKey(const Key('chat-tile-example')).hitTestable(),
+          wide ? findsOneWidget : findsNothing,
+        );
+        await expectLater(
+          find.byKey(frame),
+          matchesGoldenFile('goldens/chats_${width.toInt()}.png'),
+        );
+
+        router.go('/listings/example');
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<ListingScreen>(find.byType(ListingScreen)).id,
+          'example',
+        );
+        expect(
+          find.byKey(const Key('feed-search')).hitTestable(),
+          wide ? findsOneWidget : findsNothing,
+        );
+        await expectLater(
+          find.byKey(frame),
+          matchesGoldenFile('goldens/listing_${width.toInt()}.png'),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  testWidgets('catalog retains search and scroll while a detail is open', (
+    tester,
+  ) async {
+    await _resize(tester, 1440);
+    final listings = [
+      for (var i = 0; i < 25; i++)
+        {...listingJson(id: 'item-$i'), 'title': 'Desk lamp $i'},
+    ];
+    final server = FakeHttpAdapter(feed: {'items': listings, 'next_page': null})
+      ..route((_) => jsonBody(200, listings[4]));
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    final router = container.read(appRouterProvider);
+    router.go(AppRoutes.things);
+    await tester.pumpAndSettle();
+    final search = find.byKey(const Key('feed-search'));
+    await tester.enterText(search, 'desk');
+    await tester.pumpAndSettle(const Duration(milliseconds: 350));
+    final list = find.byKey(const PageStorageKey('discovery-feed'));
+    final scroll = tester.widget<ListView>(list).controller!;
+    scroll.jumpTo(450);
+    await tester.pumpAndSettle();
+    final row = find.text('Desk lamp 4');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    final offset = scroll.offset;
+    expect(offset, greaterThan(0));
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(ListingScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(scroll.offset, offset);
+    await tester.binding.setSurfaceSize(const Size(360, 820));
+    await tester.pumpAndSettle();
+    expect(search, findsNothing);
+    expect(find.byType(ListingScreen), findsOneWidget);
+    await tester.binding.setSurfaceSize(const Size(1440, 820));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'desk');
+    expect(scroll.offset, offset);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ListingScreen), findsNothing);
+    expect(search.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('search, create and modal dismissal work by keyboard', (
+    tester,
+  ) async {
+    await _resize(tester, 900);
+    await tester.pumpCampusApp(InMemorySettingsRepository());
+    final search = find.byKey(const Key('feed-search'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+    await tester.enterText(search, 'north/south');
+    await _key(tester, LogicalKeyboardKey.keyK, control: true);
+    expect(tester.widget<TextField>(search).controller!.text, 'north/south');
+
+    await _key(tester, LogicalKeyboardKey.keyN, control: true, alt: true);
+    expect(find.byType(CreateActionsSheet), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byType(CreateActionsSheet), findsNothing);
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('chat draft survives resize and can be sent from the keyboard', (
+    tester,
+  ) async {
+    await _resize(tester, 1440);
+    _coldLink(tester, '/chats/example?message=42');
+    await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      overrides: _chatOverrides(),
+    );
+    final input = find.byKey(const Key('chat-input'));
+    await tester.enterText(input, 'Draft survives');
+    await tester.binding.setSurfaceSize(const Size(360, 820));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, 'Draft survives');
+    await tester.binding.setSurfaceSize(const Size(1440, 820));
+    await tester.pumpAndSettle();
+
+    final menu = find.byWidgetPredicate(
+      (widget) =>
+          widget is IconButton &&
+          widget.key.toString().contains('chat-message-menu-'),
+    );
+    final bubble = find.byWidgetPredicate(
+      (widget) =>
+          widget is Container &&
+          widget.key.toString().contains('chat-message-'),
+    );
+    final mouse = await tester.startGesture(
+      tester.getCenter(bubble.first),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(menu.hitTestable(), findsNothing);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(menu.hitTestable(), findsWidgets);
+    expect(tester.widget<TextField>(input).controller!.text, 'Draft survives');
+
+    await tester.tap(input);
+    await _key(tester, LogicalKeyboardKey.enter, control: true);
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(find.text('Draft survives'), findsOneWidget);
+  });
+
   testWidgets('restores a cold chat anchor after sign-in', (tester) async {
     _coldLink(tester, '/chats/example?message=42');
     final container = await tester.pumpCampusApp(
@@ -496,6 +706,25 @@ List<Override> _chatOverrides() => [
     const ChatConfig(maxMessageLength: 4000, retryDelays: []),
   ),
 ];
+
+Future<void> _resize(WidgetTester tester, double width) async {
+  await tester.binding.setSurfaceSize(Size(width, 820));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+}
+
+Future<void> _key(
+  WidgetTester tester,
+  LogicalKeyboardKey key, {
+  bool control = false,
+  bool alt = false,
+}) async {
+  if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  if (alt) await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+  await tester.sendKeyEvent(key);
+  if (alt) await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+  if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pumpAndSettle();
+}
 
 void _coldLink(WidgetTester tester, String location) {
   tester.platformDispatcher.defaultRouteNameTestValue = location;

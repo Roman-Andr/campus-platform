@@ -5472,5 +5472,41 @@
   "assistantActionChange": "Измени предложение «{action}» для {target}. Что изменить: ",
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "Выбираю {target}. Продолжи с этим объявлением.",
-  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}}
+  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "listingPanePrompt": "Выберите объявление, чтобы посмотреть подробности",
+  "@listingPanePrompt": {
+    "description": "listingPanePrompt"
+  },
+  "chatPanePrompt": "Выберите чат, чтобы посмотреть сообщения",
+  "@chatPanePrompt": {
+    "description": "chatPanePrompt"
+  },
+  "keyboardHelpTitle": "Горячие клавиши",
+  "@keyboardHelpTitle": {
+    "description": "keyboardHelpTitle"
+  },
+  "keyboardMove": "Перевести фокус вперёд или назад",
+  "@keyboardMove": {
+    "description": "keyboardMove"
+  },
+  "keyboardActivate": "Активировать элемент в фокусе",
+  "@keyboardActivate": {
+    "description": "keyboardActivate"
+  },
+  "keyboardActivateKeys": "Enter или пробел",
+  "@keyboardActivateKeys": {
+    "description": "keyboardActivateKeys"
+  },
+  "keyboardDismiss": "Закрыть диалог или панель",
+  "@keyboardDismiss": {
+    "description": "keyboardDismiss"
+  },
+  "keyboardSearch": "Поиск в ленте, каталоге или чатах",
+  "@keyboardSearch": {
+    "description": "keyboardSearch"
+  },
+  "keyboardCreateKeys": "Ctrl+Alt+N",
+  "@keyboardCreateKeys": {
+    "description": "keyboardCreateKeys"
+  }
 }

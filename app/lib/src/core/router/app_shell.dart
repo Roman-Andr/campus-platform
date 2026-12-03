@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/home/presentation/create_actions_sheet.dart';
-import '../design_system/components/components.dart';
 import '../design_system/foundations/tokens.dart';
 import '../l10n/l10n.dart';
+import 'campus_shortcuts.dart';
 import 'compact_navigation_bar.dart';
 import 'destinations.dart';
 
@@ -16,21 +15,6 @@ class AppShell extends StatelessWidget {
   final Widget? banner;
   final StatefulNavigationShell navigationShell;
 
-  Future<void> _create(BuildContext context) async {
-    final location = await showCampusSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: CreateActionsSheet(
-          onChoose: (location) => Navigator.of(sheetContext).pop(location),
-        ),
-      ),
-    );
-    if (location != null && context.mounted) {
-      unawaited(context.push<void>(location));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -38,74 +22,92 @@ class AppShell extends StatelessWidget {
     final index = navigationShell.currentIndex;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= CampusGeometry.railBreakpoint;
+        final rail = constraints.maxWidth >= CampusGeometry.railBreakpoint;
+        final wide = constraints.maxWidth >= CampusGeometry.wideBreakpoint;
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-        return Scaffold(
-          body: Row(
-            children: [
-              if (wide)
-                NavigationRail(
-                  scrollable: true,
-                  selectedIndex: index,
-                  onDestinationSelected: navigationShell.goBranch,
-                  labelType: MediaQuery.textScalerOf(context).scale(14) > 20
-                      ? NavigationRailLabelType.none
-                      : NavigationRailLabelType.all,
-                  leading: FilledButton(
-                    key: const Key('shell-create'),
-                    onPressed: () => _create(context),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.add),
-                        Text(l10n.shellCreate, textAlign: TextAlign.center),
-                      ],
-                    ),
-                  ),
-                  destinations: [
-                    for (final item in destinations)
-                      NavigationRailDestination(
-                        icon: Tooltip(
-                          key: ValueKey('shell-${item.name}'),
-                          message: item.label(l10n),
-                          excludeFromSemantics: true,
-                          child: Icon(item.icon),
-                        ),
-                        selectedIcon: Tooltip(
-                          key: ValueKey('shell-${item.name}'),
-                          message: item.label(l10n),
-                          excludeFromSemantics: true,
-                          child: Icon(item.selectedIcon),
-                        ),
-                        label: Text(item.label(l10n)),
+        return CallbackShortcuts(
+          bindings: {
+            createListingShortcut: () => unawaited(showCreateActions(context)),
+          },
+          child: Scaffold(
+            body: Row(
+              children: [
+                if (rail)
+                  NavigationRail(
+                    extended: wide,
+                    minExtendedWidth: CampusGeometry.wideRailWidth,
+                    scrollable: true,
+                    selectedIndex: index,
+                    onDestinationSelected: navigationShell.goBranch,
+                    labelType:
+                        wide || MediaQuery.textScalerOf(context).scale(14) > 20
+                        ? NavigationRailLabelType.none
+                        : NavigationRailLabelType.all,
+                    leading: FilledButton(
+                      key: const Key('shell-create'),
+                      onPressed: () => showCreateActions(context),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.add),
+                          Text(l10n.shellCreate, textAlign: TextAlign.center),
+                        ],
                       ),
-                  ],
-                ),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: CampusGeometry.readingWidth,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ?banner,
-                        Expanded(child: navigationShell),
-                      ],
+                    destinations: [
+                      for (final item in destinations)
+                        NavigationRailDestination(
+                          icon: Tooltip(
+                            key: ValueKey('shell-${item.name}'),
+                            message: item.label(l10n),
+                            excludeFromSemantics: true,
+                            child: Icon(item.icon),
+                          ),
+                          selectedIcon: Tooltip(
+                            key: ValueKey('shell-${item.name}'),
+                            message: item.label(l10n),
+                            excludeFromSemantics: true,
+                            child: Icon(item.selectedIcon),
+                          ),
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth:
+                                  CampusGeometry.wideRailWidth -
+                                  3 * CampusSpace.lg,
+                            ),
+                            child: Text(item.label(l10n)),
+                          ),
+                        ),
+                    ],
+                  ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: wide && index == CampusDestination.chats.index
+                            ? double.infinity
+                            : CampusGeometry.readingWidth,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ?banner,
+                          Expanded(child: navigationShell),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+            bottomNavigationBar: rail || keyboardVisible
+                ? null
+                : CompactNavigationBar(
+                    selectedIndex: index,
+                    onSelect: navigationShell.goBranch,
+                    onCreate: () => showCreateActions(context),
+                  ),
           ),
-          bottomNavigationBar: wide || keyboardVisible
-              ? null
-              : CompactNavigationBar(
-                  selectedIndex: index,
-                  onSelect: navigationShell.goBranch,
-                  onCreate: () => _create(context),
-                ),
         );
       },
     );

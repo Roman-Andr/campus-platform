@@ -98,129 +98,137 @@ class MessageBubble extends StatelessWidget {
           alignment: mine
               ? AlignmentDirectional.centerEnd
               : AlignmentDirectional.centerStart,
-          child: GestureDetector(
-            onLongPress: onActions,
-            child: Container(
-              key: ValueKey('chat-message-$id'),
-              margin: const EdgeInsets.symmetric(vertical: CampusSpace.xs),
-              padding: const EdgeInsets.all(CampusSpace.sm),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
-                border: highlighted
-                    ? Border.all(
-                        color: colors.tertiary,
-                        width: CampusGeometry.focusWidth,
-                      )
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: CampusSpace.xs,
-                      children: [
-                        if (sender case final name?)
-                          Text(
-                            name,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color:
-                                  !dark && !highlighted && !failed && !pending
-                                  ? colors.primary
-                                  : foreground,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        if (viaAssistant)
-                          Text(l10n.timelineViaAssistant, style: metadata),
-                        ?quote,
-                        ?photos,
-                        if (text.isNotEmpty)
-                          SelectableText(
-                            text,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: foreground,
-                            ),
-                          ),
-                        Wrap(
-                          spacing: CampusSpace.sm,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (time case final label?)
-                              Text(label, style: metadata),
-                            if (edited)
-                              Text(
-                                l10n.chatMessageEdited,
-                                key: ValueKey('chat-edited-$id'),
-                                style: metadata,
+          child: MouseRegion(
+            cursor: onActions == null
+                ? MouseCursor.defer
+                : SystemMouseCursors.contextMenu,
+            child: GestureDetector(
+              onLongPress: onActions,
+              onSecondaryTap: onActions,
+              child: Container(
+                key: ValueKey('chat-message-$id'),
+                margin: const EdgeInsets.symmetric(vertical: CampusSpace.xs),
+                padding: const EdgeInsets.all(CampusSpace.sm),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.cardRadius,
+                  ),
+                  border: highlighted
+                      ? Border.all(
+                          color: colors.tertiary,
+                          width: CampusGeometry.focusWidth,
+                        )
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: CampusSpace.xs,
+                        children: [
+                          if (sender case final name?)
+                            Text(
+                              name,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color:
+                                    !dark && !highlighted && !failed && !pending
+                                    ? colors.primary
+                                    : foreground,
+                                fontWeight: FontWeight.w700,
                               ),
-                            if (deliveryLabel case final label?)
-                              Wrap(
-                                spacing: CampusSpace.xs,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  if (statusIcon != null)
-                                    ExcludeSemantics(
-                                      child: Icon(
-                                        statusIcon,
-                                        size: CampusSpace.md,
-                                        color: foreground,
-                                      ),
-                                    ),
-                                  Text(
-                                    label,
-                                    key: ValueKey(
-                                      'chat-${failed
-                                          ? 'failed'
-                                          : pending
-                                          ? 'pending'
-                                          : 'read'}-$id',
-                                    ),
-                                    style: metadata,
-                                  ),
-                                ],
+                            ),
+                          if (viaAssistant)
+                            Text(l10n.timelineViaAssistant, style: metadata),
+                          ?quote,
+                          ?photos,
+                          if (text.isNotEmpty)
+                            SelectableText(
+                              text,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: foreground,
                               ),
-                          ],
-                        ),
-                        if (failed && (onRetry != null || onDiscard != null))
+                            ),
                           Wrap(
                             spacing: CampusSpace.sm,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (onRetry != null)
-                                OutlinedButton(
-                                  key: ValueKey('chat-retry-$id'),
-                                  onPressed: onRetry,
-                                  child: Text(
-                                    l10n.chatMessageRetry,
-                                    style: TextStyle(color: foreground),
-                                  ),
+                              if (time case final label?)
+                                Text(label, style: metadata),
+                              if (edited)
+                                Text(
+                                  l10n.chatMessageEdited,
+                                  key: ValueKey('chat-edited-$id'),
+                                  style: metadata,
                                 ),
-                              if (onDiscard != null)
-                                TextButton(
-                                  key: ValueKey('chat-discard-$id'),
-                                  onPressed: onDiscard,
-                                  child: Text(
-                                    l10n.chatMessageDiscard,
-                                    style: TextStyle(color: foreground),
-                                  ),
+                              if (deliveryLabel case final label?)
+                                Wrap(
+                                  spacing: CampusSpace.xs,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (statusIcon != null)
+                                      ExcludeSemantics(
+                                        child: Icon(
+                                          statusIcon,
+                                          size: CampusSpace.md,
+                                          color: foreground,
+                                        ),
+                                      ),
+                                    Text(
+                                      label,
+                                      key: ValueKey(
+                                        'chat-${failed
+                                            ? 'failed'
+                                            : pending
+                                            ? 'pending'
+                                            : 'read'}-$id',
+                                      ),
+                                      style: metadata,
+                                    ),
+                                  ],
                                 ),
                             ],
                           ),
-                      ],
+                          if (failed && (onRetry != null || onDiscard != null))
+                            Wrap(
+                              spacing: CampusSpace.sm,
+                              children: [
+                                if (onRetry != null)
+                                  OutlinedButton(
+                                    key: ValueKey('chat-retry-$id'),
+                                    onPressed: onRetry,
+                                    child: Text(
+                                      l10n.chatMessageRetry,
+                                      style: TextStyle(color: foreground),
+                                    ),
+                                  ),
+                                if (onDiscard != null)
+                                  TextButton(
+                                    key: ValueKey('chat-discard-$id'),
+                                    onPressed: onDiscard,
+                                    child: Text(
+                                      l10n.chatMessageDiscard,
+                                      style: TextStyle(color: foreground),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (onActions != null)
-                    IconButton(
-                      key: ValueKey('chat-message-menu-$id'),
-                      tooltip: l10n.moreActions,
-                      onPressed: onActions,
-                      icon: Icon(Icons.more_horiz, color: foreground),
-                    ),
-                ],
+                    if (onActions != null)
+                      IconButton(
+                        key: ValueKey('chat-message-menu-$id'),
+                        tooltip: l10n.moreActions,
+                        onPressed: onActions,
+                        icon: Icon(Icons.more_horiz, color: foreground),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
