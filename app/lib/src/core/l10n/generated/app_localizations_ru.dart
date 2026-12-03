@@ -5463,6 +5463,53 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get dataExportTitle => 'Выгрузить мои данные';
+
+  @override
+  String get dataExportDescription =>
+      'Запросите архив своих данных Кампуса в формате JSON. Когда он будет готов, мы пришлём письмо.';
+
+  @override
+  String get dataExportRequest => 'Запросить выгрузку';
+
+  @override
+  String get dataExportRefresh => 'Обновить статус';
+
+  @override
+  String get dataExportEmpty => 'Вы ещё не запрашивали выгрузку.';
+
+  @override
+  String get dataExportPending => 'Готовим архив';
+
+  @override
+  String get dataExportReady => 'Готов к скачиванию';
+
+  @override
+  String get dataExportFailed =>
+      'Не удалось подготовить выгрузку. Можно запросить новый архив.';
+
+  @override
+  String get dataExportExpired => 'Срок хранения архива истёк';
+
+  @override
+  String get dataExportUnknown => 'Статус недоступен';
+
+  @override
+  String dataExportAvailableUntil(String date) {
+    return 'Доступен до $date';
+  }
+
+  @override
+  String get dataExportDownload => 'Скачать JSON';
+
+  @override
+  String get dataExportDownloadFailed =>
+      'Не удалось открыть ссылку для скачивания. Попробуйте ещё раз.';
+
+  @override
+  String get dataExportLoadMore => 'Показать предыдущие выгрузки';
+
+  @override
   String get listingLocalDraftSaved => 'Черновик сохранён на устройстве.';
 
   @override

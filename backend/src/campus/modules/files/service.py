@@ -17,6 +17,7 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import outbox_handlers
 from campus.core.storage import Storage, storage_io
 from campus.core.web import ProblemError
+from campus.modules.files.archives import DATA_EXPORT_PURPOSE
 from campus.modules.files.models import File
 from campus.modules.listings import CONFLICT, Listing, register_archive_purger
 
@@ -160,6 +161,7 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
         await session.scalars(
             select(File)
             .where(
+                File.purpose != DATA_EXPORT_PURPOSE,
                 or_(
                     File.profile_user_id == event.user_id,
                     File.listing_id.in_(
@@ -171,7 +173,7 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
                         File.message_id.is_(None),
                         File.dispute_id.is_(None),
                     ),
-                )
+                ),
             )
             .order_by(File.id)
             .with_for_update()

@@ -17,6 +17,7 @@ from campus.core.web import DbSession, Problem, ProblemError, api_router
 from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.files.archives import DATA_EXPORT_PURPOSE
 from campus.modules.files.models import File
 from campus.modules.files.service import (
     expire_later,
@@ -115,7 +116,7 @@ async def require_author(session: DbSession, principal: ProfiledUser) -> None:
 
 async def owned(session: DbSession, file_id: UUID, user_id: UUID) -> File:
     file = await locked_file(session, file_id)
-    if file is None or file.owner_id != user_id:
+    if file is None or file.owner_id != user_id or file.purpose == DATA_EXPORT_PURPOSE:
         raise ProblemError(NOT_FOUND)
     return file
 
