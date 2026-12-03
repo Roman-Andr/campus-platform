@@ -30,6 +30,10 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
   let reads = 0;
   let state = 'claimed';
   const mutationKeys = new Map<string, string>();
+  let releaseFirstStart!: () => void;
+  const firstStart = new Promise<void>((resolve) => {
+    releaseFirstStart = resolve;
+  });
 
   await page.route('**/api/v1/university/cities', (route) =>
     route.fulfill({ json: { items: [{ id: city, name: 'Москва' }] } }),
@@ -66,6 +70,7 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
           size: Buffer.byteLength(roster),
         });
         startRequests += 1;
+        if (startRequests === 1) await firstStart;
         // Lose both the original reply and the retry sent by the shared client.
         if (startRequests < 3) {
           await route.abort('failed');
@@ -139,17 +144,35 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
     mimeType: 'text/csv',
     buffer: Buffer.from(roster),
   });
-  await page.getByRole('button', { name: 'Загрузить список' }).click();
   const uploadButton = page.getByRole('button', { name: 'Загрузить список' });
-  const submit = page.getByRole('button', { name: 'Заменить список' });
-  const requestError = page.getByText('Не удалось выполнить запрос. Попробуйте ещё раз.');
-  await submit.click();
-  await expect(requestError).toBeVisible();
-  await page.keyboard.press('Escape');
-  await uploadButton.click();
-  await submit.click();
-  await expect(requestError).toBeVisible();
-  await submit.click();
+  const confirmation = page.getByRole('dialog', { name: 'Заменить официальный список?' });
+  const submit = confirmation.getByRole('button', { name: 'Заменить список' });
+  const requestError = confirmation.getByText('Не удалось выполнить запрос. Попробуйте ещё раз.');
+
+  const dismissAfterError = async () => {
+    await expect(requestError).toBeVisible();
+    await expect(confirmation.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toBeHidden();
+    await expect(uploadButton).toBeFocused();
+  };
+
+  try {
+    await uploadButton.press('Enter');
+    await submit.press('Enter');
+    await expect(submit).toBeDisabled();
+    await expect(confirmation.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toBeVisible();
+  } finally {
+    releaseFirstStart();
+  }
+  await dismissAfterError();
+  await page.keyboard.press('Enter');
+  await submit.press('Enter');
+  await dismissAfterError();
+  await page.keyboard.press('Enter');
+  await submit.press('Enter');
   await expect(page.getByText('Импорт завершён')).toBeVisible();
   expect(startRequests).toBe(3);
   expect(completeRequests).toBe(3);
