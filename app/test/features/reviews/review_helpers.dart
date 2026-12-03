@@ -144,10 +144,11 @@ Future<void> pumpCard(
           jsonBody(200, citiesJson),
     );
   final container = ProviderContainer(
-    overrides: [
-      ...apiOverrides(adapter: server, secure: signedInStorage),
-      realtimeClientProvider.overrideWithValue(client),
-    ],
+    overrides: apiOverrides(
+      adapter: server,
+      secure: signedInStorage,
+      overrides: [realtimeClientProvider.overrideWithValue(client)],
+    ),
   );
   addTearDown(container.dispose);
   await container.read(authStatusProvider.future);
