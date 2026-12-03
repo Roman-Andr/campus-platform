@@ -509,6 +509,9 @@ class Settings(BaseSettings):
     )
     listing_title_max_length: int = Field(default=100, ge=1)
     listing_description_max_length: int = Field(default=5000, ge=1)
+    listing_tags_max: int = Field(default=5, ge=1)
+    listing_tag_max_length: int = Field(default=32, ge=1)
+    listing_help_location_max_length: int = Field(default=200, ge=1)
     # How long a queue member has to confirm an offered place (appendix 4).
     listing_offer_timeout: timedelta = Field(
         default=timedelta(hours=2), gt=timedelta(0)

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
@@ -12,75 +13,179 @@ import '../../../core/widgets/city_date_time_picker.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
 import '../application/listings.dart';
+import '../application/service_listing_draft.dart';
 import '../domain/help.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_editor_sections.dart';
 import 'components/listing_trust.dart';
+import 'components/service_editor_draft.dart';
 import 'listings_screens.dart' show scopeName;
 
 /// Composes the publication editor for a help request.
-class CreateHelpScreen extends ConsumerStatefulWidget {
-  const CreateHelpScreen({super.key});
+class CreateHelpScreen extends StatelessWidget {
+  const CreateHelpScreen({this.initial, super.key});
+
+  final ListingOutput? initial;
 
   @override
-  ConsumerState<CreateHelpScreen> createState() => _CreateHelpScreenState();
+  Widget build(BuildContext context) => initial == null
+      ? ServiceEditorEntry(
+          entry: 'help',
+          builder: (draft) => _HelpEditor(draft: draft),
+        )
+      : _HelpEditor(initial: initial);
 }
 
-class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
-  final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _description = TextEditingController();
-  Visibility _scope = Visibility.city;
-  Audience _audience = Audience.students;
-  String? _categoryId;
-  late DateTime _deadline = clock.now().add(const Duration(days: 1));
-  bool _busy = false;
-  String? _error;
-  Map<String, String> _fieldErrors = {};
+class _HelpEditor extends ConsumerStatefulWidget {
+  const _HelpEditor({this.initial, this.draft});
 
-  final _trust = ListingTrustDraft();
+  final ListingOutput? initial;
+  final ServiceListingDraft? draft;
+
+  @override
+  ConsumerState<_HelpEditor> createState() => _HelpEditorState();
+}
+
+class _HelpEditorState extends ConsumerState<_HelpEditor>
+    with ServiceEditorDraftActions<_HelpEditor> {
+  final _form = GlobalKey<FormState>();
+  @override
+  late final localDraft = widget.draft;
+  Map<String, Object?> get _restored => localDraft?.restored ?? const {};
+  late final _title = TextEditingController(
+    text: _restored['title'] as String? ?? widget.initial?.title ?? '',
+  );
+  late final _description = TextEditingController(
+    text:
+        _restored['description'] as String? ??
+        widget.initial?.description ??
+        '',
+  );
+  late final _location = TextEditingController(
+    text:
+        _restored['location'] as String? ?? widget.initial?.helpLocation ?? '',
+  );
+  late Visibility _scope = switch (_restored['scope']) {
+    final String value => Visibility.fromJson(value),
+    _ => widget.initial?.visibility ?? Visibility.city,
+  };
+  late Audience _audience = switch (_restored['audience']) {
+    final String value => Audience.fromJson(value),
+    _ => widget.initial?.audience ?? Audience.students,
+  };
+  late String? _categoryId =
+      _restored['categoryId'] as String? ?? widget.initial?.categoryId;
+  late DateTime _deadline = switch (_restored['deadline']) {
+    final String value => DateTime.parse(value),
+    _ => widget.initial?.expiresAt ?? clock.now().add(const Duration(days: 1)),
+  };
+  late final _trust = ListingTrustDraft(widget.initial);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_restored['trustMinimum'] case final String value) {
+      _trust.minimum.text = value;
+    }
+    if (_restored['trustNoShows'] case final bool value) {
+      _trust.noUncontestedNoShows = value;
+    }
+  }
 
   @override
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _location.dispose();
     _trust.dispose();
     super.dispose();
   }
 
+  @override
+  Map<String, Object?> draftForm() => {
+    'title': _title.text,
+    'description': _description.text,
+    'location': _location.text,
+    'scope': _scope.toJson(),
+    'audience': _audience.toJson(),
+    'categoryId': _categoryId,
+    'deadline': _deadline.toUtc().toIso8601String(),
+    'trustMinimum': _trust.minimum.text,
+    'trustNoShows': _trust.noUncontestedNoShows,
+  };
+
   Future<void> _publish(HelpRequestInput body) async {
-    if (_busy) return;
+    if (busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
+    final initial = widget.initial;
     final viewer = ref.read(myProfileProvider).value;
-    if (!listingEditorScopes(viewer).contains(body.visibility)) {
-      setState(() => _error = l.itemEditorUnavailableScope);
+    if (initial == null &&
+        localDraft?.pending == null &&
+        !listingEditorScopes(viewer).contains(body.visibility)) {
+      setState(() => errorMessage = l.itemEditorUnavailableScope);
       return;
     }
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() {
-      _busy = true;
-      _error = null;
-      _fieldErrors = {};
+      busy = true;
+      errorMessage = null;
+      fieldErrors = {};
     });
     try {
-      await ref.read(listingPublisherProvider).publishHelpRequest(body);
+      final publisher = ref.read(listingPublisherProvider);
+      if (initial != null) {
+        await publisher.edit(
+          initial.id,
+          ListingEdit(
+            title: body.title,
+            description: body.description,
+            version: initial.version,
+            categoryId: body.categoryId,
+            helpLocation: body.helpLocation ?? '',
+            trustMinCompleted: _trust.minimumChange(initial),
+            trustNoUncontestedNoShows: _trust.noShowsChange(initial),
+          ),
+        );
+      } else if (localDraft case final draft?) {
+        await draft.publish(
+          form: draftForm(),
+          body: body.toJson(),
+          send: (json, options) => publisher.publishHelpRequest(
+            HelpRequestInput.fromJson(json),
+            options: options,
+          ),
+        );
+      } else {
+        await publisher.publishHelpRequest(body);
+      }
       if (!mounted) return;
       Navigator.of(context).pop();
-      messenger?.showSnackBar(SnackBar(content: Text(l.helpPublished)));
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            initial == null ? l.helpPublished : l.serviceListingSaved,
+          ),
+        ),
+      );
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = helpFailureMessage(l, error);
-        _fieldErrors = listingEditorFieldErrors(l, error);
+        errorMessage = error is ServiceDraftWriteFailure
+            ? l.itemDraftWriteFailed
+            : helpFailureMessage(l, error);
+        fieldErrors = listingEditorFieldErrors(l, error);
       });
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final editing = widget.initial != null;
+    final online = ref.watch(networkStatusProvider);
+    final pending = localDraft?.pendingBody;
     final config = ref.watch(helpConfigProvider);
     final user = ref.watch(myProfileProvider).value;
     final employee = user?.accountType == UserOutputAccountType.employee;
@@ -91,7 +196,12 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
     final items =
         categories.whenOrNull(data: (items) => items) ??
         const <CategoryOutput>[];
-    final canSubmit = !_busy && user != null && items.isNotEmpty;
+    final canSubmit =
+        !busy &&
+        online &&
+        user != null &&
+        localDraft?.expired != true &&
+        (editing || items.isNotEmpty || pending != null);
     final timezone = user?.cityTimezone ?? 'UTC';
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
@@ -99,23 +209,25 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
     HelpRequestInput? validatedInput() {
       FocusScope.of(context).unfocus();
       if (!validateListingEditor(_form)) return null;
-      if (!items.any((item) => item.id == _categoryId)) return null;
+      if (!editing && !items.any((item) => item.id == _categoryId)) return null;
+      final location = _location.text.trim();
       return HelpRequestInput(
         trustMinCompleted: _trust.minimumForCreation,
         trustNoUncontestedNoShows: _trust.noShowsForCreation,
         title: _title.text.trim(),
         description: _description.text.trim(),
-        visibility: scope,
+        visibility: _scope,
         audience: audience,
         categoryId: _categoryId,
         actualUntil: _deadline,
+        helpLocation: location.isEmpty ? null : location,
       );
     }
 
     return ListingEditorFrame(
       form: _form,
-      title: l.helpCreateTitle,
-      busy: _busy,
+      title: editing ? l.itemEditorEdit : l.helpCreateTitle,
+      busy: busy || pending != null,
       sections: [
         ListingDetailsSection(
           editor: 'help',
@@ -123,143 +235,187 @@ class _CreateHelpScreenState extends ConsumerState<CreateHelpScreen> {
           description: _description,
           titleLabel: l.listingTitle,
           descriptionLabel: l.helpEditorTask,
-          fieldErrors: _fieldErrors,
+          fieldErrors: fieldErrors,
           onEdit: (field) {
-            if (_fieldErrors.containsKey(field)) {
-              setState(() => _fieldErrors.remove(field));
+            if (fieldErrors.containsKey(field)) {
+              setState(() => fieldErrors.remove(field));
             }
           },
           category: listingEditorCategory(
             l,
             editor: 'help',
+            optional: editing && widget.initial?.categoryId == null,
             categories: categories,
             selected: _categoryId,
-            error: _fieldErrors['category_id'],
+            error: fieldErrors['category_id'],
             onChanged: (value) => setState(() {
               _categoryId = value;
-              _fieldErrors.remove('category_id');
+              fieldErrors.remove('category_id');
             }),
             onRetry: () => ref.invalidate(listingCategoriesProvider),
           ),
         ),
         FormSection(
-          title: l.helpDeadline,
-          description: l.helpDeadlineHint(config.listingLifetimeDays),
-          child: FormField<DateTime>(
-            initialValue: _deadline,
-            validator: (value) {
-              final issue = helpDeadlineIssue(
-                value!,
-                lifetime: config.listingLifetime,
-              );
-              return issue == null
-                  ? null
-                  : helpDeadlineError(
-                      l,
-                      issue,
-                      lifetimeDays: config.listingLifetimeDays,
-                    );
-            },
-            builder: (field) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CityDateTimePicker(
-                  key: const Key('help-deadline'),
-                  value: _deadline,
-                  timezone: timezone,
-                  city: timezone,
-                  firstDate: firstDate,
-                  lastDate: firstDate.add(config.listingLifetime),
-                  onChanged: (value) {
-                    field.didChange(value);
-                    setState(() {
-                      _deadline = value;
-                      _fieldErrors.remove('actual_until');
-                    });
-                    if (field.hasError) field.validate();
-                  },
-                ),
-                if (field.errorText ?? _fieldErrors['actual_until']
-                    case final error?)
-                  InlineNotice(
-                    key: const Key('help-deadline-error'),
-                    message: error,
-                    tone: NoticeTone.error,
-                  ),
-              ],
+          title: l.helpLocation,
+          child: TextFormField(
+            key: const Key('help-location'),
+            controller: _location,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l.helpEditorLocation,
+              errorText: fieldErrors['help_location'],
             ),
+            onChanged: (_) {
+              if (fieldErrors.containsKey('help_location')) {
+                setState(() => fieldErrors.remove('help_location'));
+              }
+            },
           ),
         ),
-        ListingVisibilitySection(
-          editor: 'help',
-          scope: scope,
-          scopes: scopes,
-          audience: audience,
-          fieldErrors: _fieldErrors,
-          onScopeChanged: (value) => setState(() {
-            _scope = value ?? _scope;
-            _fieldErrors.remove('visibility');
-          }),
-          onAudienceChanged: employee
-              ? null
-              : (value) => setState(() {
-                  _audience = value ?? _audience;
-                  _fieldErrors.remove('audience');
-                }),
-        ),
+        if (!editing)
+          FormSection(
+            title: l.helpDeadline,
+            description: l.helpDeadlineHint(config.listingLifetimeDays),
+            child: FormField<DateTime>(
+              initialValue: _deadline,
+              validator: (value) {
+                final issue = helpDeadlineIssue(
+                  value!,
+                  lifetime: config.listingLifetime,
+                );
+                return issue == null
+                    ? null
+                    : helpDeadlineError(
+                        l,
+                        issue,
+                        lifetimeDays: config.listingLifetimeDays,
+                      );
+              },
+              builder: (field) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CityDateTimePicker(
+                    key: const Key('help-deadline'),
+                    value: _deadline,
+                    timezone: timezone,
+                    city: timezone,
+                    firstDate: firstDate,
+                    lastDate: firstDate.add(config.listingLifetime),
+                    onChanged: (value) {
+                      field.didChange(value);
+                      setState(() {
+                        _deadline = value;
+                        fieldErrors.remove('actual_until');
+                      });
+                      if (field.hasError) field.validate();
+                    },
+                  ),
+                  if (field.errorText ?? fieldErrors['actual_until']
+                      case final error?)
+                    InlineNotice(
+                      key: const Key('help-deadline-error'),
+                      message: error,
+                      tone: NoticeTone.error,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (!editing)
+          ListingVisibilitySection(
+            editor: 'help',
+            scope: scope,
+            scopes: scopes,
+            audience: audience,
+            fieldErrors: fieldErrors,
+            onScopeChanged: (value) => setState(() {
+              _scope = value ?? _scope;
+              fieldErrors.remove('visibility');
+            }),
+            onAudienceChanged: employee
+                ? null
+                : (value) => setState(() {
+                    _audience = value ?? _audience;
+                    fieldErrors.remove('audience');
+                  }),
+          ),
         ListingTrustFields(draft: _trust),
       ],
-      actions: ListingEditorActions(
-        publishKey: const Key('help-publish'),
-        publishLabel: _error == null ? l.listingPublish : l.errorRetry,
-        busy: _busy,
-        error: _error == null
-            ? null
-            : InlineNotice(
-                key: const Key('help-error'),
-                message: _error!,
-                tone: NoticeTone.error,
-              ),
-        onPublish: canSubmit
-            ? () async {
-                if (validatedInput() case final body?) await _publish(body);
-              }
-            : null,
-        onPreview: canSubmit
-            ? () async {
-                if (validatedInput() case final body?) {
-                  await showListingPreview(
-                    context,
-                    title: body.title,
-                    description: body.description,
-                    details: [
-                      (
-                        l.listingCategory,
-                        items
-                            .firstWhere((item) => item.id == body.categoryId)
-                            .name,
-                      ),
-                      (
-                        l.helpDeadline,
-                        formatCityTime(
-                          body.actualUntil,
-                          timezone: timezone,
-                          city: timezone,
-                          l10n: l,
-                          includeDate: true,
-                        ),
-                      ),
-                      (l.listingScope, scopeName(l, body.visibility)),
-                      (
-                        l.listingAudience,
-                        listingEditorAudience(l, body.audience),
-                      ),
-                      (l.listingEditorTerms, l.listingEditorFree),
-                    ],
-                  );
-                }
-              }
-            : null,
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ServiceDraftNotice(
+            draft: localDraft,
+            online: online,
+            busy: busy,
+            onDiscard: discardServiceDraft,
+          ),
+          ListingEditorActions(
+            publishKey: const Key('help-publish'),
+            publishLabel: pending != null
+                ? l.errorRetry
+                : errorMessage != null
+                ? l.errorRetry
+                : editing
+                ? l.serviceListingSave
+                : l.listingPublish,
+            busy: busy,
+            onSaveLocal: localDraft != null && pending == null
+                ? saveServiceDraft
+                : null,
+            error: errorMessage == null
+                ? null
+                : InlineNotice(
+                    key: const Key('help-error'),
+                    message: errorMessage!,
+                    tone: NoticeTone.error,
+                  ),
+            onPublish: canSubmit
+                ? () async {
+                    final body = pending == null
+                        ? validatedInput()
+                        : HelpRequestInput.fromJson(pending);
+                    if (body != null) await _publish(body);
+                  }
+                : null,
+            onPreview: canSubmit && pending == null
+                ? () async {
+                    if (validatedInput() case final body?) {
+                      await showListingPreview(
+                        context,
+                        title: body.title,
+                        description: body.description,
+                        details: [
+                          if (items
+                                  .where((item) => item.id == body.categoryId)
+                                  .firstOrNull
+                              case final category?)
+                            (l.listingCategory, category.name),
+                          if (body.helpLocation case final location?)
+                            (l.helpLocation, location),
+                          (
+                            l.helpDeadline,
+                            formatCityTime(
+                              body.actualUntil,
+                              timezone: timezone,
+                              city: timezone,
+                              l10n: l,
+                              includeDate: true,
+                            ),
+                          ),
+                          (l.listingScope, scopeName(l, body.visibility)),
+                          (
+                            l.listingAudience,
+                            listingEditorAudience(l, body.audience),
+                          ),
+                          (l.listingEditorTerms, l.listingEditorFree),
+                        ],
+                      );
+                    }
+                  }
+                : null,
+          ),
+        ],
       ),
     );
   }

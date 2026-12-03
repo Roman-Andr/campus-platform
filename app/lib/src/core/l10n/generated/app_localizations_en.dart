@@ -5589,6 +5589,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataExportLoadMore => 'Show earlier exports';
 
   @override
+  String get skillTags => 'Tags';
+
+  @override
+  String get skillAddTag => 'Add a tag';
+
+  @override
+  String get skillPreferredFormat => 'Preferred format';
+
+  @override
+  String get skillPreferredFormatHint =>
+      'You can choose the format of each lesson separately.';
+
+  @override
+  String get skillFormatInPerson => 'In person';
+
+  @override
+  String get skillFormatAny => 'Any format';
+
+  @override
+  String get helpLocation => 'Location';
+
+  @override
+  String get helpEditorLocation => 'Suggested location (optional)';
+
+  @override
+  String get serviceListingSaved => 'Changes saved';
+
+  @override
+  String get serviceListingSave => 'Save changes';
+
+  @override
+  String get serviceDraftDiscardBody => 'Remove this draft from this device?';
+
+  @override
+  String get serviceDraftOnDevice =>
+      'Draft saved on this device. Reopen the same editor from Create.';
+
+  @override
+  String get serviceDraftOffline =>
+      'You can save the draft on this device. Publishing requires a connection.';
+
+  @override
+  String get serviceEditOffline => 'Connect to save changes.';
+
+  @override
+  String get serviceDraftRetryPending =>
+      'Campus has not confirmed the publication. Retry when connected.';
+
+  @override
+  String get serviceDraftRetryExpired =>
+      'The publication could not be confirmed in time. Check My listings.';
+
+  @override
   String get annualStatusTitle => 'Confirm status';
 
   @override

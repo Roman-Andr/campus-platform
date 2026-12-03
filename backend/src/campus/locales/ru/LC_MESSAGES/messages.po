@@ -1648,3 +1648,15 @@ msgstr "Откройте Кампус, чтобы скачать свои дан
 
 msgid "Your Campus data export is ready"
 msgstr "Выгрузка ваших данных Кампуса готова"
+
+msgid "Invalid skill tags"
+msgstr "Некорректные теги навыка"
+
+msgid "Use up to {count} tags, each between 1 and {length} characters."
+msgstr "Используйте не более {count} тегов длиной от 1 до {length} символов каждый."
+
+msgid "Invalid help location"
+msgstr "Некорректное место помощи"
+
+msgid "Use up to {length} characters for the location."
+msgstr "Укажите место длиной не более {length} символов."

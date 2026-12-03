@@ -1546,3 +1546,17 @@ msgstr ""
 
 msgid "Your Campus data export is ready"
 msgstr ""
+
+msgid "Invalid help location"
+msgstr ""
+
+msgid "Invalid skill tags"
+msgstr ""
+
+#, python-brace-format
+msgid "Use up to {count} tags, each between 1 and {length} characters."
+msgstr ""
+
+#, python-brace-format
+msgid "Use up to {length} characters for the location."
+msgstr ""
