@@ -2367,6 +2367,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatIncomingRead => 'Read by you';
 
   @override
+  String get chatOutgoingRead => 'Read by recipient';
+
+  @override
   String get chatGroupInputHint => 'Message the group';
 
   @override

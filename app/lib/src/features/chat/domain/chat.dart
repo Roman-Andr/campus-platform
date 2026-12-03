@@ -252,6 +252,29 @@ MessageOutput? lastMessageOf(ChatOutput chat) {
   return message is MessageOutput ? message : null;
 }
 
+const _peerReadThroughKey = 'peer_read_through_sequence';
+
+extension ChatPeerRead on ChatOutput {
+  /// The peer's confirmed read boundary. The optional wire field is
+  /// preserved by the generated model until the server schema includes it.
+  int? get peerReadThrough {
+    final sequence = additionalProperties[_peerReadThroughKey];
+    return kind == 'personal' && sequence is int && sequence >= 0
+        ? sequence
+        : null;
+  }
+
+  ChatOutput preservePeerRead(ChatOutput? previous) {
+    final confirmed = previous?.peerReadThrough;
+    if (kind != 'personal' ||
+        confirmed == null ||
+        confirmed <= (peerReadThrough ?? -1)) {
+      return this;
+    }
+    return ChatOutput.fromJson({...toJson(), _peerReadThroughKey: confirmed});
+  }
+}
+
 /// Merges server pages without repeats, ordered by the server sequence.
 List<MessageOutput> mergeMessages(
   Iterable<MessageOutput> current,

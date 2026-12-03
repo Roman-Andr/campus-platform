@@ -1288,6 +1288,8 @@
   },
   "chatIncomingRead": "Read by you",
   "@chatIncomingRead": {"description": "Current member’s read cursor marker in the thread."},
+  "chatOutgoingRead": "Read by recipient",
+  "@chatOutgoingRead": {"description": "Status of an outgoing direct message the peer has read."},
   "chatGroupInputHint": "Message the group",
   "@chatGroupInputHint": {"description": "Placeholder for the group conversation composer."},
   "chatOpenContext": "Open linked listing",

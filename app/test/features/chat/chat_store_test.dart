@@ -23,6 +23,33 @@ void main() {
 
   tearDown(() => database.close());
 
+  test('a cached peer receipt survives older or missing snapshots', () async {
+    final chat = chatJson(id: chatId);
+    ChatOutput snapshot(Object? sequence) => ChatOutput.fromJson({
+      ...chat.toJson(),
+      'peer_read_through_sequence': sequence,
+    });
+
+    for (final invalid in [null, -1, '5', 5.5]) {
+      expect(snapshot(invalid).peerReadThrough, isNull);
+    }
+    final staleRequest = store.beginDialogRequest();
+    await store.upsertDialogs(owner, [snapshot(5)]);
+    final delayed = await store.upsertDialogs(owner, [
+      snapshot(3),
+    ], revision: staleRequest);
+    expect(delayed.single.peerReadThrough, 5);
+    await store.replaceDialogs(owner, [chat]);
+    await store.upsertDialogs('account-b', [chat]);
+    expect(
+      (await store.loadDialogs('account-b')).single.peerReadThrough,
+      isNull,
+    );
+    expect((await store.loadDialogs(owner)).single.peerReadThrough, 5);
+    await store.revokeAccess(owner, chatId);
+    expect(await store.loadDialogs(owner), isEmpty);
+  });
+
   test(
     'delayed dialog and receipt responses keep a newer read snapshot',
     () async {
