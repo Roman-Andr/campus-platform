@@ -19,7 +19,6 @@ import 'interaction_widgets.dart';
 import 'meeting_screen.dart';
 import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
-import 'status_labels.dart';
 
 /// The city name for time annotations; the zone is the fallback.
 String lessonCity(WidgetRef ref, ListingOutput listing) =>
@@ -841,7 +840,7 @@ class LessonParticipationCard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          interactionStatusLabel(l, item.status),
+          currentInteractionStatusLabel(l, ref, item),
           key: Key('lesson-status-${item.id}'),
           style: Theme.of(context).textTheme.titleSmall,
         ),

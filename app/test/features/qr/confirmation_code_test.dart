@@ -6,6 +6,7 @@ import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/qr/application/confirmation_code.dart';
 import 'package:campus/src/features/qr/domain/qr_availability.dart';
+import 'package:campus/src/features/qr/presentation/confirmation_code_field.dart';
 import 'package:campus/src/features/qr/presentation/confirmation_code_screen.dart';
 import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:campus/src/features/qr/presentation/qr_scanner_screen.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/confirmation_privacy.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../listings/fixtures.dart';
@@ -211,6 +213,94 @@ void main() {
   );
 
   testWidgets(
+    'manual input waits for Android protection and restores editing on resume',
+    (tester) async {
+      final acknowledgement = Completer<bool>();
+      final commands = mockConfirmationPrivacy(tester, acknowledgement);
+      tester.platformDispatcher.brieflyShowPasswordTestValue = true;
+      addTearDown(tester.platformDispatcher.resetBrieflyShowPassword);
+      final semantics = tester.ensureSemantics();
+      try {
+        final server = _Server();
+        server.confirm = (_) => server.accept();
+        final router = await _mount(tester, server);
+        await _open(tester, router);
+        expect(commands, [true]);
+        expect(_input, findsNothing);
+
+        acknowledgement.complete(true);
+        await tester.pumpAndSettle();
+        await tester.enterText(_input, _code.substring(0, 5));
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: _code,
+            selection: TextSelection.collapsed(offset: 6),
+          ),
+        );
+        await tester.pump();
+        final field = tester.widget<TextField>(_input);
+        final editable = find.descendant(
+          of: _input,
+          matching: find.byType(EditableText),
+        );
+        final state = tester.state<EditableTextState>(editable);
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(state.buildTextSpan().toPlainText().endsWith(_code[5]), isTrue);
+        final reading = tester.getSemantics(editable).getSemanticsData();
+        expect(reading.flagsCollection.isTextField, isTrue);
+        expect(reading.value, '•' * _code.length);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pumpAndSettle();
+        expect(_input, findsNothing);
+        expect(field.focusNode!.hasFocus, isFalse);
+        expect(commands, [true]);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.state<EditableTextState>(editable), same(state));
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(field.controller!.text == _code, isTrue);
+        expect(field.controller!.selection.baseOffset, _code.length);
+
+        await tester.tap(_check);
+        await tester.pumpAndSettle();
+        expect(server.checks.single.json['code'] == _code, isTrue);
+        expect(commands, [true, false]);
+      } finally {
+        if (tester.binding.lifecycleState != AppLifecycleState.resumed) {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+          await tester.pumpAndSettle();
+        }
+        semantics.dispose();
+      }
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets('manual input stays unavailable if Android denies protection', (
+    tester,
+  ) async {
+    final acknowledgement = Completer<bool>()..complete(false);
+    final commands = mockConfirmationPrivacy(tester, acknowledgement);
+    final router = await _mount(tester, _Server());
+    await _open(tester, router);
+    expect(commands, [true]);
+    expect(_input, findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(commands, [true, false]);
+  });
+
+  testWidgets(
     'presenter uses the server TTL and hides the old code at expiry',
     (tester) async {
       final server = _Server()
@@ -218,7 +308,12 @@ void main() {
       final router = await _mount(tester, server);
       await _open(tester, router, presenting: true);
       expect(server.issues.single.json, {'action': 'complete'});
-      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsOneWidget);
+      final digits = find.byType(ConfirmationCodeDigits);
+      expect(
+        tester.widget<ConfirmationCodeDigits>(digits).digits == _code,
+        isTrue,
+      );
+      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
       expect(find.textContaining('UTC+3'), findsOneWidget);
       expect(find.text(_l.confirmationCodeCountdown('00:10')), findsOneWidget);
       router.pop();
@@ -227,7 +322,7 @@ void main() {
       expect(server.issues, hasLength(1));
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
+      expect(digits, findsNothing);
       expect(find.text(_l.confirmationCodeEnded), findsOneWidget);
       await tester.tap(find.text(_l.confirmationCodeRenew));
       await tester.pumpAndSettle();
@@ -245,13 +340,13 @@ void main() {
     final server = _Server();
     final router = await _mount(tester, server);
     await _open(tester, router, presenting: true);
-    expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsOneWidget);
+    expect(find.byType(ConfirmationCodeDigits), findsOneWidget);
     expect(find.textContaining(_l.qrScannerSuccess), findsNothing);
 
     server.completed = true;
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
+    expect(find.byType(ConfirmationCodeDigits), findsNothing);
     expect(find.textContaining(_l.qrScannerSuccess), findsOneWidget);
     expect(server.checks, isEmpty);
   });
@@ -501,6 +596,7 @@ void main() {
       await _mount(tester, server, russian: true, photo: lamp),
     );
     await _submit(tester, '749218');
+    expect(tester.widget<TextField>(_input).obscureText, isTrue);
     await expectLater(
       find.descendant(
         of: find.byType(ConfirmationCodeScreen),

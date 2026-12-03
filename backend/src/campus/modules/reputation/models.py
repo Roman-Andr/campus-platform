@@ -401,6 +401,7 @@ class Review(Entity):
     # Set by a moderator decision (#94) or a complaint hold (#91, without an
     # actor for the weighted hiding); the primary fields stay untouched.
     hidden_at: Mapped[datetime | None]
+    moderation_decision_id: Mapped[UUID | None]
     hidden_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     tags: Mapped[list[ReviewTag]] = relationship(
         lazy="selectin",

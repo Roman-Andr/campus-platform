@@ -426,3 +426,17 @@ class ReporterStanding(Base):
     confirmed: Mapped[int] = mapped_column(default=0)
     false_streak: Mapped[int] = mapped_column(default=0)
     updated_at: Mapped[datetime] = mapped_column(default=clock.now)
+
+
+class SanctionObligation(Entity):
+    """An obligation excluded from automatic cancellation for manual review."""
+
+    __tablename__ = "moderation_sanction_obligation"
+    __table_args__ = (
+        CheckConstraint("kind IN ('paid_purchase','issued_loan')", name="kind"),
+    )
+
+    decision_id: Mapped[UUID] = mapped_column(index=True)
+    listing_id: Mapped[UUID]
+    interaction_id: Mapped[UUID | None]
+    kind: Mapped[str] = mapped_column(String(16))

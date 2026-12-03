@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import 'fixtures.dart' show listingJson;
 
 const _owner = '01890a5d-ac96-774b-bcce-b302099a8090';
 const _borrower = '01890a5d-ac96-774b-bcce-b302099a8091';
@@ -83,7 +84,7 @@ Map<String, Object?> markJson({String reason = 'loan_not_returned'}) => {
   'kind': 'personal',
   'status': 'counted',
   'reporter_id': _owner,
-  'subject_id': _borrower,
+  'subject_id': _me.id,
   'reason': reason,
   'created_at': '2027-01-20T12:00:00Z',
   'disputed_at': null,
@@ -145,10 +146,13 @@ FakeHttpAdapter loanServer({
     if (options.path.endsWith('/not-returned')) {
       return (onNotReturned ?? (_) => jsonBody(200, noShow?.call()))(options);
     }
+    if (options.path == '/api/v1/listings/$_listing') {
+      return jsonBody(200, listingJson(id: _listing, kind: 'loan'));
+    }
+    if (options.path == '/api/v1/disputes' && onDispute != null) {
+      return onDispute(options);
+    }
     if (options.path.endsWith('/no-show')) {
-      if (options.method == 'POST') {
-        return (onDispute ?? (_) => jsonBody(200, noShow?.call()))(options);
-      }
       return jsonBody(200, noShow?.call() ?? noShowJson());
     }
     return jsonBody(200, <String, Object?>{});
@@ -533,57 +537,34 @@ void main() {
     expect(find.byKey(const Key('loan-not-returned')), findsNothing);
   });
 
-  testWidgets('the borrower answers the mark when the server allows it', (
+  testWidgets('the borrower opens a dispute for a counted mark', (
     tester,
   ) async {
     english(tester);
-    final item = interactionJson(
-      status: InteractionStatus.noShow,
-      stage: loanIssuedStage,
-    );
-    var disputeOpen = false;
+    final item = interactionJson(status: InteractionStatus.noShow);
     final server = loanServer(
-      noShow: () => noShowJson(
-        marks: [markJson()],
-        dispute: disputeOpen ? disputeJson() : null,
-        canMark: !disputeOpen,
-      ),
-      onDispute: (_) {
-        disputeOpen = true;
-        return jsonBody(
-          200,
-          noShowJson(marks: [markJson()], dispute: disputeJson()),
-        );
-      },
+      noShow: () => noShowJson(marks: [markJson()], canMark: true),
+      onDispute: (_) => problemBody(409, 'dispute_closed'),
     );
     await pumpCard(tester, server, item);
 
-    expect(find.byKey(const Key('loan-dispute')), findsOneWidget);
     await tester.tap(find.byKey(const Key('loan-dispute')));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('loan-dispute-send')));
-    await tester.pumpAndSettle();
-    expect(find.text('Describe the reason'), findsOneWidget);
-
     await tester.enterText(
-      find.byKey(const Key('loan-dispute-reason')),
+      find.byKey(const Key('dispute-reason')),
       'Returned it late',
     );
-    await tester.tap(find.byKey(const Key('loan-dispute-send')));
+    await tester.tap(find.byKey(const Key('dispute-submit')));
     await tester.pumpAndSettle();
 
     final answer = server.sent.singleWhere(
       (request) =>
-          request.path.endsWith('/no-show') && request.method == 'POST',
+          request.path == '/api/v1/disputes' && request.method == 'POST',
     );
+    expect(answer.json['kind'], 'not_returned');
     expect(answer.json['reason'], 'Returned it late');
     expect(answer.headers['Idempotency-Key'], isNotEmpty);
-    expect(
-      find.text('The no-show is disputed; a moderator will decide.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('loan-dispute')), findsNothing);
+    expect(find.text('The dispute window has closed.'), findsOneWidget);
   });
 
   testWidgets('returning to the app rereads the mark and the dispute', (

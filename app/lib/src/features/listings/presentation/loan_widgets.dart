@@ -14,6 +14,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_channel.dart';
 import '../../../core/realtime/realtime_models.dart';
 import '../../../core/realtime/realtime_service.dart';
+import '../../../core/router/app_router.dart';
+import '../../disputes/presentation/dispute_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/application/offline_qr_queue.dart';
 import '../../qr/domain/qr_availability.dart';
@@ -28,6 +30,9 @@ import '../application/meeting.dart';
 import '../application/my_listings.dart';
 import '../application/no_show.dart';
 import '../domain/loan.dart';
+import '../domain/no_show.dart';
+import 'interaction_widgets.dart' show noShowInteractionLabel;
+import 'listings_screens.dart' show listingFailureMessage;
 import 'status_labels.dart';
 
 /// The loan card of an accepted or finished interaction: the three steps
@@ -282,51 +287,37 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     }
   }
 
-  Future<void> _answerNoShow() async {
+  Future<void> _openDispute() async {
     final l = context.l10n;
-    final noShowConfig = ref.read(noShowConfigProvider);
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (context) =>
-          _LoanDisputeDialog(maxLength: noShowConfig.reasonMaxLength),
-    );
-    if (reason == null || !mounted) return;
+    final (listingId, interactionId) = _ids;
     setState(() {
       _busy = true;
       _error = null;
     });
-    final intent = 'dispute:${widget.item.id}';
-    final key = _keys.of(intent);
+    ListingOutput? listing;
     try {
-      final state = await ref
-          .read(campusApiProvider)
-          .noShows
-          .markInteractionNoShow(
-            listingId: widget.item.listingId,
-            interactionId: widget.item.id,
-            body: NoShowReasonInput(reason: reason),
-            options: loanMutationOptions(key),
-          );
-      _keys.done(intent);
-      if (!mounted) return;
-      setState(() {
-        _noShow = state;
-        _error = null;
-      });
-      _reload();
+      listing = await ref.read(listingProvider(listingId).future);
     } on Object catch (error) {
-      if (mounted) {
-        setState(
-          () => _error = loanNoShowFailureMessage(
-            l,
-            error,
-            reasonMaxLength: noShowConfig.reasonMaxLength,
-          ),
-        );
-      }
+      if (mounted) setState(() => _error = listingFailureMessage(l, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    if (!mounted || listing == null || _ids != (listingId, interactionId)) {
+      return;
+    }
+    await openDisputeForm(
+      context,
+      listing: listing,
+      interactionId: interactionId,
+      kind: DisputeKind.notReturned,
+      reloadSubject: _refreshDisputeSubject,
+    );
+  }
+
+  Future<void> _refreshDisputeSubject() async {
+    if (!mounted) return;
+    setState(() => _noShow = null);
+    _reload();
   }
 
   @override
@@ -386,7 +377,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
               ],
             ),
             const SizedBox(height: CampusSpace.sm),
-            _Steps(item: item, step: step),
+            _Steps(item: item, step: step, noShow: noShow),
             if (returnDue != null) ...[
               const SizedBox(height: 8),
               InlineNotice(
@@ -521,13 +512,15 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
 
   Widget _noShowSection(AppLocalizations l, NoShowOutput state, bool borrower) {
     if (!loanNoShowIsNotReturned(state)) return const SizedBox.shrink();
-    final dispute = state.dispute;
-    final disputeOpen =
-        dispute is NoShowDisputeOutput &&
-        switch (dispute.status) {
-          DisputeStatusKnown(value: DisputeStatusValue.open) => true,
-          _ => false,
-        };
+    final dispute = switch (state.dispute) {
+      NoShowDisputeOutput value => value,
+      _ => null,
+    };
+    final disputeOpen = noShowDisputeOpen(state);
+    final kind = interactionDisputeKind(
+      state,
+      ref.watch(myProfileProvider).value?.id,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -540,15 +533,21 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
           const SizedBox(height: 4),
           Text(l.loanDisputeOpen, key: const Key('loan-dispute-open')),
         ],
-        if (borrower && state.canMark) ...[
+        if (dispute != null)
+          TextButton.icon(
+            onPressed: () => context.push(AppRoutes.disputeOf(dispute.id)),
+            icon: const Icon(Icons.history),
+            label: Text(l.disputeView),
+          ),
+        if (borrower && kind == DisputeKind.notReturned) ...[
           const SizedBox(height: 8),
           FilledButton(
             key: const Key('loan-dispute'),
-            onPressed: _busy ? null : () => unawaited(_answerNoShow()),
+            onPressed: _busy ? null : _openDispute,
             child: Text(l.loanDispute),
           ),
         ],
-        if (!borrower && !disputeOpen)
+        if (!borrower && dispute == null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(l.loanDisputeWaiting),
@@ -560,10 +559,11 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
 
 /// Three steps of a loan with the current one highlighted.
 class _Steps extends StatelessWidget {
-  const _Steps({required this.item, required this.step});
+  const _Steps({required this.item, required this.step, this.noShow});
 
   final InteractionOutput item;
   final LoanStep step;
+  final NoShowOutput? noShow;
 
   @override
   Widget build(BuildContext context) {
@@ -581,7 +581,11 @@ class _Steps extends StatelessWidget {
       LoanStep.closed => -1,
     };
     if (current < 0) {
-      return Text(interactionStatusLabel(l, item.status));
+      return Text(
+        item.status == InteractionStatus.noShow
+            ? noShowInteractionLabel(l, noShow)
+            : interactionStatusLabel(l, item.status),
+      );
     }
     return Wrap(
       spacing: CampusSpace.sm,
@@ -644,73 +648,4 @@ class _QrButton extends StatelessWidget {
     icon: Icon(icon, size: 18),
     label: Text(label),
   );
-}
-
-/// Collects the required reason of the borrower's answer to a no-show.
-class _LoanDisputeDialog extends StatefulWidget {
-  const _LoanDisputeDialog({required this.maxLength});
-
-  final int maxLength;
-
-  @override
-  State<_LoanDisputeDialog> createState() => _LoanDisputeDialogState();
-}
-
-class _LoanDisputeDialogState extends State<_LoanDisputeDialog> {
-  final _reason = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  void _send() {
-    final l = context.l10n;
-    final error = loanDisputeReasonError(
-      l,
-      _reason.text,
-      reasonMaxLength: widget.maxLength,
-    );
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    Navigator.of(context).pop(_reason.text.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return AlertDialog(
-      title: Text(l.loanDisputeTitle),
-      content: TextField(
-        key: const Key('loan-dispute-reason'),
-        controller: _reason,
-        minLines: 2,
-        maxLines: 4,
-        maxLength: widget.maxLength,
-        decoration: InputDecoration(
-          labelText: l.loanDisputeReason,
-          errorText: _error,
-        ),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-      ),
-      actions: [
-        TextButton(
-          key: const Key('loan-dispute-keep'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l.loanDisputeKeep),
-        ),
-        FilledButton(
-          key: const Key('loan-dispute-send'),
-          onPressed: _send,
-          child: Text(l.loanDisputeSend),
-        ),
-      ],
-    );
-  }
 }

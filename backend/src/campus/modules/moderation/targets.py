@@ -21,25 +21,32 @@ registering an adapter with :func:`register_target`.
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.audit import AuditRecord
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import User
 from campus.modules.listings import (
     ListingStatus,
+    ModerationObligation,
     Visibility,
+    apply_listing_sanction,
     hold,
     locked,
     readable,
     release,
 )
 from campus.modules.moderation.models import ComplaintTargetType
+
+if TYPE_CHECKING:
+    from campus.modules.reputation import Review
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +66,35 @@ class ComplaintTarget:
         self, session: AsyncSession, target_id: UUID, reporter: User, settings: Settings
     ) -> TargetInfo:
         """The target as ``reporter`` reads it, or a 404 problem."""
+        raise NotImplementedError
+
+    async def moderation_target(
+        self, session: AsyncSession, target_id: UUID
+    ) -> TargetInfo:
+        """Resolve the target for a privileged moderation action."""
+        del session, target_id
+        from campus.modules.moderation.sanctions import HIDE_UNAVAILABLE  # noqa: PLC0415
+
+        raise ProblemError(HIDE_UNAVAILABLE)
+
+    async def sanction(  # noqa: PLR0913, PLR0917 - target and decision context
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        author_id: UUID,
+        actor_id: UUID,
+        decision: AuditRecord,
+        settings: Settings,
+    ) -> list[ModerationObligation]:
+        raise NotImplementedError
+
+    async def restore_sanction(
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        reviewer_id: UUID,
+        decision_id: UUID,
+    ) -> None:
         raise NotImplementedError
 
     async def hide(
@@ -110,6 +146,51 @@ class ListingTarget(ComplaintTarget):
             hideable=True,
             **_area(listing.visibility, listing.dormitory_id, listing.faculty_id),
         )
+
+    async def moderation_target(
+        self, session: AsyncSession, target_id: UUID
+    ) -> TargetInfo:
+        listing = await locked(session, target_id)
+        if listing.status == ListingStatus.DRAFT:
+            raise ProblemError(NOT_FOUND)
+        return TargetInfo(
+            author_id=listing.author_id,
+            hideable=listing.moderation_decision_id is None,
+            **_area(listing.visibility, listing.dormitory_id, listing.faculty_id),
+        )
+
+    async def sanction(  # noqa: PLR0913, PLR0917 - target and decision context
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        author_id: UUID,
+        actor_id: UUID,
+        decision: AuditRecord,
+        settings: Settings,
+    ) -> list[ModerationObligation]:
+        listing = await locked(session, target_id)
+        assert decision.reason is not None  # noqa: S101 - required by the measure
+        return await apply_listing_sanction(
+            session,
+            listing,
+            user_id=author_id,
+            actor_id=actor_id,
+            decision_id=decision.id,
+            reason=decision.reason,
+            settings=settings,
+        )
+
+    async def restore_sanction(
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        reviewer_id: UUID,
+        decision_id: UUID,
+    ) -> None:
+        listing = await locked(session, target_id)
+        if listing.moderation_decision_id == decision_id:
+            listing.moderation_decision_id = None
+            release(session, listing, reviewer_id)
 
     async def hide(
         self,
@@ -176,6 +257,53 @@ class ReviewTarget(ComplaintTarget):
             raise ProblemError(NOT_FOUND)
         return TargetInfo(author_id=review.author_id, hideable=True)
 
+    async def moderation_target(
+        self, session: AsyncSession, target_id: UUID
+    ) -> TargetInfo:
+        review = await self._locked_review(session, target_id)
+        if review.published_at is None:
+            raise ProblemError(NOT_FOUND)
+        return TargetInfo(
+            author_id=review.author_id, hideable=review.moderation_decision_id is None
+        )
+
+    async def sanction(  # noqa: PLR0913, PLR0917 - target and decision context
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        author_id: UUID,
+        actor_id: UUID,
+        decision: AuditRecord,
+        settings: Settings,
+    ) -> list[ModerationObligation]:
+        del author_id, settings
+        review = await self._locked_review(session, target_id)
+        await self.hide(session, target_id, actor_id, decision.reason or "")
+        review.moderation_decision_id = decision.id
+        return []
+
+    async def restore_sanction(
+        self,
+        session: AsyncSession,
+        target_id: UUID,
+        reviewer_id: UUID,
+        decision_id: UUID,
+    ) -> None:
+        review = await self._locked_review(session, target_id)
+        if review.moderation_decision_id == decision_id:
+            review.moderation_decision_id = None
+            await self.restore(session, target_id, reviewer_id)
+
+    async def _locked_review(self, session: AsyncSession, target_id: UUID) -> Review:
+        from campus.modules.reputation import Review  # noqa: PLC0415
+
+        review = await session.scalar(
+            select(Review).where(Review.id == target_id).with_for_update(of=Review)
+        )
+        if review is None:
+            raise ProblemError(NOT_FOUND)
+        return review
+
     async def hide(
         self,
         session: AsyncSession,
@@ -211,7 +339,11 @@ class ReviewTarget(ComplaintTarget):
         review = await session.scalar(
             select(Review).where(Review.id == target_id).with_for_update(of=Review)
         )
-        if review is None or review.hidden_at is None:
+        if (
+            review is None
+            or review.hidden_at is None
+            or review.moderation_decision_id is not None
+        ):
             return False
         review.hidden_at = None
         review.hidden_by_id = None

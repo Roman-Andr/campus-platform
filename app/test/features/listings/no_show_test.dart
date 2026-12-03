@@ -325,7 +325,7 @@ void main() {
         dispute: disputeJson(),
       );
       expect(noShowDisputeOpen(state), isTrue);
-      expect(noShowBasisName(l, state), 'Mutual marks: under dispute');
+      expect(noShowBasisName(l, state), 'No-show under dispute');
     });
 
     test('a decided dispute is closed', () {

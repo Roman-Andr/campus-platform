@@ -285,8 +285,14 @@ class ApiRoute(APIRoute):
 
             async with sessions() as session:
                 request.state.db_session = session
+                restrictions = getattr(request.app.state, "account_access_gate", None)
+                restricted = (
+                    await restrictions(request, session, principal)
+                    if principal is not None and restrictions is not None
+                    else False
+                )
                 gate = getattr(request.app.state, "consent_gate", None)
-                if principal is not None and gate is not None:
+                if principal is not None and gate is not None and not restricted:
                     await gate(request, session, principal)
                 scope = str(principal.user_id) if principal else ANONYMOUS_SCOPE
                 if key is not None:

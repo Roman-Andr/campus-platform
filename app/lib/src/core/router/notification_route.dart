@@ -14,6 +14,10 @@ String? notificationRoute(String type, Map<String, Object?> data) {
       messageSequence: sequence is int && sequence > 0 ? sequence : null,
     );
   }
+  if (data['dispute_id'] case final String id
+      when type == 'moderation.decided' && id.isNotEmpty) {
+    return AppRoutes.disputeOf(id);
+  }
   final listingId = data['listing_id'];
   if (listingId is! String || listingId.isEmpty) return null;
   final listing = '/listings/${Uri.encodeComponent(listingId)}';

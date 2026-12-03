@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart' show Options;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +10,18 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/feedback_panel.dart';
+import '../../../core/design_system/components/layout.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/presentation/confirmation_privacy.dart';
+import '../../qr/presentation/confirmation_surface.dart';
+import '../../qr/presentation/meeting_qr_code.dart';
+import '../../qr/presentation/qr_camera.dart';
 import '../application/attendance.dart';
 import '../application/attendance_config.dart';
 import '../application/listings.dart';
@@ -26,53 +34,79 @@ import 'listings_screens.dart' show listingFailureMessage;
 /// The role decides the screen: the author controls the mode, shows a
 /// rotating code or scans participants and manages their marks; a
 /// participant marks themselves or shows a personal code.
-class EventAttendanceScreen extends ConsumerWidget {
+class EventAttendanceScreen extends ConsumerStatefulWidget {
   const EventAttendanceScreen({required this.id, super.key});
 
   final String id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventAttendanceScreen> createState() =>
+      _EventAttendanceScreenState();
+}
+
+class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(listingProvider(widget.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final user = ref.watch(myProfileProvider).value;
-    final listing = ref.watch(listingProvider(id));
+    final profile = ref.watch(myProfileProvider);
+    final listing = ref.watch(listingProvider(widget.id));
     return listing.when(
-      loading: () => Scaffold(
-        appBar: AppBar(title: Text(l.attendanceTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+      loading: () => ConfirmationFlowScaffold(
+        title: l.attendanceTitle,
+        children: const [Center(child: CircularProgressIndicator())],
       ),
-      error: (error, _) => Scaffold(
-        appBar: AppBar(title: Text(l.attendanceTitle)),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(listingFailureMessage(l, error)),
-              TextButton(
-                onPressed: () => ref.invalidate(listingProvider(id)),
-                child: Text(l.errorRetry),
-              ),
-            ],
+      error: (error, _) => ConfirmationFlowScaffold(
+        title: l.attendanceTitle,
+        children: [
+          _FailureView(
+            message: listingFailureMessage(l, error),
+            onRetry: () => ref.invalidate(listingProvider(widget.id)),
           ),
-        ),
+        ],
       ),
       data: (item) {
         if (item.kind != 'event') {
-          return Scaffold(
-            appBar: AppBar(title: Text(l.attendanceTitle)),
-            body: Center(child: Text(l.attendanceUnavailable)),
+          return ConfirmationFlowScaffold(
+            title: l.attendanceTitle,
+            children: [InlineNotice(message: l.attendanceUnavailable)],
           );
         }
-        // The role depends on the profile: showing the participant screen
-        // to the author for a moment would offer the wrong actions.
-        final profile = user;
-        if (profile == null) {
-          return Scaffold(
-            appBar: AppBar(title: Text(l.attendanceTitle)),
-            body: const Center(child: CircularProgressIndicator()),
+        final user = profile.value;
+        if (user == null) {
+          return ConfirmationFlowScaffold(
+            title: l.attendanceTitle,
+            children: [
+              if (profile.hasError)
+                _FailureView(
+                  message: l.attendanceForbidden,
+                  onRetry: () => ref.invalidate(myProfileProvider),
+                )
+              else
+                const Center(child: CircularProgressIndicator()),
+            ],
           );
         }
-        if (item.authorId == profile.id) {
+        if (item.authorId == user.id) {
           return OrganizerAttendanceScreen(item: item);
         }
         return ParticipantAttendanceScreen(item: item);
@@ -141,7 +175,10 @@ class OrganizerAttendanceScreen extends ConsumerStatefulWidget {
 class _OrganizerAttendanceScreenState
     extends ConsumerState<OrganizerAttendanceScreen> {
   final _keys = MutationKeys();
-  final _scanController = TextEditingController();
+  final _scanController = PrivateCodeController();
+  final _codeSection = GlobalKey();
+  bool _cameraOpen = false;
+  String _search = '';
   Timer? _ticker;
   bool _busy = false;
   String? _error;
@@ -157,6 +194,21 @@ class _OrganizerAttendanceScreenState
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant OrganizerAttendanceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.status != widget.item.status ||
+        oldWidget.item.eventStartsAt != widget.item.eventStartsAt ||
+        oldWidget.item.eventEndsAt != widget.item.eventEndsAt ||
+        listingAttendanceMode(oldWidget.item) !=
+            listingAttendanceMode(widget.item)) {
+      _cameraOpen = false;
+      _scanController.clear();
+      _result = null;
+      _error = null;
+    }
   }
 
   @override
@@ -177,6 +229,7 @@ class _OrganizerAttendanceScreenState
     if (_busy || current == null || current.mode == mode) return;
     final intent = 'mode:${mode.toJson()}';
     setState(() {
+      _cameraOpen = false;
       _busy = true;
       _error = null;
       _result = null;
@@ -193,9 +246,9 @@ class _OrganizerAttendanceScreenState
     }
   }
 
-  Future<void> _scan() async {
+  Future<void> _scan([String? scanned]) async {
     final l = context.l10n;
-    final code = _scanController.text.trim();
+    final code = (scanned ?? _scanController.text).trim();
     if (_busy) return;
     if (code.isEmpty) {
       setState(() => _error = l.attendanceCodeRequired);
@@ -203,6 +256,8 @@ class _OrganizerAttendanceScreenState
     }
     final intent = 'scan:$code';
     setState(() {
+      if (scanned != null) _scanController.text = code;
+      _cameraOpen = false;
       _busy = true;
       _error = null;
       _result = null;
@@ -253,145 +308,203 @@ class _OrganizerAttendanceScreenState
   Widget build(BuildContext context) {
     final l = context.l10n;
     final config = ref.watch(attendanceConfigProvider);
+    final online = ref.watch(networkStatusProvider);
     final window = attendanceWindow(
       widget.item,
       opensBefore: config.opensBefore,
     );
+    final cancelled = widget.item.status == ListingStatus.cancelled;
     final phase = window == null
         ? AttendancePhase.after
         : attendancePhase(window, clock.now());
-    return Scaffold(
-      appBar: AppBar(title: Text(l.attendanceTitle)),
-      body: RealtimeStatusBanner(
-        child: ref
-            .watch(organizerAttendanceProvider(_listingId))
-            .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => _FailureView(
-                message: _failure(error),
-                onRetry: () =>
-                    ref.invalidate(organizerAttendanceProvider(_listingId)),
-              ),
-              data: (list) => ListView(
-                padding: const EdgeInsets.all(16),
+    final state = ref.watch(organizerAttendanceProvider(_listingId));
+    final mode = state.value?.mode;
+    return ConfirmationFlowScaffold(
+      title: l.attendanceTitle,
+      wrapBody: (body) => RealtimeStatusBanner(child: body),
+      footer: [
+        if (!cancelled &&
+            phase == AttendancePhase.open &&
+            (attendanceIsSelf(mode) || attendanceIsScan(mode)))
+          FilledButton.icon(
+            onPressed: _busy
+                ? null
+                : () {
+                    if (attendanceIsScan(mode)) {
+                      setState(() => _cameraOpen = true);
+                    }
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (_codeSection.currentContext case final context?) {
+                        unawaited(Scrollable.ensureVisible(context));
+                      }
+                    });
+                  },
+            icon: Icon(
+              attendanceIsSelf(mode) ? Icons.qr_code_2 : Icons.qr_code_scanner,
+            ),
+            label: Text(
+              attendanceIsSelf(mode)
+                  ? l.attendanceShowQr
+                  : l.attendanceScanCamera,
+            ),
+          ),
+      ],
+      children: [
+        _AttendanceContext(listing: widget.item, organizer: true),
+        if (cancelled)
+          InlineNotice(
+            message: l.attendanceUnavailable,
+            tone: NoticeTone.warning,
+          )
+        else if (window != null)
+          _WindowNotice(phase: phase, window: window, cityTime: _cityTime),
+        if (!online)
+          InlineNotice(
+            message: l.attendanceOnlineRequired,
+            tone: NoticeTone.warning,
+          ),
+        if (_result case final result?)
+          InlineNotice(
+            key: const Key('attendance-result'),
+            message: result,
+            tone: NoticeTone.success,
+          ),
+        if (_error case final error?)
+          InlineNotice(
+            key: const Key('attendance-error'),
+            message: error,
+            tone: NoticeTone.error,
+          ),
+        ...state.when(
+          loading: () => [const Center(child: CircularProgressIndicator())],
+          error: (error, _) => [
+            _FailureView(
+              message: _failure(error),
+              onRetry: () =>
+                  ref.invalidate(organizerAttendanceProvider(_listingId)),
+            ),
+          ],
+          data: (list) {
+            final items = attendanceSortedItems(list.items).where(
+              (item) => item.participantName.toLowerCase().contains(_search),
+            );
+            return [
+              ConfirmationSurface(
+                highlight: true,
                 children: [
-                  EventSummary(listing: widget.item),
-                  if (window != null)
-                    _WindowNotice(
-                      phase: phase,
-                      window: window,
-                      cityTime: _cityTime,
-                    ),
-                  if (_result != null)
-                    Text(_result!, key: const Key('attendance-result')),
-                  if (_error != null)
-                    Text(
-                      _error!,
-                      key: const Key('attendance-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
                   Text(
-                    l.attendanceModeTitle,
+                    l.attendanceListCount(list.markedCount),
+                    key: const Key('attendance-marked-count'),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ChoiceChip(
-                        key: const Key('attendance-mode-self'),
-                        label: Text(l.attendanceModeSelf),
-                        selected: attendanceIsSelf(list.mode),
-                        onSelected: _busy
-                            ? null
-                            : (_) => _setMode(AttendanceMode.self),
-                      ),
-                      ChoiceChip(
-                        key: const Key('attendance-mode-scan'),
-                        label: Text(l.attendanceModeScan),
-                        selected: attendanceIsScan(list.mode),
-                        onSelected: _busy
-                            ? null
-                            : (_) => _setMode(AttendanceMode.scan),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    attendanceIsScan(list.mode)
-                        ? l.attendanceModeScanHint
-                        : l.attendanceModeSelfHint,
-                    key: const Key('attendance-mode-hint'),
-                  ),
-                  if (phase == AttendancePhase.open) ...[
-                    const SizedBox(height: 8),
-                    if (attendanceIsSelf(list.mode))
-                      _AttendanceCodeCard(
-                        listingId: _listingId,
-                        organizer: true,
-                        onFailureMessage: _failure,
-                      )
-                    else if (attendanceIsScan(list.mode))
-                      _scanField(l),
-                  ],
-                  const Divider(height: 32),
-                  Text(
-                    l.attendanceListTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  Row(
-                    children: [
-                      Text(
-                        l.attendanceListCount(list.markedCount),
-                        key: const Key('attendance-marked-count'),
-                      ),
-                      const Spacer(),
-                      TextButton(
-                        key: const Key('attendance-refresh'),
-                        onPressed: () => ref
+                  SectionHeading(
+                    title: l.attendanceListTitle,
+                    action: TextButton(
+                      key: const Key('attendance-refresh'),
+                      onPressed: () async {
+                        ref.invalidate(listingProvider(_listingId));
+                        await ref
                             .read(
                               organizerAttendanceProvider(_listingId).notifier,
                             )
-                            .sync(),
-                        child: Text(l.attendanceRefreshList),
-                      ),
-                    ],
+                            .sync();
+                      },
+                      child: Text(l.attendanceRefreshList),
+                    ),
                   ),
-                  if (list.items.isEmpty) Text(l.attendanceListEmpty),
-                  for (final item in attendanceSortedItems(list.items))
+                  if (list.items.isNotEmpty)
+                    TextField(
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        labelText: l.attendanceFindParticipant,
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _search = value.trim().toLowerCase()),
+                    ),
+                  if (items.isEmpty)
+                    Text(
+                      list.items.isEmpty
+                          ? l.attendanceListEmpty
+                          : l.attendanceNoMatches,
+                    ),
+                  for (final item in items)
                     _MarkTile(
                       item: item,
                       cityTime: _cityTime,
-                      busy: _busy,
+                      busy: _busy || cancelled,
                       onRemove: () => _remove(item),
                     ),
                 ],
               ),
-            ),
-      ),
+              if (!cancelled)
+                ConfirmationSurface(
+                  children: [
+                    Text(
+                      l.attendanceModeTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Wrap(
+                      spacing: CampusSpace.sm,
+                      runSpacing: CampusSpace.xs,
+                      children: [
+                        ChoiceChip(
+                          key: const Key('attendance-mode-self'),
+                          label: Text(l.attendanceModeSelf),
+                          selected: attendanceIsSelf(list.mode),
+                          onSelected: _busy
+                              ? null
+                              : (_) => _setMode(AttendanceMode.self),
+                        ),
+                        ChoiceChip(
+                          key: const Key('attendance-mode-scan'),
+                          label: Text(l.attendanceModeScan),
+                          selected: attendanceIsScan(list.mode),
+                          onSelected: _busy
+                              ? null
+                              : (_) => _setMode(AttendanceMode.scan),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      attendanceIsScan(list.mode)
+                          ? l.attendanceModeScanHint
+                          : l.attendanceModeSelfHint,
+                      key: const Key('attendance-mode-hint'),
+                    ),
+                  ],
+                ),
+              if (!cancelled && phase == AttendancePhase.open)
+                if (attendanceIsSelf(list.mode))
+                  _AttendanceCodeCard(
+                    key: _codeSection,
+                    listingId: _listingId,
+                    organizer: true,
+                    onFailureMessage: _failure,
+                  )
+                else if (attendanceIsScan(list.mode))
+                  _AttendanceScanInput(
+                    key: _codeSection,
+                    controller: _scanController,
+                    busy: _busy,
+                    cameraOpen: _cameraOpen,
+                    onToggleCamera: () =>
+                        setState(() => _cameraOpen = !_cameraOpen),
+                    onDetect: (code) {
+                      if (_cameraOpen) unawaited(_scan(code));
+                    },
+                    onSubmit: () => unawaited(_scan()),
+                    hint: l.attendanceScanHint,
+                    label: l.attendanceParticipantCodeLabel,
+                    submit: l.attendanceSubmitScan,
+                    inputKey: const Key('attendance-scan-code'),
+                    submitKey: const Key('attendance-scan-submit'),
+                  ),
+            ];
+          },
+        ),
+      ],
     );
   }
-
-  Widget _scanField(AppLocalizations l) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(l.attendanceScanHint),
-      TextField(
-        key: const Key('attendance-scan-code'),
-        controller: _scanController,
-        maxLength: 1024,
-        decoration: InputDecoration(
-          labelText: l.attendanceParticipantCodeLabel,
-        ),
-        onSubmitted: (_) => unawaited(_scan()),
-      ),
-      FilledButton(
-        key: const Key('attendance-scan-submit'),
-        onPressed: _busy ? null : () => unawaited(_scan()),
-        child: Text(l.attendanceSubmitScan),
-      ),
-    ],
-  );
 }
 
 /// The participant's part: mark themselves with the organiser's code or show
@@ -409,7 +522,8 @@ class ParticipantAttendanceScreen extends ConsumerStatefulWidget {
 class _ParticipantAttendanceScreenState
     extends ConsumerState<ParticipantAttendanceScreen> {
   final _keys = MutationKeys();
-  final _codeController = TextEditingController();
+  final _codeController = PrivateCodeController();
+  bool _cameraOpen = false;
   Timer? _ticker;
   bool _busy = false;
   String? _error;
@@ -426,6 +540,21 @@ class _ParticipantAttendanceScreenState
   }
 
   @override
+  void didUpdateWidget(covariant ParticipantAttendanceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.status != widget.item.status ||
+        oldWidget.item.eventStartsAt != widget.item.eventStartsAt ||
+        oldWidget.item.eventEndsAt != widget.item.eventEndsAt ||
+        listingAttendanceMode(oldWidget.item) !=
+            listingAttendanceMode(widget.item)) {
+      _cameraOpen = false;
+      _codeController.clear();
+      _result = null;
+      _error = null;
+    }
+  }
+
+  @override
   void dispose() {
     _ticker?.cancel();
     _codeController.dispose();
@@ -438,9 +567,9 @@ class _ParticipantAttendanceScreenState
   String _failure(Object error) =>
       attendanceFailureMessage(context.l10n, error, cityTime: _cityTime);
 
-  Future<void> _markSelf() async {
+  Future<void> _markSelf([String? scanned]) async {
     final l = context.l10n;
-    final code = _codeController.text.trim();
+    final code = (scanned ?? _codeController.text).trim();
     if (_busy) return;
     if (code.isEmpty) {
       setState(() => _error = l.attendanceCodeRequired);
@@ -450,6 +579,8 @@ class _ParticipantAttendanceScreenState
     // so a repeat after a dropped connection is applied once by the server.
     final intent = 'self:$code';
     setState(() {
+      if (scanned != null) _codeController.text = code;
+      _cameraOpen = false;
       _busy = true;
       _error = null;
       _result = null;
@@ -482,67 +613,194 @@ class _ParticipantAttendanceScreenState
   Widget build(BuildContext context) {
     final l = context.l10n;
     final config = ref.watch(attendanceConfigProvider);
+    final online = ref.watch(networkStatusProvider);
     final window = attendanceWindow(
       widget.item,
       opensBefore: config.opensBefore,
     );
+    final cancelled = widget.item.status == ListingStatus.cancelled;
     final phase = window == null
         ? AttendancePhase.after
         : attendancePhase(window, clock.now());
     final mode = listingAttendanceMode(widget.item);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.attendanceTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          EventSummary(listing: widget.item),
-          if (window != null)
-            _WindowNotice(phase: phase, window: window, cityTime: _cityTime),
-          if (_result != null)
-            Text(_result!, key: const Key('attendance-result')),
-          if (_error != null)
-            Text(
-              _error!,
-              key: const Key('attendance-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+    return ConfirmationFlowScaffold(
+      title: l.attendanceTitle,
+      footer: [
+        OutlinedButton.icon(
+          key: const Key('attendance-reload'),
+          onPressed: () => ref.invalidate(listingProvider(_listingId)),
+          icon: const Icon(Icons.refresh),
+          label: Text(l.attendanceReloadEvent),
+        ),
+      ],
+      children: [
+        _AttendanceContext(listing: widget.item, organizer: false),
+        if (cancelled)
+          InlineNotice(
+            message: l.attendanceUnavailable,
+            tone: NoticeTone.warning,
+          )
+        else if (window != null)
+          _WindowNotice(phase: phase, window: window, cityTime: _cityTime),
+        if (!online)
+          InlineNotice(
+            message: l.attendanceOnlineRequired,
+            tone: NoticeTone.warning,
+          ),
+        if (_result case final result?)
+          InlineNotice(
+            message: result,
+            key: const Key('attendance-result'),
+            tone: NoticeTone.success,
+          ),
+        if (_error case final error?)
+          InlineNotice(
+            message: error,
+            key: const Key('attendance-error'),
+            tone: NoticeTone.error,
+          ),
+        if (!cancelled && phase == AttendancePhase.open)
+          if (attendanceIsSelf(mode))
+            _AttendanceScanInput(
+              controller: _codeController,
+              busy: _busy,
+              cameraOpen: _cameraOpen,
+              onToggleCamera: () => setState(() => _cameraOpen = !_cameraOpen),
+              onDetect: (code) {
+                if (_cameraOpen) unawaited(_markSelf(code));
+              },
+              onSubmit: () => unawaited(_markSelf()),
+              hint: l.attendanceSelfHint,
+              label: l.attendanceOrganizerCodeLabel,
+              submit: l.attendanceSubmitSelf,
+              inputKey: const Key('attendance-self-code'),
+              submitKey: const Key('attendance-self-submit'),
+            )
+          else if (attendanceIsScan(mode))
+            _AttendanceCodeCard(
+              listingId: _listingId,
+              organizer: false,
+              onFailureMessage: _failure,
+            )
+          else
+            InlineNotice(
+              message: l.attendanceModeMissing,
+              key: const Key('attendance-mode-missing'),
             ),
-          if (phase == AttendancePhase.open) ...[
-            if (attendanceIsSelf(mode)) ...[
-              Text(l.attendanceSelfHint),
-              TextField(
-                key: const Key('attendance-self-code'),
-                controller: _codeController,
-                maxLength: 1024,
-                decoration: InputDecoration(
-                  labelText: l.attendanceOrganizerCodeLabel,
-                ),
-                onSubmitted: (_) => unawaited(_markSelf()),
+      ],
+    );
+  }
+}
+
+class _AttendanceContext extends StatelessWidget {
+  const _AttendanceContext({required this.listing, required this.organizer});
+
+  final ListingOutput listing;
+  final bool organizer;
+
+  @override
+  Widget build(BuildContext context) => ConfirmationContextCard(
+    listing: listing,
+    title: listing.title,
+    step: organizer
+        ? context.l10n.attendanceOrganizerRole
+        : context.l10n.attendanceParticipantRole,
+    details: EventSummary(listing: listing),
+  );
+}
+
+class _AttendanceScanInput extends ConsumerStatefulWidget {
+  const _AttendanceScanInput({
+    required this.controller,
+    required this.busy,
+    required this.cameraOpen,
+    required this.onToggleCamera,
+    required this.onDetect,
+    required this.onSubmit,
+    required this.hint,
+    required this.label,
+    required this.submit,
+    required this.inputKey,
+    required this.submitKey,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final bool busy;
+  final bool cameraOpen;
+  final VoidCallback onToggleCamera;
+  final ValueChanged<String> onDetect;
+  final VoidCallback onSubmit;
+  final String hint;
+  final String label;
+  final String submit;
+  final Key inputKey;
+  final Key submitKey;
+
+  @override
+  ConsumerState<_AttendanceScanInput> createState() =>
+      _AttendanceScanInputState();
+}
+
+class _AttendanceScanInputState extends ConsumerState<_AttendanceScanInput> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ConfirmationSurface(
+      children: [
+        Text(widget.hint),
+        if (widget.cameraOpen) ...[
+          ConfirmationCameraFrame(
+            child: ref.watch(qrCameraBuilderProvider)(context, widget.onDetect),
+          ),
+          OutlinedButton.icon(
+            key: const Key('attendance-camera-toggle'),
+            onPressed: widget.busy ? null : widget.onToggleCamera,
+            icon: const Icon(Icons.keyboard_outlined),
+            label: Text(l.attendanceManualCode),
+          ),
+        ] else ...[
+          if (qrCameraSupported())
+            FilledButton.icon(
+              key: const Key('attendance-camera-toggle'),
+              onPressed: widget.busy ? null : widget.onToggleCamera,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: Text(l.attendanceScanCamera),
+            )
+          else
+            InlineNotice(message: l.qrScannerCameraUnsupported),
+          PrivateConfirmation.input(
+            focusNode: _focus,
+            child: TextField(
+              key: widget.inputKey,
+              controller: widget.controller,
+              focusNode: _focus,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 1024,
+              decoration: InputDecoration(
+                labelText: widget.label,
+                counterText: '',
               ),
-              FilledButton(
-                key: const Key('attendance-self-submit'),
-                onPressed: _busy ? null : () => unawaited(_markSelf()),
-                child: Text(l.attendanceSubmitSelf),
-              ),
-            ] else if (attendanceIsScan(mode))
-              _AttendanceCodeCard(
-                listingId: _listingId,
-                organizer: false,
-                onFailureMessage: _failure,
-              )
-            else
-              Text(
-                l.attendanceModeMissing,
-                key: const Key('attendance-mode-missing'),
-              ),
-          ],
-          const SizedBox(height: 16),
-          TextButton(
-            key: const Key('attendance-reload'),
-            onPressed: () => ref.invalidate(listingProvider(_listingId)),
-            child: Text(l.attendanceRefreshList),
+              onSubmitted: (_) => widget.onSubmit(),
+            ),
+          ),
+          FilledButton.tonal(
+            key: widget.submitKey,
+            onPressed: widget.busy ? null : widget.onSubmit,
+            child: Text(widget.submit),
           ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -553,6 +811,7 @@ class _AttendanceCodeCard extends ConsumerWidget {
     required this.listingId,
     required this.organizer,
     this.onFailureMessage,
+    super.key,
   });
 
   final String listingId;
@@ -569,66 +828,53 @@ class _AttendanceCodeCard extends ConsumerWidget {
     return ref
         .watch(provider)
         .when(
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: LinearProgressIndicator(),
-          ),
-          error: (error, _) => Row(
-            children: [
-              Flexible(
-                child: Text(
-                  onFailureMessage?.call(error) ?? apiFailureMessage(l, error),
-                  key: const Key('attendance-code-error'),
-                ),
-              ),
-              TextButton(
-                onPressed: () => ref.invalidate(provider),
-                child: Text(l.errorRetry),
-              ),
-            ],
+          loading: () => const LinearProgressIndicator(),
+          error: (error, _) => _FailureView(
+            message:
+                onFailureMessage?.call(error) ?? apiFailureMessage(l, error),
+            onRetry: () => ref.invalidate(provider),
+            key: const Key('attendance-code-error'),
           ),
           data: (state) {
             final remaining = state.remainingAt(clock.now());
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            final title = organizer
+                ? l.attendanceCodeTitle
+                : l.attendanceParticipantCodeTitle;
+            final valid = remaining > Duration.zero;
+            return ConfirmationSurface(
               children: [
-                Text(
-                  organizer
-                      ? l.attendanceCodeTitle
-                      : l.attendanceParticipantCodeTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
                 Text(
                   organizer
                       ? l.attendanceCodeHint
                       : l.attendanceParticipantCodeHint,
                 ),
-                SelectableText(
-                  state.code.code,
-                  key: const Key('attendance-code'),
-                  maxLines: 4,
-                  style: const TextStyle(fontFamily: 'monospace'),
-                ),
-                Text(
-                  l.attendanceCodeExpires(remaining.inSeconds),
-                  key: const Key('attendance-code-expires'),
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton.icon(
-                      key: const Key('attendance-code-copy'),
-                      onPressed: () => _copy(context, state.code.code),
-                      icon: const Icon(Icons.copy, size: 18),
-                      label: Text(l.attendanceCodeCopy),
-                    ),
-                    TextButton.icon(
-                      key: const Key('attendance-code-refresh'),
-                      onPressed: () => ref.invalidate(provider),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: Text(l.attendanceCodeRefresh),
-                    ),
-                  ],
+                if (valid) ...[
+                  ConfirmationQrSurface(
+                    key: const Key('attendance-code'),
+                    value: state.code.code,
+                    label: title,
+                  ),
+                  ConfirmationTimeNotice(
+                    key: const Key('attendance-code-expires'),
+                    message: l.attendanceCodeExpires(remaining.inSeconds),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('attendance-code-copy'),
+                    onPressed: () => _copy(context, state.code.code),
+                    icon: const Icon(Icons.copy),
+                    label: Text(l.attendanceCodeCopy),
+                  ),
+                ] else
+                  InlineNotice(
+                    message: l.attendanceCodeExpired,
+                    tone: NoticeTone.warning,
+                  ),
+                TextButton.icon(
+                  key: const Key('attendance-code-refresh'),
+                  onPressed: () => ref.invalidate(provider),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l.attendanceCodeRefresh),
                 ),
               ],
             );
@@ -638,9 +884,14 @@ class _AttendanceCodeCard extends ConsumerWidget {
 
   Future<void> _copy(BuildContext context, String code) async {
     try {
-      await Clipboard.setData(ClipboardData(text: code));
+      await copyConfirmationCode(code);
     } on Object {
-      // A platform without a clipboard still shows the selectable code.
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(context.l10n.errorUnexpected)));
+      }
+      return;
     }
     if (!context.mounted) return;
     ScaffoldMessenger.maybeOf(
@@ -671,9 +922,13 @@ class _WindowNotice extends StatelessWidget {
       AttendancePhase.open => l.attendanceWindowOpen(cityTime(window.closesAt)),
       AttendancePhase.after => l.attendanceWindowAfter,
     };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(text, key: Key('attendance-window-${phase.name}')),
+    return InlineNotice(
+      key: Key('attendance-window-${phase.name}'),
+      message: text,
+      leadingIcon: Icons.schedule,
+      tone: phase == AttendancePhase.open
+          ? NoticeTone.information
+          : NoticeTone.warning,
     );
   }
 }
@@ -696,31 +951,45 @@ class _MarkTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final removed = item.removedAt != null;
-    return ListTile(
-      key: Key('attendance-item-${item.id}'),
-      title: Text(item.participantName),
-      subtitle: Text(
-        [
-          attendanceMethodName(l, item.method),
-          cityTime(item.markedAt),
-          if (!item.registered) l.attendanceNoLongerRegistered,
-          if (removed) l.attendanceRemoved,
-        ].join(' · '),
-      ),
-      trailing: removed
-          ? null
-          : IconButton(
-              key: Key('attendance-remove-${item.id}'),
-              tooltip: l.attendanceRemove,
-              onPressed: busy ? null : onRemove,
-              icon: const Icon(Icons.person_remove_outlined),
+    return Card(
+      margin: const EdgeInsets.only(top: CampusSpace.xs),
+      child: ListTile(
+        key: Key('attendance-item-${item.id}'),
+        title: Text(item.participantName),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CampusSpace.xs,
+          children: [
+            Text(
+              [
+                attendanceMethodName(l, item.method),
+                cityTime(item.markedAt),
+                if (!item.registered) l.attendanceNoLongerRegistered,
+              ].join(' · '),
             ),
+            StatusLabel(
+              data: StatusViewData(
+                label: removed ? l.attendanceRemoved : l.attendancePresent,
+                tone: removed ? NoticeTone.information : NoticeTone.success,
+              ),
+            ),
+          ],
+        ),
+        trailing: removed
+            ? null
+            : IconButton(
+                key: Key('attendance-remove-${item.id}'),
+                tooltip: l.attendanceRemove,
+                onPressed: busy ? null : onRemove,
+                icon: const Icon(Icons.person_remove_outlined),
+              ),
+      ),
     );
   }
 }
 
 class _FailureView extends StatelessWidget {
-  const _FailureView({required this.message, required this.onRetry});
+  const _FailureView({required this.message, required this.onRetry, super.key});
 
   final String message;
   final VoidCallback onRetry;
@@ -728,14 +997,10 @@ class _FailureView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message),
-          TextButton(onPressed: onRetry, child: Text(l.errorRetry)),
-        ],
-      ),
+    return InlineNotice(
+      message: message,
+      tone: NoticeTone.error,
+      action: TextButton(onPressed: onRetry, child: Text(l.errorRetry)),
     );
   }
 }

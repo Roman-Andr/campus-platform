@@ -469,12 +469,12 @@ class WaitlistTab extends ConsumerWidget {
 /// Own interaction with its listing, status, scenario stage and the
 /// participant's cancellation; the listing summary comes with the row, so
 /// it is shown offline too.
-class ParticipationTile extends StatelessWidget {
+class ParticipationTile extends ConsumerWidget {
   const ParticipationTile({required this.item, this.deadline, super.key});
   final ParticipationOutput item;
   final TaskDeadline? deadline;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final stage = item.stage;
     final purchase = item.listing.kind == purchaseKind;
@@ -500,7 +500,7 @@ class ParticipationTile extends StatelessWidget {
               interaction.status == InteractionStatus.completed &&
                   interactionWithoutMeeting(interaction)
               ? l.noMeetingCompletedStatus
-              : interactionStatusLabel(l, interaction.status),
+              : currentInteractionStatusLabel(l, ref, interaction),
         ),
       ),
       leading: const Icon(Icons.task_alt),

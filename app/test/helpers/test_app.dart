@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/app.dart';
@@ -9,6 +10,8 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
+import 'package:campus/src/core/realtime/realtime_failure.dart';
+import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/features/listings/data/feed_filters_repository.dart';
 import 'package:campus/src/features/listings/data/listings_repository.dart';
 import 'package:campus/src/features/listings/data/my_cache.dart';
@@ -25,6 +28,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show MemoryImage;
 
+import '../core/realtime/fake_centrifuge.dart';
 import 'fake_api.dart';
 
 /// Creates an in-memory database closed at the end of the test.
@@ -67,6 +71,7 @@ List<Override> apiOverrides({
   FeedFiltersRepository? filters,
   PhotoImageFactory? photoImageFactory,
   Map<String, String> secure = const {},
+  List<Override> overrides = const [],
 }) {
   FlutterSecureStorage.setMockInitialValues(Map.of(secure));
   return _overrides(
@@ -77,6 +82,7 @@ List<Override> apiOverrides({
     myCache,
     filters,
     photoImageFactory,
+    overrides,
   );
 }
 
@@ -88,6 +94,7 @@ List<Override> _overrides(
   MyCache? myCache,
   FeedFiltersRepository? filters,
   PhotoImageFactory? photoImageFactory,
+  List<Override> overrides,
 ) => [
   listingsCacheProvider.overrideWithValue(cache ?? InMemoryListingsCache()),
   myCacheProvider.overrideWithValue(myCache ?? InMemoryMyCache()),
@@ -108,9 +115,21 @@ List<Override> _overrides(
   ),
   clientInfoProvider.overrideWithValue(testClientInfo),
   apiHttpAdapterProvider.overrideWithValue(adapter ?? FakeHttpAdapter()),
+  if (!overrides.any((override) => override.origin == realtimeClientProvider))
+    realtimeClientProvider.overrideWith((ref) {
+      // Fixture apps use the HTTP adapter and have no realtime broker. Tests
+      // that exercise publications can supply their own client.
+      final client = FakeCentrifugeClient()
+        ..connectionToken = () async => throw const RealtimeApiException(
+          RealtimeFailure(RealtimeFailureKind.unavailable),
+        );
+      ref.onDispose(() => unawaited(client.close()));
+      return client;
+    }),
   networkAvailabilityProvider.overrideWith(
     (ref) => network ?? const Stream.empty(),
   ),
+  ...overrides,
 ];
 
 /// Keeps settings in memory: widget tests run in a fake-async zone where
@@ -143,19 +162,17 @@ extension PumpCampusApp on WidgetTester {
     List<Override> overrides = const [],
   }) async {
     final container = ProviderContainer(
-      overrides: [
-        ...apiOverrides(
-          adapter: adapter,
-          cache: cache,
-          myCache: myCache,
-          network: network,
-          settings: repository,
-          filters: filters,
-          photoImageFactory: photoImageFactory,
-          secure: secure,
-        ),
-        ...overrides,
-      ],
+      overrides: apiOverrides(
+        adapter: adapter,
+        cache: cache,
+        myCache: myCache,
+        network: network,
+        settings: repository,
+        filters: filters,
+        photoImageFactory: photoImageFactory,
+        secure: secure,
+        overrides: overrides,
+      ),
     );
     addTearDown(container.dispose);
     await container.read(settingsControllerProvider.future);

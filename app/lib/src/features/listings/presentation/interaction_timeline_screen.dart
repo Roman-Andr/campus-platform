@@ -10,6 +10,8 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
+import '../../disputes/application/disputes.dart';
+import '../../disputes/presentation/interaction_disputes.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/interaction_timeline.dart';
@@ -17,6 +19,7 @@ import '../application/listings.dart';
 import '../application/meeting.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
+import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listings_screens.dart';
 import 'loan_widgets.dart';
@@ -50,6 +53,9 @@ String timelineAction(AppLocalizations l, EventOutput event) =>
       'loan_handed_over' => l.timelineLoanHandedOver,
       'loan_returned' => l.timelineLoanReturned,
       'loan_not_returned' => l.timelineLoanNotReturned,
+      'dispute_opened' => l.disputeOpened,
+      'dispute_resolved' => l.disputeDecided,
+      'no_show_disputed' => l.disputeNoShowUnderReview,
       _ => l.timelineOther,
     };
 
@@ -92,7 +98,9 @@ class _InteractionTimelineScreenState
     ref
       ..invalidate(_provider)
       ..invalidate(meetingInteractionProvider(_ids))
-      ..invalidate(listingProvider(widget.listingId));
+      ..invalidate(listingProvider(widget.listingId))
+      ..invalidate(interactionDisputesProvider(_ids))
+      ..invalidate(paymentDisputeStateProvider(widget.listingId));
     try {
       await ref.read(_provider.future);
     } on Object {
@@ -251,7 +259,7 @@ class _InteractionContext extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: StatusLabel(
               data: StatusViewData(
-                label: interactionStatusLabel(l, interaction.status),
+                label: currentInteractionStatusLabel(l, ref, interaction),
               ),
             ),
           ),
@@ -281,6 +289,16 @@ class _InteractionContext extends ConsumerWidget {
             kind: listing.kind,
             timezone: listing.cityTimezone,
             city: listing.cityTimezone,
+          ),
+          InteractionDisputes(
+            listing: listing,
+            interactionId: interaction.id,
+            isPurchaseParticipant:
+                listing.kind == purchaseKind &&
+                isParticipant &&
+                (interaction.status == InteractionStatus.accepted ||
+                    interaction.status == InteractionStatus.completed ||
+                    interaction.status == InteractionStatus.noShow),
           ),
           Wrap(
             spacing: CampusSpace.sm,
@@ -358,7 +376,11 @@ class TimelineEventTile extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                previous == null
+                event.action == 'no_show_disputed' ||
+                        (event.action == 'dispute_opened' &&
+                            event.status == 'no_show')
+                    ? l.disputeNoShowUnderReview
+                    : previous == null
                     ? _status(l, event.status)
                     : l.timelineStatusChange(
                         _status(l, previous),

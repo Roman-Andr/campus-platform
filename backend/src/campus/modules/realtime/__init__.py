@@ -13,6 +13,7 @@ disconnects the user's connections through the identity event contract.
 # Importing registers the outbox and session-revocation handlers.
 from campus.modules.realtime import consumers as _consumers  # noqa: F401
 from campus.modules.realtime.api import router
+from campus.modules.realtime.centrifugo import disconnect_user
 from campus.modules.realtime.channels import (
     Channel,
     ChannelKind,
@@ -23,6 +24,7 @@ from campus.modules.realtime.channels import (
     personal_channel,
     revoke_chat_access,
 )
+from campus.modules.realtime.connect_proxy import router as connect_proxy_router
 from campus.modules.realtime.models import ChannelGrant
 from campus.modules.realtime.publish import publish_channel, publish_personal
 from campus.modules.realtime.tokens import connection_token, subscription_token
@@ -33,7 +35,9 @@ __all__ = [
     "ChannelKind",
     "can_access",
     "chat_channel",
+    "connect_proxy_router",
     "connection_token",
+    "disconnect_user",
     "grant_chat_access",
     "parse_channel",
     "personal_channel",
