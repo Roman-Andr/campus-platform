@@ -43,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import Proposals
+from campus.modules.ai.model_data import data_block
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
@@ -62,7 +63,7 @@ class _Text:
     prompt: str
     instructions: str = ""
     history: tuple[tuple[str, str], ...] = ()
-    tool_schema_bytes: int = 0
+    tool_schema_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -444,11 +445,15 @@ class AiGateway:
                 )
             )
             masked, aliases = await pseudonymize(session, inputs)
+            if isinstance(call, _Text) and call.tool_schema_bytes is not None:
+                masked = (data_block("campus_user_request", masked[0]), *masked[1:])
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
             estimated = sum(len(value.encode()) for value in masked[:2]) + history_cost
             if isinstance(call, _Text):
-                estimated += settings.ai_prompt_overhead_tokens + call.tool_schema_bytes
+                estimated += settings.ai_prompt_overhead_tokens + (
+                    call.tool_schema_bytes or 0
+                )
             reservation = await reserve(
                 session,
                 user_id,
@@ -462,7 +467,7 @@ class AiGateway:
             model_name, masked, aliases, reservation, RunUsage(), history
         )
         try:
-            if isinstance(call, _Text) and call.tool_schema_bytes:
+            if isinstance(call, _Text) and call.tool_schema_bytes is not None:
                 # Tool dispatch needs its own API transaction. Hold the
                 # consent lock during provider rounds, then release it.
                 yield prepared
@@ -520,7 +525,9 @@ def _model_history(
 ) -> tuple[list[ModelMessage], int]:
     history: list[ModelMessage] = []
     cost = 0
-    for prompt, answer in zip(masked[::2], masked[1::2], strict=True):
+    for user_text, assistant_text in zip(masked[::2], masked[1::2], strict=True):
+        prompt = data_block("campus_history_user", user_text)
+        answer = data_block("campus_history_assistant", assistant_text)
         pair_cost = (
             len(prompt.encode())
             + len(answer.encode())
