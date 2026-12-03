@@ -31,6 +31,7 @@ from campus.modules.notifications.preferences import external_delivery_allowed
 # content; the owning domain authorizes recipients in its source transaction.
 NOTIFICATION_TYPES = frozenset(
     {
+        "ai.quota_warning",
         "listing.activity",
         "listing.cancelled",
         "listing.waitlist_joined",

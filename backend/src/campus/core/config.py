@@ -129,6 +129,24 @@ class Settings(BaseSettings):
             " a postgresql:// URL is switched to the asyncpg driver."
         ),
     )
+    ai_model: str = ""
+    ai_embedding_model: str = ""
+    ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
+    ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
+    ai_max_output_tokens: int = Field(default=1024, gt=0)
+    ai_prompt_overhead_tokens: int = Field(default=32, gt=0)
+    ai_daily_requests: int = Field(default=30, gt=0)
+    ai_daily_tokens: int = Field(default=50_000, gt=0)
+    ai_monthly_tokens: int = Field(default=10_000_000, gt=0)
+    ai_embedding_reserve_tokens: int = Field(default=2_000_000, ge=0)
+    ai_monthly_alert_percent: int = Field(default=80, gt=0, le=100)
+
+    @model_validator(mode="after")
+    def _check_ai_reserve(self) -> Self:
+        if self.ai_embedding_reserve_tokens > self.ai_monthly_tokens:
+            raise ValueError("The embedding reserve cannot exceed the AI monthly quota")
+        return self
+
     database_pool_size: int = Field(default=10, ge=1)
     database_max_overflow: int = Field(default=10, ge=0)
     database_pool_timeout: float = Field(

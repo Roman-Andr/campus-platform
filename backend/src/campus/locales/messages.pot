@@ -127,6 +127,19 @@ msgstr ""
 msgid "A share with a recorded payment cannot be withdrawn."
 msgstr ""
 
+msgid "AI provider consent required"
+msgstr ""
+
+msgid "AI quota exceeded"
+msgstr ""
+
+msgid "AI temporarily unavailable"
+msgstr ""
+
+#, python-brace-format, python-format
+msgid "AI usage has reached {percent}% of the monthly quota."
+msgstr ""
+
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr ""
 

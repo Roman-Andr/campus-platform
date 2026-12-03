@@ -5,6 +5,9 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/acceptance_input.dart' as models show AcceptanceInput;
+import 'models/ai_provider_consent_input.dart'
+    as models
+    show AiProviderConsentInput;
 import 'models/cross_border_input.dart' as models show CrossBorderInput;
 import 'models/document_output.dart' as models show DocumentOutput;
 import 'models/page_consent_history_entry.dart'
@@ -148,6 +151,41 @@ class ConsentsClient {
     );
     await _transport.request<dynamic>(
       "/api/v1/me/consents/cross-border",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Change Ai Provider Consent
+  Future<void> changeAiProviderConsent({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AiProviderConsentInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/consents/ai-provider",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

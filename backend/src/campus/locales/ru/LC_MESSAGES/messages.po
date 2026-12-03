@@ -1610,6 +1610,18 @@ msgstr "Откройте Кампус, чтобы скачать свои дан
 msgid "Your Campus data export is ready"
 msgstr "Выгрузка ваших данных Кампуса готова"
 
+msgid "AI provider consent required"
+msgstr "Требуется согласие на передачу запросов ИИ-провайдеру"
+
+msgid "AI quota exceeded"
+msgstr "Исчерпана квота ИИ"
+
+msgid "AI temporarily unavailable"
+msgstr "ИИ временно недоступен"
+
+msgid "AI usage has reached {percent}% of the monthly quota."
+msgstr "Расход ИИ достиг {percent}% месячной квоты."
+
 msgid "Invalid skill tags"
 msgstr "Некорректные теги навыка"
 
