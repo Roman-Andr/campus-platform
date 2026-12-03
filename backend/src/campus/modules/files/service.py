@@ -5,10 +5,11 @@ from uuid import UUID
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.config import Settings, get_settings
 from campus.core.deadlines import deadline_handlers, schedule_deadline
 from campus.core.jobs import JobInfo
@@ -148,3 +149,46 @@ async def purge_listing_photos(
             await storage_io(storage.delete, file.key + suffix)
         await session.delete(file)
     return len(files)
+
+
+@on_account_anonymized
+async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) -> None:
+    # Attached chat media and evidence remain with their conversation or case.
+    files = list(
+        await session.scalars(
+            select(File)
+            .where(
+                or_(
+                    File.profile_user_id == event.user_id,
+                    File.listing_id.in_(
+                        select(Listing.id).where(Listing.author_id == event.user_id)
+                    ),
+                    and_(
+                        File.owner_id == event.user_id,
+                        File.listing_id.is_(None),
+                        File.message_id.is_(None),
+                        File.dispute_id.is_(None),
+                    ),
+                )
+            )
+            .order_by(File.id)
+            .with_for_update()
+        )
+    )
+    if not files:
+        return
+    storage = Storage(event.settings)
+    for file in files:
+        for suffix in ("/photo", "/preview", "/source"):
+            await storage_io(storage.delete, file.key + suffix)
+        if file.upload_expires_at > clock.now():
+            # An already issued upload credential can still write the source.
+            # Leave the expiry job a tombstone so it can remove it again.
+            file.profile_user_id = None
+            file.listing_id = None
+            file.position = None
+            file.status = "rejected"
+            file.expires_at = file.upload_expires_at
+            await expire_later(session, file)
+        else:
+            await session.delete(file)

@@ -232,6 +232,9 @@ msgstr ""
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr ""
 
+msgid "Choose a campus city."
+msgstr ""
+
 msgid "Choose a complaint reason"
 msgstr ""
 
@@ -1196,6 +1199,9 @@ msgstr ""
 msgid "The photo upload expired."
 msgstr ""
 
+msgid "The pin deadline must be in the future."
+msgstr ""
+
 msgid "The place is offered to another participant."
 msgstr ""
 
@@ -1515,4 +1521,19 @@ msgstr ""
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
+msgstr ""
+
+msgid "Deleted user"
+msgstr ""
+
+msgid "Account deletion pending"
+msgstr ""
+
+msgid "Outstanding obligations prevent account deletion"
+msgstr ""
+
+msgid "Account deletion postponed"
+msgstr ""
+
+msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
 msgstr ""

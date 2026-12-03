@@ -258,8 +258,11 @@ async def check_consents(
         "list_sessions",
         "revoke_session",
         "revoke_all_sessions",
+        "revoke_other_sessions",
         "export_my_data",
+        "get_my_account_deletion",
         "delete_my_account",
+        "cancel_my_account_deletion",
     }:
         return
     await publication_lock(session)

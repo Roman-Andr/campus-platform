@@ -148,7 +148,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'English' }));
   });
 
-  it.each(['/documents/original', '/complaint-reasons/new'])(
+  it.each(['/documents/original', '/complaint-reasons/new', '/reference-data/cities/new'])(
     'denies moderator navigation to %s before requesting admin data',
     async (path) => {
       backend();
@@ -164,6 +164,12 @@ describe('App', () => {
         screen.queryByRole('menuitem', { name: en.app.documents.title }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: en.app.reasons.title })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('menuitem', { name: en.app.referenceData.title }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: en.app.referenceData.title }),
+      ).not.toBeInTheDocument();
       expect(
         fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
       ).toBe(true);

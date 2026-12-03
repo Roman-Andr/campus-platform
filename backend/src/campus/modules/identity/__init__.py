@@ -18,6 +18,7 @@ from campus.modules.identity.affiliations import (
     user_affiliations,
 )
 from campus.modules.identity.annual_status import register_annual_status_tasks
+from campus.modules.identity.anonymization import erase_identity
 from campus.modules.identity.api import router
 from campus.modules.identity.bootstrap import FirstAdminInput, create_first_admin
 from campus.modules.identity.consent_events import (
@@ -203,6 +204,7 @@ __all__ = [
     "current_affiliation",
     "delete_expired_credentials",
     "email_router",
+    "erase_identity",
     "live_session",
     "lock_account_access",
     "lock_affiliation_user",

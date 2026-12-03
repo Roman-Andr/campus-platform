@@ -109,7 +109,7 @@ def confirmation_deadline(
     user: User, settings: Settings, city_timezone: str | None
 ) -> datetime | None:
     """Exclusive end of the open window if this account still needs a code."""
-    if user.account_type not in INACTIVE_TYPE:
+    if user.anonymized_at is not None or user.account_type not in INACTIVE_TYPE:
         return None
     now = clock.now()
     timezone = city_timezone or settings.notification_default_timezone
@@ -285,6 +285,7 @@ async def process_annual_status(
         select(User.id)
         .outerjoin(City, User.city_id == City.id)
         .where(
+            User.anonymized_at.is_(None),
             User.account_type.in_(INACTIVE_TYPE),
             _eligible_accounts(settings, now, timezones, reminders=reminders),
         )
@@ -303,7 +304,11 @@ async def process_annual_status(
         for user_id in ids:
             async with sessions() as session, session.begin():
                 user = await session.get(User, user_id, with_for_update=True)
-                if user is not None and user.account_type in INACTIVE_TYPE:
+                if (
+                    user is not None
+                    and user.anonymized_at is None
+                    and user.account_type in INACTIVE_TYPE
+                ):
                     await _process_user(
                         session, user, settings, now, reminders=reminders
                     )

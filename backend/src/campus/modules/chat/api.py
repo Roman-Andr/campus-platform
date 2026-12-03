@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
-from campus.core.config import Settings
+from campus.core.config import Locale, Settings
 from campus.core.outbox import add_message
 from campus.core.storage import Storage, storage_io
 from campus.core.web import (
@@ -28,7 +28,7 @@ from campus.core.web import (
     paginate,
     sort_by,
 )
-from campus.core.web.problems import NOT_FOUND
+from campus.core.web.problems import NOT_FOUND, request_locale
 from campus.modules.chat.groups import organizer_id
 from campus.modules.chat.models import (
     GROUP_CHATS,
@@ -423,19 +423,20 @@ def chat_output(  # noqa: PLR0913 - one field per part of the answer
     )
 
 
-async def search_results(
+async def search_results(  # noqa: PLR0913, PLR0917 - search result context
     session: AsyncSession,
     messages: list[MessageOutput],
     query: str,
     snippet_length: int,
     reader_id: UUID,
+    locale: Locale,
 ) -> list[ChatSearchResult]:
     """Attach the dialog of each hit and build a bounded excerpt."""
     if not messages:
         return []
     chat_ids = list(dict.fromkeys(message.chat_id for message in messages))
     chats = list(await session.scalars(select(Chat).where(Chat.id.in_(chat_ids))))
-    by_id = {chat.id: chat for chat in await hydrate(session, chats, reader_id)}
+    by_id = {chat.id: chat for chat in await hydrate(session, chats, reader_id, locale)}
     return [
         ChatSearchResult(
             chat=by_id[message.chat_id],
@@ -461,13 +462,14 @@ async def listing_details(
 
 
 async def hydrate(
-    session: AsyncSession, chats: list[Chat], reader_id: UUID
+    session: AsyncSession, chats: list[Chat], reader_id: UUID, locale: Locale
 ) -> list[ChatOutput]:
     """Attach participants, the last message and the read state to ``chats``.
 
     A group chat shows its active members only: a participant who left the
     event or the purchase is not part of the composition any more, even
     though the row keeps their history beyond the retention window. A
+    deleted member remains in the display roster for their historical messages. A
     personal dialog keeps the other member visible after they left, so the
     remaining one still sees whom the dialog is with.
 
@@ -488,10 +490,20 @@ async def hydrate(
         .order_by(ChatMember.chat_id, ChatMember.joined_at, ChatMember.user_id)
     )
     for chat_id, left_at, user in rows:
-        if left_at is not None and by_id[chat_id].kind in GROUP_CHATS:
+        if (
+            left_at is not None
+            and by_id[chat_id].kind in GROUP_CHATS
+            and user.anonymized_at is None
+        ):
             continue
+        first_name, last_name = user.display_names(locale)
         members[chat_id].append(
-            ParticipantOutput.model_validate(user, from_attributes=True)
+            ParticipantOutput(
+                id=user.id,
+                first_name=first_name,
+                last_name=last_name,
+                account_type=user.account_type,
+            )
         )
     details = await listing_details(session, chats)
     last: list[ChatMessageHistory] = list(
@@ -584,6 +596,7 @@ async def chat_photo_page(
 )
 async def create_chat(
     data: ChatInput,
+    request: Request,
     session: DbSession,
     principal: CurrentUser,
     response: Response,
@@ -602,7 +615,9 @@ async def create_chat(
     )
     if not created:
         response.status_code = 200
-    return (await hydrate(session, [chat], principal.user_id))[0]
+    return (await hydrate(session, [chat], principal.user_id, request_locale(request)))[
+        0
+    ]
 
 
 @router.get("")
@@ -648,6 +663,7 @@ async def list_chats(  # noqa: PLR0913, PLR0917 - query fields
             session,
             [await session.get_one(Chat, item.id) for item in result.items],
             principal.user_id,
+            request_locale(request),
         ),
         next_page=result.next_page,
     )
@@ -720,6 +736,7 @@ async def search_chats(
             query,
             settings.chat_search_snippet_length,
             principal.user_id,
+            request_locale(request),
         ),
         next_page=result.next_page,
     )
@@ -727,11 +744,17 @@ async def search_chats(
 
 @router.get("/{chat_id}")
 async def read_chat(
-    chat_id: UUID, session: DbSession, principal: CurrentUser, response: Response
+    chat_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
 ) -> ChatOutput:
     """One chat of the current user; somebody else's chat is ``404``."""
     chat = await require_membership(session, chat_id, principal.user_id)
-    output = (await hydrate(session, [chat], principal.user_id))[0]
+    output = (
+        await hydrate(session, [chat], principal.user_id, request_locale(request))
+    )[0]
     output.peer_read_through_sequence = await peer_read_through(
         session, chat, principal.user_id
     )
@@ -741,7 +764,7 @@ async def read_chat(
 
 @router.get("/{chat_id}/members")
 async def list_chat_members(
-    chat_id: UUID, session: DbSession, principal: CurrentUser
+    chat_id: UUID, request: Request, session: DbSession, principal: CurrentUser
 ) -> list[MemberOutput]:
     """Composition of a chat: active members and the organiser of a group.
 
@@ -762,13 +785,14 @@ async def list_chat_members(
     return [
         MemberOutput(
             id=user.id,
-            first_name=user.first_name,
-            last_name=user.last_name,
+            first_name=first_name,
+            last_name=last_name,
             account_type=user.account_type,
             joined_at=joined_at,
             is_organizer=user.id == organizer,
         )
         for joined_at, user in rows
+        for first_name, last_name in (user.display_names(request_locale(request)),)
     ]
 
 

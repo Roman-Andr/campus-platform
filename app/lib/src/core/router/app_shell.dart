@@ -12,9 +12,9 @@ import 'destinations.dart';
 
 /// Presentation container; go_router owns the independent branch navigators.
 class AppShell extends StatelessWidget {
-  const AppShell({required this.navigationShell, this.statusBanner, super.key});
+  const AppShell({required this.navigationShell, this.banner, super.key});
+  final Widget? banner;
   final StatefulNavigationShell navigationShell;
-  final Widget? statusBanner;
 
   Future<void> _create(BuildContext context) async {
     final location = await showCampusSheet<String>(
@@ -33,7 +33,6 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final banner = statusBanner;
     final l10n = context.l10n;
     const destinations = CampusDestination.values;
     final index = navigationShell.currentIndex;
@@ -87,17 +86,12 @@ class AppShell extends StatelessWidget {
                     constraints: const BoxConstraints(
                       maxWidth: CampusGeometry.readingWidth,
                     ),
-                    child: SafeArea(
-                      top: banner != null,
-                      bottom: false,
-                      left: false,
-                      right: false,
-                      child: Column(
-                        children: [
-                          ?banner,
-                          Expanded(child: navigationShell),
-                        ],
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ?banner,
+                        Expanded(child: navigationShell),
+                      ],
                     ),
                   ),
                 ),
