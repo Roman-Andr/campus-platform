@@ -241,6 +241,7 @@ class ListingScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(
+        leading: listingBackButton(context),
         title: Text(l.listingDetails),
         actions: [
           if (listing.asData?.value case final item?
