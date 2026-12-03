@@ -3250,6 +3250,14 @@
   "@accountBlockBody": {
     "description": "How the server confirms that access can be restored"
   },
+  "accountBlockSignInBody": "Sign in again to check the block or to appeal, export your data, or delete your account.",
+  "@accountBlockSignInBody": {
+    "description": "Explains what is available after signing in again when a block revoked the session"
+  },
+  "accountBlockSignInAction": "Sign in again",
+  "@accountBlockSignInAction": {
+    "description": "Button that opens sign-in after a block revoked the session"
+  },
   "accountBlockReason": "Reason",
   "@accountBlockReason": {
     "description": "Label for the moderation reason"

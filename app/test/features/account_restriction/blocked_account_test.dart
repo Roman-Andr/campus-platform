@@ -29,6 +29,7 @@ const _refresh = '/api/v1/auth/token/refresh';
 const _signIn = '/api/v1/auth/sign-in';
 const _signOut = '/api/v1/auth/sign-out';
 const _deletion = '/api/v1/me/account-deletion';
+const _exports = '/api/v1/me/data-exports';
 
 class _Server {
   _Server({FakeHttpAdapter? transport})
@@ -39,10 +40,21 @@ class _Server {
           revoked = false;
           return jsonBody(200, _tokens(2));
         case _refresh:
+          if (revoked && confirmRevocation) {
+            if (offline) _noNetwork(request);
+            return problemBody(
+              403,
+              'account_blocked',
+              extra: {'detail': _reason, 'available_at': _end},
+            );
+          }
           if (revoked) return problemBody(401, 'refresh_token_invalid');
           if (offline) _noNetwork(request);
           return jsonBody(200, _tokens(1));
         case mePath:
+          if (revoked && confirmRevocation) {
+            return problemBody(401, 'unauthorized');
+          }
           if (offline) _noNetwork(request);
           if (revoked) return problemBody(401, 'unauthorized');
           if (blocked) {
@@ -55,12 +67,15 @@ class _Server {
           return jsonBody(200, _profile);
         case _deletion:
           if (blocked && request.method == 'POST') {
+            if (dropDeletion) _noNetwork(request);
             return jsonBody(200, {
               'scheduled_at': '2027-02-05T12:00:00Z',
               'postponed': false,
             });
           }
           return problemBody(404, 'not_found');
+        case _exports:
+          return jsonBody(200, {'items': <Object?>[], 'next_page': null});
         case _signOut:
           if (dropSignOut) {
             dropSignOut = false;
@@ -75,9 +90,11 @@ class _Server {
 
   final FakeHttpAdapter adapter;
   bool revoked = false;
+  bool confirmRevocation = false;
   bool blocked = false;
   bool offline = false;
   bool dropSignOut = false;
+  bool dropDeletion = false;
 
   static final _profile = {
     ...userJson,
@@ -128,10 +145,12 @@ Future<void> _login(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
-  testWidgets('confirmed block allows scheduling account deletion', (
+  testWidgets('blocked account can retry a lost deletion request', (
     tester,
   ) async {
-    final server = _Server()..blocked = true;
+    final server = _Server()
+      ..blocked = true
+      ..dropDeletion = true;
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(
         const AppSettings(language: AppLanguage.english),
@@ -151,15 +170,25 @@ void main() {
     );
     final request = find.widgetWithText(FilledButton, 'Delete account');
     await tester.ensureVisible(request);
-    await tester.tap(request);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Schedule deletion'));
-    await tester.pumpAndSettle();
+    Future<void> requestDeletion() async {
+      await tester.tap(request);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Schedule deletion'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    }
+
+    await requestDeletion();
+    expect(find.textContaining('connection'), findsWidgets);
+    server.dropDeletion = false;
+    await requestDeletion();
     expect(find.text('Cancel deletion'), findsOneWidget);
-    expect(
-      server.adapter.sent.singleWhere((r) => r.path == _deletion).method,
-      'POST',
-    );
+    final keys = server.adapter.sent
+        .where((r) => r.path == _deletion && r.method == 'POST')
+        .map((r) => r.headers[idempotencyKeyHeader])
+        .toList();
+    expect(keys.length, greaterThan(1));
+    expect(keys.toSet(), hasLength(1));
+    expect(keys.first, isA<String>());
   });
 
   testWidgets('blocked sign-in protects deep links, back and a pushed route', (
@@ -304,6 +333,103 @@ void main() {
     expect(router.state.matchedLocation, AppRoutes.signIn);
     expect(router.canPop(), isFalse);
     expect(container.read(accountRestrictionProvider), isNull);
+  });
+
+  testWidgets('revoked device confirms the block after reconnecting', (
+    tester,
+  ) async {
+    final connectivity = StreamController<bool>();
+    addTearDown(connectivity.close);
+    final server = _Server();
+    final realtime = FakeCentrifugeClient();
+    addTearDown(realtime.close);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server.adapter,
+      network: connectivity.stream,
+      overrides: [realtimeClientProvider.overrideWithValue(realtime)],
+    );
+    final router = container.read(appRouterProvider);
+    unawaited(router.push(AppRoutes.settings));
+    await tester.pumpAndSettle();
+    final firstRefresh = server.adapter.sent
+        .where((r) => r.path == _refresh)
+        .length;
+
+    server
+      ..revoked = true
+      ..blocked = true
+      ..confirmRevocation = true
+      ..offline = true;
+    realtime.failUnauthorized(code: 3503);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Verify account access'), findsOneWidget);
+    expect(find.text(_reason), findsNothing);
+
+    connectivity.add(false);
+    await tester.pumpAndSettle();
+    server.offline = false;
+    connectivity.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Account blocked'), findsOneWidget);
+    expect(find.text(_reason), findsOneWidget);
+    expect(find.textContaining('13:04'), findsOneWidget);
+    expect(find.textContaining('UTC+3'), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    expect(await container.read(authSessionProvider).token, isNull);
+    expect(await container.read(authStorageProvider).read(), isNull);
+    final attempts = server.adapter.sent
+        .where((r) => r.path == _refresh)
+        .skip(firstRefresh)
+        .toList();
+    expect(attempts.length, greaterThan(1));
+    final key = attempts.first.headers[idempotencyKeyHeader];
+    expect(key, isA<String>());
+    for (final attempt in attempts) {
+      expect(attempt.headers['Authorization'], isNull);
+      expect(attempt.headers[idempotencyKeyHeader], key);
+      expect(attempt.json, attempts.first.json);
+    }
+
+    for (final path in [
+      AppRoutes.appealsDecisionOf(_decision),
+      AppRoutes.blockedDataExports,
+      AppRoutes.blockedAccountDeletion,
+      AppRoutes.settings,
+    ]) {
+      router.go(path);
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, AppRoutes.accountBlocked);
+    }
+    expect(find.text('Appeal the block'), findsNothing);
+    expect(find.text('Export my data'), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
+
+    await tester.tap(find.text('Sign in again'));
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, AppRoutes.signIn);
+    expect(find.text(_reason), findsNothing);
+    await _login(tester, container);
+
+    expect(find.text('Appeal the block'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
+    final export = find.text('Export my data');
+    await tester.ensureVisible(export);
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, AppRoutes.blockedDataExports);
+    expect(find.text('You have no export requests yet.'), findsOneWidget);
+    expect(
+      server.adapter.sent
+          .singleWhere((r) => r.path == _exports)
+          .headers['Authorization'],
+      'Bearer access-2',
+    );
+
+    server.blocked = false;
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, AppRoutes.home);
   });
 
   testWidgets('revoked sessions sign out before the restricted sign-in', (
