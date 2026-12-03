@@ -98,6 +98,7 @@ export function OfficialListsPage() {
   const [file, setFile] = useState<File>();
   const [confirming, setConfirming] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const intent = useRef<UploadIntent | undefined>(undefined);
 
   const cities = useQuery({
@@ -254,7 +255,9 @@ export function OfficialListsPage() {
           if (!upload.isPending) setConfirming(false);
         }}
       >
-        <DialogTitle>{t('app.officialLists.replaceTitle')}</DialogTitle>
+        <DialogTitle component="h2" ref={confirmationTitle} tabIndex={-1}>
+          {t('app.officialLists.replaceTitle')}
+        </DialogTitle>
         <DialogContent>
           <Typography>{t('app.officialLists.replaceText')}</Typography>
           {upload.error && (
@@ -281,7 +284,11 @@ export function OfficialListsPage() {
           <Button
             disabled={upload.isPending}
             onClick={() => {
-              if (intent.current) upload.mutate(intent.current);
+              const current = intent.current;
+              if (!current || upload.isPending) return;
+              // Disabling the action would move focus outside the dialog in Chromium.
+              confirmationTitle.current?.focus();
+              upload.mutate(current);
             }}
           >
             {t('app.officialLists.submit')}
