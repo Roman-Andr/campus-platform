@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from typing import Any, cast
 from uuid import UUID, uuid7
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,7 @@ from campus.core.i18n import N_
 from campus.core.outbox import add_message
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHATS,
     PERSONAL_KIND,
@@ -46,7 +47,7 @@ from campus.modules.chat.models import (
     ChatReadState,
 )
 from campus.modules.files import File
-from campus.modules.identity import User, serialize_contact_pair
+from campus.modules.identity import User, active_block, serialize_contact_pair
 from campus.modules.listings import (
     RELATED_INTERACTION_STATUSES,
     Interaction,
@@ -55,11 +56,12 @@ from campus.modules.listings import (
     readable,
 )
 from campus.modules.notifications import CHAT_MESSAGE_RECEIVED, notify
-from campus.modules.realtime import grant_chat_access, revoke_chat_access
+from campus.modules.realtime import grant_chat_access
 from campus.modules.university import AccountType
 
 MESSAGE_TOPIC = "chat.message"
 READ_TOPIC = "chat.read"
+PEER_READ_TOPIC = "chat.peer_read"
 PRESENCE_TOPIC = "chat.presence"
 ACTIVE_ACCOUNT_TYPES = (AccountType.STUDENT, AccountType.EMPLOYEE)
 
@@ -409,6 +411,100 @@ async def chat_read_states(
     return states
 
 
+def personal_peer(chat: Chat, user_id: UUID) -> UUID | None:
+    if chat.kind == PERSONAL_KIND:
+        if chat.user_low_id == user_id:
+            return chat.user_high_id
+        if chat.user_high_id == user_id:
+            return chat.user_low_id
+    return None
+
+
+async def receipt_allowed(
+    session: AsyncSession, chat: Chat, reader_id: UUID, author_id: UUID
+) -> bool:
+    """Check the membership and contact policy for the receipt's direction."""
+    participants = (reader_id, author_id)
+    active_count = await session.scalar(
+        select(func.count())
+        .select_from(ChatMember)
+        .where(
+            ChatMember.chat_id == chat.id,
+            ChatMember.user_id.in_(participants),
+            ChatMember.left_at.is_(None),
+        )
+    )
+    return (
+        active_count == len(participants)
+        and await can_contact(
+            session,
+            reader_id,
+            author_id,
+            linked=chat.listing_id is not None or chat.interaction_id is not None,
+        )
+        and await active_block(session, reader_id) is None
+        and await active_block(session, author_id) is None
+    )
+
+
+async def peer_read_through(
+    session: AsyncSession, chat: Chat, author_id: UUID
+) -> int | None:
+    reader_id = personal_peer(chat, author_id)
+    if reader_id is None:
+        return None
+    sequence = await session.scalar(
+        select(ChatReadState.confirmed_read_sequence).where(
+            ChatReadState.chat_id == chat.id,
+            ChatReadState.user_id == reader_id,
+        )
+    )
+    if sequence is not None and await receipt_allowed(
+        session, chat, reader_id, author_id
+    ):
+        return sequence
+    return None
+
+
+async def record_peer_receipt(
+    session: AsyncSession, chat: Chat, reader_id: UUID, author_id: UUID, through: int
+) -> None:
+    if not await receipt_allowed(session, chat, reader_id, author_id):
+        return
+    sequence = await session.scalar(
+        select(ChatMessageHistory.sequence)
+        .where(
+            ChatMessageHistory.chat_id == chat.id,
+            ChatMessageHistory.sender_id == author_id,
+            ChatMessageHistory.sequence <= through,
+            ChatMessageHistory.deleted_at.is_(None),
+        )
+        .order_by(ChatMessageHistory.sequence.desc())
+        .limit(1)
+    )
+    if sequence is None:
+        return
+    advanced = await session.scalar(
+        update(ChatReadState)
+        .where(
+            ChatReadState.chat_id == chat.id,
+            ChatReadState.user_id == reader_id,
+            or_(
+                ChatReadState.confirmed_read_sequence.is_(None),
+                ChatReadState.confirmed_read_sequence < sequence,
+            ),
+        )
+        .values(confirmed_read_sequence=sequence)
+        .returning(ChatReadState.confirmed_read_sequence)
+    )
+    if advanced is not None:
+        add_message(
+            session,
+            PEER_READ_TOPIC,
+            {"chat_id": str(chat.id), "author_id": str(author_id)},
+        )
+
+
 async def mark_chat_read(
     session: AsyncSession, *, chat_id: UUID, user_id: UUID, through_id: UUID
 ) -> tuple[int, int]:
@@ -418,10 +514,15 @@ async def mark_chat_read(
     the same chat: a message of another chat and a nonexistent one both hide
     as ``404``. The upsert takes the maximum in one statement, so a delayed
     request of a second device cannot move the cursor back and two parallel
-    marks converge on the larger position without a lock. The committed
+    marks converge on the larger position. The committed
     position is announced to the member's other devices through the outbox.
     """
-    await require_membership(session, chat_id, user_id)
+    chat = await require_membership(session, chat_id, user_id)
+    author_id = personal_peer(chat, user_id)
+    if author_id is not None:
+        # Use the same lock order as sending a personal message.
+        await serialize_contact_pair(session, user_id, author_id)
+        chat = await require_membership(session, chat_id, user_id, lock=True)
     sequence = await session.scalar(
         select(ChatMessageHistory.sequence).where(
             ChatMessageHistory.id == through_id,
@@ -466,6 +567,8 @@ async def mark_chat_read(
             "occurred_at": now.isoformat(),
         },
     )
+    if author_id is not None:
+        await record_peer_receipt(session, chat, user_id, author_id, sequence)
     return int(cursor), unread
 
 
@@ -564,7 +667,7 @@ async def leave_chat(session: AsyncSession, chat_id: UUID, user_id: UUID) -> boo
         return False
     now = clock.now()
     member.left_at = now
-    await revoke_chat_access(session, chat_id, user_id)
+    await revoke_membership_access(session, chat_id, user_id)
     remaining = await session.scalar(
         select(func.count())
         .select_from(ChatMember)

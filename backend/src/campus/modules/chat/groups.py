@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHAT_KINDS,
     GROUP_CHATS,
@@ -29,7 +30,7 @@ from campus.modules.chat.models import (
     ChatMember,
 )
 from campus.modules.listings import Interaction, InteractionStatus, Listing
-from campus.modules.realtime import grant_chat_access, revoke_chat_access
+from campus.modules.realtime import grant_chat_access
 
 
 async def group_chat_of(
@@ -130,7 +131,7 @@ async def sync_group_chat(session: AsyncSession, listing: Listing) -> Chat | Non
         if user_id in desired or member.left_at is not None:
             continue
         member.left_at = now
-        await revoke_chat_access(session, chat.id, user_id)
+        await revoke_membership_access(session, chat.id, user_id)
     chat.empty_since = None if desired else now
     chat.updated_at = now
     await session.flush()
