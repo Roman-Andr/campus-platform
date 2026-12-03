@@ -686,6 +686,32 @@ void main() {
     expect(find.byKey(const Key('feed-search')).hitTestable(), findsOneWidget);
   });
 
+  testWidgets('listing Back returns to the conversation that opened it', (
+    tester,
+  ) async {
+    _setViewWidth(tester, 1440);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      overrides: _chatOverrides(),
+    );
+    final router = container.read(appRouterProvider);
+    unawaited(router.push<void>(AppRoutes.chatOf('example')));
+    await tester.pumpAndSettle();
+    final draft = find.byKey(const Key('chat-input'));
+    await tester.enterText(draft, 'Back preserves the caller');
+    unawaited(router.push<void>('/listings/example'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListingScreen), findsOneWidget);
+    expect(find.byType(NavigationRail).hitTestable(), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(
+      tester.widget<TextField>(draft).controller!.text,
+      'Back preserves the caller',
+    );
+  });
+
   testWidgets('restores a cold chat anchor after sign-in', (tester) async {
     _coldLink(tester, '/chats/example?message=42');
     final container = await tester.pumpCampusApp(
