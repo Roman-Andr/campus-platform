@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
@@ -153,9 +154,12 @@ String reviewTimeLabel(
   DateTime instant, {
   String? timezone,
   String? city,
+  tz.Location? deviceLocation,
 }) {
   if (timezone == null) {
-    final local = instant.toLocal();
+    final local = deviceLocation == null
+        ? instant.toLocal()
+        : tz.TZDateTime.from(instant, deviceLocation);
     return '${DateFormat.yMd(l.localeName).format(local)}, '
         '${DateFormat.Hm(l.localeName).format(local)}';
   }
@@ -165,19 +169,21 @@ String reviewTimeLabel(
     city: city ?? timezone,
     l10n: l,
     includeDate: true,
+    deviceLocation: deviceLocation,
   );
 }
 
 /// The city clock of a listing, as [reviewTimeLabel] expects it.
 String Function(DateTime instant) reviewCityTime(
   ListingOutput? listing,
-  AppLocalizations l,
-) =>
+  AppLocalizations l, {
+  tz.Location? deviceLocation,
+}) =>
     (instant) => reviewTimeLabel(
       l,
       instant,
       timezone: listing?.cityTimezone,
-      city: listing?.cityTimezone,
+      deviceLocation: deviceLocation,
     );
 
 /// Why nothing can be written or read, in the words of the viewer.

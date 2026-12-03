@@ -333,7 +333,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     ListingOutput? listing,
     AppLocalizations l,
   ) {
-    final cityTime = reviewCityTime(listing, l);
+    final cityTime = reviewCityTime(
+      listing,
+      l,
+      deviceLocation: ref.watch(reviewDeviceLocationProvider),
+    );
     final phase = reviewPhaseOf(state);
     final mine = reviewMine(state);
     final editing = _editing && phase == ReviewPhase.editable;

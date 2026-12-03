@@ -84,8 +84,14 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
         ?.where((place) => place.id == me?.cityId)
         .firstOrNull
         ?.name;
-    String cityTime(DateTime instant) =>
-        reviewTimeLabel(l, instant, timezone: timezone, city: city);
+    final deviceLocation = ref.watch(reviewDeviceLocationProvider);
+    String cityTime(DateTime instant) => reviewTimeLabel(
+      l,
+      instant,
+      timezone: timezone,
+      city: city,
+      deviceLocation: deviceLocation,
+    );
     final loaded = page != null;
     return FlowScaffold(
       title: own ? l.profileReviewsTitle : l.profileParticipantReviewsTitle,

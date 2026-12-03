@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
@@ -12,6 +13,10 @@ import '../../listings/application/listings.dart' show listingRetry;
 import '../../profile/application/my_profile.dart';
 
 part 'review.g.dart';
+
+/// Override the device zone when rendering reviews in a controlled environment.
+/// A null value uses the system zone at the time of the displayed instant.
+final reviewDeviceLocationProvider = Provider<tz.Location?>((ref) => null);
 
 /// Client-side parameters of the review rules (ТЗ, Приложение 4).
 ///

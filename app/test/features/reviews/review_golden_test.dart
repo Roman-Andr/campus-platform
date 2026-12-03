@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/features/public_profile/data/public_profile_api.dart';
 import 'package:campus/src/features/public_profile/domain/public_profile.dart';
+import 'package:campus/src/features/reviews/application/review.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -40,18 +43,27 @@ void main() {
     );
   });
 
-  for (final name in [
-    'compose',
-    'waiting',
-    'conflict',
-    'expired',
-    'empty',
-    'published',
-    'reputation_dark',
-    'reputation_explainer_dark',
-    'compose_large_dark',
+  for (final (name, remoteZone) in [
+    for (final name in [
+      'compose',
+      'waiting',
+      'conflict',
+      'expired',
+      'empty',
+      'published',
+      'reputation_dark',
+      'reputation_explainer_dark',
+      'compose_large_dark',
+    ])
+      (name, false),
+    ('published', true),
+    ('compose_large_dark', true),
   ]) {
-    testWidgets('$name review layout', (tester) async {
+    final suffix = remoteZone ? '_remote_zone' : '';
+    final deviceZoneOverride = reviewDeviceLocationProvider.overrideWithValue(
+      remoteZone ? tz.UTC : cityLocation('Europe/Moscow'),
+    );
+    testWidgets('$name$suffix review layout', (tester) async {
       final large = name == 'compose_large_dark';
       final dark = large || name.startsWith('reputation_');
       final settings = InMemorySettingsRepository(
@@ -93,6 +105,7 @@ void main() {
           viewer: name == 'empty' ? reviewAuthorId : reviewParticipantId,
           photoImageFactory: (_, {required cacheKey}) => portrait,
           overrides: [
+            deviceZoneOverride,
             publicProfileApiProvider.overrideWithValue(
               FakePublicProfileApi()
                 ..profile = const PublicProfile(
@@ -142,6 +155,7 @@ void main() {
           size: size,
           settings: settings,
           photoImageFactory: (_, {required cacheKey}) => lamp,
+          overrides: [deviceZoneOverride],
         );
         if (name == 'compose' || name == 'conflict' || large) {
           await tester.tap(find.byKey(const Key('review-star-4')));
@@ -178,13 +192,25 @@ void main() {
       if (large) {
         await tester.ensureVisible(find.text('Оставить отзыв'));
         await settle(tester);
+        expect(
+          find.text(
+            '12.02.2020, 18:00${remoteZone ? ', Europe/Moscow, UTC+3' : ''}',
+          ),
+          findsOneWidget,
+        );
+      }
+      if (name == 'published') {
+        expect(
+          find.text('20.11.2026, 15:00${remoteZone ? ', Moscow, UTC+3' : ''}'),
+          findsNWidgets(2),
+        );
       }
       expect(tester.takeException(), isNull);
       await expectLater(
         name == 'reputation_explainer_dark'
             ? find.byType(Navigator).first
             : find.byType(Scaffold).last,
-        matchesGoldenFile('goldens/$name.png'),
+        matchesGoldenFile('goldens/$name$suffix.png'),
       );
       if (large) {
         final input = find.byKey(const Key('review-text'));
