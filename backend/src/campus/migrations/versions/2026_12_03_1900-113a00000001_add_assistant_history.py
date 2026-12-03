@@ -21,7 +21,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("request_key", sa.Uuid(), nullable=False),
+        sa.Column("request_key", sa.Uuid()),
         sa.Column("prompt", sa.Text(), nullable=False),
         sa.Column("answer", sa.Text()),
         sa.Column("tokens", sa.BigInteger()),

@@ -3,15 +3,20 @@ import 'package:dio/dio.dart';
 import 'streaming_adapter_native.dart'
     if (dart.library.js_interop) 'streaming_adapter_web.dart';
 
-void useStreamingTransport(Dio dio) {
-  dio.httpClientAdapter = streamingAdapter(dio.httpClientAdapter);
-  useStreamingTransformer(dio);
+void useStreamingTransport(Dio dio, HttpClientAdapter? adapter) {
+  dio.httpClientAdapter = adapter ?? streamingAdapter(dio.httpClientAdapter);
+  dio.transformer = _StreamingTransformer(dio.transformer);
 }
 
-void useStreamingTransformer(Dio dio) =>
-    dio.transformer = _StreamingTransformer();
+class _StreamingTransformer extends Transformer {
+  _StreamingTransformer(this._delegate);
 
-class _StreamingTransformer extends FusedTransformer {
+  final Transformer _delegate;
+
+  @override
+  Future<String> transformRequest(RequestOptions options) =>
+      _delegate.transformRequest(options);
+
   @override
   Future<dynamic> transformResponse(
     RequestOptions options,
@@ -22,7 +27,7 @@ class _StreamingTransformer extends FusedTransformer {
     final decodeProblem =
         options.responseType == ResponseType.stream &&
         !options.validateStatus(responseBody.statusCode);
-    return super.transformResponse(
+    return _delegate.transformResponse(
       decodeProblem
           ? options.copyWith(responseType: ResponseType.json)
           : options,

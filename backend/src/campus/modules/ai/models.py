@@ -69,7 +69,7 @@ class AssistantTurn(Entity):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("identity_user.id", ondelete="CASCADE")
     )
-    request_key: Mapped[UUID]
+    request_key: Mapped[UUID | None]
     prompt: Mapped[str] = mapped_column(Text)
     answer: Mapped[str | None] = mapped_column(Text)
     tokens: Mapped[int | None] = mapped_column(BigInteger)

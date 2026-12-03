@@ -60,12 +60,7 @@ Dio _createTransport(
       receiveTimeout: config.receiveTimeout,
     ),
   );
-  if (adapter == null) {
-    useStreamingTransport(dio);
-  } else {
-    dio.httpClientAdapter = adapter;
-    useStreamingTransformer(dio);
-  }
+  useStreamingTransport(dio, adapter);
   dio.interceptors.add(ClientHeadersInterceptor(client, language));
   return dio;
 }

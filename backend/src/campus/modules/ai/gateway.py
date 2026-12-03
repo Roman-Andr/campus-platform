@@ -1,7 +1,7 @@
 """The only caller of AI providers, for both text and embedding requests."""
 
 import asyncio
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, overload
@@ -144,7 +144,7 @@ class AiGateway:
         *,
         instructions: str,
         history: tuple[tuple[str, str], ...],
-    ) -> AsyncIterator[str | TextDone]:
+    ) -> AsyncGenerator[str | TextDone]:
         """Stream restored text and report final usage after settling the quota."""
         async with self._prepare(
             user_id, _Text(prompt, instructions, history)

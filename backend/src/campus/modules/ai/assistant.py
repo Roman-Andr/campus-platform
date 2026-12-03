@@ -119,7 +119,7 @@ class AssistantStreamRoute(ApiRoute):
             UUID,
             Header(
                 alias=IDEMPOTENCY_KEY_HEADER,
-                description="Repeat a completed exchange while it is retained.",
+                description="Replay a completed exchange within the key window.",
             ),
         ],
     ) -> None:
@@ -130,7 +130,7 @@ router = api_router(tags=["Assistant"])
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 
 
-def _completed(user_id: UUID, settings: Settings) -> Select[tuple[AssistantTurn]]:
+def _completed(user_id: UUID, settings: Settings) -> Select[AssistantTurn]:
     return (
         select(AssistantTurn)
         .where(
@@ -259,13 +259,15 @@ async def send_assistant_message(
         )
     )
     if existing is not None:
-        if existing.prompt != body.text:
-            raise ProblemError(IDEMPOTENCY_KEY_REUSED)
-        if existing.answer is None:
-            raise ProblemError(ASSISTANT_BUSY)
-        if existing.created_at > now - settings.assistant_history_retention:
+        if existing.created_at > now - min(
+            settings.idempotency_key_ttl, settings.assistant_history_retention
+        ):
+            if existing.prompt != body.text:
+                raise ProblemError(IDEMPOTENCY_KEY_REUSED)
+            if existing.answer is None:
+                raise ProblemError(ASSISTANT_BUSY)
             return AssistantStream(_replay(_exchange(existing)))
-        await session.delete(existing)
+        existing.request_key = None
         await session.flush()
 
     pending = await session.scalar(
@@ -309,6 +311,7 @@ async def _answer(
     sessions: async_sessionmaker[AsyncSession] = request.app.state.session_factory
     fragments: list[str] = []
     completed = False
+    problem: ProblemError | None = None
     try:
         gateway = AiGateway(sessions, settings)
         stream = gateway.stream_text(
@@ -329,10 +332,10 @@ async def _answer(
                     fragments.append(chunk)
                     yield _frame(AssistantEvent(event="delta", text=chunk))
     except ProblemError as exc:
-        yield _problem_frame(request, exc)
+        problem = exc
     except Exception as exc:
         log.error("assistant_stream_failed", error_type=type(exc).__name__)
-        yield _problem_frame(request, ProblemError(INTERNAL_ERROR))
+        problem = ProblemError(INTERNAL_ERROR)
     finally:
         if not completed:
             with CancelScope(shield=True):
@@ -343,10 +346,14 @@ async def _answer(
                             AssistantTurn.answer.is_(None),
                         )
                     )
+    if problem is not None:
+        yield _problem_frame(request, problem)
 
 
 def _problem_frame(request: Request, exc: ProblemError) -> bytes:
-    problem = Problem.model_validate(json.loads(problem_from_error(request, exc).body))
+    problem = Problem.model_validate(
+        json.loads(bytes(problem_from_error(request, exc).body))
+    )
     return _frame(AssistantEvent(event="error", problem=problem))
 
 
@@ -376,11 +383,23 @@ async def purge_assistant_history(
     sessions: async_sessionmaker[AsyncSession],
     settings: Settings,
 ) -> dict[str, int]:
-    async with sessions.begin() as session:
-        result = await session.execute(
-            delete(AssistantTurn).where(
-                AssistantTurn.created_at
-                <= clock.now() - settings.assistant_history_retention,
-            )
+    expired = (
+        delete(AssistantTurn)
+        .where(
+            AssistantTurn.created_at
+            <= clock.now() - settings.assistant_history_retention
         )
-        return {"exchanges": int(result.rowcount)}
+        .returning(AssistantTurn.id)
+        .cte()
+    )
+    async with sessions.begin() as session:
+        count = await session.scalar(select(func.count()).select_from(expired))
+        await session.execute(
+            update(AssistantTurn)
+            .where(
+                AssistantTurn.request_key.is_not(None),
+                AssistantTurn.created_at <= clock.now() - settings.idempotency_key_ttl,
+            )
+            .values(request_key=None)
+        )
+        return {"exchanges": count or 0}
