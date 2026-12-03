@@ -437,6 +437,15 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
               ],
             ),
           ),
+        if (!editing)
+          FormSection(
+            title: l.listingLocalEventPhotos,
+            child: ListingPhotosField(
+              enabled: true,
+              onPickingChanged: (picking) =>
+                  setState(() => _pickingPhotos = picking),
+            ),
+          ),
         FormSection(
           title: l.eventEditorSchedule,
           child: EditorFieldGroup(
@@ -555,15 +564,6 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
                       : (value) => setState(() => audience = value!),
                 ),
               ],
-            ),
-          ),
-        if (!editing)
-          FormSection(
-            title: l.listingLocalEventPhotos,
-            child: ListingPhotosField(
-              enabled: true,
-              onPickingChanged: (picking) =>
-                  setState(() => _pickingPhotos = picking),
             ),
           ),
         ListingTrustFields(draft: _trust),

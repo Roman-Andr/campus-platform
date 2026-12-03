@@ -48,16 +48,18 @@ class ListingDrafts {
           .go();
 
   Future<Set<ListingDraftKind>> newDrafts() async {
+    final table = _db.listingFeeds;
     final rows =
-        await (_db.select(_db.listingFeeds)..where(
-              (t) =>
-                  t.owner.equals(_owner) &
-                  t.area.isIn(
-                    ListingDraftKind.values.map((kind) => _area(kind, null)),
-                  ),
-            ))
+        await (_db.selectOnly(table)
+              ..addColumns([table.area])
+              ..where(
+                table.owner.equals(_owner) &
+                    table.area.isIn(
+                      ListingDraftKind.values.map((kind) => _area(kind, null)),
+                    ),
+              ))
             .get();
-    final areas = rows.map((row) => row.area).toSet();
+    final areas = rows.map((row) => row.read(table.area)).toSet();
     return {
       for (final kind in ListingDraftKind.values)
         if (areas.contains(_area(kind, null))) kind,

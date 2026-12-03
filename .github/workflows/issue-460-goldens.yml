@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: issue-460-goldens-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   goldens:
     if: github.head_ref == 'feat/460-listing-editor-polish'
