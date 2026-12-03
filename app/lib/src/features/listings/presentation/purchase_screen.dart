@@ -542,6 +542,8 @@ class PurchaseSummary extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 label: l.purchaseUnitPriceValue(formatPurchaseMoney(l, price)),
               ),
+            if (listing.purchaseUnitLabel case final unit?)
+              Text(l.purchaseUnitValue(unit)),
             Text(
               purchaseCollectedLabel(l, listing),
               key: const Key('purchase-collected'),
