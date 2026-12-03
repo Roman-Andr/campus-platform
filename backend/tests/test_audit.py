@@ -663,6 +663,37 @@ async def test_journal_filters_and_pages(staff: Staff) -> None:
     assert invalid.headers["content-type"] == "application/problem+json"
 
 
+async def test_own_case_pages_with_identical_timestamps(staff: Staff) -> None:
+    moderator = staff.id("moderator")
+    expected = []
+    with time_machine.travel(datetime(2026, 1, 1, tzinfo=UTC), tick=False):
+        for participant in (moderator, staff.id("student"), moderator):
+            record = await record_action(
+                staff.auth.db,
+                actor_id=moderator,
+                action="moderation.dispute.decide",
+                object_type="dispute",
+                participant_ids=[participant],
+            )
+            if participant == moderator:
+                expected.append(str(record.id))
+    await staff.auth.db.commit()
+
+    first = await journal(staff.admin, own_case="true", size=1)
+    assert first.status_code == 200, first.text
+    page = first.json()
+    assert page["next_page"] is not None
+    second = await journal(
+        staff.admin, own_case="true", size=1, cursor=page["next_page"]
+    )
+    assert second.status_code == 200, second.text
+    last = second.json()
+    assert last["next_page"] is None
+    assert [item["id"] for item in page["items"] + last["items"]] == sorted(
+        expected, reverse=True
+    )
+
+
 async def test_journal_is_in_openapi(staff: Staff) -> None:
     schema = (await staff.auth.client.get("/api/v1/openapi.json")).json()
     operation = schema["paths"][JOURNAL]["get"]

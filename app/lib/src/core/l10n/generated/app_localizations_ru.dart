@@ -2391,6 +2391,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatIncomingRead => 'Прочитано вами';
 
   @override
+  String get chatOutgoingRead => 'Прочитано собеседником';
+
+  @override
   String get chatGroupInputHint => 'Сообщение в группу';
 
   @override

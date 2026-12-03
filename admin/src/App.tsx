@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, useLocation } from 'react-router-dom';
 import { i18nProvider } from './i18n';
 import { Layout } from './layout/Layout';
 import { AffiliationCardPage } from './pages/AffiliationCardPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
 import { AnnouncementsPage } from './pages/announcements/AnnouncementsPage';
@@ -36,6 +37,7 @@ const Panel = () => {
         <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
         <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
         <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
+        <Route path="/audit" element={<AuditLogPage />} />
         <Route
           path="/documents/:documentId?"
           element={
