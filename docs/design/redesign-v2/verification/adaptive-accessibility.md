@@ -59,9 +59,9 @@ files under `app/test`.
 - The compact navigation bar drops out of focus traversal and semantics
   while the system keyboard covers it. Dismissing the keyboard restores
   navigation and leaves the current branch and input intact.
-- The item editor's footer actions move into its scroll area while the
-  keyboard is open, so users can reach validation and submit on short
-  screens.
+- The item editor's footer actions move into its scroll area when an
+  open keyboard leaves a short viewport, so validation and submit stay
+  reachable together.
 - The headman scan result announces the holder's name through the visible
   title. Its avatar is decorative.
 

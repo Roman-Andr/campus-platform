@@ -57,8 +57,19 @@ class EditorScaffold extends StatelessWidget {
   final TextStyle? titleStyle;
 
   @override
-  Widget build(BuildContext context) {
-    final inlineActions = MediaQuery.viewInsetsOf(context).bottom > 0;
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+      return _scaffold(
+        context,
+        inlineActions:
+            keyboard > 0 &&
+            constraints.maxHeight - keyboard < CampusGeometry.target * 5,
+      );
+    },
+  );
+
+  Widget _scaffold(BuildContext context, {required bool inlineActions}) {
     final showAppBar =
         !titleInBody ||
         leading != null ||

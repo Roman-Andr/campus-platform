@@ -4,7 +4,6 @@ import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/home/presentation/discovery_tiles.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,15 +26,6 @@ Widget _app(Widget child, {required Locale locale, required double scale}) =>
       ),
       home: child,
     );
-
-Iterable<SemanticsNode> _traverse(SemanticsNode node) sync* {
-  yield node;
-  for (final child in node.debugListChildrenInOrder(
-    DebugSemanticsDumpOrder.traversalOrder,
-  )) {
-    yield* _traverse(child);
-  }
-}
 
 void main() {
   for (final (size, scale, language) in [
@@ -74,9 +64,9 @@ void main() {
         l.discoveryEvents,
         l.discoveryPurchases,
       ];
-      final nodes = _traverse(
-        tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!,
-      ).where((node) => node.flagsCollection.isButton);
+      final nodes = tester.semantics.simulatedAccessibilityTraversal().where(
+        (node) => node.flagsCollection.isButton,
+      );
       expect([
         for (final node in nodes)
           for (final label in labels)
@@ -172,8 +162,10 @@ void main() {
     expect(find.text(error).hitTestable(), findsOneWidget);
 
     await tester.enterText(title, 'Учебник');
+    await tester.pumpAndSettle();
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
+    expect(submit.hitTestable(), findsOneWidget);
     await tester.tap(submit);
     expect(published, isTrue);
     expect(controller.text, 'Учебник');
