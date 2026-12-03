@@ -346,7 +346,7 @@ class Settings(BaseSettings):
 
     # Background jobs: outbox messages and deadlines (specification, 4.3, 5.2).
     outbox_poll_interval: float = Field(
-        default=1.0, gt=0, description="Seconds between outbox polls when idle."
+        default=0.2, gt=0, description="Seconds between outbox polls when idle."
     )
     job_batch_size: int = Field(
         default=100, ge=1, description="Jobs run per pass before polling again."
