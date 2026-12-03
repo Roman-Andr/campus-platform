@@ -143,7 +143,7 @@ async def lock_affiliation_user(session: AsyncSession, user_id: UUID) -> User:
     user = await session.get(
         User, user_id, with_for_update=True, populate_existing=True
     )
-    if user is None:
+    if user is None or user.anonymized_at is not None:
         raise ProblemError(NOT_FOUND)
     return user
 

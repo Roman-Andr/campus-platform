@@ -36,7 +36,7 @@ from campus.core.web import (
     paginate,
 )
 from campus.core.web.auth import UNAUTHORIZED, Principal
-from campus.modules.identity.models import Session
+from campus.modules.identity.models import Session, User
 
 ACCOUNT_BLOCKED = ProblemType("account_blocked", 403, N_("Account blocked"), "{reason}")
 BLOCK_ACTION = "moderation.account.block"
@@ -47,10 +47,38 @@ ALLOWED_WHILE_BLOCKED = frozenset(
         "get_my_appeal_source",
         "submit_appeal",
         "export_my_data",
+        "get_my_account_deletion",
         "delete_my_account",
         "cancel_my_account_deletion",
         "sign_out",
     }
+)
+
+DELETION_MUTATIONS = frozenset({"delete_my_account", "cancel_my_account_deletion"})
+DELETION_RESTRICTED_ROUTES = frozenset(
+    {
+        "publish_giveaway",
+        "publish_loan",
+        "publish_help_request",
+        "publish_exchange",
+        "publish_skill",
+        "publish_publication",
+        "publish_listing",
+        "publish_event",
+        "publish_purchase",
+        "reserve_giveaway",
+        "offer_exchange",
+        "propose_lesson",
+        "repeat_lesson",
+        "respond_to_help",
+        "join_listing_waitlist",
+        "accept_place_offer",
+        "join_listing_purchase",
+        "signup_event",
+    }
+)
+ACCOUNT_DELETION_PENDING = ProblemType(
+    "account_deletion_pending", 403, N_("Account deletion pending")
 )
 
 
@@ -171,12 +199,22 @@ async def check_account_access(
     if target_id is not None:
         account_ids.add(target_id)
     for user_id in sorted(account_ids):
-        await lock_account_access(session, user_id, exclusive=user_id == target_id)
+        await lock_account_access(
+            session,
+            user_id,
+            exclusive=user_id == target_id or route_name in DELETION_MUTATIONS,
+        )
 
     if not await live_session(session, principal):
         raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
     block = await active_block(session, principal.user_id)
     if block is None:
+        if route_name in DELETION_RESTRICTED_ROUTES:
+            due_at = await session.scalar(
+                select(User.deletion_due_at).where(User.id == principal.user_id)
+            )
+            if due_at is not None:
+                raise ProblemError(ACCOUNT_DELETION_PENDING, available_at=due_at)
         return False
     if route_name not in ALLOWED_WHILE_BLOCKED:
         raise ProblemError(
