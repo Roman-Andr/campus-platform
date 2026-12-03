@@ -20,7 +20,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core import clock
+from campus.core.anonymization import DELETED_USER_NAME
+from campus.core.config import Locale
 from campus.core.db import Base, Entity, LocalizedName
+from campus.core.i18n import translate
 from campus.modules.university import (
     CODE_MAX_LENGTH,
     CODE_PATTERN,
@@ -66,6 +69,11 @@ class User(Entity):
         ),
     )
 
+    deletion_due_at: Mapped[datetime | None] = mapped_column(index=True)
+    deletion_retry_at: Mapped[datetime | None]
+    anonymized_at: Mapped[datetime | None]
+    last_sign_in_at: Mapped[datetime | None]
+
     email: Mapped[str] = mapped_column(String(320), unique=True)
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))
@@ -88,6 +96,11 @@ class User(Entity):
     area_privacy: Mapped[str] = mapped_column(
         String(8), default="students", server_default=text("'students'")
     )
+
+    def display_names(self, locale: Locale) -> tuple[str, str]:
+        if self.anonymized_at is not None:
+            return translate(DELETED_USER_NAME, locale), ""
+        return self.first_name, self.last_name
 
     @property
     def profile_complete(self) -> bool:

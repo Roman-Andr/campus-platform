@@ -4,6 +4,8 @@ enum ProblemCodeValue {
   accountAlreadyBlocked("account_already_blocked"),
   accountBlockEndInvalid("account_block_end_invalid"),
   accountBlocked("account_blocked"),
+  accountDeletionObligations("account_deletion_obligations"),
+  accountDeletionPending("account_deletion_pending"),
   affiliationChanged("affiliation_changed"),
   affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
@@ -163,6 +165,8 @@ enum ProblemCodeValue {
   panelSessionRequired("panel_session_required"),
   photoUnavailable("photo_unavailable"),
   profileIncomplete("profile_incomplete"),
+  publicationCityInvalid("publication_city_invalid"),
+  publicationPinDeadlineInvalid("publication_pin_deadline_invalid"),
   purchasePaymentCancelled("purchase_payment_cancelled"),
   purchasePaymentConfirmed("purchase_payment_confirmed"),
   purchasePaymentDisputed("purchase_payment_disputed"),
@@ -249,6 +253,12 @@ sealed class ProblemCode {
   );
   static const accountBlocked = ProblemCodeKnown(
     ProblemCodeValue.accountBlocked,
+  );
+  static const accountDeletionObligations = ProblemCodeKnown(
+    ProblemCodeValue.accountDeletionObligations,
+  );
+  static const accountDeletionPending = ProblemCodeKnown(
+    ProblemCodeValue.accountDeletionPending,
   );
   static const affiliationChanged = ProblemCodeKnown(
     ProblemCodeValue.affiliationChanged,
@@ -686,6 +696,12 @@ sealed class ProblemCode {
   );
   static const profileIncomplete = ProblemCodeKnown(
     ProblemCodeValue.profileIncomplete,
+  );
+  static const publicationCityInvalid = ProblemCodeKnown(
+    ProblemCodeValue.publicationCityInvalid,
+  );
+  static const publicationPinDeadlineInvalid = ProblemCodeKnown(
+    ProblemCodeValue.publicationPinDeadlineInvalid,
   );
   static const purchasePaymentCancelled = ProblemCodeKnown(
     ProblemCodeValue.purchasePaymentCancelled,
