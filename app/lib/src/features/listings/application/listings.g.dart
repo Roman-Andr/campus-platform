@@ -16,7 +16,7 @@ final class ListingFeedProvider
     extends $AsyncNotifierProvider<ListingFeed, PageListingOutput> {
   ListingFeedProvider._({
     required ListingFeedFamily super.from,
-    required Visibility super.argument,
+    required (Visibility, {bool items}) super.argument,
   }) : super(
          retry: listingRetry,
          name: r'listingFeedProvider',
@@ -32,7 +32,7 @@ final class ListingFeedProvider
   String toString() {
     return r'listingFeedProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -50,7 +50,7 @@ final class ListingFeedProvider
   }
 }
 
-String _$listingFeedHash() => r'be538e74766d2aa299d265297157bdda077bc348';
+String _$listingFeedHash() => r'36ed156e6d7dded71ebd3cd7f1aa7a19f6c23038';
 
 final class ListingFeedFamily extends $Family
     with
@@ -59,7 +59,7 @@ final class ListingFeedFamily extends $Family
           AsyncValue<PageListingOutput>,
           PageListingOutput,
           FutureOr<PageListingOutput>,
-          Visibility
+          (Visibility, {bool items})
         > {
   ListingFeedFamily._()
     : super(
@@ -70,18 +70,19 @@ final class ListingFeedFamily extends $Family
         isAutoDispose: true,
       );
 
-  ListingFeedProvider call(Visibility area) =>
-      ListingFeedProvider._(argument: area, from: this);
+  ListingFeedProvider call(Visibility area, {bool items = false}) =>
+      ListingFeedProvider._(argument: (area, items: items), from: this);
 
   @override
   String toString() => r'listingFeedProvider';
 }
 
 abstract class _$ListingFeed extends $AsyncNotifier<PageListingOutput> {
-  late final _$args = ref.$arg as Visibility;
-  Visibility get area => _$args;
+  late final _$args = ref.$arg as (Visibility, {bool items});
+  Visibility get area => _$args.$1;
+  bool get items => _$args.items;
 
-  FutureOr<PageListingOutput> build(Visibility area);
+  FutureOr<PageListingOutput> build(Visibility area, {bool items = false});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -95,7 +96,10 @@ abstract class _$ListingFeed extends $AsyncNotifier<PageListingOutput> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(_$args.$1, items: _$args.items),
+    );
   }
 }
 

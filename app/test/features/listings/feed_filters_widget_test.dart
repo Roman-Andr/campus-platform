@@ -171,28 +171,44 @@ void main() {
   testWidgets('the five tiles open their existing catalogs', (tester) async {
     english(tester);
     final server = FakeHttpAdapter();
-    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
-
-    String? requestedKind() =>
-        server.sent
-                .lastWhere((request) => request.path == '/api/v1/listings')
-                .query['kind']
-            as String?;
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    final router = container.read(appRouterProvider);
+    Map<String, dynamic> query() => server.sent
+        .lastWhere((request) => request.path == '/api/v1/listings')
+        .query;
 
     await tester.tap(find.byKey(const Key('discovery-things')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/things');
+    expect(query()['catalog'], 'items');
+    expect(query()['kind'], isNull);
+    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Give, borrow or swap'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('feed-filter-kind')));
     await tester.pumpAndSettle();
     expect(find.text('Giveaway'), findsOneWidget);
     expect(find.text('Exchange'), findsOneWidget);
     await tester.tap(find.text('Lending'));
     await tester.pumpAndSettle();
-    expect(requestedKind(), 'loan');
+    await tester.tap(find.byKey(const Key('feed-filters-apply')));
+    await tester.pumpAndSettle();
+    expect(query()['kind'], 'loan');
+    expect(query()['catalog'], 'items');
+
+    router.pop();
+    await tester.pumpAndSettle();
 
     for (final kind in ['skill', 'help', 'event', 'purchase']) {
-      await tester.tap(find.byKey(const Key('feed-filters-reset')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('discovery-$kind')));
       await tester.pumpAndSettle();
-      expect(requestedKind(), kind);
+      expect(query()['kind'], kind);
+      expect(query()['catalog'], isNull);
+      await tester.tap(find.byKey(const Key('feed-filters-reset')));
+      await tester.pumpAndSettle();
     }
   });
 

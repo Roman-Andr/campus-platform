@@ -26,16 +26,27 @@ import 'discovery_filters.dart';
 import 'discovery_tiles.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    this.items = false,
+    this.initialArea = Visibility.city,
+    super.key,
+  });
+
+  final bool items;
+  final Visibility initialArea;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  Visibility area = Visibility.city;
+  late Visibility area = widget.initialArea;
+  FeedFilterSelectionProvider get _filtersProvider =>
+      feedFilterSelectionProvider(items: widget.items);
+  NotifierProvider<FeedSearch, String> get _searchProvider =>
+      discoverySearchProvider(items: widget.items);
   final scroll = ScrollController();
-  late final search = TextEditingController(text: ref.read(feedSearchProvider));
+  late final search = TextEditingController(text: ref.read(_searchProvider));
   Timer? debounce;
 
   @override
@@ -48,14 +59,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _submitSearch(String value) {
     debounce?.cancel();
-    if (ref.read(feedSearchProvider) != value.trim() && scroll.hasClients) {
+    if (ref.read(_searchProvider) != value.trim() && scroll.hasClients) {
       scroll.jumpTo(0);
     }
-    ref.read(feedSearchProvider.notifier).search(value);
+    ref.read(_searchProvider.notifier).search(value);
   }
 
   void _apply(DiscoverySelection selection) {
-    final currentFilters = ref.read(feedFilterSelectionProvider).value;
+    final currentFilters = ref.read(_filtersProvider).value;
     if (selection.area == area && selection.filters == currentFilters) return;
     if (selection.area != area) {
       if (affiliationKind(selection.area) != null) {
@@ -65,9 +76,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     if (scroll.hasClients) scroll.jumpTo(0);
     if (selection.filters != currentFilters) {
-      unawaited(
-        ref.read(feedFilterSelectionProvider.notifier).apply(selection.filters),
-      );
+      unawaited(ref.read(_filtersProvider.notifier).apply(selection.filters));
     }
   }
 
@@ -83,6 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               : ref.watch(dormitoriesProvider(city)).value ?? [];
           return DiscoveryFiltersSheet(
             selection: (area: area, filters: filters),
+            items: widget.items,
             categories: {for (final item in categories) item.id: item.name},
             dormitories: {for (final item in dormitories) item.id: item.name},
           );
@@ -92,45 +102,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (mounted && selection != null) _apply(selection);
   }
 
-  Future<void> _openThings(FeedFilters filters) async {
-    final kind = await showCampusSheet<FeedKind>(
-      context: context,
-      builder: (context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: CampusSpace.page,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SectionHeading(title: context.l10n.discoveryThings),
-              for (final kind in thingKinds)
-                ListTile(
-                  title: Text(listingKindName(context.l10n, kind.apiValue)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pop(context, kind),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (mounted && kind != null) {
-      _apply((area: area, filters: filters.withKind(kind)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final query = ref.watch(feedSearchProvider);
-    final filters = ref.watch(feedFilterSelectionProvider).value;
-    final showingResults = query.isNotEmpty || !(filters?.isEmpty ?? true);
+    final query = ref.watch(_searchProvider);
+    final filters = ref.watch(_filtersProvider).value;
+    final showingResults =
+        widget.items || query.isNotEmpty || !(filters?.isEmpty ?? true);
     final profile = ref.watch(myProfileProvider);
     final kind = affiliationKind(area);
     final viewer = profile.hasError || profile.isLoading ? null : profile.value;
     final checkingArea = kind != null && profile.isLoading;
     final limitedArea = kind != null && viewer?.confirmedAreaId(kind) == null;
-    final provider = listingFeedProvider(area);
+    final provider = listingFeedProvider(area, items: widget.items);
     final feed = limitedArea || checkingArea ? null : ref.watch(provider);
     final online = ref.watch(networkStatusProvider);
     final theme = Theme.of(context);
@@ -181,7 +165,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final thingsPreview = home && feed?.hasError == false
         ? feed?.value?.items.where((item) {
             final itemKind = FeedKind.fromApi(item.kind);
-            return thingKinds.contains(itemKind) &&
+            return itemFeedKinds.contains(itemKind) &&
                 (item.previewUrl?.isNotEmpty ?? false) &&
                 canShowListing(item);
           }).firstOrNull
@@ -198,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Flexible(
               child: Text(
-                l.appTitle,
+                widget.items ? l.discoveryThings : l.appTitle,
                 style: home
                     ? theme.textTheme.headlineMedium?.copyWith(
                         color: palette.ink,
@@ -369,7 +353,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 DiscoveryTiles(
-                  onThings: () => _openThings(filters),
+                  onThings: () => context.push(AppRoutes.thingsOf(area)),
                   onKind: (kind) =>
                       _apply((area: area, filters: filters.withKind(kind))),
                   thingsPreview: thingsPreview,

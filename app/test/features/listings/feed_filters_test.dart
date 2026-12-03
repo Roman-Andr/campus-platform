@@ -132,16 +132,16 @@ void main() {
     addTearDown(container.dispose);
 
     expect(
-      await container.read(feedFilterSelectionProvider.future),
+      await container.read(feedFilterSelectionProvider().future),
       const FeedFilters(kind: FeedKind.giveaway),
     );
     const wanted = FeedFilters(
       kind: FeedKind.publication,
       categoryId: 'category-items',
     );
-    await container.read(feedFilterSelectionProvider.notifier).apply(wanted);
+    await container.read(feedFilterSelectionProvider().notifier).apply(wanted);
     expect(store.saved, wanted);
-    expect(container.read(feedFilterSelectionProvider).value, wanted);
+    expect(container.read(feedFilterSelectionProvider()).value, wanted);
   });
 
   test('feed requests send filters and cache every selection apart', () async {
@@ -172,7 +172,7 @@ void main() {
       categoryId: 'category-items',
       dormitoryId: 'dorm-dubki',
     );
-    await container.read(feedFilterSelectionProvider.notifier).apply(filters);
+    await container.read(feedFilterSelectionProvider().notifier).apply(filters);
     await container.read(provider.future);
 
     final filtered = server.sent.lastWhere(
@@ -189,7 +189,7 @@ void main() {
     expect(stored?.items.map((item) => item.id), ['public']);
 
     await container
-        .read(feedFilterSelectionProvider.notifier)
+        .read(feedFilterSelectionProvider().notifier)
         .apply(FeedFilters.none);
     await container.read(provider.future);
 
@@ -223,7 +223,7 @@ void main() {
     await container.read(authStatusProvider.future);
     await container.read(myProfileProvider.future);
     const filters = FeedFilters(kind: FeedKind.publication);
-    await container.read(feedFilterSelectionProvider.notifier).apply(filters);
+    await container.read(feedFilterSelectionProvider().notifier).apply(filters);
     final provider = listingFeedProvider(Visibility.faculty);
     final subscription = container.listen(provider, (_, _) {});
     addTearDown(subscription.close);
