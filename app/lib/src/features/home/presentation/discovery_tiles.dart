@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
@@ -25,7 +26,6 @@ class DiscoveryTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
     final colors = CampusColors.of(context);
     final things = _DiscoveryTile(
       key: const Key('discovery-things'),
