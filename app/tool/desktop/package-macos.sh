@@ -31,7 +31,7 @@ for binary in "$bundle/Contents/MacOS/$executable" \
   fi
 done
 
-image="$output/$APP_NAME-$APP_VERSION-macos-universal.dmg"
+image="$output/$APP_NAME-$ASSET_VERSION-macos-universal.dmg"
 hdiutil create -srcfolder "$stage" -volname "$APP_NAME" -format UDZO "$image"
 hdiutil attach -nobrowse -readonly -mountpoint "$mount_point" "$image"
 mounted=1

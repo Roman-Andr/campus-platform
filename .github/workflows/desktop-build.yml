@@ -16,7 +16,7 @@ jobs:
           - platform: windows
             runner: windows-2022
           - platform: macos
-            runner: macos-15
+            runner: macos-26
           - platform: linux
             runner: ubuntu-22.04
     runs-on: ${{ matrix.runner }}
@@ -46,6 +46,7 @@ jobs:
           [[ "$name" =~ ^[a-z][a-z0-9_]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
           echo "APP_NAME=$name" >> "$GITHUB_ENV"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "ASSET_VERSION=${version/+/-}" >> "$GITHUB_ENV"
       - name: Build release bundle
         shell: bash
         env:
@@ -82,6 +83,7 @@ jobs:
         working-directory: infra
         run: |
           cp .env.example .env
+          export CAMPUS_AUTH_SECRET_KEY="$(openssl rand -hex 32)"
           cat > "$RUNNER_TEMP/desktop-stand.yml" <<'COMPOSE'
           services:
             api:
@@ -94,6 +96,8 @@ jobs:
       - name: Sign in against the local API on Linux
         if: matrix.platform == 'linux' && github.event_name == 'workflow_dispatch'
         run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          trap 'rm -rf "$XDG_DATA_HOME"' EXIT
           xvfb-run -a -s '-screen 0 1440x900x24' dbus-run-session -- bash -e -c '
             openssl rand -hex 24 | gnome-keyring-daemon --unlock
             flutter test --no-pub --reporter expanded integration_test/sign_in_test.dart -d linux \

@@ -3,6 +3,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 $name = $env:APP_NAME
 $version = $env:APP_VERSION
+$assetVersion = $env:ASSET_VERSION
 $bundle = (Resolve-Path 'build/windows/x64/runner/Release').Path
 $output = (New-Item -ItemType Directory -Force 'build/desktop-packages').FullName
 $programFiles = ${env:ProgramFiles(x86)}
@@ -17,8 +18,8 @@ if (-not $runtime) { throw 'Visual C++ x64 redistributable was not found' }
 Copy-Item "$($runtime.FullName)/*.dll" $bundle
 
 $iscc = Join-Path $programFiles 'Inno Setup 6/ISCC.exe'
-& $iscc "/DAppName=$name" "/DAppVersion=$version" "/DBundleDir=$bundle" "/DOutputDir=$output" 'tool/desktop/installer.iss'
-$installer = Join-Path $output "$name-$version-windows-x64-setup.exe"
+& $iscc "/DAppName=$name" "/DAppVersion=$version" "/DAssetVersion=$assetVersion" "/DBundleDir=$bundle" "/DOutputDir=$output" 'tool/desktop/installer.iss'
+$installer = Join-Path $output "$name-$assetVersion-windows-x64-setup.exe"
 $installDir = Join-Path $env:RUNNER_TEMP "$name-installed"
 $setup = Start-Process $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }

@@ -33,7 +33,7 @@ Maintainer: Campus project <noreply@github.com>
 Depends: libgtk-3-0, libsecret-1-0
 Description: Student community client for Campus
 EOF
-deb="$output/${APP_NAME}_${APP_VERSION}_amd64.deb"
+deb="$output/${APP_NAME}_${ASSET_VERSION}_amd64.deb"
 dpkg-deb --root-owner-group --build "$root" "$deb"
 
 rm -r "$root/DEBIAN"
@@ -54,11 +54,13 @@ ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool
 SUMS
   chmod +x appimagetool
   ARCH=x86_64 ./appimagetool --appimage-extract-and-run \
-    --runtime-file runtime "$root" "$output/$APP_NAME-$APP_VERSION-linux-x86_64.AppImage"
+    --runtime-file runtime "$root" "$output/$APP_NAME-$ASSET_VERSION-linux-x86_64.AppImage"
 )
 
 sudo apt-get install -y "$deb"
-xvfb-run -a dbus-run-session -- bash -e -s -- "$APP_NAME" "$output/$APP_NAME-$APP_VERSION-linux-x86_64.AppImage" <<'SMOKE'
+cd "$stage"
+export XDG_DATA_HOME="$stage/smoke-data"
+xvfb-run -a dbus-run-session -- bash -e -s -- "$APP_NAME" "$output/$APP_NAME-$ASSET_VERSION-linux-x86_64.AppImage" <<'SMOKE'
 openssl rand -hex 24 | gnome-keyring-daemon --unlock
 launch() {
   local pid
