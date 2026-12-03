@@ -1,7 +1,7 @@
 """Store private assistant conversations.
 
 Revision ID: 113a00000001
-Revises: 111a00000001
+Revises: 073a00000001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY
 
 revision = "113a00000001"
-down_revision = "111a00000001"
+down_revision = "073a00000001"
 branch_labels = None
 depends_on = None
 
@@ -30,6 +30,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.ForeignKeyConstraint(["user_id"], ["identity_user.id"], ondelete="CASCADE"),
         sa.UniqueConstraint("user_id", "request_key"),
+    )
+    op.create_index(
+        "ix_ai_assistant_turn_created_at", "ai_assistant_turn", ["created_at"]
     )
     op.create_index(
         "ix_ai_assistant_turn_user_id_created_at_id",

@@ -121,19 +121,31 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Hello');
-    await tester.tap(find.byTooltip('Send message'));
     await tester.pump();
+    final composer = tester.widget<TextField>(find.byType(TextField));
+    expect(composer.enabled, isTrue);
+    expect(composer.controller?.text, 'Hello');
+    final send = find.widgetWithIcon(IconButton, Icons.send);
+    expect(tester.widget<IconButton>(send).onPressed, isNotNull);
+    await tester.tap(send);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     stream.add(_frame('delta', {'text': 'Early'}));
     await tester.pump();
-    expect(find.text('Early'), findsOneWidget);
-    expect(find.text('Early reply'), findsNothing);
+    await tester.pump();
+    expect(adapter.sent.map((request) => request.method), contains('POST'));
+    Finder reply(String text) => find.byWidgetPredicate(
+      (widget) => widget is SelectableText && widget.data == text,
+    );
+    expect(reply('Early'), findsOneWidget);
+    expect(reply('Early reply'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
     stream.add(_frame('delta', {'text': ' reply'}));
     stream.add(_frame('done', {'exchange': _exchange}));
     unawaited(stream.close());
     await tester.pumpAndSettle();
-    expect(find.text('Early reply'), findsOneWidget);
+    expect(reply('Early reply'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
     await tester.tap(find.byTooltip('Clear history'));
@@ -141,6 +153,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
     await tester.pumpAndSettle();
     expect(cleared, isTrue);
-    expect(find.text('Early reply'), findsNothing);
+    expect(reply('Early reply'), findsNothing);
   });
 }

@@ -24,6 +24,7 @@ from campus.core.web import (
     request_locale,
 )
 from campus.core.web.auth import RATE_LIMITED, CurrentUser, digest, rate_limit
+from campus.modules.identity.annual_status import record_corporate_confirmation
 from campus.modules.identity.api import (
     ATTEMPTS_EXCEEDED,
     CODE_EXPIRED,
@@ -38,6 +39,7 @@ from campus.modules.identity.official_lists import (
     confirm_from_address,
     lock_official_lists,
 )
+from campus.modules.identity.role_management import INACTIVE_ACCOUNT_TYPES
 from campus.modules.identity.roles import revoke_headman_roles
 from campus.modules.university import AccountType, EmailDomain
 
@@ -47,6 +49,7 @@ EMAIL_KIND_INVALID = ProblemType(
 LAST_CORPORATE = ProblemType(
     "last_corporate_email", 409, N_("Cannot remove the last corporate address")
 )
+STATUS_PURPOSE = "annual_status"
 EMAIL_NOT_FOUND = ProblemType("email_not_found", 404, N_("E-mail address not found"))
 SECURITY_SUBJECT = N_("Campus account security notification")
 SECURITY_TEXT = N_(
@@ -75,6 +78,10 @@ class AddressInput(EmailInput):
 
 
 class ConfirmAddressInput(AddressInput):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class StatusCodeInput(EmailInput):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
 
@@ -111,7 +118,7 @@ async def notify_account_security(
 
 async def check_address(
     session: AsyncSession, data: AddressInput, *, owner_id: UUID | None = None
-) -> None:
+) -> EmailDomain | None:
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
@@ -124,6 +131,7 @@ async def check_address(
     )
     if owner is not None and owner != owner_id:
         raise ProblemError(EMAIL_CONFLICT)
+    return domain
 
 
 @router.get("")
@@ -168,6 +176,10 @@ async def recalculate_account(session: DbSession, user: User) -> None:
             )
         )
     ).all()
+    if user.email not in {row.email for row in corporate}:
+        user.email = corporate[0].email
+    if user.account_type in INACTIVE_ACCOUNT_TYPES:
+        return
     user.account_type = (
         AccountType.STUDENT
         if any(d.account_type == AccountType.STUDENT for d in domains)
@@ -176,8 +188,6 @@ async def recalculate_account(session: DbSession, user: User) -> None:
     if user.account_type == AccountType.EMPLOYEE:
         user.course = None
         await revoke_headman_roles(session, user.id)
-    if user.email not in {row.email for row in corporate}:
-        user.email = corporate[0].email
 
 
 @router.post("", status_code=201)
@@ -189,43 +199,12 @@ async def confirm_address(
 ) -> AddressOutput:
     await rate_limit(request)
     settings = request.app.state.settings
-    try:
-        challenge_id, expected = await count_attempt(
-            request, data.email, purpose=data.kind, user_id=principal.user_id
-        )
-    except ProblemError as error:
-        if error.problem_type == ATTEMPTS_EXCEEDED:
-            raise ProblemError(
-                RATE_LIMITED,
-                headers={
-                    "Retry-After": str(
-                        math.ceil(settings.sign_in_code_ttl.total_seconds())
-                    )
-                },
-            ) from None
-        raise
-    if not hmac.compare_digest(
-        expected, digest(settings, data.email + ":" + data.code)
-    ):
-        raise ProblemError(CODE_INVALID)
     if data.kind == "corporate" and settings.affiliation_list_secret is not None:
         await lock_official_lists(session)
-    # One account lock serializes replacements, deletions and type changes.
-    user = await session.get(User, principal.user_id, with_for_update=True)
-    assert user is not None  # noqa: S101 - authenticated account
-    challenge = await session.scalar(
-        select(SignInCode).where(SignInCode.id == challenge_id).with_for_update()
+    user, challenge = await _checked_code(
+        request, session, principal.user_id, data, data.kind
     )
-    if (
-        challenge is None
-        or challenge.code_hash != expected
-        or challenge.consumed_at
-        or challenge.purpose != data.kind
-        or challenge.user_id != principal.user_id
-        or challenge.expires_at <= clock.now()
-    ):
-        raise ProblemError(CODE_EXPIRED)
-    await check_address(session, data)
+    domain = await check_address(session, data)
     if data.kind == "backup":
         old = await session.scalar(
             select(UserEmail).where(
@@ -245,11 +224,104 @@ async def confirm_address(
     except IntegrityError:
         raise ProblemError(EMAIL_CONFLICT) from None
     challenge.consumed_at = clock.now()
-    if data.kind == "corporate":
-        await recalculate_account(session, user)
+    if domain is not None:
+        if user.account_type not in INACTIVE_ACCOUNT_TYPES:
+            await recalculate_account(session, user)
+        await record_corporate_confirmation(session, user, domain.account_type)
         await confirm_from_address(session, user, data.email, settings)
     await notify_account_security(session, user.id, locale=request_locale(request))
     return AddressOutput.model_validate(address)
+
+
+async def _checked_code(
+    request: Request,
+    session: AsyncSession,
+    user_id: UUID,
+    data: ConfirmAddressInput | StatusCodeInput,
+    purpose: str,
+) -> tuple[User, SignInCode]:
+    settings = request.app.state.settings
+    try:
+        challenge_id, expected = await count_attempt(
+            request, data.email, purpose=purpose, user_id=user_id
+        )
+    except ProblemError as error:
+        if error.problem_type == ATTEMPTS_EXCEEDED:
+            raise ProblemError(
+                RATE_LIMITED,
+                headers={
+                    "Retry-After": str(
+                        math.ceil(settings.sign_in_code_ttl.total_seconds())
+                    )
+                },
+            ) from None
+        raise
+    if not hmac.compare_digest(
+        expected, digest(settings, data.email + ":" + data.code)
+    ):
+        raise ProblemError(CODE_INVALID)
+    user = await session.get(User, user_id, with_for_update=True)
+    assert user is not None  # noqa: S101 - authenticated account
+    challenge = await session.get(SignInCode, challenge_id, with_for_update=True)
+    if (
+        challenge is None
+        or challenge.code_hash != expected
+        or challenge.consumed_at
+        or challenge.purpose != purpose
+        or challenge.user_id != user_id
+        or challenge.expires_at <= clock.now()
+    ):
+        raise ProblemError(CODE_EXPIRED)
+    return user, challenge
+
+
+async def _linked_corporate_domain(
+    session: AsyncSession, user_id: UUID, email: str
+) -> EmailDomain:
+    domain = await session.scalar(
+        select(EmailDomain).where(
+            EmailDomain.domain == email.rpartition("@")[2], EmailDomain.active
+        )
+    )
+    if domain is None or not await session.scalar(
+        select(UserEmail.id).where(
+            UserEmail.user_id == user_id,
+            UserEmail.email == email,
+            UserEmail.kind == "corporate",
+        )
+    ):
+        raise ProblemError(EMAIL_NOT_FOUND)
+    return domain
+
+
+@router.post(
+    "/annual-status/codes", status_code=202, responses={404: {"model": Problem}}
+)
+async def request_annual_status_code(
+    data: EmailInput, request: Request, session: DbSession, principal: CurrentUser
+) -> None:
+    """Send a confirmation code to a linked, active university address."""
+    await rate_limit(request, data.email)
+    await session.get(User, principal.user_id, with_for_update=True)
+    await _linked_corporate_domain(session, principal.user_id, data.email)
+    await send_code(
+        data.email, request, session, purpose=STATUS_PURPOSE, user_id=principal.user_id
+    )
+
+
+@router.post("/annual-status", status_code=204, responses={404: {"model": Problem}})
+async def confirm_annual_status(
+    data: StatusCodeInput, request: Request, session: DbSession, principal: CurrentUser
+) -> Response:
+    """Use the code to confirm status without signing out of this device."""
+    await rate_limit(request)
+    user, challenge = await _checked_code(
+        request, session, principal.user_id, data, STATUS_PURPOSE
+    )
+    domain = await _linked_corporate_domain(session, user.id, data.email)
+    await record_corporate_confirmation(session, user, domain.account_type)
+    challenge.consumed_at = clock.now()
+    return Response(status_code=204)
 
 
 @router.delete(

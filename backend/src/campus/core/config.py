@@ -166,6 +166,12 @@ class Settings(BaseSettings):
         default=(10, 31), description="Last day of annual confirmation: [month, day]."
     )
 
+    annual_status_final_reminder_days: int = Field(
+        default=7,
+        ge=1,
+        description="Days before the last local day to send a reminder.",
+    )
+
     @model_validator(mode="after")
     def _check_status_window(self) -> Self:
         start = date(2001, *self.status_window_start)
@@ -444,6 +450,8 @@ class Settings(BaseSettings):
     cleanup_cron: str = Field(
         default="30 3 * * *", description="When expired records are deleted (UTC)."
     )
+    annual_status_reminders_cron: str = Field(default="0 * * * *")
+    annual_status_transitions_cron: str = Field(default="0 0 * * *")
     worker_shutdown_timeout: timedelta = Field(
         default=timedelta(seconds=20),
         ge=timedelta(0),

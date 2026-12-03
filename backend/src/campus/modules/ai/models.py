@@ -63,7 +63,10 @@ class AssistantTurn(Entity):
     __tablename__ = "ai_assistant_turn"
     __table_args__ = (
         UniqueConstraint("user_id", "request_key"),
-        Index(None, "user_id", "created_at", "id"),
+        Index(
+            "ix_ai_assistant_turn_user_id_created_at_id", "user_id", "created_at", "id"
+        ),
+        Index("ix_ai_assistant_turn_created_at", "created_at"),
     )
 
     user_id: Mapped[UUID] = mapped_column(

@@ -9872,6 +9872,48 @@ abstract class AppLocalizations {
   /// **'Одна единица доли: {unit}'**
   String purchaseUnitValue(String unit);
 
+  /// Button and screen title for annual status confirmation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить статус'**
+  String get annualStatusTitle;
+
+  /// Annual status banner with the last local day to confirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите почту вуза до {date} включительно, чтобы сохранить доступ.'**
+  String annualStatusDeadline(String date);
+
+  /// Annual status confirmation screen introduction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите статус кодом с почты вуза. Если срок истечёт, вы сможете завершить начатые взаимодействия и посмотреть историю. Создавать объявления и откликаться на новые смогут только пользователи с действующим статусом.'**
+  String get annualStatusExplanation;
+
+  /// Prompt above the linked university email choices.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите адрес почты вуза для получения кода.'**
+  String get annualStatusChooseAddress;
+
+  /// Annual status guidance for accounts without corporate email.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте почту вуза в настройках аккаунта, чтобы подтвердить статус.'**
+  String get annualStatusNoAddresses;
+
+  /// Success notice after status confirmation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус подтверждён.'**
+  String get annualStatusConfirmed;
+
+  /// Status and next action on the profile of a lapsed account.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.'**
+  String get annualStatusRestricted;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
