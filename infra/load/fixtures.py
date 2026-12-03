@@ -13,8 +13,14 @@ from campus.core import clock
 from campus.core.config import get_settings
 from campus.core.db import create_engine, create_session_factory
 from campus.core.deadlines import Deadline, schedule_deadline
+from campus.core.web.auth import Principal
 from campus.modules import chat, identity, listings
 from campus.modules.identity.api import issue_tokens
+from campus.modules.identity.consents import (
+    REQUIRED,
+    current_documents,
+    record_decision,
+)
 from campus.seed.sample import guard_database
 from campus.seed.sample_accounts import EMAIL_DOMAIN, Account
 from campus.seed.sample_listings import LOAD_EVENT_TITLE, Example, Snapshot, add_listing
@@ -157,6 +163,12 @@ async def prepare(session, settings, load, source_commit):
         card.title = SEARCH_TITLE
 
     tokens = {}
+    await identity.seed_documents(session)
+    required_documents = [
+        document
+        for document in await current_documents(session)
+        if document.kind in REQUIRED
+    ]
     actors = dict.fromkeys([actor for pair in pairs for actor in pair[:2]] + contenders)
     for actor in actors:
         user = await session.get(identity.User, actor)
@@ -168,6 +180,10 @@ async def prepare(session, settings, load, source_commit):
         )
         session.add(device)
         await session.flush()
+        for document in required_documents:
+            await record_decision(
+                session, Principal(actor, device.id), document, accepted=True
+            )
         tokens[str(actor)] = (
             await issue_tokens(session, device, user, settings)
         ).access_token

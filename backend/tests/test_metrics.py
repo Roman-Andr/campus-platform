@@ -121,6 +121,7 @@ async def test_unhandled_error_is_counted() -> None:
             method="GET",
             route="/crash",
             status="500",
+            operation="default",
         )
         == 1
     )
