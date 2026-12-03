@@ -1,0 +1,63 @@
+name: Assistant evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Approved provider-qualified model ID
+        required: true
+        type: string
+      input_usd_per_million:
+        description: USD per million input tokens
+        required: true
+        type: string
+      output_usd_per_million:
+        description: USD per million output tokens
+        required: true
+        type: string
+      budget_approved:
+        description: The project owner approved this candidate and run budget
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    if: inputs.budget_approved
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: assistant-evaluation
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Evaluate one candidate
+        env:
+          CANDIDATE: ${{ inputs.model }}
+          INPUT_RATE: ${{ inputs.input_usd_per_million }}
+          OUTPUT_RATE: ${{ inputs.output_usd_per_million }}
+          OPENAI_API_KEY: ${{ secrets.ASSISTANT_EVAL_OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ASSISTANT_EVAL_ANTHROPIC_API_KEY }}
+        run: |
+          uv run --frozen python -m evaluation.assistant \
+            --model="$CANDIDATE" --usd-per-million "$INPUT_RATE" "$OUTPUT_RATE" \
+            --output "$RUNNER_TEMP/assistant-evaluation"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: assistant-evaluation
+          path: ${{ runner.temp }}/assistant-evaluation/
