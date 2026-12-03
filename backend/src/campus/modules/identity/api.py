@@ -62,6 +62,7 @@ from campus.modules.identity.restrictions import (
 )
 from campus.modules.identity.roles import FORBIDDEN
 from campus.modules.identity.sessions import revoke_sessions
+from campus.modules.points import open_account
 from campus.modules.university import EmailDomain
 
 EMAIL_CONFLICT = ProblemType("email_conflict", 409, N_("E-mail address already in use"))
@@ -469,6 +470,7 @@ async def sign_in_device(
                 await session.flush()
         except IntegrityError:
             raise ProblemError(EMAIL_CONFLICT) from None
+        await open_account(session, user.id, settings)
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)

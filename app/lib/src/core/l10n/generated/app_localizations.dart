@@ -10159,6 +10159,144 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Выбираю {target}. Продолжи с этим объявлением.'**
   String assistantActionChoice(String target);
+
+  /// Title of the time bank.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тайм-банк'**
+  String get pointsTitle;
+
+  /// Label for the free or paid service terms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия участия'**
+  String get pointsMode;
+
+  /// Label for free service terms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатно'**
+  String get pointsModeFree;
+
+  /// Label for service terms paid in points.
+  ///
+  /// In ru, this message translates to:
+  /// **'За баллы'**
+  String get pointsModePaid;
+
+  /// Label for the duration of a paid service.
+  ///
+  /// In ru, this message translates to:
+  /// **'Длительность в минутах'**
+  String get pointsDuration;
+
+  /// Explains the rate and duration increment.
+  ///
+  /// In ru, this message translates to:
+  /// **'1 балл за час, шаг 30 минут'**
+  String get pointsDurationHint;
+
+  /// Validation error for a paid service duration.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите положительную длительность, кратную 30 минутам.'**
+  String get pointsDurationInvalid;
+
+  /// Point cost shown in the listing and preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'За баллы · {amount} б.'**
+  String pointsTerms(String amount);
+
+  /// Available point balance after reserves.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступно · {amount} б.'**
+  String pointsAvailable(String amount);
+
+  /// Total balance and reserved points.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баланс {balance} · В резерве {reserved}'**
+  String pointsBalanceSummary(String balance, String reserved);
+
+  /// Explains the point reserve before accepting.
+  ///
+  /// In ru, this message translates to:
+  /// **'При принятии будут зарезервированы баллы: {amount}.'**
+  String pointsSelectionReserve(String amount);
+
+  /// Explains the payment the recipient will earn.
+  ///
+  /// In ru, this message translates to:
+  /// **'После завершения вы получите баллы: {amount}.'**
+  String pointsSelectionEarn(String amount);
+
+  /// Shown when a reservation would exceed the account limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для резерва недостаточно доступных баллов.'**
+  String get pointsInsufficient;
+
+  /// Title of the private point journal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал баллов'**
+  String get pointsJournal;
+
+  /// Empty state for the point journal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Операций с баллами пока нет.'**
+  String get pointsJournalEmpty;
+
+  /// Loads another page of journal entries.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузить ещё операции'**
+  String get pointsLoadMore;
+
+  /// Journal entry for the starting balance.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стартовый баланс'**
+  String get pointsEntryStart;
+
+  /// Journal entry for a new reserve.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баллы зарезервированы'**
+  String get pointsEntryReserve;
+
+  /// Journal entry for a released reserve.
+  ///
+  /// In ru, this message translates to:
+  /// **'Резерв снят'**
+  String get pointsEntryRelease;
+
+  /// Journal entry for points received.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баллы получены'**
+  String get pointsEntryReceived;
+
+  /// Journal entry for points paid to the other party.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баллы переведены'**
+  String get pointsEntrySent;
+
+  /// Journal entry clearing the balance on account deletion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баланс списан при удалении'**
+  String get pointsEntryDelete;
+
+  /// Fallback title for an unknown journal entry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Операция с баллами'**
+  String get pointsEntryOther;
 }
 
 class _AppLocalizationsDelegate

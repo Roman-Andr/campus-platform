@@ -171,6 +171,11 @@ class Listing(Entity):
     __tablename__ = "listing"
     __table_args__ = (
         CheckConstraint(
+            "points_duration_minutes IS NULL OR (kind IN ('help', 'skill') "
+            "AND points_duration_minutes > 0 AND points_duration_minutes % 30 = 0)",
+            name="points_duration",
+        ),
+        CheckConstraint(
             "kind = 'exchange' OR exchange_terms IS NULL", name="exchange_terms_kind"
         ),
         CheckConstraint(
@@ -309,6 +314,7 @@ class Listing(Entity):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     exchange_terms: Mapped[str | None] = mapped_column(Text)
+    points_duration_minutes: Mapped[int | None]
     help_location: Mapped[str | None] = mapped_column(Text)
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR,
@@ -370,6 +376,7 @@ class Listing(Entity):
         return self.skill.preferred_format
 
     def clear_service_details(self) -> None:
+        self.points_duration_minutes = None
         self.help_location = None
         if self.skill is not None:
             self.skill.tags = []

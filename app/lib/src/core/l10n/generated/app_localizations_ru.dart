@@ -5841,4 +5841,84 @@ class AppLocalizationsRu extends AppLocalizations {
   String assistantActionChoice(String target) {
     return 'Выбираю $target. Продолжи с этим объявлением.';
   }
+
+  @override
+  String get pointsTitle => 'Тайм-банк';
+
+  @override
+  String get pointsMode => 'Условия участия';
+
+  @override
+  String get pointsModeFree => 'Бесплатно';
+
+  @override
+  String get pointsModePaid => 'За баллы';
+
+  @override
+  String get pointsDuration => 'Длительность в минутах';
+
+  @override
+  String get pointsDurationHint => '1 балл за час, шаг 30 минут';
+
+  @override
+  String get pointsDurationInvalid =>
+      'Введите положительную длительность, кратную 30 минутам.';
+
+  @override
+  String pointsTerms(String amount) {
+    return 'За баллы · $amount б.';
+  }
+
+  @override
+  String pointsAvailable(String amount) {
+    return 'Доступно · $amount б.';
+  }
+
+  @override
+  String pointsBalanceSummary(String balance, String reserved) {
+    return 'Баланс $balance · В резерве $reserved';
+  }
+
+  @override
+  String pointsSelectionReserve(String amount) {
+    return 'При принятии будут зарезервированы баллы: $amount.';
+  }
+
+  @override
+  String pointsSelectionEarn(String amount) {
+    return 'После завершения вы получите баллы: $amount.';
+  }
+
+  @override
+  String get pointsInsufficient => 'Для резерва недостаточно доступных баллов.';
+
+  @override
+  String get pointsJournal => 'Журнал баллов';
+
+  @override
+  String get pointsJournalEmpty => 'Операций с баллами пока нет.';
+
+  @override
+  String get pointsLoadMore => 'Загрузить ещё операции';
+
+  @override
+  String get pointsEntryStart => 'Стартовый баланс';
+
+  @override
+  String get pointsEntryReserve => 'Баллы зарезервированы';
+
+  @override
+  String get pointsEntryRelease => 'Резерв снят';
+
+  @override
+  String get pointsEntryReceived => 'Баллы получены';
+
+  @override
+  String get pointsEntrySent => 'Баллы переведены';
+
+  @override
+  String get pointsEntryDelete => 'Баланс списан при удалении';
+
+  @override
+  String get pointsEntryOther => 'Операция с баллами';
 }

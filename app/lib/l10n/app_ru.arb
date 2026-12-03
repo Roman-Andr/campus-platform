@@ -5472,5 +5472,125 @@
   "assistantActionChange": "Измени предложение «{action}» для {target}. Что изменить: ",
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "Выбираю {target}. Продолжи с этим объявлением.",
-  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}}
+  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "pointsTitle": "Тайм-банк",
+  "@pointsTitle": {
+    "description": "Title of the time bank."
+  },
+  "pointsMode": "Условия участия",
+  "@pointsMode": {
+    "description": "Label for the free or paid service terms."
+  },
+  "pointsModeFree": "Бесплатно",
+  "@pointsModeFree": {
+    "description": "Label for free service terms."
+  },
+  "pointsModePaid": "За баллы",
+  "@pointsModePaid": {
+    "description": "Label for service terms paid in points."
+  },
+  "pointsDuration": "Длительность в минутах",
+  "@pointsDuration": {
+    "description": "Label for the duration of a paid service."
+  },
+  "pointsDurationHint": "1 балл за час, шаг 30 минут",
+  "@pointsDurationHint": {
+    "description": "Explains the rate and duration increment."
+  },
+  "pointsDurationInvalid": "Введите положительную длительность, кратную 30 минутам.",
+  "@pointsDurationInvalid": {
+    "description": "Validation error for a paid service duration."
+  },
+  "pointsTerms": "За баллы · {amount} б.",
+  "@pointsTerms": {
+    "description": "Point cost shown in the listing and preview.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsAvailable": "Доступно · {amount} б.",
+  "@pointsAvailable": {
+    "description": "Available point balance after reserves.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsBalanceSummary": "Баланс {balance} · В резерве {reserved}",
+  "@pointsBalanceSummary": {
+    "description": "Total balance and reserved points.",
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "reserved": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsSelectionReserve": "При принятии будут зарезервированы баллы: {amount}.",
+  "@pointsSelectionReserve": {
+    "description": "Explains the point reserve before accepting.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsSelectionEarn": "После завершения вы получите баллы: {amount}.",
+  "@pointsSelectionEarn": {
+    "description": "Explains the payment the recipient will earn.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsInsufficient": "Для резерва недостаточно доступных баллов.",
+  "@pointsInsufficient": {
+    "description": "Shown when a reservation would exceed the account limit."
+  },
+  "pointsJournal": "Журнал баллов",
+  "@pointsJournal": {
+    "description": "Title of the private point journal."
+  },
+  "pointsJournalEmpty": "Операций с баллами пока нет.",
+  "@pointsJournalEmpty": {
+    "description": "Empty state for the point journal."
+  },
+  "pointsLoadMore": "Загрузить ещё операции",
+  "@pointsLoadMore": {
+    "description": "Loads another page of journal entries."
+  },
+  "pointsEntryStart": "Стартовый баланс",
+  "@pointsEntryStart": {
+    "description": "Journal entry for the starting balance."
+  },
+  "pointsEntryReserve": "Баллы зарезервированы",
+  "@pointsEntryReserve": {
+    "description": "Journal entry for a new reserve."
+  },
+  "pointsEntryRelease": "Резерв снят",
+  "@pointsEntryRelease": {
+    "description": "Journal entry for a released reserve."
+  },
+  "pointsEntryReceived": "Баллы получены",
+  "@pointsEntryReceived": {
+    "description": "Journal entry for points received."
+  },
+  "pointsEntrySent": "Баллы переведены",
+  "@pointsEntrySent": {
+    "description": "Journal entry for points paid to the other party."
+  },
+  "pointsEntryDelete": "Баланс списан при удалении",
+  "@pointsEntryDelete": {
+    "description": "Journal entry clearing the balance on account deletion."
+  },
+  "pointsEntryOther": "Операция с баллами",
+  "@pointsEntryOther": {
+    "description": "Fallback title for an unknown journal entry."
+  }
 }

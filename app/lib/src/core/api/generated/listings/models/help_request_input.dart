@@ -15,6 +15,9 @@ class HelpRequestInput {
     this.audience = Audience.students,
     this.categoryId,
 
+    /// Duration for paid help or lessons in minutes. Null means free.
+    this.pointsDurationMinutes,
+
     /// When the request stops being relevant; not after its lifetime.
     required this.actualUntil,
 
@@ -47,6 +50,11 @@ class HelpRequestInput {
       categoryId: json.containsKey("category_id")
           ? json["category_id"] as String?
           : null,
+      pointsDurationMinutes: json.containsKey("points_duration_minutes")
+          ? json["points_duration_minutes"] == null
+                ? null
+                : _readJsonInteger(json["points_duration_minutes"])
+          : null,
       actualUntil: DateTime.parse(json["actual_until"] as String).toUtc(),
       helpLocation: json.containsKey("help_location")
           ? json["help_location"] as String?
@@ -69,6 +77,9 @@ class HelpRequestInput {
 
   final String? categoryId;
 
+  /// Duration for paid help or lessons in minutes. Null means free.
+  final int? pointsDurationMinutes;
+
   /// When the request stops being relevant; not after its lifetime.
   final DateTime actualUntil;
 
@@ -83,6 +94,7 @@ class HelpRequestInput {
     "visibility",
     "audience",
     "category_id",
+    "points_duration_minutes",
     "actual_until",
     "help_location",
   };
@@ -97,6 +109,8 @@ class HelpRequestInput {
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),
     if (this.categoryId != null) "category_id": this.categoryId,
+    if (this.pointsDurationMinutes != null)
+      "points_duration_minutes": this.pointsDurationMinutes,
     "actual_until": this.actualUntil.toUtc().toIso8601String(),
     if (this.helpLocation != null) "help_location": this.helpLocation,
   };

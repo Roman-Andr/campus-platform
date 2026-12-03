@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
+import '../../points/application/my_points.dart';
+import '../../points/presentation/points_widgets.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
@@ -431,6 +433,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
       if (!mounted) return;
       refreshListings(ref);
       if (status == InteractionStatus.accepted) {
+        ref.invalidate(myPointsProvider);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(context.l10n.helpSelected)));
       }
@@ -591,6 +594,9 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                       spacing: CampusSpace.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (listing.pointsDurationMinutes case final minutes?
+                            when listing.status == ListingStatus.active)
+                          PointsSelectionNotice(minutes: minutes, payer: true),
                         if (listing.status == ListingStatus.active)
                           BusyAction(
                             key: Key('help-select-${item.id}'),

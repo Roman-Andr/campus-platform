@@ -45,6 +45,9 @@ class ListingOutput {
     /// Suggested location for a help request.
     this.helpLocation,
 
+    /// Duration for paid help or lessons in minutes. Null means free.
+    this.pointsDurationMinutes,
+
     /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
     this.loanDays,
 
@@ -168,6 +171,11 @@ class ListingOutput {
           : null,
       helpLocation: json.containsKey("help_location")
           ? json["help_location"] as String?
+          : null,
+      pointsDurationMinutes: json.containsKey("points_duration_minutes")
+          ? json["points_duration_minutes"] == null
+                ? null
+                : _readJsonInteger(json["points_duration_minutes"])
           : null,
       loanDays: json.containsKey("loan_days")
           ? json["loan_days"] == null
@@ -334,6 +342,9 @@ class ListingOutput {
   /// Suggested location for a help request.
   final String? helpLocation;
 
+  /// Duration for paid help or lessons in minutes. Null means free.
+  final int? pointsDurationMinutes;
+
   /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
   final int? loanDays;
 
@@ -426,6 +437,7 @@ class ListingOutput {
     "tags",
     "preferred_format",
     "help_location",
+    "points_duration_minutes",
     "loan_days",
     "pinned_until",
     "hidden_reason",
@@ -483,6 +495,8 @@ class ListingOutput {
     if (this.preferredFormat != null)
       "preferred_format": this.preferredFormat?.toJson(),
     if (this.helpLocation != null) "help_location": this.helpLocation,
+    if (this.pointsDurationMinutes != null)
+      "points_duration_minutes": this.pointsDurationMinutes,
     if (this.loanDays != null) "loan_days": this.loanDays,
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),

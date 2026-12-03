@@ -8,6 +8,9 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../../points/application/my_points.dart';
+import '../../points/domain/points.dart';
+import '../../points/presentation/points_widgets.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/lesson_config.dart';
@@ -555,6 +558,21 @@ class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
               l.lessonOptionsTitle,
               style: Theme.of(context).textTheme.titleSmall,
             ),
+            if (widget.listing.pointsDurationMinutes case final minutes?
+                when options.any(
+                  (option) => lessonOptionCanBeAccepted(
+                    widget.item,
+                    widget.listing,
+                    option,
+                    me,
+                  ),
+                ))
+              PointsSelectionNotice(
+                minutes: minutes,
+                payer:
+                    (me == widget.listing.authorId) ==
+                    listingAuthorPaysPoints(widget.listing),
+              ),
             if (options.isEmpty) Text(l.lessonNoOptions),
             for (final option in options)
               _LessonOptionRow(
@@ -683,6 +701,7 @@ class _LessonOptionRow extends ConsumerWidget {
                       interactionId: item.id,
                       body: LessonAcceptInput(optionId: option.id),
                     );
+                if (ref.mounted) ref.invalidate(myPointsProvider);
               },
             )
           : null,

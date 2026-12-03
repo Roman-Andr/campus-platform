@@ -286,6 +286,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "my_listings": "/listings/mine",
         "my_reservations": "/listings/reservations/mine",
         "my_waitlist": "/listings/waitlist/mine",
+        "get_my_points": "/me/points",
     }
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
@@ -354,7 +355,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
     places: Places,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    configure(auth, assistant_read_calls=8, ai_embedding_model="offline-embeddings")
+    configure(auth, assistant_read_calls=9, ai_embedding_model="offline-embeddings")
     await confirm_areas(owner)
     hidden = await publish(
         owner, title="Private dormitory fixture", visibility="dormitory"
@@ -403,6 +404,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
                 "my_listings",
                 "my_reservations",
                 "my_waitlist",
+                "get_my_points",
                 *ACTION_LABELS,
                 CLARIFY,
             }
@@ -414,6 +416,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
                 ("my_listings", {}),
                 ("my_reservations", {}),
                 ("my_waitlist", {}),
+                ("get_my_points", {}),
                 ("listing_feed", {"area": "dormitory"}),
             )
         else:
@@ -426,7 +429,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
     headers = headers_for({**borrower.headers, "Accept-Language": "en"})
     frames = await send(auth, "Find a bicycle", headers)
     assert frames[-1]["event"] == "done", frames
-    assert len(seen) == 8
+    assert len(seen) == 9
     assert seen[0]["campus_api_data"]["items"][0]["id"] == public["id"]
     detail = seen[1]["campus_api_data"]
     assert detail["id"] == public["id"]
@@ -440,12 +443,13 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
         own_reservation["id"]
     ]
     assert seen[6]["campus_api_data"]["items"] == []
-    assert seen[7]["campus_api_data"]["items"] == []
+    assert seen[7]["campus_api_data"] == {"balance": 3, "reserved": 0, "available": 3}
+    assert seen[8]["campus_api_data"]["items"] == []
     exchange = frames[-1]["exchange"]
     assert exchange["read_calls"] == [
         frame["function"] for frame in frames if frame["event"] == "read_call"
     ]
-    assert len(exchange["read_calls"]) == 8
+    assert len(exchange["read_calls"]) == 9
     assert exchange["listing_ids"] == [
         frame["listing_id"] for frame in frames if frame["event"] == "listing"
     ]

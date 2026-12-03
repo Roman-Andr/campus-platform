@@ -13,6 +13,9 @@ class SkillInput {
     required this.title,
     required this.description,
 
+    /// Duration for paid help or lessons in minutes. Null means free.
+    this.pointsDurationMinutes,
+
     /// Whether the author can teach a skill or wants to learn it.
     required this.direction,
     this.visibility = Visibility.city,
@@ -40,6 +43,11 @@ class SkillInput {
           : null,
       title: json["title"] as String,
       description: json["description"] as String,
+      pointsDurationMinutes: json.containsKey("points_duration_minutes")
+          ? json["points_duration_minutes"] == null
+                ? null
+                : _readJsonInteger(json["points_duration_minutes"])
+          : null,
       direction: SkillDirection.fromJson(json["direction"]),
       visibility: json.containsKey("visibility")
           ? Visibility.fromJson(json["visibility"])
@@ -68,6 +76,9 @@ class SkillInput {
 
   final String description;
 
+  /// Duration for paid help or lessons in minutes. Null means free.
+  final int? pointsDurationMinutes;
+
   /// Whether the author can teach a skill or wants to learn it.
   final SkillDirection direction;
 
@@ -87,6 +98,7 @@ class SkillInput {
     "trust_no_uncontested_no_shows",
     "title",
     "description",
+    "points_duration_minutes",
     "direction",
     "visibility",
     "audience",
@@ -102,6 +114,8 @@ class SkillInput {
       "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
+    if (this.pointsDurationMinutes != null)
+      "points_duration_minutes": this.pointsDurationMinutes,
     "direction": this.direction.toJson(),
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),

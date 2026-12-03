@@ -19,6 +19,7 @@ READ_LABELS = {
     "listing_feed": N_("Browse or search listings"),
     "get_listing": N_("Read a listing"),
     "get_public_profile": N_("Read a public profile"),
+    "get_my_points": N_("Read my points balance"),
     "my_listings": N_("Read my listings"),
     "my_reservations": N_("Read my bookings, sign-ups and applications"),
     "my_waitlist": N_("Read my waitlist entries"),

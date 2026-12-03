@@ -48,6 +48,7 @@ from campus.modules.listings.models import (
     PaymentClaim,
     PaymentClaimStatus,
     PurchaseStage,
+    SkillDirection,
     Visibility,
     WaitlistEntry,
     WaitlistStatus,
@@ -72,6 +73,13 @@ from campus.modules.notifications import (
     notify,
     register_validator,
     schedule_reminders,
+)
+from campus.modules.points import (
+    OperationKind,
+    PointOperation,
+    lock_accounts,
+    reserve_points,
+    settle_points,
 )
 from campus.modules.university import AccountType
 
@@ -2111,6 +2119,29 @@ async def cancel_purchase(  # noqa: PLR0913 - cancellation context
     await sync_group_chat(session, listing)
 
 
+async def lock_listing_point_payers(
+    session: AsyncSession, listings: list[Listing], *, account_id: UUID | None = None
+) -> None:
+    """Lock every payer touched by a bulk cancellation in a consistent order."""
+    service_ids = [
+        listing.id for listing in listings if listing.kind in ("help", "skill")
+    ]
+    user_ids = {account_id} if account_id is not None else set()
+    if service_ids:
+        user_ids.update(
+            await session.scalars(
+                select(PointOperation.user_id)
+                .join(Interaction, Interaction.id == PointOperation.interaction_id)
+                .where(
+                    Interaction.listing_id.in_(service_ids),
+                    Interaction.status == InteractionStatus.ACCEPTED,
+                    PointOperation.kind == OperationKind.RESERVE,
+                )
+            )
+        )
+    await lock_accounts(session, user_ids)
+
+
 async def cancel_listing_by_author(
     session: AsyncSession,
     listing: Listing,
@@ -2126,6 +2157,7 @@ async def cancel_listing_by_author(
     """
     accepted = await accepted_interactions(session, listing.id)
     reason = normalized_cancellation_reason(reason, settings, required=bool(accepted))
+    await lock_listing_point_payers(session, [listing])
     change_listing(
         session,
         listing,
@@ -2135,6 +2167,8 @@ async def cancel_listing_by_author(
         reason=reason,
     )
     for interaction in accepted:
+        if listing.kind in ("help", "skill"):
+            await settle_points(session, interaction.id)
         # The stage and the return deadline are cleared from the row, so the
         # journal keeps the fact that a lent item was still with the borrower.
         stage = interaction.stage
@@ -2848,6 +2882,28 @@ async def reject_exchange_offers(
         )
 
 
+async def reserve_service_points(
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    settings: Settings,
+) -> None:
+    if listing.points_duration_minutes is None:
+        return
+    payer_id = (
+        interaction.participant_id
+        if listing.direction == SkillDirection.TEACH
+        else listing.author_id
+    )
+    await reserve_points(
+        session,
+        interaction.id,
+        payer_id,
+        listing.points_duration_minutes // 30,
+        settings,
+    )
+
+
 async def claim_listing(  # noqa: PLR0913, PLR0917 - aggregate claim
     session: AsyncSession,
     listing: Listing,
@@ -2970,6 +3026,16 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         raise ProblemError(LOAN_IN_PROGRESS)
     previous = interaction.status
     previous_stage = interaction.stage
+    if listing.kind == "help" and target == InteractionStatus.ACCEPTED:
+        await reserve_service_points(session, listing, interaction, settings)
+    if listing.kind in ("help", "skill") and previous == InteractionStatus.ACCEPTED:
+        await settle_points(
+            session,
+            interaction.id,
+            participants=(listing.author_id, interaction.participant_id)
+            if target == InteractionStatus.COMPLETED
+            else None,
+        )
     late = False
     if target == InteractionStatus.CANCELLED:
         if sanction_reason is None:
@@ -3340,6 +3406,7 @@ async def accept_lesson_option(  # noqa: PLR0912, PLR0913, PLR0917 - aggregate a
         raise ProblemError(CONFLICT)
     if option.time <= clock.now():
         raise ProblemError(MEETING_TIME_INVALID)
+    await reserve_service_points(session, listing, interaction, settings)
     for other in interaction.options:
         if other.status == LessonOptionStatus.PROPOSED:
             other.status = LessonOptionStatus.DECLINED
@@ -3988,6 +4055,7 @@ async def _apply_purchase_sanction(  # noqa: PLR0913, PLR0917 - sanction context
         if listing.purchase_stage in (PurchaseStage.COLLECTING, PurchaseStage.FIXED):
             await cancel_purchase(session, listing, reason)
         return []
+    await lock_listing_point_payers(session, [listing])
     obligations = []
     for interaction in interactions:
         if await purchase_has_marked_payment(

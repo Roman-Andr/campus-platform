@@ -66,7 +66,12 @@ async def run_sample(
                     now - settings.listing_lifetime,
                 ) - timedelta(days=1)
                 accounts = await create_accounts(
-                    session, options, rng, now, joined_at=joined_at
+                    session,
+                    options,
+                    rng,
+                    now,
+                    joined_at=joined_at,
+                    points_start_units=settings.points_start_units,
                 )
                 await create_listings(
                     session, accounts, options, settings, rng, now=now

@@ -243,10 +243,17 @@ class LoanInput(GiveawayInput):
     )
 
 
+PointsDuration = Annotated[int, Field(strict=True, gt=0, multiple_of=30, le=2**31 - 1)]
+
+
 class SkillInput(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
     description: str
+    points_duration_minutes: PointsDuration | None = Field(
+        default=None,
+        description="Duration for paid help or lessons in minutes. Null means free.",
+    )
     direction: SkillDirection
     visibility: Visibility = Visibility.CITY
     audience: Audience = Audience.STUDENTS
@@ -301,6 +308,10 @@ class HelpRequestInput(TrustThresholdInput):
     visibility: Visibility = Visibility.CITY
     audience: Audience = Audience.STUDENTS
     category_id: UUID | None = None
+    points_duration_minutes: PointsDuration | None = Field(
+        default=None,
+        description="Duration for paid help or lessons in minutes. Null means free.",
+    )
     actual_until: Instant = Field(
         description="When the request stops being relevant; not after its lifetime."
     )
@@ -316,6 +327,14 @@ class ListingEdit(TrustThresholdInput):
     version: int = Field(ge=1)
     pinned_until: Instant | None = None
     category_id: UUID | None = None
+    points_duration_minutes: (
+        Annotated[int, Field(strict=True, ge=0, multiple_of=30, le=2**31 - 1)] | None
+    ) = Field(
+        default=None,
+        description=(
+            "Help and skill only. Omit to keep the terms; zero or null means free."
+        ),
+    )
     exchange_terms: str | None = Field(
         default=None,
         description=(
@@ -369,6 +388,10 @@ class ListingOutput(BaseModel):
     )
     help_location: str | None = Field(
         default=None, description="Suggested location for a help request."
+    )
+    points_duration_minutes: PointsDuration | None = Field(
+        default=None,
+        description="Duration for paid help or lessons in minutes. Null means free.",
     )
     loan_days: int | None = Field(
         default=None,
@@ -872,6 +895,10 @@ def apply_service_details(
             skill.tags = normalize_skill_tags(data.tags, settings)
         if data.preferred_format is not None:
             skill.preferred_format = data.preferred_format
+    if "points_duration_minutes" in data.model_fields_set:
+        if listing.kind not in ("help", "skill") and data.points_duration_minutes:
+            raise ProblemError(INVALID_CONTENT)
+        listing.points_duration_minutes = data.points_duration_minutes or None
     if "help_location" in data.model_fields_set:
         if listing.kind != "help":
             raise ProblemError(INVALID_CONTENT)
@@ -1183,6 +1210,7 @@ async def publish_help_request(
         author_dormitory_id=user.dormitory_id,
         kind="help",
         help_location=location,
+        points_duration_minutes=data.points_duration_minutes,
         title=data.title,
         description=data.description,
         visibility=data.visibility,
@@ -1317,6 +1345,7 @@ async def publish_skill(
         author_id=user.id,
         author_dormitory_id=user.dormitory_id,
         kind="skill",
+        points_duration_minutes=data.points_duration_minutes,
         title=data.title,
         description=data.description,
         visibility=data.visibility,
