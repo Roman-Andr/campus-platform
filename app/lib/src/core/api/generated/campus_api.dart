@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AiClient,
+        AiAdminClient,
         AccountDeletionClient,
         AccountEmailsClient,
         AdminUsersClient,
@@ -63,6 +64,7 @@ final class CampusApi {
   final transport.Dio _client;
 
   late final clients.AiClient ai = clients.AiClient(_client);
+  late final clients.AiAdminClient aiAdmin = clients.AiAdminClient(_client);
   late final clients.AccountDeletionClient accountDeletion =
       clients.AccountDeletionClient(_client);
   late final clients.AccountEmailsClient accountEmails =

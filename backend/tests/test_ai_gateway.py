@@ -35,6 +35,7 @@ from campus.modules.ai.privacy import Pseudonyms
 from campus.modules.identity import DocumentKind, Role, RoleAssignment, publish_document
 from tests.test_identity import Auth
 from tests.test_identity import auth as auth  # noqa: PLC0414 - pytest fixture
+from tests.test_moderation_admin import assert_problem, audit_records, call, sign_in
 from tests.test_profile import Account, Places, moscow_profile
 from tests.test_profile import places as places  # noqa: PLC0414 - pytest fixture
 
@@ -362,3 +363,216 @@ async def test_provider_failure_is_local_to_ai(
     assert (await auth.client.get("/api/v1/health")).status_code == 200
     usage = (await auth.client.get(USAGE, headers=headers)).json()
     assert usage["daily_requests_remaining"] == 29
+
+
+ADMIN_SETTINGS = "/admin/ai/settings"
+POLICY = {
+    "enabled": True,
+    "daily_requests": 10,
+    "daily_tokens": 100,
+    "monthly_tokens": 60,
+    "embedding_reserve": 20,
+}
+
+
+@pytest.mark.parametrize(
+    ("role", "account_type", "status"),
+    [
+        (Role.ADMINISTRATOR, "employee", 200),
+        (Role.MODERATOR, "employee", 403),
+        (Role.HEADMAN, "student", 403),
+        (None, "student", 403),
+        (None, "employee", 403),
+        (None, "alumni", 403),
+        (None, "former_employee", 403),
+        (None, None, 401),
+    ],
+)
+async def test_ai_settings_role_matrix(
+    auth: Auth, places: Places, role: Role | None, account_type: str | None, status: int
+) -> None:
+    admin = (
+        await sign_in(
+            auth,
+            "role@university.example",
+            role=role,
+            account_type=account_type,
+            places=places,
+        )
+        if account_type is not None
+        else Account(auth, {"access_token": "invalid"})
+    )
+    get = await call(admin, "GET", ADMIN_SETTINGS)
+    assert get.status_code == status, get.text
+    put = await call(admin, "PUT", f"{ADMIN_SETTINGS}?version=0", POLICY)
+    assert put.status_code == (204 if status == 200 else status), put.text
+
+
+async def test_ai_settings_validation_replay_and_concurrent_writes(auth: Auth) -> None:
+    admin = await sign_in(auth, "admin@staff.example", role=Role.ADMINISTRATOR)
+    path = f"{ADMIN_SETTINGS}?version=0"
+    for invalid in (
+        {**POLICY, "daily_requests": 0},
+        {**POLICY, "daily_tokens": 2.5},
+        {**POLICY, "monthly_tokens": -1},
+        {**POLICY, "embedding_reserve": -1},
+        {**POLICY, "chat_model": "forbidden"},
+        {**POLICY, "enabled": "false"},
+    ):
+        assert_problem(
+            await call(admin, "PUT", path, invalid), 422, "validation_failed"
+        )
+    assert_problem(
+        await call(admin, "PUT", path, {**POLICY, "embedding_reserve": 61}),
+        422,
+        "ai-invalid-embedding-reserve",
+    )
+    assert_problem(
+        await auth.client.put("/api/v1" + path, json=POLICY, headers=admin.headers),
+        400,
+        "idempotency_key_missing",
+    )
+
+    policies = [POLICY, {**POLICY, "enabled": False}]
+    keys = [str(uuid4()), str(uuid4())]
+    responses = await asyncio.gather(
+        *(
+            call(admin, "PUT", path, policy, key=key)
+            for policy, key in zip(policies, keys, strict=True)
+        )
+    )
+    assert sorted(response.status_code for response in responses) == [204, 409]
+    winner = next(
+        i for i, response in enumerate(responses) if response.status_code == 204
+    )
+    assert_problem(responses[1 - winner], 409, "ai-settings-stale")
+    assert (
+        await call(admin, "PUT", path, policies[winner], key=keys[winner])
+    ).status_code == 204
+    report = (await call(admin, "GET", ADMIN_SETTINGS)).json()
+    assert report["policy"] == policies[winner]
+    assert report["version"] == 1
+    records = await audit_records(auth, "ai.settings.update")
+    assert len(records) == 1
+    assert records[0].actor_id == UUID(admin.tokens["user"]["id"])
+    assert records[0].before is not None
+    assert records[0].before["daily_requests"] == auth.settings.ai_daily_requests
+    assert records[0].after is not None
+    assert records[0].after["monthly_service_quota"] == POLICY["monthly_tokens"]
+
+
+async def test_live_ai_settings_reporting_warning_and_recovery(  # noqa: PLR0915 - one usage lifecycle
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = auth.settings.model_copy(
+        update={
+            "ai_model": "anthropic:offline-test",
+            "ai_embedding_model": "openai:offline-vector",
+            "ai_monthly_tokens": 100,
+            "ai_embedding_reserve_tokens": 0,
+            "ai_prompt_overhead_tokens": 1,
+            "ai_max_output_tokens": 10,
+        }
+    )
+    auth.app.state.settings = settings
+    gateway = AiGateway(auth.app.state.session_factory, settings)
+    monkeypatch.setattr(
+        provider, "infer_model", lambda _: FunctionModel(lambda _m, _i: output(20))
+    )
+    with time_machine.travel("2026-12-31T23:59:59+00:00", tick=False) as clock:
+        user, headers = await ready(auth)
+        admin = await sign_in(auth, "admin@staff.example", role=Role.ADMINISTRATOR)
+        auth.db.add(MonthlyUsage(month=date(2026, 12, 1), chat_tokens=40))
+        await auth.db.commit()
+
+        response = await call(admin, "GET", ADMIN_SETTINGS)
+        assert response.status_code == 200, response.text
+        assert response.headers["Cache-Control"] == "private, no-store"
+        report = response.json()
+        assert report["chat_provider"] == "anthropic"
+        assert report["chat_model"] == "offline-test"
+        assert report["embedding_provider"] == "openai"
+        assert report["embedding_model"] == "offline-vector"
+        assert report["chat_tokens"] == 40
+        assert report["daily"] == []
+
+        assert await gateway.generate_text(user, PROMPT) == "ok"
+        await gateway.embed(user, "x", input_type="query")
+        report = (await call(admin, "GET", ADMIN_SETTINGS)).json()
+        embedding_tokens = report["embedding_tokens"]
+        assert embedding_tokens > 0
+        assert report["chat_tokens"] == 60
+        assert report["daily"] == [
+            {
+                "day": "2026-12-31",
+                "chat_tokens": 20,
+                "embedding_tokens": embedding_tokens,
+            }
+        ]
+        assert report["warning_sent"] is False
+        assert report["quota_percent"] == pytest.approx(60 + embedding_tokens)
+
+        policy = {
+            **POLICY,
+            "monthly_tokens": 60 + embedding_tokens,
+            "embedding_reserve": 0,
+        }
+        assert (
+            await call(admin, "PUT", f"{ADMIN_SETTINGS}?version=0", policy)
+        ).status_code == 204
+        report = (await call(admin, "GET", ADMIN_SETTINGS)).json()
+        assert report["warning_sent"] is True
+        assert report["alert_percent"] == 80
+        assert report["monthly_exhausted"] is True
+        assert report["quota_percent"] == 100
+        assert report["resets_on"] == "2027-01-01"
+        usage = (await auth.client.get(USAGE, headers=headers)).json()
+        assert usage["daily_requests_remaining"] == 8
+        assert usage["monthly_embedding_tokens_remaining"] == 0
+        with pytest.raises(ProblemError) as error:
+            await gateway.generate_text(user, PROMPT)
+        problem(error, "ai-quota-exceeded", 429)
+
+        policy["monthly_tokens"] = 100
+        assert (
+            await call(admin, "PUT", f"{ADMIN_SETTINGS}?version=1", policy)
+        ).status_code == 204
+        assert await gateway.generate_text(user, PROMPT) == "ok"
+
+        policy["enabled"] = False
+        assert (
+            await call(admin, "PUT", f"{ADMIN_SETTINGS}?version=2", policy)
+        ).status_code == 204
+        for invoke in (
+            gateway.generate_text(user, PROMPT),
+            gateway.embed(user, "x", input_type="query"),
+        ):
+            with pytest.raises(ProblemError) as error:
+                await invoke
+            problem(error, "ai-unavailable", 503)
+
+        policy["enabled"] = True
+        assert (
+            await call(admin, "PUT", f"{ADMIN_SETTINGS}?version=3", policy)
+        ).status_code == 204
+        await gateway.embed(user, "x", input_type="query")
+        report = (await call(admin, "GET", ADMIN_SETTINGS)).json()
+        assert report["monthly_exhausted"] is False
+        assert report["warning_sent"] is True
+
+        clock.shift(timedelta(seconds=1))
+        report = (await call(admin, "GET", ADMIN_SETTINGS)).json()
+        assert report["month"] == "2027-01-01"
+        assert report["chat_tokens"] == report["embedding_tokens"] == 0
+        assert report["daily"] == []
+        assert report["warning_sent"] is False
+
+    warnings = (
+        await auth.db.scalars(
+            select(OutboxMessage).where(
+                OutboxMessage.payload["type"].as_string() == "ai.quota_warning"
+            )
+        )
+    ).all()
+    assert len(warnings) == 1
+    assert warnings[0].payload["params"] == {"month": "2026-12-01", "percent": 80}
