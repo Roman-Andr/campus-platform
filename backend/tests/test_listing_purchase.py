@@ -554,8 +554,12 @@ async def test_pending_offer_expires_when_composition_freezes(
     )
     assert entry is not None
     assert entry.status == WaitlistStatus.EXPIRED
+    assert entry.offered_at is not None
     expired = await request(
-        queue_member, "POST", f"/{listing['id']}/waitlist/offer/accept"
+        queue_member,
+        "POST",
+        f"/{listing['id']}/waitlist/offer/accept",
+        {"entry_id": str(entry.id), "offer_revision": entry.offered_at.isoformat()},
     )
     assert expired.status_code == 409
     assert (await composition(owner, listing))["total_units"] == 3
@@ -794,7 +798,10 @@ async def test_withdrawal_after_fixation_and_queue_offer(
     assert entry["status"] == "offered"
     assert entry["offer_units"] == 2
     accepted = await request(
-        queue_member, "POST", f"/{listing['id']}/waitlist/offer/accept"
+        queue_member,
+        "POST",
+        f"/{listing['id']}/waitlist/offer/accept",
+        {"entry_id": entry["id"], "offer_revision": entry["offer_revision"]},
     )
     assert accepted.status_code == 201, accepted.text
     assert accepted.json()["units"] == 2
@@ -862,7 +869,12 @@ async def test_queue_offers_partial_units(
     assert entry["status"] == "offered"
     assert entry["offer_units"] == 2
 
-    accepted = await request(first, "POST", f"/{listing['id']}/waitlist/offer/accept")
+    accepted = await request(
+        first,
+        "POST",
+        f"/{listing['id']}/waitlist/offer/accept",
+        {"entry_id": entry["id"], "offer_revision": entry["offer_revision"]},
+    )
     assert accepted.status_code == 201
     assert accepted.json()["units"] == 2
     result = await composition(owner, listing)

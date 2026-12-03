@@ -232,6 +232,7 @@ void _refreshListingViews(void Function(ProviderOrFamily) invalidate) {
   invalidate(meetingInteractionProvider);
   invalidate(myWaitlistProvider);
   invalidate(myWaitlistEntryProvider);
+  invalidate(waitlistEntryByIdProvider);
   invalidate(myPurchaseShareProvider);
   invalidate(purchaseCompositionProvider);
   invalidate(purchasePaymentProvider);

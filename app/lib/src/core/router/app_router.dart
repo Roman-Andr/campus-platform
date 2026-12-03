@@ -167,9 +167,20 @@ abstract final class AppRoutes {
       '/users/${Uri.encodeComponent(userId)}/reviews';
 
   /// Location of the place offer of [listingId].
-  static String placeOfferOf(String listingId, {String? entryId}) => Uri(
+  static String placeOfferOf(
+    String listingId, {
+    String? entryId,
+    String? revision,
+    DateTime? expiresAt,
+  }) => Uri(
     pathSegments: ['', 'offers', listingId],
-    queryParameters: entryId == null ? null : {'entry': entryId},
+    queryParameters: entryId == null
+        ? null
+        : {
+            'entry': entryId,
+            'revision': ?revision,
+            'expires': ?expiresAt?.toIso8601String(),
+          },
   ).toString();
 
   /// Filling in the profile after the first sign-in.
@@ -272,6 +283,10 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => PlaceOfferScreen(
           listingId: state.pathParameters['listingId']!,
           entryId: state.uri.queryParameters['entry'],
+          revision: state.uri.queryParameters['revision'],
+          expiresAt: DateTime.tryParse(
+            state.uri.queryParameters['expires'] ?? '',
+          ),
         ),
       ),
       GoRoute(

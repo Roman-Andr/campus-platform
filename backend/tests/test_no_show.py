@@ -111,10 +111,18 @@ async def state(
 
 
 async def vote(
-    account: Account, listing: dict[str, Any], key: str | None = None
+    account: Account,
+    listing: dict[str, Any],
+    key: str | None = None,
+    *,
+    reason: str | None = None,
 ) -> httpx2.Response:
     return await request(
-        account, "POST", f"/{listing['id']}/event/no-show/votes", None, key=key
+        account,
+        "POST",
+        f"/{listing['id']}/event/no-show/votes",
+        None if reason is None else {"reason": reason},
+        key=key,
     )
 
 
@@ -725,18 +733,35 @@ async def test_threshold_is_a_third_of_registrations_rounded_up(
     listing_id = UUID(listing["id"])
 
     with time_machine.travel(ends_at + timedelta(hours=1), tick=False):
-        first = await vote(borrower, listing)
+        too_long = "x" * (borrower.auth.settings.no_show_reason_max_length + 1)
+        invalid = await vote(borrower, listing, reason=too_long)
+        assert invalid.status_code == 422
+        assert invalid.json()["code"] == "no_show_reason_invalid"
+
+        key = str(uuid4())
+        first = await vote(borrower, listing, key, reason="  The room was locked.  ")
         assert first.status_code == 200, first.text
         body = first.json()
+        assert body["own_vote_reason"] == "The room was locked."
+        replay = await vote(borrower, listing, key, reason="  The room was locked.  ")
+        assert replay.json() == body
+        for viewer in (owner, extras[0]):
+            read = await event_state(viewer, listing)
+            assert read.status_code == 200
+            assert read.json()["own_vote_reason"] is None
+        assert (await event_state(borrower, listing)).json()["own_vote_reason"] == (
+            "The room was locked."
+        )
         assert body["registered"] == 4
         assert body["threshold"] == 2
         assert body["votes"] == 1
         assert body["not_held"] is False
         assert body["organizer_mark"] is None
 
-        duplicate = await vote(borrower, listing)
+        duplicate = await vote(borrower, listing, reason="Different text")
         assert duplicate.status_code == 200, duplicate.text
         assert duplicate.json()["votes"] == 1
+        assert duplicate.json()["own_vote_reason"] == "The room was locked."
 
         second = await vote(extras[0], listing)
         assert second.status_code == 200, second.text
@@ -819,7 +844,7 @@ async def test_vote_window_and_registration_rights(
         assert closed.status_code == 409, closed.text
         assert closed.json()["code"] == "event_no_show_vote_closed"
     with time_machine.travel(ends_at + timedelta(hours=1), tick=False):
-        outsider = await vote(staff, listing)
+        outsider = await vote(staff, listing, reason="Private reason")
         assert outsider.status_code == 403, outsider.text
         assert outsider.json()["code"] == "event_no_show_not_registered"
         denied = await event_state(staff, listing)
@@ -832,7 +857,7 @@ async def test_vote_window_and_registration_rights(
     with time_machine.travel(
         ends_at + timedelta(days=7) + timedelta(seconds=1), tick=False
     ):
-        late = await vote(borrower, listing)
+        late = await vote(borrower, listing, reason="Private reason")
         assert late.status_code == 409, late.text
         assert late.json()["code"] == "event_no_show_vote_closed"
 

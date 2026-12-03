@@ -56,6 +56,7 @@ from campus.modules.listings.service import (
     leave_purchase,
     locked,
     mark_conditions_changed,
+    normalized_cancellation_reason,
     offer_timing,
     purchase_has_marked_payment,
     record,
@@ -128,7 +129,7 @@ class ShareInput(BaseModel):
 
 class WithdrawalInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    reason: str | None = Field(default=None, max_length=500)
+    reason: str | None = None
 
 
 class WithdrawalDecision(BaseModel):
@@ -594,6 +595,7 @@ async def leave_my_purchase_share(
 async def request_my_purchase_withdrawal(
     listing_id: UUID,
     data: WithdrawalInput,
+    request: Request,
     session: DbSession,
     principal: ProfiledUser,
 ) -> PurchaseShareOutput:
@@ -602,7 +604,10 @@ async def request_my_purchase_withdrawal(
     if listing.kind != "purchase":
         raise ProblemError(NOT_FOUND)
     interaction = await active_share(session, listing, principal.user_id)
-    await request_purchase_withdrawal(session, listing, interaction, data.reason)
+    reason = normalized_cancellation_reason(
+        data.reason, request.app.state.settings, required=False
+    )
+    await request_purchase_withdrawal(session, listing, interaction, reason)
     await session.flush()
     return share_output(listing, interaction)
 

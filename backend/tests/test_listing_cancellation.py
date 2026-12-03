@@ -2,7 +2,7 @@
 
 import asyncio
 from datetime import timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
@@ -22,10 +22,11 @@ from tests.test_listings import (
     request,
     reserve,
     schedule_meeting,
+    staff,
 )
 from tests.test_profile import Account, Places
 
-__all__ = ["auth", "borrower", "owner", "places"]
+__all__ = ["auth", "borrower", "owner", "places", "staff"]
 
 
 async def interaction_row(account: Account, identifier: str) -> Interaction:
@@ -380,3 +381,39 @@ async def test_cancel_preview_is_private(owner: Account, borrower: Account) -> N
     path = f"/{listing['id']}/interactions/{interaction['id']}/cancellation"
     assert (await request(borrower, "GET", path)).status_code == 200
     assert (await request(owner, "GET", path)).status_code == 403
+
+
+async def test_participant_reason_is_private_and_replayed_once(
+    owner: Account, borrower: Account, staff: Account
+) -> None:
+    listing = await publish(owner)
+    interaction = (await reserve(borrower, listing)).json()
+    assert (await move(owner, listing, interaction, "accepted")).status_code == 200
+    path = f"/{listing['id']}/interactions/{interaction['id']}"
+    payload = {"status": "cancelled", "reason": "  I have a timetable conflict.  "}
+    assert (
+        await request(owner, "POST", f"{path}/transition", payload)
+    ).status_code == 403
+    assert (
+        await request(staff, "POST", f"{path}/transition", payload)
+    ).status_code == 403
+
+    key = str(uuid4())
+    first, replay = await asyncio.gather(
+        request(borrower, "POST", f"{path}/transition", payload, key=key),
+        request(borrower, "POST", f"{path}/transition", payload, key=key),
+    )
+    assert first.status_code == replay.status_code == 200
+    assert first.json() == replay.json()
+    reason = "I have a timetable conflict."
+    assert first.json()["cancellation_reason"] == reason
+    assert (
+        await request(borrower, "POST", f"{path}/transition", payload)
+    ).status_code == 409
+    for party in (owner, borrower):
+        history = await request(party, "GET", f"{path}/events")
+        assert history.status_code == 200
+        assert [row["reason"] for row in history.json()["items"] if row["reason"]] == [
+            reason
+        ]
+    assert (await request(staff, "GET", f"{path}/events")).status_code == 403
