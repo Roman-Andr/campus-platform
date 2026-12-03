@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/api/api_client.dart' show AppealTarget;
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../application/account_restriction_check.dart';
 
@@ -49,6 +52,16 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
         icon: Icons.lock_outline,
         automaticallyImplyLeading: false,
         footer: [
+          if (restriction != null && !check.requiresVerification)
+            FilledButton(
+              onPressed: _signingOut
+                  ? null
+                  : () => context.go(switch (restriction.decisionId) {
+                      final id? => AppRoutes.appealsDecisionOf(id),
+                      null => AppRoutes.appealsFor(AppealTarget.accountBlock),
+                    }),
+              child: Text(l.appealOpenDecision),
+            ),
           BusyAction(
             label: l.accountBlockCheck,
             busy: check.checking,
