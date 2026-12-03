@@ -8,6 +8,9 @@ import '../disputes_admin/models/dispute_detail_out.dart'
     as models
     show DisputeDetailOut;
 import '../disputes_admin/models/dispute_kind.dart' as models show DisputeKind;
+import '../disputes_admin/models/dispute_photo_out.dart'
+    as models
+    show DisputePhotoOut;
 import '../disputes_admin/models/dispute_status.dart'
     as models
     show DisputeStatus;
@@ -83,8 +86,8 @@ class DisputesClient {
   /// Open one case about a disputed event.
   ///
   /// A repeated opening of the same event returns the existing case with 200
-  /// and never creates a second one. The seven-day window is counted from the
-  /// disputed event (the mark or the payment mark), not from the interaction.
+  /// with its original reason and attachments. The seven-day window is counted
+  /// from the disputed event (the mark or the payment mark).
   Future<models.DisputeDetailOut> openMyDispute({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -155,6 +158,49 @@ class DisputesClient {
       cancelToken: cancelToken,
     );
     return models.DisputeDetailOut.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Get My Dispute Attachment
+  ///
+  /// Issue private, short-lived photo links to a party of the case.
+  Future<models.DisputePhotoOut> getMyDisputeAttachment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String disputeId,
+    required String fileId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(disputeId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(fileId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/disputes/" +
+          Uri.encodeComponent(disputeId) +
+          "/attachments/" +
+          Uri.encodeComponent(fileId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.DisputePhotoOut.fromJson(
       response.data as Map<String, Object?>,
     );
   }

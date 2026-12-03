@@ -2,6 +2,8 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_image.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_form.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_screen.dart';
@@ -12,6 +14,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../listings/fixtures.dart';
+import '../listings/photo_fixtures.dart';
 import 'fixtures.dart';
 
 final listing = ListingOutput.fromJson({
@@ -34,9 +38,12 @@ Future<void> pumpFlow(
   Brightness brightness = Brightness.light,
   Widget? home,
   Future<void> Function()? reloadSubject,
+  PhotoImageFactory? photoImageFactory,
+  List<Override> overrides = const [],
+  Size size = const Size(390, 844),
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final router = GoRouter(
@@ -73,7 +80,10 @@ Future<void> pumpFlow(
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: apiOverrides(adapter: adapter),
+      overrides: [
+        ...apiOverrides(adapter: adapter, photoImageFactory: photoImageFactory),
+        ...overrides,
+      ],
       child: MaterialApp.router(
         routerConfig: router,
         localizationsDelegates: const [
@@ -212,6 +222,127 @@ void main() {
     await send(tester);
     expect(find.text('Срок подачи спора истёк.'), findsOneWidget);
     expect(openings(adapter), hasLength(1));
+  });
+
+  testWidgets('RU at 200% retries uploads and fetches the private attachment', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final photos = PhotoServer(verdicts: {'file-1': null});
+    final picker = FakePhotoPicker(files: [photoFile('a.png')]);
+    final images = <(String, String)>{};
+    final payload = disputeJson(attachmentFileIds: ['file-2']);
+    const attachmentPath = '/api/v1/disputes/dispute-1/attachments/file-2';
+    var rejectSubmission = true;
+    var denyAttachment = true;
+    final grant = photoJson('file-2');
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        return switch (options.path) {
+          '/api/v1/disputes' when rejectSubmission => problemBody(
+            422,
+            'dispute_attachments_invalid',
+          ),
+          '/api/v1/disputes' => jsonBody(201, payload),
+          '/api/v1/disputes/dispute-1' => jsonBody(200, payload),
+          '/api/v1/listings/listing-1' => jsonBody(200, listing.toJson()),
+          attachmentPath when denyAttachment => problemBody(
+            404,
+            'dispute_attachment_not_found',
+          ),
+          attachmentPath => jsonBody(200, grant),
+          _ => photos.handle(options) ?? problemBody(404, 'not_found'),
+        };
+      });
+    final l = lookupAppLocalizations(const Locale('ru'));
+    Future<void> tapKey(String name) async {
+      final finder = find.byKey(Key(name));
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+    }
+
+    await pumpFlow(
+      tester,
+      adapter,
+      locale: const Locale('ru'),
+      size: const Size(360, 800),
+      overrides: [
+        photoConfigProvider.overrideWithValue(testPhotoConfig),
+        photoPickerProvider.overrideWithValue(picker),
+      ],
+      photoImageFactory: (url, {required cacheKey}) {
+        images.add((url, cacheKey));
+        return MemoryImage(transparentPng);
+      },
+    );
+    await tester.tap(find.text('Start dispute'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.disputeAttachments), findsOneWidget);
+    final reason = find.byKey(const Key('dispute-reason'));
+    await tester.ensureVisible(reason);
+    await tester.enterText(reason, 'Я вернул вещь.');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    await tapKey('photo-gallery');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(l.disputeAttachmentsWait), findsOneWidget);
+    await send(tester);
+    expect(openings(adapter), isEmpty);
+
+    await tapKey('photo-retry-0');
+    await tester.pumpAndSettle();
+    expect(photos.storagePosts, hasLength(1));
+    await send(tester);
+    expect(find.text(l.disputeAttachmentsInvalid), findsOneWidget);
+    expect(find.text('Я вернул вещь.'), findsOneWidget);
+    expect(find.byKey(const Key('photo-remove-0')), findsOneWidget);
+
+    rejectSubmission = false;
+    await send(tester);
+    final [first, retry] = openings(adapter);
+    expect(first.json['attachment_file_ids'], ['file-2']);
+    expect(retry.json, first.json);
+    expect(retry.headers['Idempotency-Key'], first.headers['Idempotency-Key']);
+    expect(photos.storagePosts, hasLength(1));
+
+    List<SentRequest> reads() => adapter.sent
+        .where((request) => request.path == attachmentPath)
+        .toList();
+    expect(reads(), isEmpty);
+    await tapKey('dispute-attachment-0');
+    await tester.pumpAndSettle();
+    expect(find.text(l.disputeAttachmentUnavailable), findsOneWidget);
+    expect(images, isEmpty);
+
+    denyAttachment = false;
+    await tester.tap(find.widgetWithText(TextButton, l.errorRetry));
+    await tester.pumpAndSettle();
+    expect(reads().map((request) => request.method), ['GET', 'GET']);
+    expect(images.single.$1, grant['url']);
+    expect(images.single.$2, startsWith('dispute:dispute-1:file-2:'));
+    expect(find.byType(CampusPhoto), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a foreign case has no attachment actions or grants', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..route((_) => problemBody(403, 'dispute_forbidden'));
+    await pumpFlow(tester, adapter, initialLocation: '/disputes/dispute-1');
+    expect(
+      find.text('You do not have access to this dispute.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('dispute-attachment-0')), findsNothing);
+    expect(
+      adapter.sent.any((request) => request.path.contains('/attachments/')),
+      isFalse,
+    );
   });
 
   testWidgets('payment action uses the current share and server capability', (

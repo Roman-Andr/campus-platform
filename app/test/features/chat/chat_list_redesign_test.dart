@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/chat/application/chat_access.dart';
 import 'package:campus/src/features/chat/data/chat_api.dart';
+import 'package:campus/src/features/chat/data/chat_photo_uploader.dart';
 import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,6 +75,22 @@ void main() {
     personal,
     const ChatReadOutput(lastReadSequence: 16, unreadCount: 2),
   );
+  const firstName = 'Александра';
+  const lastName = 'Константинопольская';
+  final longName = chatJson(
+    id: testChatId,
+    listingTitle: 'Настольная лампа',
+    lastMessage: reply,
+    readState: unread.readState,
+    participants: [
+      personal.participants.first,
+      participantJson(
+        id: reply.senderId,
+        firstName: firstName,
+        lastName: lastName,
+      ),
+    ],
+  );
   final read = withChatReadState(
     group,
     const ChatReadOutput(lastReadSequence: 10, unreadCount: 0),
@@ -93,6 +113,8 @@ void main() {
     AppLanguage language = AppLanguage.russian,
     ThemeMode themeMode = ThemeMode.light,
     Stream<bool>? network,
+    List<Override> overrides = const [],
+    FakeCentrifugeClient? realtime,
   }) async {
     final server = RealtimeTestServer();
     server.adapter.me = {
@@ -109,7 +131,10 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(createTestDatabase()),
         chatApiProvider.overrideWithValue(api),
-        realtimeClientProvider.overrideWithValue(FakeCentrifugeClient()),
+        realtimeClientProvider.overrideWithValue(
+          realtime ?? FakeCentrifugeClient(),
+        ),
+        ...overrides,
       ],
     );
     await tester.tap(find.byKey(const Key('shell-chats')));
@@ -248,22 +273,6 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      const firstName = 'Александра';
-      const lastName = 'Константинопольская';
-      final longName = chatJson(
-        id: testChatId,
-        listingTitle: 'Настольная лампа',
-        lastMessage: reply,
-        readState: const ChatReadOutput(lastReadSequence: 16, unreadCount: 2),
-        participants: [
-          personal.participants.first,
-          participantJson(
-            id: reply.senderId,
-            firstName: firstName,
-            lastName: lastName,
-          ),
-        ],
-      );
       final container = await openChats(
         tester,
         FakeChatApi(
@@ -345,6 +354,269 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(reply.text), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (id, kind, theme) in [
+    (testChatId, 'personal', ThemeMode.dark),
+    (groupId, 'group', ThemeMode.light),
+  ]) {
+    testWidgets('$kind conversation on mobile', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 800);
+      addTearDown(tester.view.reset);
+      final isGroup = id == groupId;
+      final lines = isGroup
+          ? [
+              'Напоминаю, встречаемся завтра в 18:00.',
+              'Нужно что-то принести с собой?',
+              'Только ноутбук. Материалы будут на месте.',
+              'Отлично, до встречи!',
+            ]
+          : [
+              'Привет! Лампа ещё актуальна?',
+              'Привет! Да, удобно завтра?',
+              'Давай в 17:00 в холле корпуса.',
+              'Да, подойдёт. Возьму с собой сумку.',
+              'Буду к 17:00, напишу, когда подойду.',
+            ];
+      final history = [
+        for (final (index, line) in lines.indexed)
+          messageJson(
+            chatId: id,
+            sequence: index + 1,
+            senderId: index.isEven
+                ? reply.senderId
+                : personal.participants.first.id,
+            createdAt: fixtureTime(index + 10),
+            text: line,
+          ),
+      ];
+      final chat = chatJson(
+        id: id,
+        kind: isGroup ? 'event' : 'personal',
+        listingTitle: isGroup ? 'Воркшоп по UI/UX' : 'Настольная лампа',
+        participants: [
+          personal.participants.first,
+          participantJson(id: reply.senderId, firstName: 'Саша'),
+        ],
+        lastMessage: history.last,
+      );
+      final realtime = FakeCentrifugeClient();
+      await openChats(
+        tester,
+        FakeChatApi(chats: [chat], messages: {id: history}),
+        themeMode: theme,
+        realtime: realtime,
+      );
+      await tester.tap(find.byKey(ValueKey('chat-tile-$id')));
+      await tester.pumpAndSettle();
+      await realtime.retryConnect();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat-messages')), findsOneWidget);
+      await expectLater(
+        find.byType(CampusApp),
+        matchesGoldenFile('goldens/chat_mobile_$kind.png'),
+      );
+    });
+  }
+
+  for (final (id, kind, theme) in [
+    (testChatId, 'personal', ThemeMode.dark),
+    (groupId, 'group', ThemeMode.light),
+  ]) {
+    testWidgets('$kind dialog stays usable at 320 × 640 and 200%', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final earlier = messageJson(
+        chatId: id,
+        sequence: 1,
+        senderId: reply.senderId,
+        createdAt: fixtureTime(4),
+        text: 'Встретимся в холле.',
+      );
+      final latest = id == testChatId
+          ? reply
+          : messageJson(
+              chatId: groupId,
+              sequence: 10,
+              senderId: reply.senderId,
+              createdAt: fixtureTime(10),
+              text: 'Встречаемся в пятницу.',
+            );
+      final api = FakeChatApi(
+        chats: [longName, read],
+        messages: {
+          id: [earlier, latest],
+        },
+      );
+      final uploader = FakeChatPhotoUploader();
+      final picker = FakePhotoPicker(
+        galleryFiles: [testImage('one.png'), testImage('two.png')],
+      );
+      final container = await openChats(
+        tester,
+        api,
+        themeMode: theme,
+        overrides: [
+          chatPhotoUploaderProvider.overrideWithValue(uploader),
+          photoPickerProvider.overrideWithValue(picker),
+          photoConfigProvider.overrideWithValue(
+            const PhotoConfig(
+              maxBytes: 1024 * 1024,
+              listingLimit: 10,
+              pollInterval: Duration.zero,
+              processingTimeout: Duration(seconds: 1),
+            ),
+          ),
+        ],
+      );
+      final row = find.byKey(ValueKey('chat-tile-$id'));
+      await tester.scrollUntilVisible(
+        row,
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('chats-list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+
+      final screen = find.byType(ChatScreen);
+      final l10n = tester.element(screen).l10n;
+      final messages = find.byKey(const Key('chat-messages'));
+      final input = find.byKey(const Key('chat-input'));
+      final send = find.byKey(const Key('chat-send'));
+      final attach = find.byKey(const Key('chat-attach'));
+      final inputHint = id == testChatId
+          ? l10n.chatInputHint
+          : l10n.chatGroupInputHint;
+
+      void expectUsable(double visibleBottom) {
+        expect(tester.takeException(), isNull);
+        for (final control in [messages, input, send, attach]) {
+          expect(control.hitTestable(), findsOneWidget);
+          expect(
+            tester.getBottomLeft(control).dy,
+            lessThanOrEqualTo(visibleBottom),
+          );
+        }
+        expect(tester.getSize(messages).height, greaterThanOrEqualTo(48));
+        expect(find.byTooltip(l10n.chatSend), findsOneWidget);
+        expect(find.byTooltip(l10n.chatPhotoAdd), findsOneWidget);
+      }
+
+      expectUsable(640);
+      expect(tester.widget<ChatScreen>(screen).id, id);
+      expect(find.byKey(const Key('shell-chats')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(inputHint)), findsAtLeastNWidgets(1));
+      expect(
+        find.byTooltip(l10n.notificationSettingsChatTitle),
+        findsOneWidget,
+      );
+      if (id == testChatId) {
+        expect(
+          find.byKey(const Key('chat-menu')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.text(l10n.chatListingContext).hitTestable(),
+          findsOneWidget,
+        );
+        await expectLater(
+          find.byType(CampusApp),
+          matchesGoldenFile('goldens/chat_compact_personal.png'),
+        );
+      } else {
+        final members = find.byKey(const Key('chat-group-members'));
+        await tester.tap(members);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.chatGroupMembers), findsOneWidget);
+        container.read(appRouterProvider).pop();
+        await tester.pumpAndSettle();
+      }
+
+      final draft = List.filled(8, 'Многострочный черновик.').join('\n');
+      await tester.enterText(input, draft);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expectUsable(390);
+      expect(
+        find.byTooltip(l10n.chatOpenContext).hitTestable(),
+        findsOneWidget,
+      );
+
+      final viewport = tester.getRect(messages);
+      final historyPosition = tester
+          .widget<ListView>(messages)
+          .controller!
+          .position;
+      final latestOffset = historyPosition.pixels;
+      await tester.dragFrom(
+        Offset(viewport.right - 5, viewport.center.dy),
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
+      expect(historyPosition.pixels, lessThan(latestOffset));
+      final olderText = find.text(earlier.text);
+      await tester.ensureVisible(olderText);
+      await tester.pumpAndSettle();
+      expect(olderText.hitTestable(), findsOneWidget);
+
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chat-attach-camera')), findsOneWidget);
+      final gallery = find.byKey(const Key('chat-attach-gallery'));
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(uploader.calls, hasLength(2));
+      expectUsable(390);
+
+      final strip = find.byKey(const Key('chat-photo-strip'));
+      final remove = find.byKey(const Key('chat-photo-remove-0'));
+      expect(strip, findsOneWidget);
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      expect(remove.hitTestable(), findsOneWidget);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expectUsable(640);
+      expect(tester.widget<TextField>(input).controller!.text, draft);
+      expect(strip, findsOneWidget);
+      await tester.tap(input);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.pumpAndSettle();
+      expectUsable(390);
+
+      if (id == groupId) {
+        await expectLater(
+          find.byType(CampusApp),
+          matchesGoldenFile('goldens/chat_compact_group_keyboard.png'),
+        );
+      }
+
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(api.sendCalls.single.chatId, id);
+      expect(api.sendCalls.single.text, draft);
+      expect(api.sendCalls.single.photoIds, ['upload-2']);
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      expect(strip, findsNothing);
+      expectUsable(390);
     });
   }
 

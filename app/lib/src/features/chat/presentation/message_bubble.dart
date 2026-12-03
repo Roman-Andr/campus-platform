@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 
 enum MessageDelivery { waiting, sending, failed, read }
@@ -10,6 +11,7 @@ class MessageBubble extends StatelessWidget {
     required this.id,
     required this.text,
     this.mine = false,
+    this.group = false,
     this.sender,
     this.time,
     this.edited = false,
@@ -27,6 +29,7 @@ class MessageBubble extends StatelessWidget {
   final String id;
   final String text;
   final bool mine;
+  final bool group;
   final String? sender;
   final String? time;
   final bool edited;
@@ -48,6 +51,7 @@ class MessageBubble extends StatelessWidget {
     final pending =
         delivery == MessageDelivery.waiting ||
         delivery == MessageDelivery.sending;
+    final dark = theme.brightness == Brightness.dark;
     final (background, foreground) = switch ((
       highlighted,
       failed,
@@ -57,8 +61,19 @@ class MessageBubble extends StatelessWidget {
       (true, _, _, _) => (colors.tertiaryContainer, colors.onTertiaryContainer),
       (_, true, _, _) => (colors.errorContainer, colors.onErrorContainer),
       (_, _, true, _) => (colors.surfaceContainerHighest, colors.onSurface),
+      (_, _, _, true) when dark => (colors.primary, colors.onPrimary),
+      (_, _, _, true) when group => (
+        CampusColors.of(context).highlightSurface,
+        colors.onSurface,
+      ),
       (_, _, _, true) => (colors.primaryContainer, colors.onPrimaryContainer),
-      _ => (colors.surfaceContainerLow, colors.onSurface),
+      _ => (
+        Color.alphaBlend(
+          colors.primary.withValues(alpha: dark ? 0.12 : 0.05),
+          colors.surfaceContainerLow,
+        ),
+        colors.onSurface,
+      ),
     };
     final statusIcon = switch (delivery) {
       MessageDelivery.waiting || MessageDelivery.sending => Icons.schedule,
@@ -97,96 +112,109 @@ class MessageBubble extends StatelessWidget {
                       )
                     : null,
               ),
-              child: Column(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: CampusSpace.xs,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (sender case final name?)
-                    Text(
-                      name,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                  ?quote,
-                  ?photos,
-                  if (text.isNotEmpty)
-                    SelectableText(
-                      text,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                  Wrap(
-                    spacing: CampusSpace.sm,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (time case final label?) Text(label, style: metadata),
-                      if (edited)
-                        Text(
-                          l10n.chatMessageEdited,
-                          key: ValueKey('chat-edited-$id'),
-                          style: metadata,
-                        ),
-                      if (deliveryLabel case final label?)
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: CampusSpace.xs,
+                      children: [
+                        if (sender case final name?)
+                          Text(
+                            name,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color:
+                                  !dark && !highlighted && !failed && !pending
+                                  ? colors.primary
+                                  : foreground,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ?quote,
+                        ?photos,
+                        if (text.isNotEmpty)
+                          SelectableText(
+                            text,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: foreground,
+                            ),
+                          ),
                         Wrap(
-                          spacing: CampusSpace.xs,
+                          spacing: CampusSpace.sm,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (statusIcon != null)
-                              ExcludeSemantics(
-                                child: Icon(
-                                  statusIcon,
-                                  size: CampusSpace.md,
-                                  color: foreground,
-                                ),
+                            if (time case final label?)
+                              Text(label, style: metadata),
+                            if (edited)
+                              Text(
+                                l10n.chatMessageEdited,
+                                key: ValueKey('chat-edited-$id'),
+                                style: metadata,
                               ),
-                            Text(
-                              label,
-                              key: ValueKey(
-                                'chat-${failed
-                                    ? 'failed'
-                                    : pending
-                                    ? 'pending'
-                                    : 'read'}-$id',
+                            if (deliveryLabel case final label?)
+                              Wrap(
+                                spacing: CampusSpace.xs,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (statusIcon != null)
+                                    ExcludeSemantics(
+                                      child: Icon(
+                                        statusIcon,
+                                        size: CampusSpace.md,
+                                        color: foreground,
+                                      ),
+                                    ),
+                                  Text(
+                                    label,
+                                    key: ValueKey(
+                                      'chat-${failed
+                                          ? 'failed'
+                                          : pending
+                                          ? 'pending'
+                                          : 'read'}-$id',
+                                    ),
+                                    style: metadata,
+                                  ),
+                                ],
                               ),
-                              style: metadata,
-                            ),
                           ],
                         ),
-                      if (onActions != null)
-                        IconButton(
-                          key: ValueKey('chat-message-menu-$id'),
-                          tooltip: l10n.moreActions,
-                          onPressed: onActions,
-                          icon: Icon(Icons.more_horiz, color: foreground),
-                        ),
-                    ],
-                  ),
-                  if (failed && (onRetry != null || onDiscard != null))
-                    Wrap(
-                      spacing: CampusSpace.sm,
-                      children: [
-                        if (onRetry != null)
-                          OutlinedButton(
-                            key: ValueKey('chat-retry-$id'),
-                            onPressed: onRetry,
-                            child: Text(
-                              l10n.chatMessageRetry,
-                              style: TextStyle(color: foreground),
-                            ),
-                          ),
-                        if (onDiscard != null)
-                          TextButton(
-                            key: ValueKey('chat-discard-$id'),
-                            onPressed: onDiscard,
-                            child: Text(
-                              l10n.chatMessageDiscard,
-                              style: TextStyle(color: foreground),
-                            ),
+                        if (failed && (onRetry != null || onDiscard != null))
+                          Wrap(
+                            spacing: CampusSpace.sm,
+                            children: [
+                              if (onRetry != null)
+                                OutlinedButton(
+                                  key: ValueKey('chat-retry-$id'),
+                                  onPressed: onRetry,
+                                  child: Text(
+                                    l10n.chatMessageRetry,
+                                    style: TextStyle(color: foreground),
+                                  ),
+                                ),
+                              if (onDiscard != null)
+                                TextButton(
+                                  key: ValueKey('chat-discard-$id'),
+                                  onPressed: onDiscard,
+                                  child: Text(
+                                    l10n.chatMessageDiscard,
+                                    style: TextStyle(color: foreground),
+                                  ),
+                                ),
+                            ],
                           ),
                       ],
+                    ),
+                  ),
+                  if (onActions != null)
+                    IconButton(
+                      key: ValueKey('chat-message-menu-$id'),
+                      tooltip: l10n.moreActions,
+                      onPressed: onActions,
+                      icon: Icon(Icons.more_horiz, color: foreground),
                     ),
                 ],
               ),

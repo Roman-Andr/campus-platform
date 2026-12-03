@@ -582,7 +582,7 @@ class ProfileClient {
   /// Set or replace the profile photo; the previous one is deleted.
   ///
   /// ``404`` for a file of someone else, ``409`` for a file that is not ready
-  /// or is attached to a listing.
+  /// or is already attached.
   Future<models.ProfilePhoto> setMyPhoto({
     Map<String, Object?> extra = const {
       "openapi.security": [

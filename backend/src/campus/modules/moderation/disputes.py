@@ -21,6 +21,7 @@ The table of actions per subject is :data:`DISPUTE_ACTIONS_BY_KIND`; an
 action that does not fit the subject is a 422, a terminal repeat is a 409.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -51,6 +52,7 @@ from campus.modules.listings import (
     suspend_payment_claim,
     transition,
 )
+from campus.modules.moderation.dispute_attachments import attach_dispute_photos
 from campus.modules.moderation.models import (
     DISPUTE_ACTIONS_BY_KIND,
     Dispute,
@@ -121,8 +123,8 @@ DISPUTE_ACTION_INVALID = ProblemType(
 DISPUTE_REASON_INVALID = ProblemType(
     "dispute_reason_invalid",
     422,
-    N_("Invalid decision reason"),
-    N_("Describe the decision in 1 to {max} characters."),
+    N_("Invalid dispute reason"),
+    N_("Enter a reason in 1 to {max} characters."),
 )
 DISPUTE_STATE = ProblemType(
     "dispute_state_conflict",
@@ -493,6 +495,8 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
     kind: DisputeKind,
     reason: str | None,
     settings: Settings,
+    *,
+    attachment_ids: Sequence[UUID] = (),
 ) -> OpenedCase:
     """Open one case about a disputed event; a duplicate returns the open one."""
     if kind == DisputeKind.PAYMENT:
@@ -512,12 +516,18 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
         raise ProblemError(DISPUTE_FORBIDDEN)
     statement = normalize_reason(reason, settings)
     if kind == DisputeKind.PAYMENT:
-        return await _open_payment_case(
+        opened = await _open_payment_case(
             session, listing, interaction, actor_id, statement, settings
         )
-    return await _open_no_show_case(
-        session, listing, interaction, actor_id, kind, statement, settings
-    )
+    else:
+        opened = await _open_no_show_case(
+            session, listing, interaction, actor_id, kind, statement, settings
+        )
+    if opened.created:
+        await attach_dispute_photos(
+            session, opened.dispute.id, actor_id, attachment_ids, settings
+        )
+    return opened
 
 
 async def _remove_marks(

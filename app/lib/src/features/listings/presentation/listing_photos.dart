@@ -31,10 +31,12 @@ class ListingPhotosField extends ConsumerStatefulWidget {
   const ListingPhotosField({
     required this.enabled,
     required this.onPickingChanged,
+    this.showListingActions = true,
     super.key,
   });
   final bool enabled;
   final ValueChanged<bool> onPickingChanged;
+  final bool showListingActions;
 
   @override
   ConsumerState<ListingPhotosField> createState() => _ListingPhotosFieldState();
@@ -58,7 +60,7 @@ class _ListingPhotosFieldState extends ConsumerState<ListingPhotosField> {
       if (!mounted) return;
       setState(
         () => _notices = [
-          if (result.overLimit > 0) l.photoLimit(config.listingLimit),
+          if (result.overLimit > 0) l.photoLimit(draft.limit),
           for (final name in result.tooLarge)
             l.photoTooLarge(name, megabytes(config.maxBytes)),
         ],
@@ -81,11 +83,11 @@ class _ListingPhotosFieldState extends ConsumerState<ListingPhotosField> {
     final config = ref.watch(photoConfigProvider);
     final picker = ref.watch(photoPickerProvider);
     final enabled = widget.enabled && !_picking;
-    final canAdd = enabled && slots.length < config.listingLimit;
+    final canAdd = enabled && draft.room > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l.photoCount(slots.length, config.listingLimit)),
+        Text(l.photoCount(slots.length, draft.limit)),
         const SizedBox(height: CampusSpace.sm),
         Wrap(
           spacing: CampusSpace.sm,
@@ -124,12 +126,16 @@ class _ListingPhotosFieldState extends ConsumerState<ListingPhotosField> {
                   key: ValueKey(slot.key),
                   slot: slot,
                   index: index,
+                  showListingActions: widget.showListingActions,
                   maxMegabytes: megabytes(config.maxBytes),
                   onRemove: enabled ? () => draft.remove(slot.key) : null,
-                  onEarlier: enabled && index > 0
+                  onEarlier: enabled && widget.showListingActions && index > 0
                       ? () => draft.move(index, index - 1)
                       : null,
-                  onLater: enabled && index < slots.length - 1
+                  onLater:
+                      enabled &&
+                          widget.showListingActions &&
+                          index < slots.length - 1
                       ? () => draft.move(index, index + 1)
                       : null,
                   onRetry: enabled ? () => draft.retry(slot.key) : null,
@@ -162,6 +168,7 @@ class _SlotTile extends StatelessWidget {
   const _SlotTile({
     required this.slot,
     required this.index,
+    required this.showListingActions,
     required this.maxMegabytes,
     required this.onRemove,
     required this.onEarlier,
@@ -171,6 +178,7 @@ class _SlotTile extends StatelessWidget {
   });
   final PhotoSlot slot;
   final int index;
+  final bool showListingActions;
   final int maxMegabytes;
   final VoidCallback? onRemove;
   final VoidCallback? onEarlier;
@@ -188,7 +196,9 @@ class _SlotTile extends StatelessWidget {
       PhotoSlotPhase.processing => (PhotoStage.processing, l.photoProcessing),
       PhotoSlotPhase.ready => (
         PhotoStage.ready,
-        index == 0 ? l.itemEditorCover : l.itemEditorPhotoReady,
+        showListingActions && index == 0
+            ? l.itemEditorCover
+            : l.itemEditorPhotoReady,
       ),
       PhotoSlotPhase.rejected => (
         PhotoStage.failed,
@@ -208,7 +218,7 @@ class _SlotTile extends StatelessWidget {
       preview: stage == PhotoStage.failed ? null : listingPhotoPreview(slot),
       action: Wrap(
         children: [
-          if (index > 0)
+          if (showListingActions && index > 0)
             IconButton(
               key: Key('photo-earlier-$index'),
               tooltip: l.photoMoveEarlier,

@@ -53,4 +53,62 @@ void main() {
       });
     },
   );
+
+  test(
+    'organizer retries the same body and gets a new key after removal',
+    () async {
+      final network = FakeHttpAdapter()
+        ..failConnection()
+        ..failConnection()
+        ..reply(200, {
+          'listing_id': 'event-1',
+          'organizer_id': 'organizer',
+          'registered': 4,
+          'votes': 2,
+          'threshold': 2,
+          'not_held': true,
+          'organizer_mark': null,
+          'dispute': null,
+          'dispute_deadline': null,
+          'participant_marks': <Object?>[],
+          'vote_opens_at': '2027-01-20T00:00:00Z',
+          'vote_closes_at': '2027-01-27T00:00:00Z',
+          'can_vote': false,
+          'can_dispute': false,
+          'voted': false,
+          'server_time': '2027-01-22T00:00:00Z',
+        });
+      final dio = Dio()..httpClientAdapter = network;
+      addTearDown(dio.close);
+      final submission = DisputeSubmission(DisputesClient(dio));
+      final client = EventNoShowsClient(dio);
+      const initial = EventDisputeOpenInput(
+        reason: 'The event took place.',
+        attachmentFileIds: ['file-1'],
+      );
+      Future<EventNoShowOutput> send(EventDisputeOpenInput input) =>
+          submission.sendEvent(client, listingId: 'event-1', input: input);
+
+      await expectLater(send(initial), throwsA(isA<DioException>()));
+      await expectLater(send(initial), throwsA(isA<DioException>()));
+      await send(const EventDisputeOpenInput(reason: 'The event took place.'));
+
+      final [first, retry, edited] = network.sent;
+      expect(first.path, '/api/v1/listings/event-1/event/no-show/dispute');
+      expect(first.json, {
+        'reason': 'The event took place.',
+        'attachment_file_ids': ['file-1'],
+      });
+      expect(retry.json, first.json);
+      expect(
+        retry.headers['Idempotency-Key'],
+        first.headers['Idempotency-Key'],
+      );
+      expect(edited.json, {'reason': 'The event took place.'});
+      expect(
+        edited.headers['Idempotency-Key'],
+        isNot(first.headers['Idempotency-Key']),
+      );
+    },
+  );
 }

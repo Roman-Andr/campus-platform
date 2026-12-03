@@ -59,7 +59,7 @@ abstract final class CampusTheme {
     );
     final base = ThemeData(colorScheme: scheme, fontFamily: 'Manrope');
     return base.copyWith(
-      extensions: [CampusColors.forBrightness(brightness)],
+      extensions: [CampusColors.forBrightness(brightness, palette: palette)],
       scaffoldBackgroundColor: scheme.surface,
       textTheme: base.textTheme.copyWith(
         headlineMedium: base.textTheme.headlineMedium?.copyWith(

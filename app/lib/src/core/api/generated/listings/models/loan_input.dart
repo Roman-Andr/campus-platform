@@ -6,6 +6,9 @@ import 'visibility.dart';
 /// An item lent for an author-set period, counted from the handover.
 class LoanInput {
   const LoanInput({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
     this.visibility = Visibility.city,
@@ -22,6 +25,15 @@ class LoanInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return LoanInput(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       visibility: json.containsKey("visibility")
@@ -37,6 +49,11 @@ class LoanInput {
       loanDays: _readJsonInteger(json["loan_days"]),
     );
   }
+
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
 
   final String title;
 
@@ -54,6 +71,8 @@ class LoanInput {
   final int loanDays;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "visibility",
@@ -64,6 +83,10 @@ class LoanInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "visibility": this.visibility.toJson(),

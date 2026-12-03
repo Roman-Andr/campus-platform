@@ -19,6 +19,7 @@ import '../domain/event.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
+import 'components/listing_trust.dart';
 import 'listings_screens.dart';
 import 'waitlist_widgets.dart';
 
@@ -85,12 +86,15 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     }
   }
 
+  late final _trust = ListingTrustDraft(widget.initial);
+
   @override
   void dispose() {
     title.dispose();
     description.dispose();
     location.dispose();
     capacity.dispose();
+    _trust.dispose();
     super.dispose();
   }
 
@@ -100,6 +104,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     final seats = int.parse(capacity.text.trim());
     if (item != null) {
       final body = EventEdit(
+        trustMinCompleted: _trust.minimumChange(widget.initial!),
+        trustNoUncontestedNoShows: _trust.noShowsChange(widget.initial!),
         version: item.version,
         startsAt: startsAt,
         endsAt: endsAt,
@@ -116,6 +122,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       if (!listingEditorScopes(user).contains(scope)) return;
       final employee = user?.accountType == UserOutputAccountType.employee;
       final body = EventInput(
+        trustMinCompleted: _trust.minimumForCreation,
+        trustNoUncontestedNoShows: _trust.noShowsForCreation,
         title: title.text.trim(),
         description: description.text.trim(),
         visibility: scope,
@@ -446,6 +454,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
               ],
             ),
           ),
+        ListingTrustFields(draft: _trust),
       ],
     );
   }
@@ -718,7 +727,14 @@ class _EventParticipantsListState extends ConsumerState<EventParticipantsList> {
                   ListTile(
                     key: Key('event-participant-${item.id}'),
                     title: Text(item.participantName),
-                    subtitle: Text(l.eventParticipantRegistered),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.eventParticipantRegistered),
+                        if (item.applicantTrust case final trust?)
+                          ApplicantTrustSummary(trust: trust),
+                      ],
+                    ),
                   ),
                 if (page.nextPage != null)
                   TextButton(

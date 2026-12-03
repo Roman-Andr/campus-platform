@@ -10,11 +10,15 @@ class InlineNotice extends StatelessWidget {
   const InlineNotice({
     required this.message,
     this.tone = NoticeTone.information,
+    this.title,
+    this.leadingIcon,
     this.action,
     super.key,
   });
   final String message;
   final NoticeTone tone;
+  final String? title;
+  final IconData? leadingIcon;
   final Widget? action;
 
   @override
@@ -53,12 +57,22 @@ class InlineNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(child: Icon(icon, color: foreground)),
+              ExcludeSemantics(
+                child: Icon(leadingIcon ?? icon, color: foreground),
+              ),
               const SizedBox(width: CampusSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (title case final title?)
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     Text(message, style: TextStyle(color: foreground)),
                     ?action,
                   ],

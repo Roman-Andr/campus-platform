@@ -11,6 +11,7 @@ import '../application/listings.dart';
 import '../domain/skills.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_editor_sections.dart';
+import 'components/listing_trust.dart';
 import 'listings_screens.dart' show listingFailureMessage, scopeName;
 
 /// Composes the publication editor for a skill offer or learning request.
@@ -33,10 +34,13 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
   String? _error;
   Map<String, String> _fieldErrors = {};
 
+  final _trust = ListingTrustDraft();
+
   @override
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _trust.dispose();
     super.dispose();
   }
 
@@ -90,6 +94,8 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
       final categoryId = _categoryId;
       if (!items.any((item) => item.id == categoryId)) return null;
       return SkillInput(
+        trustMinCompleted: _trust.minimumForCreation,
+        trustNoUncontestedNoShows: _trust.noShowsForCreation,
         title: _title.text.trim(),
         description: _description.text.trim(),
         direction: _direction,
@@ -175,6 +181,7 @@ class _CreateSkillScreenState extends ConsumerState<CreateSkillScreen> {
                   _fieldErrors.remove('audience');
                 }),
         ),
+        ListingTrustFields(draft: _trust),
       ],
       actions: ListingEditorActions(
         publishKey: const Key('skill-publish'),

@@ -10,6 +10,7 @@ from campus.modules.reputation.aggregates import (
     queue_profile_refresh,
     rebuild_aggregates,
     refresh_aggregates,
+    trust_counters,
 )
 from campus.modules.reputation.aggregates_api import (
     ProfileReputationOutput,
@@ -237,6 +238,7 @@ __all__ = [
     "scan_attendance",
     "set_attendance_mode",
     "time_router",
+    "trust_counters",
     "verify_signature",
     "vote_event_not_held",
 ]

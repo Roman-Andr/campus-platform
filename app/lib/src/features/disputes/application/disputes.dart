@@ -31,13 +31,41 @@ class DisputeSubmission {
   final DisputesClient _api;
   final _keys = MutationKeys();
 
-  Future<DisputeDetailOut> send(DisputeOpenInput input) async {
-    final intent = jsonEncode(input.toJson());
-    final result = await _api.openMyDispute(
+  Future<DisputeDetailOut> send(DisputeOpenInput input) => _send(
+    jsonEncode(input.toJson()),
+    (options) => _api.openMyDispute(body: input, options: options),
+  );
+
+  Future<EventNoShowOutput> sendEvent(
+    EventNoShowsClient api, {
+    required String listingId,
+    required EventDisputeOpenInput input,
+  }) => _send(
+    'event:$listingId:${jsonEncode(input.toJson())}',
+    (options) => api.disputeEventNoShowEndpoint(
+      listingId: listingId,
       body: input,
-      options: Options(headers: {idempotencyKeyHeader: _keys.of(intent)}),
+      options: options,
+    ),
+  );
+
+  Future<T> _send<T>(
+    String intent,
+    Future<T> Function(Options options) request,
+  ) async {
+    final result = await request(
+      Options(headers: {idempotencyKeyHeader: _keys.of(intent)}),
     );
     _keys.done(intent);
     return result;
   }
 }
+
+final disputeAttachmentProvider = FutureProvider.autoDispose
+    .family<DisputePhotoOut, (String, String)>((ref, ids) {
+      ref.watch(authStatusProvider);
+      return ref
+          .watch(campusApiProvider)
+          .disputes
+          .getMyDisputeAttachment(disputeId: ids.$1, fileId: ids.$2);
+    }, retry: (_, _) => null);

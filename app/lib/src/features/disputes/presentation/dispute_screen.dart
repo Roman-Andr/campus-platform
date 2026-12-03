@@ -16,6 +16,7 @@ import '../../listings/application/listings.dart';
 import '../../listings/domain/no_show.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/disputes.dart';
+import 'dispute_attachments.dart';
 import 'dispute_labels.dart';
 import 'dispute_subject_card.dart';
 
@@ -132,6 +133,12 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen>
           if (detail.statement case final statement?
               when statement.trim().isNotEmpty)
             _Section(title: l.disputeReason, child: Text(statement)),
+          if (result.asData?.value.attachmentFileIds case final files?
+              when files.isNotEmpty)
+            _Section(
+              title: l.disputeAttachments,
+              child: DisputeAttachments(disputeId: detail.id, fileIds: files),
+            ),
           _Section(
             title: decided ? l.disputeEarlierEvents : l.disputeTimeline,
             child: _Chronology(detail: detail, cityTime: cityTime),

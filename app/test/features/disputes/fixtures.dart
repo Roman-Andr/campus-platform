@@ -4,6 +4,7 @@ Map<String, Object?> disputeJson({
   String? interactionId = 'request-1',
   String kind = 'not_returned',
   bool resolved = false,
+  List<String>? attachmentFileIds,
   String? statement = 'I returned it the next day.',
   String resolution = 'The return was confirmed in the conversation.',
 }) => {
@@ -38,6 +39,7 @@ Map<String, Object?> disputeJson({
     },
   ],
   'payment': null,
+  'attachment_file_ids': ?attachmentFileIds,
   'history': [
     {
       'id': 'history-1',

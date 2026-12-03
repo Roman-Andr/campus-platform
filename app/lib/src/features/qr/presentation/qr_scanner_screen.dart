@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:campus/src/features/qr/presentation/offline_qr_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,14 +9,17 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/application/meeting.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/offline_qr_queue.dart';
 import '../application/qr_messages.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
+import 'confirmation_code_screen.dart';
 import 'qr_camera.dart';
 import 'qr_presenter_screen.dart' show qrShowPath;
 
@@ -108,6 +112,11 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
 
   void _onScanned(String raw) {
     if (_phase != _ScanPhase.scanning) return;
+    if (QrScanDocument.fromEncoded(raw) case final document?
+        when supportsOfflineQr && document.offlinePayload != null) {
+      unawaited(_openOfflineScan(document));
+      return;
+    }
     final me = ref.read(myProfileProvider).value?.id;
     final scanned = readScannedQr(
       raw,
@@ -123,6 +132,12 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
           _retryable = false;
           _error = qrScanProblemMessage(context.l10n, problem);
         });
+      case UsableQr()
+          when supportsOfflineQr && !ref.read(networkStatusProvider):
+        setState(() {
+          _phase = _ScanPhase.failure;
+          _error = context.l10n.offlineQrSwapRoles;
+        });
       case UsableQr(:final document):
         setState(() {
           _phase = _ScanPhase.sending;
@@ -134,6 +149,13 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
         });
         unawaited(_send());
     }
+  }
+
+  Future<void> _openOfflineScan([QrScanDocument? document]) async {
+    final previous = _phase;
+    setState(() => _phase = _ScanPhase.sending);
+    await openOfflineQr(context, _ids.$1, _ids.$2, initialScan: document);
+    if (mounted) setState(() => _phase = previous);
   }
 
   Future<void> _send() async {
@@ -212,6 +234,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     final interaction = ref.watch(meetingInteractionProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));
     final cities = ref.watch(citiesProvider).value;
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     final Widget body;
     if (_phase == _ScanPhase.success && _result != null) {
       body = _success(l, _result!, listing.value, cities);
@@ -221,13 +244,23 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
       body = switch ((interaction, listing)) {
         (AsyncData(value: final item), AsyncData(value: final listing)) =>
           _content(l, item, listing, cities),
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => _loadFailure(l, error),
+        (AsyncError(:final error), _) || (_, AsyncError(:final error)) =>
+          _loadFailure(l, error, offline: offline),
         _ => const Center(child: CircularProgressIndicator()),
       };
     }
     return Scaffold(
-      appBar: AppBar(title: Text(_title(l))),
+      appBar: AppBar(
+        title: Text(_title(l)),
+        actions: [
+          if (supportsOfflineQr)
+            IconButton(
+              tooltip: l.offlineQrEntry,
+              icon: const Icon(Icons.wifi_off_outlined),
+              onPressed: _phase == _ScanPhase.sending ? null : _openOfflineScan,
+            ),
+        ],
+      ),
       body: body,
     );
   }
@@ -292,6 +325,21 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
           child: KeyedSubtree(
             key: const Key('qr-scanner-camera'),
             child: camera(context, _onScanned),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.all(16),
+          child: OutlinedButton(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: false,
+                action: widget.action,
+              ),
+            ),
+            child: Text(l.confirmationCodeEnter),
           ),
         ),
       ],
@@ -457,7 +505,11 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     ),
   );
 
-  Widget _loadFailure(AppLocalizations l, Object error) => Center(
+  Widget _loadFailure(
+    AppLocalizations l,
+    Object error, {
+    required bool offline,
+  }) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -473,6 +525,11 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
           onPressed: () => unawaited(_reload()),
           child: Text(l.errorRetry),
         ),
+        if (offline)
+          OutlinedButton(
+            onPressed: _openOfflineScan,
+            child: Text(l.offlineQrEntry),
+          ),
       ],
     ),
   );

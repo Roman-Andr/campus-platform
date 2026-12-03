@@ -19,8 +19,12 @@ class File(Entity):
         CheckConstraint("position IS NULL OR position >= 0", name="position"),
         CheckConstraint("(listing_id IS NULL) = (position IS NULL)", name="attachment"),
         CheckConstraint(
-            "num_nonnulls(listing_id, profile_user_id, chat_id) <= 1",
+            "num_nonnulls(listing_id, profile_user_id, chat_id, dispute_id) <= 1",
             name="single_owner",
+        ),
+        CheckConstraint(
+            "(dispute_id IS NOT NULL) = (purpose = 'dispute_photo')",
+            name="dispute_attachment",
         ),
         CheckConstraint(
             "(message_id IS NULL) = (message_position IS NULL)",
@@ -62,3 +66,7 @@ class File(Entity):
     # partitioned; the chat id and cleanup job keep the row reachable.
     message_id: Mapped[UUID | None]
     message_position: Mapped[int | None]
+    # Like chat photos, evidence keeps its processed objects while attached.
+    dispute_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("moderation_dispute.id", ondelete="RESTRICT"), index=True
+    )

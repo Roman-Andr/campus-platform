@@ -76,6 +76,9 @@ void main() {
             if (r.path.endsWith('/reservations/mine')) {
               return jsonBody(200, pageJson([interactionJson(status.value)]));
             }
+            if (r.path.endsWith('/no-show')) {
+              return problemBody(404, 'not_found');
+            }
             if (r.path.endsWith('/events') || r.path.endsWith('/mine')) {
               return jsonBody(200, pageJson([]));
             }
@@ -90,7 +93,11 @@ void main() {
         await tester.tap(find.text(l.listingsReservations));
         await tester.pumpAndSettle();
         expect(
-          find.text(interactionStatusLabel(l, InteractionStatusKnown(status))),
+          find.text(
+            status == InteractionStatusValue.noShow
+                ? l.disputeInteractionNotHeld
+                : interactionStatusLabel(l, InteractionStatusKnown(status)),
+          ),
           findsOneWidget,
         );
       });

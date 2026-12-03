@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/api_failure_message.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_ru.dart';
 import 'package:campus/src/core/router/app_router.dart';
@@ -39,6 +40,25 @@ void main() {
     expect(
       interactionName(en, InteractionStatus.fromJson('future')),
       'Status unavailable',
+    );
+  });
+
+  test('trust threshold problem has a message in both locales', () {
+    final problem = Problem.fromJson({
+      'type': 'urn:test',
+      'title': 'Technical title',
+      'status': 409,
+      'code': 'trust_threshold',
+    });
+    expect(problem.code, ProblemCode.trustThreshold);
+    final failure = ProblemFailure(problem);
+    expect(
+      apiFailureMessage(AppLocalizationsEn(), failure),
+      'You do not meet this listing’s trust requirements.',
+    );
+    expect(
+      apiFailureMessage(AppLocalizationsRu(), failure),
+      'Вы не проходите порог доверия для этого объявления.',
     );
   });
 
@@ -146,6 +166,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Items').last);
     await tester.pumpAndSettle();
+    final minimum = find.byKey(const Key('listing-trust-minimum'));
+    await tester.ensureVisible(minimum);
+    await tester.enterText(minimum, '3');
+    final noShows = find.byKey(const Key('listing-trust-no-shows'));
+    await tester.ensureVisible(noShows);
+    await tester.tap(noShows);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Publish'));
     await tester.pumpAndSettle();
     final sent = server.sent.singleWhere((r) => r.path.endsWith('/giveaways'));
@@ -156,10 +183,12 @@ void main() {
       'audience': 'students',
       'category_id': 'category-items',
       'draft': false,
+      'trust_min_completed': 3,
+      'trust_no_uncontested_no_shows': true,
     });
   });
 
-  testWidgets('own card accepts and rejects pending incoming requests', (
+  testWidgets('owner sees applicant trust and can still accept or reject', (
     tester,
   ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
@@ -186,9 +215,26 @@ void main() {
           return jsonBody(200, interaction());
         }
         if (options.path.endsWith('/interactions')) {
-          return jsonBody(200, pageJson([interaction()]));
+          return jsonBody(
+            200,
+            pageJson([
+              {
+                ...interaction(),
+                'applicant_trust': {
+                  'rating': null,
+                  'completed_interactions': 0,
+                  'uncontested_no_shows': 1,
+                  'meets_threshold': false,
+                },
+              },
+            ]),
+          );
         }
-        return jsonBody(200, listingJson(status: 'busy'));
+        return jsonBody(200, {
+          ...listingJson(status: 'busy'),
+          'trust_min_completed': 3,
+          'trust_no_uncontested_no_shows': true,
+        });
       });
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(),
@@ -196,7 +242,17 @@ void main() {
     );
     unawaited(container.read(appRouterProvider).push('/listings/listing-1'));
     await tester.pumpAndSettle();
+    expect(
+      find.textContaining('At least 3 completed interactions'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('No uncontested no-shows'), findsOneWidget);
     expect(find.text('Boris'), findsOneWidget);
+    expect(find.text('Too few reviews'), findsOneWidget);
+    expect(find.text('Completed interactions: 0'), findsOneWidget);
+    expect(find.text('Uncontested no-shows: 1'), findsOneWidget);
+    expect(find.text('Does not meet trust requirements'), findsOneWidget);
+    await tester.ensureVisible(find.text('Accept'));
     await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();
     expect(find.text('Accepted'), findsOneWidget);
@@ -206,6 +262,7 @@ void main() {
     status = 'pending';
     container.invalidate(incomingProvider);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reject'));
     await tester.tap(find.text('Reject'));
     await tester.pumpAndSettle();
     expect(server.sent.lastWhere((r) => r.method == 'POST').json, {

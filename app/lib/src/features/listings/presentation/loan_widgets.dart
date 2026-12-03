@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_channel.dart';
 import '../../../core/realtime/realtime_models.dart';
@@ -13,9 +14,12 @@ import '../../../core/realtime/realtime_service.dart';
 import '../../../core/router/app_router.dart';
 import '../../disputes/presentation/dispute_form.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/application/offline_qr_queue.dart';
 import '../../qr/domain/qr_availability.dart';
+import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_presenter_screen.dart';
 import '../../qr/presentation/qr_scanner_screen.dart';
+import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/loan.dart';
 import '../application/loan_config.dart';
@@ -318,6 +322,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     final l = context.l10n;
     final item = widget.item;
     if (widget.kind != loanKind) return const SizedBox.shrink();
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     final step = loanStep(item);
     if (step == LoanStep.closed && item.status != InteractionStatus.noShow) {
       // The status row of the interaction already explains this ending.
@@ -376,6 +381,12 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
             ),
             const SizedBox(height: 8),
             _Steps(item: item, step: step, noShow: noShow),
+            if (offline &&
+                (step == LoanStep.accepted || step == LoanStep.issued)) ...[
+              const SizedBox(height: 8),
+              Text(l.offlineQrHint),
+              OfflineQrEntry(listingId: item.listingId, interactionId: item.id),
+            ],
             if (returnDue != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -424,6 +435,11 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanHandover,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(
+                item: item,
+                action: QrAction.loanHandover,
+              ),
             ],
             if (step == LoanStep.issued && me != null) ...[
               const SizedBox(height: 8),
@@ -455,6 +471,8 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanReturn,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(item: item, action: QrAction.loanReturn),
               if (owner) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonal(

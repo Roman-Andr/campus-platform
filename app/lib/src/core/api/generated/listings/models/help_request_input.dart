@@ -6,6 +6,9 @@ import 'visibility.dart';
 /// A help request stays relevant only until its author-set deadline.
 class HelpRequestInput {
   const HelpRequestInput({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
     this.visibility = Visibility.city,
@@ -21,6 +24,15 @@ class HelpRequestInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return HelpRequestInput(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       visibility: json.containsKey("visibility")
@@ -36,6 +48,11 @@ class HelpRequestInput {
     );
   }
 
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
+
   final String title;
 
   final String description;
@@ -50,6 +67,8 @@ class HelpRequestInput {
   final DateTime actualUntil;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "visibility",
@@ -59,6 +78,10 @@ class HelpRequestInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "visibility": this.visibility.toJson(),
@@ -66,4 +89,14 @@ class HelpRequestInput {
     if (this.categoryId != null) "category_id": this.categoryId,
     "actual_until": this.actualUntil.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

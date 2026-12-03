@@ -9,6 +9,7 @@ class BusyAction extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.backgroundGradient,
+    this.style,
     super.key,
   });
 
@@ -16,14 +17,17 @@ class BusyAction extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool busy;
   final Gradient? backgroundGradient;
+  final ButtonStyle? style;
 
   @override
   Widget build(BuildContext context) {
     final gradient = !busy && onPressed != null ? backgroundGradient : null;
     final button = FilledButton(
       style: gradient == null
-          ? null
-          : FilledButton.styleFrom(backgroundColor: Colors.transparent),
+          ? style
+          : (style ?? const ButtonStyle()).copyWith(
+              backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+            ),
       onPressed: busy ? null : onPressed,
       child: Wrap(
         alignment: WrapAlignment.center,

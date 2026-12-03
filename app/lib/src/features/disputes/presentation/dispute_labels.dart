@@ -53,6 +53,7 @@ String disputeFailureMessage(
       _ => l.disputeTooEarly,
     },
     'dispute_reason_invalid' => l.disputeReasonInvalid,
+    'dispute_attachments_invalid' => l.disputeAttachmentsInvalid,
     'dispute_resolved' => l.disputeDecided,
     'dispute_state_conflict' => l.disputeUnavailable,
     'idempotency_key_reused' => l.disputeRequestChanged,
