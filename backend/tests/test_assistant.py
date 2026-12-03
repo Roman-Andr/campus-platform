@@ -403,6 +403,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
                 ("my_listings", {}),
                 ("my_reservations", {}),
                 ("my_waitlist", {}),
+                ("listing_feed", {"area": "dormitory"}),
             )
         else:
             seen.extend(returned)
@@ -414,7 +415,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
     headers = headers_for({**borrower.headers, "Accept-Language": "en"})
     frames = await send(auth, "Find a bicycle", headers)
     assert frames[-1]["event"] == "done", frames
-    assert len(seen) == 7
+    assert len(seen) == 8
     assert seen[0]["campus_api_data"]["items"][0]["id"] == public["id"]
     detail = seen[1]["campus_api_data"]
     assert detail["id"] == public["id"]
@@ -428,11 +429,12 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
         own_reservation["id"]
     ]
     assert seen[6]["campus_api_data"]["items"] == []
+    assert seen[7]["campus_api_data"]["items"] == []
     exchange = frames[-1]["exchange"]
     assert exchange["read_calls"] == [
         frame["function"] for frame in frames if frame["event"] == "read_call"
     ]
-    assert len(exchange["read_calls"]) == 7
+    assert len(exchange["read_calls"]) == 8
     assert exchange["listing_ids"] == [
         frame["listing_id"] for frame in frames if frame["event"] == "listing"
     ]

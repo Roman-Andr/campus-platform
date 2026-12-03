@@ -281,7 +281,11 @@ class ApiRoute(APIRoute):
         async def route_handler(request: Request) -> Response:
             settings: Settings = request.app.state.settings
             check_client_version(request, settings)
-            principal = await authenticate(request, operation=self.unique_id)
+            # OpenAPI uses the handler name when no explicit ID is set.
+            # Included routers can retain their own default unique ID.
+            principal = await authenticate(
+                request, operation=self.operation_id or self.name
+            )
             key = _idempotency_key(request) if mutating else None
             request.state.idempotency_key = key
             key = key if stores_response else None

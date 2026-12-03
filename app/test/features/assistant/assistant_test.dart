@@ -111,7 +111,7 @@ void main() {
           assistantApiProvider.overrideWithValue(api),
           listingProvider('listing-1').overrideWith(
             (ref) async => ListingOutput.fromJson({
-              ...listingJson(id: 'listing-1'),
+              ...listingJson(),
               'title': 'Campus bicycle',
             }),
           ),
