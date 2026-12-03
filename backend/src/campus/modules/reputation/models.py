@@ -268,6 +268,7 @@ class EventNoShowVote(Entity):
         ForeignKey("listing_interaction.id", ondelete="CASCADE")
     )
     voter_id: Mapped[UUID] = mapped_column(ForeignKey("identity_user.id"))
+    reason: Mapped[str | None] = mapped_column(Text)
 
 
 class AttendanceRecord(Entity):

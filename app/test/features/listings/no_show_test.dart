@@ -156,6 +156,7 @@ Map<String, Object?> eventNoShowJson({
   'can_vote': canVote,
   'can_dispute': canDispute,
   'voted': voted,
+  'vote_reason_max_length': 500,
   'server_time': '2026-11-21T12:00:00Z',
 };
 
