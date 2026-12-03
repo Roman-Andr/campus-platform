@@ -1,3 +1,4 @@
+import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import GavelIcon from '@mui/icons-material/Gavel';
@@ -45,6 +46,11 @@ const Menu = () => {
             to="/reference-data"
             primaryText="app.referenceData.title"
             leftIcon={<LibraryBooksIcon />}
+          />
+          <RaMenu.Item
+            to="/ai-settings"
+            primaryText="app.aiSettings.title"
+            leftIcon={<PsychologyIcon />}
           />
           <RaMenu.Item to="/audit" primaryText="app.audit.title" leftIcon={<HistoryIcon />} />
           <RaMenu.Item

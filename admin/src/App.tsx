@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Admin, CustomRoutes } from 'react-admin';
 import { HashRouter, Navigate, Route, useLocation } from 'react-router-dom';
 import { i18nProvider } from './i18n';
+import { AiSettingsPage } from './pages/AiSettingsPage';
 import { Layout } from './layout/Layout';
 import { AffiliationCardPage } from './pages/AffiliationCardPage';
 import { AuditLogPage } from './pages/AuditLogPage';
@@ -44,6 +45,14 @@ const Panel = () => {
         <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
         <Route path={`${queueRoute}/:kind?/:caseId?`} element={<ModerationQueueRoute />} />
         <Route path="/audit" element={<AuditLogPage />} />
+        <Route
+          path="/ai-settings"
+          element={
+            <AdministratorOnly>
+              <AiSettingsPage />
+            </AdministratorOnly>
+          }
+        />
         <Route
           path="/documents/:documentId?"
           element={

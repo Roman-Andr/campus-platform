@@ -19,6 +19,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
 ENCRYPTION_KEY_SIZE = 32
+AI_MAX_DAILY_REQUESTS = 2**31 - 1  # PostgreSQL integer request counter.
+AI_MAX_QUOTA_TOKENS = 2**53 - 1  # Exactly representable by the admin client.
 # Specification, 5.3.2: moderation and audit records are kept for three years.
 # Three calendar years span at most 1096 days; the purge function in the
 # database refuses anything shorter.
@@ -135,10 +137,12 @@ class Settings(BaseSettings):
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     ai_max_output_tokens: int = Field(default=1024, gt=0)
     ai_prompt_overhead_tokens: int = Field(default=32, gt=0)
-    ai_daily_requests: int = Field(default=30, gt=0)
-    ai_daily_tokens: int = Field(default=50_000, gt=0)
-    ai_monthly_tokens: int = Field(default=10_000_000, gt=0)
-    ai_embedding_reserve_tokens: int = Field(default=2_000_000, ge=0)
+    ai_daily_requests: int = Field(default=30, gt=0, le=AI_MAX_DAILY_REQUESTS)
+    ai_daily_tokens: int = Field(default=50_000, gt=0, le=AI_MAX_QUOTA_TOKENS)
+    ai_monthly_tokens: int = Field(default=10_000_000, gt=0, le=AI_MAX_QUOTA_TOKENS)
+    ai_embedding_reserve_tokens: int = Field(
+        default=2_000_000, ge=0, le=AI_MAX_QUOTA_TOKENS
+    )
     ai_monthly_alert_percent: int = Field(default=80, gt=0, le=100)
 
     @model_validator(mode="after")

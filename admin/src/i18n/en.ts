@@ -2,6 +2,36 @@
 export const en = {
   app: {
     title: 'Campus admin',
+    aiSettings: {
+      title: 'AI settings',
+      controls: 'AI access and quotas',
+      enabled: 'AI enabled',
+      dailyRequests: 'Daily requests per user',
+      dailyTokens: 'Daily tokens per user',
+      monthlyQuota: 'Monthly service tokens',
+      embeddingReserve: 'Tokens reserved for embeddings',
+      saved: 'AI settings saved.',
+      monthlyUsage: 'Monthly usage from %{month} (UTC)',
+      chatModel: 'Chat provider and model',
+      embeddingModel: 'Embedding provider and model',
+      unconfigured: 'Not configured',
+      monthlySpend:
+        'Chat: %{chat} tokens. Embeddings: %{embeddings} tokens. %{used} of %{quota} monthly tokens used.',
+      disabled: 'AI calls are disabled in settings.',
+      exhausted:
+        'The monthly quota is exhausted. AI is unavailable until %{date} (UTC) or until the quota is increased.',
+      chatExhausted:
+        'The chat quota is exhausted. The remaining monthly tokens are reserved for embeddings.',
+      warningSent: 'A quota warning was queued for administrators this month.',
+      thresholdReached: 'Usage has reached the %{percent} warning threshold.',
+      dailyUsage: 'Recorded daily usage (UTC)',
+      unallocated:
+        'The monthly totals include %{tokens} tokens recorded before daily tracking began.',
+      noDailyUsage: 'There is no recorded daily usage this month.',
+      day: 'Day',
+      chatTokens: 'Chat tokens',
+      embeddingTokens: 'Embedding tokens',
+    },
     queue: {
       title: 'Moderation queue',
       back: 'Back to queue',
