@@ -31,6 +31,7 @@ from campus.core.i18n import N_
 from campus.core.outbox import add_message
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHATS,
     PERSONAL_KIND,
@@ -55,7 +56,7 @@ from campus.modules.listings import (
     readable,
 )
 from campus.modules.notifications import CHAT_MESSAGE_RECEIVED, notify
-from campus.modules.realtime import grant_chat_access, revoke_chat_access
+from campus.modules.realtime import grant_chat_access
 from campus.modules.university import AccountType
 
 MESSAGE_TOPIC = "chat.message"
@@ -564,7 +565,7 @@ async def leave_chat(session: AsyncSession, chat_id: UUID, user_id: UUID) -> boo
         return False
     now = clock.now()
     member.left_at = now
-    await revoke_chat_access(session, chat_id, user_id)
+    await revoke_membership_access(session, chat_id, user_id)
     remaining = await session.scalar(
         select(func.count())
         .select_from(ChatMember)

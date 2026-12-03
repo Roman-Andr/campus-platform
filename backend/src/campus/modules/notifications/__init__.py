@@ -49,6 +49,7 @@ from campus.modules.notifications.models import (
 from campus.modules.notifications.preferences import (
     EffectiveSettings,
     default_settings,
+    drop_chat_mute,
     effective_settings,
     external_delivery_allowed,
     is_chat_member,
@@ -93,6 +94,7 @@ __all__ = [
     "Reminder",
     "cancel_reminders",
     "default_settings",
+    "drop_chat_mute",
     "effective_settings",
     "external_delivery_allowed",
     "is_chat_member",

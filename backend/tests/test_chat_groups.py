@@ -38,6 +38,7 @@ from tests.test_chat import (
     chat_auth,
 )
 from tests.test_identity import Auth
+from tests.test_notification_settings import get_settings, patch_settings
 from tests.test_profile import Account, Places, moscow_profile
 from tests.test_realtime import FakeCentrifugo
 
@@ -391,6 +392,11 @@ async def test_removal_loses_history_and_old_token_immediately(
     listing = await publish_event(owner, reference)
     interaction = (await signup(alice, listing)).json()["interaction"]
     chat_id = (await group_of(alice, listing))["id"]
+    for member in (alice, owner):
+        muted = await patch_settings(
+            member, {"version": 0, "muted_chat_ids": [chat_id]}
+        )
+        assert muted.status_code == 200, muted.text
     stale_key = key()
     assert (
         await subscription_token(alice, f"chat:{chat_id}", stale_key)
@@ -400,6 +406,12 @@ async def test_removal_loses_history_and_old_token_immediately(
 
     cancelled = await cancel_interaction(alice, listing, interaction)
     assert cancelled.status_code == 200, cancelled.text
+    removed_settings = await get_settings(alice)
+    assert removed_settings["version"] == 2
+    assert removed_settings["muted_chat_ids"] == []
+    organizer_settings = await get_settings(owner)
+    assert organizer_settings["version"] == 1
+    assert organizer_settings["muted_chat_ids"] == [chat_id]
 
     channel = chat_channel(UUID(chat_id)).name
     alice_id = UUID(alice.tokens["user"]["id"])
