@@ -37,7 +37,7 @@ Map<String, Object?> listingJson({
   'created_at': '2026-11-14T00:00:00Z',
   'expires_at': status == 'draft' || kind == 'skill'
       ? null
-      : '2026-12-14T00:00:00Z',
+      : '2099-01-01T00:00:00Z',
   'pinned_until': ?pinnedUntil,
 };
 Map<String, Object?> pageJson(List<Object?> items, {String? next}) => {

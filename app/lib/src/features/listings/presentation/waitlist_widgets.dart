@@ -12,7 +12,6 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/my_listings.dart';
 import '../application/waitlist.dart';
@@ -140,71 +139,6 @@ class _WaitlistActionState extends ConsumerState<WaitlistAction> {
   }
 }
 
-/// The actions under a busy listing: join its queue, or leave it and show the
-/// own place. The offer replaces them for the participant who has one.
-class ListingWaitlistSection extends ConsumerWidget {
-  const ListingWaitlistSection({required this.listing, super.key});
-
-  final ListingOutput listing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final entries = ref.watch(myWaitlistEntryProvider(listing.id));
-    return entries.when(
-      loading: () => const SizedBox.shrink(),
-      error: (e, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(waitlistFailureMessage(l, e)),
-          TextButton(
-            onPressed: () =>
-                ref.invalidate(myWaitlistEntryProvider(listing.id)),
-            child: Text(l.errorRetry),
-          ),
-        ],
-      ),
-      data: (entry) {
-        if (entry != null) {
-          return switch (entry.status) {
-            WaitlistStatusKnown(value: WaitlistStatusValue.offered) =>
-              PlaceOfferCard(entry: entry, title: listing.title),
-            WaitlistStatusKnown(value: WaitlistStatusValue.waiting) =>
-              WaitlistQueueControls(entry: entry),
-            _ => const SizedBox.shrink(),
-          };
-        }
-        // A queue exists only while the listing is occupied: a free place is
-        // reserved directly, never queued for.
-        return switch (listing.status) {
-          ListingStatus.active => WaitlistAction(
-            label: l.listingReserve,
-            failureMessage: apiFailureMessage,
-            run: () async {
-              await ref
-                  .read(campusApiProvider)
-                  .listings
-                  .reserveGiveaway(listingId: listing.id);
-            },
-            after: () => context.go(AppRoutes.tasks),
-          ),
-          ListingStatus.busy => WaitlistAction(
-            label: l.waitlistJoin,
-            buttonKey: Key('waitlist-join-${listing.id}'),
-            run: () async {
-              await ref
-                  .read(campusApiProvider)
-                  .listings
-                  .joinListingWaitlist(listingId: listing.id);
-            },
-          ),
-          _ => const SizedBox.shrink(),
-        };
-      },
-    );
-  }
-}
-
 /// The own place in the queue, its leave action and an explicit refresh.
 ///
 /// The listing card and "Мои" both show it; the position changes when somebody
@@ -213,11 +147,13 @@ class WaitlistQueueControls extends ConsumerWidget {
   const WaitlistQueueControls({
     required this.entry,
     this.showPosition = true,
+    this.allowChanges = true,
     super.key,
   });
 
   final WaitlistEntryOutput entry;
   final bool showPosition;
+  final bool allowChanges;
 
   void _refresh(WidgetRef ref) {
     ref
@@ -238,27 +174,28 @@ class WaitlistQueueControls extends ConsumerWidget {
             l.waitlistPosition(position),
             key: Key('waitlist-position-${entry.listingId}'),
           ),
-        Wrap(
-          spacing: 8,
-          children: [
-            WaitlistAction(
-              label: l.waitlistLeave,
-              buttonKey: Key('waitlist-leave-${entry.listingId}'),
-              filled: false,
-              run: () async {
-                await ref
-                    .read(campusApiProvider)
-                    .listings
-                    .leaveListingWaitlist(listingId: entry.listingId);
-              },
-            ),
-            TextButton(
-              key: Key('waitlist-refresh-${entry.listingId}'),
-              onPressed: () => _refresh(ref),
-              child: Text(l.waitlistRefresh),
-            ),
-          ],
-        ),
+        if (allowChanges)
+          Wrap(
+            spacing: CampusSpace.sm,
+            children: [
+              WaitlistAction(
+                label: l.waitlistLeave,
+                buttonKey: Key('waitlist-leave-${entry.listingId}'),
+                filled: false,
+                run: () async {
+                  await ref
+                      .read(campusApiProvider)
+                      .listings
+                      .leaveListingWaitlist(listingId: entry.listingId);
+                },
+              ),
+              TextButton(
+                key: Key('waitlist-refresh-${entry.listingId}'),
+                onPressed: () => _refresh(ref),
+                child: Text(l.waitlistRefresh),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -273,6 +210,7 @@ class PlaceOfferCard extends ConsumerStatefulWidget {
   const PlaceOfferCard({
     required this.entry,
     this.title,
+    this.allowChanges = true,
     this.now,
     this.onAccepted,
     this.onDeclined,
@@ -283,6 +221,7 @@ class PlaceOfferCard extends ConsumerStatefulWidget {
 
   /// Listing title when the caller already has it.
   final String? title;
+  final bool allowChanges;
 
   /// Current instant; tests pass a controllable clock.
   final DateTime Function()? now;
@@ -298,6 +237,7 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   Timer? ticker;
   bool busy = false;
   String? error;
+  bool _trustRejected = false;
 
   DateTime get _now => (widget.now ?? clock.now)();
 
@@ -314,6 +254,10 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   @override
   void didUpdateWidget(PlaceOfferCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry.id != widget.entry.id) {
+      error = null;
+      _trustRejected = false;
+    }
     if (oldWidget.entry.status != widget.entry.status ||
         oldWidget.entry.offerExpiresAt != widget.entry.offerExpiresAt) {
       _startTicker();
@@ -337,6 +281,10 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   }
 
   void _refresh() {
+    setState(() {
+      error = null;
+      _trustRejected = false;
+    });
     ref
       ..invalidate(myWaitlistEntryProvider(widget.entry.listingId))
       ..invalidate(myWaitlistProvider)
@@ -352,7 +300,9 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
       setState(() {});
       return;
     }
-    if (busy || !ref.read(networkStatusProvider)) return;
+    if (busy || !widget.allowChanges || !ref.read(networkStatusProvider)) {
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -369,7 +319,14 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
       }
     } on Object catch (e) {
       if (mounted) {
-        setState(() => error = waitlistFailureMessage(context.l10n, e));
+        setState(() {
+          error = waitlistFailureMessage(context.l10n, e);
+          if (ApiFailure.from(e) case ProblemFailure(
+            code: ProblemCodeKnown(value: ProblemCodeValue.trustThreshold),
+          )) {
+            _trustRejected = true;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -426,30 +383,31 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
                 tone: NoticeTone.warning,
               ),
             const SizedBox(height: CampusSpace.sm),
-            if (_expired)
+            if (_expired || _trustRejected)
               TextButton(
                 key: Key('offer-refresh-$listingId'),
                 onPressed: _refresh,
                 child: Text(l.waitlistRefresh),
-              )
-            else ...[
-              BusyAction(
-                key: Key('offer-accept-$listingId'),
-                label: l.offerAccept,
-                busy: busy,
-                onPressed: !online
-                    ? null
-                    : () => _run(
-                        () async {
-                          await ref
-                              .read(campusApiProvider)
-                              .listings
-                              .acceptPlaceOffer(listingId: listingId);
-                        },
-                        l.offerConfirmed,
-                        widget.onAccepted,
-                      ),
               ),
+            if (!_expired && widget.allowChanges) ...[
+              if (!_trustRejected)
+                BusyAction(
+                  key: Key('offer-accept-$listingId'),
+                  label: l.offerAccept,
+                  busy: busy,
+                  onPressed: !online
+                      ? null
+                      : () => _run(
+                          () async {
+                            await ref
+                                .read(campusApiProvider)
+                                .listings
+                                .acceptPlaceOffer(listingId: listingId);
+                          },
+                          l.offerConfirmed,
+                          widget.onAccepted,
+                        ),
+                ),
               OutlinedButton(
                 key: Key('offer-decline-$listingId'),
                 onPressed: busy || !online

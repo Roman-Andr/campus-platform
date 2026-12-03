@@ -1,4 +1,6 @@
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/listings/application/loan_config.dart';
 import 'package:campus/src/features/listings/domain/loan.dart';
@@ -169,6 +171,7 @@ Future<ProviderContainer> pumpCard(
       container: container,
       child: MaterialApp(
         locale: const Locale('en'),
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: delegates(),
         home: Scaffold(

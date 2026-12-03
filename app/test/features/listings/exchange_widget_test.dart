@@ -198,6 +198,9 @@ void main() {
       });
     await openListing(tester, server);
 
+    final propose = find.byKey(const Key('item-propose-exchange'));
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('exchange-offer-description')), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('exchange-offer-description')),
@@ -211,7 +214,15 @@ void main() {
           request.method == 'POST' && request.path.endsWith('/exchange-offers'),
     );
     expect(sent.json['description'], 'A wooden chair');
-    expect(find.text('Your offer: A wooden chair'), findsOneWidget);
+    expect(propose, findsNothing);
+    expect(find.text('Ask a question'), findsOneWidget);
+    final arrangement = find.text('My arrangement');
+    await tester.tap(arrangement);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your offer: A wooden chair').hitTestable(),
+      findsOneWidget,
+    );
     expect(find.text('Pending'), findsOneWidget);
     expect(find.byKey(const Key('exchange-offer-description')), findsNothing);
   });
@@ -222,7 +233,13 @@ void main() {
       const Duration(hours: 46, minutes: 30),
     );
     var offers = [
-      offerJson(),
+      offerJson()
+        ..['applicant_trust'] = {
+          'rating': 4.5,
+          'completed_interactions': 1,
+          'uncontested_no_shows': 0,
+          'meets_threshold': false,
+        },
       offerJson(
         id: 'offer-2',
         participantId: 'participant-2',
@@ -275,6 +292,7 @@ void main() {
     await openListing(tester, server);
 
     expect(find.text('Offers: A wooden chair'), findsOneWidget);
+    expect(find.text('Does not meet trust requirements'), findsOneWidget);
     expect(find.text('Offers: A floor lamp'), findsOneWidget);
     final card = find
         .ancestor(
