@@ -4870,5 +4870,49 @@
   "purchasePaymentChanged": "Статус оплаты изменился. Обновите его перед повтором.",
   "@purchasePaymentChanged": {},
   "purchaseStalePayment": "Показанный статус оплаты мог измениться.",
-  "@purchaseStalePayment": {}
+  "@purchaseStalePayment": {},
+  "accountAccessCheckTitle": "Проверка доступа к аккаунту",
+  "@accountAccessCheckTitle": {
+    "description": "Title while verifying a possibly revoked session"
+  },
+  "accountAccessCheckBody": "Проверьте доступ на сервере, чтобы продолжить работу с аккаунтом.",
+  "@accountAccessCheckBody": {
+    "description": "Why the app asks the user to verify access"
+  },
+  "accountBlockTitle": "Аккаунт заблокирован",
+  "@accountBlockTitle": {
+    "description": "Title of the restricted account screen"
+  },
+  "accountBlockBody": "Доступ восстановится после того, как сервер подтвердит снятие блокировки.",
+  "@accountBlockBody": {
+    "description": "How the server confirms that access can be restored"
+  },
+  "accountBlockReason": "Причина",
+  "@accountBlockReason": {
+    "description": "Label for the moderation reason"
+  },
+  "accountBlockReasonUnavailable": "Сервер не сообщил причину.",
+  "@accountBlockReasonUnavailable": {
+    "description": "Fallback when the server gave no reason"
+  },
+  "accountBlockEnd": "Срок блокировки",
+  "@accountBlockEnd": {
+    "description": "Label for the scheduled end of a restriction"
+  },
+  "accountBlockIndefinite": "Бессрочно",
+  "@accountBlockIndefinite": {
+    "description": "A restriction with no scheduled end"
+  },
+  "accountBlockCheck": "Проверить статус",
+  "@accountBlockCheck": {
+    "description": "Button to refresh the current account restriction"
+  },
+  "accountBlockCheckFailed": "Не удалось проверить статус аккаунта. {message}",
+  "@accountBlockCheckFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

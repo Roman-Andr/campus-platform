@@ -122,9 +122,9 @@ class FakeCentrifugeClient implements cf.Client {
 
   /// Reports an unauthorized disconnect, like the SDK does for a rejected
   /// connection token.
-  void failUnauthorized() {
+  void failUnauthorized({int code = 1}) {
     state = cf.State.disconnected;
-    _disconnected.add(cf.DisconnectedEvent(1, 'unauthorized'));
+    _disconnected.add(cf.DisconnectedEvent(code, 'unauthorized'));
   }
 
   /// Reports a temporary transport failure.
