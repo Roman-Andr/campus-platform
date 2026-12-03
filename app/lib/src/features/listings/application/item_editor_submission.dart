@@ -29,6 +29,7 @@ class ItemEditorSubmission {
     required CampusApi api,
     required String kind,
     required GiveawayInput fields,
+    required String? exchangeTerms,
     required int loanDays,
     required ListingOutput? initial,
     required List<String> photoIds,
@@ -38,6 +39,7 @@ class ItemEditorSubmission {
       api,
       kind,
       fields,
+      exchangeTerms,
       loanDays,
       initial,
     );
@@ -61,6 +63,7 @@ class ItemEditorSubmission {
     CampusApi api,
     String kind,
     GiveawayInput fields,
+    String? exchangeTerms,
     int loanDays,
     ListingOutput? initial,
   ) {
@@ -68,6 +71,7 @@ class ItemEditorSubmission {
       final edit = ListingEdit(
         title: fields.title,
         description: fields.description,
+        exchangeTerms: exchangeTerms,
         trustMinCompleted:
             (fields.trustMinCompleted ?? 0) == initial.trustMinCompleted
             ? null
@@ -103,9 +107,26 @@ class ItemEditorSubmission {
         options: _options(kind, loan.toJson()),
       );
     }
-    final options = _options(kind, fields.toJson());
-    return kind == 'exchange'
-        ? api.listings.publishExchange(body: fields, options: options)
-        : api.listings.publishGiveaway(body: fields, options: options);
+    if (kind == 'exchange') {
+      final exchange = ExchangeInput(
+        title: fields.title,
+        description: fields.description,
+        exchangeTerms: exchangeTerms,
+        trustMinCompleted: fields.trustMinCompleted,
+        trustNoUncontestedNoShows: fields.trustNoUncontestedNoShows,
+        visibility: fields.visibility,
+        audience: fields.audience,
+        categoryId: fields.categoryId,
+        draft: fields.draft,
+      );
+      return api.listings.publishExchange(
+        body: exchange,
+        options: _options(kind, exchange.toJson()),
+      );
+    }
+    return api.listings.publishGiveaway(
+      body: fields,
+      options: _options(kind, fields.toJson()),
+    );
   }
 }
