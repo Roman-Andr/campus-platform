@@ -1,6 +1,7 @@
 """Validate member proposals, run domain prechecks, and execute stored cards."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from typing import Any, Literal
@@ -178,15 +179,50 @@ async def actions_by_turn(
 ) -> dict[UUID, list[AssistantActionCard]]:
     if not turn_ids:
         return {}
-    rows = await session.scalars(
-        select(AssistantAction)
-        .where(AssistantAction.turn_id.in_(turn_ids))
-        .order_by(AssistantAction.id)
-    )
+    rows = (
+        await session.scalars(
+            select(AssistantAction)
+            .where(AssistantAction.turn_id.in_(turn_ids))
+            .order_by(AssistantAction.id)
+        )
+    ).all()
+    versions = await _current_versions(session, rows)
     result: dict[UUID, list[AssistantActionCard]] = {}
     for row in rows:
-        result.setdefault(row.turn_id, []).append(action_card(row, request))
+        card = action_card(row, request)
+        if (
+            card.state == ActionState.PROPOSED
+            and row.target_version is not None
+            and row.target_version != versions.get(row.target_id)
+        ):
+            stale = as_domain_error(request, ProblemError(CHANGED)).problem
+            card = card.model_copy(
+                update={"state": ActionState.EXPIRED, "failure_text": stale.detail}
+            )
+        result.setdefault(row.turn_id, []).append(card)
     return result
+
+
+async def _current_versions(
+    session: AsyncSession,
+    rows: Sequence[AssistantAction],
+) -> dict[UUID, int]:
+    from campus.modules.listings import Listing  # noqa: PLC0415
+
+    targets = {
+        row.target_id
+        for row in rows
+        if row.state == ActionState.PROPOSED and row.target_version is not None
+    }
+    if not targets:
+        return {}
+    return dict(
+        (
+            await session.execute(
+                select(Listing.id, Listing.version).where(Listing.id.in_(targets))
+            )
+        ).tuples()
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -429,7 +465,11 @@ class MemberDomain:
         result = await self.call(
             session, action.id, action.operation, path, body or None
         )
-        if action.operation == "signup_event" and result["result"] == "full":
+        if (
+            action.operation == "signup_event"
+            and result["result"] != "registered"
+            and (result["result"] != "queued" or not body["join_queue"])
+        ):
             raise as_domain_error(self.request, ProblemError(EVENT_FULL))
 
     async def lock_listing(
@@ -439,8 +479,14 @@ class MemberDomain:
         # reading the version that the proposal will bind to.
         from campus.modules.listings import locked  # noqa: PLC0415
 
-        await locked(session, listing_id)
-        return await self.listing(session, key, listing_id)
+        visible = await self.listing(session, key, listing_id)
+        listing = await locked(session, listing_id)
+        # The first read may still be present in the identity map. Read the
+        # committed version under the same lock the domain writers use.
+        await session.refresh(listing)
+        if listing.version != visible["version"]:
+            return await self.listing(session, key, listing_id)
+        return visible
 
 
 class Proposals:

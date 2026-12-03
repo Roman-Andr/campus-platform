@@ -683,6 +683,10 @@ async def test_rejection_expiration_and_changed_target(
     )
     assert (await outsider.put(moscow_profile(places))).status_code == 200
     assert (await reserve(outsider, listings[2])).status_code == 201
+    refreshed = await borrower.auth.client.get(URL, headers=borrower.headers)
+    cards = refreshed.json()["items"][0]["actions"]
+    assert cards[2]["id"] == changed["id"]
+    assert cards[2]["state"] == "expired"
     response = await resolve(borrower, changed)
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "assistant-action-changed"
@@ -737,6 +741,7 @@ async def test_draft_is_private_until_explicit_send(
     "operation",
     [
         "create_interaction_review",
+        "transfer_points",
         "claim_my_payment",
         "confirm_without_meeting",
         "delete_my_account",
