@@ -1,0 +1,30 @@
+name: Refresh issue 456 golden
+
+on:
+  push:
+    branches: [feat/456-exchange-terms]
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub --update-goldens test/features/listings/item_editor_golden_test.dart --plain-name "Russian exchange editor in lavender light"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: item-exchange-golden
+          path: app/test/features/listings/goldens/item_exchange_ru.png
+          if-no-files-found: error
