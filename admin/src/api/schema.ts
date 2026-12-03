@@ -5152,6 +5152,11 @@ export interface components {
       last_message?: components['schemas']['MessageOutput'] | null;
       /** @description Read cursor and unread count of the current member. */
       read_state?: components['schemas']['ChatReadOutput'];
+      /**
+       * Peer Read Through Sequence
+       * @description On personal chat details, outgoing messages through this sequence are confirmed read by the peer. Omitted when unavailable.
+       */
+      peer_read_through_sequence?: number;
     };
     /** ChatPhotoOutput */
     ChatPhotoOutput: {

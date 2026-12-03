@@ -7,6 +7,7 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../profile/application/my_profile.dart';
@@ -26,6 +27,13 @@ class ComplaintsScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.complaintsTitle),
+          actions: [
+            IconButton(
+              onPressed: () => context.push(AppRoutes.appeals),
+              icon: const Icon(Icons.gavel_outlined),
+              tooltip: l.appealsTitle,
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: l.complaintsFiled),
@@ -174,6 +182,15 @@ class _HiddenContent extends ConsumerWidget {
                     title: Text(reason.name),
                     subtitle: Text(l.complaintRule(reason.rulesClause)),
                   ),
+                TextButton(
+                  onPressed: () => context.push(
+                    AppRoutes.appealsFor(
+                      AppealTarget.contentHide,
+                      caseId: item.caseId,
+                    ),
+                  ),
+                  child: Text(l.appealsTitle),
+                ),
                 if (item.targetType == ComplaintTargetType.listing)
                   TextButton(
                     onPressed: () => context.push(

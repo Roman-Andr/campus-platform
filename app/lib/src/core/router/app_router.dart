@@ -9,6 +9,7 @@ import '../../features/account_restriction/presentation/blocked_account_screen.d
 import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
+import '../../features/appeals/presentation/appeals_screen.dart';
 import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
@@ -56,7 +57,8 @@ import '../../features/sessions/presentation/devices_screen.dart';
 import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
-import '../api/api_client.dart' show AreaKind, DisputeDetailOut, Visibility;
+import '../api/api_client.dart'
+    show AppealTarget, AreaKind, DisputeDetailOut, Visibility;
 import '../api/client_update.dart';
 import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
@@ -87,6 +89,29 @@ abstract final class AppRoutes {
   static const notificationSettings = '/settings/notifications';
   static const mutedChats = '$notificationSettings/muted-chats';
   static const updateRequired = '/update-required';
+  static const appeals = '/appeals';
+  static const _appealDecisionPath = '$appeals/decisions/:decisionId';
+  static const _appealPath = '$appeals/:appealId';
+
+  static String appealsFor(
+    AppealTarget target, {
+    String? objectId,
+    String? caseId,
+  }) => Uri(
+    path: appeals,
+    queryParameters: {
+      'target': target.toJson(),
+      'object': ?objectId,
+      'case': ?caseId,
+    },
+  ).toString();
+
+  static String appealsDecisionOf(String decisionId) =>
+      '$appeals/decisions/${Uri.encodeComponent(decisionId)}';
+
+  static String appealOf(String appealId) =>
+      '$appeals/${Uri.encodeComponent(appealId)}';
+
   static const accountBlocked = '/account-blocked';
   static const sessionLoading = '/session-loading';
   static const signIn = '/sign-in';
@@ -460,6 +485,30 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.appeals,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final filter = (
+            target: query['target'] == null
+                ? null
+                : AppealTarget.fromJson(query['target']),
+            objectId: query['object'],
+            caseId: query['case'],
+          );
+          return AppealsScreen(key: ValueKey(filter), filter: filter);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes._appealDecisionPath,
+        builder: (context, state) =>
+            AppealSourceScreen(id: state.pathParameters['decisionId']!),
+      ),
+      GoRoute(
+        path: AppRoutes._appealPath,
+        builder: (context, state) =>
+            AppealScreen(id: state.pathParameters['appealId']!),
+      ),
+      GoRoute(
         path: AppRoutes.accountBlocked,
         builder: (context, state) => const BlockedAccountScreen(),
       ),
@@ -700,9 +749,19 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         return AppRoutes.signIn;
       }
     case AuthenticationStatus.authenticated:
-      if (ref.read(accountRestrictionProvider) != null ||
-          ref.read(accountRestrictionCheckProvider).requiresVerification) {
-        deferred.take();
+      final restricted = ref.read(accountRestrictionProvider) != null;
+      final verifying = ref
+          .read(accountRestrictionCheckProvider)
+          .requiresVerification;
+      if (restricted || verifying) {
+        final destination = deferred.take();
+        if (restricted && !verifying) {
+          if (state.error == null && _isAppealLocation(location)) return null;
+          if (destination != null &&
+              _isAppealLocation(Uri.parse(destination).path)) {
+            return destination;
+          }
+        }
         return location == AppRoutes.accountBlocked
             ? null
             : AppRoutes.accountBlocked;
@@ -733,3 +792,6 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
   }
   return null;
 }
+
+bool _isAppealLocation(String path) =>
+    path == AppRoutes.appeals || path.startsWith('${AppRoutes.appeals}/');

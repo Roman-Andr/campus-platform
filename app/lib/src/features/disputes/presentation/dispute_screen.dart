@@ -11,6 +11,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/domain/no_show.dart';
@@ -117,6 +118,16 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen>
             _Section(
               title: l.disputeTimeline,
               child: _DecisionSummary(detail: detail, cityTime: cityTime),
+            ),
+          if (decided)
+            TextButton(
+              onPressed: () => context.push(
+                AppRoutes.appealsFor(
+                  AppealTarget.disputeResolution,
+                  objectId: detail.id,
+                ),
+              ),
+              child: Text(l.appealsTitle),
             ),
           if (listing?.value case final subject?)
             DisputeSubjectCard(
