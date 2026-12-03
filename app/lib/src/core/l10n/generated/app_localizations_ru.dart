@@ -5635,4 +5635,33 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get serviceDraftRetryExpired =>
       'Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».';
+
+  @override
+  String get listingLocalDraftSaved => 'Черновик сохранён на устройстве.';
+
+  @override
+  String get listingLocalDraftSaveFailed =>
+      'Не удалось сохранить черновик на устройстве.';
+
+  @override
+  String get listingLocalDraftDeleteFailed =>
+      'Объявление сохранено. Не удалось удалить локальный черновик.';
+
+  @override
+  String get listingLocalPhotoRetry =>
+      'Загрузите это фото снова перед публикацией.';
+
+  @override
+  String get listingLocalEventPhotos => 'Фотографии события';
+
+  @override
+  String get purchaseUnitLabel => 'Единица доли';
+
+  @override
+  String get purchaseUnitHint => 'Например, 1 пачка';
+
+  @override
+  String purchaseUnitValue(String unit) {
+    return 'Одна единица доли: $unit';
+  }
 }

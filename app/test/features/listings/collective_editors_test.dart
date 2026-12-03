@@ -4,9 +4,12 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/interceptors.dart'
     show idempotencyKeyHeader;
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/event_screen.dart';
 import 'package:campus/src/features/listings/presentation/publication_screen.dart';
 import 'package:campus/src/features/listings/presentation/purchase_screen.dart';
@@ -17,12 +20,14 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
+import 'photo_fixtures.dart';
 
 const _golden = Key('collective-editor');
 const _eventPath = '/api/v1/listings/event-1';
@@ -69,6 +74,9 @@ Future<void> _open(
   Widget editor, {
   FakeHttpAdapter? server,
   bool headman = false,
+  AppDatabase? database,
+  String? cacheNamespace,
+  List<Override> overrides = const [],
   Size size = const Size(390, 844),
   String language = 'en',
   PaletteId palette = PaletteId.lavender,
@@ -78,9 +86,17 @@ Future<void> _open(
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
+  final db = database ?? createTestDatabase();
   final container = ProviderContainer(
     overrides: [
-      ...apiOverrides(adapter: server, secure: signedInStorage),
+      ...apiOverrides(
+        adapter: server,
+        secure: {...signedInStorage, 'auth.cache_namespace': ?cacheNamespace},
+        overrides: [
+          itemDraftStoreProvider.overrideWithValue(DriftItemDraftStore(db)),
+        ],
+      ),
+      appDatabaseProvider.overrideWithValue(db),
       myProfileProvider.overrideWithBuild(
         (_, _) => UserOutput.fromJson({
           ...userJson,
@@ -101,6 +117,7 @@ Future<void> _open(
         ],
       ),
       facultiesProvider('city-moscow').overrideWith((_) async => []),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
@@ -280,6 +297,7 @@ void main() {
         'purchase-description',
         'A4 paper from the campus shop.',
       );
+      await _type(tester, 'purchase-unit', '1 ream');
       await _type(tester, 'purchase-price', '12,50');
       await _type(tester, 'purchase-min-units', '10');
       await _type(tester, 'purchase-max-units', '2');
@@ -319,6 +337,7 @@ void main() {
       final saved = _writes(server, _purchasePath).last;
       expect(saved.headers[idempotencyKeyHeader], key);
       expect(saved.json['price_per_unit'], '12.50');
+      expect(saved.json['unit_label'], '1 ream');
       expect(saved.json['min_units'], 10);
       expect(saved.json['max_units'], 20);
       expect(
@@ -382,6 +401,107 @@ void main() {
       );
       expect(button.onPressed, isNull);
       expect(_writes(server, _publicationPath), isEmpty);
+    }),
+  );
+
+  testWidgets(
+    'a saved publication reopens only in its local session and needs current rights',
+    (tester) => withClock(Clock.fixed(_now), () async {
+      final db = createTestDatabase();
+      final server = FakeHttpAdapter()..route(_readReply);
+      await _open(
+        tester,
+        const CreatePublicationScreen(),
+        headman: true,
+        database: db,
+        server: server,
+      );
+      await _type(tester, 'publication-title', 'Water outage');
+      await _type(tester, 'publication-description', 'Bring a bottle.');
+      await _tap(tester, _field('listing-local-draft-save'));
+      expect(find.text('Draft saved on this device.'), findsOneWidget);
+      expect(_writes(server, _publicationPath), isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(
+        tester,
+        const CreatePublicationScreen(),
+        database: db,
+        server: server,
+      );
+      expect(find.text('Water outage'), findsOneWidget);
+      final submit = tester.widget<FilledButton>(
+        find.descendant(
+          of: _field('publication-submit'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(submit.onPressed, isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(
+        tester,
+        const CreatePublicationScreen(),
+        database: db,
+        cacheNamespace: 'other-session',
+        server: server,
+      );
+      expect(find.text('Water outage'), findsNothing);
+      expect(_writes(server, _publicationPath), isEmpty);
+    }),
+  );
+
+  testWidgets(
+    'an event draft restores an interrupted photo and publishes after retry',
+    (tester) => withClock(Clock.fixed(DateTime.utc(2026, 11, 14)), () async {
+      final db = createTestDatabase();
+      final photos = PhotoServer(verdicts: {'file-1': null});
+      final server = FakeHttpAdapter()
+        ..route(
+          (request) =>
+              photos.handle(request) ??
+              (request.path.endsWith('/events')
+                  ? jsonBody(201, _event)
+                  : _readReply(request)),
+        );
+      final overrides = [
+        photoPickerProvider.overrideWithValue(
+          FakePhotoPicker(files: [photoFile('cover.png')], hasCamera: false),
+        ),
+        photoConfigProvider.overrideWithValue(testPhotoConfig),
+      ];
+      await _open(
+        tester,
+        const EventCreateRoute(),
+        database: db,
+        server: server,
+        overrides: overrides,
+      );
+      await _category(tester, 'event-category');
+      await _type(tester, 'event-title', 'Campus concert');
+      await _type(tester, 'event-description', 'Meet in the hall');
+      await _type(tester, 'event-location', 'Hall A');
+      await _type(tester, 'event-capacity', '12');
+      await _tap(tester, _field('photo-gallery'));
+      expect(_field('photo-retry-0'), findsOneWidget);
+      await _tap(tester, _field('listing-local-draft-save'));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(
+        tester,
+        const EventCreateRoute(),
+        database: db,
+        server: server,
+        overrides: overrides,
+      );
+      expect(find.text('Campus concert'), findsOneWidget);
+      expect(find.text('On this device'), findsOneWidget);
+      expect(_writes(server, '/api/v1/listings/events'), isEmpty);
+      await _tap(tester, _field('event-submit'));
+      final published = _writes(server, '/api/v1/listings/events').single;
+      expect(published.json['photo_ids'], ['file-2']);
+      expect(published.json['location'], 'Hall A');
+      expect(published.json['capacity'], 12);
     }),
   );
 

@@ -1,14 +1,14 @@
 """Add AI quota counters and a separate optional consent.
 
 Revision ID: 111a00000001
-Revises: 459a00000001
+Revises: 460a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "111a00000001"
-down_revision = "459a00000001"
+down_revision = "460a00000001"
 branch_labels = None
 depends_on = None
 

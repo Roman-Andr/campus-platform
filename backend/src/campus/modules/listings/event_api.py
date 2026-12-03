@@ -19,9 +19,9 @@ from campus.modules.listings.api import (
     ListingOutput,
     TrustThresholdInput,
     check_category,
+    check_expected_publish_area,
     check_participant,
     check_publish_access,
-    check_text,
     expiry_deadline,
     publication_quota,
     router,
@@ -75,6 +75,8 @@ class EventInput(GiveawayInput):
     location: str
     capacity: int = Field(ge=1)
     draft: Literal[False] = False
+    expected_area_id: UUID | None = None
+    photo_ids: list[UUID] = Field(default_factory=list)
 
 
 class EventEdit(TrustThresholdInput):
@@ -105,7 +107,7 @@ async def publish_event(
     location = validate_event(data.starts_at, data.ends_at, data.location, settings)
     user = await lock_affiliation_user(session, principal.user_id)
     await check_publish_access(session, user, data.visibility, data.audience)
-    check_text(data.title, data.description, settings)
+    check_expected_publish_area(user, data.visibility, data.expected_area_id)
     await check_category(session, data.category_id)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
@@ -137,6 +139,13 @@ async def publish_event(
     data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
+    if data.photo_ids:
+        # The files module also reads listings for its existing photo endpoints.
+        from campus.modules.files import replace_listing_photos  # noqa: PLC0415
+
+        await replace_listing_photos(
+            session, listing, user.id, data.photo_ids, settings
+        )
     record(session, listing, user.id, "published", None)
     await expiry_deadline(session, listing)
     await schedule_event_open(session, listing, settings)

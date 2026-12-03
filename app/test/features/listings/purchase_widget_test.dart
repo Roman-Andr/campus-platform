@@ -53,6 +53,7 @@ class _Share {
 class FakePurchaseBackend {
   FakePurchaseBackend({
     this.unitPrice = '12.50',
+    this.unitLabel,
     this.minUnits = 2,
     this.maxUnits = 10,
     this.stage = 'collecting',
@@ -65,6 +66,7 @@ class FakePurchaseBackend {
   String viewer = organizerId;
   String title = 'A bag of rice';
   String unitPrice;
+  final String? unitLabel;
   int minUnits;
   int maxUnits;
   String stage;
@@ -85,18 +87,21 @@ class FakePurchaseBackend {
     taken += units;
   }
 
-  Map<String, Object?> listing() => purchaseListingJson(
-    id: id,
-    author: author,
-    title: title,
-    stage: stage,
-    unitPrice: unitPrice,
-    minUnits: minUnits,
-    maxUnits: maxUnits,
-    takenUnits: taken,
-    fixedUnits: fixedUnits,
-    deadline: deadline.toIso8601String(),
-  );
+  Map<String, Object?> listing() => {
+    ...purchaseListingJson(
+      id: id,
+      author: author,
+      title: title,
+      stage: stage,
+      unitPrice: unitPrice,
+      minUnits: minUnits,
+      maxUnits: maxUnits,
+      takenUnits: taken,
+      fixedUnits: fixedUnits,
+      deadline: deadline.toIso8601String(),
+    ),
+    'purchase_unit_label': ?unitLabel,
+  };
 
   Map<String, Object?> share(String participant) {
     final share = shares[participant]!;
@@ -354,6 +359,7 @@ void main() {
       find.byKey(const Key('purchase-description')),
       'Bulk order from the market',
     );
+    await tester.enterText(find.byKey(const Key('purchase-unit')), '1 bag');
     await tester.enterText(find.byKey(const Key('purchase-price')), '12,50');
     await tester.enterText(find.byKey(const Key('purchase-min-units')), '2');
     await tester.enterText(find.byKey(const Key('purchase-max-units')), '10');
@@ -367,6 +373,7 @@ void main() {
           request.path == '/api/v1/listings/purchases',
     );
     expect(post.json['price_per_unit'], '12.50');
+    expect(post.json['unit_label'], '1 bag');
     expect(post.json['min_units'], 2);
     expect(post.json['max_units'], 10);
     expect(post.json['title'], 'A bag of rice');
@@ -380,11 +387,12 @@ void main() {
   testWidgets('a share cannot exceed the free volume', (tester) async {
     english(tester);
     wide(tester);
-    final backend = FakePurchaseBackend(taken: 3);
+    final backend = FakePurchaseBackend(taken: 3, unitLabel: '1 bag');
     final server = serverFor(backend, participantId);
     await openPurchase(tester, server);
 
     expect(find.text('Collecting shares'), findsOneWidget);
+    expect(find.text('One share unit: 1 bag'), findsOneWidget);
     expect(find.text('Collected 3 of 10 units'), findsOneWidget);
     expect(find.text('Available: 7 units'), findsOneWidget);
 

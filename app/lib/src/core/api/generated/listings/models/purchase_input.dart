@@ -15,6 +15,8 @@ class PurchaseInput {
     this.visibility = Visibility.city,
     this.audience = Audience.students,
     this.categoryId,
+    this.expectedAreaId,
+    this.unitLabel,
     required this.pricePerUnit,
     required this.minUnits,
     required this.maxUnits,
@@ -51,6 +53,12 @@ class PurchaseInput {
       categoryId: json.containsKey("category_id")
           ? json["category_id"] as String?
           : null,
+      expectedAreaId: json.containsKey("expected_area_id")
+          ? json["expected_area_id"] as String?
+          : null,
+      unitLabel: json.containsKey("unit_label")
+          ? json["unit_label"] as String?
+          : null,
       pricePerUnit: PurchaseInputPricePerUnit.fromJson(json["price_per_unit"]),
       minUnits: _readJsonInteger(json["min_units"]),
       maxUnits: _readJsonInteger(json["max_units"]),
@@ -74,6 +82,10 @@ class PurchaseInput {
 
   final String? categoryId;
 
+  final String? expectedAreaId;
+
+  final String? unitLabel;
+
   final PurchaseInputPricePerUnit pricePerUnit;
 
   final int minUnits;
@@ -91,6 +103,8 @@ class PurchaseInput {
     "visibility",
     "audience",
     "category_id",
+    "expected_area_id",
+    "unit_label",
     "price_per_unit",
     "min_units",
     "max_units",
@@ -107,6 +121,8 @@ class PurchaseInput {
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),
     if (this.categoryId != null) "category_id": this.categoryId,
+    if (this.expectedAreaId != null) "expected_area_id": this.expectedAreaId,
+    if (this.unitLabel != null) "unit_label": this.unitLabel,
     "price_per_unit": this.pricePerUnit.toJson(),
     "min_units": this.minUnits,
     "max_units": this.maxUnits,

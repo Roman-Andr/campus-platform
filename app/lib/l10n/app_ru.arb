@@ -5335,5 +5335,21 @@
   "serviceDraftRetryPending": "Кампус пока не подтвердил публикацию. Повторите попытку, когда появится сеть.",
   "@serviceDraftRetryPending": {"description": "Notice for a local draft with a pending publication attempt."},
   "serviceDraftRetryExpired": "Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».",
-  "@serviceDraftRetryExpired": {"description": "Notice after the publication retry window has expired."}
+  "@serviceDraftRetryExpired": {"description": "Notice after the publication retry window has expired."},
+  "listingLocalDraftSaved": "Черновик сохранён на устройстве.",
+  "@listingLocalDraftSaved": {},
+  "listingLocalDraftSaveFailed": "Не удалось сохранить черновик на устройстве.",
+  "@listingLocalDraftSaveFailed": {},
+  "listingLocalDraftDeleteFailed": "Объявление сохранено. Не удалось удалить локальный черновик.",
+  "@listingLocalDraftDeleteFailed": {},
+  "listingLocalPhotoRetry": "Загрузите это фото снова перед публикацией.",
+  "@listingLocalPhotoRetry": {},
+  "listingLocalEventPhotos": "Фотографии события",
+  "@listingLocalEventPhotos": {},
+  "purchaseUnitLabel": "Единица доли",
+  "@purchaseUnitLabel": {},
+  "purchaseUnitHint": "Например, 1 пачка",
+  "@purchaseUnitHint": {},
+  "purchaseUnitValue": "Одна единица доли: {unit}",
+  "@purchaseUnitValue": {"placeholders": {"unit": {"type": "String"}}}
 }

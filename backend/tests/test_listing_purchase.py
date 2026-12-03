@@ -1209,3 +1209,15 @@ async def test_start_payment_validation_and_idempotency(
         ).status_code == 409
     history = await events(owner, listing)
     assert [item["action"] for item in history].count("purchase_payment_started") == 1
+
+
+async def test_purchase_unit_label_is_trimmed_and_visible_to_participants(
+    owner: Account, borrower: Account
+) -> None:
+    listing = await publish_purchase(owner, unit_label="  1 pack  ")
+    viewed = await request(borrower, "GET", f"/{listing['id']}")
+    assert viewed.status_code == 200, viewed.text
+    assert viewed.json()["purchase_unit_label"] == "1 pack"
+    joined = await join(borrower, listing, 2)
+    assert joined.status_code == 201, joined.text
+    assert money(joined.json()["amount"]) == Decimal("25.00")

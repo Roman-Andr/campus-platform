@@ -6,6 +6,7 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../listings/data/item_draft_store.dart';
 import '../../listings/domain/event.dart';
 import '../../listings/domain/publication.dart';
 import '../../profile/application/my_profile.dart';
@@ -24,7 +25,17 @@ class CreateActionsSheet extends ConsumerWidget {
         !ref.watch(networkStatusProvider) &&
         ref.watch(authStatusProvider).value ==
             AuthenticationStatus.authenticated;
-    if (!canCreate && !offlineItems) {
+    final canPublishNotice = canCreate && isHeadman(user);
+    final publicationDraft =
+        !canPublishNotice &&
+        ref
+                .watch(
+                  itemDraftSessionProvider(('publication', 'create-actions')),
+                )
+                .value
+                ?.$2 !=
+            null;
+    if (!canCreate && !offlineItems && !publicationDraft) {
       return StatePanel(
         title: l.shellCreate,
         description: user == null
@@ -34,25 +45,25 @@ class CreateActionsSheet extends ConsumerWidget {
       );
     }
     final choices = [
-      (l.listingKindGiveaway, '/giveaway/new', Icons.redeem),
-      (l.listingKindExchange, '/exchange/new', Icons.swap_horiz),
-      (l.listingKindLoan, '/loan/new', Icons.handshake_outlined),
+      if (canCreate || offlineItems) ...[
+        (l.listingKindGiveaway, '/giveaway/new', Icons.redeem),
+        (l.listingKindExchange, '/exchange/new', Icons.swap_horiz),
+        (l.listingKindLoan, '/loan/new', Icons.handshake_outlined),
+      ],
       if (canCreate) ...[
         (l.listingKindSkill, '/skills/new', Icons.school_outlined),
         (l.listingKindHelp, '/help/new', Icons.volunteer_activism_outlined),
+      ],
+      if (canCreate || offlineItems) ...[
         (l.listingKindEvent, '/event/new', Icons.event_outlined),
         (
           l.listingKindPurchase,
           '/purchase/new',
           Icons.shopping_basket_outlined,
         ),
-        if (isHeadman(user))
-          (
-            l.listingKindPublication,
-            '/publication/new',
-            Icons.campaign_outlined,
-          ),
       ],
+      if (canPublishNotice || publicationDraft)
+        (l.listingKindPublication, '/publication/new', Icons.campaign_outlined),
     ];
     return Padding(
       padding: CampusSpace.page,
