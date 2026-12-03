@@ -423,7 +423,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
             _ => InlineNotice(
               key: const Key('review-unavailable'),
               message: reviewUnavailableText(l, state, cityTime: cityTime),
-              icon: Icons.block_outlined,
+              leadingIcon: Icons.block_outlined,
             ),
           },
         if (composing || state.oneWay)
@@ -433,7 +433,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
             tone: composing && !state.oneWay
                 ? NoticeTone.warning
                 : NoticeTone.information,
-            icon: composing && !state.oneWay
+            leadingIcon: composing && !state.oneWay
                 ? Icons.schedule
                 : Icons.info_outline,
             liveRegion: false,
@@ -470,7 +470,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     final closesAt = state.windowClosesAt;
     return InlineNotice(
       key: const Key('review-waiting'),
-      icon: Icons.schedule,
+      leadingIcon: Icons.schedule,
       tone: NoticeTone.warning,
       message: closesAt == null
           ? l.reviewWaiting
@@ -481,7 +481,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
   Widget _publicationNotice(ReviewStateOutput state, AppLocalizations l) =>
       InlineNotice(
         key: const Key('review-revealed'),
-        icon: Icons.visibility_outlined,
+        leadingIcon: Icons.visibility_outlined,
         tone: NoticeTone.success,
         message: reviewTheirs(state) == null
             ? l.reviewPublishedOwn

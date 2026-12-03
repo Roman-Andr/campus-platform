@@ -139,7 +139,7 @@ class ReviewReplyView extends StatelessWidget {
       key: const Key('review-reply'),
       title: context.l10n.reviewReplyBy(reply.authorName),
       message: reply.text,
-      icon: Icons.reply_outlined,
+      leadingIcon: Icons.reply_outlined,
       liveRegion: false,
     );
   }

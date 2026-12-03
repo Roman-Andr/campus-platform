@@ -36,6 +36,22 @@ class DeviceKeyManager {
   final Ed25519 _algorithm;
   final String Function() _newRegistrationKey;
 
+  Future<QrSigningKey>? _registration;
+
+  /// Loads the existing registered key without contacting the server or
+  /// generating new material. A pending registration cannot sign offline.
+  Future<QrSigningKey?> registeredKey() async {
+    final stored = await _store.read();
+    final keyId = stored?.keyId;
+    if (stored == null || keyId == null) return null;
+    final keyPair = await _algorithm.newKeyPairFromSeed(stored.seed);
+    return QrSigningKey(
+      keyPair: keyPair,
+      keyId: keyId,
+      publicKey: base64UrlNoPadding((await keyPair.extractPublicKey()).bytes),
+    );
+  }
+
   /// Returns the stored key registered with the current server session.
   ///
   /// A key that was formed for another session of this installation cannot be
@@ -43,7 +59,10 @@ class DeviceKeyManager {
   /// generated and registered instead; its registration revokes the previous
   /// one. A failed request keeps the stored material and its
   /// `Idempotency-Key`, so repeating [ensure] repeats the same request.
-  Future<QrSigningKey> ensure() async {
+  Future<QrSigningKey> ensure() =>
+      _registration ??= _ensure().whenComplete(() => _registration = null);
+
+  Future<QrSigningKey> _ensure() async {
     final saved = await _store.read();
     var stored = saved ?? await _generate();
     if (stored.registrationKey == null) {

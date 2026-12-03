@@ -122,7 +122,7 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
             InlineNotice(
               key: const Key('profile-reviews-empty'),
               message: l.profileReviewsEmpty,
-              icon: Icons.chat_bubble_outline,
+              leadingIcon: Icons.chat_bubble_outline,
               liveRegion: false,
             )
           else ...[
