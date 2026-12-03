@@ -684,6 +684,7 @@ async def test_rejection_expiration_and_changed_target(
     assert (await outsider.put(moscow_profile(places))).status_code == 200
     assert (await reserve(outsider, listings[2])).status_code == 201
     refreshed = await borrower.auth.client.get(URL, headers=borrower.headers)
+    assert refreshed.status_code == 200, refreshed.text
     cards = refreshed.json()["items"][0]["actions"]
     assert cards[2]["id"] == changed["id"]
     assert cards[2]["state"] == "expired"

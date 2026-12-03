@@ -216,13 +216,11 @@ async def _current_versions(
     }
     if not targets:
         return {}
-    return dict(
-        (
-            await session.execute(
-                select(Listing.id, Listing.version).where(Listing.id.in_(targets))
-            )
-        ).tuples()
+    versions = await session.execute(
+        select(Listing.id, Listing.version).where(Listing.id.in_(targets))
     )
+    # Result exposes keys() but is an iterable of rows, not a mapping.
+    return {listing_id: version for listing_id, version in versions}  # noqa: C416
 
 
 @dataclass(frozen=True, slots=True)
