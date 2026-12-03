@@ -167,7 +167,7 @@ final class AuthSessionProvider
   }
 }
 
-String _$authSessionHash() => r'76522e9d4171c33fd682e997d85bc4a44da864d2';
+String _$authSessionHash() => r'f6a884893f8eb61df46b72dfdc2db5ff914cbe87';
 
 /// Whether a user is signed in on this device.
 ///

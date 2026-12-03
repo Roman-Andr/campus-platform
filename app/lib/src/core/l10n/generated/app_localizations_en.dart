@@ -5357,6 +5357,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountBlockTitle => 'Account blocked';
 
   @override
+  String get accountBlockSignInBody =>
+      'Sign in again to check the block or to appeal, export your data, or delete your account.';
+
+  @override
+  String get accountBlockSignInAction => 'Sign in again';
+
+  @override
   String get accountBlockBody =>
       'Access returns after the server confirms the block has ended.';
 

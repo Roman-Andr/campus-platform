@@ -5352,6 +5352,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accountBlockTitle => 'Аккаунт заблокирован';
 
   @override
+  String get accountBlockSignInBody =>
+      'Войдите снова, чтобы проверить статус блокировки, подать апелляцию, выгрузить данные или удалить аккаунт.';
+
+  @override
+  String get accountBlockSignInAction => 'Войти снова';
+
+  @override
   String get accountBlockBody =>
       'Доступ восстановится после того, как сервер подтвердит снятие блокировки.';
 

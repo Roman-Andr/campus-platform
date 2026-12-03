@@ -3,8 +3,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fresh_dio/fresh_dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
+import '../api/interceptors.dart' show idempotencyKeyHeader;
 import 'account_restriction.dart';
 import 'auth_config.dart';
 import 'auth_storage.dart';
@@ -32,12 +34,12 @@ AuthStorage authStorage(Ref ref) => AuthStorage(
 /// [Fresh] queues requests while a refresh is in flight, so any number of
 /// concurrent requests with an expired token cause one refresh. A rejected
 /// refresh token (the session was revoked or its chain was reused) signs
-/// the user out: [authStatusProvider] becomes unauthenticated and the app
-/// returns to the sign-in screen.
+/// the user out. A confirmed block can still be shown before the next sign-in.
 @Riverpod(keepAlive: true)
 Fresh<AuthToken> authSession(Ref ref) {
   final storage = ref.watch(authStorageProvider);
   final margin = ref.watch(authConfigProvider).refreshMargin;
+  final refreshKeys = Expando<String>();
   late final Fresh<AuthToken> session;
   session = Fresh<AuthToken>(
     tokenStorage: storage,
@@ -50,10 +52,50 @@ Fresh<AuthToken> authSession(Ref ref) {
         token != null && token.needsRefresh(clock.now(), margin),
     refreshToken: (token, client) async {
       try {
-        final refreshed = await _refresh(token, client, storage);
+        if (token == null) throw RevokeTokenException();
+        final tokens = await AuthenticationClient(client).refreshTokens(
+          body: RefreshInput(
+            refreshToken: token.refresh,
+            deviceId: await storage.deviceId(),
+          ),
+          options: Options(
+            headers: {
+              idempotencyKeyHeader: refreshKeys[token] ??= const Uuid().v7(),
+            },
+          ),
+        );
+        final refreshed = AuthToken.issued(
+          tokens,
+          clock.now(),
+          sessionIdentity: token.sessionIdentity,
+        );
         if (identical(await session.token, token)) return refreshed;
-      } on RevokeTokenException {
-        if (identical(await session.token, token)) rethrow;
+      } on DioException catch (error) {
+        if (identical(await session.token, token)) {
+          switch (ApiFailure.from(error)) {
+            case ProblemFailure(
+              status: 403,
+              code: ProblemCode.accountBlocked,
+              :final problem,
+            ):
+              ref
+                  .read(revokedAccountRestrictionProvider.notifier)
+                  .update(
+                    AccountRestriction(
+                      reason: problem.detail ?? '',
+                      endsAt: problem.availableAt,
+                      cityTimezone:
+                          token?.cityTimezone ??
+                          token?.restriction?.cityTimezone,
+                    ),
+                  );
+              throw RevokeTokenException();
+            case ProblemFailure(status: 401):
+              throw RevokeTokenException();
+            default:
+              rethrow;
+          }
+        }
       }
       throw DioException.requestCancelled(
         requestOptions: RequestOptions(),
@@ -63,34 +105,6 @@ Fresh<AuthToken> authSession(Ref ref) {
   );
   ref.onDispose(session.close);
   return session;
-}
-
-Future<AuthToken> _refresh(
-  AuthToken? token,
-  Dio client,
-  AuthStorage storage,
-) async {
-  if (token == null) throw RevokeTokenException();
-  try {
-    final tokens = await AuthenticationClient(client).refreshTokens(
-      body: RefreshInput(
-        refreshToken: token.refresh,
-        deviceId: await storage.deviceId(),
-      ),
-    );
-    return AuthToken.issued(
-      tokens,
-      clock.now(),
-      sessionIdentity: token.sessionIdentity,
-    );
-  } on DioException catch (error) {
-    // The server no longer accepts the refresh token: the session is over.
-    // Other failures (no network, server errors) keep it for a later try.
-    if (ApiFailure.from(error) case ProblemFailure(status: 401)) {
-      throw RevokeTokenException();
-    }
-    rethrow;
-  }
 }
 
 /// Whether a user is signed in on this device.

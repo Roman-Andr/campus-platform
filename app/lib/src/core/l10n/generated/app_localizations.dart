@@ -9338,6 +9338,18 @@ abstract class AppLocalizations {
   /// **'Аккаунт заблокирован'**
   String get accountBlockTitle;
 
+  /// Explains what is available after signing in again when a block revoked the session
+  ///
+  /// In ru, this message translates to:
+  /// **'Войдите снова, чтобы проверить статус блокировки, подать апелляцию, выгрузить данные или удалить аккаунт.'**
+  String get accountBlockSignInBody;
+
+  /// Button that opens sign-in after a block revoked the session
+  ///
+  /// In ru, this message translates to:
+  /// **'Войти снова'**
+  String get accountBlockSignInAction;
+
   /// How the server confirms that access can be restored
   ///
   /// In ru, this message translates to:
