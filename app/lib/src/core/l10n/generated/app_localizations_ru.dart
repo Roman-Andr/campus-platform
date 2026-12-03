@@ -667,10 +667,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get devicesUnknown => 'Устройство без названия';
 
   @override
-  String get devicesSignOutAll => 'Выйти со всех устройств';
+  String get devicesSignOutAll => 'Выйти на всех устройствах';
 
   @override
   String get devicesConfirmAll => 'Выйти со всех устройств, включая текущее?';
+
+  @override
+  String get devicesEndOthers => 'Завершить другие сеансы';
+
+  @override
+  String get devicesConfirmOthers =>
+      'На других устройствах потребуется войти заново. На этом устройстве вы останетесь в аккаунте.';
 
   @override
   String devicesConfirmOne(String device) {

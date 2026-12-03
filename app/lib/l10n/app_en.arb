@@ -319,6 +319,8 @@
   "devicesUnknown": "Unnamed device",
   "devicesSignOutAll": "Sign out of all devices",
   "devicesConfirmAll": "Sign out of all devices, including this one?",
+  "devicesEndOthers": "End other sessions",
+  "devicesConfirmOthers": "You will be signed out on your other devices. You will stay signed in on this device.",
   "devicesConfirmOne": "Sign out of {device}?",
   "@devicesConfirmOne": {
     "placeholders": {

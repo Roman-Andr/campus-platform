@@ -676,6 +676,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign out of all devices, including this one?';
 
   @override
+  String get devicesEndOthers => 'End other sessions';
+
+  @override
+  String get devicesConfirmOthers =>
+      'You will be signed out on your other devices. You will stay signed in on this device.';
+
+  @override
   String devicesConfirmOne(String device) {
     return 'Sign out of $device?';
   }

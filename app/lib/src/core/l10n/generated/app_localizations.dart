@@ -1289,7 +1289,7 @@ abstract class AppLocalizations {
   /// devicesSignOutAll
   ///
   /// In ru, this message translates to:
-  /// **'Выйти со всех устройств'**
+  /// **'Выйти на всех устройствах'**
   String get devicesSignOutAll;
 
   /// devicesConfirmAll
@@ -1297,6 +1297,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Выйти со всех устройств, включая текущее?'**
   String get devicesConfirmAll;
+
+  /// Button and confirmation title for ending sessions on other devices
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить другие сеансы'**
+  String get devicesEndOthers;
+
+  /// Consequences of ending sessions on other devices
+  ///
+  /// In ru, this message translates to:
+  /// **'На других устройствах потребуется войти заново. На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesConfirmOthers;
 
   /// No description provided for @devicesConfirmOne.
   ///
