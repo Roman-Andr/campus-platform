@@ -22,6 +22,7 @@ import 'exports.dart'
         EventNoShowsClient,
         ListingsClient,
         LoansClient,
+        ModerationCorrespondenceClient,
         NoShowsClient,
         NotificationsClient,
         PhotosClient,
@@ -88,6 +89,8 @@ final class CampusApi {
       clients.EventNoShowsClient(_client);
   late final clients.ListingsClient listings = clients.ListingsClient(_client);
   late final clients.LoansClient loans = clients.LoansClient(_client);
+  late final clients.ModerationCorrespondenceClient moderationCorrespondence =
+      clients.ModerationCorrespondenceClient(_client);
   late final clients.NoShowsClient noShows = clients.NoShowsClient(_client);
   late final clients.NotificationsClient notifications =
       clients.NotificationsClient(_client);
