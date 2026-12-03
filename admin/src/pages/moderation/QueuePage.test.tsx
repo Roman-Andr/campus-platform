@@ -81,7 +81,10 @@ async function fillDecision(user: ReturnType<typeof userEvent.setup>) {
   return save;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it('merges cursor pages with auto-hidden cases first and uses server deadlines in UTC', async () => {
   const user = userEvent.setup();
@@ -271,3 +274,214 @@ it.each([false, true])(
     expect(screen.queryByRole('button', { name: queue.submit })).not.toBeInTheDocument();
   },
 );
+
+const dispute = {
+  id: 'dispute-1',
+  kind: 'payment',
+  status: 'open',
+  listing_id: 'listing-1',
+  interaction_id: 'interaction-1',
+  opened_at: date,
+  event_at: date,
+  overdue: false,
+  version: 1,
+  statement: 'Payment statement',
+  participants: ['participant', 'organizer'],
+  marks: [],
+  payment: { status: 'disputed', claimed_at: date },
+  attachment_file_ids: ['attachment-1'],
+  history: [
+    { id: 'history-1', action: 'payment_claimed', created_at: date, status: 'accepted' },
+    {
+      id: 'history-2',
+      action: 'dispute_opened',
+      created_at: date,
+      previous_status: 'pending',
+      status: 'accepted',
+      actor_id: 'participant',
+      reason: 'Case opened',
+      via_assistant: true,
+      offline_qr: true,
+    },
+  ],
+};
+
+it('pages the interaction chat and opens only evidence attached to the dispute or its messages', async () => {
+  const user = userEvent.setup();
+  const disputePath = `${api}/disputes/dispute-1`;
+  const chat = `${disputePath}/chat/messages`;
+  const firstMessage = `${chat}/chat-1/newest`;
+  let caseDetail = dispute;
+  const fetch = fetchWith((url, init) => {
+    if (url === disputePath) return Response.json(caseDetail);
+    if (url === `${disputePath}/decision`) {
+      if (typeof init.body !== 'string') throw new Error('Expected dispute decision JSON');
+      expect(JSON.parse(init.body)).toEqual({
+        version: 1,
+        action: 'reject_payment',
+        reason: 'Payment could not be verified',
+      });
+      const resolved = {
+        ...dispute,
+        status: 'resolved',
+        action: 'reject_payment',
+        resolution: 'Payment could not be verified',
+        resolved_at: date,
+        version: 2,
+      };
+      caseDetail = resolved;
+      return Response.json(resolved);
+    }
+    if (url === `${disputePath}/attachments/attachment-1`) {
+      return Response.json({
+        id: 'attachment-1',
+        url: 'https://evidence.example/photo',
+        preview_url: 'https://evidence.example/preview',
+        expires_at: date,
+      });
+    }
+    if (url === chat)
+      return Response.json({
+        items: [
+          {
+            id: 'newest',
+            chat_id: 'chat-1',
+            sender_id: 'organizer',
+            created_at: date,
+            text: 'Newest case message',
+          },
+        ],
+        next_page: 'older',
+      });
+    if (url === `${chat}?cursor=older`)
+      return Response.json({
+        items: [
+          {
+            id: 'older',
+            chat_id: 'chat-1',
+            sender_id: 'participant',
+            created_at: date,
+            text: 'Older case message',
+          },
+        ],
+        next_page: null,
+      });
+    if (url === firstMessage) return Response.json({ photo_ids: ['photo-1'] });
+    if (url === `${firstMessage}/photos/photo-1`) {
+      expect(new Headers(init.headers).get('Accept')).toContain('image/jpeg');
+      return new Response(new Uint8Array([255, 216, 255, 217]), {
+        headers: { 'Content-Type': 'image/jpeg' },
+      });
+    }
+    if (url === `${chat}/chat-1/older`) return Response.json({ photo_ids: [] });
+    throw new Error(`Unexpected URL ${url}`);
+  });
+  const createObjectURL = vi.fn(() => 'blob:case-photo');
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static override createObjectURL = createObjectURL;
+      static override revokeObjectURL = revokeObjectURL;
+    },
+  );
+  open('/dispute/dispute-1');
+
+  expect(await screen.findByText(queue.history)).toBeInTheDocument();
+  expect(screen.getByText(queue.offlineQr)).toBeInTheDocument();
+  expect(screen.getByText(queue.viaAssistant)).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('button', { name: queue.interactionChat }));
+  expect(await screen.findByText('Newest case message')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: en.app.moderation.more }));
+  expect(await screen.findByText('Older case message')).toBeInTheDocument();
+  const [latestPhotos, olderPhotos] = screen.getAllByRole('button', { name: queue.photos });
+  if (!latestPhotos || !olderPhotos) throw new Error('Expected both messages');
+  await user.click(olderPhotos);
+  expect(await screen.findByText(queue.noPhotos)).toBeInTheDocument();
+  await user.click(latestPhotos);
+  const message = screen.getByText('Newest case message').parentElement;
+  if (!message) throw new Error('Expected the message card');
+  await user.click(await within(message).findByRole('button', { name: 'View photo 1' }));
+  await waitFor(() => {
+    expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/jpeg' }));
+  });
+  await user.click(screen.getByRole('button', { name: `Hide: ${queue.interactionChat}` }));
+  expect(revokeObjectURL).toHaveBeenCalledWith('blob:case-photo');
+  await user.click(screen.getByRole('button', { name: 'View photo 1' }));
+  expect(await screen.findByRole('link', { name: queue.fullPhoto })).toHaveAttribute(
+    'href',
+    'https://evidence.example/photo',
+  );
+  await user.click(screen.getByRole('combobox', { name: queue.decision }));
+  expect(screen.queryByRole('option', { name: queue.actions.keep })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: queue.actions.reject_payment }));
+  await user.type(
+    screen.getByRole('textbox', { name: queue.justification }),
+    'Payment could not be verified',
+  );
+  await user.click(screen.getByRole('button', { name: queue.submit }));
+  expect(await screen.findByText(queue.saved)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: queue.interactionChat })).not.toBeInTheDocument();
+});
+
+it('submits only a case-valid replacement decision when upholding a dispute appeal', async () => {
+  const user = userEvent.setup();
+  const appealPath = `${api}/appeals/appeal-1`;
+  const appeal = {
+    id: 'appeal-1',
+    appellant_id: 'participant',
+    source_actor_id: 'other-reviewer',
+    source_occurred_at: date,
+    source_reason: 'Original reasoning',
+    decision_id: 'decision-1',
+    source_object_id: dispute.id,
+    target: 'dispute_resolution',
+    created_at: date,
+    reason: 'The payment arrived.',
+    outcome: null,
+  };
+  let detail: Omit<typeof appeal, 'outcome'> & { outcome: 'upheld' | null } = appeal;
+  const fetch = fetchWith((url, init) => {
+    if (url === appealPath) return Response.json(detail);
+    if (url === `${api}/disputes/${dispute.id}`)
+      return Response.json({
+        ...dispute,
+        status: 'resolved',
+        action: 'reject_payment',
+        resolved_at: date,
+      });
+    if (url === `${appealPath}/decision`) {
+      expect(init.method).toBe('POST');
+      expect(new Headers(init.headers).get('Idempotency-Key')).toBeTruthy();
+      if (typeof init.body !== 'string') throw new Error('Expected appeal decision JSON');
+      expect(JSON.parse(init.body)).toEqual({
+        outcome: 'upheld',
+        dispute_action: 'confirm_payment',
+        reason: 'Payment verified',
+      });
+      detail = { ...appeal, outcome: 'upheld' };
+      return Response.json(detail);
+    }
+    throw new Error(`Unexpected URL ${url}`);
+  });
+  open('/appeal/appeal-1');
+  const decision = await screen.findByRole('combobox', { name: queue.decision });
+  await waitFor(() => {
+    expect(decision).not.toHaveAttribute('aria-disabled', 'true');
+  });
+  await user.click(decision);
+  await user.click(screen.getByRole('option', { name: queue.actions.upheld }));
+  await user.type(screen.getByRole('textbox', { name: queue.justification }), 'Payment verified');
+  const save = screen.getByRole('button', { name: queue.submit });
+  expect(save).toBeDisabled();
+  await user.click(screen.getByRole('combobox', { name: queue.replacement }));
+  expect(
+    screen.queryByRole('option', { name: queue.actions.reject_payment }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: queue.actions.confirm_payment }));
+  await user.click(save);
+  expect(await screen.findByText(queue.final)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: queue.submit })).not.toBeInTheDocument();
+  expect(fetch.mock.calls.filter(([url]) => url === `${appealPath}/decision`)).toHaveLength(1);
+});
