@@ -27,6 +27,12 @@ const _additional = (
   sentAt: '03:31',
   photoCount: 0,
 );
+const _unselected = (
+  id: 'message-3',
+  text: 'Unselected conversation text',
+  sentAt: '03:32',
+  photoCount: 0,
+);
 const _send = 'Send report';
 
 class _Viewer extends MyProfile {
@@ -38,9 +44,12 @@ class _Viewer extends MyProfile {
 Future<void> _pump(
   WidgetTester tester,
   FakeHttpAdapter adapter,
-  Widget child,
-) async {
-  tester.view.physicalSize = const Size(900, 1100);
+  Widget child, {
+  bool compact = false,
+}) async {
+  tester.view.physicalSize = compact
+      ? const Size(360, 800)
+      : const Size(900, 1100);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final dio = Dio(BaseOptions(baseUrl: 'https://campus.test'))
@@ -59,6 +68,13 @@ Future<void> _pump(
         theme: ThemeData(
           extensions: [CampusColors.forBrightness(Brightness.light)],
         ),
+        builder: compact
+            ? (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              )
+            : null,
         home: child,
       ),
     ),
@@ -70,6 +86,7 @@ Future<void> _open(
   WidgetTester tester,
   FakeHttpAdapter adapter, {
   bool message = false,
+  bool compact = false,
 }) async {
   await _pump(
     tester,
@@ -85,13 +102,14 @@ Future<void> _open(
                   : ComplaintTargetType.profile,
               id: message ? _reported.id : 'other-user',
               message: message ? _reported : null,
-              otherMessages: message ? [_additional] : const [],
+              otherMessages: message ? [_additional, _unselected] : const [],
             ),
           ),
           child: const Text('Open report'),
         ),
       ),
     ),
+    compact: compact,
   );
   await tester.tap(find.text('Open report'));
   await tester.pumpAndSettle();
@@ -112,7 +130,7 @@ void main() {
       ..reply(200, complaintReasonsJson)
       ..failTimeout()
       ..reply(200, complaintJson);
-    await _open(tester, adapter, message: true);
+    await _open(tester, adapter, message: true, compact: true);
 
     expect(
       tester
@@ -124,12 +142,16 @@ void main() {
     expect(find.text(_reported.text), findsOneWidget);
     expect(find.text('1 photo'), findsOneWidget);
     expect(find.text(_additional.text), findsNothing);
+    expect(find.text(_unselected.text), findsNothing);
+    expect(find.text('1 message attached'), findsOneWidget);
 
     await _tap(tester, 'Spam');
     await _tap(tester, 'Choose more messages');
     await _tap(tester, _additional.text);
     await _tap(tester, 'Attach selected');
     expect(find.text(_additional.text), findsOneWidget);
+    expect(find.text(_unselected.text), findsNothing);
+    expect(find.text('2 messages attached'), findsOneWidget);
 
     await _tap(tester, _send);
     expect(
@@ -138,6 +160,7 @@ void main() {
     );
     await _tap(tester, _send);
     expect(find.text('Report received. Under review'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     final requests = adapter.sent
         .where((request) => request.method == 'POST')

@@ -137,6 +137,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
           ReportContentButton(
             type: ComplaintTargetType.listing,
             id: listing.id,
+            subject: listing.title,
           ),
       ],
       labels: [
