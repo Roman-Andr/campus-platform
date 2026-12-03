@@ -171,7 +171,7 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
                         File.message_id.is_(None),
                         File.dispute_id.is_(None),
                     ),
-                )
+                ),
             )
             .order_by(File.id)
             .with_for_update()
