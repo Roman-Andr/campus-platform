@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -12,8 +13,9 @@ Future<void> respondToHelp(WidgetRef ref, String listingId) async {
 Future<void> decideHelpResponse(
   WidgetRef ref,
   InteractionOutput response,
-  InteractionStatus status,
-) async {
+  InteractionStatus status, {
+  Options? options,
+}) async {
   await ref
       .read(campusApiProvider)
       .listings
@@ -21,5 +23,6 @@ Future<void> decideHelpResponse(
         listingId: response.listingId,
         interactionId: response.id,
         body: TransitionInput(status: status),
+        options: options,
       );
 }

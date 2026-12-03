@@ -280,11 +280,16 @@ class ChatStarter {
   Future<ChatOutput> start({
     required String recipientId,
     String? listingId,
+    String? interactionId,
   }) async {
     final owner = await _ref.read(authStorageProvider).cacheNamespace();
     final chat = await _ref
         .read(chatApiProvider)
-        .createChat(recipientId: recipientId, listingId: listingId);
+        .createChat(
+          recipientId: recipientId,
+          listingId: listingId,
+          interactionId: interactionId,
+        );
     // A sign-out or account switch while the request is in flight must not
     // leave the old dialog in the cache of the next local session.
     final current = await _ref.read(authStorageProvider).cacheNamespace();

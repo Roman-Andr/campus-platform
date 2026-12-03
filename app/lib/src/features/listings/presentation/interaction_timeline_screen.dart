@@ -43,7 +43,7 @@ String? timelineReason(AppLocalizations l, String? reason) =>
 
 String timelineAction(AppLocalizations l, EventOutput event) =>
     switch (event.action) {
-      'requested' => l.timelineRequested,
+      'requested' || 'responded' => l.timelineRequested,
       'transition' => l.timelineTransition,
       'auto_rejected' => l.timelineAutoRejected,
       'stage_changed' => l.timelineStageChanged,
