@@ -39,6 +39,7 @@ class AppShell extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= CampusGeometry.railBreakpoint;
+        final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
         return Scaffold(
           body: Row(
             children: [
@@ -98,7 +99,7 @@ class AppShell extends StatelessWidget {
               ),
             ],
           ),
-          bottomNavigationBar: wide
+          bottomNavigationBar: wide || keyboardVisible
               ? null
               : CompactNavigationBar(
                   selectedIndex: index,

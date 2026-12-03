@@ -162,6 +162,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets(
+    'a landscape keyboard hides obscured navigation until dismissal',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(640, 320));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = fixtureRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        fixtureApp(router, scale: 2, locale: const Locale('ru')),
+      );
+      await tester.pumpAndSettle();
+      final create = find.byKey(const Key('shell-create'));
+      final field = find.byType(TextField);
+      expect(create.hitTestable(), findsOneWidget);
+      await tester.enterText(field, 'кампус');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 170);
+      await tester.pumpAndSettle();
+
+      expect(create, findsNothing);
+      expect(find.semantics.byLabel('Создать'), findsNothing);
+      expect(field.hitTestable(), findsOneWidget);
+      expect(find.text('кампус'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(create.hitTestable(), findsOneWidget);
+      expect(find.text('кампус'), findsOneWidget);
+    },
+  );
   group('compact Create label', () {
     setUpAll(() async {
       final loader = FontLoader('Manrope');

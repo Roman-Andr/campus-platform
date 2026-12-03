@@ -58,6 +58,7 @@ class EditorScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inlineActions = MediaQuery.viewInsetsOf(context).bottom > 0;
     final showAppBar =
         !titleInBody ||
         leading != null ||
@@ -66,14 +67,14 @@ class EditorScaffold extends StatelessWidget {
       appBar: showAppBar
           ? AppBar(title: titleInBody ? null : Text(title), leading: leading)
           : null,
-      body: titleInBody ? _adaptiveBody() : _body(),
-      bottomNavigationBar: titleInBody
+      body: titleInBody ? _adaptiveBody() : _body(inlineActions: inlineActions),
+      bottomNavigationBar: titleInBody || inlineActions
           ? null
           : BottomActions(children: actions),
     );
   }
 
-  Widget _body() => Align(
+  Widget _body({required bool inlineActions}) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: CampusGeometry.readingWidth),
@@ -89,6 +90,7 @@ class EditorScaffold extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: CampusSpace.md),
                   child: section,
                 ),
+              if (inlineActions) BottomActions(children: actions),
             ],
           ),
         ),
