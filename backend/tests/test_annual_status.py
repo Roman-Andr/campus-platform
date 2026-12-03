@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -9,6 +10,7 @@ import time_machine
 from sqlalchemy import select
 
 from campus.core.audit import AuditRecord
+from campus.core.config import Settings
 from campus.core.outbox import OutboxMessage
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.identity.annual_status import (
@@ -17,6 +19,7 @@ from campus.modules.identity.annual_status import (
     REMINDER_SUBJECT,
     TRANSITION_DEFERRED,
     TRANSITION_SUBJECT,
+    confirmation_deadline,
     process_annual_status,
 )
 from campus.modules.identity.role_management import REVOKE
@@ -35,6 +38,24 @@ CLOSE = "2026-10-31T21:00:00Z"
 STAFF = "teacher@staff.example"
 BACKUP = "backup@personal.example"
 STATUS = "/annual-status"
+
+
+def test_confirmation_window_uses_shared_calendar_settings() -> None:
+    settings = Settings(
+        status_window_start=(2, 10),
+        status_window_end=(3, 4),
+        notification_default_timezone="Asia/Yekaterinburg",
+    )
+    created = datetime(2025, 8, 1, tzinfo=UTC)
+    user = User(account_type="student", created_at=created)
+    with time_machine.travel("2026-02-09T18:59:59Z", tick=False) as time:
+        assert confirmation_deadline(user, settings, None) is None
+        time.move_to("2026-02-09T19:00:00Z")
+        assert confirmation_deadline(user, settings, None) == datetime(
+            2026, 3, 4, 19, tzinfo=UTC
+        )
+        time.move_to("2026-03-04T19:00:00Z")
+        assert confirmation_deadline(user, settings, None) is None
 
 
 async def run_jobs(auth: Auth, *, reminders: bool = False) -> None:

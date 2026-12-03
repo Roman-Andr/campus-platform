@@ -68,14 +68,18 @@ class Window:
 
 @lru_cache(maxsize=256)
 def _window(
-    year: int, timezone: str, start_day: str, end_day: str, reminder_days: int
+    year: int,
+    timezone: str,
+    start_day: tuple[int, int],
+    end_day: tuple[int, int],
+    reminder_days: int,
 ) -> Window:
-    start = date.fromisoformat(f"{year:04d}-{start_day}")
-    last_day = date.fromisoformat(f"{year:04d}-{end_day}")
+    start = date(year, *start_day)
+    last_day = date(year, *end_day)
     return Window(
         start=local_to_utc(start, time.min, timezone),
         final_reminder=local_to_utc(
-            last_day - timedelta(days=reminder_days), time.min, timezone
+            max(start, last_day - timedelta(days=reminder_days)), time.min, timezone
         ),
         end=local_to_utc(last_day + timedelta(days=1), time.min, timezone),
         last_day=last_day,
@@ -86,8 +90,8 @@ def _annual_window(settings: Settings, year: int, timezone: str) -> Window:
     return _window(
         year,
         timezone,
-        settings.annual_status_window_start,
-        settings.annual_status_window_end,
+        settings.status_window_start,
+        settings.status_window_end,
         settings.annual_status_final_reminder_days,
     )
 
@@ -159,8 +163,8 @@ async def _remind(
         user.status_final_reminder_year = year
     else:
         user.status_opening_reminder_year = year
-        if has_backup is None:
-            body += "\n\n" + translate(BACKUP_HINT, settings.default_locale)
+    if has_backup is None and (not final or window.final_reminder == window.start):
+        body += "\n\n" + translate(BACKUP_HINT, settings.default_locale)
     _queue(session, settings, user.email, REMINDER_SUBJECT, body)
 
 
