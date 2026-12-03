@@ -1563,6 +1563,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get offerDeclined => 'Вы отказались от предложения.';
 
   @override
+  String get offerRevoked => 'Предложение места отозвано.';
+
+  @override
   String get offerUnavailable => 'Это предложение больше не действует.';
 
   @override
@@ -2442,6 +2445,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatIncomingRead => 'Прочитано вами';
+
+  @override
+  String get chatOutgoingRead => 'Прочитано собеседником';
 
   @override
   String get chatGroupInputHint => 'Сообщение в группу';

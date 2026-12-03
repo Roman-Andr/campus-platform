@@ -4,6 +4,7 @@ import { ClientUpdateNotice } from './ClientUpdateNotice';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
+import HistoryIcon from '@mui/icons-material/History';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
@@ -28,6 +29,7 @@ const Menu = () => {
             primaryText="app.affiliations.title"
             leftIcon={<FactCheckIcon />}
           />
+          <RaMenu.Item to="/audit" primaryText="app.audit.title" leftIcon={<HistoryIcon />} />
           <RaMenu.Item
             to="/documents"
             primaryText="app.documents.title"

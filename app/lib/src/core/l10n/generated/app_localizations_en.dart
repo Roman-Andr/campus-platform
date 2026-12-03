@@ -1571,6 +1571,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offerDeclined => 'Offer declined.';
 
   @override
+  String get offerRevoked => 'The place offer was withdrawn.';
+
+  @override
   String get offerUnavailable => 'This offer is no longer available.';
 
   @override
@@ -2442,6 +2445,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatIncomingRead => 'Read by you';
+
+  @override
+  String get chatOutgoingRead => 'Read by recipient';
 
   @override
   String get chatGroupInputHint => 'Message the group';

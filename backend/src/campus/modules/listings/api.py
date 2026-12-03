@@ -131,6 +131,7 @@ from campus.modules.listings.service import (
     no_meeting_confirmations,
     no_meeting_time,
     normalized_cancellation_reason,
+    offer_revision,
     offer_timing,
     propose_lesson_counter,
     purchase_has_marked_payment,
@@ -138,6 +139,7 @@ from campus.modules.listings.service import (
     rate_limit,
     record,
     record_meeting,
+    require_current_offer,
     require_live,
     require_no_meeting,
     schedule_meeting_reminders,
@@ -676,6 +678,7 @@ class WaitlistEntryOutput(BaseModel):
     status: WaitlistStatus
     position: int | None = None
     offered_at: Instant | None
+    offer_revision: str | None = None
     offer_expires_at: Instant | None
     interaction_id: UUID | None
     units: int | None = Field(
@@ -700,6 +703,7 @@ def waitlist_output(entry: WaitlistEntry, position: int | None) -> WaitlistEntry
         status=WaitlistStatus(entry.status),
         position=position,
         offered_at=entry.offered_at,
+        offer_revision=offer_revision(entry),
         offer_expires_at=entry.offer_expires_at,
         interaction_id=entry.interaction_id,
         units=entry.units,
@@ -2767,6 +2771,23 @@ async def my_waitlist_entry(
     return await own_waitlist_output(session, entry)
 
 
+@router.get("/{listing_id}/waitlist/entries/{entry_id}")
+async def my_waitlist_entry_by_id(
+    listing_id: UUID, entry_id: UUID, session: DbSession, principal: CurrentUser
+) -> WaitlistEntryOutput:
+    """Read the caller's own queue entry, including its final state."""
+    entry = await session.scalar(
+        select(WaitlistEntry).where(
+            WaitlistEntry.id == entry_id,
+            WaitlistEntry.listing_id == listing_id,
+            WaitlistEntry.participant_id == principal.user_id,
+        )
+    )
+    if entry is None:
+        raise ProblemError(NOT_FOUND)
+    return await own_waitlist_output(session, entry)
+
+
 @router.get("/{listing_id}/waitlist")
 async def listing_waitlist(
     listing_id: UUID, session: DbSession, principal: CurrentUser
@@ -2818,6 +2839,7 @@ async def my_waitlist(
         entry = await session.get(WaitlistEntry, item.id)
         assert entry is not None  # noqa: S101 - just read from the page
         item.position = await waitlist_position(session, entry)
+        item.offer_revision = offer_revision(entry)
     return result
 
 
@@ -2842,9 +2864,15 @@ async def leave_listing_waitlist(
     return Response(status_code=204)
 
 
+class WaitlistOfferReply(BaseModel):
+    entry_id: UUID
+    offer_revision: str
+
+
 @router.post("/{listing_id}/waitlist/offer/accept", status_code=201)
 async def accept_place_offer(
     listing_id: UUID,
+    data: WaitlistOfferReply,
     request: Request,
     session: DbSession,
     principal: ProfiledUser,
@@ -2854,13 +2882,19 @@ async def accept_place_offer(
     user = await user_for(session, principal)
     check_participant(listing, user)
     await ensure_can_respond(session, user.id, listing.author_id)
-    interaction = await claim_offer(session, listing, user, request.app.state.settings)
+    entry = await require_current_offer(
+        session, listing, user, data.entry_id, data.offer_revision
+    )
+    interaction = await claim_offer(
+        session, listing, user, request.app.state.settings, entry=entry
+    )
     return InteractionOutput.model_validate(interaction)
 
 
 @router.post("/{listing_id}/waitlist/offer/decline")
 async def decline_place_offer(
     listing_id: UUID,
+    data: WaitlistOfferReply,
     request: Request,
     session: DbSession,
     principal: ProfiledUser,
@@ -2868,10 +2902,13 @@ async def decline_place_offer(
     listing = await locked(session, listing_id)
     user = await user_for(session, principal)
     offer_timeout, open_all_before = offer_timing(request.app.state.settings)
-    entry = await decline_offer(
+    entry = await require_current_offer(
+        session, listing, user, data.entry_id, data.offer_revision
+    )
+    await decline_offer(
         session,
         listing,
-        user,
+        entry,
         offer_timeout=offer_timeout,
         open_all_before=open_all_before,
     )

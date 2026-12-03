@@ -1934,6 +1934,8 @@
   "@offerDeclined": {
     "description": "The place offer was declined."
   },
+  "offerRevoked": "Предложение места отозвано.",
+  "@offerRevoked": {},
   "offerUnavailable": "Это предложение больше не действует.",
   "@offerUnavailable": {
     "description": "The notification opens a place offer that is already gone."
@@ -2685,6 +2687,8 @@
   },
   "chatIncomingRead": "Прочитано вами",
   "@chatIncomingRead": {"description": "Current member’s read cursor marker in the thread."},
+  "chatOutgoingRead": "Прочитано собеседником",
+  "@chatOutgoingRead": {"description": "Status of an outgoing direct message the peer has read."},
   "chatGroupInputHint": "Сообщение в группу",
   "@chatGroupInputHint": {"description": "Placeholder for the group conversation composer."},
   "chatOpenContext": "Открыть связанное объявление",
