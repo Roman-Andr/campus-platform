@@ -728,6 +728,11 @@ class Settings(BaseSettings):
         gt=timedelta(0),
         description="First reminder before a scheduled meeting, e.g. 24 hours.",
     )
+    booking_reminder_before: timedelta = Field(
+        default=timedelta(minutes=15),
+        gt=timedelta(0),
+        description="Send one resource booking reminder this long before it starts.",
+    )
     meeting_reminder_short: timedelta = Field(
         default=timedelta(hours=1),
         gt=timedelta(0),

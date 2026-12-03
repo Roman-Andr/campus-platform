@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 
 class AssistantActionView extends StatefulWidget {
   const AssistantActionView({
@@ -80,7 +81,14 @@ class _AssistantActionViewState extends State<AssistantActionView> {
     };
     final data = card.parameters;
     final targetId = Uri.encodeComponent(card.targetId);
-    final path = draft ? '/users/$targetId' : '/listings/$targetId';
+    final path = switch (card.operation) {
+      'draft_message' => '/users/$targetId',
+      'book_resource_slot' => AppRoutes.resourceOf(
+        card.targetId,
+        at: DateTime.tryParse(data.startsAt ?? ''),
+      ),
+      _ => '/listings/$targetId',
+    };
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(CampusSpace.md),
@@ -93,6 +101,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               onPressed: () => context.push(path),
               child: Text(card.targetLabel),
             ),
+            if (data.slotCount case final count?)
+              Text(l10n.bookingSlotCount(count)),
             if (data.units case final units?)
               Text(l10n.assistantActionUnits(units)),
             if (data.joinQueue case final joinQueue?)
