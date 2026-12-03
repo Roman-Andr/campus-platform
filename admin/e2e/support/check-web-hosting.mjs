@@ -27,7 +27,9 @@ for (const engine of [chromium, firefox]) {
         await page.close();
       }
       if (errors.length) {
-        throw new Error(`${engine.name()} ${url}\n${errors.join('\n')}`);
+        console.error(`${engine.name()} ${url}\n${errors.join('\n')}`);
+        process.exitCode = 1;
+        continue;
       }
       console.log(`${engine.name()} loaded ${url} under CSP`);
     }
