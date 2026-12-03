@@ -1,6 +1,7 @@
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
 import 'package:campus/src/features/listings/application/exchange.dart';
+import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:campus/src/features/listings/domain/reservation.dart';
 import 'package:campus/src/features/listings/presentation/status_labels.dart';
 import 'package:clock/clock.dart';
@@ -169,13 +170,13 @@ void main() {
         status: 'rejected',
         offerDescription: 'A mug',
       );
-      expect(activeExchangeOffer([rejected])?.offerDescription, isNull);
+      expect(activeListingInteraction([rejected])?.offerDescription, isNull);
       expect(
-        activeExchangeOffer([rejected, pending])?.offerDescription,
+        activeListingInteraction([rejected, pending])?.offerDescription,
         'A chair',
       );
       expect(
-        activeExchangeOffer([accepted, pending])?.offerDescription,
+        activeListingInteraction([accepted, pending])?.offerDescription,
         'A lamp',
       );
     });

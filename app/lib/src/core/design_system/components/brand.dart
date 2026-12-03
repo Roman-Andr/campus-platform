@@ -89,7 +89,7 @@ class CampusUniversityIllustration extends StatelessWidget {
 }
 
 abstract final class CampusButtonStyles {
-  static ButtonStyle branded(BuildContext context) {
+  static ButtonStyle branded(BuildContext context, {bool compact = false}) {
     final colors = CampusColors.of(context);
     final text = Theme.of(context).textTheme;
     const shape = RoundedRectangleBorder(
@@ -99,11 +99,18 @@ abstract final class CampusButtonStyles {
     );
     return ButtonStyle(
       shape: const WidgetStatePropertyAll(shape),
-      minimumSize: const WidgetStatePropertyAll(
-        Size(CampusGeometry.target, CampusGeometry.target + CampusSpace.md),
+      minimumSize: WidgetStatePropertyAll(
+        Size(
+          CampusGeometry.target,
+          compact
+              ? CampusGeometry.target
+              : CampusGeometry.target + CampusSpace.md,
+        ),
       ),
       textStyle: WidgetStatePropertyAll(
-        text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        (compact ? text.titleMedium : text.titleLarge)?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
       backgroundBuilder: (context, states, child) =>
           states.contains(WidgetState.disabled)

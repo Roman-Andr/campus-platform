@@ -1,4 +1,5 @@
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
@@ -6,6 +7,8 @@ import 'package:campus/src/features/listings/application/loan_config.dart';
 import 'package:campus/src/features/listings/domain/loan.dart';
 import 'package:campus/src/features/listings/presentation/loan_widgets.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
+import 'package:campus/src/features/qr/domain/qr_action.dart';
+import 'package:campus/src/features/qr/presentation/offline_qr_entry.dart';
 import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -155,16 +158,23 @@ FakeHttpAdapter loanServer({
     return jsonBody(200, <String, Object?>{});
   });
 
+class _OfflineNetwork extends NetworkStatus {
+  @override
+  bool build() => false;
+}
+
 Future<ProviderContainer> pumpCard(
   WidgetTester tester,
   FakeHttpAdapter server,
   InteractionOutput item, {
   LoanConfig? config,
   String kind = 'loan',
+  bool offline = false,
 }) async {
   final container = ProviderContainer(
     overrides: [
       ...apiOverrides(adapter: server),
+      if (offline) networkStatusProvider.overrideWith(_OfflineNetwork.new),
       myProfileProvider.overrideWith(_FakeProfile.new),
       loanConfigProvider.overrideWithValue(config ?? _config),
     ],
@@ -220,6 +230,35 @@ void main() {
     expect(find.byKey(const Key('loan-show-handover')), findsNothing);
     expect(find.byKey(const Key('loan-not-returned')), findsNothing);
   });
+
+  for (final (action, item, onlineKey, otherKey) in [
+    (
+      QrAction.loanHandover,
+      ownerInteraction(),
+      'loan-show-handover',
+      'loan-scan-return',
+    ),
+    (
+      QrAction.loanReturn,
+      ownerInteraction(stage: loanIssuedStage),
+      'loan-scan-return',
+      'loan-show-handover',
+    ),
+  ]) {
+    testWidgets('Android loan card selects offline ${action.name}', (
+      tester,
+    ) async {
+      english(tester);
+      await pumpCard(tester, loanServer(), item, offline: true);
+
+      final entry = tester.widget<OfflineQrEntry>(find.byType(OfflineQrEntry));
+      expect(entry.preferredAction, action);
+      expect(find.byKey(Key(onlineKey)), findsOneWidget);
+      expect(find.byKey(Key(otherKey)), findsNothing);
+      expect(find.text('Show six-digit code'), findsOneWidget);
+      expect(find.text('Enter code'), findsOneWidget);
+    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }
 
   testWidgets('a non-loan interaction has no loan card', (tester) async {
     english(tester);

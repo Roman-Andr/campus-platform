@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
@@ -63,10 +65,12 @@ class InteractionStatusText extends ConsumerWidget {
   const InteractionStatusText({
     required this.item,
     this.showStatus = true,
+    this.asLabel = false,
     super.key,
   });
   final InteractionOutput item;
   final bool showStatus;
+  final bool asLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,9 +82,25 @@ class InteractionStatusText extends ConsumerWidget {
         key: Key('interaction-without-meeting-${item.id}'),
       );
     }
-    final status = showStatus
+    final label = showStatus
         ? currentInteractionStatusLabel(l, ref, item)
         : null;
+    final status = switch (label) {
+      null => null,
+      _ when asLabel => StatusLabel(
+        data: StatusViewData(
+          label: label,
+          tone: switch (item.status) {
+            InteractionStatus.completed ||
+            InteractionStatus.accepted => NoticeTone.success,
+            InteractionStatus.rejected ||
+            InteractionStatus.noShow => NoticeTone.warning,
+            _ => NoticeTone.information,
+          },
+        ),
+      ),
+      _ => Text(label),
+    };
     final authorReason =
         item.status == InteractionStatus.cancelled &&
             item.cancelledBy?.toJson() == 'author'
@@ -90,7 +110,7 @@ class InteractionStatusText extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (status != null) Text(status),
+          ?status,
           Text(
             l.listingCancelledByAuthor(authorReason),
             key: Key('author-cancellation-${item.id}'),
@@ -100,14 +120,14 @@ class InteractionStatusText extends ConsumerWidget {
     }
     if (item.status != InteractionStatus.rejected &&
         item.status != InteractionStatus.cancelled) {
-      return status != null ? Text(status) : const SizedBox.shrink();
+      return status ?? const SizedBox.shrink();
     }
     final provider = interactionReasonProvider((item.listingId, item.id));
     final rejected = item.status == InteractionStatus.rejected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (status != null) Text(status),
+        ?status,
         ref
             .watch(provider)
             .when(

@@ -412,6 +412,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingsFirst => 'First page';
 
   @override
+  String get itemDetailTitle => 'Item';
+
+  @override
+  String get itemAskAuthor => 'Ask a question';
+
+  @override
+  String get itemMyArrangement => 'My arrangement';
+
+  @override
+  String get itemProposeExchange => 'Propose an exchange';
+
+  @override
+  String get itemAuthorUnavailable => 'Author unavailable';
+
+  @override
+  String get itemScopeUniversity => 'University';
+
+  @override
+  String get itemOpenPhoto => 'Open photo';
+
+  @override
   String get listingDetails => 'Listing';
 
   @override

@@ -15,6 +15,7 @@ import 'package:campus/src/features/qr/data/offline_qr_store.dart';
 import 'package:campus/src/features/qr/domain/qr_action.dart';
 import 'package:campus/src/features/qr/domain/qr_document.dart';
 import 'package:campus/src/features/qr/presentation/meeting_qr_code.dart';
+import 'package:campus/src/features/qr/presentation/offline_qr_entry.dart';
 import 'package:campus/src/features/qr/presentation/offline_qr_screen.dart';
 import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:clock/clock.dart';
@@ -102,6 +103,7 @@ Future<AppLocalizations> _pump(
   OfflineQrMeeting? meeting,
   QrCameraBuilder? camera,
   DeviceKeyManager? keys,
+  QrAction? preferredAction,
   Brightness brightness = Brightness.light,
   Locale locale = const Locale('en'),
   double textScale = 1,
@@ -141,11 +143,23 @@ Future<AppLocalizations> _pump(
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: _screen,
+        home: preferredAction == null
+            ? _screen
+            : Scaffold(
+                body: OfflineQrEntry(
+                  listingId: qrListingId,
+                  interactionId: qrInteractionId,
+                  preferredAction: preferredAction,
+                ),
+              ),
       ),
     ),
   );
   await tester.pumpAndSettle();
+  if (preferredAction != null) {
+    final l = AppLocalizations.of(tester.element(find.byType(OfflineQrEntry)));
+    await _tap(tester, find.text(l.offlineQrEntry));
+  }
   return AppLocalizations.of(tester.element(find.byType(OfflineQrScreen)));
 }
 
@@ -214,49 +228,67 @@ void main() {
     expect(find.textContaining('15:00'), findsOneWidget);
   });
 
-  testWidgets('shows the chosen loan action with the registered key offline', (
-    tester,
-  ) async {
-    var now = DateTime.utc(2027, 1, 15, 12);
-    await withClock(Clock(() => now), () async {
-      final store = _WidgetQueueStore(createTestDatabase());
-      addTearDown(store.rows.close);
-      final registrar = FakeDeviceKeyRegistrar((_) async => qrKeyId);
-      final keys = DeviceKeyManager(
-        InMemoryDeviceKeyStore()
-          ..saved = const StoredDeviceKey(seed: qrSeed, keyId: qrKeyId),
-        registrar,
-      );
-      final l = await _pump(
-        tester,
-        store: store,
-        keys: keys,
-        meeting: _meeting(
-          preparation: const OfflineQrPreparation(
-            keyId: qrKeyId,
-            offset: Duration(minutes: -3),
-            ttl: Duration(hours: 24),
-          ),
-        ),
-      );
-      await _tap(
-        tester,
-        find.widgetWithText(ChoiceChip, l.offlineQrReturnAction),
-      );
-      await _tap(tester, find.text(l.offlineQrShow));
-      final shown = tester.widget<MeetingQrCode>(find.byType(MeetingQrCode));
-      final payload = shown.document.offlinePayload!;
-      expect(payload.action, QrAction.loanReturn);
-      expect(payload.meeting.keyId, qrKeyId);
-      expect(payload.meeting.issuedAt, DateTime.utc(2027, 1, 15, 11, 57));
-      expect(registrar.calls, isEmpty);
-      const ttl = Duration(hours: 24);
-      now = now.add(ttl);
-      await tester.pump(ttl);
-      expect(find.byType(MeetingQrCode), findsNothing);
-      expect(find.text(l.qrScannerExpired), findsOneWidget);
-    });
-  });
+  for (final action in [QrAction.loanHandover, QrAction.loanReturn]) {
+    testWidgets(
+      'shows the preferred ${action.name} offline with the registered key',
+      (tester) async {
+        var now = DateTime.utc(2027, 1, 15, 12);
+        await withClock(Clock(() => now), () async {
+          final store = _WidgetQueueStore(createTestDatabase());
+          addTearDown(store.rows.close);
+          final registrar = FakeDeviceKeyRegistrar((_) async => qrKeyId);
+          final keys = DeviceKeyManager(
+            InMemoryDeviceKeyStore()
+              ..saved = const StoredDeviceKey(seed: qrSeed, keyId: qrKeyId),
+            registrar,
+          );
+          final l = await _pump(
+            tester,
+            store: store,
+            keys: keys,
+            preferredAction: action,
+            meeting: _meeting(
+              preparation: const OfflineQrPreparation(
+                keyId: qrKeyId,
+                offset: Duration(minutes: -3),
+                ttl: Duration(hours: 24),
+              ),
+            ),
+          );
+          final handover = find.widgetWithText(
+            ChoiceChip,
+            l.offlineQrHandoverAction,
+          );
+          final returnItem = find.widgetWithText(
+            ChoiceChip,
+            l.offlineQrReturnAction,
+          );
+          expect(
+            tester.widget<ChoiceChip>(handover).selected,
+            action == QrAction.loanHandover,
+          );
+          expect(
+            tester.widget<ChoiceChip>(returnItem).selected,
+            action == QrAction.loanReturn,
+          );
+          await _tap(tester, find.text(l.offlineQrShow));
+          final shown = tester.widget<MeetingQrCode>(
+            find.byType(MeetingQrCode),
+          );
+          final payload = shown.document.offlinePayload!;
+          expect(payload.action, action);
+          expect(payload.meeting.keyId, qrKeyId);
+          expect(payload.meeting.issuedAt, DateTime.utc(2027, 1, 15, 11, 57));
+          expect(registrar.calls, isEmpty);
+          const ttl = Duration(hours: 24);
+          now = now.add(ttl);
+          await tester.pump(ttl);
+          expect(find.byType(MeetingQrCode), findsNothing);
+          expect(find.text(l.qrScannerExpired), findsOneWidget);
+        });
+      },
+    );
+  }
 
   for (final (brightness, locale, scale, outcome, code) in [
     (Brightness.light, const Locale('ru'), 1.0, null, null),

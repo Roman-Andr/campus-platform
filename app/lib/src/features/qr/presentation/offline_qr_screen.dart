@@ -31,6 +31,7 @@ Future<void> openOfflineQr(
   String listingId,
   String interactionId, {
   QrScanDocument? initialScan,
+  QrAction? preferredAction,
 }) => Navigator.of(context, rootNavigator: true).push<void>(
   MaterialPageRoute(
     settings: const RouteSettings(name: 'offline-qr'),
@@ -38,6 +39,7 @@ Future<void> openOfflineQr(
       listingId: listingId,
       interactionId: interactionId,
       initialScan: initialScan,
+      preferredAction: preferredAction,
     ),
   ),
 );
@@ -47,12 +49,14 @@ class OfflineQrScreen extends ConsumerStatefulWidget {
     required this.listingId,
     required this.interactionId,
     this.initialScan,
+    this.preferredAction,
     super.key,
   });
 
   final String listingId;
   final String interactionId;
   final QrScanDocument? initialScan;
+  final QrAction? preferredAction;
 
   @override
   ConsumerState<OfflineQrScreen> createState() => _OfflineQrScreenState();
@@ -76,6 +80,7 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
   @override
   void initState() {
     super.initState();
+    _chosenAction = widget.preferredAction;
     _lifecycle = AppLifecycleListener(onResume: _checkExpiry);
     if (widget.initialScan case final document?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -25,6 +25,13 @@ part 'listings.g.dart';
 // must reach the UI immediately, with an explicit retry action.
 Duration? listingRetry(int retryCount, Object error) => null;
 
+bool listingAccessLost(Object? error) =>
+    error != null &&
+    switch (ApiFailure.from(error)) {
+      ProblemFailure(status: 401 || 403 || 404) => true,
+      _ => false,
+    };
+
 final feedSearchProvider = NotifierProvider<FeedSearch, String>(FeedSearch.new);
 
 class FeedSearch extends Notifier<String> {
@@ -179,6 +186,17 @@ PageListingOutput _cacheableFeed(PageListingOutput page) => PageListingOutput(
   ],
   nextPage: page.nextPage,
 );
+
+/// The current request, reservation, or offer awaiting either party.
+InteractionOutput? activeListingInteraction(
+  Iterable<InteractionOutput> items,
+) => items
+    .where(
+      (item) =>
+          item.status == InteractionStatus.pending ||
+          item.status == InteractionStatus.accepted,
+    )
+    .firstOrNull;
 
 /// A participation row as the plain interaction shared with other views.
 InteractionOutput asInteraction(ParticipationOutput item) =>

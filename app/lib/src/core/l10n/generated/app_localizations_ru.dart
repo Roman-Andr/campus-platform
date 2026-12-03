@@ -410,6 +410,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingsFirst => 'В начало';
 
   @override
+  String get itemDetailTitle => 'Вещь';
+
+  @override
+  String get itemAskAuthor => 'Задать вопрос';
+
+  @override
+  String get itemMyArrangement => 'Моя договорённость';
+
+  @override
+  String get itemProposeExchange => 'Предложить обмен';
+
+  @override
+  String get itemAuthorUnavailable => 'Автор недоступен';
+
+  @override
+  String get itemScopeUniversity => 'Университет';
+
+  @override
+  String get itemOpenPhoto => 'Открыть фото';
+
+  @override
   String get listingDetails => 'Объявление';
 
   @override

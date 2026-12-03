@@ -20,11 +20,13 @@ class ListingChatButton extends ConsumerStatefulWidget {
   const ListingChatButton({
     required this.recipientId,
     required this.listingId,
+    this.label,
     super.key,
   });
 
   final String recipientId;
   final String listingId;
+  final String? label;
 
   @override
   ConsumerState<ListingChatButton> createState() => _ListingChatButtonState();
@@ -78,7 +80,7 @@ class _ListingChatButtonState extends ConsumerState<ListingChatButton> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.chat_bubble_outline, size: 18),
-          label: Text(l10n.chatStart),
+          label: Text(widget.label ?? l10n.chatStart),
         ),
         if (_error != null)
           Padding(

@@ -806,6 +806,48 @@ abstract class AppLocalizations {
   /// **'В начало'**
   String get listingsFirst;
 
+  /// No description provided for @itemDetailTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь'**
+  String get itemDetailTitle;
+
+  /// No description provided for @itemAskAuthor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Задать вопрос'**
+  String get itemAskAuthor;
+
+  /// No description provided for @itemMyArrangement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Моя договорённость'**
+  String get itemMyArrangement;
+
+  /// No description provided for @itemProposeExchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложить обмен'**
+  String get itemProposeExchange;
+
+  /// No description provided for @itemAuthorUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Автор недоступен'**
+  String get itemAuthorUnavailable;
+
+  /// No description provided for @itemScopeUniversity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Университет'**
+  String get itemScopeUniversity;
+
+  /// No description provided for @itemOpenPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть фото'**
+  String get itemOpenPhoto;
+
   /// listingDetails
   ///
   /// In ru, this message translates to:

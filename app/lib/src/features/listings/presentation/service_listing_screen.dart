@@ -209,7 +209,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
                 : null,
           ),
         for (final item in mine)
-          ServiceInteractionCard(
+          ListingDetailCard(
             key: ValueKey(item.id),
             children: [
               if (help) ...[
