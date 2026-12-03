@@ -39,7 +39,7 @@ class Pseudonyms:
         self._used.update(label for value in inputs for label in _LABEL.findall(value))
         self._names.update(set(names) - {""})
         spellings = sorted(self._names, key=lambda name: (-len(name), name))
-        people = r"|\b(?P<P>" + "|".join(map(re.escape, spellings)) + r")\b"
+        people = r"|(?<!\w)(?P<P>" + "|".join(map(re.escape, spellings)) + r")(?!\w)"
         self._pattern = re.compile(_CONTACTS + (people if spellings else ""), re.I)
 
     def mask(self, value: str) -> str:

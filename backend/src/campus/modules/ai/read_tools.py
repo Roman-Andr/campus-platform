@@ -1,6 +1,5 @@
 """The assistant's member-only OpenAPI read catalog and ASGI dispatch."""
 
-import json
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -13,6 +12,7 @@ from starlette.types import Receive, Scope, Send
 from campus.core.i18n import N_
 from campus.core.web.auth import MEMBER_READ_OPERATION
 from campus.core.web.clients import PLATFORM_HEADER, VERSION_HEADER
+from campus.modules.ai.model_data import data_block
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 
 READ_LABELS = {
@@ -214,25 +214,19 @@ async def _mask_data(
     return replace(data)
 
 
-def _encode(data: dict[str, Any]) -> str:
-    return json.dumps(
-        {"campus_api_data": data}, ensure_ascii=False, separators=(",", ":")
-    )
-
-
 def _bounded(data: dict[str, Any], limit: int) -> tuple[str, dict[str, Any]]:
-    result = _encode(data)
+    result = data_block("campus_api_data", data)
     if len(result.encode()) <= limit:
         return result, data
     if isinstance(data.get("items"), list):
         page: dict[str, Any] = {"items": [], "truncated": True}
         for item in data["items"]:
             candidate = {**page, "items": [*page["items"], item]}
-            if len(_encode(candidate).encode()) > limit:
+            if len(data_block("campus_api_data", candidate).encode()) > limit:
                 break
             page = candidate
         if page["items"]:
-            return _encode(page), page
+            return data_block("campus_api_data", page), page
     return _ERRORS["too_large"], {}
 
 
