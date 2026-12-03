@@ -363,6 +363,13 @@ class ListingOutput(BaseModel):
         default=False,
         description="Whether the organiser opened payment and set pickup.",
     )
+    help_executor_name: str | None = Field(
+        default=None,
+        description=(
+            "Current help executor's name, returned on listing detail only"
+            " to the author and the selected executor."
+        ),
+    )
     favorite: bool = Field(
         default=False, description="Whether the current user bookmarked it."
     )
@@ -1832,11 +1839,24 @@ async def unpin_publication(
 async def get_listing(
     listing_id: UUID,
     request: Request,
+    response: Response,
     session: DbSession,
     principal: CurrentUser,
 ) -> ListingOutput:
     user = await user_for(session, principal)
     result = ListingOutput.model_validate(await readable(session, listing_id, user))
+    if result.kind == "help" and result.status == ListingStatus.BUSY:
+        response.headers["Cache-Control"] = "private, no-store"
+        selection = select(Interaction).where(
+            Interaction.listing_id == listing_id,
+            Interaction.status == InteractionStatus.ACCEPTED,
+            Interaction.executor.is_(True),
+        )
+        if result.author_id != user.id:
+            selection = selection.where(Interaction.participant_id == user.id)
+        executor = await session.scalar(selection)
+        if executor is not None:
+            result.help_executor_name = executor.participant_name
     await attach_previews(session, request.app.state.settings, [result])
     await mark_favorites(session, user.id, [result])
     return result

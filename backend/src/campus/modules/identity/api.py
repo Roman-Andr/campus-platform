@@ -48,6 +48,10 @@ from campus.modules.identity.official_lists import (
 )
 from campus.modules.identity.panel import panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
+from campus.modules.identity.registration_guard import (
+    claim_registration_guard,
+    find_registration_guard,
+)
 from campus.modules.identity.restrictions import (
     ACCOUNT_BLOCKED,
     AccountBlockInfo,
@@ -207,6 +211,19 @@ async def lock_sign_in_account(session: AsyncSession, email: str) -> User | None
     return user
 
 
+async def _record_sign_in_status(
+    session: AsyncSession, user: User, email: str, domain: EmailDomain | None
+) -> None:
+    if domain is not None and await session.scalar(
+        select(UserEmail.id).where(
+            UserEmail.user_id == user.id,
+            UserEmail.email == email,
+            UserEmail.kind == "corporate",
+        )
+    ):
+        await record_corporate_confirmation(session, user, domain.account_type)
+
+
 async def send_code(
     email: str,
     request: Request,
@@ -316,7 +333,7 @@ async def issue_tokens(
 @router.post(
     "/sign-in",
     dependencies=[Depends(check_token_replay)],
-    responses={409: {"model": Problem, "description": "Address claimed concurrently."}},
+    responses={409: {"model": Problem, "description": "Address already claimed."}},
 )
 async def sign_in(data: SignInInput, request: Request, session: DbSession) -> Tokens:
     settings: Settings = request.app.state.settings
@@ -356,6 +373,9 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         await require_registration_consents(
             session, data.accepted_document_ids, data.cross_border_document_id
         )
+        guard = await find_registration_guard(session, data.email, settings)
+        if guard is not None and guard.user_id is not None:
+            raise ProblemError(EMAIL_CONFLICT)
         try:
             async with session.begin_nested():
                 user = User(
@@ -380,14 +400,8 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
-    if domain is not None and await session.scalar(
-        select(UserEmail.id).where(
-            UserEmail.user_id == user.id,
-            UserEmail.email == data.email,
-            UserEmail.kind == "corporate",
-        )
-    ):
-        await record_corporate_confirmation(session, user, domain.account_type)
+        await claim_registration_guard(session, guard, user.id)
+    await _record_sign_in_status(session, user, data.email, domain)
     challenge.consumed_at = clock.now()
     user.last_sign_in_at = clock.now()
     if user.deletion_due_at is None:

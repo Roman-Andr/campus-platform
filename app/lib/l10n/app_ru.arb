@@ -1203,6 +1203,50 @@
   "@itemEditorLoadingCategories": {
     "description": "Item editor: LoadingCategories."
   },
+  "itemDraftDiscard": "Удалить локальный черновик",
+  "@itemDraftDiscard": {
+    "description": "Action that discards the saved local item draft."
+  },
+  "itemDraftDiscardBody": "Удалить черновик и его фотографии с этого устройства?",
+  "@itemDraftDiscardBody": {
+    "description": "Confirmation before discarding a saved local item draft."
+  },
+  "itemDraftSaveLocal": "Сохранить на устройстве",
+  "@itemDraftSaveLocal": {
+    "description": "Action that stores the item draft on this device."
+  },
+  "itemDraftOnDevice": "Черновик хранится на этом устройстве. Чтобы вернуться к нему, выберите тот же формат вещи в меню «Создать».",
+  "@itemDraftOnDevice": {
+    "description": "Where a saved local item draft can be reopened."
+  },
+  "itemDraftOffline": "Черновик можно сохранить на устройстве. Для сохранения в Кампусе, загрузки фото и публикации нужна сеть.",
+  "@itemDraftOffline": {
+    "description": "Item editor actions that need network access."
+  },
+  "itemDraftLocalPhoto": "На устройстве",
+  "@itemDraftLocalPhoto": {
+    "description": "Status of a photo stored on the device before upload."
+  },
+  "itemDraftReadFailed": "Не удалось открыть черновик на этом устройстве.",
+  "@itemDraftReadFailed": {
+    "description": "Error while opening a local item draft."
+  },
+  "itemDraftWriteFailed": "Не удалось сохранить черновик на этом устройстве.",
+  "@itemDraftWriteFailed": {
+    "description": "Error while writing a local item draft."
+  },
+  "itemDraftRetryServer": "Повторить сохранение в Кампусе",
+  "@itemDraftRetryServer": {
+    "description": "Action that repeats an unconfirmed item save."
+  },
+  "itemDraftRetryPending": "Кампус пока не подтвердил последнее сохранение. Повторите запрос, чтобы узнать результат и завершить сохранение.",
+  "@itemDraftRetryPending": {
+    "description": "Notice for an item save that can still be retried."
+  },
+  "itemDraftRetryExpired": "Не удалось вовремя подтвердить последнее сохранение. Проверьте наличие вещи в «Моих объявлениях».",
+  "@itemDraftRetryExpired": {
+    "description": "Notice after the safe retry window has expired."
+  },
   "itemEditorOffline": "Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.",
   "@itemEditorOffline": {
     "description": "Item editor: Offline."
@@ -2648,6 +2692,11 @@
   "@helpSelectionConflict": {"description": "Explains a concurrent change when the author acts on a response."},
   "helpExecutorFound": "Исполнитель выбран",
   "@helpExecutorFound": {"description": "Status of a help request with a selected executor."},
+  "helpSelectedExecutor": "Исполнитель: {name}",
+  "@helpSelectedExecutor": {
+    "description": "Name of the executor on a help request.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "helpResponsesClosed": "Исполнитель уже выбран. Новые отклики закрыты.",
   "@helpResponsesClosed": {"description": "Explains why a busy help request does not accept new responses."},
   "helpRefreshRequest": "Обновить запрос",

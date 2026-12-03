@@ -439,6 +439,27 @@ async def test_headman_hides_own_area_at_once_and_elsewhere_by_weight(  # noqa: 
         "items"
     ]
     assert [item["id"] for item in queue] == [case["id"], outside.json()["case_id"]]
+    # The older headman case has priority, but an automatically hidden case leads.
+    for index in range(951, 953):
+        reporter = await new_student(auth, places, index)
+        filed = await complain(reporter, "listing", city["id"], reason)
+        assert filed.status_code == 201, filed.text
+
+    first = await moderator.auth.client.get(
+        f"{ADMIN}?size=1", headers=moderator.headers
+    )
+    assert first.status_code == 200, first.text
+    first_page = first.json()
+    assert first_page["items"][0]["id"] == outside.json()["case_id"]
+    assert first_page["items"][0]["auto_hidden_at"] is not None
+    second = await moderator.auth.client.get(
+        ADMIN,
+        params={"size": 1, "cursor": first_page["next_page"]},
+        headers=moderator.headers,
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["items"][0]["id"] == case["id"]
+
     # A staff member cannot read the student-only dormitory listing at all.
     refused = await complain(staff, "listing", dormitory["id"], reason)
     assert_problem(refused, 404, "not_found")
@@ -737,6 +758,15 @@ async def test_message_complaint_keeps_an_immutable_snapshot(  # noqa: PLR0913, 
     case = await case_of(moderator, filed.json()["case_id"])
     assert case["hidden_at"] is None
     assert "text" not in case["complaints"][0]
+    await auth.db.rollback()
+    [access] = await auth.db.scalars(
+        select(AuditRecord).where(
+            AuditRecord.action == "moderation.complaint_case.read"
+        )
+    )
+    assert access.object_id == UUID(case["id"])
+    assert access.actor_id == user_id(moderator)
+    assert set(access.participant_ids) == {user_id(owner), user_id(borrower)}
 
 
 async def test_decision_is_limited_to_moderators_and_administrators(  # noqa: PLR0913, PLR0917 - roles

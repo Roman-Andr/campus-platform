@@ -18,6 +18,7 @@ from sqlalchemy import Select, asc, desc, select
 from sqlalchemy.orm import selectinload
 
 from campus.core import clock
+from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.web import (
     CurrentUser,
@@ -347,6 +348,7 @@ async def admin_list_complaint_cases(  # noqa: PLR0913, PLR0917 - request filter
 ) -> Page[ComplaintCaseOut]:
     """The queue: hidden and other priority cases first, then oldest first."""
     query = _queue_query(status, target_type, author_id).order_by(
+        desc(ComplaintCase.auto_hidden_at.is_not(None)),
         desc(ComplaintCase.priority),
         asc(ComplaintCase.opened_at),
         asc(ComplaintCase.id),
@@ -406,10 +408,22 @@ async def _case_detail(
 
 @complaints_admin_router.get("/{case_id}")
 async def admin_get_complaint_case(
-    case_id: UUID, request: Request, session: DbSession
+    case_id: UUID, request: Request, session: DbSession, permissions: Permissions
 ) -> ComplaintCaseDetailOut:
     """One case with every complaint, its weight and reason snapshot."""
-    return await _case_detail(session, case_id, request.app.state.settings)
+    detail = await _case_detail(session, case_id, request.app.state.settings)
+    await record_action(
+        session,
+        actor_id=permissions.user_id,
+        action="moderation.complaint_case.read",
+        object_type="complaint_case",
+        object_id=case_id,
+        participant_ids=[
+            detail.author_id,
+            *(item.reporter_id for item in detail.complaints),
+        ],
+    )
+    return detail
 
 
 @complaints_admin_router.post(
