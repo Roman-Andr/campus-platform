@@ -133,6 +133,13 @@ class Settings(BaseSettings):
     ai_embedding_model: str = ""
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
+    listing_search_rrf_k: int = Field(default=60, gt=0)
+    listing_search_candidates: int = Field(default=60, ge=1, le=100)
+    listing_search_vector_sql_timeout_ms: int = Field(default=150, gt=0)
+    listing_search_min_similarity: float = Field(default=0.35, ge=0, le=1)
+    listing_embedding_cron: str = "* * * * *"
+    listing_embedding_batch_size: int = Field(default=32, ge=1)
+    listing_embedding_timeout: float = Field(default=5.0, gt=0, allow_inf_nan=False)
     ai_max_output_tokens: int = Field(default=1024, gt=0)
     ai_prompt_overhead_tokens: int = Field(default=32, gt=0)
     ai_daily_requests: int = Field(default=30, gt=0)

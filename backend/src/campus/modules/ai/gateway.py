@@ -45,6 +45,9 @@ class _Text:
 class _Embed:
     text: str
     input_type: Literal["query", "document"]
+    model: str | None
+    timeout: float | None
+    deadline: float | None
 
 
 class AiGateway:
@@ -62,11 +65,20 @@ class AiGateway:
         """Generate text with untrusted content in the user message only."""
         return await self._call(user_id, _Text(prompt, instructions))
 
-    async def embed(
-        self, user_id: UUID, text: str, *, input_type: Literal["query", "document"]
+    async def embed(  # noqa: PLR0913 - caller-specific embedding budget and model
+        self,
+        user_id: UUID,
+        text: str,
+        *,
+        input_type: Literal["query", "document"],
+        model: str | None = None,
+        provider_timeout: float | None = None,
+        deadline: float | None = None,
     ) -> Embedding:
         """Generate a vector and retain the configured model identifier."""
-        return await self._call(user_id, _Embed(text, input_type))
+        return await self._call(
+            user_id, _Embed(text, input_type, model, provider_timeout, deadline)
+        )
 
     async def _check_consent(self, session: AsyncSession, user_id: UUID) -> None:
         await lock_consent_state(session, user_id, shared=True)
@@ -82,10 +94,13 @@ class AiGateway:
     async def _call(self, user_id: UUID, call: _Text | _Embed) -> str | Embedding:
         settings = self._settings
         embedding = isinstance(call, _Embed)
-        model_name = (
+        configured_model = (
             settings.ai_embedding_model if embedding else settings.ai_model
         ).strip()
-        if not settings.ai_model.strip() or not model_name:
+        model_name = (
+            call.model if isinstance(call, _Embed) and call.model else configured_model
+        )
+        if not settings.ai_model.strip() or not configured_model:
             raise ProblemError(AI_UNAVAILABLE)
 
         async with self._sessions.begin() as session:
@@ -112,8 +127,16 @@ class AiGateway:
                 # and revocation blocked while data is in flight.
                 await self._check_consent(session, user_id)
                 timeout = (
-                    settings.ai_embedding_timeout if embedding else settings.ai_timeout
+                    (call.timeout or settings.ai_embedding_timeout)
+                    if isinstance(call, _Embed)
+                    else settings.ai_timeout
                 )
+                if isinstance(call, _Embed) and call.deadline is not None:
+                    timeout = min(
+                        timeout, call.deadline - asyncio.get_running_loop().time()
+                    )
+                    if timeout <= 0:
+                        raise ProblemError(AI_UNAVAILABLE)
                 charged = reservation.tokens  # An interrupted request may be billable.
                 async with asyncio.timeout(timeout):
                     if isinstance(call, _Embed):

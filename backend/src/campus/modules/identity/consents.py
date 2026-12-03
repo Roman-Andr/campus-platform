@@ -13,15 +13,19 @@ from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import (
     CheckConstraint,
+    ColumnElement,
     ForeignKey,
+    SQLColumnExpression,
     String,
     UniqueConstraint,
+    and_,
     select,
     text,
 )
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Bundle, Mapped, mapped_column
+from sqlalchemy.sql.selectable import ScalarSelect
 
 from campus.core import clock
 from campus.core.data_export import EXPORT_ROUTES
@@ -176,11 +180,42 @@ async def cross_border_allowed(session: AsyncSession, user_id: UUID) -> bool:
     return await _current_grant(session, user_id, DocumentKind.CROSS_BORDER)
 
 
+def ai_provider_granted(
+    user_id: UUID | SQLColumnExpression[UUID],
+) -> ColumnElement[bool]:
+    """Match current hosted AI and cross-border grants, including in bulk queries."""
+    return and_(
+        _current_grant_value(user_id, DocumentKind.AI_PROVIDER).is_(True),
+        _current_grant_value(user_id, DocumentKind.CROSS_BORDER).is_(True),
+    )
+
+
+def _current_grant_value(
+    user_id: UUID | SQLColumnExpression[UUID], kind: DocumentKind
+) -> ScalarSelect[bool]:
+    current_document = (
+        select(DocumentVersion.id)
+        .where(DocumentVersion.kind == kind)
+        .order_by(DocumentVersion.version.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return (
+        select(ConsentDecision.accepted)
+        .where(
+            ConsentDecision.user_id == user_id,
+            ConsentDecision.document_id == current_document,
+        )
+        .order_by(ConsentDecision.id.desc())
+        .limit(1)
+        .correlate_except(ConsentDecision)
+        .scalar_subquery()
+    )
+
+
 async def ai_provider_allowed(session: AsyncSession, user_id: UUID) -> bool:
     """Hosted AI requires its own grant and permission for cross-border transfer."""
-    return await _current_grant(
-        session, user_id, DocumentKind.AI_PROVIDER
-    ) and await cross_border_allowed(session, user_id)
+    return bool(await session.scalar(select(ai_provider_granted(user_id))))
 
 
 async def _current_grant(
