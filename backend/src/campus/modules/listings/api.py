@@ -1284,6 +1284,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     With q, title and description match Russian or English morphology and
     relevance replaces pin ordering. Blank searches return an empty page.
     """
+    if q is not None:
+        request.state.metrics_operation = "search"
     settings: Settings = request.app.state.settings
     user = await user_for(session, principal)
     snapshot, params = feed_snapshot(page, settings)

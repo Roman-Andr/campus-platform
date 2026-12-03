@@ -111,7 +111,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         ? listing.helpExecutorName
         : null;
 
-    return ServiceListingLayout(
+    return ListingDetailPage(
       title: listing.title,
       onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [

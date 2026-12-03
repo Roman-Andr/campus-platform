@@ -3,7 +3,7 @@ import type { components, paths } from '../api/schema';
 import { createHttpClient, type AuthorizeRequest, type HttpClientOptions } from './httpClient';
 import { isProblemDetails } from './problemDetails';
 
-type Tokens = components['schemas']['Tokens'];
+type Tokens = components['schemas']['PanelTokens'];
 type User = components['schemas']['UserOutput'];
 export type PanelRole = Extract<components['schemas']['Role'], 'moderator' | 'administrator'>;
 
@@ -33,6 +33,37 @@ interface Session {
 
 const secondFactor = '/api/v1/auth/second-factor';
 const logoutSignal = 'campus-admin.sign-out';
+const savedSession = 'campus-admin.session';
+
+function readSession(): Pick<Session, 'deviceId' | 'started'> | undefined {
+  try {
+    const stored = sessionStorage.getItem(savedSession);
+    const session = stored ? (JSON.parse(stored) as Partial<Session> | null) : null;
+    if (
+      session &&
+      typeof session.deviceId === 'string' &&
+      typeof session.started === 'number' &&
+      Number.isFinite(session.started)
+    ) {
+      return { deviceId: session.deviceId, started: session.started };
+    }
+  } catch {
+    // Storage can be unavailable. The current page can still sign in.
+  }
+}
+
+function saveSession(session?: Session) {
+  try {
+    if (session) {
+      const { deviceId, started } = session;
+      sessionStorage.setItem(savedSession, JSON.stringify({ deviceId, started }));
+    } else {
+      sessionStorage.removeItem(savedSession);
+    }
+  } catch {
+    // The browser can prevent storage access.
+  }
+}
 
 const statusOf = (error: unknown) =>
   error instanceof HttpError && typeof error.status === 'number' ? error.status : undefined;
@@ -59,6 +90,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
   let current: Session | undefined;
   let generation = 0;
   let expiry: ReturnType<typeof setTimeout> | undefined;
+  let restoring: Promise<void> | undefined;
   const listeners = new Set<() => void>();
   const permissionListeners = new Set<() => void>();
 
@@ -66,6 +98,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     generation++;
     const session = current;
     current = undefined;
+    saveSession();
     clearTimeout(expiry);
     if (session && notify)
       listeners.forEach((listener) => {
@@ -84,19 +117,19 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
 
   const revoke = async (session: Session) => {
     try {
-      const access = await (session.refreshing ?? session.tokens.access_token);
-      const key = crypto.randomUUID();
-      const signOut = (token: string) =>
-        raw(`${apiUrl}/auth/sign-out`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': key },
-        });
+      await session.refreshing?.catch(() => undefined);
+      const signOut = (client: typeof raw) =>
+        request(client, '/api/v1/auth/panel/sign-out', 'post', { device_id: session.deviceId });
       try {
-        await signOut(access);
+        await signOut((url, options) =>
+          cookieClient(url, {
+            ...options,
+            headers: { Authorization: `Bearer ${session.tokens.access_token}` },
+          }),
+        );
       } catch (error) {
-        if (statusOf(error) !== 401) throw error;
-        const tokens = await rotate(session);
-        await signOut(tokens.access_token);
+        if (statusOf(error) !== 401 && statusOf(error) !== 403) throw error;
+        await signOut(cookieClient);
       }
     } catch {
       // The local session has already ended. The server still enforces expiry.
@@ -146,18 +179,26 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     return response.json as Success<paths[Path][Method]>;
   }
 
-  function rotate(session: Session) {
+  const cookieClient: typeof raw = (url, options) => {
+    const send = () => raw(url, { ...options, credentials: 'include' });
+    // A duplicated tab can share the same device and cookie. Serialize
+    // cookie writes across tabs as well as refreshes within a tab.
+    const { locks } = navigator as Partial<Navigator>;
+    return locks ? locks.request(savedSession, send) : send();
+  };
+
+  function rotate(session: Pick<Session, 'deviceId' | 'refreshKey'>) {
     const key = (session.refreshKey ??= crypto.randomUUID());
     return request(
-      (url, options) => raw(url, { ...options, headers: { 'Idempotency-Key': key } }),
-      '/api/v1/auth/token/refresh',
+      (url, options) => cookieClient(url, { ...options, headers: { 'Idempotency-Key': key } }),
+      '/api/v1/auth/panel/refresh',
       'post',
-      { device_id: session.deviceId, refresh_token: session.tokens.refresh_token },
+      { device_id: session.deviceId },
     );
   }
 
-  const refresh = (session: Session, rejectedRefresh: string): Promise<string> => {
-    if (session.tokens.refresh_token !== rejectedRefresh) {
+  const refresh = (session: Session, rejectedTokens: Tokens): Promise<string> => {
+    if (session.tokens !== rejectedTokens) {
       return Promise.resolve(session.tokens.access_token);
     }
     if (!session.refreshing) {
@@ -192,7 +233,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
 
     const session = requireSession();
     if (!session.ready && !factor && path !== '/me') throw authRequired();
-    const { access_token: access, refresh_token: refreshToken } = session.tokens;
+    const rejected = session.tokens;
     const started = Date.now();
     const attempt = async (token: string) => {
       if (signal?.aborted) throw signal.reason;
@@ -205,11 +246,11 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
 
     try {
       try {
-        return await attempt(access);
+        return await attempt(rejected.access_token);
       } catch (error) {
         if (statusOf(error) !== 401 || sessionExpired(error) || current !== session) throw error;
         if (signal?.aborted) throw signal.reason;
-        return await attempt(await refresh(session, refreshToken));
+        return await attempt(await refresh(session, rejected));
       }
     } catch (error) {
       if (current === session) {
@@ -233,7 +274,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
         if (!roles(user).length) throw panelForbidden();
         if (requireSession() !== session) throw authRequired();
         const changed = roles(user).join() !== roles(session.tokens.user).join();
-        session.tokens = { ...session.tokens, user };
+        session.tokens.user = user;
         if (changed)
           permissionListeners.forEach((listener) => {
             listener();
@@ -248,11 +289,40 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     return session.checking;
   }
 
+  async function resume() {
+    const saved = readSession();
+    if (current || !saved) return;
+    if (saved.started + lifetimeMs <= Date.now()) {
+      saveSession();
+      return;
+    }
+    const attempt = generation;
+    const activity = Date.now();
+    try {
+      const tokens = await rotate(saved);
+      if (generation !== attempt) return;
+      const session = {
+        deviceId: saved.deviceId,
+        started: saved.started,
+        tokens,
+        activity,
+        ready: false,
+      };
+      current = session;
+      scheduleExpiry(session);
+      await check();
+      if (current === session) session.ready = true;
+    } catch {
+      if (generation === attempt) detach();
+    }
+  }
+
   const authProvider = {
     login: async () => {
       const session = requireSession();
       await check();
       session.ready = true;
+      saveSession(session);
     },
     logout: () => end(Boolean(current)),
     checkAuth: async () => {
@@ -276,13 +346,14 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
   return {
     httpClient,
     authProvider,
+    restore: () => (restoring ??= resume().finally(() => (restoring = undefined))),
     isSignedIn: () => Boolean(current?.ready && remaining(current) > 0),
     requestCode: (email: string) => request(raw, '/api/v1/auth/sign-in-codes', 'post', { email }),
     signIn: async (email: string, code: string) => {
       const attempt = generation;
       const deviceId = crypto.randomUUID();
       const started = Date.now();
-      const tokens = await request(raw, '/api/v1/auth/sign-in', 'post', {
+      const tokens = await request(cookieClient, '/api/v1/auth/panel/sign-in', 'post', {
         email,
         code,
         device_id: deviceId,

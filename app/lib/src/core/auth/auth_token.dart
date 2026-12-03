@@ -42,10 +42,12 @@ class AuthToken extends Token {
   const AuthToken.restored(
     String refreshToken, {
     AccountRestriction? restriction,
+    String? cityTimezone,
   }) : this(
          accessToken: '',
          refreshToken: refreshToken,
          restriction: restriction,
+         cityTimezone: cityTimezone,
        );
 
   /// When the access token stops working; `null` when there is none.

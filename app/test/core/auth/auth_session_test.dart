@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/auth/account_restriction.dart';
 import 'package:campus/src/core/auth/auth_service.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
@@ -97,10 +98,9 @@ void main() {
       for (final request in requests) {
         expect(request.headers['Authorization'], 'Bearer access-1');
       }
-      expect(
-        (await secureContents())[AuthStorage.refreshTokenKey],
-        'refresh-1',
-      );
+      final restored = await container.read(authStorageProvider).read();
+      expect(restored?.refresh, 'refresh-1');
+      expect(restored?.cityTimezone, 'Europe/Moscow');
     });
 
     test('concurrent requests rejected as unauthorized refresh once and '
@@ -176,12 +176,48 @@ void main() {
       expect(status(container), AuthenticationStatus.unauthenticated);
       final saved = await secureContents();
       expect(saved.containsKey(AuthStorage.refreshTokenKey), isFalse);
+      expect(container.read(revokedAccountRestrictionProvider), isNull);
       // The device stays the same for the next sign-in.
       expect(
         saved[AuthStorage.deviceIdKey],
         signedInStorage[AuthStorage.deviceIdKey],
       );
     });
+
+    test(
+      'a cold-start block keeps the stored city time zone and drops the token',
+      () async {
+        final container = await start(
+          secure: {
+            ...signedInStorage,
+            AuthStorage.refreshTokenKey:
+                '{"refresh":"$testRefreshToken","cityTimezone":"Europe/Minsk"}',
+          },
+        );
+        server.route(
+          (options) => options.path == _refresh
+              ? problemBody(403, 'account_blocked', extra: {'detail': 'Reason'})
+              : problemBody(401, 'unauthorized'),
+        );
+
+        await expectLater(
+          protectedRequest(container),
+          throwsA(isA<DioException>()),
+        );
+
+        final notice = container.read(revokedAccountRestrictionProvider);
+        expect(notice?.reason, 'Reason');
+        expect(notice?.endsAt, isNull);
+        expect(notice?.cityTimezone, 'Europe/Minsk');
+        expect(container.read(accountRestrictionProvider), isNull);
+        expect(status(container), AuthenticationStatus.unauthenticated);
+        expect((await secureContents())[AuthStorage.refreshTokenKey], isNull);
+        expect(
+          sentTo(_protected).every((r) => r.headers['Authorization'] == null),
+          isTrue,
+        );
+      },
+    );
 
     test('a network failure keeps the session for a later try', () async {
       final container = await start();
@@ -211,7 +247,7 @@ void main() {
   });
 
   group('sign-in', () {
-    test('keeps only the refresh token, in the secure storage', () async {
+    test('sign-in persists the refresh token and city time zone', () async {
       final container = await start(secure: const {});
       server.reply(200, tokensJson(1));
 
@@ -222,8 +258,10 @@ void main() {
       expect(user.firstName, 'Иван');
       expect(status(container), AuthenticationStatus.authenticated);
       final saved = await secureContents();
-      expect(saved[AuthStorage.refreshTokenKey], 'refresh-1');
-      expect(saved.values, isNot(contains('access-1')));
+      final restored = await container.read(authStorageProvider).read();
+      expect(restored?.refresh, 'refresh-1');
+      expect(restored?.cityTimezone, 'Europe/Moscow');
+      expect(saved.values, everyElement(isNot(contains('access-1'))));
       final deviceId = saved[AuthStorage.deviceIdKey]!;
       expect(Uuid.isValidUUID(fromString: deviceId), isTrue);
       expect(server.sent.single.json, {

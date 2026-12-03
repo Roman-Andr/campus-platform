@@ -83,7 +83,7 @@ void main() {
     const storage = FlutterSecureStorage();
 
     await container.read(endDeviceSessionsProvider)(othersOnly: true);
-    expect(await storage.read(key: AuthStorage.refreshTokenKey), 'refresh-1');
+    expect((await AuthStorage(storage).read())?.refresh, 'refresh-1');
 
     await container.read(endDeviceSessionsProvider)();
     expect(await storage.read(key: AuthStorage.refreshTokenKey), isNull);

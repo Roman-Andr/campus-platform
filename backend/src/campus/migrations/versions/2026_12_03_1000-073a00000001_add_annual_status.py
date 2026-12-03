@@ -1,4 +1,8 @@
-"""Track annual account status confirmation and reminders."""
+"""Track annual account status confirmation and reminders.
+
+Revision ID: 073a00000001
+Revises: 213a00000001
+"""
 
 import sqlalchemy as sa
 from alembic import op
