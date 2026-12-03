@@ -864,6 +864,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemEditorLoadingCategories => 'Loading categories…';
 
   @override
+  String get itemDraftDiscard => 'Discard local draft';
+
+  @override
+  String get itemDraftDiscardBody =>
+      'Remove this draft and its photos from this device?';
+
+  @override
   String get itemDraftSaveLocal => 'Save on this device';
 
   @override

@@ -1604,6 +1604,18 @@ abstract class AppLocalizations {
   /// **'Загружаем категории…'**
   String get itemEditorLoadingCategories;
 
+  /// Action that discards the saved local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить локальный черновик'**
+  String get itemDraftDiscard;
+
+  /// Confirmation before discarding a saved local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик и его фотографии с этого устройства?'**
+  String get itemDraftDiscardBody;
+
   /// Action that stores the item draft on this device.
   ///
   /// In ru, this message translates to:

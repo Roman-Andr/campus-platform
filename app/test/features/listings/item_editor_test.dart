@@ -295,6 +295,63 @@ void main() {
     },
   );
 
+  testWidgets('expired create can be discarded without another server write', (
+    tester,
+  ) async {
+    final store = InMemoryItemDraftStore();
+    await store.save(
+      'test-session-cache',
+      'exchange',
+      const ItemDraft({
+        'kind': 'exchange',
+        'title': 'Desk lamp',
+        'trustMinimum': '',
+        'trustNoShows': false,
+        'attempt': {
+          'fields': {
+            'title': 'Desk lamp',
+            'description': 'Exchange',
+            'draft': true,
+          },
+          'key': 'expired-create',
+          'startedAt': '2020-01-01T00:00:00Z',
+        },
+      }, []),
+    );
+    final server = _server((_) => null);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+      overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+    );
+    await _open(tester, container, '/exchange/new');
+    expect(find.textContaining('Check My listings'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Retry saving to Campus'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await _tap(tester, find.widgetWithText(TextButton, 'Discard local draft'));
+    await _tap(
+      tester,
+      find.widgetWithText(FilledButton, 'Discard local draft'),
+    );
+    expect(
+      server.sent.where((request) => request.path == _exchangePath),
+      isEmpty,
+    );
+    expect(await store.load('test-session-cache', 'exchange'), isNull);
+
+    await _open(tester, container, '/exchange/new');
+    expect(
+      tester.widget<TextFormField>(find.byKey(_title)).controller!.text,
+      isEmpty,
+    );
+  });
+
   testWidgets('discard exits without a write or stale form state', (
     tester,
   ) async {

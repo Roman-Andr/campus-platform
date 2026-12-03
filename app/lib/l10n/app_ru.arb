@@ -1121,6 +1121,14 @@
   "@itemEditorLoadingCategories": {
     "description": "Item editor: LoadingCategories."
   },
+  "itemDraftDiscard": "Удалить локальный черновик",
+  "@itemDraftDiscard": {
+    "description": "Action that discards the saved local item draft."
+  },
+  "itemDraftDiscardBody": "Удалить черновик и его фотографии с этого устройства?",
+  "@itemDraftDiscardBody": {
+    "description": "Confirmation before discarding a saved local item draft."
+  },
   "itemDraftSaveLocal": "Сохранить на устройстве",
   "@itemDraftSaveLocal": {
     "description": "Action that stores the item draft on this device."

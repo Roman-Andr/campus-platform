@@ -864,6 +864,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemEditorLoadingCategories => 'Загружаем категории…';
 
   @override
+  String get itemDraftDiscard => 'Удалить локальный черновик';
+
+  @override
+  String get itemDraftDiscardBody =>
+      'Удалить черновик и его фотографии с этого устройства?';
+
+  @override
   String get itemDraftSaveLocal => 'Сохранить на устройстве';
 
   @override

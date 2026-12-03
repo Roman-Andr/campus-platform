@@ -431,6 +431,8 @@
   "itemEditorPhotoReady": "Photo ready",
   "itemEditorPhotoLater": "Move photo later",
   "itemEditorLoadingCategories": "Loading categories…",
+  "itemDraftDiscard": "Discard local draft",
+  "itemDraftDiscardBody": "Remove this draft and its photos from this device?",
   "itemDraftSaveLocal": "Save on this device",
   "itemDraftOnDevice": "Draft stored on this device. You can reopen it from the same item format in Create.",
   "itemDraftOffline": "You can save on this device. Saving to Campus, uploading photos and publishing require a connection.",

@@ -25,18 +25,14 @@ final itemDraftStoreProvider = Provider<ItemDraftStore>(
   (ref) => DriftItemDraftStore(ref.watch(appDatabaseProvider)),
 );
 
-final itemDraftSessionProvider =
-    FutureProvider.family<(String, ItemDraft?)?, String>(
-      (ref, entry) async {
-        final signedIn = ref.watch(authStatusProvider).value;
-        if (signedIn != AuthenticationStatus.authenticated) return null;
-        final store = ref.watch(itemDraftStoreProvider);
-        final owner = await ref.watch(authStorageProvider).cacheNamespace();
-        return (owner, await store.load(owner, entry));
-      },
-      retry: (_, _) => null,
-      isAutoDispose: true,
-    );
+final itemDraftSessionProvider = FutureProvider.autoDispose
+    .family<(String, ItemDraft?)?, (String, Object)>((ref, route) async {
+      final signedIn = ref.watch(authStatusProvider).value;
+      if (signedIn != AuthenticationStatus.authenticated) return null;
+      final store = ref.watch(itemDraftStoreProvider);
+      final owner = await ref.watch(authStorageProvider).cacheNamespace();
+      return (owner, await store.load(owner, route.$1));
+    }, retry: (_, _) => null);
 
 /// Uses the same session namespace and sign-out cleanup as private feeds.
 /// Keep each photo in its own row so encoding never needs a single large

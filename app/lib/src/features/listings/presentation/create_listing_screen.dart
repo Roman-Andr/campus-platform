@@ -28,15 +28,26 @@ import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
 import 'listing_photos.dart';
 
-class CreateListingScreen extends ConsumerWidget {
+class CreateListingScreen extends ConsumerStatefulWidget {
   const CreateListingScreen({this.initial, this.kind = 'giveaway', super.key});
   final ListingOutput? initial;
   final String kind;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = initial == null
-        ? ref.watch(itemDraftSessionProvider(kind))
+  ConsumerState<CreateListingScreen> createState() =>
+      _CreateListingScreenState();
+}
+
+class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
+  // Each route reads its own snapshot, including when a previous editor
+  // with the same entry is still mounted during its exit transition.
+  final _route = Object();
+
+  @override
+  Widget build(BuildContext context) {
+    final draftProvider = itemDraftSessionProvider((widget.kind, _route));
+    final session = widget.initial == null
+        ? ref.watch(draftProvider)
         : const AsyncData<(String, ItemDraft?)?>(null);
     return session.when(
       loading: () =>
@@ -47,7 +58,7 @@ class CreateListingScreen extends ConsumerWidget {
           message: context.l10n.itemDraftReadFailed,
           tone: NoticeTone.error,
           action: TextButton(
-            onPressed: () => ref.invalidate(itemDraftSessionProvider(kind)),
+            onPressed: () => ref.invalidate(draftProvider),
             child: Text(context.l10n.errorRetry),
           ),
         ),
@@ -58,8 +69,8 @@ class CreateListingScreen extends ConsumerWidget {
           listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new),
         ],
         child: _ItemEditor(
-          initial: initial,
-          initialKind: kind,
+          initial: widget.initial,
+          initialKind: widget.kind,
           owner: local?.$1,
           local: local?.$2,
         ),
@@ -188,6 +199,46 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       if (mounted) setState(() => _localError = true);
     } finally {
       if (mounted) setState(() => _savingDraft = null);
+    }
+  }
+
+  Future<void> _discardLocalDraft() async {
+    if (_saving || _picking || _confirmingLeave) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _confirmingLeave = true;
+    try {
+      final l = context.l10n;
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l.itemDraftDiscard),
+          content: Text(l.itemDraftDiscardBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: Text(l.itemEditorKeepEditing),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: Text(l.itemDraftDiscard),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      setState(() => _savingDraft = true);
+      try {
+        await ref
+            .read(itemDraftStoreProvider)
+            .remove(widget.owner!, widget.initialKind);
+        if (mounted) _close();
+      } catch (_) {
+        if (mounted) setState(() => _localError = true);
+      } finally {
+        if (mounted) setState(() => _savingDraft = null);
+      }
+    } finally {
+      _confirmingLeave = false;
     }
   }
 
@@ -658,7 +709,18 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                 message: l.itemDraftWriteFailed,
                 tone: NoticeTone.error,
               ),
-            if (_savedForm != null) InlineNotice(message: l.itemDraftOnDevice),
+            if (_savedForm != null)
+              InlineNotice(
+                message: l.itemDraftOnDevice,
+                action: !_committed && (_attempt == null || _attempt!.expired)
+                    ? TextButton(
+                        onPressed: _saving || _picking
+                            ? null
+                            : _discardLocalDraft,
+                        child: Text(l.itemDraftDiscard),
+                      )
+                    : null,
+              ),
             if (_committed)
               InlineNotice(message: l.itemEditorPhotosUnsaved)
             else if (_attempt?.expired == true)
