@@ -1,33 +1,38 @@
 """Opt-in Android acceptance of group purchase shares over the real API.
 
-CAMPUS_RUN_PURCHASE_CLIENT=1 uv run pytest tests/test_purchase_client.py -s
-Requires Docker, a running Android emulator and Flutter/adb on PATH.
+CAMPUS_RUN_PURCHASE_CLIENT=1 CAMPUS_PURCHASE_TEST_DEVICE_SERIAL=emulator-5554 \
+    uv run pytest tests/test_purchase_client.py -s
+Requires Docker, a dedicated Android test emulator and Flutter/adb on PATH.
 """
 
 import asyncio
 import json
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
 import uvicorn
 
+from campus.core import clock
 from campus.core.storage import Storage
 from tests.test_identity import DEVICE, Auth
-from tests.test_listings import borrower, owner
-from tests.test_photos import rustfs, storage
+from tests.test_listing_purchase import deadlines, instant, join, publish_purchase
+from tests.test_listings import borrower, owner, request
+from tests.test_photos import at, rustfs, storage
 from tests.test_profile import Account, auth, places
 
 __all__ = ["auth", "borrower", "owner", "places", "rustfs", "storage"]
 RUN_CLIENT = os.environ.get("CAMPUS_RUN_PURCHASE_CLIENT") == "1"
+DEVICE_SERIAL = os.environ.get("CAMPUS_PURCHASE_TEST_DEVICE_SERIAL", "")
 APP = Path(__file__).resolve().parents[2] / "app"
 PORT = 18043
 
 
 async def adb_reverse(port: int) -> None:
     process = await asyncio.create_subprocess_exec(
-        "adb", "reverse", f"tcp:{port}", f"tcp:{port}"
+        "adb", "-s", DEVICE_SERIAL, "reverse", f"tcp:{port}", f"tcp:{port}"
     )
     assert await process.wait() == 0
 
@@ -40,6 +45,21 @@ async def test_two_user_purchase_client(
     storage: Storage,
     tmp_path: Path,
 ) -> None:
+    assert DEVICE_SERIAL.startswith("emulator-"), (
+        "Select a dedicated Android test emulator"
+    )
+    deadline = clock.now() + timedelta(hours=2)
+    listing = await publish_purchase(
+        owner, title="Integration pickup", collection_deadline=instant(deadline)
+    )
+    joined = await join(borrower, listing, 2)
+    assert joined.status_code == 201
+    share_id = joined.json()["id"]
+    with at(deadline + timedelta(seconds=1)):
+        assert await deadlines(owner) == 1
+    fixed = await request(owner, "GET", f"/{listing['id']}")
+    assert fixed.json()["purchase_stage"] == "fixed"
+
     defines = tmp_path / "client.json"
     defines.write_text(
         json.dumps(
@@ -48,6 +68,8 @@ async def test_two_user_purchase_client(
                 "CAMPUS_TEST_OWNER_REFRESH": owner.tokens["refresh_token"],
                 "CAMPUS_TEST_PARTICIPANT_REFRESH": borrower.tokens["refresh_token"],
                 "CAMPUS_TEST_DEVICE": DEVICE,
+                "CAMPUS_TEST_PURCHASE_LISTING": listing["id"],
+                "CAMPUS_TEST_PURCHASE_SHARE": share_id,
             }
         )
     )
@@ -78,7 +100,8 @@ async def test_two_user_purchase_client(
             "test",
             "integration_test/purchase_test.dart",
             "-d",
-            "emulator-5554",
+            DEVICE_SERIAL,
+            "--concurrency=1",
             f"--dart-define-from-file={defines}",
             cwd=APP,
             env={
@@ -90,6 +113,12 @@ async def test_two_user_purchase_client(
         )
         try:
             assert await asyncio.wait_for(process.wait(), timeout=900) == 0
+            incoming = await request(owner, "GET", f"/{listing['id']}/interactions")
+            assert incoming.status_code == 200
+            [share] = incoming.json()["items"]
+            assert share["id"] == share_id
+            assert share["status"] == "completed"
+            assert share["completion_method"] == "qr"
         finally:
             if process.returncode is None:
                 process.terminate()

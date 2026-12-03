@@ -13299,7 +13299,7 @@
           "Listings"
         ],
         "summary": "Listing Feed",
-        "description": "Visible pins first, then chronology; cursors bind filters and snapshot time.\n\nNew records appear on refresh. Pin expiry during scrolling does not move\nrecords between pages; a fresh first page reflects current pin deadlines.\nDormitory filters apply in city and faculty feeds without widening access.\nA cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.\nWith q, title and description match Russian or English morphology and\nrelevance replaces pin ordering. Blank searches return an empty page.",
+        "description": "Visible pins first, then chronology; cursors bind filters and snapshot time.\n\nNew records appear on refresh. Pin expiry during scrolling does not move\nrecords between pages; a fresh first page reflects current pin deadlines.\nA catalog narrows the visible feed; kind can narrow it to one type.\nDormitory filters apply in city and faculty feeds without widening access.\nA cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.\nWith q, title and description match Russian or English morphology and\nrelevance replaces pin ordering. Blank searches return an empty page.",
         "operationId": "listing_feed",
         "security": [
           {
@@ -13324,6 +13324,17 @@
               "type": "string",
               "title": "Kind"
             }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ListingCatalog",
+              "description": "Items groups giveaways, exchanges and loans.",
+              "title": "Catalog"
+            },
+            "description": "Items groups giveaways, exchanges and loans."
           },
           {
             "name": "category_id",
@@ -39336,6 +39347,14 @@
           "reason_max_length"
         ],
         "title": "ListingCancellationPreview"
+      },
+      "ListingCatalog": {
+        "type": "string",
+        "enum": [
+          "items"
+        ],
+        "title": "ListingCatalog",
+        "description": "Available groups of listing kinds in discovery."
       },
       "ListingEdit": {
         "properties": {

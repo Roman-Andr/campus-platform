@@ -131,6 +131,63 @@ void main() {
     await capture('home_populated');
   });
 
+  testWidgets('H01 and H02 search share the same mixed catalog fixture', (
+    tester,
+  ) async {
+    final photo = await _loadDeskLamp(tester);
+    final items = [
+      {...desk, 'preview_url': 'https://storage.test/preview/lamp'},
+      {
+        ...listingJson(id: 'floor-lamp', kind: 'exchange'),
+        'title': 'Лампа на стойке',
+        'author_name': 'Михаил Иванов',
+      },
+      {
+        ...listingJson(id: 'reading-lamp', kind: 'loan'),
+        'title': 'Лампа для чтения',
+        'author_name': 'Дарья Волкова',
+      },
+    ];
+    final server = FakeHttpAdapter(feed: null)
+      ..route((options) {
+        if (options.path.endsWith('/token/refresh')) {
+          return jsonBody(200, tokensJson(1));
+        }
+        if (options.path != '/api/v1/listings') {
+          return problemBody(404, 'not_found');
+        }
+        final catalog = options.queryParameters['catalog'];
+        return jsonBody(200, pageJson([if (catalog == null) skill, ...items]));
+      });
+    await mount(
+      tester,
+      server,
+      photoImageFactory: (_, {required cacheKey}) => photo,
+    );
+    await capture('items_h01');
+
+    await tester.tap(find.byKey(const Key('discovery-things')));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('feed-search'));
+    await tester.enterText(field, 'лампа');
+    await tester.pump(const Duration(milliseconds: 350));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    final query = server.sent
+        .lastWhere((r) => r.path == '/api/v1/listings')
+        .query;
+    expect(query['catalog'], 'items');
+    expect(query['q'], 'лампа');
+    expect(query['kind'], isNull);
+    expect(find.text('Вещи'), findsOneWidget);
+    expect(find.text('Мастерская по Python'), findsNothing);
+    for (final item in items) {
+      expect(find.text(item['title']! as String), findsOneWidget);
+    }
+    await capture('items_h02_search');
+  });
+
   for (final (mode, name) in [
     (ThemeMode.light, 'home_photo'),
     (ThemeMode.dark, 'home_photo_dark'),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../../core/api/generated/campus_api.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
@@ -174,12 +176,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       );
     }
 
+    final titleStyle = Theme.of(context).textTheme.headlineMedium!;
+    final titleHeight =
+        MediaQuery.textScalerOf(context).scale(titleStyle.fontSize!) *
+        (titleStyle.height ?? 1.3);
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.chatsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        foregroundColor: CampusColors.of(context).ink,
+        toolbarHeight: math.max(kToolbarHeight, titleHeight + CampusSpace.md),
+        title: Text(l10n.chatsTitle, style: titleStyle),
         actions: [
           if (state == null || hidesContent)
             IconButton(
@@ -198,12 +203,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
 ChatRowData _row(ChatOutput chat, UserOutput? user, AppLocalizations l10n) {
   final last = lastMessageOf(chat);
   final title = chatDisplayName(l10n, chat, user?.id);
-  final group = isGroupChat(chat);
   return ChatRowData(
     id: chat.id,
     title: title,
-    listing: group || chat.listingTitle == title ? null : chat.listingTitle,
-    isGroup: group,
+    listing: chatListingContext(chat, title),
+    kind: chat.kind,
     preview: switch (last) {
       null => l10n.chatsNoMessages,
       MessageOutput(:final text) when text.trim().isNotEmpty => text,

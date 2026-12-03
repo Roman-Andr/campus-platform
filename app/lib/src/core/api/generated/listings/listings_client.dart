@@ -26,6 +26,7 @@ import 'models/lesson_slot_input.dart' as models show LessonSlotInput;
 import 'models/listing_cancellation_preview.dart'
     as models
     show ListingCancellationPreview;
+import 'models/listing_catalog.dart' as models show ListingCatalog;
 import 'models/listing_edit.dart' as models show ListingEdit;
 import 'models/listing_output.dart' as models show ListingOutput;
 import 'models/listing_status.dart' as models show ListingStatus;
@@ -273,6 +274,7 @@ class ListingsClient {
   ///
   /// New records appear on refresh. Pin expiry during scrolling does not move
   /// records between pages; a fresh first page reflects current pin deadlines.
+  /// A catalog narrows the visible feed; kind can narrow it to one type.
   /// Dormitory filters apply in city and faculty feeds without widening access.
   /// A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
   /// With q, title and description match Russian or English morphology and
@@ -290,6 +292,9 @@ class ListingsClient {
     Options? options,
     models.Visibility? area,
     String? kind,
+
+    /// Items groups giveaways, exchanges and loans.
+    models.ListingCatalog? catalog,
     String? categoryId,
     String? dormitoryId,
 
@@ -315,6 +320,7 @@ class ListingsClient {
       queryParameters: <String, Object?>{
         if (area != null) "area": area.toJson(),
         if (kind != null) "kind": kind,
+        if (catalog != null) "catalog": catalog.toJson(),
         if (categoryId != null) "category_id": categoryId,
         if (dormitoryId != null) "dormitory_id": dormitoryId,
         if (q != null) "q": q,

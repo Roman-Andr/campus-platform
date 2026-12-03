@@ -27,6 +27,8 @@ enum FeedKind {
   }
 }
 
+const itemFeedKinds = [FeedKind.giveaway, FeedKind.exchange, FeedKind.loan];
+
 /// Feed filters chosen by the user; kept on this device between runs.
 @immutable
 class FeedFilters {
@@ -96,8 +98,15 @@ class FeedFilters {
 
 /// Local cache key of a feed. The plain area keeps snapshots written by
 /// versions without filters.
-String feedCacheKey(Visibility area, FeedFilters filters) =>
-    filters.isEmpty ? area.toJson() : '${area.toJson()}|${filters.cacheKey}';
+String feedCacheKey(
+  Visibility area,
+  FeedFilters filters, {
+  bool items = false,
+}) => [
+  area.toJson(),
+  if (items) 'catalog=items',
+  if (!filters.isEmpty) filters.cacheKey,
+].join('|');
 
 /// Whether the pin of [item] is still active at [now].
 bool isPinnedAt(ListingOutput item, DateTime now) =>
@@ -117,7 +126,12 @@ bool isPinnedAt(ListingOutput item, DateTime now) =>
 }
 
 /// Isolates search snapshots from the ordinary feed and other queries.
-String searchCacheKey(Visibility area, FeedFilters filters, String query) =>
-    query.isEmpty
-    ? feedCacheKey(area, filters)
-    : '${feedCacheKey(area, filters)}|q=${Uri.encodeComponent(query)}';
+String searchCacheKey(
+  Visibility area,
+  FeedFilters filters,
+  String query, {
+  bool items = false,
+}) => [
+  feedCacheKey(area, filters, items: items),
+  if (query.isNotEmpty) 'q=${Uri.encodeComponent(query)}',
+].join('|');
