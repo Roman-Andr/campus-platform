@@ -38365,6 +38365,12 @@
           "read_state": {
             "$ref": "#/components/schemas/ChatReadOutput",
             "description": "Read cursor and unread count of the current member."
+          },
+          "peer_read_through_sequence": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Peer Read Through Sequence",
+            "description": "On personal chat details, outgoing messages through this sequence are confirmed read by the peer. Omitted when unavailable."
           }
         },
         "type": "object",
