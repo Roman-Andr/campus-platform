@@ -153,7 +153,11 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/chats');
     },
   );
-  for (final size in [const Size(320, 1000), const Size(1100, 1000)]) {
+  for (final size in [
+    const Size(320, 1000),
+    const Size(900, 1000),
+    const Size(1440, 1000),
+  ]) {
     testWidgets('navigation fits $size at 2x text', (tester) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -426,7 +430,7 @@ void main() {
 
     for (final width in [360.0, 900.0, 1440.0]) {
       testWidgets('campus routes at ${width.toInt()}', (tester) async {
-        await _resize(tester, width);
+        _setViewWidth(tester, width);
         const frame = Key('adaptive-route-golden');
         final wide = width >= CampusGeometry.wideBreakpoint;
         final listing = {...listingJson(id: 'example'), 'title': 'Desk lamp'};
@@ -437,9 +441,11 @@ void main() {
                 'next_page': null,
               },
             )..route(
-              (options) => options.path == '/api/v1/listings/example'
-                  ? jsonBody(200, listing)
-                  : jsonBody(404, {}),
+              (options) => switch (options.path) {
+                '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+                '/api/v1/listings/example' => jsonBody(200, listing),
+                _ => problemBody(404, 'not_found'),
+              },
             );
         final container = await tester.pumpCampusApp(
           InMemorySettingsRepository(),
@@ -491,6 +497,7 @@ void main() {
           tester.widget<ListingScreen>(find.byType(ListingScreen)).id,
           'example',
         );
+        expect(find.text('Desk lamp').hitTestable(), findsWidgets);
         expect(
           find.byKey(const Key('feed-search')).hitTestable(),
           wide ? findsOneWidget : findsNothing,
@@ -507,18 +514,29 @@ void main() {
   testWidgets('catalog retains search and scroll while a detail is open', (
     tester,
   ) async {
-    await _resize(tester, 1440);
+    _setViewWidth(tester, 1440);
     final listings = [
       for (var i = 0; i < 25; i++)
         {...listingJson(id: 'item-$i'), 'title': 'Desk lamp $i'},
     ];
     final server = FakeHttpAdapter(feed: {'items': listings, 'next_page': null})
-      ..route((_) => jsonBody(200, listings[4]));
+      ..route(
+        (options) => switch (options.path) {
+          '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+          '/api/v1/listings/item-4' => jsonBody(200, listings[4]),
+          _ => problemBody(404, 'not_found'),
+        },
+      );
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(),
       adapter: server,
     );
     final router = container.read(appRouterProvider);
+    unawaited(router.push<void>('/listings/item-4'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
     router.go(AppRoutes.things);
     await tester.pumpAndSettle();
     final search = find.byKey(const Key('feed-search'));
@@ -538,11 +556,11 @@ void main() {
     expect(find.byType(ListingScreen), findsOneWidget);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(scroll.offset, offset);
-    await tester.binding.setSurfaceSize(const Size(360, 820));
+    tester.view.physicalSize = const Size(360, 820);
     await tester.pumpAndSettle();
     expect(search, findsNothing);
     expect(find.byType(ListingScreen), findsOneWidget);
-    await tester.binding.setSurfaceSize(const Size(1440, 820));
+    tester.view.physicalSize = const Size(1440, 820);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(search).controller!.text, 'desk');
     expect(scroll.offset, offset);
@@ -555,7 +573,7 @@ void main() {
   testWidgets('search, create and modal dismissal work by keyboard', (
     tester,
   ) async {
-    await _resize(tester, 900);
+    _setViewWidth(tester, 900);
     await tester.pumpCampusApp(InMemorySettingsRepository());
     final search = find.byKey(const Key('feed-search'));
     await tester.sendKeyEvent(LogicalKeyboardKey.slash);
@@ -575,7 +593,7 @@ void main() {
   testWidgets('chat draft survives resize and can be sent from the keyboard', (
     tester,
   ) async {
-    await _resize(tester, 1440);
+    _setViewWidth(tester, 1440);
     _coldLink(tester, '/chats/example?message=42');
     await tester.pumpCampusApp(
       InMemorySettingsRepository(),
@@ -583,38 +601,38 @@ void main() {
     );
     final input = find.byKey(const Key('chat-input'));
     await tester.enterText(input, 'Draft survives');
-    await tester.binding.setSurfaceSize(const Size(360, 820));
+    tester.view.physicalSize = const Size(360, 820);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(input).controller!.text, 'Draft survives');
-    await tester.binding.setSurfaceSize(const Size(1440, 820));
+    tester.view.physicalSize = const Size(1440, 820);
     await tester.pumpAndSettle();
 
-    final menu = find.byWidgetPredicate(
-      (widget) =>
-          widget is IconButton &&
-          widget.key.toString().contains('chat-message-menu-'),
-    );
-    final bubble = find.byWidgetPredicate(
-      (widget) =>
-          widget is Container &&
-          widget.key.toString().contains('chat-message-'),
+    final message = find.byKey(
+      const ValueKey('chat-message-01890a5d-ac96-774b-bcce-b302099a8042'),
     );
     final mouse = await tester.startGesture(
-      tester.getCenter(bubble.first),
+      tester.getCenter(message),
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );
     await mouse.up();
     await tester.pumpAndSettle();
-    expect(menu.hitTestable(), findsNothing);
+    final reply = find.byKey(const ValueKey('chat-action-reply'));
+    expect(reply.hitTestable(), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.escape);
-    expect(menu.hitTestable(), findsWidgets);
+    expect(reply, findsNothing);
     expect(tester.widget<TextField>(input).controller!.text, 'Draft survives');
 
     await tester.tap(input);
     await _key(tester, LogicalKeyboardKey.enter, control: true);
     expect(tester.widget<TextField>(input).controller!.text, isEmpty);
     expect(find.text('Draft survives'), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.keyK, control: true);
+    expect(
+      find.byKey(const Key('chat-search-input')).hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('restores a cold chat anchor after sign-in', (tester) async {
@@ -707,9 +725,10 @@ List<Override> _chatOverrides() => [
   ),
 ];
 
-Future<void> _resize(WidgetTester tester, double width) async {
-  await tester.binding.setSurfaceSize(Size(width, 820));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+void _setViewWidth(WidgetTester tester, double width) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(width, 820);
+  addTearDown(tester.view.reset);
 }
 
 Future<void> _key(

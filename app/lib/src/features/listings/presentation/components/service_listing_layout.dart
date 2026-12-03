@@ -1,8 +1,10 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/components/components.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
+import '../../../../core/router/app_router.dart';
 
 class ListingDetailPage extends StatelessWidget {
   const ListingDetailPage({
@@ -41,6 +43,7 @@ class ListingDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListingDetailLayout(
     appBar: AppBar(
+      leading: listingBackButton(context),
       title: appBarTitle == null ? null : Text(appBarTitle!),
       actions: appBarActions,
     ),
@@ -174,5 +177,19 @@ class ListingDetailCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A listing pushed from another section can be the first page in its pane.
+/// Let the router unwind the caller's stack when the nested navigator cannot.
+Widget? listingBackButton(BuildContext context) {
+  final router = GoRouter.maybeOf(context);
+  if (router == null ||
+      (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)) {
+    return null;
+  }
+  return BackButton(
+    onPressed: () =>
+        router.canPop() ? router.pop() : router.go(AppRoutes.things),
   );
 }
