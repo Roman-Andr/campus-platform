@@ -14,6 +14,7 @@ import 'package:campus/src/features/chat/domain/chat.dart';
 import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -166,14 +167,28 @@ void main() {
             matching: find.text('Чаты'),
           );
           final toolbar = tester.getRect(find.byType(AppBar));
-          final titleBounds = tester.getRect(title);
-          expect(titleBounds.top, greaterThanOrEqualTo(toolbar.top));
-          expect(titleBounds.bottom, lessThanOrEqualTo(toolbar.bottom));
+          final toolbarTitleBounds = tester.getRect(title);
+          expect(toolbarTitleBounds.top, greaterThanOrEqualTo(toolbar.top));
+          expect(toolbarTitleBounds.bottom, lessThanOrEqualTo(toolbar.bottom));
           expect(find.text('Настольная лампа').hitTestable(), findsOneWidget);
-          expect(
-            find.text('Подготовка к фестивалю').hitTestable(),
-            findsOneWidget,
-          );
+          final eventTitle = find.text('Подготовка к фестивалю');
+          expect(eventTitle.hitTestable(), findsOneWidget);
+          final timestamp = find.text('15:10');
+          final titleBounds = tester.getRect(eventTitle);
+          final timeBounds = tester.getRect(timestamp);
+          if (scale == 2) {
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: eventTitle, matching: find.byType(RichText)),
+            );
+            final word = paragraph.getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 10),
+            );
+            expect(word, hasLength(1), reason: 'Keep «Подготовка» on one line');
+            expect(timeBounds.top, greaterThanOrEqualTo(titleBounds.bottom));
+            expect(timeBounds.width, titleBounds.width);
+          } else {
+            expect(timeBounds.left, greaterThan(titleBounds.right));
+          }
           expect(find.text('Фото'), findsOneWidget);
           expect(find.byIcon(Icons.event_outlined), findsOneWidget);
           expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
@@ -389,9 +404,18 @@ void main() {
             expect(viewport.contains(bounds.topLeft), isTrue, reason: text);
             expect(viewport.contains(bounds.bottomRight), isTrue, reason: text);
           }
+          final titleBounds = tester.getRect(find.text(title));
+          final timeBounds = tester.getRect(find.text(time));
+          expect(timeBounds.top, greaterThanOrEqualTo(titleBounds.bottom));
+          expect(timeBounds.width, titleBounds.width);
           expect(
-            tester.getRect(find.text(time)).left,
-            greaterThan(tester.getRect(find.text(title)).right),
+            find.bySemanticsLabel(
+              RegExp(
+                '${RegExp.escape(title)}.*${RegExp.escape(time)}',
+                dotAll: true,
+              ),
+            ),
+            findsOneWidget,
           );
           expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
           expect(

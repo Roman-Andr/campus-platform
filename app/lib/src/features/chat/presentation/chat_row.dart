@@ -167,18 +167,36 @@ class ChatRow extends StatelessWidget {
     final time = data.time;
     if (time == null) return title;
     return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Expanded(child: title),
-          const SizedBox(width: CampusSpace.sm),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
-            child: Text(time, style: timeStyle, textAlign: TextAlign.end),
-          ),
-        ],
-      ),
+      builder: (context, constraints) {
+        final titleSize = titleStyle?.fontSize ?? 16;
+        final scaledTitleSize = MediaQuery.textScalerOf(context)
+            .scale(titleSize);
+        final timestamp = Text(
+          time,
+          style: timeStyle,
+          textAlign: TextAlign.end,
+        );
+        // Give words the full column when the title has fewer than nine ems.
+        if (scaledTitleSize >= titleSize * 1.5 &&
+            constraints.maxWidth < scaledTitleSize * 9) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [title, timestamp],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(child: title),
+            const SizedBox(width: CampusSpace.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
+              child: timestamp,
+            ),
+          ],
+        );
+      },
     );
   }
 
