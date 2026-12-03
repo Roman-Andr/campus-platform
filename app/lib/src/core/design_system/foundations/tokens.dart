@@ -13,6 +13,7 @@ abstract final class CampusSpace {
 
 abstract final class CampusGeometry {
   static const controlRadius = 12.0;
+  static const largeControlRadius = 16.0;
   static const cardRadius = 20.0;
   static const sheetRadius = 28.0;
   static const photoWidth = 136.0;

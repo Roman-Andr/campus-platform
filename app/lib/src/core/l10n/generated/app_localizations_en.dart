@@ -140,11 +140,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Wait a little and try again.';
 
   @override
-  String get signInAccessTitle => 'Sign in by e-mail';
+  String get signInAccessTitle => 'Only for our university';
 
   @override
   String get signInEmailIntro =>
-      'Use your university e-mail or a linked backup address.';
+      'University e-mail or a linked backup address.';
 
   @override
   String get signInEmailLabel => 'E-mail address';
@@ -153,7 +153,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInEmailHint => 'name@edu.ru';
 
   @override
-  String get signInEmailHelp => 'We’ll send a sign-in code to this address.';
+  String get signInEmailHelp =>
+      'Use an address you can access. We’ll send your sign-in code there.';
 
   @override
   String get signInEmailInvalid =>

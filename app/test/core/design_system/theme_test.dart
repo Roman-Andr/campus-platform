@@ -29,6 +29,11 @@ void main() {
           (c.surfaceContainerLow, c.onSurfaceVariant),
           (status.success, status.onSuccess),
           (status.warning, status.onWarning),
+          for (final color in status.canvasGradient.colors) (color, status.ink),
+          for (final color in status.actionGradient.colors)
+            (color, c.onPrimary),
+          (status.tintedSurface, c.onSurface),
+          (status.highlightSurface, status.ink),
         ]) {
           expect(
             contrast(pair.$1, pair.$2),
@@ -44,6 +49,9 @@ void main() {
           contrast(c.outline, c.surfaceContainerLow),
           greaterThanOrEqualTo(3),
         );
+        for (final color in status.brandGradient.colors) {
+          expect(contrast(color, c.onPrimary), greaterThanOrEqualTo(3));
+        }
         expect(theme.textTheme.bodyMedium!.fontFamily, 'Manrope');
       });
     }
@@ -54,6 +62,12 @@ void main() {
     expect(a.lerp(b, 0).success, a.success);
     expect(a.lerp(b, 1).warning, b.warning);
     expect(a.lerp(b, .5).onWarning, Color.lerp(a.onWarning, b.onWarning, .5));
+    expect(a.lerp(b, 0).brandGradient, a.brandGradient);
+    expect(a.lerp(b, 1).canvasGradient, b.canvasGradient);
+    expect(
+      a.lerp(b, .5).actionGradient,
+      LinearGradient.lerp(a.actionGradient, b.actionGradient, .5),
+    );
     expect(a.copyWith().success, a.success);
   });
 }

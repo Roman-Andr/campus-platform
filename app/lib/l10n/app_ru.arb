@@ -169,11 +169,11 @@
   "@errorRateLimited": {
     "description": "The server limited the rate of requests."
   },
-  "signInAccessTitle": "Вход по почте",
+  "signInAccessTitle": "Только для нашего вуза",
   "@signInAccessTitle": {
     "description": "Title of the access card on the e-mail sign-in step."
   },
-  "signInEmailIntro": "Войдите с почтой вуза или привязанным резервным адресом.",
+  "signInEmailIntro": "Почта вуза или привязанный резервный адрес.",
   "@signInEmailIntro": {
     "description": "Explanation on the e-mail step of sign-in; a backup personal address works too."
   },
@@ -185,7 +185,7 @@
   "@signInEmailHint": {
     "description": "Example address shown in the empty sign-in field."
   },
-  "signInEmailHelp": "Пришлём код для входа на этот адрес.",
+  "signInEmailHelp": "Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.",
   "@signInEmailHelp": {
     "description": "Explains where the sign-in code will be sent."
   },
