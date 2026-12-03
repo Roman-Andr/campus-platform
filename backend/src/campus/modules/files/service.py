@@ -13,15 +13,23 @@ from campus.core import clock
 from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.config import Settings, get_settings
 from campus.core.deadlines import deadline_handlers, schedule_deadline
+from campus.core.i18n import N_
 from campus.core.jobs import JobInfo
 from campus.core.outbox import outbox_handlers
 from campus.core.storage import Storage, storage_io
-from campus.core.web import ProblemError
+from campus.core.web import ProblemError, ProblemType
 from campus.modules.files.archives import DATA_EXPORT_PURPOSE
 from campus.modules.files.models import File
 from campus.modules.listings import CONFLICT, Listing, register_archive_purger
 
 register_heif_opener()
+
+DOCUMENT_PHOTOS_FORBIDDEN = ProblemType(
+    "lost_and_found_document_photos_forbidden",
+    422,
+    N_("Document photos are forbidden"),
+    N_("A document notice can only publish the document type and place."),
+)
 
 
 class InvalidPhotoError(ValueError):
@@ -206,6 +214,8 @@ async def replace_listing_photos(
     settings: Settings,
 ) -> None:
     """Attach ready uploads to a new or locked listing in the caller transaction."""
+    if file_ids and listing.is_document_notice:
+        raise ProblemError(DOCUMENT_PHOTOS_FORBIDDEN)
     if len(file_ids) > settings.photo_listing_limit or len(set(file_ids)) != len(
         file_ids
     ):

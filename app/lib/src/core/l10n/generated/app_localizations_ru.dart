@@ -5972,6 +5972,84 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get listingKindLostAndFound => 'Бюро находок';
+
+  @override
+  String get lostFoundLost => 'Я потерял';
+
+  @override
+  String get lostFoundFound => 'Я нашёл';
+
+  @override
+  String get lostFoundItem => 'Вещь';
+
+  @override
+  String get lostFoundDocument => 'Документ';
+
+  @override
+  String get lostFoundDocumentType => 'Вид документа';
+
+  @override
+  String get lostFoundStudentId => 'Студенческий билет';
+
+  @override
+  String get lostFoundPass => 'Пропуск';
+
+  @override
+  String get lostFoundPassport => 'Паспорт';
+
+  @override
+  String get lostFoundOtherDocument => 'Другой документ';
+
+  @override
+  String get lostFoundPlace => 'Место';
+
+  @override
+  String get lostFoundDate => 'Дата потери или находки';
+
+  @override
+  String get lostFoundPhotosForbidden =>
+      'В объявлении о документе видны его вид и место. Фотографии запрещены.';
+
+  @override
+  String get lostFoundClaim => 'Это моё';
+
+  @override
+  String get lostFoundReport => 'Я нашёл';
+
+  @override
+  String get lostFoundClaimDescription => 'Опишите, что вы потеряли';
+
+  @override
+  String get lostFoundClaimPrivacy =>
+      'Описание увидите только вы и автор объявления.';
+
+  @override
+  String get lostFoundResponses => 'Отклики';
+
+  @override
+  String get lostFoundNoResponses => 'Откликов пока нет';
+
+  @override
+  String get lostFoundSelectOwner => 'Выбрать владельца';
+
+  @override
+  String get lostFoundAcceptFinder => 'Принять отклик';
+
+  @override
+  String get lostFoundSelected => 'Отклик выбран';
+
+  @override
+  String get lostFoundReserve => 'В резерве';
+
+  @override
+  String get lostFoundReject => 'Отклонить';
+
+  @override
+  String get lostFoundConflict =>
+      'Объявление или отклик изменились. Обновите и попробуйте ещё раз.';
+
+  @override
   String get pointsTitle => 'Тайм-банк';
 
   @override

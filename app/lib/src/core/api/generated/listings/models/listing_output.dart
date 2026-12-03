@@ -6,6 +6,7 @@ import 'listing_output_event_attendance_mode.dart';
 import 'listing_output_preferred_format.dart';
 import 'listing_output_purchase_stage.dart';
 import 'listing_status.dart';
+import 'lost_and_found_output.dart';
 import 'visibility.dart';
 
 class ListingOutput {
@@ -47,6 +48,7 @@ class ListingOutput {
 
     /// Duration for paid help or lessons in minutes. Null means free.
     this.pointsDurationMinutes,
+    this.lostAndFoundDetails,
 
     /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
     this.loanDays,
@@ -176,6 +178,11 @@ class ListingOutput {
           ? json["points_duration_minutes"] == null
                 ? null
                 : _readJsonInteger(json["points_duration_minutes"])
+          : null,
+      lostAndFoundDetails: json.containsKey("lost_and_found_details")
+          ? LostAndFoundOutput.fromJson(
+              json["lost_and_found_details"] as Map<String, Object?>,
+            )
           : null,
       loanDays: json.containsKey("loan_days")
           ? json["loan_days"] == null
@@ -345,6 +352,8 @@ class ListingOutput {
   /// Duration for paid help or lessons in minutes. Null means free.
   final int? pointsDurationMinutes;
 
+  final LostAndFoundOutput? lostAndFoundDetails;
+
   /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
   final int? loanDays;
 
@@ -438,6 +447,7 @@ class ListingOutput {
     "preferred_format",
     "help_location",
     "points_duration_minutes",
+    "lost_and_found_details",
     "loan_days",
     "pinned_until",
     "hidden_reason",
@@ -497,6 +507,8 @@ class ListingOutput {
     if (this.helpLocation != null) "help_location": this.helpLocation,
     if (this.pointsDurationMinutes != null)
       "points_duration_minutes": this.pointsDurationMinutes,
+    if (this.lostAndFoundDetails != null)
+      "lost_and_found_details": this.lostAndFoundDetails?.toJson(),
     if (this.loanDays != null) "loan_days": this.loanDays,
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),

@@ -7,11 +7,12 @@ import hmac
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, Query, Request, Response
 from pydantic import (
@@ -77,6 +78,7 @@ from campus.modules.identity import (
 )
 from campus.modules.listings.embedding_models import open_listing
 from campus.modules.listings.models import (
+    LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
     AttendanceMode,
     Audience,
@@ -92,6 +94,10 @@ from campus.modules.listings.models import (
     Listing,
     ListingEvent,
     ListingStatus,
+    LostAndFound,
+    LostAndFoundCategory,
+    LostAndFoundDirection,
+    LostAndFoundDocument,
     Meeting,
     MeetingStatus,
     NoMeetingConfirmation,
@@ -125,6 +131,7 @@ from campus.modules.listings.service import (
     OFFER_PENDING,
     RATE_LIMIT,
     RELATED_INTERACTION_STATUSES,
+    RESERVE_SELECTION_KINDS,
     STALE,
     TYPE_POLICIES,
     accept_lesson_option,
@@ -320,6 +327,44 @@ class HelpRequestInput(TrustThresholdInput):
     )
 
 
+class LostAndFoundInput(BaseModel):
+    """Publish an item notice or a privacy-limited document notice."""
+
+    model_config = ConfigDict(extra="forbid")
+    direction: LostAndFoundDirection
+    category: LostAndFoundCategory
+    place: str
+    occurred_on: date
+    document_type: LostAndFoundDocument | SkipJsonSchema[None] = None
+    title: str | None = Field(default=None, description="Item notices only.")
+    description: str | None = Field(default=None, description="Item notices only.")
+    photo_ids: list[UUID] = Field(
+        default_factory=list, description="Item notices only."
+    )
+    visibility: Visibility = Visibility.CITY
+    audience: Audience = Audience.STUDENTS
+    expected_area_id: UUID | None = None
+
+
+class LostAndFoundOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    direction: LostAndFoundDirection
+    category: LostAndFoundCategory
+    place: str | None
+    occurred_on: date
+    document_type: LostAndFoundDocument | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
+class LostAndFoundResponseInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: str | None = Field(
+        default=None,
+        description="Required for a found notice. Visible to the author and claimant.",
+    )
+
+
 class ListingEdit(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
@@ -392,6 +437,9 @@ class ListingOutput(BaseModel):
     points_duration_minutes: PointsDuration | None = Field(
         default=None,
         description="Duration for paid help or lessons in minutes. Null means free.",
+    )
+    lost_and_found_details: LostAndFoundOutput | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
     )
     loan_days: int | None = Field(
         default=None,
@@ -565,7 +613,7 @@ class InteractionOutput(BaseModel):
     stage: str | None
     response_due_at: Instant | None
     executor: bool = Field(
-        description="Whether this application is the selected help executor."
+        description="Whether this is the selected help or lost-and-found response."
     )
     reservation_due_at: Instant | None = Field(
         default=None,
@@ -593,6 +641,10 @@ class InteractionOutput(BaseModel):
     offer_description: str | None = Field(
         default=None,
         description="The item a participant offers for an exchange; null otherwise.",
+    )
+    claim_description: str | None = Field(
+        default=None,
+        description="The private description from a claimant of a found item.",
     )
     units: int | None = Field(
         default=None, description="Units taken in a group purchase; null otherwise."
@@ -670,6 +722,9 @@ class ParticipationListing(BaseModel):
     title: str
     status: ListingStatus
     city_timezone: str
+    lost_and_found_details: LostAndFoundOutput | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     purchase_unit_price: Decimal | None = None
 
 
@@ -859,6 +914,53 @@ INVALID_HELP_LOCATION = ProblemType(
     N_("Invalid help location"),
     N_("Use up to {length} characters for the location."),
 )
+
+
+LOST_AND_FOUND_PLACE_INVALID = ProblemType(
+    "lost_and_found_place_invalid",
+    422,
+    N_("Invalid lost-and-found place"),
+    N_("Enter a place of up to {length} characters."),
+)
+LOST_AND_FOUND_DATE_INVALID = ProblemType(
+    "lost_and_found_date_invalid",
+    422,
+    N_("Invalid lost-and-found date"),
+    N_("The date cannot be in the future."),
+)
+LOST_AND_FOUND_CLAIM_INVALID = ProblemType(
+    "lost_and_found_claim_invalid",
+    422,
+    N_("Invalid ownership claim"),
+    N_("Describe the item in up to {length} characters."),
+)
+
+DOCUMENT_TITLES = {
+    LostAndFoundDocument.STUDENT_ID: N_("Student ID"),
+    LostAndFoundDocument.ACCESS_CARD: N_("Campus pass"),
+    LostAndFoundDocument.PASSPORT: N_("Passport"),
+    LostAndFoundDocument.OTHER: N_("Other document"),
+}
+
+
+def notice_text(
+    data: LostAndFoundInput, place: str, settings: Settings
+) -> tuple[str, str]:
+    if data.category == LostAndFoundCategory.DOCUMENT:
+        if (
+            data.document_type is None
+            or data.title is not None
+            or data.description is not None
+        ):
+            raise ProblemError(INVALID_CONTENT)
+        return DOCUMENT_TITLES[data.document_type], place
+    if data.document_type is not None or data.title is None or data.description is None:
+        raise ProblemError(INVALID_CONTENT)
+    title, description = data.title.strip(), data.description.strip()
+    if "\x00" in title or "\x00" in description:
+        raise ProblemError(INVALID_CONTENT)
+    check_text(title, description, settings)
+    return title, description
 
 
 def normalize_skill_tags(values: list[str], settings: Settings) -> list[str]:
@@ -1228,6 +1330,74 @@ async def publish_help_request(
     data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
+    record(session, listing, user.id, "published", None)
+    await expiry_deadline(session, listing)
+    return ListingOutput.model_validate(listing)
+
+
+@router.post("/lost-and-found", status_code=201)
+async def publish_lost_and_found(
+    data: LostAndFoundInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput:
+    """Publish a lost or found notice in the ordinary listings feed."""
+    user = await lock_affiliation_user(session, principal.user_id)
+    settings: Settings = request.app.state.settings
+    await check_publish_access(session, user, data.visibility, data.audience)
+    check_expected_publish_area(user, data.visibility, data.expected_area_id)
+    place = data.place.strip()
+    if (
+        not place
+        or "\x00" in place
+        or len(place) > settings.listing_lost_found_place_max_length
+    ):
+        raise ProblemError(
+            LOST_AND_FOUND_PLACE_INVALID,
+            length=settings.listing_lost_found_place_max_length,
+        )
+    title, description = notice_text(data, place, settings)
+    assert user.city_id is not None  # noqa: S101 - ProfiledUser
+    city = await session.get(City, user.city_id)
+    assert city is not None  # noqa: S101 - profile city foreign key
+    now = clock.now()
+    if data.occurred_on > now.astimezone(ZoneInfo(city.timezone)).date():
+        raise ProblemError(LOST_AND_FOUND_DATE_INVALID)
+    await publication_quota(session, user.id, settings)
+    listing = Listing(
+        author=user,
+        author_id=user.id,
+        author_dormitory_id=user.dormitory_id,
+        kind=LOST_AND_FOUND_KIND,
+        title=title,
+        description=description,
+        visibility=data.visibility,
+        audience=data.audience,
+        city=city,
+        city_id=city.id,
+        faculty_id=user.faculty_id if data.visibility == Visibility.FACULTY else None,
+        dormitory_id=user.dormitory_id
+        if data.visibility == Visibility.DORMITORY
+        else None,
+        status=ListingStatus.ACTIVE,
+        expires_at=now + settings.listing_lifetime,
+        lost_and_found=LostAndFound(
+            direction=data.direction,
+            category=data.category,
+            document_type=data.document_type,
+            place=place,
+            occurred_on=data.occurred_on,
+        ),
+    )
+    session.add(listing)
+    await session.flush()
+    if data.photo_ids:
+        from campus.modules.files import replace_listing_photos  # noqa: PLC0415
+
+        await replace_listing_photos(
+            session, listing, user.id, data.photo_ids, settings
+        )
     record(session, listing, user.id, "published", None)
     await expiry_deadline(session, listing)
     return ListingOutput.model_validate(listing)
@@ -2027,6 +2197,16 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
     return await apply_listing_edit(listing, data, request, session, principal.user_id)
 
 
+def check_listing_edit_text(
+    listing: Listing, data: ListingEdit, settings: Settings
+) -> None:
+    if listing.is_document_notice:
+        if (data.title, data.description) != (listing.title, listing.description):
+            raise ProblemError(INVALID_CONTENT)
+    else:
+        check_text(data.title, data.description, settings)
+
+
 async def apply_listing_edit(
     listing: Listing,
     data: ListingEdit,
@@ -2053,7 +2233,7 @@ async def apply_listing_edit(
             check_pin_deadline(data.pinned_until)
         listing.pinned_until = data.pinned_until
     settings: Settings = request.app.state.settings
-    check_text(data.title, data.description, settings)
+    check_listing_edit_text(listing, data, settings)
     if "exchange_terms" in data.model_fields_set:
         if listing.kind != "exchange":
             raise ProblemError(INVALID_CONTENT)
@@ -2584,6 +2764,37 @@ async def respond_to_help(
     the listing's single executor slot, so the listing stays active until
     the selection.
     """
+    return await reserve_response(listing_id, request, session, principal, kind="help")
+
+
+@router.post("/{listing_id}/lost-and-found/responses", status_code=201)
+async def respond_to_lost_and_found(
+    listing_id: UUID,
+    data: LostAndFoundResponseInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> InteractionOutput:
+    """Claim a found item with a private description or report finding a lost item."""
+    return await reserve_response(
+        listing_id,
+        request,
+        session,
+        principal,
+        kind=LOST_AND_FOUND_KIND,
+        description=data.description,
+    )
+
+
+async def reserve_response(  # noqa: PLR0913 - shared route context and response fields
+    listing_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+    *,
+    kind: str,
+    description: str | None = None,
+) -> InteractionOutput:
     listing = await locked(session, listing_id)
     user = await user_for(session, principal)
     if (
@@ -2600,7 +2811,7 @@ async def respond_to_help(
     if not await visible(session, listing, user, read_only=False):
         raise ProblemError(NOT_FOUND)
     require_live(listing)
-    if listing.kind != "help" or listing.status != ListingStatus.ACTIVE:
+    if listing.kind != kind or listing.status != ListingStatus.ACTIVE:
         raise ProblemError(CONFLICT)
     already_applied = await session.scalar(
         select(Interaction.id).where(
@@ -2614,6 +2825,22 @@ async def respond_to_help(
     if already_applied is not None:
         raise ProblemError(CONFLICT)
     settings: Settings = request.app.state.settings
+    notice = listing.lost_and_found_details
+    claim = None
+    if notice is not None:
+        if notice.direction == LostAndFoundDirection.FOUND:
+            claim = (description or "").strip()
+            if (
+                not claim
+                or "\x00" in claim
+                or len(claim) > settings.listing_description_max_length
+            ):
+                raise ProblemError(
+                    LOST_AND_FOUND_CLAIM_INVALID,
+                    length=settings.listing_description_max_length,
+                )
+        elif description is not None:
+            raise ProblemError(INVALID_CONTENT)
     retry = await rate_limit(
         session,
         user.id,
@@ -2628,6 +2855,7 @@ async def respond_to_help(
         participant_id=user.id,
         participant=user,
         slot=None,
+        claim_description=claim,
         response_due_at=None,
         meeting=None,
         options=[],
@@ -2683,7 +2911,7 @@ async def cancel_my_listing_interaction(
         or interaction.participant_id != principal.user_id
     ):
         raise ProblemError(NOT_FOUND)
-    if listing.kind not in {*ITEM_KINDS, "event", "help"}:
+    if listing.kind not in {*ITEM_KINDS, *RESERVE_SELECTION_KINDS, "event"}:
         raise ProblemError(CONFLICT)
     await transition(
         session,
@@ -3072,7 +3300,8 @@ async def publish_listing(
     )
     settings: Settings = request.app.state.settings
     await check_category(session, listing.category_id)
-    check_text(listing.title, listing.description, settings)
+    if not listing.is_document_notice:
+        check_text(listing.title, listing.description, settings)
     await publication_quota(session, user.id, settings)
     # Snapshot the current profile when publishing/re-publishing.
     assert user.city_id is not None  # noqa: S101 - ProfiledUser

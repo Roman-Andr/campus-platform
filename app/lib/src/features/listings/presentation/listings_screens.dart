@@ -28,6 +28,7 @@ import '../domain/event.dart';
 import '../domain/feed.dart';
 import '../domain/help.dart';
 import '../domain/loan.dart';
+import '../domain/lost_and_found.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
@@ -40,6 +41,7 @@ import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
 import 'loan_widgets.dart';
+import 'lost_and_found_screen.dart';
 import 'meeting_screen.dart';
 import 'my_screens.dart';
 import 'no_meeting_screen.dart';
@@ -138,6 +140,7 @@ class ListingTile extends ConsumerWidget {
     final event = item.kind == 'event';
     final help = isHelpRequest(item);
     final purchase = isPurchase(item);
+    final notice = item.lostAndFoundDetails;
     final loan = item.kind == loanKind;
     final seats = eventSeatsText(l, item.remainingPlaces);
     final skill = isSkillListing(item);
@@ -154,12 +157,14 @@ class ListingTile extends ConsumerWidget {
         ? l.listingKindPurchase
         : loan
         ? l.listingKindLoan
+        : notice != null
+        ? lostAndFoundDirectionLabel(l, notice.direction)
         : listingName(l, item.status);
     return Column(
       children: [
         ListTile(
           leading: ListingThumbnail(listing: item),
-          title: Text(item.title),
+          title: Text(listingDisplayTitle(l, item)),
           subtitle: Text(
             [
               item.authorName,
@@ -198,6 +203,17 @@ class ListingScreen extends ConsumerWidget {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final listing = ref.watch(listingProvider(id));
+    if (listing.value case final item?
+        when item.lostAndFoundDetails != null &&
+            !listingAccessLost(listing.error)) {
+      return LostAndFoundScreen(
+        key: ValueKey(item.id),
+        listing: item,
+        notice: item.lostAndFoundDetails!,
+        fresh: !listing.isLoading && !listing.hasError,
+        loadError: listing.error,
+      );
+    }
     if (listing.value case final item?
         when isSkillListing(item) || isHelpRequest(item)) {
       return ServiceListingScreen(
@@ -327,7 +343,10 @@ class ReservationTile extends ConsumerWidget {
           InteractionStatusText(item: item, asLabel: styledStatus)
         else
           ListTile(
-            title: Text(listing.value?.title ?? context.l10n.listingDetails),
+            title: Text(switch (listing.value) {
+              final value? => listingDisplayTitle(context.l10n, value),
+              null => context.l10n.listingDetails,
+            }),
             subtitle: InteractionStatusText(item: item),
             onTap: () => context.push('/listings/${item.listingId}'),
           ),
@@ -418,6 +437,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
   String? cursor;
   ({String id, InteractionStatus status})? _decision;
   Object? _decisionError;
+  final _selectionKeys = MutationKeys();
 
   Future<void> _decideHelp(
     InteractionOutput response,
@@ -429,13 +449,35 @@ class _IncomingListState extends ConsumerState<IncomingList> {
       _decisionError = null;
     });
     try {
-      await decideHelpResponse(ref, response, status);
+      final intent = '${response.id}:${status.toJson()}';
+      final notice = ref
+          .read(listingProvider(widget.id))
+          .value
+          ?.lostAndFoundDetails;
+      await decideHelpResponse(
+        ref,
+        response,
+        status,
+        options: notice == null
+            ? null
+            : Options(
+                headers: {idempotencyKeyHeader: _selectionKeys.of(intent)},
+              ),
+      );
+      _selectionKeys.done(intent);
       if (!mounted) return;
       refreshListings(ref);
       if (status == InteractionStatus.accepted) {
-        ref.invalidate(myPointsProvider);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.l10n.helpSelected)));
+        if (notice == null) ref.invalidate(myPointsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              notice == null
+                  ? context.l10n.helpSelected
+                  : context.l10n.lostFoundSelected,
+            ),
+          ),
+        );
       }
     } on Object catch (error) {
       if (mounted) setState(() => _decisionError = error);
@@ -451,11 +493,13 @@ class _IncomingListState extends ConsumerState<IncomingList> {
     final listing = listingState.value;
     final skill = listing != null && isSkillListing(listing);
     final help = listing != null && isHelpRequest(listing);
+    final notice = listing?.lostAndFoundDetails;
+    final reserveSelection = listing != null && usesReserveSelection(listing);
     final itemListing = listing != null && isItemListing(listing);
     final decisionError = _decisionError;
     final conflict = decisionError != null && isHelpConflict(decisionError);
     final incoming = ref.watch(incomingProvider(widget.id, cursor));
-    final helpReady =
+    final selectionReady =
         !listingState.isLoading &&
         !listingState.hasError &&
         !incoming.isLoading &&
@@ -477,8 +521,14 @@ class _IncomingListState extends ConsumerState<IncomingList> {
       data: (page) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (help || skill)
-            SectionHeading(title: help ? l.helpIncoming : l.skillViewLessons)
+          if (reserveSelection || skill)
+            SectionHeading(
+              title: notice != null
+                  ? l.lostFoundResponses
+                  : help
+                  ? l.helpIncoming
+                  : l.skillViewLessons,
+            )
           else
             Text(
               l.listingIncoming,
@@ -487,7 +537,9 @@ class _IncomingListState extends ConsumerState<IncomingList> {
           if (decisionError != null)
             InlineNotice(
               key: const Key('help-decision-error'),
-              message: conflict
+              message: notice != null
+                  ? lostAndFoundFailureMessage(l, decisionError)
+                  : conflict
                   ? l.helpSelectionConflict
                   : helpFailureMessage(l, decisionError),
               tone: conflict ? NoticeTone.warning : NoticeTone.error,
@@ -497,13 +549,17 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                         setState(() => _decisionError = null);
                         refreshListings(ref);
                       },
-                      child: Text(l.helpRefreshRequest),
+                      child: Text(
+                        notice == null ? l.helpRefreshRequest : l.errorRetry,
+                      ),
                     )
                   : null,
             ),
           if (page.items.isEmpty)
             Text(
-              help
+              notice != null
+                  ? l.lostFoundNoResponses
+                  : help
                   ? l.helpNoResponses
                   : skill
                   ? l.skillNoLessons
@@ -519,7 +575,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
               child: InlineNotice(message: l.helpResponseSelectionHint),
             ),
           for (final item in [
-            if (help) ...[
+            if (reserveSelection) ...[
               ...page.items.where(helpIsExecutor),
               ...page.items.where((item) => !helpIsExecutor(item)),
             ] else
@@ -527,23 +583,38 @@ class _IncomingListState extends ConsumerState<IncomingList> {
           ])
             _incomingRow(
               item.id,
-              styled: help || skill || itemListing,
+              styled: reserveSelection || skill || itemListing,
               children: [
                 Text(item.participantName),
+                if (item.claimDescription case final claim?) Text(claim),
+                if (notice != null &&
+                    (item.status == InteractionStatus.pending ||
+                        item.status == InteractionStatus.accepted))
+                  ListingChatButton(
+                    recipientId: item.participantId,
+                    listingId: item.listingId,
+                    interactionId: item.id,
+                  ),
                 if (item.applicantTrust case final trust?)
                   ApplicantTrustSummary(trust: trust),
                 InteractionStatusText(item: item, asLabel: itemListing),
-                if (help && helpIsExecutor(item))
+                if (reserveSelection && helpIsExecutor(item))
                   StatusLabel(
                     data: StatusViewData(
-                      label: l.helpExecutor,
+                      label: notice == null
+                          ? l.helpExecutor
+                          : l.lostFoundSelected,
                       tone: NoticeTone.success,
                     ),
                     key: Key('help-executor-${item.id}'),
                   ),
-                if (help && helpIsReserve(listing, item))
+                if (reserveSelection && helpIsReserve(listing, item))
                   StatusLabel(
-                    data: StatusViewData(label: l.helpReserve),
+                    data: StatusViewData(
+                      label: notice == null
+                          ? l.helpReserve
+                          : l.lostFoundReserve,
+                    ),
                     key: Key('help-reserve-${item.id}'),
                   ),
                 TimelineButton(item: item),
@@ -586,10 +657,10 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                 if (widget.allowChanges &&
                     item.status == InteractionStatus.pending &&
                     (listing == null ||
-                        !(help || skill) ||
+                        !(reserveSelection || skill) ||
                         listing.status == ListingStatus.active ||
                         listing.status == ListingStatus.busy))
-                  if (help)
+                  if (reserveSelection)
                     Wrap(
                       spacing: CampusSpace.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -599,15 +670,22 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                           PointsSelectionNotice(minutes: minutes, payer: true),
                         if (listing.status == ListingStatus.active)
                           BusyAction(
-                            key: Key('help-select-${item.id}'),
-                            label: l.helpSelectExecutor,
+                            key: Key(
+                              '${notice == null ? 'help' : 'lost-found'}-select-${item.id}',
+                            ),
+                            label: notice == null
+                                ? l.helpSelectExecutor
+                                : notice.direction ==
+                                      LostAndFoundDirection.found
+                                ? l.lostFoundSelectOwner
+                                : l.lostFoundAcceptFinder,
                             busy:
                                 _decision ==
                                 (
                                   id: item.id,
                                   status: InteractionStatus.accepted,
                                 ),
-                            onPressed: helpReady
+                            onPressed: selectionReady
                                 ? () => _decideHelp(
                                     item,
                                     InteractionStatus.accepted,
@@ -615,14 +693,20 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                                 : null,
                           ),
                         TextButton(
-                          key: Key('help-reject-${item.id}'),
-                          onPressed: helpReady
+                          key: Key(
+                            '${notice == null ? 'help' : 'lost-found'}-reject-${item.id}',
+                          ),
+                          onPressed: selectionReady
                               ? () => _decideHelp(
                                   item,
                                   InteractionStatus.rejected,
                                 )
                               : null,
-                          child: Text(l.reservationReject),
+                          child: Text(
+                            notice == null
+                                ? l.reservationReject
+                                : l.lostFoundReject,
+                          ),
                         ),
                       ],
                     )

@@ -30,6 +30,9 @@ msgstr ""
 msgid "A dispute is opened within 7 days after the disputed event."
 msgstr ""
 
+msgid "A document notice can only publish the document type and place."
+msgstr ""
+
 msgid "A dormitory or faculty cannot change its campus city"
 msgstr ""
 
@@ -250,6 +253,9 @@ msgstr ""
 msgid "Campus administrator transition deferred"
 msgstr ""
 
+msgid "Campus pass"
+msgstr ""
+
 msgid "Cancel my participation"
 msgstr ""
 
@@ -402,6 +408,10 @@ msgstr ""
 msgid "Describe the decision in 1 to {max} characters."
 msgstr ""
 
+#, python-brace-format
+msgid "Describe the item in up to {length} characters."
+msgstr ""
+
 msgid "Describe the item you offer."
 msgstr ""
 
@@ -415,6 +425,9 @@ msgstr ""
 msgid "Dispute attachments unavailable"
 msgstr ""
 
+msgid "Document photos are forbidden"
+msgstr ""
+
 msgid "E-mail address already in use"
 msgstr ""
 
@@ -425,6 +438,10 @@ msgid "E-mail domain does not match address kind"
 msgstr ""
 
 msgid "Employees have no course."
+msgstr ""
+
+#, python-brace-format
+msgid "Enter a place of up to {length} characters."
 msgstr ""
 
 msgid "Enter a reason for the price change."
@@ -529,6 +546,12 @@ msgstr ""
 msgid "Invalid loan period"
 msgstr ""
 
+msgid "Invalid lost-and-found date"
+msgstr ""
+
+msgid "Invalid lost-and-found place"
+msgstr ""
+
 msgid "Invalid meeting place"
 msgstr ""
 
@@ -539,6 +562,9 @@ msgid "Invalid no-show reason"
 msgstr ""
 
 msgid "Invalid offer"
+msgstr ""
+
+msgid "Invalid ownership claim"
 msgstr ""
 
 msgid "Invalid purchase deadline"
@@ -789,7 +815,13 @@ msgstr ""
 msgid "Open the regular Campus screen to do this yourself."
 msgstr ""
 
+msgid "Other document"
+msgstr ""
+
 msgid "Outstanding obligations prevent account deletion"
+msgstr ""
+
+msgid "Passport"
 msgstr ""
 
 msgid "Personal messaging with this user is not available."
@@ -989,6 +1021,9 @@ msgstr ""
 msgid "Something went wrong on our side. Please try again later."
 msgstr ""
 
+msgid "Student ID"
+msgstr ""
+
 msgid "Students must give their course."
 msgstr ""
 
@@ -1096,6 +1131,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "The current volume is {taken} units."
+msgstr ""
+
+msgid "The date cannot be in the future."
 msgstr ""
 
 msgid "The device key is unknown, revoked or belongs to another user."

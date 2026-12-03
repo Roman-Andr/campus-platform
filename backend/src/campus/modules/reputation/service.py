@@ -29,6 +29,7 @@ from campus.core.web.auth import digest
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import Session
 from campus.modules.listings import (
+    LOST_AND_FOUND_KIND,
     PURCHASE_PAID,
     CompletionMethod,
     Interaction,
@@ -54,7 +55,7 @@ from campus.modules.reputation.models import (
 # These scenarios complete through a personal meeting. A loan completes
 # through the return action, and a purchase through pickup of a paid share.
 QR_COMPLETION_KINDS = frozenset(
-    {"giveaway", "exchange", "skill", "help", "loan", "purchase"}
+    {"giveaway", "exchange", "skill", "help", "loan", "purchase", LOST_AND_FOUND_KIND}
 )
 QR_ALGORITHM = "ed25519"
 PUBLIC_KEY_SIZE = 32

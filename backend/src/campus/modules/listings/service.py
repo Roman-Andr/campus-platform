@@ -30,6 +30,7 @@ from campus.modules.identity import (
 )
 from campus.modules.listings.indexing import queue_embedding
 from campus.modules.listings.models import (
+    LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
     Audience,
     CancellationActor,
@@ -415,6 +416,7 @@ TYPE_POLICIES = {
     "skill": TypePolicy(author_response_deadline=True, capacity=None),
     # Applications are unlimited and stay pending; the author selects one.
     "help": TypePolicy(author_response_deadline=False),
+    LOST_AND_FOUND_KIND: TypePolicy(author_response_deadline=False),
     # A purchase takes shares of units; the author collects them until the
     # deadline, then the composition is fixed. The queue uses volumes.
     "purchase": TypePolicy(
@@ -425,6 +427,7 @@ TYPE_POLICIES = {
 
 # Item kinds booked by one participant at a time and completed by a meeting.
 ITEM_KINDS = frozenset({"giveaway", "loan"})
+RESERVE_SELECTION_KINDS = frozenset({"help", LOST_AND_FOUND_KIND})
 # Item kinds whose accepted reservation expires unless a meeting is scheduled.
 RESERVATION_KINDS = frozenset({"giveaway", "exchange", "loan"})
 RESERVATION_EXPIRED = "reservation_expired"
@@ -2497,7 +2500,15 @@ def change_listing(  # noqa: PLR0913 - transition fields
     *,
     reason: str | None = None,
 ) -> None:
-    if target not in LISTING_TRANSITIONS[ListingStatus(listing.status)]:
+    returned_after_release = (
+        listing.kind == LOST_AND_FOUND_KIND
+        and target == ListingStatus.COMPLETED
+        and listing.status in (ListingStatus.ACTIVE, ListingStatus.EXPIRED)
+    )
+    if (
+        not returned_after_release
+        and target not in LISTING_TRANSITIONS[ListingStatus(listing.status)]
+    ):
         raise ProblemError(CONFLICT)
     previous = listing.status
     listing.status = target
@@ -2765,7 +2776,7 @@ async def reject_pending(session: AsyncSession, listing: Listing, reason: str) -
 
 
 async def has_executor(session: AsyncSession, listing_id: UUID) -> bool:
-    """Whether a help request already has the selected executor."""
+    """Whether a listing already has an accepted reserve selection."""
     selected = await session.scalar(
         select(Interaction.id).where(
             Interaction.listing_id == listing_id,
@@ -2919,14 +2930,18 @@ async def claim_listing(  # noqa: PLR0913, PLR0917 - aggregate claim
     one. Returns whether the claim already updated the listing, so the caller
     does not bump its version twice.
     """
-    if target == InteractionStatus.ACCEPTED and listing.kind == "help":
+    if target == InteractionStatus.ACCEPTED and listing.kind in RESERVE_SELECTION_KINDS:
         # The author selects one application; the remaining ones stay pending
         # as a reserve. The partial unique index backs this check up.
         if listing.status != ListingStatus.ACTIVE:
             raise ProblemError(CONFLICT)
         interaction.executor = True
         change_listing(
-            session, listing, ListingStatus.BUSY, actor_id, "executor_selected"
+            session,
+            listing,
+            ListingStatus.BUSY,
+            actor_id,
+            "executor_selected" if listing.kind == "help" else "response_selected",
         )
         return True
     if (
@@ -2976,6 +2991,16 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     if listing.kind == "purchase" and (
         target not in (InteractionStatus.COMPLETED, InteractionStatus.NO_SHOW)
         or (target == InteractionStatus.COMPLETED and completion_method is None)
+    ):
+        raise ProblemError(CONFLICT)
+    if (
+        listing.kind == LOST_AND_FOUND_KIND
+        and target == InteractionStatus.COMPLETED
+        and interaction.status == InteractionStatus.NO_SHOW
+        and (
+            listing.status == ListingStatus.COMPLETED
+            or await has_executor(session, listing.id)
+        )
     ):
         raise ProblemError(CONFLICT)
     settings = settings or get_settings()
@@ -3097,7 +3122,10 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     # ending any interaction releases it. Help requests stay active while
     # applications are pending and become busy only for the selected executor,
     # whose refusal or cancellation returns the request to the reserve.
-    releases_slot = listing.kind != "help" or previous == InteractionStatus.ACCEPTED
+    releases_slot = (
+        listing.kind not in RESERVE_SELECTION_KINDS
+        or previous == InteractionStatus.ACCEPTED
+    )
     if listing.kind == "event":
         if (
             target == InteractionStatus.CANCELLED
@@ -3134,12 +3162,21 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         listing.version += 1
     elif (
         target == InteractionStatus.COMPLETED
-        and listing.status == ListingStatus.BUSY
         and listing.kind != "purchase"
+        and (
+            listing.status == ListingStatus.BUSY
+            or (
+                listing.kind == LOST_AND_FOUND_KIND
+                and listing.status in (ListingStatus.ACTIVE, ListingStatus.EXPIRED)
+            )
+        )
     ):
         change_listing(session, listing, ListingStatus.COMPLETED, actor_id, "completed")
-        if listing.kind == "help":
-            await reject_pending(session, listing, "help_completed")
+        if listing.kind in RESERVE_SELECTION_KINDS:
+            reserve_reason = (
+                "help_completed" if listing.kind == "help" else "listing_completed"
+            )
+            await reject_pending(session, listing, reserve_reason)
         await clear_waitlist(session, listing, "listing_completed")
     elif not claimed:
         listing.version += 1

@@ -4,13 +4,14 @@ from collections import defaultdict
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import lazyload
+from sqlalchemy.orm import joinedload, lazyload
 
 from campus.core.data_export import register_export_section
 from campus.core.web import Instant
+from campus.modules.listings.api import LostAndFoundOutput
 from campus.modules.listings.models import Interaction, Listing, ListingEvent
 
 
@@ -38,6 +39,9 @@ class ListingRecord(BaseModel):
     created_at: Instant
     updated_at: Instant
     expires_at: Instant | None
+    lost_and_found_details: LostAndFoundOutput | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class InteractionRecord(BaseModel):
@@ -65,6 +69,9 @@ class EventRecord(BaseModel):
 
 
 class InteractionWithHistory(InteractionRecord):
+    claim_description: str | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     chronology: list[EventRecord]
 
 
@@ -72,7 +79,7 @@ class InteractionWithHistory(InteractionRecord):
 async def export_listings(session: AsyncSession, user_id: UUID) -> list[ListingRecord]:
     rows = await session.scalars(
         select(Listing)
-        .options(lazyload("*"))
+        .options(lazyload("*"), joinedload(Listing.lost_and_found))
         .where(Listing.author_id == user_id)
         .order_by(Listing.id)
     )
@@ -117,6 +124,9 @@ async def export_interactions(
     return [
         InteractionWithHistory(
             **InteractionRecord.model_validate(row).model_dump(),
+            claim_description=row.claim_description
+            if row.participant_id == user_id
+            else None,
             chronology=chronology.get(row.id, []),
         )
         for row in rows

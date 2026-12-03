@@ -53,6 +53,7 @@ class CreateActionsSheet extends ConsumerWidget {
       if (canCreate) ...[
         (l.listingKindSkill, '/skills/new', Icons.school_outlined),
         (l.listingKindHelp, '/help/new', Icons.volunteer_activism_outlined),
+        (l.listingKindLostAndFound, '/lost-and-found/new', Icons.manage_search),
       ],
       if (canCreate || offlineItems) ...[
         (l.listingKindEvent, '/event/new', Icons.event_outlined),

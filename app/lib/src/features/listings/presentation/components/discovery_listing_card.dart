@@ -8,6 +8,7 @@ import '../../../../core/design_system/theme/campus_colors.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../domain/event.dart';
 import '../../domain/feed.dart';
+import '../../domain/lost_and_found.dart';
 import '../../domain/purchase.dart';
 import '../../domain/skills.dart';
 import '../listing_photos.dart';
@@ -42,6 +43,8 @@ class DiscoveryListingCard extends StatelessWidget {
     final hasPreview = item.previewUrl?.isNotEmpty ?? false;
     final details = [
       item.authorName,
+      if (item.lostAndFoundDetails case final notice?)
+        lostAndFoundDirectionLabel(l, notice.direction),
       if (isPurchase(item)) purchaseCollectedLabel(l, item),
       if (kind == FeedKind.loan && item.loanDays != null)
         l.loanPeriodShort(item.loanDays!),
@@ -106,7 +109,7 @@ class DiscoveryListingCard extends StatelessWidget {
           ],
         ),
         Text(
-          item.title,
+          listingDisplayTitle(l, item),
           style: compact
               ? typography.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -217,6 +220,7 @@ class _ListingKindIcon extends StatelessWidget {
       FeedKind.publication => Icons.campaign_outlined,
       FeedKind.event => Icons.event_outlined,
       FeedKind.help => Icons.volunteer_activism_outlined,
+      FeedKind.lostAndFound => Icons.manage_search,
       FeedKind.purchase => Icons.shopping_basket_outlined,
       null => Icons.article_outlined,
     };

@@ -52,6 +52,7 @@ from campus.modules.listings import (
     ListingEvent,
 )
 from campus.modules.reputation.models import (
+    REVIEW_KINDS,
     NoShowMark,
     NoShowStatus,
     ProfileAggregate,
@@ -151,6 +152,7 @@ def _pair_interactions(user_id: UUID) -> Any:
         .join(Listing, Listing.id == Interaction.listing_id)
         .where(
             or_(Listing.author_id == user_id, Interaction.participant_id == user_id),
+            Listing.kind.in_(REVIEW_KINDS),
             _completed(),
             finished.is_not(None),
         )

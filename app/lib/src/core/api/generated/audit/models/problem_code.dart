@@ -162,6 +162,12 @@ enum ProblemCodeValue {
   loanNotReturnedForbidden("loan_not_returned_forbidden"),
   loanNotReturnedTooEarly("loan_not_returned_too_early"),
   loanNotReturnedUnavailable("loan_not_returned_unavailable"),
+  lostAndFoundClaimInvalid("lost_and_found_claim_invalid"),
+  lostAndFoundDateInvalid("lost_and_found_date_invalid"),
+  lostAndFoundDocumentPhotosForbidden(
+    "lost_and_found_document_photos_forbidden",
+  ),
+  lostAndFoundPlaceInvalid("lost_and_found_place_invalid"),
   meetingPlaceInvalid("meeting_place_invalid"),
   meetingStale("meeting_stale"),
   meetingStateConflict("meeting_state_conflict"),
@@ -715,6 +721,18 @@ sealed class ProblemCode {
   );
   static const loanNotReturnedUnavailable = ProblemCodeKnown(
     ProblemCodeValue.loanNotReturnedUnavailable,
+  );
+  static const lostAndFoundClaimInvalid = ProblemCodeKnown(
+    ProblemCodeValue.lostAndFoundClaimInvalid,
+  );
+  static const lostAndFoundDateInvalid = ProblemCodeKnown(
+    ProblemCodeValue.lostAndFoundDateInvalid,
+  );
+  static const lostAndFoundDocumentPhotosForbidden = ProblemCodeKnown(
+    ProblemCodeValue.lostAndFoundDocumentPhotosForbidden,
+  );
+  static const lostAndFoundPlaceInvalid = ProblemCodeKnown(
+    ProblemCodeValue.lostAndFoundPlaceInvalid,
   );
   static const meetingPlaceInvalid = ProblemCodeKnown(
     ProblemCodeValue.meetingPlaceInvalid,

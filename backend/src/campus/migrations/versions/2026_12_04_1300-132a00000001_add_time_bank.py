@@ -1,14 +1,14 @@
 """Add time-bank accounts, ledger and paid service duration.
 
 Revision ID: 132a00000001
-Revises: 134a00000001
+Revises: 138a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "132a00000001"
-down_revision = "134a00000001"
+down_revision = "138a00000001"
 branch_labels = None
 depends_on = None
 

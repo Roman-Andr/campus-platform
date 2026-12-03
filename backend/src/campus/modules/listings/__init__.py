@@ -17,6 +17,7 @@ from campus.modules.listings.api import (
 from campus.modules.listings.event_api import router
 from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
+    LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
     PURCHASE_PAID,
     AttendanceMode,
@@ -139,6 +140,7 @@ __all__ = [
     "LISTING_TRANSITIONS",
     "LOAN_IN_PROGRESS",
     "LOAN_PERIOD_INVALID",
+    "LOST_AND_FOUND_KIND",
     "PERMANENT_KINDS",
     "PURCHASE_PAID",
     "RELATED_INTERACTION_STATUSES",

@@ -23,6 +23,7 @@ import '../application/waitlist.dart';
 import '../domain/feed.dart';
 import '../domain/help.dart';
 import '../domain/loan.dart';
+import '../domain/lost_and_found.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'components/discovery_listing_card.dart';
@@ -210,7 +211,7 @@ class OwnListingsTab extends ConsumerWidget {
           TaskCard(
             key: ValueKey(item.id),
             data: TaskCardData(
-              title: item.title,
+              title: listingDisplayTitle(l, item),
               detail: listingKindName(l, item.kind),
               status: StatusViewData(label: listingStatusLabel(l, item.status)),
             ),
@@ -497,7 +498,11 @@ class ParticipationTile extends ConsumerWidget {
     final path = interactionTimelinePath(item.listingId, item.id);
     return TaskCard(
       data: TaskCardData(
-        title: item.listing.title,
+        title: lostAndFoundTitle(
+          l,
+          item.listing.title,
+          item.listing.lostAndFoundDetails,
+        ),
         detail: detail,
         status: StatusViewData(
           label:

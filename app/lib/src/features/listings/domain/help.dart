@@ -3,6 +3,7 @@ import 'package:clock/clock.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
+import 'lost_and_found.dart';
 
 /// The kind of a listing where the author asks the community for help
 /// (ТЗ п. 5.1.1, модуль 4, п. 11).
@@ -39,7 +40,10 @@ String helpDeadlineError(
   HelpDeadlineIssue.beyondLifetime => l.helpDeadlineTooLate(lifetimeDays),
 };
 
-/// Whether [userId] may apply to [listing]; [mine] is their participation.
+bool usesReserveSelection(ListingOutput listing) =>
+    isHelpRequest(listing) || listing.kind == lostAndFoundKind;
+
+/// Whether [userId] may respond to [listing]; [mine] is their participation.
 ///
 /// The author never responds to their own request, and one account keeps at
 /// most one active application. A busy request has an executor, but an
@@ -49,7 +53,7 @@ bool helpCanRespond(
   String? userId,
   Iterable<InteractionOutput> mine,
 ) {
-  if (userId == null || !isHelpRequest(listing)) return false;
+  if (userId == null || !usesReserveSelection(listing)) return false;
   if (listing.status != ListingStatus.active) return false;
   if (listing.authorId == userId) return false;
   return !mine.any(
@@ -62,7 +66,7 @@ bool helpCanRespond(
 /// Whether the application of [item] waits in the reserve while another
 /// respondent is already the executor.
 bool helpIsReserve(ListingOutput listing, InteractionOutput item) =>
-    isHelpRequest(listing) &&
+    usesReserveSelection(listing) &&
     listing.status == ListingStatus.busy &&
     item.status == InteractionStatus.pending;
 
