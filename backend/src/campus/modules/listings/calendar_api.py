@@ -4,6 +4,7 @@ import hashlib
 import secrets
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
@@ -46,7 +47,9 @@ PRIVATE_HEADERS = {
     "Referrer-Policy": "no-referrer",
 }
 TOKEN_BYTES = 32
-MISSING_CALENDAR = {404: {"model": Problem, "description": "Calendar unavailable."}}
+MISSING_CALENDAR: dict[int | str, dict[str, Any]] = {
+    404: {"model": Problem, "description": "Calendar unavailable."}
+}
 EXPORTABLE_INTERACTIONS = (
     InteractionStatus.ACCEPTED,
     InteractionStatus.COMPLETED,

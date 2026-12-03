@@ -22,7 +22,7 @@ from tests.test_listings_skills import (
     publish_skill,
     slot,
 )
-from tests.test_profile import Account, Places
+from tests.test_profile import Account, Places, moscow_profile
 
 __all__ = ["auth", "borrower", "long_lived_test_access", "owner", "places", "staff"]
 SETTINGS_PATH = "/api/v1/me/calendar-feed"
@@ -147,7 +147,7 @@ async def test_event_feed_scope_reschedule_and_cancellation_retention(
     assert changed.status_code == 200, changed.text
     updated = entries(await client.get(borrower_url))[uid]
     assert updated.decoded("DTSTART") == later.astimezone(UTC)
-    assert int(updated["SEQUENCE"]) > int(old["SEQUENCE"])
+    assert int(str(updated["SEQUENCE"])) > int(str(old["SEQUENCE"]))
     assert updated.decoded("LAST-MODIFIED") >= old.decoded("LAST-MODIFIED")
 
     cancelled = await request(
@@ -157,7 +157,7 @@ async def test_event_feed_scope_reschedule_and_cancellation_retention(
     for url in (owner_url, borrower_url):
         entry = entries(await client.get(url))[uid]
         assert entry["STATUS"] == "CANCELLED"
-        assert int(entry["SEQUENCE"]) > int(updated["SEQUENCE"])
+        assert int(str(entry["SEQUENCE"])) > int(str(updated["SEQUENCE"]))
         assert "Room closed" not in entry.to_ical().decode()
     with time_machine.travel(clock.now() + timedelta(days=1, seconds=1), tick=False):
         assert entries(await client.get(owner_url)) == {}
@@ -178,17 +178,28 @@ async def test_withdrawal_and_rejoining_keep_one_event_uid(
     assert cancelled.status_code == 200, cancelled.text
     tombstone = entries(await client.get(url))[uid]
     assert tombstone["STATUS"] == "CANCELLED"
-    assert int(tombstone["SEQUENCE"]) > int(previous["SEQUENCE"])
+    assert int(str(tombstone["SEQUENCE"])) > int(str(previous["SEQUENCE"]))
     assert (await signup(borrower, listing)).json()["result"] == "registered"
     restored = entries(await client.get(url))[uid]
     assert restored["STATUS"] == "CONFIRMED"
-    assert int(restored["SEQUENCE"]) > int(tombstone["SEQUENCE"])
+    assert int(str(restored["SEQUENCE"])) > int(str(tombstone["SEQUENCE"]))
 
 
 async def test_single_event_respects_card_visibility(
-    owner: Account, borrower: Account, staff: Account
+    owner: Account, borrower: Account, staff: Account, places: Places
 ) -> None:
     client = owner.auth.client
+    remote = await queuer(owner.auth, places, 2)
+    assert (
+        await remote.put(
+            moscow_profile(
+                places,
+                city_id=str(places.perm),
+                dormitory_id=str(places.perm_dormitory),
+                faculty_id=str(places.perm_faculty),
+            )
+        )
+    ).status_code == 200
     listing = await event(owner, audience="students")
     path = f"/api/v1/events/{listing['id']}.ics"
     assert (await client.get(path)).status_code == 401
@@ -199,9 +210,10 @@ async def test_single_event_respects_card_visibility(
             response.headers["Content-Disposition"]
             == 'attachment; filename="campus-event.ics"'
         )
-    denied = await client.get(path, headers=staff.headers)
-    assert denied.status_code == 404
-    assert denied.headers["Content-Type"] == "application/problem+json"
+    for account in (staff, remote):
+        denied = await client.get(path, headers=account.headers)
+        assert denied.status_code == 404
+        assert denied.headers["Content-Type"] == "application/problem+json"
     community = await event(owner, audience="community")
     resource = await client.get(
         f"/api/v1/events/{community['id']}.ics", headers=staff.headers
@@ -259,13 +271,13 @@ async def test_lesson_calendar_uses_only_confirmed_time_and_checks_both_parties(
     assert agreed.status_code == 200, agreed.text
     moved = entries(await client.get(urls[1]))[uid]
     assert moved.decoded("DTSTART") == later.astimezone(UTC)
-    assert int(moved["SEQUENCE"]) > int(first["SEQUENCE"])
+    assert int(str(moved["SEQUENCE"])) > int(str(first["SEQUENCE"]))
 
     cancelled = await move(borrower, listing, interaction, "cancelled")
     assert cancelled.status_code == 200, cancelled.text
     tombstone = entries(await client.get(urls[1]))[uid]
     assert tombstone["STATUS"] == "CANCELLED"
-    assert int(tombstone["SEQUENCE"]) > int(moved["SEQUENCE"])
+    assert int(str(tombstone["SEQUENCE"])) > int(str(moved["SEQUENCE"]))
 
 
 def test_feed_credential_is_redacted_in_logs_and_reported_request_urls() -> None:
