@@ -253,6 +253,7 @@ class ChatMessage(Base):
     )
     client_id: Mapped[UUID]
     sequence: Mapped[int] = mapped_column(BigInteger)
+    via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     # The message this one quotes; validated to be in the same chat and
     # visible when the reply is sent. No FK: messages are partitioned.
@@ -309,6 +310,7 @@ class ChatMessageArchive(Base):
     )
     client_id: Mapped[UUID]
     sequence: Mapped[int] = mapped_column(BigInteger)
+    via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     reply_to_id: Mapped[UUID | None]
     version: Mapped[int] = mapped_column(default=1)
@@ -342,6 +344,7 @@ class ChatMessageHistory(Base):
     sender_id: Mapped[UUID]
     client_id: Mapped[UUID]
     sequence: Mapped[int] = mapped_column(BigInteger)
+    via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
     text: Mapped[str] = mapped_column(Text)
     reply_to_id: Mapped[UUID | None]
     version: Mapped[int]

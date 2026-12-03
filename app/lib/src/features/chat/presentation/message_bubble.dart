@@ -15,6 +15,7 @@ class MessageBubble extends StatelessWidget {
     this.sender,
     this.time,
     this.edited = false,
+    this.viaAssistant = false,
     this.delivery,
     this.deliveryLabel,
     this.highlighted = false,
@@ -33,6 +34,7 @@ class MessageBubble extends StatelessWidget {
   final String? sender;
   final String? time;
   final bool edited;
+  final bool viaAssistant;
   final MessageDelivery? delivery;
   final String? deliveryLabel;
   final bool highlighted;
@@ -133,6 +135,8 @@ class MessageBubble extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                        if (viaAssistant)
+                          Text(l10n.timelineViaAssistant, style: metadata),
                         ?quote,
                         ?photos,
                         if (text.isNotEmpty)

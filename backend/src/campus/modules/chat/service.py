@@ -31,6 +31,7 @@ from campus.core.i18n import N_
 from campus.core.outbox import add_message
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
+from campus.core.web.routing import member_action_actor
 from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHATS,
@@ -1018,6 +1019,7 @@ async def post_message(  # noqa: PLR0912, PLR0913 - message workflow
         text=text,
         reply_to_id=reply_to_id,
         version=1,
+        via_assistant=member_action_actor.get() == sender_id,
         created_at=now,
     )
     session.add(message)

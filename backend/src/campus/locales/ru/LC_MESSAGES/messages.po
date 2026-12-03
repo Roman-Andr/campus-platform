@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 04:47+0300\n"
+"POT-Creation-Date: 2026-12-03 23:39+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -132,6 +132,9 @@ msgstr ""
 "Для вас освободилось место в очереди. Подтвердите его до истечения "
 "таймера."
 
+msgid "A place is taken, or you join the queue if you chose that option."
+msgstr "Вы займёте место или встанете в очередь, если выбрали этот вариант."
+
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr "Оценка — целое число звёзд от 1 до 5."
 
@@ -164,17 +167,44 @@ msgstr "По вашей апелляции принято решение."
 msgid "A share with a recorded payment cannot be withdrawn."
 msgstr "Из доли с отметкой об оплате нельзя выйти."
 
+msgid "AI provider consent required"
+msgstr "Требуется согласие на передачу запросов ИИ-провайдеру"
+
+msgid "AI quota exceeded"
+msgstr "Исчерпана квота ИИ"
+
+msgid "AI settings have changed. Reload and try again."
+msgstr "Настройки ИИ изменились. Обновите страницу и повторите попытку."
+
+msgid "AI temporarily unavailable"
+msgstr "ИИ временно недоступен"
+
+#, python-brace-format, python-format
+msgid "AI usage has reached {percent}% of the monthly quota."
+msgstr "Расход ИИ достиг {percent}% месячной квоты."
+
 msgid "Accepted interactions can only be cancelled with a reason."
 msgstr "Принятые взаимодействия можно отменить только с указанием причины."
 
 msgid "Account blocked"
 msgstr "Аккаунт заблокирован"
 
+msgid "Account deletion pending"
+msgstr "Аккаунт ожидает удаления"
+
+msgid "Account deletion postponed"
+msgstr "Удаление аккаунта отложено"
+
 msgid "Add a backup email to keep signing in if your university mailbox closes."
-msgstr "Добавьте резервный адрес, чтобы сохранить доступ, если почта вуза закроется."
+msgstr ""
+"Добавьте резервный адрес, чтобы сохранить доступ, если почта вуза "
+"закроется."
 
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
+
+msgid "An assistant reply is already in progress"
+msgstr "Ассистент уже отвечает"
 
 msgid "An email domain's host and account type are fixed"
 msgstr "Имя почтового домена и тип аккаунта изменить нельзя"
@@ -191,6 +221,17 @@ msgstr "Сбросить ваш второй фактор может тольк�
 #, python-brace-format
 msgid "Another complaint reason already uses the code {code}."
 msgstr "Другой причиной жалобы уже используется код {code}."
+
+msgid "Apply to help"
+msgstr "Откликнуться на просьбу о помощи"
+
+msgid "Ask again to propose more actions."
+msgstr "Чтобы предложить ещё действия, отправьте новый запрос."
+
+msgid "Ask for a new proposal or open the listing to see current options."
+msgstr ""
+"Попросите составить новое предложение или откройте объявление, чтобы "
+"увидеть доступные варианты."
 
 msgid "Ask the organiser before leaving the purchase."
 msgstr "Попросите организатора перед выходом из закупки."
@@ -239,11 +280,20 @@ msgstr "Некорректный запрос"
 msgid "Book the listing instead of joining its queue."
 msgstr "Забронируйте объявление вместо того, чтобы вставать в очередь."
 
+msgid "Book this item"
+msgstr "Забронировать вещь"
+
+msgid "Browse or search listings"
+msgstr "Поиск и просмотр объявлений"
+
 msgid "Campus account security notification"
 msgstr "Уведомление о безопасности аккаунта Кампус"
 
 msgid "Campus administrator transition deferred"
 msgstr "Переход администратора Кампуса отложен"
+
+msgid "Cancel my participation"
+msgstr "Отменить своё участие"
 
 msgid "Cancel your application before joining the queue."
 msgstr "Отмените заявку, чтобы встать в очередь."
@@ -269,6 +319,9 @@ msgstr "Чат недоступен"
 msgid "Chat not found"
 msgstr "Чат не найден"
 
+msgid "Check the listing for its scheduled time or choose another event."
+msgstr "Уточните время в объявлении или выберите другое мероприятие."
+
 #, python-brace-format
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr "Выберите файл CSV размером не более {max_bytes} байт."
@@ -281,7 +334,8 @@ msgstr "Выберите причину жалобы"
 
 msgid "Choose a corrective dispute action only when upholding a dispute appeal."
 msgstr ""
-"Выберите действие по спору только при удовлетворении апелляции на его решение."
+"Выберите действие по спору только при удовлетворении апелляции на его "
+"решение."
 
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
@@ -375,6 +429,9 @@ msgstr "Требуется подтверждённая принадлежнос
 msgid "Connect the second factor first."
 msgstr "Сначала подключите второй фактор."
 
+msgid "Continue on the Campus screen to choose the details."
+msgstr "Уточните детали на экране Кампуса."
+
 msgid "Could not revoke realtime access."
 msgstr "Не удалось отключить соединения в реальном времени."
 
@@ -386,6 +443,9 @@ msgstr "Необходимо принять актуальные докумен�
 
 msgid "DNS labels can contain at most 63 characters."
 msgstr "В каждой части доменного имени должно быть не более 63 символов."
+
+msgid "Deleted user"
+msgstr "Удалённый пользователь"
 
 #, python-brace-format
 msgid "Describe the decision in 1 to {max} characters."
@@ -444,6 +504,11 @@ msgstr "Состав группы определяется объявление�
 msgid "Has an invalid format."
 msgstr "Неверный формат."
 
+msgid ""
+"I reached the limit for Campus lookups. Ask a more specific question to "
+"continue."
+msgstr "Достигнут лимит поиска в Кампусе. Уточните вопрос, чтобы продолжить."
+
 msgid "Idempotency key missing"
 msgstr "Нет ключа идемпотентности"
 
@@ -494,6 +559,9 @@ msgstr "Некорректная причина спора"
 
 msgid "Invalid help deadline"
 msgstr "Неверный срок актуальности запроса"
+
+msgid "Invalid help location"
+msgstr "Некорректное место помощи"
 
 msgid "Invalid idempotency key"
 msgstr "Неверный ключ идемпотентности"
@@ -554,6 +622,15 @@ msgstr "Неверный поисковый запрос."
 
 msgid "Invalid sign-in code"
 msgstr "Неверный код входа"
+
+msgid "Invalid skill tags"
+msgstr "Некорректные теги навыка"
+
+msgid "Join the waitlist"
+msgstr "Встать в очередь"
+
+msgid "Join this group purchase"
+msgstr "Присоединиться к закупке"
 
 msgid "Last administrator"
 msgstr "Последний администратор"
@@ -748,6 +825,27 @@ msgstr "Использовать код взаимодействия могут 
 msgid "Only {available} units are available."
 msgstr "Доступно только {available} ед."
 
+msgid "Open Campus to download your data before the export expires."
+msgstr "Откройте Кампус, чтобы скачать свои данные до истечения срока выгрузки."
+
+msgid "Open the event to check availability or join the waitlist."
+msgstr "Откройте мероприятие, чтобы проверить наличие мест или встать в очередь."
+
+msgid ""
+"Open the listing for current availability and alternatives like the "
+"waitlist."
+msgstr ""
+"Откройте объявление, чтобы проверить наличие мест и доступные варианты, "
+"например очередь."
+
+msgid "Open the regular Campus screen to do this yourself."
+msgstr ""
+"Откройте соответствующий экран Кампуса и выполните действие "
+"самостоятельно."
+
+msgid "Outstanding obligations prevent account deletion"
+msgstr "Невыполненные обязательства препятствуют удалению аккаунта"
+
 msgid "Personal messaging with this user is not available."
 msgstr "Личные сообщения этому пользователю недоступны."
 
@@ -798,6 +896,21 @@ msgstr "Подтверждение по QR недоступно"
 
 msgid "Quiet hours must start and end at different times."
 msgstr "Начало и конец тихих часов должны различаться."
+
+msgid "Read a listing"
+msgstr "Просмотр объявления"
+
+msgid "Read a public profile"
+msgstr "Просмотр публичного профиля"
+
+msgid "Read my bookings, sign-ups and applications"
+msgstr "Просмотр моих броней, записей и откликов"
+
+msgid "Read my listings"
+msgstr "Просмотр моих объявлений"
+
+msgid "Read my waitlist entries"
+msgstr "Просмотр моих мест в очередях"
 
 msgid "Realtime history expired"
 msgstr "История реального времени устарела"
@@ -860,6 +973,9 @@ msgstr "Запрос не выполнен"
 msgid "Requests that change data need an Idempotency-Key header."
 msgstr "Изменяющему запросу нужен заголовок Idempotency-Key."
 
+msgid "Resource bookings are unavailable in Campus yet."
+msgstr "Бронирование ресурсов пока недоступно в Кампусе."
+
 msgid "Retire this entry and use a separate host for new accounts."
 msgstr "Деактивируйте запись и укажите другой домен для новых аккаунтов."
 
@@ -884,6 +1000,9 @@ msgstr "Требуется второй фактор"
 msgid "Send the current settings version to replace muted chats."
 msgstr "Укажите текущую версию настроек, чтобы заменить список отключённых чатов."
 
+msgid "Send this message"
+msgstr "Отправить сообщение"
+
 msgid "Session not found"
 msgstr "Сессия не найдена"
 
@@ -894,11 +1013,17 @@ msgstr "Сократите комментарий до {max} символов."
 msgid "Sign in to the web panel to continue."
 msgstr "Чтобы продолжить, войдите в веб-панель."
 
+msgid "Sign up for this event"
+msgstr "Записаться на мероприятие"
+
 msgid "Sign-in attempts exceeded"
 msgstr "Превышено число попыток входа"
 
 msgid "Sign-in code expired or already used"
 msgstr "Код входа истёк или уже использован"
+
+msgid "Some action parameters are invalid."
+msgstr "Некоторые параметры действия указаны неверно."
 
 msgid "Some fields of the request are invalid."
 msgstr "Некоторые поля запроса заполнены неверно."
@@ -948,9 +1073,15 @@ msgstr "Принадлежность нельзя изменить в текущ
 msgid "The area claim has changed."
 msgstr "Заявленная принадлежность к области изменилась."
 
+msgid "The assistant history was cleared"
+msgstr "История ассистента была очищена"
+
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"
 msgstr "Автор отменил объявление: {reason}"
+
+msgid "The author is notified of your application."
+msgstr "Автор получит уведомление о вашем отклике."
 
 msgid "The block must end in the future."
 msgstr "Срок блокировки должен истекать в будущем."
@@ -1007,8 +1138,9 @@ msgid ""
 "view your history. Verify a university email with a code to regain active"
 " status."
 msgstr ""
-"Окно подтверждения завершилось. Вы можете завершить начатые взаимодействия "
-"и посмотреть историю. Подтвердите почту вуза кодом, чтобы восстановить статус."
+"Окно подтверждения завершилось. Вы можете завершить начатые "
+"взаимодействия и посмотреть историю. Подтвердите почту вуза кодом, чтобы "
+"восстановить статус."
 
 #, python-brace-format
 msgid "The current volume is {taken} units."
@@ -1043,11 +1175,17 @@ msgstr ""
 "Спорное взаимодействие уже не в том состоянии, к которому применимо это "
 "действие."
 
+msgid "The embedding reserve must not exceed the monthly quota."
+msgstr "Резерв на эмбеддинги не должен превышать месячную квоту."
+
 msgid "The ephemeral chat state is temporarily unavailable. Try again later."
 msgstr "Временное состояние чата сейчас недоступно. Повторите попытку позже."
 
 msgid "The event cannot be judged"
 msgstr "Нельзя оценить мероприятие."
+
+msgid "The event is full"
+msgstr "На мероприятии нет мест"
 
 msgid "The event must start in the future and end after its start."
 msgstr "Мероприятие должно начинаться в будущем и заканчиваться после начала."
@@ -1087,6 +1225,9 @@ msgstr ""
 "Взаимодействие было отмечено как «не состоялось» до формирования этого "
 "QR-кода; снять отметку может только код, сформированный раньше."
 
+msgid "The item is held for you and the owner is notified."
+msgstr "Вещь будет забронирована за вами, а владелец получит уведомление."
+
 msgid "The item was already handed over"
 msgstr "Вещь уже выдана"
 
@@ -1103,8 +1244,14 @@ msgstr "Вещь выдана: займ завершается возврато�
 msgid "The listing and the interaction do not belong together."
 msgstr "Объявление и взаимодействие не относятся друг к другу."
 
+msgid "The listing has changed"
+msgstr "Объявление изменилось"
+
 msgid "The listing is closed; you are no longer in its queue."
 msgstr "Объявление закрыто; вы больше не в его очереди."
+
+msgid "The listing starts at a different time"
+msgstr "Мероприятие начинается в другое время"
 
 msgid "The listing state has changed."
 msgstr "Состояние объявления изменилось."
@@ -1293,6 +1440,9 @@ msgstr "Срок закрепления должен быть в будущем.
 msgid "The place is offered to another participant."
 msgstr "Место предложено другому участнику."
 
+msgid "The proposal has expired"
+msgstr "Срок предложения истёк"
+
 msgid "The purchase composition is fixed."
 msgstr "Состав закупки зафиксирован."
 
@@ -1311,6 +1461,9 @@ msgstr "Сервер реального времени временно недо
 #, python-brace-format
 msgid "The reason must be at most {max} characters."
 msgstr "Причина должна быть не длиннее {max} символов."
+
+msgid "The recipient will receive the message below when you press Send."
+msgstr "Получатель увидит сообщение ниже, когда вы нажмёте «Отправить»."
 
 #, python-brace-format
 msgid "The reply text is from 1 to {max} characters."
@@ -1381,6 +1534,9 @@ msgstr "Второй фактор уже подключён."
 
 msgid "The selected campus city does not exist"
 msgstr "Выбранного города-кампуса нет в справочнике"
+
+msgid "The selected units are reserved for you. No payment is made here."
+msgstr "Выбранное количество будет закреплено за вами. Оплата проводится отдельно."
 
 msgid ""
 "The server has no trusted acceptance time for this interaction and cannot"
@@ -1465,6 +1621,9 @@ msgstr "Этот одноразовый QR-код уже использован.
 msgid "This participant has no mark at the event."
 msgstr "У этого участника нет отметки на мероприятии."
 
+msgid "This proposal has already been resolved"
+msgstr "По этому предложению уже принято решение"
+
 msgid "This public key is already registered to another device session."
 msgstr "Этот открытый ключ уже зарегистрирован в другой сессии устройства."
 
@@ -1518,6 +1677,16 @@ msgstr "Укажите часовой пояс из базы IANA."
 
 msgid "Use a wall time without a UTC offset."
 msgstr "Укажите время без смещения часового пояса."
+
+#, python-brace-format
+msgid "Use up to {count} tags, each between 1 and {length} characters."
+msgstr ""
+"Используйте не более {count} тегов длиной от 1 до {length} символов "
+"каждый."
+
+#, python-brace-format
+msgid "Use up to {length} characters for the location."
+msgstr "Укажите место длиной не более {length} символов."
 
 msgid "Vote that the event did not take place within 7 days after it ended."
 msgstr ""
@@ -1584,11 +1753,17 @@ msgstr "У вас нет предложения места."
 msgid "You have no pending request to leave."
 msgstr "У вас нет активного запроса на выход."
 
+msgid "You join the end of the queue and the organizer is notified."
+msgstr "Вы займёте последнее место в очереди, а организатор получит уведомление."
+
 msgid "You were selected to help with the request."
 msgstr "Вас выбрали исполнителем заявки о помощи."
 
 msgid "Your Campus account status has changed"
 msgstr "Статус вашего аккаунта в Кампусе изменился"
+
+msgid "Your Campus data export is ready"
+msgstr "Выгрузка ваших данных Кампуса готова"
 
 msgid "Your Campus e-mail confirmation code"
 msgstr "Ваш код подтверждения почты в Кампус"
@@ -1606,6 +1781,14 @@ msgstr ""
 "вуза или назначьте другого администратора."
 
 msgid ""
+"Your account could not be deleted while there are outstanding "
+"obligations. Deletion will continue automatically once they have been "
+"resolved."
+msgstr ""
+"Аккаунт не удалён из-за невыполненных обязательств. Удаление продолжится "
+"автоматически после их выполнения."
+
+msgid ""
 "Your account e-mail addresses have changed. If this was not you, contact "
 "support."
 msgstr ""
@@ -1621,90 +1804,12 @@ msgstr "Ваш контент скрыт до рассмотрения жало�
 msgid "Your meeting starts soon."
 msgstr "Скоро встреча."
 
+msgid "Your participation is cancelled. The other party may be notified."
+msgstr "Ваше участие будет отменено. Другая сторона может получить уведомление."
+
 msgid "Your place offer has expired."
 msgstr "Срок вашего предложения места истёк."
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
-
-msgid "Deleted user"
-msgstr "Удалённый пользователь"
-
-msgid "Account deletion pending"
-msgstr "Аккаунт ожидает удаления"
-
-msgid "Outstanding obligations prevent account deletion"
-msgstr "Невыполненные обязательства препятствуют удалению аккаунта"
-
-msgid "Account deletion postponed"
-msgstr "Удаление аккаунта отложено"
-
-msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
-msgstr "Аккаунт не удалён из-за невыполненных обязательств. Удаление продолжится автоматически после их выполнения."
-
-msgid "Open Campus to download your data before the export expires."
-msgstr "Откройте Кампус, чтобы скачать свои данные до истечения срока выгрузки."
-
-msgid "Your Campus data export is ready"
-msgstr "Выгрузка ваших данных Кампуса готова"
-
-msgid "AI provider consent required"
-msgstr "Требуется согласие на передачу запросов ИИ-провайдеру"
-
-msgid "AI quota exceeded"
-msgstr "Исчерпана квота ИИ"
-
-msgid "AI temporarily unavailable"
-msgstr "ИИ временно недоступен"
-
-msgid "AI usage has reached {percent}% of the monthly quota."
-msgstr "Расход ИИ достиг {percent}% месячной квоты."
-
-msgid "Invalid skill tags"
-msgstr "Некорректные теги навыка"
-
-msgid "Use up to {count} tags, each between 1 and {length} characters."
-msgstr "Используйте не более {count} тегов длиной от 1 до {length} символов каждый."
-
-msgid "Invalid help location"
-msgstr "Некорректное место помощи"
-
-msgid "Use up to {length} characters for the location."
-msgstr "Укажите место длиной не более {length} символов."
-
-msgid "AI settings have changed. Reload and try again."
-msgstr "Настройки ИИ изменились. Обновите страницу и повторите попытку."
-
-msgid "The embedding reserve must not exceed the monthly quota."
-msgstr "Резерв на эмбеддинги не должен превышать месячную квоту."
-
-msgid "An assistant reply is already in progress"
-msgstr "Ассистент уже отвечает"
-
-msgid "The assistant history was cleared"
-msgstr "История ассистента была очищена"
-
-msgid "Browse or search listings"
-msgstr "Поиск и просмотр объявлений"
-
-msgid ""
-"I reached the limit for Campus lookups. Ask a more specific question to "
-"continue."
-msgstr ""
-"Достигнут лимит поиска в Кампусе. Уточните вопрос, чтобы продолжить."
-
-msgid "Read a listing"
-msgstr "Просмотр объявления"
-
-msgid "Read a public profile"
-msgstr "Просмотр публичного профиля"
-
-msgid "Read my bookings, sign-ups and applications"
-msgstr "Просмотр моих броней, записей и откликов"
-
-msgid "Read my listings"
-msgstr "Просмотр моих объявлений"
-
-msgid "Read my waitlist entries"
-msgstr "Просмотр моих мест в очередях"

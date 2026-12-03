@@ -1279,6 +1279,50 @@ class ListingsClient {
     );
   }
 
+  /// Cancel My Listing Interaction
+  ///
+  /// Cancel one's own giveaway or loan booking, event signup or help application.
+  Future<models.InteractionOutput> cancelMyListingInteraction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required String interactionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(interactionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" +
+          Uri.encodeComponent(listingId) +
+          "/interactions/" +
+          Uri.encodeComponent(interactionId) +
+          "/cancel",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.InteractionOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// No Meeting State
   ///
   /// Both consents and the result of a no-meeting completion.

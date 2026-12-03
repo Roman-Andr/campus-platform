@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
+import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _cancel = CancelToken();
   final _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
+  final _actionKeys = MutationKeys();
+  final _resolvedActions = <String, AssistantActionCard>{};
+  final _actionErrors = <String, String>{};
   final _exchanges = <AssistantExchange>[];
   final _reply = StringBuffer();
   final _readCalls = <String>[];
@@ -66,7 +70,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           .history(_cancel, cursor: cursor);
       if (!mounted) return;
       setState(() {
-        if (cursor == null) _exchanges.clear();
+        if (cursor == null) {
+          _exchanges.clear();
+          _resolvedActions.clear();
+          _actionErrors.clear();
+        }
         _exchanges.addAll(page.items);
         _cursor = page.nextPage;
         _limit = page.messageMaxChars;
@@ -138,6 +146,63 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
       }
     }
+  }
+
+  Future<bool> _resolve(
+    AssistantActionCard card,
+    AssistantDecision decision,
+  ) async {
+    if (_busy) return false;
+    _start();
+    final key = '${card.id}/${decision.name}';
+    try {
+      final result = await ref
+          .read(assistantApiProvider)
+          .resolve(card, decision, _actionKeys.of(key), _cancel);
+      if (!mounted) return false;
+      _actionKeys.done(key);
+      setState(() {
+        _actionErrors.remove(card.id);
+        _resolvedActions[card.id] = result;
+      });
+      if (result.state == ActionState.executed &&
+          card.operation != 'draft_message') {
+        ref.invalidate(listingProvider(card.targetId));
+      }
+      return true;
+    } on Object catch (error) {
+      if (!mounted) return false;
+      final failure = ApiFailure.from(error);
+      final message = failure is ProblemFailure
+          ? failure.problem.detail ?? failure.problem.title
+          : _failureMessage(context.l10n, error);
+      setState(() => _actionErrors[card.id] = message);
+      if (failure is ProblemFailure) {
+        setState(() => _busy = false);
+        await _load();
+        if (mounted) setState(() => _actionErrors[card.id] = message);
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editAction(AssistantActionCard card) async {
+    if (!await _resolve(card, AssistantDecision.reject) || !mounted) return;
+    final l10n = context.l10n;
+    final target = '${card.targetLabel} (${card.targetId})';
+    _composer.text = l10n.assistantActionChange(card.label, target);
+    _composer.selection = TextSelection.collapsed(
+      offset: _composer.text.length,
+    );
+  }
+
+  void _selectOption(AssistantOption option) {
+    _composer.text = context.l10n.assistantActionChoice(
+      '${option.title} (${option.listingId})',
+    );
+    unawaited(_send());
   }
 
   Future<void> _reviewConsent() async {
@@ -258,6 +323,40 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         answer: exchange.answer,
                         readCalls: exchange.readCalls,
                         listingIds: exchange.listingIds,
+                        details: [
+                          for (final note
+                              in exchange.actionNotices ??
+                                  const <ActionNotice>[])
+                            AssistantNoticeView(
+                              notice: note,
+                              onChoice: canCompose ? _selectOption : null,
+                            ),
+                          for (final card
+                              in exchange.actions ??
+                                  const <AssistantActionCard>[])
+                            AssistantActionView(
+                              key: ValueKey(card.id),
+                              card: _resolvedActions[card.id] ?? card,
+                              error: _actionErrors[card.id],
+                              onConfirm: _busy
+                                  ? null
+                                  : () => _resolve(
+                                      card,
+                                      card.operation == 'draft_message'
+                                          ? AssistantDecision.sendDraft
+                                          : AssistantDecision.confirm,
+                                    ),
+                              onReject: _busy
+                                  ? null
+                                  : () => _resolve(
+                                      card,
+                                      AssistantDecision.reject,
+                                    ),
+                              onEdit: canCompose
+                                  ? () => _editAction(card)
+                                  : null,
+                            ),
+                        ],
                       ),
                     if (_cursor case final cursor?)
                       TextButton(
@@ -325,12 +424,14 @@ class _ExchangeView extends StatelessWidget {
     required this.answer,
     required this.readCalls,
     required this.listingIds,
+    this.details = const [],
   });
 
   final String prompt;
   final String answer;
   final List<String> readCalls;
   final List<String> listingIds;
+  final List<Widget> details;
 
   @override
   Widget build(BuildContext context) {
@@ -345,12 +446,14 @@ class _ExchangeView extends StatelessWidget {
           SelectableText(prompt, textAlign: TextAlign.end),
           if (answer.isNotEmpty ||
               readCalls.isNotEmpty ||
-              listingIds.isNotEmpty) ...[
+              listingIds.isNotEmpty ||
+              details.isNotEmpty) ...[
             const SizedBox(height: CampusSpace.md),
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) SelectableText(answer),
             for (final id in listingIds) _AssistantListingCard(id: id),
+            ...details,
           ],
         ],
       ),

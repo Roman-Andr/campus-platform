@@ -1,0 +1,740 @@
+"""Validate member proposals, run domain prechecks, and execute stored cards."""
+
+import json
+from dataclasses import dataclass
+from datetime import UTC, datetime, time, timedelta
+from typing import Any, Literal
+from uuid import UUID, uuid7
+from zoneinfo import ZoneInfo
+
+from fastapi import Request
+from httpx2 import ASGITransport, AsyncClient
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from starlette.types import Receive, Scope, Send
+
+from campus.core import clock
+from campus.core.i18n import N_, translate
+from campus.core.web import (
+    Instant,
+    Principal,
+    Problem,
+    ProblemError,
+    ProblemType,
+    request_locale,
+)
+from campus.core.web.auth import MEMBER_ACTION
+from campus.core.web.problems import NOT_FOUND, problem_from_error
+from campus.core.web.routing import (
+    IDEMPOTENCY_KEY_HEADER,
+    MemberActionDispatch,
+    check_account_gates,
+)
+from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
+from campus.modules.ai.privacy import Pseudonyms
+from campus.modules.ai.read_tools import _FORWARDED_HEADERS, _inline
+
+DRAFT = "draft_message"
+CLARIFY = "clarify_action"
+BOOK_RESOURCE = "book_resource_slot"
+ACTION_LABELS = {
+    "reserve_giveaway": N_("Book this item"),
+    "signup_event": N_("Sign up for this event"),
+    "join_listing_waitlist": N_("Join the waitlist"),
+    "respond_to_help": N_("Apply to help"),
+    "join_listing_purchase": N_("Join this group purchase"),
+    "cancel_my_listing_interaction": N_("Cancel my participation"),
+    DRAFT: N_("Send this message"),
+}
+CONSEQUENCES = {
+    "reserve_giveaway": N_("The item is held for you and the owner is notified."),
+    "signup_event": N_(
+        "A place is taken, or you join the queue if you chose that option."
+    ),
+    "join_listing_waitlist": N_(
+        "You join the end of the queue and the organizer is notified."
+    ),
+    "respond_to_help": N_("The author is notified of your application."),
+    "join_listing_purchase": N_(
+        "The selected units are reserved for you. No payment is made here."
+    ),
+    "cancel_my_listing_interaction": N_(
+        "Your participation is cancelled. The other party may be notified."
+    ),
+    DRAFT: N_("The recipient will receive the message below when you press Send."),
+}
+CHANGED = ProblemType(
+    "assistant-action-changed",
+    409,
+    N_("The listing has changed"),
+    N_("Open the listing for current availability and alternatives like the waitlist."),
+)
+EXPIRED = ProblemType(
+    "assistant-action-expired",
+    409,
+    N_("The proposal has expired"),
+    N_("Ask for a new proposal or open the listing to see current options."),
+)
+TERMINAL = ProblemType(
+    "assistant-action-finished",
+    409,
+    N_("This proposal has already been resolved"),
+)
+WRONG_TIME = ProblemType(
+    "assistant-action-time",
+    409,
+    N_("The listing starts at a different time"),
+    N_("Check the listing for its scheduled time or choose another event."),
+)
+EVENT_FULL = ProblemType(
+    "assistant-event-full",
+    409,
+    N_("The event is full"),
+    N_("Open the event to check availability or join the waitlist."),
+)
+
+
+class RelativeTime(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    day: Literal[
+        "today",
+        "tomorrow",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    ]
+    local_time: time = Field(description="Local wall time in HH:MM format.")
+
+
+class Clarification(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=300)
+    listing_ids: list[UUID] = Field(default_factory=list)
+
+
+class AssistantOption(BaseModel):
+    listing_id: UUID
+    title: str
+
+
+class ActionNotice(BaseModel):
+    text: str
+    path: str | None = None
+    options: list[AssistantOption] = Field(default_factory=list)
+
+
+class AssistantActionParameters(BaseModel):
+    text: str | None = None
+    units: int | None = None
+    join_queue: bool | None = None
+    starts_at: str | None = None
+    timezone: str | None = None
+    interaction_id: UUID | None = None
+
+
+class AssistantActionCard(BaseModel):
+    id: UUID
+    operation: str
+    label: str
+    consequence: str
+    target_id: UUID
+    target_label: str
+    parameters: AssistantActionParameters
+    state: ActionState
+    expires_at: Instant
+    chat_id: UUID | None = None
+    failure_text: str | None = None
+
+
+def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
+    locale = request_locale(request)
+    state = ActionState(row.state)
+    if state == ActionState.PROPOSED and row.expires_at <= clock.now():
+        state = ActionState.EXPIRED
+    return AssistantActionCard(
+        id=row.id,
+        operation=row.operation,
+        label=translate(ACTION_LABELS[row.operation], locale),
+        consequence=translate(CONSEQUENCES[row.operation], locale),
+        target_id=row.target_id,
+        target_label=row.target_label,
+        parameters=AssistantActionParameters.model_validate(row.parameters),
+        state=state,
+        expires_at=row.expires_at,
+        chat_id=row.chat_id,
+        failure_text=(row.failure.get("detail") or row.failure["title"])
+        if row.failure
+        else None,
+    )
+
+
+async def actions_by_turn(
+    session: AsyncSession, request: Request, turn_ids: list[UUID]
+) -> dict[UUID, list[AssistantActionCard]]:
+    if not turn_ids:
+        return {}
+    rows = await session.scalars(
+        select(AssistantAction)
+        .where(AssistantAction.turn_id.in_(turn_ids))
+        .order_by(AssistantAction.id)
+    )
+    result: dict[UUID, list[AssistantActionCard]] = {}
+    for row in rows:
+        result.setdefault(row.turn_id, []).append(action_card(row, request))
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class Operation:
+    method: str
+    path: str
+    description: str
+    schema: dict[str, Any]
+
+
+class DomainError(Exception):
+    def __init__(self, problem: Problem, headers: dict[str, str] | None = None) -> None:
+        super().__init__(problem.code)
+        self.problem = problem
+        self.headers = headers or {}
+
+
+def as_domain_error(request: Request, exc: ProblemError) -> DomainError:
+    response = problem_from_error(request, exc)
+    return DomainError(Problem.model_validate_json(bytes(response.body)), exc.headers)
+
+
+def _body_schema(operation: dict[str, Any], document: dict[str, Any]) -> dict[str, Any]:
+    schema = (
+        operation.get("requestBody", {})
+        .get("content", {})
+        .get("application/json", {})
+        .get("schema", {})
+    )
+    expanded: dict[str, Any] = _inline(schema, document)
+    return next(
+        (
+            option
+            for option in expanded.get("oneOf", [])
+            if option.get("type") == "object"
+        ),
+        expanded,
+    )
+
+
+def _operation(
+    method: str, path: str, data: dict[str, Any], document: dict[str, Any]
+) -> Operation:
+    body = _body_schema(data, document)
+    properties = dict(body.get("properties", {}))
+    required = list(body.get("required", []))
+    for param in data.get("parameters", []):
+        if param["in"] == "path":
+            properties[param["name"]] = _inline(param["schema"], document)
+            required.append(param["name"])
+    return Operation(
+        method,
+        path,
+        data.get("description") or data["summary"],
+        {
+            "type": "object",
+            "properties": properties,
+            "required": required,
+            "additionalProperties": False,
+        },
+    )
+
+
+def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
+    needed = {
+        *ACTION_LABELS,
+        "create_chat",
+        "send_message",
+        "get_listing",
+        "get_public_profile",
+    } - {DRAFT}
+    operations = {
+        data["operationId"]: _operation(method, path, data, document)
+        for path, entry in document["paths"].items()
+        for method, data in entry.items()
+        if method in {"get", "post"} and data.get("operationId") in needed
+    }
+    if operations.keys() != needed:
+        raise RuntimeError("Assistant domain operations are missing from OpenAPI")
+    return operations
+
+
+def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
+    operations = _api_operations(document)
+    catalog: dict[str, Operation] = {}
+    for name in ACTION_LABELS.keys() - {DRAFT}:
+        op = operations[name]
+        if op.method != "post" or not op.path.startswith("/api/v1/listings/"):
+            raise RuntimeError(f"Invalid assistant action: {name}")
+        properties = dict(op.schema["properties"])
+        required = list(op.schema["required"])
+        if name == "join_listing_purchase":
+            properties["units"] = {**properties["units"], "default": 1}
+            required.remove("units")
+        if name == "signup_event":
+            properties["when"] = RelativeTime.model_json_schema()
+        catalog[name] = Operation(
+            op.method,
+            op.path,
+            op.description,
+            {**op.schema, "properties": properties, "required": required},
+        )
+    catalog[DRAFT] = Operation(
+        "",
+        "",
+        "Prepare a private message draft. This does not send a message.",
+        {
+            "type": "object",
+            "properties": {
+                "recipient_id": operations["create_chat"].schema["properties"][
+                    "recipient_id"
+                ],
+                "text": operations["send_message"].schema["properties"]["text"],
+            },
+            "required": ["recipient_id", "text"],
+            "additionalProperties": False,
+        },
+    )
+    catalog[CLARIFY] = Operation(
+        "",
+        "",
+        "Ask for a missing or unclear parameter. Supply visible listing IDs.",
+        Clarification.model_json_schema(),
+    )
+    return catalog
+
+
+_WEEKDAYS = (
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+)
+
+
+def resolve_time(value: RelativeTime, zone: str, now: datetime) -> datetime:
+    tz = ZoneInfo(zone)
+    today = now.astimezone(tz).date()
+    if value.day == "today":
+        days = 0
+    elif value.day == "tomorrow":
+        days = 1
+    else:
+        days = (_WEEKDAYS.index(value.day) - today.weekday()) % len(_WEEKDAYS) or len(
+            _WEEKDAYS
+        )
+    if value.local_time.tzinfo is not None:
+        raise ValueError("Expected wall time without an offset")
+    wall = datetime.combine(today + timedelta(days=days), value.local_time)
+    local = wall.replace(tzinfo=tz, fold=0)
+    if local.utcoffset() != local.replace(fold=1).utcoffset():
+        raise ValueError("The local time is ambiguous or does not exist")
+    return local
+
+
+class MemberDomain:
+    def __init__(self, request: Request, user_id: UUID) -> None:
+        self.request = request
+        self.user_id = user_id
+        self.document = request.app.openapi()
+        self.operations = _api_operations(self.document)
+
+    async def call(
+        self,
+        session: AsyncSession,
+        key: UUID,
+        operation: str,
+        path_parameters: dict[str, str],
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        op = self.operations[operation]
+        path = op.path.format(
+            **{name: UUID(value) for name, value in path_parameters.items()}
+        )
+        dispatch = MemberActionDispatch(
+            op.method.upper(), operation, self.user_id, session, key
+        )
+
+        async def member_app(scope: Scope, receive: Receive, send: Send) -> None:
+            await self.request.app({**scope, MEMBER_ACTION: dispatch}, receive, send)
+
+        headers = {
+            name: value
+            for name in _FORWARDED_HEADERS
+            if (value := self.request.headers.get(name)) is not None
+        }
+        headers[IDEMPOTENCY_KEY_HEADER] = str(key)
+        async with AsyncClient(
+            transport=ASGITransport(app=member_app),
+            base_url="http://assistant.internal",
+            headers=headers,
+        ) as client:
+            response = await client.request(op.method.upper(), path, json=body)
+        if not response.is_success:
+            raise DomainError(
+                Problem.model_validate(response.json()),
+                {"Retry-After": value}
+                if (value := response.headers.get("Retry-After"))
+                else None,
+            )
+        result: dict[str, Any] = response.json()
+        return result
+
+    async def listing(
+        self, session: AsyncSession, key: UUID, listing_id: UUID
+    ) -> dict[str, Any]:
+        return await self.call(
+            session, key, "get_listing", {"listing_id": str(listing_id)}
+        )
+
+    async def execute(self, session: AsyncSession, action: AssistantAction) -> None:
+        if action.operation == DRAFT:
+            chat = await self.call(
+                session,
+                action.id,
+                "create_chat",
+                {},
+                {"recipient_id": str(action.target_id)},
+            )
+            chat_id = UUID(chat["id"])
+            await self.call(
+                session,
+                action.id,
+                "send_message",
+                {"chat_id": str(chat_id)},
+                {"client_id": str(action.id), "text": action.parameters["text"]},
+            )
+            action.chat_id = chat_id
+            return
+
+        path = {"listing_id": str(action.target_id)}
+        body = dict(action.parameters)
+        body.pop("starts_at", None)
+        body.pop("timezone", None)
+        if action.operation == "cancel_my_listing_interaction":
+            path["interaction_id"] = body.pop("interaction_id")
+        result = await self.call(
+            session, action.id, action.operation, path, body or None
+        )
+        if action.operation == "signup_event" and result["result"] == "full":
+            raise as_domain_error(self.request, ProblemError(EVENT_FULL))
+
+    async def lock_listing(
+        self, session: AsyncSession, key: UUID, listing_id: UUID
+    ) -> dict[str, Any]:
+        # Lock the same aggregate used by normal domain writers before
+        # reading the version that the proposal will bind to.
+        from campus.modules.listings import locked  # noqa: PLC0415
+
+        await locked(session, listing_id)
+        return await self.listing(session, key, listing_id)
+
+
+class Proposals:
+    """Collect cards and notices for one model run, with independent budgets."""
+
+    def __init__(
+        self,
+        request: Request,
+        principal: Principal,
+        sessions: async_sessionmaker[AsyncSession],
+    ) -> None:
+        self.request = request
+        self.principal = principal
+        self.domain = MemberDomain(request, principal.user_id)
+        self.catalog = action_catalog(self.domain.document)
+        self.settings = request.app.state.settings
+        self.locale = request_locale(request)
+        self.sessions = sessions
+        self.cards: list[AssistantAction] = []
+        self.notices: list[ActionNotice] = []
+        self.action_calls = 0
+        self.clarifications = 0
+
+    def notice(self, text: str, path: str | None = None) -> str:
+        self.notices.append(ActionNotice(text=text, path=path))
+        return json.dumps({"campus_action_notice": text, "screen": path})
+
+    def refuse(self, operation: str) -> bool:
+        """Recognize unlisted mutations without registering them as tools."""
+        if operation == BOOK_RESOURCE:
+            self.notice(
+                translate(
+                    N_("Resource bookings are unavailable in Campus yet."), self.locale
+                )
+            )
+            return True
+        for path, entry in self.domain.document["paths"].items():
+            if any(
+                entry.get(method, {}).get("operationId") == operation
+                for method in ("post", "put", "patch", "delete")
+            ):
+                self.notice(
+                    translate(
+                        N_("Open the regular Campus screen to do this yourself."),
+                        self.locale,
+                    ),
+                    _fallback_path(path),
+                )
+                return True
+        if operation.startswith(("create_", "delete_", "transfer_", "mark_", "admin_")):
+            self.notice(
+                translate(
+                    N_("Open the regular Campus screen to do this yourself."),
+                    self.locale,
+                ),
+                "/profile" if "points" in operation else "/",
+            )
+            return True
+        return False
+
+    async def propose(
+        self, name: str, arguments: dict[str, Any], aliases: Pseudonyms
+    ) -> str:
+        if name == CLARIFY:
+            return await self._clarify(arguments, aliases)
+        self.action_calls += 1
+        if self.action_calls > self.settings.assistant_action_limit:
+            if self.action_calls == self.settings.assistant_action_limit + 1:
+                self.notice(
+                    translate(N_("Ask again to propose more actions."), self.locale),
+                    "/",
+                )
+            return '{"campus_action_error":"limit"}'
+        action_id = uuid7()
+        try:
+            operation = self.catalog[name]
+            if arguments.keys() - operation.schema["properties"].keys() or (
+                set(operation.schema["required"]) - arguments.keys()
+            ):
+                raise ValueError("Missing or extra arguments")
+            async with self.sessions() as session:
+                savepoint = await session.begin_nested()
+                try:
+                    await check_account_gates(self.request, session, self.principal)
+                    action = await self._prepare(
+                        session, action_id, name, arguments, aliases
+                    )
+                    await self.domain.execute(session, action)
+                    await session.flush()
+                finally:
+                    # Domain writes, deadlines, outbox and their locks are
+                    # transactional. Nothing from the dry run is committed.
+                    await savepoint.rollback()
+        except ValueError, TypeError, AttributeError, ValidationError:
+            return self.notice(
+                translate(N_("Some action parameters are invalid."), self.locale), "/"
+            )
+        except ProblemError as exc:
+            return self._precheck_failure(as_domain_error(self.request, exc), arguments)
+        except DomainError as exc:
+            return self._precheck_failure(exc, arguments)
+        action.chat_id = None
+        self.cards.append(action)
+        return '{"campus_action":"proposed_for_user_confirmation"}'
+
+    def _precheck_failure(self, exc: DomainError, arguments: dict[str, Any]) -> str:
+        # Domain errors can include account-specific details. Keep them
+        # in the private UI and pass only a stable code back to the provider.
+        target = arguments.get("listing_id")
+        path = (
+            "/"
+            if exc.problem.status in {403, 404} or target is None
+            else f"/listings/{UUID(target)}"
+        )
+        self.notice(exc.problem.detail or exc.problem.title, path)
+        return json.dumps({"campus_action_error": exc.problem.code})
+
+    async def _prepare(
+        self,
+        session: AsyncSession,
+        key: UUID,
+        name: str,
+        arguments: dict[str, Any],
+        aliases: Pseudonyms,
+    ) -> AssistantAction:
+        if name == DRAFT:
+            target_id = UUID(arguments["recipient_id"])
+            profile = await self.domain.call(
+                session,
+                key,
+                "get_public_profile",
+                {"user_id": str(target_id)},
+            )
+            text = aliases.restore(arguments["text"])
+            if "\x00" in text:
+                raise ValueError("NUL in draft text")
+            label = f"{profile['first_name']} {profile['last_name']}"
+            parameters = {"text": text}
+            version = None
+        else:
+            target_id = UUID(arguments["listing_id"])
+            listing = await self.domain.lock_listing(session, key, target_id)
+            label, version = listing["title"], listing["version"]
+            parameters = _listing_parameters(self.request, name, arguments, listing)
+        return AssistantAction(
+            id=key,
+            operation=name,
+            parameters=parameters,
+            target_id=target_id,
+            target_label=label,
+            target_version=version,
+            expires_at=clock.now() + self.settings.assistant_action_ttl,
+            state=ActionState.PROPOSED,
+        )
+
+    async def _clarify(self, arguments: dict[str, Any], aliases: Pseudonyms) -> str:
+        self.clarifications += 1
+        if self.clarifications >= self.settings.assistant_clarification_limit + 1:
+            if self.clarifications == self.settings.assistant_clarification_limit + 1:
+                return self.notice(
+                    translate(
+                        N_("Continue on the Campus screen to choose the details."),
+                        self.locale,
+                    ),
+                    "/",
+                )
+            return '{"campus_action_error":"clarification_limit"}'
+        try:
+            question = Clarification.model_validate(arguments)
+        except ValidationError:
+            return '{"campus_action_error":"invalid_clarification"}'
+        options = []
+        async with self.sessions() as session:
+            ids = list(dict.fromkeys(question.listing_ids))[
+                : self.settings.assistant_read_calls
+            ]
+            for listing_id in ids:
+                try:
+                    listing = await self.domain.listing(session, uuid7(), listing_id)
+                except DomainError:
+                    continue
+                options.append(
+                    AssistantOption(listing_id=listing_id, title=listing["title"])
+                )
+        text = aliases.restore(question.question)
+        if "\x00" not in text:
+            self.notices.append(ActionNotice(text=text, options=options))
+        return '{"campus_action":"clarification_shown"}'
+
+
+def _fallback_path(path: str) -> str:
+    screens = (
+        ("/admin", "/settings"),
+        ("/complaint", "/profile/complaints"),
+        ("/privacy", "/profile/details-privacy"),
+        ("/message-policy", "/profile/message-policy"),
+        ("account-deletion", "/settings/account-deletion"),
+        ("/chats", "/chats"),
+        ("/listings/", "/my-listings"),
+    )
+    return next((screen for segment, screen in screens if segment in path), "/")
+
+
+def _listing_parameters(
+    request: Request, name: str, arguments: dict[str, Any], listing: dict[str, Any]
+) -> dict[str, Any]:
+    parameters = {
+        key: value
+        for key, value in arguments.items()
+        if key not in {"listing_id", "when"}
+    }
+    if name == "signup_event":
+        parameters.setdefault("join_queue", False)
+        if starts := listing["event_starts_at"]:
+            scheduled = datetime.fromisoformat(starts)
+            zone = listing["city_timezone"]
+            if "when" in arguments:
+                selected = resolve_time(
+                    RelativeTime.model_validate(arguments["when"]), zone, clock.now()
+                )
+                if selected.astimezone(UTC) != scheduled:
+                    raise as_domain_error(request, ProblemError(WRONG_TIME))
+            parameters["starts_at"] = scheduled.astimezone(ZoneInfo(zone)).isoformat()
+            parameters["timezone"] = zone
+    if name == "join_listing_purchase" or (
+        name == "join_listing_waitlist" and listing["kind"] == "purchase"
+    ):
+        if parameters.get("units") is None:
+            parameters["units"] = 1
+    elif name == "join_listing_waitlist":
+        parameters.pop("units", None)
+    if name == "cancel_my_listing_interaction":
+        parameters["interaction_id"] = str(UUID(parameters["interaction_id"]))
+    # FastAPI validates the domain request during precheck. Reject coercions
+    # here so that the exact values shown on the card are the values applied.
+    if "units" in parameters and type(parameters["units"]) is not int:
+        raise ValueError("Expected whole units")
+    if "join_queue" in parameters and type(parameters["join_queue"]) is not bool:
+        raise ValueError("Expected a boolean")
+    return parameters
+
+
+async def owned_action(
+    session: AsyncSession, action_id: UUID, user_id: UUID
+) -> AssistantAction:
+    row = await session.scalar(
+        select(AssistantAction)
+        .join(AssistantTurn, AssistantTurn.id == AssistantAction.turn_id)
+        .where(
+            AssistantAction.id == action_id,
+            AssistantTurn.user_id == user_id,
+            AssistantTurn.answer.is_not(None),
+        )
+        .with_for_update(of=AssistantAction)
+    )
+    if row is None:
+        raise ProblemError(NOT_FOUND)
+    return row
+
+
+def expire_action(row: AssistantAction, exc: DomainError) -> None:
+    row.transition(ActionState.EXPIRED)
+    row.failure = exc.problem.model_dump(mode="json")
+
+
+async def confirm_action(
+    request: Request, session: AsyncSession, row: AssistantAction, principal: Principal
+) -> None:
+    domain = MemberDomain(request, principal.user_id)
+    try:
+        async with session.begin_nested():
+            if row.target_version is not None:
+                listing = await domain.lock_listing(session, row.id, row.target_id)
+                if listing["version"] != row.target_version:
+                    raise as_domain_error(request, ProblemError(CHANGED))
+            row.transition(ActionState.CONFIRMED)
+            row.confirmed_at = clock.now()
+            await domain.execute(session, row)
+            await session.flush()
+    except ProblemError as error:
+        exc = as_domain_error(request, error)
+        expire_action(row, exc)
+        raise exc from None
+    except DomainError as exc:
+        # SQLAlchemy expires attributes modified inside a rolled-back savepoint.
+        # Refresh them before applying the action outcome outside the savepoint.
+        await session.refresh(row)
+        if exc.problem.code == CHANGED.code:
+            expire_action(row, exc)
+        else:
+            row.transition(ActionState.CONFIRMED)
+            row.confirmed_at = clock.now()
+            row.transition(ActionState.FAILED)
+            row.failure = exc.problem.model_dump(mode="json")
+        raise
+    else:
+        row.transition(ActionState.EXECUTED)

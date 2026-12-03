@@ -5780,4 +5780,65 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantListing => 'Открыть объявление';
+
+  @override
+  String get assistantActionConfirm => 'Подтвердить';
+
+  @override
+  String get assistantActionEdit => 'Изменить';
+
+  @override
+  String get assistantActionSendDraft => 'Отправить черновик';
+
+  @override
+  String get assistantActionOpenChat => 'Открыть чат';
+
+  @override
+  String get assistantActionOpenScreen => 'Открыть в Кампусе';
+
+  @override
+  String get assistantActionConfirmed => 'Подтверждено';
+
+  @override
+  String get assistantActionExecuted => 'Выполнено';
+
+  @override
+  String get assistantActionFailed => 'Действие не выполнено';
+
+  @override
+  String get assistantActionRejected => 'Отменено';
+
+  @override
+  String get assistantActionExpired => 'Срок предложения истёк';
+
+  @override
+  String get assistantActionJoinQueue => 'Встать в очередь, если нет мест';
+
+  @override
+  String get assistantActionSkipQueue => 'Не вставать в очередь, если нет мест';
+
+  @override
+  String assistantActionUnits(int units) {
+    return 'Единиц: $units';
+  }
+
+  @override
+  String assistantActionStart(String time, String zone) {
+    return 'Начало: $time ($zone)';
+  }
+
+  @override
+  String assistantActionInteraction(String id) {
+    return 'Участие: $id';
+  }
+
+  @override
+  String assistantActionChange(String action, String target) {
+    return 'Измени предложение «$action» для $target. Что изменить: ';
+  }
+
+  @override
+  String assistantActionChoice(String target) {
+    return 'Выбираю $target. Продолжи с этим объявлением.';
+  }
 }

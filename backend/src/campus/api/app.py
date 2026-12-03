@@ -141,6 +141,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(admin.user_directory_router, prefix=API_PREFIX)
     app.include_router(ai.assistant_router, prefix=API_PREFIX)
     app.include_router(ai.assistant_stream_router, prefix=API_PREFIX)
+    app.include_router(ai.assistant_action_router, prefix=API_PREFIX)
 
     # The last added middleware is the outermost: the request ID is set
     # before the access log record is written.

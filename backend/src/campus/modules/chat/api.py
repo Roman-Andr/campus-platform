@@ -98,6 +98,7 @@ class MessageOutput(BaseModel):
         description="Server order number inside the chat; authoritative order."
     )
     text: str
+    via_assistant: bool = False
     reply_to_id: UUID | None = None
     reply_to: QuoteOutput | None = None
     version: int = 1

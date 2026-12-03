@@ -918,6 +918,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? chatTime(item.createdAt, user, l10n)
                   : null,
               edited: item.edited,
+              viaAssistant: item.viaAssistant,
               highlighted: target,
               delivery: delivery,
               deliveryLabel: switch (delivery) {

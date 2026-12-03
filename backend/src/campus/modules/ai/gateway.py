@@ -42,6 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core.config import Settings
 from campus.core.web import ProblemError
+from campus.modules.ai.actions import Proposals
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
@@ -193,7 +194,7 @@ class AiGateway:
                 prepared.charged = prepared.billed_tokens
                 return prepared.aliases.restore(result_text)
 
-    async def stream_text(
+    async def stream_text(  # noqa: PLR0913 - dialogue and tool context
         self,
         user_id: UUID,
         prompt: str,
@@ -201,13 +202,14 @@ class AiGateway:
         instructions: str,
         history: tuple[tuple[str, str], ...],
         reads: MemberReads,
+        proposals: Proposals,
     ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
         """Stream pseudonym-restored text and member reads through one agent run."""
         schema_bytes = len(
             json.dumps(
                 [
                     (name, operation.description, operation.schema)
-                    for name, operation in reads.catalog.items()
+                    for name, operation in (reads.catalog | proposals.catalog).items()
                 ],
                 ensure_ascii=False,
             ).encode()
@@ -216,8 +218,13 @@ class AiGateway:
             user_id, _Text(prompt, instructions, history, schema_bytes)
         ) as prepared:
             deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout
-            stream = self._stream_reads(
-                user_id, prepared, reads, deadline, schema_bytes
+            stream = self._stream_tools(
+                user_id,
+                prepared,
+                reads,
+                proposals,
+                deadline=deadline,
+                schema_bytes=schema_bytes,
             )
             pending = ""
             async with aclosing(stream):
@@ -238,35 +245,54 @@ class AiGateway:
             done = TextDone(prepared.usage.total_tokens or prepared.billed_tokens)
         yield done
 
-    async def _stream_reads(
+    async def _stream_tools(  # noqa: PLR0912, PLR0913 - model stream dispatch
         self,
         user_id: UUID,
         prepared: _Prepared,
         reads: MemberReads,
+        proposals: Proposals,
+        *,
         deadline: float,
         schema_bytes: int,
     ) -> AsyncGenerator[str | ReadCalled | ListingsRead | ReadLimit]:
         agent = _agent(
             prepared.model,
             tools=[
-                Tool.from_schema(
-                    self._read_tool(reads, name, prepared.aliases),
-                    name,
-                    operation.description,
-                    operation.schema,
-                    sequential=True,
-                )
-                for name, operation in reads.catalog.items()
+                *(
+                    Tool.from_schema(
+                        self._read_tool(reads, name, prepared.aliases),
+                        name,
+                        operation.description,
+                        operation.schema,
+                        sequential=True,
+                    )
+                    for name, operation in reads.catalog.items()
+                ),
+                *(
+                    Tool.from_schema(
+                        self._proposal_tool(proposals, name, prepared.aliases),
+                        name,
+                        operation.description,
+                        operation.schema,
+                        sequential=True,
+                    )
+                    for name, operation in proposals.catalog.items()
+                ),
             ],
         )
         output_tokens = prepared.reservation.output_tokens
         calls_left = self._settings.assistant_read_calls
+        other_calls = (
+            self._settings.assistant_action_limit
+            + self._settings.assistant_clarification_limit
+        )
+        request_limit = calls_left + other_calls + 2
         async with agent.iter(
             prepared.masked[0],
             instructions=prepared.masked[1] or None,
             message_history=prepared.history,
             usage=prepared.usage,
-            usage_limits=UsageLimits(request_limit=calls_left + 1),
+            usage_limits=UsageLimits(request_limit=request_limit),
             model_settings=lambda _: _model_settings(output_tokens),
         ) as run:
             async for node in run:
@@ -297,10 +323,17 @@ class AiGateway:
                             yield text
                         if response.response.state != "complete":
                             raise ProblemError(AI_UNAVAILABLE)
-                        calls_left -= sum(
-                            isinstance(part, ToolCallPart)
-                            for part in response.response.parts
-                        )
+                        for part in response.response.parts:
+                            if not isinstance(part, ToolCallPart):
+                                continue
+                            if part.tool_name in reads.catalog:
+                                calls_left -= 1
+                            elif (
+                                part.tool_name not in proposals.catalog
+                                and proposals.refuse(part.tool_name)
+                            ):
+                                prepared.charged = prepared.billed_tokens
+                                return
                     elif Agent.is_call_tools_node(node):
                         if prepared.usage.requests == 1:
                             prepared.charged = prepared.billed_tokens
@@ -313,6 +346,7 @@ class AiGateway:
                             if (
                                 isinstance(event, FunctionToolCallEvent)
                                 and event.args_valid
+                                and event.part.tool_name in reads.catalog
                             ):
                                 yield ReadCalled(event.part.tool_name)
                             elif (
@@ -320,6 +354,8 @@ class AiGateway:
                                 and event.part.metadata
                             ):
                                 yield ListingsRead(event.part.metadata)
+                        if prepared.usage.requests >= request_limit:
+                            return
 
     def _read_tool(
         self, reads: MemberReads, name: str, aliases: Pseudonyms
@@ -337,6 +373,17 @@ class AiGateway:
             return ToolReturn(result, metadata=ids)
 
         return read
+
+    @staticmethod
+    def _proposal_tool(
+        proposals: Proposals,
+        name: str,
+        aliases: Pseudonyms,
+    ) -> Callable[..., Awaitable[str]]:
+        async def propose(**arguments: Any) -> str:
+            return await proposals.propose(name, arguments, aliases)
+
+        return propose
 
     @asynccontextmanager
     async def _reserve_continuation(
