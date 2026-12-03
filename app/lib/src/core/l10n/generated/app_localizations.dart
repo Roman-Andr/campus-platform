@@ -806,6 +806,48 @@ abstract class AppLocalizations {
   /// **'В начало'**
   String get listingsFirst;
 
+  /// No description provided for @itemDetailTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь'**
+  String get itemDetailTitle;
+
+  /// No description provided for @itemAskAuthor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Задать вопрос'**
+  String get itemAskAuthor;
+
+  /// No description provided for @itemMyArrangement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Моя договорённость'**
+  String get itemMyArrangement;
+
+  /// No description provided for @itemProposeExchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложить обмен'**
+  String get itemProposeExchange;
+
+  /// No description provided for @itemAuthorUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Автор недоступен'**
+  String get itemAuthorUnavailable;
+
+  /// No description provided for @itemScopeUniversity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Университет'**
+  String get itemScopeUniversity;
+
+  /// No description provided for @itemOpenPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть фото'**
+  String get itemOpenPhoto;
+
   /// listingDetails
   ///
   /// In ru, this message translates to:
@@ -5384,6 +5426,204 @@ abstract class AppLocalizations {
   /// **'Код не подходит для этого мероприятия.'**
   String get attendanceCodeInvalid;
 
+  /// Opens the QR actions again after a scan has been saved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать другой QR'**
+  String get offlineQrAnotherCode;
+
+  /// Offline QR result when the task title is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённый скан'**
+  String get offlineQrSavedScan;
+
+  /// Offline confirmation
+  ///
+  /// In ru, this message translates to:
+  /// **'Офлайн-подтверждение'**
+  String get offlineQrTitle;
+
+  /// Use offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать QR без сети'**
+  String get offlineQrEntry;
+
+  /// The participant with a connection should scan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканирует тот, у кого есть сеть.'**
+  String get offlineQrHint;
+
+  /// Offline QR is available on Android.
+  ///
+  /// In ru, this message translates to:
+  /// **'Офлайн-QR доступен на Android.'**
+  String get offlineQrAndroidOnly;
+
+  /// Prepare in advance
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовьтесь заранее'**
+  String get offlineQrPrepareTitle;
+
+  /// Prepare device
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовить устройство'**
+  String get offlineQrPrepare;
+
+  /// Connect to the internet to prepare this device to show offline codes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к интернету, чтобы подготовить устройство к показу офлайн-кодов.'**
+  String get offlineQrPrepareHint;
+
+  /// Show offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать офлайн-QR'**
+  String get offlineQrShow;
+
+  /// Show this code to the other participant to scan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажите код собеседнику для сканирования.'**
+  String get offlineQrShowHint;
+
+  /// Scan offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать офлайн-QR'**
+  String get offlineQrScan;
+
+  /// Point the camera at the other participant’s offline QR code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наведите камеру на офлайн-QR собеседника.'**
+  String get offlineQrScanHint;
+
+  /// Use the online scanner for this code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот код нужно сканировать в онлайн-режиме.'**
+  String get offlineQrOnlineCode;
+
+  /// Ask the other participant for an offline QR code, or swap roles so the person with a connection scans.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попросите собеседника показать офлайн-QR или поменяйтесь ролями, чтобы сканировал тот, у кого есть сеть.'**
+  String get offlineQrSwapRoles;
+
+  /// Save scan
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить скан'**
+  String get offlineQrSave;
+
+  /// Cancel
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get offlineQrDiscard;
+
+  /// Check the action before saving the scan for server verification.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте действие перед сохранением скана для проверки сервером.'**
+  String get offlineQrConfirmHint;
+
+  /// Waiting to send
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидает отправки'**
+  String get offlineQrPending;
+
+  /// The scan is saved on this device. We’ll send it to the server when the connection returns.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скан сохранён на устройстве. Он отправится на сервер, когда восстановится связь.'**
+  String get offlineQrPendingHint;
+
+  /// The server already accepted the same meeting action.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действие уже подтверждено'**
+  String get offlineQrAlreadyConfirmed;
+
+  /// Confirmed by the server
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено сервером'**
+  String get offlineQrConfirmed;
+
+  /// Open the task to see the current status.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откройте дело, чтобы увидеть его текущее состояние.'**
+  String get offlineQrConfirmedHint;
+
+  /// Scan rejected
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканирование не принято'**
+  String get offlineQrRejected;
+
+  /// Check connection
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить соединение'**
+  String get offlineQrRetryConnection;
+
+  /// Open task
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть дело'**
+  String get offlineQrOpenTask;
+
+  /// Confirm the meeting
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение встречи'**
+  String get offlineQrCompleteAction;
+
+  /// Confirm loan handover
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение выдачи'**
+  String get offlineQrHandoverAction;
+
+  /// Confirm loan return
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение возврата'**
+  String get offlineQrReturnAction;
+
+  /// The device key is unknown or was revoked before this code was issued. Ask for a new code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ключ устройства недействителен или отозван. Попросите собеседника показать новый код.'**
+  String get offlineQrKeyInvalid;
+
+  /// This confirmation ID is already used for a different code. Ask for a new code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот идентификатор подтверждения уже используется для другого кода. Попросите показать новый код.'**
+  String get offlineQrConflict;
+
+  /// The server could not verify when the task was accepted. Check the task history.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер не смог проверить время принятия дела. Проверьте его историю.'**
+  String get offlineQrAcceptanceUnknown;
+
+  /// Valid until the city time
+  ///
+  /// In ru, this message translates to:
+  /// **'Действует до {time}'**
+  String offlineQrExpires(String time);
+
   /// Срок действия кода отметки истёк.
   ///
   /// In ru, this message translates to:
@@ -5396,16 +5636,16 @@ abstract class AppLocalizations {
   /// **'У этого участника нет отметки.'**
   String get attendanceNotFound;
 
-  /// Заголовок карточки запуска подтверждения встречи по QR-коду.
+  /// Заголовок карточки подтверждения встречи.
   ///
   /// In ru, this message translates to:
-  /// **'Подтверждение встречи по QR'**
+  /// **'Подтверждение встречи'**
   String get qrConfirmationTitle;
 
-  /// Поясняет, как завершить встречу показом и сканированием кода.
+  /// Поясняет, как участники подтверждают встречу кодом.
   ///
   /// In ru, this message translates to:
-  /// **'Один участник показывает код, второй сканирует его.'**
+  /// **'Один участник показывает код, второй сканирует или вводит его.'**
   String get qrConfirmationHint;
 
   /// Кнопка открытия экрана с QR-кодом.
@@ -6221,13 +6461,13 @@ abstract class AppLocalizations {
   /// Who does what at the handover.
   ///
   /// In ru, this message translates to:
-  /// **'Владелец показывает код выдачи, заёмщик сканирует.'**
+  /// **'При выдаче владелец показывает QR-код, заёмщик его сканирует.'**
   String get loanHandoverHint;
 
   /// Who does what at the return.
   ///
   /// In ru, this message translates to:
-  /// **'Заёмщик показывает код возврата, владелец сканирует.'**
+  /// **'При возврате заёмщик показывает QR-код, владелец его сканирует.'**
   String get loanReturnHint;
 
   /// The owner marks the item as not returned.
@@ -6539,7 +6779,7 @@ abstract class AppLocalizations {
   /// Пояснение к форме отзыва во взаимном сценарии.
   ///
   /// In ru, this message translates to:
-  /// **'Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.'**
+  /// **'Взаимные отзывы раскрываются после второго отзыва или по истечении срока.'**
   String get reviewIntro;
 
   /// Пояснение к отзыву мероприятия: сценарий односторонний.
@@ -6575,7 +6815,7 @@ abstract class AppLocalizations {
   /// Подпись поля текста отзыва.
   ///
   /// In ru, this message translates to:
-  /// **'Текст отзыва'**
+  /// **'Комментарий (необязательно)'**
   String get reviewTextLabel;
 
   /// Подсказка необязательного текста отзыва.
@@ -6587,13 +6827,13 @@ abstract class AppLocalizations {
   /// Подпись выбора готовых тегов.
   ///
   /// In ru, this message translates to:
-  /// **'Что запомнилось'**
+  /// **'Что запомнилось?'**
   String get reviewTagsLabel;
 
   /// Подпись выбора оценки звёздами.
   ///
   /// In ru, this message translates to:
-  /// **'Оценка'**
+  /// **'Как всё прошло?'**
   String get reviewRatingLabel;
 
   /// Оценка не выбрана перед отправкой.
@@ -7091,7 +7331,7 @@ abstract class AppLocalizations {
   /// Server-computed rating out of five.
   ///
   /// In ru, this message translates to:
-  /// **'Рейтинг {rating}'**
+  /// **'Рейтинг {rating} из 5'**
   String profileReputationRating(num rating);
 
   /// Shown when a numeric rating cannot be displayed.
@@ -8059,6 +8299,252 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В этой области нет подтверждённых участников.'**
   String get affiliationRosterEmpty;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать шестизначный код'**
+  String get confirmationCodeShow;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ввести код'**
+  String get confirmationCodeEnter;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажите код другому участнику, чтобы он подтвердил этот этап.'**
+  String get confirmationCodeShowHint;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Его покажет другой участник.'**
+  String get confirmationCodeEnterHint;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код встречи'**
+  String get confirmationCodeField;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить код'**
+  String get confirmationCodeCheck;
+
+  /// Time remaining before the server code expires.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код истечёт через {time}'**
+  String confirmationCodeCountdown(String time);
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок действия кода истёк. Получите новый код и покажите его другому участнику.'**
+  String get confirmationCodeEnded;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Получить новый код'**
+  String get confirmationCodeRenew;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте код и введите актуальный код для этого этапа.'**
+  String get confirmationCodeInvalid;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код больше не действует. Попросите другого участника показать новый код.'**
+  String get confirmationCodeExpired;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ввести новый код'**
+  String get confirmationCodeEnterNew;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попытки ввода кода для этого взаимодействия исчерпаны.'**
+  String get confirmationCodeAttemptsExceeded;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите код другого участника.'**
+  String get confirmationCodeOwn;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого взаимодействия шестизначный код недоступен.'**
+  String get confirmationCodeUnavailable;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передача вещи'**
+  String get confirmationCodeHandover;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат вещи'**
+  String get confirmationCodeReturn;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите шестизначный код'**
+  String get confirmationCodePrompt;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать камерой'**
+  String get confirmationCodeScan;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить отзыв'**
+  String get reviewComposeTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликован'**
+  String get reviewPublishedLabel;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправляем…'**
+  String get reviewSending;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.'**
+  String get reviewEventPublication;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы участника'**
+  String get profileParticipantReviewsTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы о взаимодействиях'**
+  String get profileReviewsPublishedTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликованные отзывы и ответы'**
+  String get profileReviewsPublishedSubtitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доверие в сообществе'**
+  String get profileReputationTrustTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы помогают понять, как проходят взаимодействия в Кампусе.'**
+  String get profileReputationTrustBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Из чего складывается рейтинг'**
+  String get profileReputationHow;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые взаимодействия'**
+  String get profileReputationPublishedTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.'**
+  String get profileReputationPublishedBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённая встреча'**
+  String get profileReputationMeetingTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Способ подтверждения взаимодействия влияет на вес оценки.'**
+  String get profileReputationMeetingBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Взаимодействие без встречи'**
+  String get profileReputationRemoteTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.'**
+  String get profileReputationRemoteBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.'**
+  String get profileReputationEligibilityBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} оценка учтена} few{{count} оценки учтены} many{{count} оценок учтено} other{Учтено оценок: {count}}}'**
+  String profileReputationRatingCount(int count);
+
+  /// The exchange scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обмен вещами'**
+  String get reviewExchangeScenario;
+
+  /// The loan scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь во временное пользование'**
+  String get reviewLoanScenario;
+
+  /// The giveaway scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передача вещи'**
+  String get reviewGiveawayScenario;
+
+  /// Prompt for the optional review comment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расскажите, как всё прошло'**
+  String get reviewTextPlaceholder;
 }
 
 class _AppLocalizationsDelegate

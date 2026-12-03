@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'base64url.dart';
+import 'qr_action.dart';
 
 /// The version of the online payload signed by the showing device.
 const onlineQrVersion = 1;
@@ -49,6 +50,10 @@ class QrPayload {
       return null;
     }
     if (json['v'] != onlineQrVersion) return null;
+    return _readFields(json);
+  }
+
+  static QrPayload? _readFields(Map<String, Object?> json) {
     final listingId = json['listing_id'];
     final interactionId = json['interaction_id'];
     final presenterId = json['presenter_id'];
@@ -115,7 +120,58 @@ class QrPayload {
   List<int> get bytes => utf8.encode(jsonEncode(toJson()));
 }
 
-/// A signed online code as it travels inside a QR code and in the scan
+/// Version 2 binds the action and stable confirmation ID to the signature.
+class OfflineQrPayload {
+  const OfflineQrPayload({
+    required this.meeting,
+    required this.confirmationId,
+    required this.action,
+  });
+
+  static const version = 2;
+
+  static OfflineQrPayload? fromJson(Map<String, Object?> json) {
+    if (json['v'] != version ||
+        json.length != QrPayload._keys.length + 2 ||
+        !QrPayload._keys.every(json.containsKey)) {
+      return null;
+    }
+    final confirmationId = json['confirmation_id'];
+    if (confirmationId is! String || !_isUuid(confirmationId)) return null;
+    final action = switch (json['action']) {
+      'complete' => QrAction.completion,
+      'loan_handover' => QrAction.loanHandover,
+      'loan_return' => QrAction.loanReturn,
+      _ => null,
+    };
+    final meeting = QrPayload._readFields(json);
+    if (action == null || meeting == null) return null;
+    return OfflineQrPayload(
+      meeting: meeting,
+      confirmationId: confirmationId.toLowerCase(),
+      action: action,
+    );
+  }
+
+  final QrPayload meeting;
+  final String confirmationId;
+  final QrAction action;
+
+  List<int> get bytes => utf8.encode(
+    jsonEncode({
+      ...meeting.toJson(),
+      'v': version,
+      'confirmation_id': confirmationId,
+      'action': switch (action) {
+        QrAction.completion => 'complete',
+        QrAction.loanHandover => 'loan_handover',
+        QrAction.loanReturn => 'loan_return',
+      },
+    }),
+  );
+}
+
+/// A signed code as it travels inside a QR code and in the scan
 /// request: the encoded payload and the detached signature.
 class QrScanDocument {
   const QrScanDocument({required this.payload, required this.signature});
@@ -135,7 +191,9 @@ class QrScanDocument {
     }
     final payload = decoded['payload'];
     final signature = decoded['signature'];
-    if (payload is! String || signature is! String) return null;
+    if (payload is! String || signature is! String || payload.length > 4096) {
+      return null;
+    }
     if (tryBase64UrlDecode(payload) == null) return null;
     final signatureBytes = tryBase64UrlDecode(signature);
     if (signatureBytes == null ||
@@ -155,6 +213,16 @@ class QrScanDocument {
 
   /// The payload of the code, or `null` when its bytes are not a v1 document.
   QrPayload? get decodedPayload {
+    final json = _decodedJson;
+    return json == null ? null : QrPayload.fromJson(json);
+  }
+
+  OfflineQrPayload? get offlinePayload {
+    final json = _decodedJson;
+    return json == null ? null : OfflineQrPayload.fromJson(json);
+  }
+
+  Map<String, Object?>? get _decodedJson {
     final bytes = tryBase64UrlDecode(payload);
     if (bytes == null) return null;
     final Object? decoded;
@@ -164,7 +232,7 @@ class QrScanDocument {
       return null;
     }
     if (decoded is! Map<String, Object?>) return null;
-    return QrPayload.fromJson(decoded);
+    return decoded;
   }
 }
 

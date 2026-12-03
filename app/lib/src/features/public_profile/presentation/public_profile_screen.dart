@@ -17,6 +17,7 @@ import '../../complaints/presentation/complaint_form.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
 import '../../profile/presentation/profile_layout.dart';
+import '../../profile/presentation/reputation_rating.dart';
 import '../../reviews/domain/review.dart';
 import '../application/public_profile.dart';
 import '../domain/public_profile.dart';
@@ -180,14 +181,18 @@ class _Reputation extends StatelessWidget {
           l10n.publicProfileRating,
           style: Theme.of(context).textTheme.labelLarge,
         ),
-        Text(
-          rating == null
+        ReputationRating(
+          labelKey: const Key('public-profile-rating'),
+          label: rating == null
               ? l10n.publicProfileFewReviews
               : l10n.publicProfileRatingValue(
                   ratingText(l10n, rating),
                   profile.ratingCount,
                 ),
-          key: const Key('public-profile-rating'),
+          rated: rating != null,
+          countLabel: rating == null
+              ? l10n.profileReputationRatingCount(profile.ratingCount)
+              : null,
         ),
         if (counters != null) ...[
           const Divider(),

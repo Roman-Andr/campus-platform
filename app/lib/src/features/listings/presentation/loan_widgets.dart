@@ -6,14 +6,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_channel.dart';
 import '../../../core/realtime/realtime_models.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/application/offline_qr_queue.dart';
 import '../../qr/domain/qr_availability.dart';
+import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_presenter_screen.dart';
 import '../../qr/presentation/qr_scanner_screen.dart';
+import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/loan.dart';
 import '../application/loan_config.dart';
@@ -327,6 +334,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     final l = context.l10n;
     final item = widget.item;
     if (widget.kind != loanKind) return const SizedBox.shrink();
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     final step = loanStep(item);
     if (step == LoanStep.closed && item.status != InteractionStatus.noShow) {
       // The status row of the interaction already explains this ending.
@@ -352,47 +360,41 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     final returnDue = item.returnDueAt;
     return Card(
       key: Key('loan-${item.id}'),
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: CampusSpace.page,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: CampusSpace.sm,
+              runSpacing: CampusSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(
-                  Icons.handshake_outlined,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
+                ScopeBadge(
+                  icon: Icons.handshake_outlined,
+                  label: l.loanCardTitle,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  l.loanCardTitle,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                if (item.overdue) ...[
-                  const SizedBox(width: 8),
-                  Chip(
+                if (item.overdue)
+                  StatusLabel(
                     key: Key('loan-overdue-${item.id}'),
-                    label: Text(l.loanOverdueChip),
-                    visualDensity: VisualDensity.compact,
-                    labelStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                    data: StatusViewData(
+                      label: l.loanOverdueChip,
+                      tone: NoticeTone.error,
                     ),
                   ),
-                ],
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: CampusSpace.sm),
             _Steps(item: item, step: step),
             if (returnDue != null) ...[
               const SizedBox(height: 8),
-              Text(
-                l.loanReturnDue(_time(l, returnDue)),
+              InlineNotice(
+                message: l.loanReturnDue(_time(l, returnDue)),
                 key: Key('loan-return-due-${item.id}'),
-                style: item.overdue
-                    ? TextStyle(color: Theme.of(context).colorScheme.error)
-                    : null,
+                tone: item.overdue
+                    ? NoticeTone.warning
+                    : NoticeTone.information,
               ),
             ],
             if (_error != null) ...[
@@ -401,6 +403,19 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                 _error!,
                 key: Key('loan-error-${item.id}'),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (offline &&
+                me != null &&
+                (step == LoanStep.accepted || step == LoanStep.issued)) ...[
+              const SizedBox(height: CampusSpace.sm),
+              Text(l.offlineQrHint),
+              OfflineQrEntry(
+                listingId: item.listingId,
+                interactionId: item.id,
+                preferredAction: step == LoanStep.accepted
+                    ? QrAction.loanHandover
+                    : QrAction.loanReturn,
               ),
             ],
             if (step == LoanStep.accepted && me != null) ...[
@@ -433,6 +448,11 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanHandover,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(
+                item: item,
+                action: QrAction.loanHandover,
+              ),
             ],
             if (step == LoanStep.issued && me != null) ...[
               const SizedBox(height: 8),
@@ -464,6 +484,8 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_scanner,
                   label: l.loanScanReturn,
                 ),
+              const SizedBox(height: 8),
+              ConfirmationCodeActions(item: item, action: QrAction.loanReturn),
               if (owner) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonal(
@@ -562,8 +584,8 @@ class _Steps extends StatelessWidget {
       return Text(interactionStatusLabel(l, item.status));
     }
     return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: CampusSpace.sm,
+      runSpacing: CampusSpace.xs,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final (index, (value, label)) in steps.indexed) ...[
@@ -580,17 +602,19 @@ class _Steps extends StatelessWidget {
                 color: index <= current ? scheme.primary : scheme.outline,
               ),
               const SizedBox(width: 4),
-              Text(
-                label,
-                key: Key('loan-step-${value.name}'),
-                style: index == current
-                    ? TextStyle(
-                        color: scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      )
-                    : index < current
-                    ? null
-                    : TextStyle(color: scheme.outline),
+              Flexible(
+                child: Text(
+                  label,
+                  key: Key('loan-step-${value.name}'),
+                  style: index == current
+                      ? TextStyle(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : index < current
+                      ? null
+                      : TextStyle(color: scheme.outline),
+                ),
               ),
             ],
           ),

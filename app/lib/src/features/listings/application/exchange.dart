@@ -2,17 +2,6 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
 
-/// The offer the participant still waits on: a pending or accepted one.
-InteractionOutput? activeExchangeOffer(Iterable<InteractionOutput> offers) {
-  for (final offer in offers) {
-    if (offer.status == InteractionStatus.pending ||
-        offer.status == InteractionStatus.accepted) {
-      return offer;
-    }
-  }
-  return null;
-}
-
 /// The last offer of an exchange listing as the server ordered them by
 /// creation time. A participant sees their own offers, the author all of
 /// them, so the last row is the latest answer to show.

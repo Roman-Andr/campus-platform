@@ -25,6 +25,13 @@ part 'listings.g.dart';
 // must reach the UI immediately, with an explicit retry action.
 Duration? listingRetry(int retryCount, Object error) => null;
 
+bool listingAccessLost(Object? error) =>
+    error != null &&
+    switch (ApiFailure.from(error)) {
+      ProblemFailure(status: 401 || 403 || 404) => true,
+      _ => false,
+    };
+
 final feedSearchProvider = NotifierProvider<FeedSearch, String>(FeedSearch.new);
 
 class FeedSearch extends Notifier<String> {
@@ -180,6 +187,17 @@ PageListingOutput _cacheableFeed(PageListingOutput page) => PageListingOutput(
   nextPage: page.nextPage,
 );
 
+/// The current request, reservation, or offer awaiting either party.
+InteractionOutput? activeListingInteraction(
+  Iterable<InteractionOutput> items,
+) => items
+    .where(
+      (item) =>
+          item.status == InteractionStatus.pending ||
+          item.status == InteractionStatus.accepted,
+    )
+    .firstOrNull;
+
 /// A participation row as the plain interaction shared with other views.
 InteractionOutput asInteraction(ParticipationOutput item) =>
     InteractionOutput.fromJson(item.toJson());
@@ -222,14 +240,17 @@ final exchangeOffersProvider = FutureProvider.autoDispose
 /// Refresh interaction rows after a completion without refetching the listing
 /// itself: a screen that still shows the agreed time keeps its time zone even
 /// when the network drops right after the mutation.
-void refreshInteractionLists(WidgetRef ref) {
-  ref.invalidate(myListingsProvider);
-  ref.invalidate(myParticipationProvider);
-  ref.invalidate(incomingProvider);
-  ref.invalidate(interactionReasonProvider);
-  ref.invalidate(listingParticipationProvider);
-  ref.invalidate(interactionTimelineProvider);
-  ref.invalidate(meetingInteractionProvider);
+void refreshInteractionLists(WidgetRef ref) =>
+    invalidateInteractionLists(ref.invalidate);
+
+void invalidateInteractionLists(void Function(ProviderOrFamily) invalidate) {
+  invalidate(myListingsProvider);
+  invalidate(myParticipationProvider);
+  invalidate(incomingProvider);
+  invalidate(interactionReasonProvider);
+  invalidate(listingParticipationProvider);
+  invalidate(interactionTimelineProvider);
+  invalidate(meetingInteractionProvider);
 }
 
 /// The latest reason why an interaction was rejected, cancelled or closed;

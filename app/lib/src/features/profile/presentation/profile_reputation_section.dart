@@ -6,11 +6,11 @@ import '../../../core/api/api_failure_message.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
-import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../reviews/domain/review.dart' show reviewTagName;
 import '../application/profile_reputation.dart';
-import 'profile_layout.dart';
+import 'reputation_explainer.dart';
+import 'reputation_rating.dart';
 
 class ProfileReputationSection extends ConsumerWidget {
   const ProfileReputationSection({required this.userId, super.key});
@@ -22,26 +22,45 @@ class ProfileReputationSection extends ConsumerWidget {
     final l10n = context.l10n;
     final provider = profileReputationProvider(userId);
     final reputation = ref.watch(provider);
-    return ProfileSurface(
-      title: l10n.profileReputationTitle,
-      icon: Icons.shield_outlined,
-      color: CampusColors.of(context).highlightSurface,
-      children: [
-        switch (reputation) {
-          AsyncData(:final value) => _ReputationDetails(value),
-          AsyncError(:final error) => InlineNotice(
-            message: apiFailureMessage(l10n, error),
-            tone: NoticeTone.error,
-            action: TextButton(
-              onPressed: () => ref.invalidate(provider),
-              child: Text(l10n.errorRetry),
+    return AccentSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CampusSpace.sm,
+        children: [
+          Row(
+            spacing: CampusSpace.sm,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.shield_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              Expanded(
+                child: SectionHeading(title: l10n.profileReputationTitle),
+              ),
+            ],
+          ),
+          switch (reputation) {
+            AsyncData(:final value) => _ReputationDetails(value),
+            AsyncError(:final error) => InlineNotice(
+              message: apiFailureMessage(l10n, error),
+              tone: NoticeTone.error,
+              action: TextButton(
+                onPressed: () => ref.invalidate(provider),
+                child: Text(l10n.errorRetry),
+              ),
             ),
+            _ => LinearProgressIndicator(
+              semanticsLabel: l10n.profileReputationTitle,
+            ),
+          },
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ReputationExplainer(),
           ),
-          _ => LinearProgressIndicator(
-            semanticsLabel: l10n.profileReputationTitle,
-          ),
-        },
-      ],
+        ],
+      ),
     );
   }
 }
@@ -71,10 +90,17 @@ class _ReputationDetails extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CampusSpace.xs,
       children: [
-        StatusLabel(data: StatusViewData(label: ratingLabel)),
+        ReputationRating(
+          label: ratingLabel,
+          rated:
+              value.ratingState == ProfileReputationOutputRatingState.rated &&
+              rating != null,
+          countLabel: l10n.profileReputationRatingCount(value.ratingCount),
+        ),
         if (value.completedInteractions != null || tags.isNotEmpty)
-          const SizedBox(height: CampusSpace.sm),
+          const Divider(),
         if (value.completedInteractions case final completed?)
           Text(l10n.profileReputationCompleted(completed)),
         if (value.noShows case final noShows?)

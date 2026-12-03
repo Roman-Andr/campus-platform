@@ -231,13 +231,13 @@ void main() {
     unawaited(container.read(appRouterProvider).push('/listings/listing-1'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('listing-gallery')), findsOneWidget);
-    expect(find.text('Photo 1 of 2'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
     await tester.drag(
       find.byKey(const Key('listing-gallery')),
       const Offset(-800, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Photo 2 of 2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
   });
 
   testWidgets('a feed page of 20 rows needs no photo request', (tester) async {

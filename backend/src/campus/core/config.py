@@ -737,8 +737,9 @@ class Settings(BaseSettings):
     dispute_reason_max_length: int = Field(
         default=1000,
         ge=1,
-        description="Longest reason of a moderator decision, in characters.",
+        description="Longest reason for opening or deciding a dispute, in characters.",
     )
+    dispute_attachment_limit: int = Field(default=10, ge=1, le=10)
     dispute_target_time: timedelta = Field(
         default=timedelta(hours=24),
         gt=timedelta(0),

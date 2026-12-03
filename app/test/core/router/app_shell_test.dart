@@ -173,7 +173,7 @@ void main() {
       await loader.load();
     });
 
-    for (final width in [360.0, 390.0]) {
+    for (final width in [320.0, 360.0, 390.0]) {
       for (final (language, label) in [('en', 'Create'), ('ru', 'Создать')]) {
         for (final brightness in Brightness.values) {
           for (final scale in [1.0, 2.0]) {

@@ -111,7 +111,11 @@ async def expire_photo(session: AsyncSession, job: JobInfo) -> None:
             await storage_io(storage.delete, file.key + suffix)
         await session.delete(file)
         return
-    if file.listing_id is None and file.profile_user_id is None:
+    if (
+        file.listing_id is None
+        and file.profile_user_id is None
+        and file.dispute_id is None
+    ):
         for suffix in ("/photo", "/preview"):
             await storage_io(storage.delete, file.key + suffix)
         await session.delete(file)

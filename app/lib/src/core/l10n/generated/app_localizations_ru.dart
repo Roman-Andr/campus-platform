@@ -410,6 +410,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingsFirst => 'В начало';
 
   @override
+  String get itemDetailTitle => 'Вещь';
+
+  @override
+  String get itemAskAuthor => 'Задать вопрос';
+
+  @override
+  String get itemMyArrangement => 'Моя договорённость';
+
+  @override
+  String get itemProposeExchange => 'Предложить обмен';
+
+  @override
+  String get itemAuthorUnavailable => 'Автор недоступен';
+
+  @override
+  String get itemScopeUniversity => 'Университет';
+
+  @override
+  String get itemOpenPhoto => 'Открыть фото';
+
+  @override
   String get listingDetails => 'Объявление';
 
   @override
@@ -3020,17 +3041,127 @@ class AppLocalizationsRu extends AppLocalizations {
   String get attendanceCodeInvalid => 'Код не подходит для этого мероприятия.';
 
   @override
+  String get offlineQrAnotherCode => 'Использовать другой QR';
+
+  @override
+  String get offlineQrSavedScan => 'Сохранённый скан';
+
+  @override
+  String get offlineQrTitle => 'Офлайн-подтверждение';
+
+  @override
+  String get offlineQrEntry => 'Использовать QR без сети';
+
+  @override
+  String get offlineQrHint => 'Сканирует тот, у кого есть сеть.';
+
+  @override
+  String get offlineQrAndroidOnly => 'Офлайн-QR доступен на Android.';
+
+  @override
+  String get offlineQrPrepareTitle => 'Подготовьтесь заранее';
+
+  @override
+  String get offlineQrPrepare => 'Подготовить устройство';
+
+  @override
+  String get offlineQrPrepareHint =>
+      'Подключитесь к интернету, чтобы подготовить устройство к показу офлайн-кодов.';
+
+  @override
+  String get offlineQrShow => 'Показать офлайн-QR';
+
+  @override
+  String get offlineQrShowHint => 'Покажите код собеседнику для сканирования.';
+
+  @override
+  String get offlineQrScan => 'Сканировать офлайн-QR';
+
+  @override
+  String get offlineQrScanHint => 'Наведите камеру на офлайн-QR собеседника.';
+
+  @override
+  String get offlineQrOnlineCode =>
+      'Этот код нужно сканировать в онлайн-режиме.';
+
+  @override
+  String get offlineQrSwapRoles =>
+      'Попросите собеседника показать офлайн-QR или поменяйтесь ролями, чтобы сканировал тот, у кого есть сеть.';
+
+  @override
+  String get offlineQrSave => 'Сохранить скан';
+
+  @override
+  String get offlineQrDiscard => 'Отмена';
+
+  @override
+  String get offlineQrConfirmHint =>
+      'Проверьте действие перед сохранением скана для проверки сервером.';
+
+  @override
+  String get offlineQrPending => 'Ожидает отправки';
+
+  @override
+  String get offlineQrPendingHint =>
+      'Скан сохранён на устройстве. Он отправится на сервер, когда восстановится связь.';
+
+  @override
+  String get offlineQrAlreadyConfirmed => 'Действие уже подтверждено';
+
+  @override
+  String get offlineQrConfirmed => 'Подтверждено сервером';
+
+  @override
+  String get offlineQrConfirmedHint =>
+      'Откройте дело, чтобы увидеть его текущее состояние.';
+
+  @override
+  String get offlineQrRejected => 'Сканирование не принято';
+
+  @override
+  String get offlineQrRetryConnection => 'Проверить соединение';
+
+  @override
+  String get offlineQrOpenTask => 'Открыть дело';
+
+  @override
+  String get offlineQrCompleteAction => 'Подтверждение встречи';
+
+  @override
+  String get offlineQrHandoverAction => 'Подтверждение выдачи';
+
+  @override
+  String get offlineQrReturnAction => 'Подтверждение возврата';
+
+  @override
+  String get offlineQrKeyInvalid =>
+      'Ключ устройства недействителен или отозван. Попросите собеседника показать новый код.';
+
+  @override
+  String get offlineQrConflict =>
+      'Этот идентификатор подтверждения уже используется для другого кода. Попросите показать новый код.';
+
+  @override
+  String get offlineQrAcceptanceUnknown =>
+      'Сервер не смог проверить время принятия дела. Проверьте его историю.';
+
+  @override
+  String offlineQrExpires(String time) {
+    return 'Действует до $time';
+  }
+
+  @override
   String get attendanceCodeExpired => 'Код устарел. Попросите показать новый.';
 
   @override
   String get attendanceNotFound => 'У этого участника нет отметки.';
 
   @override
-  String get qrConfirmationTitle => 'Подтверждение встречи по QR';
+  String get qrConfirmationTitle => 'Подтверждение встречи';
 
   @override
   String get qrConfirmationHint =>
-      'Один участник показывает код, второй сканирует его.';
+      'Один участник показывает код, второй сканирует или вводит его.';
 
   @override
   String get qrShowOpen => 'Показать QR-код';
@@ -3523,11 +3654,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get loanHandoverHint =>
-      'Владелец показывает код выдачи, заёмщик сканирует.';
+      'При выдаче владелец показывает QR-код, заёмщик его сканирует.';
 
   @override
   String get loanReturnHint =>
-      'Заёмщик показывает код возврата, владелец сканирует.';
+      'При возврате заёмщик показывает QR-код, владелец его сканирует.';
 
   @override
   String get loanNotReturned => 'Вещь не возвращена';
@@ -3710,7 +3841,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reviewIntro =>
-      'Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.';
+      'Взаимные отзывы раскрываются после второго отзыва или по истечении срока.';
 
   @override
   String get reviewIntroOneWay =>
@@ -3731,16 +3862,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get reviewTextLabel => 'Текст отзыва';
+  String get reviewTextLabel => 'Комментарий (необязательно)';
 
   @override
   String get reviewTextHint => 'Необязательно';
 
   @override
-  String get reviewTagsLabel => 'Что запомнилось';
+  String get reviewTagsLabel => 'Что запомнилось?';
 
   @override
-  String get reviewRatingLabel => 'Оценка';
+  String get reviewRatingLabel => 'Как всё прошло?';
 
   @override
   String get reviewRatingRequired => 'Поставьте оценку от 1 до 5.';
@@ -4021,7 +4152,7 @@ class AppLocalizationsRu extends AppLocalizations {
         );
     final String ratingString = ratingNumberFormat.format(rating);
 
-    return 'Рейтинг $ratingString';
+    return 'Рейтинг $ratingString из 5';
   }
 
   @override
@@ -4618,4 +4749,152 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get affiliationRosterEmpty =>
       'В этой области нет подтверждённых участников.';
+
+  @override
+  String get confirmationCodeShow => 'Показать шестизначный код';
+
+  @override
+  String get confirmationCodeEnter => 'Ввести код';
+
+  @override
+  String get confirmationCodeShowHint =>
+      'Покажите код другому участнику, чтобы он подтвердил этот этап.';
+
+  @override
+  String get confirmationCodeEnterHint => 'Его покажет другой участник.';
+
+  @override
+  String get confirmationCodeField => 'Код встречи';
+
+  @override
+  String get confirmationCodeCheck => 'Проверить код';
+
+  @override
+  String confirmationCodeCountdown(String time) {
+    return 'Код истечёт через $time';
+  }
+
+  @override
+  String get confirmationCodeEnded =>
+      'Срок действия кода истёк. Получите новый код и покажите его другому участнику.';
+
+  @override
+  String get confirmationCodeRenew => 'Получить новый код';
+
+  @override
+  String get confirmationCodeInvalid =>
+      'Проверьте код и введите актуальный код для этого этапа.';
+
+  @override
+  String get confirmationCodeExpired =>
+      'Код больше не действует. Попросите другого участника показать новый код.';
+
+  @override
+  String get confirmationCodeEnterNew => 'Ввести новый код';
+
+  @override
+  String get confirmationCodeAttemptsExceeded =>
+      'Попытки ввода кода для этого взаимодействия исчерпаны.';
+
+  @override
+  String get confirmationCodeOwn => 'Введите код другого участника.';
+
+  @override
+  String get confirmationCodeUnavailable =>
+      'Для этого взаимодействия шестизначный код недоступен.';
+
+  @override
+  String get confirmationCodeHandover => 'Передача вещи';
+
+  @override
+  String get confirmationCodeReturn => 'Возврат вещи';
+
+  @override
+  String get confirmationCodePrompt => 'Введите шестизначный код';
+
+  @override
+  String get confirmationCodeScan => 'Сканировать камерой';
+
+  @override
+  String get reviewComposeTitle => 'Оставить отзыв';
+
+  @override
+  String get reviewPublishedLabel => 'Опубликован';
+
+  @override
+  String get reviewSending => 'Отправляем…';
+
+  @override
+  String get reviewEventPublication =>
+      'Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.';
+
+  @override
+  String get profileParticipantReviewsTitle => 'Отзывы участника';
+
+  @override
+  String get profileReviewsPublishedTitle => 'Отзывы о взаимодействиях';
+
+  @override
+  String get profileReviewsPublishedSubtitle =>
+      'Опубликованные отзывы и ответы';
+
+  @override
+  String get profileReputationTrustTitle => 'Доверие в сообществе';
+
+  @override
+  String get profileReputationTrustBody =>
+      'Отзывы помогают понять, как проходят взаимодействия в Кампусе.';
+
+  @override
+  String get profileReputationHow => 'Из чего складывается рейтинг';
+
+  @override
+  String get profileReputationPublishedTitle => 'Завершённые взаимодействия';
+
+  @override
+  String get profileReputationPublishedBody =>
+      'Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.';
+
+  @override
+  String get profileReputationMeetingTitle => 'Подтверждённая встреча';
+
+  @override
+  String get profileReputationMeetingBody =>
+      'Способ подтверждения взаимодействия влияет на вес оценки.';
+
+  @override
+  String get profileReputationRemoteTitle => 'Взаимодействие без встречи';
+
+  @override
+  String get profileReputationRemoteBody =>
+      'Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.';
+
+  @override
+  String get profileReputationEligibilityBody =>
+      'Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.';
+
+  @override
+  String profileReputationRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Учтено оценок: $count',
+      many: '$count оценок учтено',
+      few: '$count оценки учтены',
+      one: '$count оценка учтена',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewExchangeScenario => 'Обмен вещами';
+
+  @override
+  String get reviewLoanScenario => 'Вещь во временное пользование';
+
+  @override
+  String get reviewGiveawayScenario => 'Передача вещи';
+
+  @override
+  String get reviewTextPlaceholder => 'Расскажите, как всё прошло';
 }

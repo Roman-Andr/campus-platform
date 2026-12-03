@@ -33,9 +33,65 @@ class ServiceListingLayout extends StatelessWidget {
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ListingDetailLayout(
     appBar: AppBar(actions: appBarActions),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        gallery,
+        Row(
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: CampusSpace.sm,
+                runSpacing: CampusSpace.sm,
+                children: labels,
+              ),
+            ),
+            favorite,
+          ],
+        ),
+        Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+        ),
+        const SizedBox(height: CampusSpace.sm),
+        Text(description),
+        const SizedBox(height: CampusSpace.md),
+        ListingDetailCard(
+          children: [
+            AuthorRow(data: author, trailing: authorTrailing),
+            if (chat != null)
+              Align(alignment: AlignmentDirectional.centerStart, child: chat),
+          ],
+        ),
+        for (final detail in details) ...[
+          const SizedBox(height: CampusSpace.md),
+          detail,
+        ],
+      ],
+    ),
+    actions: actions,
+  );
+}
+
+class ListingDetailLayout extends StatelessWidget {
+  const ListingDetailLayout({
+    required this.appBar,
+    required this.content,
+    this.actions = const [],
+    super.key,
+  });
+
+  final PreferredSizeWidget appBar;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: appBar,
     body: SafeArea(
+      bottom: actions.isEmpty,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -44,48 +100,7 @@ class ServiceListingLayout extends StatelessWidget {
           ),
           child: SingleChildScrollView(
             padding: CampusSpace.page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                gallery,
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: CampusSpace.sm,
-                        runSpacing: CampusSpace.sm,
-                        children: labels,
-                      ),
-                    ),
-                    favorite,
-                  ],
-                ),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-                const SizedBox(height: CampusSpace.sm),
-                Text(description),
-                const SizedBox(height: CampusSpace.md),
-                ServiceInteractionCard(
-                  children: [
-                    AuthorRow(data: author, trailing: authorTrailing),
-                    if (chat != null)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: chat,
-                      ),
-                  ],
-                ),
-                for (final detail in details) ...[
-                  const SizedBox(height: CampusSpace.md),
-                  detail,
-                ],
-              ],
-            ),
+            child: content,
           ),
         ),
       ),
@@ -111,18 +126,25 @@ class ServiceListingLayout extends StatelessWidget {
   );
 }
 
-class ServiceInteractionCard extends StatelessWidget {
-  const ServiceInteractionCard({required this.children, super.key});
+class ListingDetailCard extends StatelessWidget {
+  const ListingDetailCard({
+    required this.children,
+    this.margin = const EdgeInsets.only(bottom: CampusSpace.sm),
+    this.padding = CampusSpace.page,
+    super.key,
+  });
 
   final List<Widget> children;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: Card(
-      margin: const EdgeInsets.only(bottom: CampusSpace.sm),
+      margin: margin,
       child: Padding(
-        padding: CampusSpace.page,
+        padding: padding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: children,

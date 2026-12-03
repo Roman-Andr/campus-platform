@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/my_listings.dart';
@@ -107,12 +108,19 @@ class _MyListingsScreenState extends State<MyListingsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      l.shellTasks,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l.shellTasks,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ),
+                      ),
+                      const OfflineQrSavedButton(),
+                    ],
                   ),
                   const SizedBox(height: CampusSpace.sm),
                   Wrap(
@@ -764,8 +772,13 @@ class UnavailableFavoriteTile extends ConsumerWidget {
 
 /// Bookmark toggle on cards and feed rows; hidden on the user's own listings.
 class FavoriteButton extends ConsumerWidget {
-  const FavoriteButton({required this.listing, super.key});
+  const FavoriteButton({
+    required this.listing,
+    this.bookmark = false,
+    super.key,
+  });
   final ListingOutput listing;
+  final bool bookmark;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
@@ -777,7 +790,11 @@ class FavoriteButton extends ConsumerWidget {
     final favorite = ref.read(favoriteMarksProvider.notifier).of(listing);
     return IconButton(
       key: Key('favorite-${listing.id}'),
-      icon: Icon(favorite ? Icons.star : Icons.star_border),
+      icon: Icon(
+        bookmark
+            ? (favorite ? Icons.bookmark : Icons.bookmark_border)
+            : (favorite ? Icons.star : Icons.star_border),
+      ),
       tooltip: favorite ? l.favoriteRemove : l.favoriteAdd,
       onPressed: () => _toggle(context, ref, listing.id, favorite: !favorite),
     );

@@ -412,6 +412,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingsFirst => 'First page';
 
   @override
+  String get itemDetailTitle => 'Item';
+
+  @override
+  String get itemAskAuthor => 'Ask a question';
+
+  @override
+  String get itemMyArrangement => 'My arrangement';
+
+  @override
+  String get itemProposeExchange => 'Propose an exchange';
+
+  @override
+  String get itemAuthorUnavailable => 'Author unavailable';
+
+  @override
+  String get itemScopeUniversity => 'University';
+
+  @override
+  String get itemOpenPhoto => 'Open photo';
+
+  @override
   String get listingDetails => 'Listing';
 
   @override
@@ -3018,6 +3039,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceCodeInvalid => 'The code does not belong to this event.';
 
   @override
+  String get offlineQrAnotherCode => 'Use another QR code';
+
+  @override
+  String get offlineQrSavedScan => 'Saved scan';
+
+  @override
+  String get offlineQrTitle => 'Offline confirmation';
+
+  @override
+  String get offlineQrEntry => 'Use offline QR';
+
+  @override
+  String get offlineQrHint => 'The participant with a connection should scan.';
+
+  @override
+  String get offlineQrAndroidOnly => 'Offline QR is available on Android.';
+
+  @override
+  String get offlineQrPrepareTitle => 'Prepare in advance';
+
+  @override
+  String get offlineQrPrepare => 'Prepare device';
+
+  @override
+  String get offlineQrPrepareHint =>
+      'Connect to the internet to prepare this device to show offline codes.';
+
+  @override
+  String get offlineQrShow => 'Show offline QR';
+
+  @override
+  String get offlineQrShowHint =>
+      'Show this code to the other participant to scan.';
+
+  @override
+  String get offlineQrScan => 'Scan offline QR';
+
+  @override
+  String get offlineQrScanHint =>
+      'Point the camera at the other participant’s offline QR code.';
+
+  @override
+  String get offlineQrOnlineCode => 'Use the online scanner for this code.';
+
+  @override
+  String get offlineQrSwapRoles =>
+      'Ask the other participant for an offline QR code, or swap roles so the person with a connection scans.';
+
+  @override
+  String get offlineQrSave => 'Save scan';
+
+  @override
+  String get offlineQrDiscard => 'Cancel';
+
+  @override
+  String get offlineQrConfirmHint =>
+      'Check the action before saving the scan for server verification.';
+
+  @override
+  String get offlineQrPending => 'Waiting to send';
+
+  @override
+  String get offlineQrPendingHint =>
+      'The scan is saved on this device. We’ll send it to the server when the connection returns.';
+
+  @override
+  String get offlineQrAlreadyConfirmed => 'Action already confirmed';
+
+  @override
+  String get offlineQrConfirmed => 'Confirmed by the server';
+
+  @override
+  String get offlineQrConfirmedHint =>
+      'Open the task to see the current status.';
+
+  @override
+  String get offlineQrRejected => 'Scan rejected';
+
+  @override
+  String get offlineQrRetryConnection => 'Check connection';
+
+  @override
+  String get offlineQrOpenTask => 'Open task';
+
+  @override
+  String get offlineQrCompleteAction => 'Confirm the meeting';
+
+  @override
+  String get offlineQrHandoverAction => 'Confirm loan handover';
+
+  @override
+  String get offlineQrReturnAction => 'Confirm loan return';
+
+  @override
+  String get offlineQrKeyInvalid =>
+      'The device key is invalid or revoked. Ask the other participant for a new code.';
+
+  @override
+  String get offlineQrConflict =>
+      'This confirmation ID is already used for a different code. Ask for a new code.';
+
+  @override
+  String get offlineQrAcceptanceUnknown =>
+      'The server could not verify when the task was accepted. Check the task history.';
+
+  @override
+  String offlineQrExpires(String time) {
+    return 'Valid until $time';
+  }
+
+  @override
   String get attendanceCodeExpired =>
       'The code has expired. Ask for a new one.';
 
@@ -3025,11 +3157,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceNotFound => 'This participant has no mark.';
 
   @override
-  String get qrConfirmationTitle => 'Meeting QR confirmation';
+  String get qrConfirmationTitle => 'Meeting confirmation';
 
   @override
   String get qrConfirmationHint =>
-      'One participant shows the code, the other scans it.';
+      'One participant shows a code. The other scans or enters it.';
 
   @override
   String get qrShowOpen => 'Show QR code';
@@ -3521,11 +3653,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loanHandoverHint =>
-      'The owner shows the handover code; the borrower scans it.';
+      'To use QR, the owner shows the code and the borrower scans it.';
 
   @override
   String get loanReturnHint =>
-      'The borrower shows the return code; the owner scans it.';
+      'To use QR, the borrower shows the code and the owner scans it.';
 
   @override
   String get loanNotReturned => 'Item not returned';
@@ -3713,7 +3845,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewIntro =>
-      'A rating, ready-made tags and optional text. The review of the other side stays hidden until the mutual reveal.';
+      'Mutual reviews are revealed after both sides write a review or the review window closes.';
 
   @override
   String get reviewIntroOneWay =>
@@ -3734,16 +3866,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reviewTextLabel => 'Review text';
+  String get reviewTextLabel => 'Comment (optional)';
 
   @override
   String get reviewTextHint => 'Optional';
 
   @override
-  String get reviewTagsLabel => 'What stood out';
+  String get reviewTagsLabel => 'What stood out?';
 
   @override
-  String get reviewRatingLabel => 'Rating';
+  String get reviewRatingLabel => 'How did it go?';
 
   @override
   String get reviewRatingRequired => 'Choose a rating from 1 to 5.';
@@ -4029,7 +4161,7 @@ class AppLocalizationsEn extends AppLocalizations {
         );
     final String ratingString = ratingNumberFormat.format(rating);
 
-    return 'Rating $ratingString';
+    return 'Rating $ratingString out of 5';
   }
 
   @override
@@ -4621,4 +4753,151 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get affiliationRosterEmpty =>
       'There are no verified members in this area.';
+
+  @override
+  String get confirmationCodeShow => 'Show six-digit code';
+
+  @override
+  String get confirmationCodeEnter => 'Enter code';
+
+  @override
+  String get confirmationCodeShowHint =>
+      'Show the code to the other participant so they can confirm this step.';
+
+  @override
+  String get confirmationCodeEnterHint =>
+      'The other participant will show it to you.';
+
+  @override
+  String get confirmationCodeField => 'Meeting code';
+
+  @override
+  String get confirmationCodeCheck => 'Check code';
+
+  @override
+  String confirmationCodeCountdown(String time) {
+    return 'Code expires in $time';
+  }
+
+  @override
+  String get confirmationCodeEnded =>
+      'This code has expired. Get a new one to show the other participant.';
+
+  @override
+  String get confirmationCodeRenew => 'Get a new code';
+
+  @override
+  String get confirmationCodeInvalid =>
+      'Check the code and enter the current code for this step.';
+
+  @override
+  String get confirmationCodeExpired =>
+      'This code has expired. Ask the other participant for a new one.';
+
+  @override
+  String get confirmationCodeEnterNew => 'Enter a new code';
+
+  @override
+  String get confirmationCodeAttemptsExceeded =>
+      'No attempts left for this interaction.';
+
+  @override
+  String get confirmationCodeOwn => 'Enter the other participant’s code.';
+
+  @override
+  String get confirmationCodeUnavailable =>
+      'A six-digit code is unavailable for this interaction.';
+
+  @override
+  String get confirmationCodeHandover => 'Item handover';
+
+  @override
+  String get confirmationCodeReturn => 'Item return';
+
+  @override
+  String get confirmationCodePrompt => 'Enter the six-digit code';
+
+  @override
+  String get confirmationCodeScan => 'Scan with camera';
+
+  @override
+  String get reviewComposeTitle => 'Leave a review';
+
+  @override
+  String get reviewPublishedLabel => 'Published';
+
+  @override
+  String get reviewSending => 'Sending…';
+
+  @override
+  String get reviewEventPublication =>
+      'Participants review the organiser. Event reviews are published immediately.';
+
+  @override
+  String get profileParticipantReviewsTitle => 'Member reviews';
+
+  @override
+  String get profileReviewsPublishedTitle => 'Interaction reviews';
+
+  @override
+  String get profileReviewsPublishedSubtitle => 'Published reviews and replies';
+
+  @override
+  String get profileReputationTrustTitle => 'Trust in the community';
+
+  @override
+  String get profileReputationTrustBody =>
+      'Reviews help you understand how interactions go in Campus.';
+
+  @override
+  String get profileReputationHow => 'How ratings work';
+
+  @override
+  String get profileReputationPublishedTitle => 'Completed interactions';
+
+  @override
+  String get profileReputationPublishedBody =>
+      'Published ratings from completed interactions count toward the rating. A monthly limit applies to ratings between each pair of people.';
+
+  @override
+  String get profileReputationMeetingTitle => 'Confirmed meeting';
+
+  @override
+  String get profileReputationMeetingBody =>
+      'The way the interaction was confirmed affects the weight of its rating.';
+
+  @override
+  String get profileReputationRemoteTitle =>
+      'Interaction without an in-person meeting';
+
+  @override
+  String get profileReputationRemoteBody =>
+      'Some interactions without an in-person meeting can also count if their completion is confirmed.';
+
+  @override
+  String get profileReputationEligibilityBody =>
+      'A rating appears once there are enough eligible ratings. Their number can differ from the number of published reviews.';
+
+  @override
+  String profileReputationRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eligible ratings',
+      one: '$count eligible rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewExchangeScenario => 'Item exchange';
+
+  @override
+  String get reviewLoanScenario => 'Item loan';
+
+  @override
+  String get reviewGiveawayScenario => 'Item giveaway';
+
+  @override
+  String get reviewTextPlaceholder => 'Tell us how it went';
 }

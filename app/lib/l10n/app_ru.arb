@@ -522,6 +522,20 @@
   "listingsEmpty": "Пока ничего нет",
   "listingsMore": "Загрузить ещё",
   "listingsFirst": "В начало",
+  "itemDetailTitle": "Вещь",
+  "@itemDetailTitle": {},
+  "itemAskAuthor": "Задать вопрос",
+  "@itemAskAuthor": {},
+  "itemMyArrangement": "Моя договорённость",
+  "@itemMyArrangement": {},
+  "itemProposeExchange": "Предложить обмен",
+  "@itemProposeExchange": {},
+  "itemAuthorUnavailable": "Автор недоступен",
+  "@itemAuthorUnavailable": {},
+  "itemScopeUniversity": "Университет",
+  "@itemScopeUniversity": {},
+  "itemOpenPhoto": "Открыть фото",
+  "@itemOpenPhoto": {},
   "listingDetails": "Объявление",
   "listingAuthor": "Автор: {name}",
   "listingReserve": "Забронировать",
@@ -3022,14 +3036,80 @@
   "@attendanceModeConflict": {"description": "Код относится к другому режиму отметки."},
   "attendanceCodeInvalid": "Код не подходит для этого мероприятия.",
   "@attendanceCodeInvalid": {"description": "Код повреждён или относится к другому мероприятию."},
+  "offlineQrAnotherCode": "Использовать другой QR",
+  "@offlineQrAnotherCode": {"description": "Opens the QR actions again after a scan has been saved."},
+  "offlineQrSavedScan": "Сохранённый скан",
+  "@offlineQrSavedScan": {"description": "Offline QR result when the task title is unavailable."},
+  "offlineQrTitle": "Офлайн-подтверждение",
+  "@offlineQrTitle": {"description": "Offline confirmation"},
+  "offlineQrEntry": "Использовать QR без сети",
+  "@offlineQrEntry": {"description": "Use offline QR"},
+  "offlineQrHint": "Сканирует тот, у кого есть сеть.",
+  "@offlineQrHint": {"description": "The participant with a connection should scan."},
+  "offlineQrAndroidOnly": "Офлайн-QR доступен на Android.",
+  "@offlineQrAndroidOnly": {"description": "Offline QR is available on Android."},
+  "offlineQrPrepareTitle": "Подготовьтесь заранее",
+  "@offlineQrPrepareTitle": {"description": "Prepare in advance"},
+  "offlineQrPrepare": "Подготовить устройство",
+  "@offlineQrPrepare": {"description": "Prepare device"},
+  "offlineQrPrepareHint": "Подключитесь к интернету, чтобы подготовить устройство к показу офлайн-кодов.",
+  "@offlineQrPrepareHint": {"description": "Connect to the internet to prepare this device to show offline codes."},
+  "offlineQrShow": "Показать офлайн-QR",
+  "@offlineQrShow": {"description": "Show offline QR"},
+  "offlineQrShowHint": "Покажите код собеседнику для сканирования.",
+  "@offlineQrShowHint": {"description": "Show this code to the other participant to scan."},
+  "offlineQrScan": "Сканировать офлайн-QR",
+  "@offlineQrScan": {"description": "Scan offline QR"},
+  "offlineQrScanHint": "Наведите камеру на офлайн-QR собеседника.",
+  "@offlineQrScanHint": {"description": "Point the camera at the other participant’s offline QR code."},
+  "offlineQrOnlineCode": "Этот код нужно сканировать в онлайн-режиме.",
+  "@offlineQrOnlineCode": {"description": "Use the online scanner for this code."},
+  "offlineQrSwapRoles": "Попросите собеседника показать офлайн-QR или поменяйтесь ролями, чтобы сканировал тот, у кого есть сеть.",
+  "@offlineQrSwapRoles": {"description": "Ask the other participant for an offline QR code, or swap roles so the person with a connection scans."},
+  "offlineQrSave": "Сохранить скан",
+  "@offlineQrSave": {"description": "Save scan"},
+  "offlineQrDiscard": "Отмена",
+  "@offlineQrDiscard": {"description": "Cancel"},
+  "offlineQrConfirmHint": "Проверьте действие перед сохранением скана для проверки сервером.",
+  "@offlineQrConfirmHint": {"description": "Check the action before saving the scan for server verification."},
+  "offlineQrPending": "Ожидает отправки",
+  "@offlineQrPending": {"description": "Waiting to send"},
+  "offlineQrPendingHint": "Скан сохранён на устройстве. Он отправится на сервер, когда восстановится связь.",
+  "@offlineQrPendingHint": {"description": "The scan is saved on this device. We’ll send it to the server when the connection returns."},
+  "offlineQrAlreadyConfirmed": "Действие уже подтверждено",
+  "@offlineQrAlreadyConfirmed": {"description": "The server already accepted the same meeting action."},
+  "offlineQrConfirmed": "Подтверждено сервером",
+  "@offlineQrConfirmed": {"description": "Confirmed by the server"},
+  "offlineQrConfirmedHint": "Откройте дело, чтобы увидеть его текущее состояние.",
+  "@offlineQrConfirmedHint": {"description": "Open the task to see the current status."},
+  "offlineQrRejected": "Сканирование не принято",
+  "@offlineQrRejected": {"description": "Scan rejected"},
+  "offlineQrRetryConnection": "Проверить соединение",
+  "@offlineQrRetryConnection": {"description": "Check connection"},
+  "offlineQrOpenTask": "Открыть дело",
+  "@offlineQrOpenTask": {"description": "Open task"},
+  "offlineQrCompleteAction": "Подтверждение встречи",
+  "@offlineQrCompleteAction": {"description": "Confirm the meeting"},
+  "offlineQrHandoverAction": "Подтверждение выдачи",
+  "@offlineQrHandoverAction": {"description": "Confirm loan handover"},
+  "offlineQrReturnAction": "Подтверждение возврата",
+  "@offlineQrReturnAction": {"description": "Confirm loan return"},
+  "offlineQrKeyInvalid": "Ключ устройства недействителен или отозван. Попросите собеседника показать новый код.",
+  "@offlineQrKeyInvalid": {"description": "The device key is unknown or was revoked before this code was issued. Ask for a new code."},
+  "offlineQrConflict": "Этот идентификатор подтверждения уже используется для другого кода. Попросите показать новый код.",
+  "@offlineQrConflict": {"description": "This confirmation ID is already used for a different code. Ask for a new code."},
+  "offlineQrAcceptanceUnknown": "Сервер не смог проверить время принятия дела. Проверьте его историю.",
+  "@offlineQrAcceptanceUnknown": {"description": "The server could not verify when the task was accepted. Check the task history."},
+  "offlineQrExpires": "Действует до {time}",
+  "@offlineQrExpires": {"description": "Valid until the city time", "placeholders": {"time": {"type": "String"}}},
   "attendanceCodeExpired": "Код устарел. Попросите показать новый.",
   "@attendanceCodeExpired": {"description": "Срок действия кода отметки истёк."},
   "attendanceNotFound": "У этого участника нет отметки.",
   "@attendanceNotFound": {"description": "Отметку нечего снимать."},
-  "qrConfirmationTitle": "Подтверждение встречи по QR",
-  "@qrConfirmationTitle": {"description": "Заголовок карточки запуска подтверждения встречи по QR-коду."},
-  "qrConfirmationHint": "Один участник показывает код, второй сканирует его.",
-  "@qrConfirmationHint": {"description": "Поясняет, как завершить встречу показом и сканированием кода."},
+  "qrConfirmationTitle": "Подтверждение встречи",
+  "@qrConfirmationTitle": {"description": "Заголовок карточки подтверждения встречи."},
+  "qrConfirmationHint": "Один участник показывает код, второй сканирует или вводит его.",
+  "@qrConfirmationHint": {"description": "Поясняет, как участники подтверждают встречу кодом."},
   "qrShowOpen": "Показать QR-код",
   "@qrShowOpen": {"description": "Кнопка открытия экрана с QR-кодом."},
   "qrScanOpen": "Сканировать QR-код",
@@ -3524,9 +3604,9 @@
   "@loanShowReturn": {"description": "The borrower shows the return code."},
   "loanScanReturn": "Сканировать QR возврата",
   "@loanScanReturn": {"description": "The owner scans the return code."},
-  "loanHandoverHint": "Владелец показывает код выдачи, заёмщик сканирует.",
+  "loanHandoverHint": "При выдаче владелец показывает QR-код, заёмщик его сканирует.",
   "@loanHandoverHint": {"description": "Who does what at the handover."},
-  "loanReturnHint": "Заёмщик показывает код возврата, владелец сканирует.",
+  "loanReturnHint": "При возврате заёмщик показывает QR-код, владелец его сканирует.",
   "@loanReturnHint": {"description": "Who does what at the return."},
   "loanNotReturned": "Вещь не возвращена",
   "@loanNotReturned": {"description": "The owner marks the item as not returned."},
@@ -3630,7 +3710,7 @@
   "@reviewSummaryAction": {"description": "Кнопка карточки отзыва."},
   "reviewTitle": "Отзыв",
   "@reviewTitle": {"description": "Заголовок экрана отзыва."},
-  "reviewIntro": "Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.",
+  "reviewIntro": "Взаимные отзывы раскрываются после второго отзыва или по истечении срока.",
   "@reviewIntro": {"description": "Пояснение к форме отзыва во взаимном сценарии."},
   "reviewIntroOneWay": "Участники мероприятия оценивают организатора; организатор отвечает на отзывы и свой не пишет.",
   "@reviewIntroOneWay": {"description": "Пояснение к отзыву мероприятия: сценарий односторонний."},
@@ -3642,13 +3722,13 @@
   "@reviewTagsNone": {"description": "Отзыв без готовых тегов."},
   "reviewRatingOf": "{rating} из 5",
   "@reviewRatingOf": {"description": "Оценка в звёздах.", "placeholders": {"rating": {"type": "int"}}},
-  "reviewTextLabel": "Текст отзыва",
+  "reviewTextLabel": "Комментарий (необязательно)",
   "@reviewTextLabel": {"description": "Подпись поля текста отзыва."},
   "reviewTextHint": "Необязательно",
   "@reviewTextHint": {"description": "Подсказка необязательного текста отзыва."},
-  "reviewTagsLabel": "Что запомнилось",
+  "reviewTagsLabel": "Что запомнилось?",
   "@reviewTagsLabel": {"description": "Подпись выбора готовых тегов."},
-  "reviewRatingLabel": "Оценка",
+  "reviewRatingLabel": "Как всё прошло?",
   "@reviewRatingLabel": {"description": "Подпись выбора оценки звёздами."},
   "reviewRatingRequired": "Поставьте оценку от 1 до 5.",
   "@reviewRatingRequired": {"description": "Оценка не выбрана перед отправкой."},
@@ -3818,7 +3898,7 @@
   "@profileReputationFewRatings": {
     "description": "Label for the server state few_reviews."
   },
-  "profileReputationRating": "Рейтинг {rating}",
+  "profileReputationRating": "Рейтинг {rating} из 5",
   "@profileReputationRating": {
     "description": "Server-computed rating out of five.",
     "placeholders": {
@@ -4463,5 +4543,128 @@
   "affiliationRosterEmpty": "В этой области нет подтверждённых участников.",
   "@affiliationRosterEmpty": {
     "description": "Empty state of the verified area roster."
-  }
+  },
+  "confirmationCodeShow": "Показать шестизначный код",
+  "confirmationCodeEnter": "Ввести код",
+  "confirmationCodeShowHint": "Покажите код другому участнику, чтобы он подтвердил этот этап.",
+  "confirmationCodeEnterHint": "Его покажет другой участник.",
+  "confirmationCodeField": "Код встречи",
+  "confirmationCodeCheck": "Проверить код",
+  "confirmationCodeCountdown": "Код истечёт через {time}",
+  "confirmationCodeEnded": "Срок действия кода истёк. Получите новый код и покажите его другому участнику.",
+  "confirmationCodeRenew": "Получить новый код",
+  "confirmationCodeInvalid": "Проверьте код и введите актуальный код для этого этапа.",
+  "confirmationCodeExpired": "Код больше не действует. Попросите другого участника показать новый код.",
+  "confirmationCodeEnterNew": "Ввести новый код",
+  "confirmationCodeAttemptsExceeded": "Попытки ввода кода для этого взаимодействия исчерпаны.",
+  "confirmationCodeOwn": "Введите код другого участника.",
+  "confirmationCodeUnavailable": "Для этого взаимодействия шестизначный код недоступен.",
+  "confirmationCodeHandover": "Передача вещи",
+  "confirmationCodeReturn": "Возврат вещи",
+  "@confirmationCodeShow": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeEnter": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeShowHint": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeEnterHint": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeField": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeCheck": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeCountdown": {"description": "Time remaining before the server code expires.", "placeholders": {"time": {"type": "String"}}},
+  "@confirmationCodeEnded": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeRenew": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeInvalid": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeExpired": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeEnterNew": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeAttemptsExceeded": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeOwn": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeUnavailable": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeHandover": {"description": "Text in the six-digit interaction confirmation flow."},
+  "@confirmationCodeReturn": {"description": "Text in the six-digit interaction confirmation flow."},
+  "confirmationCodePrompt": "Введите шестизначный код",
+  "@confirmationCodePrompt": {"description": "Text in the six-digit interaction confirmation flow."},
+  "confirmationCodeScan": "Сканировать камерой",
+  "@confirmationCodeScan": {"description": "Text in the six-digit interaction confirmation flow."},
+  "reviewComposeTitle": "Оставить отзыв",
+  "@reviewComposeTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewPublishedLabel": "Опубликован",
+  "@reviewPublishedLabel": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewSending": "Отправляем…",
+  "@reviewSending": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewEventPublication": "Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.",
+  "@reviewEventPublication": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileParticipantReviewsTitle": "Отзывы участника",
+  "@profileParticipantReviewsTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedTitle": "Отзывы о взаимодействиях",
+  "@profileReviewsPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedSubtitle": "Опубликованные отзывы и ответы",
+  "@profileReviewsPublishedSubtitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustTitle": "Доверие в сообществе",
+  "@profileReputationTrustTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustBody": "Отзывы помогают понять, как проходят взаимодействия в Кампусе.",
+  "@profileReputationTrustBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationHow": "Из чего складывается рейтинг",
+  "@profileReputationHow": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedTitle": "Завершённые взаимодействия",
+  "@profileReputationPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedBody": "Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.",
+  "@profileReputationPublishedBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingTitle": "Подтверждённая встреча",
+  "@profileReputationMeetingTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingBody": "Способ подтверждения взаимодействия влияет на вес оценки.",
+  "@profileReputationMeetingBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteTitle": "Взаимодействие без встречи",
+  "@profileReputationRemoteTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteBody": "Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.",
+  "@profileReputationRemoteBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationEligibilityBody": "Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.",
+  "@profileReputationEligibilityBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRatingCount": "{count, plural, one{{count} оценка учтена} few{{count} оценки учтены} many{{count} оценок учтено} other{Учтено оценок: {count}}}",
+  "@profileReputationRatingCount": {
+    "description": "Reviews and reputation presentation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewExchangeScenario": "Обмен вещами",
+  "reviewLoanScenario": "Вещь во временное пользование",
+  "reviewGiveawayScenario": "Передача вещи",
+  "reviewTextPlaceholder": "Расскажите, как всё прошло",
+  "@reviewExchangeScenario": {"description": "The exchange scenario on a review."},
+  "@reviewLoanScenario": {"description": "The loan scenario on a review."},
+  "@reviewGiveawayScenario": {"description": "The giveaway scenario on a review."},
+  "@reviewTextPlaceholder": {"description": "Prompt for the optional review comment."}
 }
