@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
+import '../../../core/api/mutation_keys.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
@@ -228,6 +231,7 @@ class ListingScreen extends ConsumerWidget {
       body: ref
           .watch(listingProvider(id))
           .when(
+            skipError: listing.value?.kind == purchaseKind,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(
               child: Column(
@@ -299,7 +303,25 @@ class ListingScreen extends ConsumerWidget {
                   ],
                   Text(item.description),
                   ListingTrustRequirements(listing: item),
-                  if (purchase) PurchaseSummary(listing: item),
+                  if (purchase) ...[
+                    PurchaseSummary(listing: item),
+                    if (listing.hasError)
+                      InlineNotice(
+                        tone: NoticeTone.warning,
+                        message: listingFailureMessage(l, listing.error!),
+                      ),
+                    if (purchaseStageOf(item) == PurchaseStage.fixed)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          key: const Key('purchase-refresh'),
+                          onPressed: listing.isLoading
+                              ? null
+                              : () => refreshListings(ref),
+                          child: Text(l.purchaseRefreshData),
+                        ),
+                      ),
+                  ],
                   if (user != null && (event || purchase))
                     ListingGroupChatButton(
                       listingId: id,
@@ -314,7 +336,8 @@ class ListingScreen extends ConsumerWidget {
                   if (!publication &&
                       user != null &&
                       item.authorId == user.id &&
-                      listingCanBeCancelled(item))
+                      listingCanBeCancelled(item) &&
+                      (!purchase || listing is AsyncData))
                     CancelListingAction(
                       item: item,
                       after: () => ScaffoldMessenger.maybeOf(context)
@@ -339,9 +362,16 @@ class ListingScreen extends ConsumerWidget {
                   if (event && item.authorId != user?.id && user != null)
                     EventSeatSection(listing: item),
                   if (purchase && item.authorId == user?.id)
-                    PurchaseCompositionSection(listingId: id),
+                    PurchaseCompositionSection(
+                      listingId: id,
+                      listing: item,
+                      fresh: listing is AsyncData,
+                    ),
                   if (purchase && user != null && item.authorId != user.id)
-                    PurchaseShareSection(listing: item),
+                    PurchaseShareSection(
+                      listing: item,
+                      fresh: listing is AsyncData,
+                    ),
                 ],
               );
             },
@@ -738,6 +768,9 @@ class CancelListingAction extends ConsumerStatefulWidget {
 }
 
 class _CancelListingActionState extends ConsumerState<CancelListingAction> {
+  final _keys = MutationKeys();
+  CancelListingInput? _pending;
+  String _reason = '';
   bool busy = false;
   String? error;
 
@@ -747,33 +780,49 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
       error = null;
     });
     try {
-      final preview = await ref
-          .read(campusApiProvider)
-          .listings
-          .listingCancellationPreview(listingId: widget.item.id);
-      if (!mounted) return;
-      if (!preview.canCancel) {
-        setState(() => error = context.l10n.listingTransitionConflict);
-        return;
+      final api = ref.read(campusApiProvider).listings;
+      final id = widget.item.id;
+      if (_pending == null) {
+        final preview = await api.listingCancellationPreview(listingId: id);
+        if (!mounted) return;
+        if (!preview.canCancel) {
+          setState(() => error = context.l10n.listingTransitionConflict);
+          return;
+        }
+        final cancellation = await showListingCancellationDialog(
+          context,
+          preview: preview,
+          initialReason: _reason,
+        );
+        if (cancellation == null || !mounted) return;
+        _reason = cancellation.reason;
+        _pending = CancelListingInput(
+          reason: _reason.isEmpty ? null : _reason,
+          refundsConfirmed: preview.refundsRequired
+              ? cancellation.refundsConfirmed
+              : null,
+        );
       }
-      final reason = await showListingCancellationDialog(
-        context,
-        preview: preview,
+      final body = _pending!;
+      final intent = '${body.refundsConfirmed}:${body.reason}';
+      await api.cancelListing(
+        listingId: id,
+        body: body,
+        options: Options(headers: {idempotencyKeyHeader: _keys.of(intent)}),
       );
-      if (reason == null || !mounted) return;
-      await ref
-          .read(campusApiProvider)
-          .listings
-          .cancelListing(
-            listingId: widget.item.id,
-            body: CancelListingInput(reason: reason.isEmpty ? null : reason),
-          );
+      _keys.done(intent);
       if (!mounted) return;
+      _pending = null;
       refreshListings(ref);
       widget.after?.call();
-    } catch (e) {
+    } on Object catch (failure) {
+      if (ApiFailure.from(failure) is! NetworkFailure) _pending = null;
       if (mounted) {
-        setState(() => error = listingFailureMessage(context.l10n, e));
+        setState(
+          () => error = isPurchase(widget.item)
+              ? purchaseFailureMessage(context.l10n, failure)
+              : listingFailureMessage(context.l10n, failure),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -789,7 +838,11 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
       FilledButton(
         key: const Key('listing-cancel'),
         onPressed: busy ? null : _cancel,
-        child: Text(context.l10n.listingCancel),
+        child: Text(
+          _pending == null
+              ? context.l10n.listingCancel
+              : context.l10n.errorRetry,
+        ),
       ),
     ],
   );

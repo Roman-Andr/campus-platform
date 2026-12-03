@@ -11,6 +11,7 @@ class InlineNotice extends StatelessWidget {
     required this.message,
     this.tone = NoticeTone.information,
     this.title,
+    this.titleSpacing = 0,
     this.leadingIcon,
     this.titleWeight,
     this.liveRegion = true,
@@ -20,6 +21,7 @@ class InlineNotice extends StatelessWidget {
   final String message;
   final NoticeTone tone;
   final String? title;
+  final double titleSpacing;
   final IconData? leadingIcon;
   final FontWeight? titleWeight;
   final bool liveRegion;
@@ -70,11 +72,15 @@ class InlineNotice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (title case final title?)
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: foreground,
-                          fontWeight: titleWeight,
+                      Padding(
+                        padding: EdgeInsets.only(bottom: titleSpacing),
+                        child: Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: foreground,
+                                fontWeight: titleWeight,
+                              ),
                         ),
                       ),
                     Text(message, style: TextStyle(color: foreground)),

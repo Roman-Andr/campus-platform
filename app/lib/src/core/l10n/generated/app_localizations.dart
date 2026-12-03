@@ -8839,6 +8839,270 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Эта фотография недоступна.'**
   String get disputeAttachmentUnavailable;
+
+  /// No description provided for @purchasePaymentToOrganiser.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата организатору'**
+  String get purchasePaymentToOrganiser;
+
+  /// No description provided for @purchaseVerifyReceipt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите получение оплаты за эту долю.'**
+  String get purchaseVerifyReceipt;
+
+  /// No description provided for @purchaseOpenPickup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перейти к выдаче'**
+  String get purchaseOpenPickup;
+
+  /// No description provided for @purchaseOwnShareHeading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Моя доля'**
+  String get purchaseOwnShareHeading;
+
+  /// No description provided for @purchaseIssuedHistory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись доступна в истории.'**
+  String get purchaseIssuedHistory;
+
+  /// No description provided for @purchaseWaitForOrganiser.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дождитесь подтверждения от организатора.'**
+  String get purchaseWaitForOrganiser;
+
+  /// No description provided for @purchasePickupAfterPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откройте детали выдачи.'**
+  String get purchasePickupAfterPayment;
+
+  /// No description provided for @purchaseVerifyHeading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что проверяем'**
+  String get purchaseVerifyHeading;
+
+  /// No description provided for @purchasePaymentUnits.
+  ///
+  /// In ru, this message translates to:
+  /// **'{units, plural, one{{units} доля} few{{units} доли} many{{units} долей} other{{units} доли}}'**
+  String purchasePaymentUnits(int units);
+
+  /// No description provided for @purchasePaymentTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата и выдача'**
+  String get purchasePaymentTitle;
+
+  /// No description provided for @purchasePaymentDirect.
+  ///
+  /// In ru, this message translates to:
+  /// **'Способ оплаты согласуйте с организатором.'**
+  String get purchasePaymentDirect;
+
+  /// No description provided for @purchasePaymentUnmarked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата ещё не отмечена'**
+  String get purchasePaymentUnmarked;
+
+  /// No description provided for @purchasePaymentWaiting.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор проверяет оплату'**
+  String get purchasePaymentWaiting;
+
+  /// No description provided for @purchasePaymentMarked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участник отметил оплату'**
+  String get purchasePaymentMarked;
+
+  /// No description provided for @purchasePaymentApproved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата подтверждена'**
+  String get purchasePaymentApproved;
+
+  /// No description provided for @purchasePaymentDeclined.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата отклонена. Её можно отметить повторно.'**
+  String get purchasePaymentDeclined;
+
+  /// No description provided for @purchasePaymentDeclinedOwner.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата отклонена'**
+  String get purchasePaymentDeclinedOwner;
+
+  /// No description provided for @purchasePaymentDisputed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спор об оплате рассматривается'**
+  String get purchasePaymentDisputed;
+
+  /// No description provided for @purchaseMarkPaid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить оплату'**
+  String get purchaseMarkPaid;
+
+  /// No description provided for @purchaseConfirmPaid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить оплату'**
+  String get purchaseConfirmPaid;
+
+  /// No description provided for @purchaseRejectPaid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонить оплату'**
+  String get purchaseRejectPaid;
+
+  /// No description provided for @purchaseDisputeAvailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно открыть спор об оплате'**
+  String get purchaseDisputeAvailable;
+
+  /// No description provided for @purchaseShareIssued.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доля выдана'**
+  String get purchaseShareIssued;
+
+  /// No description provided for @purchaseQrHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код может показать любой из двоих. Сканирует тот, у кого есть сеть.'**
+  String get purchaseQrHint;
+
+  /// No description provided for @purchasePickupTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдача'**
+  String get purchasePickupTitle;
+
+  /// No description provided for @purchasePickupPlace.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место выдачи'**
+  String get purchasePickupPlace;
+
+  /// No description provided for @purchaseStartPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начать оплату'**
+  String get purchaseStartPayment;
+
+  /// No description provided for @purchaseReschedulePickup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перенести выдачу'**
+  String get purchaseReschedulePickup;
+
+  /// No description provided for @purchaseRescheduleHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники получат уведомление о переносе.'**
+  String get purchaseRescheduleHint;
+
+  /// No description provided for @purchaseActualPrice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фактическая цена за единицу'**
+  String get purchaseActualPrice;
+
+  /// No description provided for @purchaseChangePrice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить цену'**
+  String get purchaseChangePrice;
+
+  /// No description provided for @purchasePriceReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина изменения цены'**
+  String get purchasePriceReason;
+
+  /// No description provided for @purchasePriceReasonInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите причину и проверьте её длину.'**
+  String get purchasePriceReasonInvalid;
+
+  /// No description provided for @purchasePriceChangedReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена изменилась: {reason}'**
+  String purchasePriceChangedReason(String reason);
+
+  /// No description provided for @purchaseWithdrawalRemaining.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выход без последствий доступен ещё {hours} ч {minutes} мин'**
+  String purchaseWithdrawalRemaining(int hours, int minutes);
+
+  /// No description provided for @purchaseWithdrawalClosed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Окно выхода без последствий закрыто.'**
+  String get purchaseWithdrawalClosed;
+
+  /// No description provided for @purchaseLeaveWithoutPenalty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти без последствий'**
+  String get purchaseLeaveWithoutPenalty;
+
+  /// No description provided for @purchaseWithdrawalPaymentPending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Долю с отмеченной оплатой отменить нельзя.'**
+  String get purchaseWithdrawalPaymentPending;
+
+  /// No description provided for @purchaseRefundWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перед отменой закупки верните все отмеченные оплаты.'**
+  String get purchaseRefundWarning;
+
+  /// No description provided for @purchaseRefundConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я вернул все отмеченные оплаты'**
+  String get purchaseRefundConfirmed;
+
+  /// No description provided for @purchaseRefreshData.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить данные'**
+  String get purchaseRefreshData;
+
+  /// No description provided for @purchaseRefreshPayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить статус оплаты'**
+  String get purchaseRefreshPayment;
+
+  /// No description provided for @purchasePaymentChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус оплаты изменился. Обновите его перед повтором.'**
+  String get purchasePaymentChanged;
+
+  /// No description provided for @purchaseStalePayment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показанный статус оплаты мог измениться.'**
+  String get purchaseStalePayment;
 }
 
 class _AppLocalizationsDelegate

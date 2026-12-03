@@ -29,7 +29,7 @@ void main() {
     );
     expect(
       listingCanBeCancelled(listing(kind: 'purchase', stage: 'fixed')),
-      isFalse,
+      isTrue,
     );
   });
 
