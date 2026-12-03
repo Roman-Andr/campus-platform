@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Bundle, Mapped, mapped_column
 
 from campus.core import clock
+from campus.core.data_export import EXPORT_ROUTES
 from campus.core.db import Entity
 from campus.core.i18n import N_
 from campus.core.outbox import add_message
@@ -259,7 +260,7 @@ async def check_consents(
         "revoke_session",
         "revoke_all_sessions",
         "revoke_other_sessions",
-        "export_my_data",
+        *EXPORT_ROUTES,
         "get_my_account_deletion",
         "delete_my_account",
         "cancel_my_account_deletion",

@@ -99,7 +99,14 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
               child: Text(_end(l, restriction)),
             ),
             Text(l.accountBlockBody),
-            if (!check.requiresVerification) const AccountDeletionBanner(),
+            if (!check.requiresVerification) ...[
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.blockedDataExports),
+                icon: const Icon(Icons.archive_outlined),
+                label: Text(l.dataExportTitle),
+              ),
+              const AccountDeletionBanner(),
+            ],
           ],
           if (check.failure case final failure?)
             InlineNotice(

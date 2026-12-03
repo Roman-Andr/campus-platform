@@ -1540,3 +1540,9 @@ msgstr ""
 
 msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
 msgstr ""
+
+msgid "Open Campus to download your data before the export expires."
+msgstr ""
+
+msgid "Your Campus data export is ready"
+msgstr ""
