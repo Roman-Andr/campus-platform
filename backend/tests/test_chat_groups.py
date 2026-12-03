@@ -37,6 +37,7 @@ from tests.test_chat import (
     bearer,
     chat_auth,
 )
+from tests.test_chat_read import PEER_FIELD, PEER_TOPIC, chat_details, mark_read
 from tests.test_identity import Auth
 from tests.test_notification_settings import get_settings, patch_settings
 from tests.test_profile import Account, Places, moscow_profile
@@ -645,6 +646,34 @@ async def test_group_message_is_independent_of_personal_block(
         headers={"Idempotency-Key": key(), **bearer(alice)},
     )
     assert personal.status_code == 403, personal.text
+
+
+@pytest.mark.parametrize("kind", ["event", "purchase"])
+async def test_group_read_state_is_private(
+    chat_auth: Auth, reference: Reference, kind: str
+) -> None:
+    owner = await account(chat_auth, reference.places, "owner@university.example")
+    alice = await account(chat_auth, reference.places, "alice@university.example")
+    if kind == "event":
+        listing = await publish_event(owner, reference)
+        assert (await signup(alice, listing)).status_code == 200
+    else:
+        listing = await publish_purchase(owner, reference)
+        assert (await join_purchase(alice, listing, 1)).status_code == 201
+    chat_id = (await group_of(owner, listing))["id"]
+    sent = await send(owner, chat_id, "group message")
+    assert sent.status_code == 201
+    marked = await mark_read(alice, chat_id, sent.json()["id"])
+    assert marked.status_code == 200
+    assert marked.json()["last_read_sequence"] == 1
+    assert PEER_FIELD not in await chat_details(owner, chat_id)
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
+    jobs = await chat_auth.db.scalars(
+        select(OutboxMessage).where(OutboxMessage.topic.in_((PEER_TOPIC, "chat.read")))
+    )
+    (job,) = jobs.all()
+    assert job.topic == "chat.read"
+    assert job.payload["user_id"] == alice.tokens["user"]["id"]
 
 
 async def test_group_message_idempotency(chat_auth: Auth, reference: Reference) -> None:
