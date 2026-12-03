@@ -1708,4 +1708,3 @@ msgstr "Просмотр моих объявлений"
 
 msgid "Read my waitlist entries"
 msgstr "Просмотр моих мест в очередях"
-

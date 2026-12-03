@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import FastAPI, Request
 from httpx2 import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.types import Receive, Scope, Send
 
 from campus.core.i18n import N_
 from campus.core.web.auth import MEMBER_READ_OPERATION
@@ -150,7 +151,7 @@ class MemberReads:
     async def get(self, name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
         path, query = self.catalog[name].url(arguments)
 
-        async def member_app(scope: Any, receive: Any, send: Any) -> None:
+        async def member_app(scope: Scope, receive: Receive, send: Send) -> None:
             await self._app({**scope, MEMBER_READ_OPERATION: name}, receive, send)
 
         async with AsyncClient(
@@ -190,7 +191,8 @@ async def _mask_data(
             for item in value:
                 collect(item, key)
         elif isinstance(value, str) and not (
-            key in {"next_page", "id"} or key.endswith(("_id", "_at", "_deadline"))
+            key in {"next_page", "id", "time"}
+            or key.endswith(("_id", "_at", "_deadline"))
         ):
             strings.append(value)
             if key in _NAME_FIELDS:

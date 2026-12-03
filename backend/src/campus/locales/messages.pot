@@ -1608,4 +1608,3 @@ msgstr ""
 
 msgid "Read my waitlist entries"
 msgstr ""
-

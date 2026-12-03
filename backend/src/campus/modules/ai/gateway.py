@@ -286,6 +286,9 @@ class AiGateway:
                                     )
                                 )
                             else:
+                                await stack.enter_async_context(
+                                    self._provider_access(user_id)
+                                )
                                 prepared.charged = prepared.reservation.tokens
                             response = await stack.enter_async_context(
                                 node.stream(run.ctx)
@@ -347,8 +350,13 @@ class AiGateway:
                 session, user_id, self._settings, policy, estimate, embedding=False
             )
         before = usage.total_tokens
+        actual = None
         try:
-            yield reservation.output_tokens
+            async with self._provider_access(user_id):
+                try:
+                    yield reservation.output_tokens
+                finally:
+                    actual = usage.total_tokens - before or reservation.tokens
         finally:
             with CancelScope(shield=True):
                 async with self._sessions.begin() as session:
@@ -356,7 +364,7 @@ class AiGateway:
                         session,
                         self._settings,
                         reservation,
-                        usage.total_tokens - before or reservation.tokens,
+                        actual,
                     )
 
     @asynccontextmanager
@@ -407,13 +415,13 @@ class AiGateway:
             model_name, masked, aliases, reservation, RunUsage(), history
         )
         try:
-            async with self._sessions.begin() as session:
-                if not (await policy_row(session, lock="read")).enabled:
-                    raise ProblemError(AI_UNAVAILABLE)
-                # Recheck after committing the reservation. Keep publication
-                # and revocation blocked while data is in flight.
-                await self._check_consent(session, user_id)
+            if isinstance(call, _Text) and call.tool_schema_bytes:
+                # Tool dispatch needs its own API transaction. Hold the
+                # consent lock during provider rounds, then release it.
                 yield prepared
+            else:
+                async with self._provider_access(user_id):
+                    yield prepared
         except ModelHTTPError, UserError, ImportError, ValueError, OpenAIError:
             if not prepared.initial_finished:
                 prepared.charged = prepared.usage.total_tokens
@@ -426,6 +434,16 @@ class AiGateway:
             with CancelScope(shield=True):
                 async with self._sessions.begin() as session:
                     await settle(session, settings, reservation, prepared.charged)
+
+    @asynccontextmanager
+    async def _provider_access(self, user_id: UUID) -> AsyncIterator[None]:
+        async with self._sessions.begin() as session:
+            if not (await policy_row(session, lock="read")).enabled:
+                raise ProblemError(AI_UNAVAILABLE)
+            # Recheck after reserving tokens. Keep publication and revocation
+            # blocked while data is in flight.
+            await self._check_consent(session, user_id)
+            yield
 
 
 async def _text_fragments(

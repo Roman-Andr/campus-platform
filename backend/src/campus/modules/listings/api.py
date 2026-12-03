@@ -1011,7 +1011,7 @@ def check_expected_publish_area(
 
 
 async def readable(
-    session: DbSession, listing_id: UUID, user: User, *, member_only: bool
+    session: DbSession, listing_id: UUID, user: User, *, member_only: bool = False
 ) -> Listing:
     listing = await session.get(Listing, listing_id)
     if listing is None:

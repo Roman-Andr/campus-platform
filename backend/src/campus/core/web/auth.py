@@ -57,7 +57,9 @@ def redis_client(request: Request) -> Redis:
     return client
 
 
-async def authenticate(request: Request, *, operation: str) -> Principal | None:
+async def authenticate(
+    request: Request, *, operation: str | None = None
+) -> Principal | None:
     member_operation = request.scope.get(MEMBER_READ_OPERATION)
     if member_operation is not None and (
         request.method != "GET" or member_operation != operation
