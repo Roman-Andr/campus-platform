@@ -32,6 +32,7 @@ class FakeReviewsBackend {
 
   /// A problem the list answers instead of the reviews.
   String? problem;
+  String? nextPageProblem;
   int problemStatus = 500;
 
   String get path => '/api/v1/users/$viewer/reviews';
@@ -80,6 +81,7 @@ class FakeReviewsBackend {
           ),
         );
       }
+      if (nextPageProblem case final problem?) return problemBody(500, problem);
       return jsonBody(200, page(reviews.skip(pageSize).toList()));
     }
     throw StateError('No reply for $method $path');
@@ -141,6 +143,32 @@ void main() {
     final second = sentTo(server, 'GET', backend.path).last;
     expect(second.query['cursor'], 'page-2');
     expect(find.byKey(const Key('profile-reviews-more')), findsNothing);
+  });
+
+  testWidgets('keeps published reviews visible while a later page is retried', (
+    tester,
+  ) async {
+    final backend = FakeReviewsBackend()
+      ..pageSize = 1
+      ..nextPageProblem = 'internal_error'
+      ..reviews.addAll([
+        reviewJson(id: 'first', publishedAt: '2026-11-21T12:00:00Z'),
+        reviewJson(id: 'second', publishedAt: '2026-11-22T12:00:00Z'),
+      ]);
+    await open(tester, backend.reply, reviewsPath(), viewer: reviewAuthorId);
+    final more = find.byKey(const Key('profile-reviews-more'));
+
+    await tester.tap(more);
+    await settle(tester, steps: 45);
+    expect(find.byKey(const Key('profile-reviews-error')), findsOneWidget);
+    expect(find.byKey(const Key('profile-review-first')), findsOneWidget);
+    expect(find.byKey(const Key('profile-review-second')), findsNothing);
+
+    backend.nextPageProblem = null;
+    await tester.tap(more);
+    await settle(tester);
+    expect(find.byKey(const Key('profile-reviews-error')), findsNothing);
+    expect(find.byKey(const Key('profile-review-second')), findsOneWidget);
   });
 
   testWidgets('explains an empty list of reviews', (tester) async {
@@ -215,6 +243,7 @@ void main() {
   testWidgets(
     'opens public reputation from a listing and hides private reviews',
     (tester) async {
+      final semantics = tester.ensureSemantics();
       final backend = FakeReviewsBackend()
         ..pageSize = 3
         ..reviews.addAll([
@@ -241,12 +270,17 @@ void main() {
       await tester.tap(find.byTooltip('Reputation and reviews'));
       await settle(tester);
 
-      expect(find.text('Rating 4.67'), findsOneWidget);
+      expect(find.text('Rating 4.67 out of 5'), findsOneWidget);
+      expect(find.text('4 eligible ratings'), findsOneWidget);
       expect(find.text('Completed interactions: 12'), findsOneWidget);
       expect(find.text('Punctual · 4'), findsOneWidget);
       expect(find.text('Public review'), findsOneWidget);
       expect(find.text('Moderated review'), findsNothing);
       expect(find.text('Unrevealed review'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Moderated review|Unrevealed review')),
+        findsNothing,
+      );
       expect(sentTo(server, 'GET', reputationPath(reviewAuthorId)), isNotEmpty);
 
       backend.reputationStatus = 403;
@@ -261,8 +295,9 @@ void main() {
         find.text("You don't have access to this action."),
         findsOneWidget,
       );
-      expect(find.text('Rating 4.67'), findsNothing);
+      expect(find.text('Rating 4.67 out of 5'), findsNothing);
       expect(find.text('Punctual · 4'), findsNothing);
+      semantics.dispose();
     },
   );
 
@@ -278,7 +313,7 @@ void main() {
     );
 
     expect(find.textContaining("Can't reach the server"), findsOneWidget);
-    expect(find.text('Rating 4.67'), findsNothing);
+    expect(find.text('Rating 4.67 out of 5'), findsNothing);
     expect(sentTo(server, 'GET', reputationPath(reviewAuthorId)), hasLength(4));
 
     backend.completed = 19;
@@ -286,6 +321,6 @@ void main() {
     await settle(tester);
 
     expect(find.text('Completed interactions: 19'), findsOneWidget);
-    expect(find.text('Rating 4.67'), findsOneWidget);
+    expect(find.text('Rating 4.67 out of 5'), findsOneWidget);
   });
 }
