@@ -99,6 +99,108 @@ void main() {
 
   const unreadBadge = Key('chat-unread-count');
 
+  testWidgets('shows accessible personal receipts from the dialog snapshot', (
+    tester,
+  ) async {
+    final messages = [
+      messageJson(chatId: testChatId, sequence: 1),
+      messageJson(chatId: testChatId, sequence: 2, senderId: otherId),
+      messageJson(chatId: testChatId, sequence: 3),
+    ];
+    ChatOutput snapshot([int? peerReadThrough]) => chatJson(
+      id: testChatId,
+      lastMessage: messages.last,
+      readState: const ChatReadOutput(lastReadSequence: 3, unreadCount: 0),
+      peerReadThroughSequence: peerReadThrough,
+    );
+    final api = FakeChatApi(
+      chats: [snapshot()],
+      messages: {testChatId: messages},
+    );
+    final socket = FakeCentrifugeClient();
+    final network = StreamController<bool>();
+    addTearDown(network.close);
+    await pumpChats(
+      tester,
+      api: api,
+      network: network.stream,
+      server: RealtimeTestServer().adapter,
+      extraOverrides: [realtimeClientProvider.overrideWithValue(socket)],
+    );
+    await openChat(tester);
+    final receipt = find.bySemanticsLabel(RegExp('Read by recipient'));
+    expect(receipt, findsNothing);
+    expect(find.text('Read by you'), findsOneWidget);
+
+    final personal =
+        socket.getSubscription('user#${userJson['id']}')! as FakeSubscription;
+    void wake(int offset) => personal.addPublication(
+      offset: offset,
+      data: {
+        'type': 'chat.peer_read',
+        'chat_id': testChatId,
+        'peer_read_through_sequence': 3,
+      },
+    );
+    wake(1);
+    await tester.pumpAndSettle();
+    expect(receipt, findsNothing);
+
+    api.chats[0] = snapshot(2);
+    wake(2);
+    await tester.pumpAndSettle();
+    expect(find.text('Read by recipient'), findsOneWidget);
+    expect(receipt, findsOneWidget);
+    expect(
+      find.byKey(ValueKey('chat-read-${messages.first.clientId}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey('chat-read-${messages.last.clientId}')),
+      findsNothing,
+    );
+
+    network.add(false);
+    await tester.pumpAndSettle();
+    expect(receipt, findsOneWidget);
+    api.chats[0] = snapshot();
+    network.add(true);
+    await tester.pumpAndSettle();
+    expect(receipt, findsOneWidget);
+
+    network.add(false);
+    await tester.pumpAndSettle();
+    api.chats[0] = snapshot(3);
+    network.add(true);
+    await tester.pumpAndSettle();
+    expect(receipt, findsNWidgets(2));
+  });
+
+  for (final kind in ['event', 'purchase']) {
+    testWidgets('suppresses peer receipts in a $kind group', (tester) async {
+      final chat = chatJson(
+        id: testChatId,
+        kind: kind,
+        readState: const ChatReadOutput(lastReadSequence: 2, unreadCount: 0),
+        peerReadThroughSequence: 2,
+      );
+      final api = FakeChatApi(
+        chats: [chat],
+        messages: {
+          testChatId: [
+            messageJson(chatId: testChatId, sequence: 1),
+            messageJson(chatId: testChatId, sequence: 2, senderId: otherId),
+          ],
+        },
+      );
+      await pumpChats(tester, api: api);
+      await openChat(tester);
+      expect(find.text('Read by recipient'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsNothing);
+      expect(find.text('Read by you'), findsOneWidget);
+    });
+  }
+
   testWidgets('marks the visible latest message and clears the unread badge', (
     tester,
   ) async {
@@ -878,7 +980,7 @@ void main() {
   ) async {
     final privacy = FakePrivacyApi();
     final api = FakeChatApi(
-      chats: [chatJson(id: testChatId)],
+      chats: [chatJson(id: testChatId, peerReadThroughSequence: 1)],
       messages: {
         testChatId: [
           messageJson(chatId: testChatId, sequence: 1, text: 'Before block'),
@@ -888,6 +990,7 @@ void main() {
     await pumpChats(tester, api: api, privacyApi: privacy);
     await openChat(tester);
     expect(find.text('Before block'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('chat-menu')));
     await tester.pumpAndSettle();
@@ -902,6 +1005,7 @@ void main() {
     expect(find.byKey(const Key('chat-blocked-banner')), findsOneWidget);
     expect(find.byKey(const Key('chat-input')), findsNothing);
     expect(find.text('Before block'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsNothing);
     expect(find.text('The user is blocked.'), findsOneWidget);
   });
 

@@ -137,7 +137,7 @@ class ExchangeParticipation extends ConsumerWidget {
                   filled: false,
                   buttonKey: Key('exchange-offer-cancel-${offer.id}'),
                   run: () async {
-                    await ensureParticipantCancellation(
+                    final reason = await participantCancellationReason(
                       context,
                       ref,
                       listingId: offer.listingId,
@@ -149,8 +149,9 @@ class ExchangeParticipation extends ConsumerWidget {
                         .transitionInteraction(
                           listingId: offer.listingId,
                           interactionId: offer.id,
-                          body: const TransitionInput(
+                          body: TransitionInput(
                             status: InteractionStatus.cancelled,
+                            reason: reason,
                           ),
                         );
                   },

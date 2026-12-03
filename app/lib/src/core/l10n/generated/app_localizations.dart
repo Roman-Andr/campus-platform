@@ -1832,6 +1832,18 @@ abstract class AppLocalizations {
   /// **'Автор отменил: {reason}'**
   String listingCancelledByAuthor(String reason);
 
+  /// Label for the optional participant cancellation reason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина отмены (необязательно)'**
+  String get interactionCancelOptionalReason;
+
+  /// Explains who can see a participant cancellation reason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другая сторона увидит причину в хронологии.'**
+  String get interactionCancelReasonVisibility;
+
   /// Title of the participant cancellation warning.
   ///
   /// In ru, this message translates to:
@@ -2779,6 +2791,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Вы отказались от предложения.'**
   String get offerDeclined;
+
+  /// No description provided for @offerRevoked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложение места отозвано.'**
+  String get offerRevoked;
 
   /// The notification opens a place offer that is already gone.
   ///
@@ -4303,6 +4321,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Прочитано вами'**
   String get chatIncomingRead;
+
+  /// Status of an outgoing direct message the peer has read.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитано собеседником'**
+  String get chatOutgoingRead;
 
   /// Placeholder for the group conversation composer.
   ///
@@ -6319,6 +6343,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Голосование закрыто: прошло больше недели после мероприятия.'**
   String get eventNoShowVoteWindowClosed;
+
+  /// Label for the optional reason on an event no-show vote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина (необязательно)'**
+  String get eventNoShowOptionalReason;
+
+  /// Explains who can see the event vote reason.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эту причину видите только вы.'**
+  String get eventNoShowReasonVisibility;
 
   /// Кнопка голоса участника.
   ///

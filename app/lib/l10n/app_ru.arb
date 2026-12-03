@@ -1224,6 +1224,10 @@
   "@listingCancelled": {"description": "Confirmation after cancelling a listing."},
   "listingCancelledByAuthor": "Автор отменил: {reason}",
   "@listingCancelledByAuthor": {"description": "A participant sees why the author cancelled.", "placeholders": {"reason": {"type": "String"}}},
+  "interactionCancelOptionalReason": "Причина отмены (необязательно)",
+  "@interactionCancelOptionalReason": {"description": "Label for the optional participant cancellation reason."},
+  "interactionCancelReasonVisibility": "Другая сторона увидит причину в хронологии.",
+  "@interactionCancelReasonVisibility": {"description": "Explains who can see a participant cancellation reason."},
   "interactionCancelTitle": "Отменить взаимодействие?",
   "@interactionCancelTitle": {"description": "Title of the participant cancellation warning."},
   "interactionCancelBody": "Заявка или бронь будут отменены.",
@@ -1860,6 +1864,8 @@
   "@offerDeclined": {
     "description": "The place offer was declined."
   },
+  "offerRevoked": "Предложение места отозвано.",
+  "@offerRevoked": {},
   "offerUnavailable": "Это предложение больше не действует.",
   "@offerUnavailable": {
     "description": "The notification opens a place offer that is already gone."
@@ -2611,6 +2617,8 @@
   },
   "chatIncomingRead": "Прочитано вами",
   "@chatIncomingRead": {"description": "Current member’s read cursor marker in the thread."},
+  "chatOutgoingRead": "Прочитано собеседником",
+  "@chatOutgoingRead": {"description": "Status of an outgoing direct message the peer has read."},
   "chatGroupInputHint": "Сообщение в группу",
   "@chatGroupInputHint": {"description": "Placeholder for the group conversation composer."},
   "chatOpenContext": "Открыть связанное объявление",
@@ -3492,6 +3500,10 @@
   "@eventNoShowVoteWindowClosed": {
     "description": "Окно голосования закрыто."
   },
+  "eventNoShowOptionalReason": "Причина (необязательно)",
+  "@eventNoShowOptionalReason": {"description": "Label for the optional reason on an event no-show vote."},
+  "eventNoShowReasonVisibility": "Эту причину видите только вы.",
+  "@eventNoShowReasonVisibility": {"description": "Explains who can see the event vote reason."},
   "eventNoShowVoteAction": "Голосовать: не состоялось",
   "@eventNoShowVoteAction": {
     "description": "Кнопка голоса участника."

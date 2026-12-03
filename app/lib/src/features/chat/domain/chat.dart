@@ -252,6 +252,27 @@ MessageOutput? lastMessageOf(ChatOutput chat) {
   return message is MessageOutput ? message : null;
 }
 
+extension ChatPeerRead on ChatOutput {
+  /// The peer's confirmed read boundary in a personal dialog.
+  int? get peerReadThrough {
+    final sequence = peerReadThroughSequence;
+    return kind == 'personal' && sequence != null && sequence >= 0
+        ? sequence
+        : null;
+  }
+
+  ChatOutput preservePeerRead(ChatOutput? previous) {
+    final incoming = peerReadThrough;
+    final cached = kind == 'personal' ? previous?.peerReadThrough : null;
+    final confirmed = cached != null && cached > (incoming ?? -1)
+        ? cached
+        : incoming;
+    return confirmed == peerReadThroughSequence
+        ? this
+        : _copyChatReadState(this, readState, confirmed);
+  }
+}
+
 /// Merges server pages without repeats, ordered by the server sequence.
 List<MessageOutput> mergeMessages(
   Iterable<MessageOutput> current,
@@ -267,17 +288,24 @@ List<MessageOutput> mergeMessages(
 
 /// Copies a dialog with the authoritative read snapshot for this member.
 ChatOutput withChatReadState(ChatOutput chat, ChatReadOutput readState) =>
-    ChatOutput(
-      id: chat.id,
-      kind: chat.kind,
-      listingId: chat.listingId,
-      interactionId: chat.interactionId,
-      listingTitle: chat.listingTitle,
-      organizerId: chat.organizerId,
-      createdAt: chat.createdAt,
-      updatedAt: chat.updatedAt,
-      participants: chat.participants,
-      lastMessage: chat.lastMessage,
-      readState: readState,
-      additionalProperties: chat.additionalProperties,
-    );
+    _copyChatReadState(chat, readState, chat.peerReadThrough);
+
+ChatOutput _copyChatReadState(
+  ChatOutput chat,
+  ChatReadOutput? readState,
+  int? peerReadThrough,
+) => ChatOutput(
+  id: chat.id,
+  kind: chat.kind,
+  listingId: chat.listingId,
+  interactionId: chat.interactionId,
+  listingTitle: chat.listingTitle,
+  organizerId: chat.organizerId,
+  createdAt: chat.createdAt,
+  updatedAt: chat.updatedAt,
+  participants: chat.participants,
+  lastMessage: chat.lastMessage,
+  readState: readState,
+  peerReadThroughSequence: peerReadThrough,
+  additionalProperties: chat.additionalProperties,
+);

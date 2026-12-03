@@ -465,7 +465,7 @@ class ParticipantCancel extends ConsumerWidget {
     return ListingAction(
       label: context.l10n.reservationCancel,
       run: () async {
-        await ensureParticipantCancellation(
+        final reason = await participantCancellationReason(
           context,
           ref,
           listingId: item.listingId,
@@ -477,7 +477,10 @@ class ParticipantCancel extends ConsumerWidget {
             .transitionInteraction(
               listingId: item.listingId,
               interactionId: item.id,
-              body: const TransitionInput(status: InteractionStatus.cancelled),
+              body: TransitionInput(
+                status: InteractionStatus.cancelled,
+                reason: reason,
+              ),
             );
       },
     );

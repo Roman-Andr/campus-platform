@@ -35,6 +35,12 @@ class EventNoShowOutput {
     /// Whether the requester has already voted.
     required this.voted,
 
+    /// Only the requesting voter's explanation.
+    this.ownVoteReason,
+
+    /// Maximum reason length.
+    required this.voteReasonMaxLength,
+
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.serverTime,
     this.additionalProperties = const {},
@@ -84,6 +90,10 @@ class EventNoShowOutput {
       canVote: json["can_vote"] as bool,
       canDispute: json["can_dispute"] as bool,
       voted: json["voted"] as bool,
+      ownVoteReason: json.containsKey("own_vote_reason")
+          ? json["own_vote_reason"] as String?
+          : null,
+      voteReasonMaxLength: _readJsonInteger(json["vote_reason_max_length"]),
       serverTime: DateTime.parse(json["server_time"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -129,6 +139,12 @@ class EventNoShowOutput {
   /// Whether the requester has already voted.
   final bool voted;
 
+  /// Only the requesting voter's explanation.
+  final String? ownVoteReason;
+
+  /// Maximum reason length.
+  final int voteReasonMaxLength;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime serverTime;
 
@@ -148,6 +164,8 @@ class EventNoShowOutput {
     "can_vote",
     "can_dispute",
     "voted",
+    "own_vote_reason",
+    "vote_reason_max_length",
     "server_time",
   };
 
@@ -173,6 +191,8 @@ class EventNoShowOutput {
     "can_vote": this.canVote,
     "can_dispute": this.canDispute,
     "voted": this.voted,
+    if (this.ownVoteReason != null) "own_vote_reason": this.ownVoteReason,
+    "vote_reason_max_length": this.voteReasonMaxLength,
     "server_time": this.serverTime.toUtc().toIso8601String(),
   };
 }

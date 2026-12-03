@@ -64,6 +64,7 @@ import 'models/skill_input.dart' as models show SkillInput;
 import 'models/transition_input.dart' as models show TransitionInput;
 import 'models/visibility.dart' as models show Visibility;
 import 'models/waitlist_entry_output.dart' as models show WaitlistEntryOutput;
+import 'models/waitlist_offer_reply.dart' as models show WaitlistOfferReply;
 import 'models/waitlist_queue.dart' as models show WaitlistQueue;
 import 'models/withdrawal_decision.dart' as models show WithdrawalDecision;
 import 'models/withdrawal_input.dart' as models show WithdrawalInput;
@@ -1771,6 +1772,49 @@ class ListingsClient {
     );
   }
 
+  /// My Waitlist Entry By Id
+  ///
+  /// Read the caller's own queue entry, including its final state.
+  Future<models.WaitlistEntryOutput> myWaitlistEntryById({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required String entryId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(entryId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" +
+          Uri.encodeComponent(listingId) +
+          "/waitlist/entries/" +
+          Uri.encodeComponent(entryId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.WaitlistEntryOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// My Waitlist
   Future<models.PageWaitlistEntryOutput> myWaitlist({
     Map<String, Object?> extra = const {
@@ -1826,6 +1870,7 @@ class ListingsClient {
     CancelToken? cancelToken,
     Options? options,
     required String listingId,
+    required models.WaitlistOfferReply body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
       throw ArgumentError('Invalid path segment.');
@@ -1834,7 +1879,13 @@ class ListingsClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 201),
     );
     final response = await _transport.request<dynamic>(
@@ -1842,6 +1893,7 @@ class ListingsClient {
           Uri.encodeComponent(listingId) +
           "/waitlist/offer/accept",
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.InteractionOutput.fromJson(
@@ -1862,6 +1914,7 @@ class ListingsClient {
     CancelToken? cancelToken,
     Options? options,
     required String listingId,
+    required models.WaitlistOfferReply body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
       throw ArgumentError('Invalid path segment.');
@@ -1870,7 +1923,13 @@ class ListingsClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
@@ -1878,6 +1937,7 @@ class ListingsClient {
           Uri.encodeComponent(listingId) +
           "/waitlist/offer/decline",
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.WaitlistEntryOutput.fromJson(
