@@ -242,10 +242,7 @@ class _DiscoveryTileState extends State<_DiscoveryTile> {
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
-          border:
-              _focused &&
-                  FocusManager.instance.highlightMode ==
-                      FocusHighlightMode.traditional
+          border: _focused
               ? Border.all(
                   color: Theme.of(context).colorScheme.onSurface,
                   width: CampusGeometry.focusWidth,

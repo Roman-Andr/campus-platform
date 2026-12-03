@@ -85,6 +85,19 @@ void main() {
       for (var i = 0; i < labels.length; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
+        if (i == 0) {
+          final tile = find.byKey(const Key('discovery-things'));
+          final theme = Theme.of(tester.element(tile));
+          final outline = find.byWidgetPredicate(
+            (widget) =>
+                widget is DecoratedBox &&
+                widget.position == DecorationPosition.foreground &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).border ==
+                    Border.all(color: theme.colorScheme.onSurface, width: 2),
+          );
+          expect(find.descendant(of: tile, matching: outline), findsOneWidget);
+        }
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
       }
