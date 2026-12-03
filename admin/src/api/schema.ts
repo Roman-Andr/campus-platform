@@ -2054,7 +2054,7 @@ export interface paths {
      *     A catalog narrows the visible feed; kind can narrow it to one type.
      *     Dormitory filters apply in city and faculty feeds without widening access.
      *     A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
-     *     With q, title and description match Russian or English morphology and
+     *     With q, title, description and skill tags match Russian or English morphology and
      *     relevance replaces pin ordering. Blank searches return an empty page.
      */
     get: operations['listing_feed'];
@@ -7376,6 +7376,11 @@ export interface components {
        * @description When the request stops being relevant; not after its lifetime.
        */
       actual_until: string;
+      /**
+       * Help Location
+       * @description Optional location suggested by the author.
+       */
+      help_location?: string | null;
     };
     /** HiddenContentList */
     HiddenContentList: {
@@ -7718,6 +7723,18 @@ export interface components {
        * @description Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
        */
       exchange_terms?: string | null;
+      /**
+       * Tags
+       * @description Skill only. Omit to keep tags, or send [] to clear.
+       */
+      tags?: string[] | null;
+      /** @description Skill only. Omit to keep the preferred format. */
+      preferred_format?: components['schemas']['SkillFormat'] | null;
+      /**
+       * Help Location
+       * @description Help only. Omit to keep the location, or send null or blank to clear.
+       */
+      help_location?: string | null;
     };
     /** ListingOutput */
     ListingOutput: {
@@ -7772,6 +7789,15 @@ export interface components {
       category_id: string | null;
       /** @description Direction of a skill listing; null otherwise. */
       direction?: components['schemas']['SkillDirection'] | null;
+      /** Tags */
+      tags?: string[];
+      /** @description Preferred lesson format for a skill listing. */
+      preferred_format?: components['schemas']['SkillFormat'] | null;
+      /**
+       * Help Location
+       * @description Suggested location for a help request.
+       */
+      help_location?: string | null;
       /**
        * Loan Days
        * @description The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
@@ -9550,6 +9576,7 @@ export interface components {
         | 'listing_conflict'
         | 'listing_content_invalid'
         | 'listing_forbidden'
+        | 'listing_help_location_invalid'
         | 'listing_loan_in_progress'
         | 'listing_loan_period_invalid'
         | 'listing_no_meeting_unavailable'
@@ -9570,6 +9597,7 @@ export interface components {
         | 'listing_purchase_withdrawal_exists'
         | 'listing_purchase_withdrawal_missing'
         | 'listing_rate_limited'
+        | 'listing_skill_tags_invalid'
         | 'listing_version_conflict'
         | 'listing_waitlist_duplicate'
         | 'listing_waitlist_free'
@@ -10810,6 +10838,12 @@ export interface components {
      * @enum {string}
      */
     SkillDirection: 'teach' | 'learn';
+    /**
+     * SkillFormat
+     * @description The author's preference for future lessons.
+     * @enum {string}
+     */
+    SkillFormat: 'in_person' | 'online' | 'any';
     /** SkillInput */
     SkillInput: {
       /**
@@ -10833,6 +10867,13 @@ export interface components {
        * Format: uuid
        */
       category_id: string;
+      /** Tags */
+      tags?: string[];
+      /**
+       * @description The author's preference. Each lesson option specifies its own format.
+       * @default any
+       */
+      preferred_format: components['schemas']['SkillFormat'];
     };
     /** SkillTagList */
     SkillTagList: {

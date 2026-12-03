@@ -35,7 +35,9 @@ void main() {
       settings: const AppSettings(language: AppLanguage.russian),
       listing: skillListingJson(author: 'other')
         ..['title'] = 'Разбор задач по Python'
-        ..['description'] = 'Разберём задачи и типичные ошибки перед зачётом.',
+        ..['description'] = 'Разберём задачи и типичные ошибки перед зачётом.'
+        ..['preferred_format'] = 'online'
+        ..['tags'] = ['python', 'алгоритмы'],
       incoming: <Map<String, Object?>>[],
       mine: <Map<String, Object?>>[],
       present: 'lesson-propose',
@@ -48,7 +50,7 @@ void main() {
         title: 'Помогите перевезти книги',
         description: 'Нужно донести две коробки до входа в корпус.',
         relevantUntil: deadline,
-      ),
+      )..['help_location'] = 'Главный корпус',
       incoming: [helpInteractionJson(participantName: 'Саша Соколова')],
       mine: <Map<String, Object?>>[],
       present: 'help-select-request-1',

@@ -279,7 +279,7 @@ class ListingsClient {
   /// A catalog narrows the visible feed; kind can narrow it to one type.
   /// Dormitory filters apply in city and faculty feeds without widening access.
   /// A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
-  /// With q, title and description match Russian or English morphology and
+  /// With q, title, description and skill tags match Russian or English morphology and
   /// relevance replaces pin ordering. Blank searches return an empty page.
   Future<models.PageListingOutput> listingFeed({
     Map<String, Object?> extra = const {

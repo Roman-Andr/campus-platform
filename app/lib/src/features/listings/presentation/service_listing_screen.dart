@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
@@ -17,11 +18,13 @@ import '../domain/skills.dart';
 import 'cancellation.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
+import 'help_screen.dart';
 import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
+import 'skill_screen.dart';
 import 'view_data/listing_status_data.dart';
 
 class ServiceListingScreen extends ConsumerStatefulWidget {
@@ -85,6 +88,8 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
     final listing = widget.listing;
     final help = isHelpRequest(listing);
     final direction = skillDirectionOf(listing);
+    final format = skillPreferredFormatOf(listing);
+    final tags = listing.tags ?? const <String>[];
     final user = ref.watch(myProfileProvider).value;
     final owner = user?.id == listing.authorId;
     final participation = user != null && !owner
@@ -110,6 +115,14 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         user != null && !widget.refreshing && widget.loadError == null
         ? listing.helpExecutorName
         : null;
+
+    final editable =
+        owner &&
+        !widget.refreshing &&
+        widget.loadError == null &&
+        (listing.status == ListingStatus.active ||
+            listing.status == ListingStatus.busy) &&
+        (!help || listing.expiresAt?.isAfter(clock.now()) == true);
 
     return ListingDetailPage(
       title: listing.title,
@@ -163,6 +176,24 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             )
           : null,
       details: [
+        if (format != null ||
+            tags.isNotEmpty ||
+            (help && listing.helpLocation != null))
+          ListingDetailCard(
+            children: [
+              if (format != null)
+                Text(
+                  '${l.skillPreferredFormat} · ${skillFormatLabel(l, format)}',
+                ),
+              if (tags.isNotEmpty)
+                Wrap(
+                  spacing: 8,
+                  children: [for (final tag in tags) Chip(label: Text(tag))],
+                ),
+              if (listing.helpLocation case final String location when help)
+                Text('${l.helpLocation} · $location'),
+            ],
+          ),
         if (listing.trustMinCompleted > 0 || listing.trustNoUncontestedNoShows)
           ListingTrustRequirements(listing: listing),
         if (widget.loadError case final error?)
@@ -250,6 +281,21 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
           ),
         if (owner) ...[
           IncomingList(key: _incomingKey, id: listing.id),
+          if (editable)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const Key('service-listing-edit'),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => help
+                        ? CreateHelpScreen(initial: listing)
+                        : CreateSkillScreen(initial: listing),
+                  ),
+                ),
+                child: Text(l.itemEditorEdit),
+              ),
+            ),
           if (listingCanBeCancelled(listing))
             Align(
               alignment: AlignmentDirectional.centerStart,

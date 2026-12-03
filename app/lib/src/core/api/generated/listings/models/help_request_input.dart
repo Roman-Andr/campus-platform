@@ -17,6 +17,9 @@ class HelpRequestInput {
 
     /// When the request stops being relevant; not after its lifetime.
     required this.actualUntil,
+
+    /// Optional location suggested by the author.
+    this.helpLocation,
   });
 
   factory HelpRequestInput.fromJson(Map<String, Object?> json) {
@@ -45,6 +48,9 @@ class HelpRequestInput {
           ? json["category_id"] as String?
           : null,
       actualUntil: DateTime.parse(json["actual_until"] as String).toUtc(),
+      helpLocation: json.containsKey("help_location")
+          ? json["help_location"] as String?
+          : null,
     );
   }
 
@@ -66,6 +72,9 @@ class HelpRequestInput {
   /// When the request stops being relevant; not after its lifetime.
   final DateTime actualUntil;
 
+  /// Optional location suggested by the author.
+  final String? helpLocation;
+
   static const _knownKeys = <String>{
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
@@ -75,6 +84,7 @@ class HelpRequestInput {
     "audience",
     "category_id",
     "actual_until",
+    "help_location",
   };
 
   Map<String, Object?> toJson() => {
@@ -88,6 +98,7 @@ class HelpRequestInput {
     "audience": this.audience.toJson(),
     if (this.categoryId != null) "category_id": this.categoryId,
     "actual_until": this.actualUntil.toUtc().toIso8601String(),
+    if (this.helpLocation != null) "help_location": this.helpLocation,
   };
 }
 
