@@ -2376,6 +2376,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpExecutorFound => 'Executor selected';
 
   @override
+  String helpSelectedExecutor(String name) {
+    return 'Executor: $name';
+  }
+
+  @override
   String get helpResponsesClosed =>
       'An executor has been selected. New responses are closed.';
 

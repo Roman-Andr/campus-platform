@@ -7766,6 +7766,11 @@ export interface components {
        */
       purchase_payment_started: boolean;
       /**
+       * Help Executor Name
+       * @description Current help executor's name, returned on listing detail only to the author and the selected executor.
+       */
+      help_executor_name?: string | null;
+      /**
        * Favorite
        * @description Whether the current user bookmarked it.
        * @default false
