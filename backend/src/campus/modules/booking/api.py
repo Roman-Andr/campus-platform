@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import ColumnElement, and_, false, or_, select, true
+from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -321,7 +322,7 @@ async def update_booking_resource(
 
 def describe_slot(  # noqa: PLR0913, PLR0917 - slot projection context
     slot: Slot,
-    occupied: Sequence[tuple[BookedSlot, UUID]],
+    occupied: Sequence[Row[BookedSlot, UUID]],
     pending: list[SlotQueueEntry],
     user_id: UUID,
     now: datetime,
@@ -375,20 +376,14 @@ async def get_resource_slots(  # noqa: PLR0913, PLR0917 - request inputs
     result: list[ResourceSlot] = []
     if slots:
         occupied = (
-            (
-                await session.execute(
-                    select(BookedSlot, Booking.user_id)
-                    .join(Booking, Booking.id == BookedSlot.booking_id)
-                    .where(
-                        *occupied_slots(
-                            resource.id, slots[0].starts_at, slots[-1].ends_at
-                        )
-                    )
+            await session.execute(
+                select(BookedSlot, Booking.user_id)
+                .join(Booking, Booking.id == BookedSlot.booking_id)
+                .where(
+                    *occupied_slots(resource.id, slots[0].starts_at, slots[-1].ends_at)
                 )
             )
-            .tuples()
-            .all()
-        )
+        ).all()
         pending: dict[datetime, list[SlotQueueEntry]] = defaultdict(list)
         entries = await queue.active_entries(
             session, resource.id, slots[0].starts_at, slots[-1].starts_at

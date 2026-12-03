@@ -47,7 +47,11 @@ async def call(
         method,
         f"/api/v1{path}",
         json=body,
-        headers={**account.headers, "Idempotency-Key": key or str(uuid4())},
+        headers={
+            **account.headers,
+            "Accept-Language": "en",
+            "Idempotency-Key": key or str(uuid4()),
+        },
     )
 
 
