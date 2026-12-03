@@ -69,6 +69,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
     if (!mounted) return;
     ref.invalidate(myProfileProvider);
     ref.read(consentGateProvider.notifier).finish(accepted: true);
+    ref.invalidate(consentHistoryProvider);
   });
 
   Future<void> _change(DocumentOutput document, bool accepted) async {

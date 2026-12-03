@@ -934,6 +934,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/consents/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Consent History
+     * @description List the caller's recorded decisions, most recent first.
+     */
+    get: operations['get_consent_history'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/consents': {
     parameters: {
       query?: never;
@@ -5357,6 +5377,20 @@ export interface components {
      * @enum {string}
      */
     ConfirmationChannel: 'list' | 'headman' | 'administrator';
+    /** ConsentHistoryEntry */
+    ConsentHistoryEntry: {
+      kind: components['schemas']['DocumentKind'];
+      /** Version */
+      version: number;
+      /** Accepted */
+      accepted: boolean;
+      /**
+       * Decided At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      decided_at: string;
+    };
     /** CrossBorderInput */
     CrossBorderInput: {
       /**
@@ -7486,6 +7520,16 @@ export interface components {
     Page_ComplaintReasonOut_: {
       /** Items */
       items: components['schemas']['ComplaintReasonOut'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[ConsentHistoryEntry] */
+    Page_ConsentHistoryEntry_: {
+      /** Items */
+      items: components['schemas']['ConsentHistoryEntry'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -14314,6 +14358,90 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['DocumentOutput'][];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_consent_history: {
+    parameters: {
+      query?: {
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_ConsentHistoryEntry_'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */

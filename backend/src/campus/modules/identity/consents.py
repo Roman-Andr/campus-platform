@@ -329,7 +329,7 @@ async def get_consent_history(
 ) -> Page[ConsentHistoryEntry]:
     """List the caller's recorded decisions, most recent first."""
     response.headers["Cache-Control"] = "private, no-store"
-    entry = Bundle(
+    entry: Bundle[object] = Bundle(
         "entry",
         DocumentVersion.kind,
         DocumentVersion.version,
