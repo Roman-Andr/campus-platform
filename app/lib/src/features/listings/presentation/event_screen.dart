@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
@@ -16,7 +17,7 @@ import '../application/events.dart';
 import '../application/listing_editor_mutation.dart';
 import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
-import '../data/listing_drafts.dart';
+import '../data/item_draft_store.dart';
 import '../domain/event.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
@@ -68,9 +69,12 @@ class EventCreateRoute extends StatelessWidget {
 
 class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     with LocalListingDraft<CreateEventScreen> {
-  late final _mutation = ListingEditorMutation(() => draftIdentity);
+  late final _mutation = ListingEditorMutation(
+    () => draftIdentity,
+    checkpointDraft,
+  );
   @override
-  ListingDraftKind get draftKind => ListingDraftKind.event;
+  String get draftKind => 'event';
 
   @override
   String? get draftListingId => widget.initial?.id;
@@ -94,8 +98,16 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     'trustMinimum': _trust.minimum.text,
     'trustNoShows': _trust.noUncontestedNoShows,
     'version': _draftVersion ?? _current?.version,
-    if (!editing)
-      'photos': ref.read(listingPhotoDraftProvider.notifier).snapshot(),
+    'photoUploads': [
+      for (final slot in _draftPhotoSlots)
+        if (slot.phase == PhotoSlotPhase.ready)
+          {
+            'fileId': slot.fileId,
+            'expiresAt': slot.expiresAt?.toIso8601String(),
+          }
+        else
+          null,
+    ],
   };
 
   @override
@@ -107,9 +119,6 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       _draftScope.restore(draft['area'] as String?);
       audience = draft.audience ?? audience;
       categoryId = draft['categoryId'] as String?;
-      ref
-          .read(listingPhotoDraftProvider.notifier)
-          .restore(draft['photos'] as List<Object?>? ?? const []);
     }
     location.text = draft.text('location');
     capacity.text = draft.text('capacity');
@@ -118,6 +127,36 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     _trust.minimum.text = draft.text('trustMinimum');
     _trust.noUncontestedNoShows = draft['trustNoShows'] == true;
     _draftVersion = draft['version'] as int?;
+  }
+
+  Iterable<PhotoSlot> get _draftPhotoSlots => editing
+      ? const []
+      : ref.read(listingPhotoDraftProvider).where((slot) => slot.bytes != null);
+
+  @override
+  List<ItemDraftPhoto> snapshotDraftPhotos() => [
+    for (final slot in _draftPhotoSlots) (name: slot.name, bytes: slot.bytes!),
+  ];
+
+  @override
+  void restoreDraftPhotos(ItemDraft draft) {
+    if (editing) return;
+    final uploads = draft.form['photoUploads'] as List<Object?>? ?? const [];
+    ref
+        .read(listingPhotoDraftProvider.notifier)
+        .restoreLocal(
+          draft.photos,
+          uploads: [
+            for (final upload in uploads)
+              if (upload case {
+                'fileId': final String id,
+                'expiresAt': final String expiresAt,
+              })
+                (id: id, expiresAt: DateTime.parse(expiresAt))
+              else
+                null,
+          ],
+        );
   }
 
   ListingOutput? _current;
@@ -191,6 +230,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       }
       final photos = ref.read(listingPhotoDraftProvider.notifier);
       if (photos.expireUploads()) return;
+      await photos.uploadLocal();
+      if (!mounted || !photos.allReady) return;
       final employee = user?.accountType == UserOutputAccountType.employee;
       final body = EventInput(
         trustMinCompleted: _trust.minimumForCreation,
@@ -279,6 +320,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final online = ref.watch(networkStatusProvider);
     final user = ref.watch(myProfileProvider).value;
     final scopes = listingEditorScopes(user);
     final scopeAvailable =
@@ -288,7 +330,11 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
         : ref.watch(listingPhotoDraftProvider);
     final photosReady =
         !_pickingPhotos &&
-        photos.every((slot) => slot.phase == PhotoSlotPhase.ready);
+        photos.every(
+          (slot) =>
+              slot.phase == PhotoSlotPhase.ready ||
+              slot.phase == PhotoSlotPhase.local,
+        );
     final categories = editing ? null : ref.watch(listingCategoriesProvider);
     final item = _current;
     final timezone =
@@ -324,7 +370,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
               ),
               if (photos.firstOrNull case final cover?)
                 PhotoTile(
-                  stage: PhotoStage.ready,
+                  stage: cover.phase == PhotoSlotPhase.local
+                      ? PhotoStage.local
+                      : PhotoStage.ready,
                   label: l.photoPreview,
                   preview: listingPhotoPreview(cover),
                 ),
@@ -442,6 +490,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
             title: l.listingLocalEventPhotos,
             child: ListingPhotosField(
               enabled: true,
+              deferUpload: !online,
               onPickingChanged: (picking) =>
                   setState(() => _pickingPhotos = picking),
             ),

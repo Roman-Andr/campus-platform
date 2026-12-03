@@ -11,7 +11,6 @@ import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
-import '../data/listing_drafts.dart';
 import '../domain/publication.dart';
 import 'components/listing_editor.dart';
 import 'components/local_listing_draft.dart';
@@ -33,9 +32,12 @@ class CreatePublicationScreen extends ConsumerStatefulWidget {
 class _CreatePublicationScreenState
     extends ConsumerState<CreatePublicationScreen>
     with LocalListingDraft<CreatePublicationScreen> {
-  late final _mutation = ListingEditorMutation(() => draftIdentity);
+  late final _mutation = ListingEditorMutation(
+    () => draftIdentity,
+    checkpointDraft,
+  );
   @override
-  ListingDraftKind get draftKind => ListingDraftKind.publication;
+  String get draftKind => 'publication';
 
   @override
   String? get draftListingId => widget.initial?.id;

@@ -23,7 +23,6 @@ import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
 import '../application/meeting.dart' show meetingOf;
 import '../application/purchase.dart';
-import '../data/listing_drafts.dart';
 import '../domain/purchase.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
@@ -127,12 +126,15 @@ class CreatePurchaseScreen extends ConsumerStatefulWidget {
 
 class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
     with LocalListingDraft<CreatePurchaseScreen> {
-  late final _mutation = ListingEditorMutation(() => draftIdentity);
+  late final _mutation = ListingEditorMutation(
+    () => draftIdentity,
+    checkpointDraft,
+  );
   final _unit = TextEditingController();
   final _draftScope = ListingDraftScope();
 
   @override
-  ListingDraftKind get draftKind => ListingDraftKind.purchase;
+  String get draftKind => 'purchase';
 
   @override
   Map<String, Object?> snapshotDraft() => {

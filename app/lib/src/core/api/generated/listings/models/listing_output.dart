@@ -73,6 +73,9 @@ class ListingOutput {
     /// Whether the organiser opened payment and set pickup.
     this.purchasePaymentStarted = false,
 
+    /// Current help executor's name, returned on listing detail only to the author and the selected executor.
+    this.helpExecutorName,
+
     /// Whether the current user bookmarked it.
     this.favorite = false,
 
@@ -230,6 +233,9 @@ class ListingOutput {
       purchasePaymentStarted: json.containsKey("purchase_payment_started")
           ? json["purchase_payment_started"] as bool
           : false,
+      helpExecutorName: json.containsKey("help_executor_name")
+          ? json["help_executor_name"] as String?
+          : null,
       favorite: json.containsKey("favorite") ? json["favorite"] as bool : false,
       archivedAt: json["archived_at"] == null
           ? null
@@ -345,6 +351,9 @@ class ListingOutput {
   /// Whether the organiser opened payment and set pickup.
   final bool purchasePaymentStarted;
 
+  /// Current help executor's name, returned on listing detail only to the author and the selected executor.
+  final String? helpExecutorName;
+
   /// Whether the current user bookmarked it.
   final bool favorite;
 
@@ -403,6 +412,7 @@ class ListingOutput {
     "purchase_collection_deadline",
     "purchase_stage",
     "purchase_payment_started",
+    "help_executor_name",
     "favorite",
     "archived_at",
     "purged_at",
@@ -468,6 +478,8 @@ class ListingOutput {
     if (this.purchaseStage != null)
       "purchase_stage": this.purchaseStage?.toJson(),
     "purchase_payment_started": this.purchasePaymentStarted,
+    if (this.helpExecutorName != null)
+      "help_executor_name": this.helpExecutorName,
     "favorite": this.favorite,
     "archived_at": this.archivedAt?.toUtc().toIso8601String(),
     "purged_at": this.purgedAt?.toUtc().toIso8601String(),

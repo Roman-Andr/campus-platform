@@ -47,7 +47,7 @@ final class ListingPhotoDraftProvider
   }
 }
 
-String _$listingPhotoDraftHash() => r'6a677ea2aaab3010c6db9ae5a821680211e600f1';
+String _$listingPhotoDraftHash() => r'2b8044b25d2a90590bab50efa3ba14a02f948a5f';
 
 /// Photos of one listing form. Uploads start as soon as files are chosen;
 /// a rejected or failed photo never blocks publishing the others.

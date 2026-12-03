@@ -4,18 +4,23 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/api/api_client.dart'
     show AreaKind, Audience, UserOutput, Visibility;
+import '../../../../core/auth/auth_session.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../affiliations/domain/affiliation.dart';
 import '../../../profile/application/my_profile.dart';
-import '../../data/listing_drafts.dart';
+import '../../data/item_draft_store.dart';
 
 mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
-  ListingDraftKind get draftKind;
+  String get draftKind;
   String? get draftListingId => null;
   Map<String, Object?> snapshotDraft();
   void restoreDraft(Map<String, Object?> draft);
+  List<ItemDraftPhoto> snapshotDraftPhotos() => const [];
+  void restoreDraftPhotos(ItemDraft draft) {}
 
-  ListingDrafts? _drafts;
+  String get _entry => [draftKind, ?draftListingId].join('/');
+
+  String? _draftOwner;
   String draftIdentity = const Uuid().v7();
   String? draftTimezone;
   bool _loadingDraft = true;
@@ -29,15 +34,19 @@ mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       try {
-        final store = await ref.read(listingDraftsProvider.future);
+        final status = await ref.read(authStatusProvider.future);
+        if (!mounted || status != AuthenticationStatus.authenticated) return;
+        final store = ref.read(itemDraftStoreProvider);
+        final owner = await ref.read(authStorageProvider).cacheNamespace();
+        final draft = await store.load(owner, _entry);
         if (!mounted) return;
-        final draft = await store.load(draftKind, draftListingId);
-        if (!mounted) return;
-        _drafts = store;
+        _draftOwner = owner;
         if (draft != null) {
-          draftIdentity = draft['identity'] as String? ?? draftIdentity;
-          draftTimezone = draft['timezone'] as String?;
-          restoreDraft(draft);
+          final form = draft.form;
+          draftIdentity = form['identity'] as String? ?? draftIdentity;
+          draftTimezone = form['timezone'] as String?;
+          restoreDraft(form);
+          restoreDraftPhotos(draft);
           _draftRestored = true;
         }
       } on Exception {
@@ -49,23 +58,32 @@ mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   Future<void> saveLocalDraft() async {
-    final drafts = _drafts;
-    if (drafts == null) {
+    final owner = _draftOwner;
+    if (owner == null) {
       throw StateError('Listing draft storage is unavailable.');
     }
-    await drafts.save(draftKind, draftListingId, {
+    final form = {
       ...snapshotDraft(),
       'identity': draftIdentity,
       'timezone':
           ref.read(myProfileProvider).value?.cityTimezone ?? draftTimezone,
-    });
-    if (mounted) ref.invalidate(newListingDraftsProvider);
+    };
+    await ref
+        .read(itemDraftStoreProvider)
+        .save(owner, _entry, ItemDraft(form, snapshotDraftPhotos()));
+    if (mounted) _refreshDraftEntry();
+  }
+
+  Future<void> checkpointDraft() async {
+    if (_draftOwner != null) await saveLocalDraft();
   }
 
   Future<void> discardPublishedDraft() async {
     try {
-      await _drafts?.delete(draftKind, draftListingId);
-      if (mounted) ref.invalidate(newListingDraftsProvider);
+      if (_draftOwner case final owner?) {
+        await ref.read(itemDraftStoreProvider).remove(owner, _entry);
+        if (mounted) _refreshDraftEntry();
+      }
     } on Exception {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -74,6 +92,9 @@ mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       }
     }
   }
+
+  void _refreshDraftEntry() =>
+      ref.invalidate(itemDraftSessionProvider((_entry, 'create-actions')));
 }
 
 /// Keeps an area's identity across a restart. An explicit selection can move

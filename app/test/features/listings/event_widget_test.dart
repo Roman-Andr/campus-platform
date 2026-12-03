@@ -248,7 +248,9 @@ Future<void> publish(
   required String location,
   required String capacity,
 }) async {
-  await tester.tap(find.byKey(const Key('event-category')));
+  final category = find.byKey(const Key('event-category'));
+  await tester.ensureVisible(category);
+  await tester.tap(category);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Items').last);
   await tester.pumpAndSettle();
@@ -259,6 +261,7 @@ Future<void> publish(
   );
   await tester.enterText(find.byKey(const Key('event-location')), location);
   await tester.enterText(find.byKey(const Key('event-capacity')), capacity);
+  await tester.ensureVisible(find.byKey(const Key('event-submit')));
   await tester.tap(find.byKey(const Key('event-submit')));
   await tester.pumpAndSettle();
 }

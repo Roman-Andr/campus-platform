@@ -50,6 +50,7 @@ FakeHttpAdapter helpServer({
   Map<String, Object?>? listing,
   List<Map<String, Object?>> incoming = const [],
   List<Map<String, Object?>> participations = const [],
+  ResponseBody Function()? onIncoming,
   ResponseBody Function(RequestOptions options)? onPublish,
   ResponseBody Function(RequestOptions options)? onRespond,
   ResponseBody Function(RequestOptions options)? onTransition,
@@ -71,7 +72,7 @@ FakeHttpAdapter helpServer({
       return jsonBody(200, pageJson([]));
     }
     if (options.method == 'GET' && options.path.endsWith('/interactions')) {
-      return jsonBody(200, pageJson(incoming));
+      return onIncoming?.call() ?? jsonBody(200, pageJson(incoming));
     }
     if (options.method == 'POST' && options.path.endsWith('/responses')) {
       return (onRespond ?? (_) => jsonBody(201, helpInteractionJson()))(
@@ -95,9 +96,11 @@ FakeHttpAdapter helpServer({
       application['executor'] = status == 'accepted';
       if (status == 'accepted') {
         item['status'] = 'busy';
+        item['help_executor_name'] = application['participant_name'];
       }
       if (status == 'cancelled') {
         item['status'] = 'active';
+        item.remove('help_executor_name');
         application['executor'] = false;
       }
       return jsonBody(200, application);
@@ -214,10 +217,7 @@ void main() {
     ];
     final listing = helpListingJson();
     final server = helpServer(listing: listing, incoming: applications);
-    final container = await tester.pumpCampusApp(
-      InMemorySettingsRepository(),
-      adapter: server,
-    );
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     await tester.tap(find.text('Help to move a couch'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help-select-request-1')), findsOneWidget);
@@ -233,6 +233,7 @@ void main() {
       'accepted',
     );
     expect(find.byKey(const Key('help-executor-request-1')), findsOneWidget);
+    expect(find.text('Executor: Dana'), findsOneWidget);
     expect(find.byKey(const Key('help-reserve-request-2')), findsOneWidget);
     expect(find.text('The executor has been selected.'), findsOneWidget);
     expect(find.byKey(const Key('help-select-request-2')), findsNothing);
@@ -241,11 +242,14 @@ void main() {
     applications[0]['status'] = 'cancelled';
     applications[0]['executor'] = false;
     listing['status'] = 'active';
-    container
-      ..invalidate(listingProvider('listing-1'))
-      ..invalidate(incomingProvider('listing-1', null));
+    listing.remove('help_executor_name');
+    final refreshed = tester
+        .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+        .show();
     await tester.pumpAndSettle();
+    await refreshed;
 
+    expect(find.text('Executor: Dana'), findsNothing);
     expect(find.byKey(const Key('help-select-request-2')), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('help-select-request-2')));
     expect(
@@ -257,6 +261,29 @@ void main() {
       'accepted',
     );
     expect(find.byKey(const Key('help-executor-request-2')), findsOneWidget);
+    expect(find.text('Executor: Egor'), findsOneWidget);
+    expect(find.text('Executor: Dana'), findsNothing);
+  });
+
+  testWidgets('the detail shows the executor when responses fail to load', (
+    tester,
+  ) async {
+    english(tester);
+    tallScreen(tester);
+    final server = helpServer(
+      listing: helpListingJson(status: 'busy')..['help_executor_name'] = 'Dana',
+      onIncoming: () => problemBody(403, 'listing_forbidden'),
+    );
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    await tester.tap(find.text('Help to move a couch'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Executor: Dana'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(
+      server.sent.any((request) => request.path.endsWith('/interactions')),
+      isTrue,
+    );
   });
 
   testWidgets(
@@ -331,6 +358,7 @@ void main() {
     await tapVisible(tester, find.text('Refresh request'));
     expect(find.byKey(const Key('help-executor-request-2')), findsOneWidget);
     expect(find.byKey(const Key('help-reserve-request-1')), findsOneWidget);
+    expect(find.text('Executor selected'), findsOneWidget);
     expect(find.byKey(const Key('help-select-request-1')), findsNothing);
     expect(
       server.sent.where((request) => request.path.endsWith('/transition')),

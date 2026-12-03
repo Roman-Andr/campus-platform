@@ -9,6 +9,7 @@ import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/event_screen.dart';
 import 'package:campus/src/features/listings/presentation/publication_screen.dart';
 import 'package:campus/src/features/listings/presentation/purchase_screen.dart';
@@ -85,13 +86,17 @@ Future<void> _open(
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
+  final db = database ?? createTestDatabase();
   final container = ProviderContainer(
     overrides: [
       ...apiOverrides(
         adapter: server,
         secure: {...signedInStorage, 'auth.cache_namespace': ?cacheNamespace},
+        overrides: [
+          itemDraftStoreProvider.overrideWithValue(DriftItemDraftStore(db)),
+        ],
       ),
-      appDatabaseProvider.overrideWithValue(database ?? createTestDatabase()),
+      appDatabaseProvider.overrideWithValue(db),
       myProfileProvider.overrideWithBuild(
         (_, _) => UserOutput.fromJson({
           ...userJson,
@@ -490,12 +495,8 @@ void main() {
         overrides: overrides,
       );
       expect(find.text('Campus concert'), findsOneWidget);
-      expect(
-        find.text('Upload this photo again before publishing.'),
-        findsOneWidget,
-      );
+      expect(find.text('On this device'), findsOneWidget);
       expect(_writes(server, '/api/v1/listings/events'), isEmpty);
-      await _tap(tester, _field('photo-retry-0'));
       await _tap(tester, _field('event-submit'));
       final published = _writes(server, '/api/v1/listings/events').single;
       expect(published.json['photo_ids'], ['file-2']);
