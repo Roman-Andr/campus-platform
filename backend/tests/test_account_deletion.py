@@ -13,10 +13,14 @@ from campus.core import clock
 from campus.core.mail import MAIL_TOPIC
 from campus.core.outbox import OutboxMessage
 from campus.core.storage import Storage, storage_io
-from campus.core.tasks import ACCOUNT_DELETION_TASK, configure_broker, kick
-from campus.modules.account_deletion.service import anonymize_due_accounts
+from campus.core.tasks import configure_broker, kick
+from campus.modules.account_deletion import (
+    ACCOUNT_DELETION_TASK,
+    anonymize_due_accounts,
+    register_deletion_task,
+)
 from campus.modules.files import File
-from campus.modules.identity import Session, User, UserEmail, UserSkill
+from campus.modules.identity import Role, Session, SkillTag, User, UserEmail, UserSkill
 from campus.modules.listings import Interaction, Listing, PaymentClaim
 from campus.modules.moderation.models import Dispute
 from campus.modules.reputation.models import NoShowMark, Review
@@ -33,9 +37,9 @@ from tests.test_listings import (
     reserve,
 )
 from tests.test_loan import loan
-from tests.test_moderation_admin import assert_problem, call
+from tests.test_moderation_admin import assert_problem, call, sign_in
 from tests.test_photos import rustfs, storage
-from tests.test_profile import Account
+from tests.test_profile import Account, Places
 from tests.test_sanctions import block_account, moderator, uid
 
 __all__ = ["auth", "borrower", "moderator", "owner", "places", "rustfs", "storage"]
@@ -240,6 +244,10 @@ async def test_due_task_erases_private_data_and_keeps_history(  # noqa: PLR0915 
         expires_at=clock.now(),
     )
     db.add(photo)
+    tag = SkillTag(code="account-delete-test", name_en="Dance", name_ru="Танцы")
+    db.add(tag)
+    await db.flush()
+    db.add(UserSkill(user_id=deleted_id, tag_id=tag.id, kind="can"))
     await db.commit()
     photo_id, photo_key = photo.id, photo.key
     for suffix in ("/source", "/photo", "/preview"):
@@ -254,6 +262,7 @@ async def test_due_task_erases_private_data_and_keeps_history(  # noqa: PLR0915 
         travel.move_to(due)
         broker = InMemoryBroker()
         configure_broker(broker, auth.settings)
+        register_deletion_task(broker, auth.settings)
         broker.is_worker_process = True
         await broker.startup()
         try:
@@ -350,3 +359,38 @@ async def test_inactive_retention(owner: Account, account_type: str) -> None:
         travel.shift(timedelta(seconds=1))
         assert await run_deletion(auth) == 1
         assert await run_deletion(auth) == 0
+
+
+@pytest.mark.parametrize(
+    ("account_type", "role"),
+    [
+        ("student", None),
+        ("employee", None),
+        ("alumni", None),
+        ("former_employee", None),
+        ("student", Role.HEADMAN),
+        ("employee", Role.MODERATOR),
+        ("employee", Role.ADMINISTRATOR),
+    ],
+)
+async def test_deletion_is_self_service_for_each_role(
+    auth: Auth, places: Places, account_type: str, role: Role | None
+) -> None:
+    user = await sign_in(
+        auth,
+        "privacy@university.example",
+        role=role,
+        account_type=account_type,
+        places=places,
+    )
+    assert (await call(user, "GET", PATH)).json()["scheduled_at"] is None
+    assert (await call(user, "POST", PATH)).status_code == 200
+    assert (await call(user, "DELETE", PATH)).json()["scheduled_at"] is None
+
+
+async def test_anonymous_cannot_manage_deletion(auth: Auth) -> None:
+    for method in ("GET", "POST", "DELETE"):
+        response = await auth.client.request(
+            method, f"/api/v1{PATH}", headers={"Idempotency-Key": str(uuid4())}
+        )
+        assert_problem(response, 401, "unauthorized")

@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Schedule deletion'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Feb 5'), findsOneWidget);
+    expect(find.textContaining('February 5, 2027'), findsOneWidget);
 
     await tester.tap(find.text('Cancel deletion'));
     await tester.pumpAndSettle();

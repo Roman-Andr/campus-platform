@@ -33,7 +33,7 @@ from campus.modules import (
     reputation,
     university,
 )
-from campus.modules.account_deletion.api import router as account_deletion_router
+from campus.modules.account_deletion import router as account_deletion_router
 
 API_PREFIX = "/api/v1"
 

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/account_deletion/presentation/account_deletion_screen.dart';
+import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/account_restriction/application/account_restriction_check.dart';
 import '../../features/account_restriction/presentation/blocked_account_screen.dart';
 import '../../features/affiliations/presentation/affiliation_screen.dart';
@@ -727,8 +727,9 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
             : AppRoutes.accountBlocked;
       }
       if (location == AppRoutes.accountBlocked) return AppRoutes.home;
-      if (location == AppRoutes.blockedAccountDeletion)
+      if (location == AppRoutes.blockedAccountDeletion) {
         return AppRoutes.accountDeletion;
+      }
       if (location == AppRoutes.accountDeletion) return null;
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {

@@ -38,7 +38,7 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import add_message, outbox_handlers
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.identity.models import User
+from campus.modules.identity import User
 from campus.modules.listings import (
     CompletionMethod,
     Interaction,

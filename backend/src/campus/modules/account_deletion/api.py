@@ -17,8 +17,8 @@ from campus.core.web import (
 )
 from campus.core.web.auth import CurrentUser
 from campus.modules.account_deletion.service import deletion_obligations
-from campus.modules.identity.models import User
-from campus.modules.listings.anonymization import lock_deletion_listings
+from campus.modules.identity import User
+from campus.modules.listings import lock_deletion_listings
 
 OUTSTANDING_OBLIGATIONS = ProblemType(
     "account_deletion_obligations",

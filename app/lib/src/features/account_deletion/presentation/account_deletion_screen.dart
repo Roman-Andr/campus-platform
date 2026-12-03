@@ -152,7 +152,7 @@ class _AccountDeletionBannerState extends ConsumerState<AccountDeletionBanner> {
     if (scheduledAt == null) return const SizedBox.shrink();
     final l = context.l10n;
     final dates = MaterialLocalizations.of(context);
-    final date = dates.formatMediumDate(scheduledAt);
+    final date = dates.formatFullDate(scheduledAt);
     final time = dates.formatTimeOfDay(TimeOfDay.fromDateTime(scheduledAt));
     return SafeArea(
       bottom: false,

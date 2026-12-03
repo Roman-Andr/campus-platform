@@ -13,24 +13,24 @@ from campus.core.config import Settings
 from campus.core.i18n import N_, translate
 from campus.core.mail import queue_email
 from campus.core.web import FieldError, ProblemError
-from campus.modules.identity.anonymization import erase_identity
-from campus.modules.identity.models import User
-from campus.modules.identity.restrictions import lock_account_access
-from campus.modules.identity.role_management import (
+from campus.modules.identity import (
     INACTIVE_ACCOUNT_TYPES,
     LAST_ADMINISTRATOR,
+    User,
+    erase_identity,
+    lock_account_access,
     revoke_user_roles,
 )
-from campus.modules.listings.anonymization import lock_deletion_listings
-from campus.modules.listings.models import (
+from campus.modules.listings import (
     Interaction,
     InteractionStatus,
     Listing,
     LoanStage,
     PaymentClaim,
     PaymentClaimStatus,
+    lock_deletion_listings,
 )
-from campus.modules.moderation.models import Dispute, DisputeStatus
+from campus.modules.moderation import Dispute, DisputeStatus
 
 logger = structlog.get_logger(__name__)
 
