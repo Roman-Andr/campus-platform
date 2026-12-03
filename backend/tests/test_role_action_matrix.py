@@ -4,7 +4,6 @@ from uuid import UUID, uuid4
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from campus.core.audit import record_action
@@ -91,48 +90,6 @@ def test_matrix_is_complete() -> None:
                 c.action == action and c.actor == actor and c.column == column
                 for c in inventory
             )
-
-
-@pytest.mark.parametrize(
-    ("probe", "resources"),
-    [
-        (
-            "reference_data",
-            {
-                "cities",
-                "dormitories",
-                "faculties",
-                "categories",
-                "skills",
-                "skill-tags",
-                "reference-data",
-            },
-        ),
-        ("domains", {"domains", "email-domains"}),
-    ],
-)
-def test_pending_reference_admin_api_is_absent(
-    client: TestClient, probe: str, resources: set[str]
-) -> None:
-    if PENDING.get("administrate", {}).get(probe) != 99:
-        return
-    response = client.get("/api/v1/openapi.json")
-    assert response.status_code == 200
-    # Reference-data administration lives only under the protected
-    # /api/v1/admin/ router. User-facing routes that mention the same word
-    # (POST /api/v1/listings/skills, the user's own /me/skills) do not
-    # implement it, so they must not fire the probe. Once an administrative
-    # read or write exists, the skip is replaced by API assertions.
-    implemented = {
-        f"{method.upper()} {path}"
-        for path, operations in response.json()["paths"].items()
-        if path.startswith("/api/v1/admin/") and resources.intersection(path.split("/"))
-        for method in operations
-        if method in {"get", "post", "put", "patch", "delete"}
-    }
-    assert not implemented, (
-        f"Replace the #99 {probe} skips with API assertions: {sorted(implemented)}"
-    )
 
 
 @pytest.fixture
@@ -527,11 +484,31 @@ async def moderate_complaint(case: Case, actor: Account, owner: Account) -> None
 
 
 async def administrate(case: Case, actor: Account, owner: Account) -> None:
-    response = await actor.auth.client.post(
-        f"/api/v1/admin/users/{owner.tokens['user']['id']}/roles",
-        json={"role": "moderator"},
-        headers={"Idempotency-Key": str(uuid4()), **actor.headers},
-    )
+    data: dict[str, str | bool]
+    match case.probe:
+        case "reference_data":
+            path = "/admin/reference-data/cities"
+            data = {
+                "kind": "cities",
+                "code": "minsk",
+                "name_ru": "Минск",
+                "name_en": "Minsk",
+                "timezone": "Europe/Minsk",
+            }
+        case "domains":
+            path = "/admin/reference-data/email-domains"
+            data = {
+                "kind": "email-domains",
+                "domain": "campus.example",
+                "account_type": "employee",
+                "active": True,
+            }
+        case "assign_role":
+            path = f"/admin/users/{owner.tokens['user']['id']}/roles"
+            data = {"role": "moderator"}
+        case _:
+            raise AssertionError(case.probe)
+    response = await call(actor, "POST", path, data)
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
