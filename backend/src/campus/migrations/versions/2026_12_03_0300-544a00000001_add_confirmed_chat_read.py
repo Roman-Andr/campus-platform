@@ -1,14 +1,14 @@
 """Store explicit personal read receipts separately from unread cursors.
 
 Revision ID: 544a00000001
-Revises: 535a00000001
+Revises: 096a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "544a00000001"
-down_revision = "535a00000001"
+down_revision = "096a00000001"
 branch_labels = None
 depends_on = None
 
