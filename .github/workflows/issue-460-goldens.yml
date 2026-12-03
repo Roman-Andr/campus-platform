@@ -1,0 +1,36 @@
+name: Issue 460 editor goldens
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  goldens:
+    if: github.head_ref == 'feat/460-listing-editor-polish'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub --update-goldens test/features/listings/collective_editors_test.dart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue-460-editor-goldens
+          path: |
+            app/test/features/listings/goldens/event-conflict.png
+            app/test/features/listings/goldens/event-create.png
+            app/test/features/listings/goldens/publication-refused.png
+            app/test/features/listings/goldens/purchase-preview.png
+          if-no-files-found: error
