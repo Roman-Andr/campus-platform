@@ -226,6 +226,9 @@ msgstr ""
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr ""
 
+msgid "Choose a campus city."
+msgstr ""
+
 msgid "Choose a complaint reason"
 msgstr ""
 
@@ -1172,6 +1175,9 @@ msgid "The photo is not processed yet, has expired or is already attached."
 msgstr ""
 
 msgid "The photo upload expired."
+msgstr ""
+
+msgid "The pin deadline must be in the future."
 msgstr ""
 
 msgid "The place is offered to another participant."

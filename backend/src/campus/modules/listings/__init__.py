@@ -5,6 +5,7 @@ from campus.modules.listings import payment_api, purchase_api  # noqa: F401
 from campus.modules.listings.api import (
     Preview,
     attach_previews,
+    publication_admin_router,
     readable,
     register_preview_loader,
     user_for,
@@ -212,6 +213,7 @@ __all__ = [
     "offer_timing",
     "payment_state",
     "propose_lesson_counter",
+    "publication_admin_router",
     "purchase_stage_of",
     "readable",
     "record",

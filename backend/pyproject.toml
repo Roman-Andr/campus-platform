@@ -39,6 +39,7 @@ campus-api = "campus.api.__main__:main"
 campus-worker = "campus.worker.__main__:main"
 campus-scheduler = "campus.scheduler.__main__:main"
 campus-seed = "campus.seed.__main__:main"
+campus-sample = "campus.seed.sample:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -146,6 +147,8 @@ filterwarnings = [
 # under its own module names.
 source = ["src"]
 branch = true
+# Shards run in separate GitHub Actions workspaces.
+relative_files = true
 
 [tool.coverage.report]
 show_missing = true

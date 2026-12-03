@@ -1,5 +1,6 @@
 import PolicyIcon from '@mui/icons-material/Policy';
 import FlagIcon from '@mui/icons-material/Flag';
+import CampaignIcon from '@mui/icons-material/Campaign';
 import { ClientUpdateNotice } from './ClientUpdateNotice';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -30,6 +31,11 @@ const Menu = () => {
             leftIcon={<FactCheckIcon />}
           />
           <RaMenu.Item to="/audit" primaryText="app.audit.title" leftIcon={<HistoryIcon />} />
+          <RaMenu.Item
+            to="/announcements"
+            primaryText="app.announcements.title"
+            leftIcon={<CampaignIcon />}
+          />
           <RaMenu.Item
             to="/documents"
             primaryText="app.documents.title"

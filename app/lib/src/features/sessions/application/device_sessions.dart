@@ -15,16 +15,18 @@ Future<List<SessionOutput>> deviceSessions(Ref ref) async {
 /// Clear local credentials only after the server confirms revocation.
 /// A network failure must leave the user able to retry the operation.
 @Riverpod(keepAlive: true)
-Future<void> Function(SessionOutput?) endDeviceSessions(Ref ref) =>
-    (device) async {
-      final api = ref.read(campusApiProvider).sessions;
-      if (device == null) {
-        await api.revokeAllSessions();
-      } else {
-        await api.revokeSession(sessionId: device.id);
-      }
-      if (device == null || device.current) {
-        await ref.read(authSessionProvider).clearToken();
-      }
-      ref.invalidate(deviceSessionsProvider);
-    };
+Future<void> Function({SessionOutput? device, bool othersOnly})
+endDeviceSessions(Ref ref) => ({device, othersOnly = false}) async {
+  final api = ref.read(campusApiProvider).sessions;
+  if (othersOnly) {
+    await api.revokeOtherSessions();
+  } else if (device == null) {
+    await api.revokeAllSessions();
+  } else {
+    await api.revokeSession(sessionId: device.id);
+  }
+  if (!othersOnly && (device?.current ?? true)) {
+    await ref.read(authSessionProvider).clearToken();
+  }
+  ref.invalidate(deviceSessionsProvider);
+};

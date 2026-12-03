@@ -561,12 +561,12 @@ async def test_recover_checks_channel_access_before_history(
 @pytest.mark.parametrize(
     "name",
     [
-        "user#not-a-uuid",
-        "user#urn:uuid:" + str(uuid4()),
-        "chat:" + str(uuid4()).upper(),
-        "chat:" + str(uuid4()) + "x",
-        "room:" + str(uuid4()),
-        "x" * 256,
+        pytest.param("user#not-a-uuid", id="invalid-user-id"),
+        pytest.param("user#urn:uuid:" + str(uuid4()), id="uuid-urn"),
+        pytest.param("chat:" + str(uuid4()).upper(), id="uppercase-uuid"),
+        pytest.param("chat:" + str(uuid4()) + "x", id="uuid-with-suffix"),
+        pytest.param("room:" + str(uuid4()), id="unknown-channel-prefix"),
+        pytest.param("x" * 256, id="oversized-channel"),
     ],
 )
 def test_invalid_channels_are_rejected(name: str) -> None:
