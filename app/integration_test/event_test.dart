@@ -70,6 +70,7 @@ void main() {
       await tester.tap(action);
       await tester.pumpAndSettle();
       await until(find.byKey(const Key('event-category')));
+      await tester.ensureVisible(find.byKey(const Key('event-category')));
       await tester.tap(find.byKey(const Key('event-category')));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -95,8 +96,10 @@ void main() {
       await until(find.text('Integration concert'));
       await tester.tap(find.text('Integration concert'));
       await tester.pumpAndSettle();
-      await until(find.text('Sign up'));
-      await tester.tap(find.text('Sign up'));
+      final signup = find.byKey(const Key('event-signup'));
+      await until(signup);
+      await tester.ensureVisible(signup);
+      await tester.tap(signup);
       await until(find.text('You are registered'));
 
       await start(queuedRefresh);
@@ -104,7 +107,10 @@ void main() {
       await tester.tap(find.text('Integration concert'));
       await tester.pumpAndSettle();
       await until(find.text('No seats left'));
-      await tester.tap(find.text('Join the queue'));
+      final join = find.byKey(const Key('event-join-queue'));
+      await until(join);
+      await tester.ensureVisible(join);
+      await tester.tap(join);
       await until(find.text('You are in the queue'));
     } finally {
       container?.dispose();

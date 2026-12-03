@@ -103,6 +103,7 @@ void main() {
       await tester.tap(action);
       await tester.pumpAndSettle();
       await until(find.byKey(const Key('help-category')));
+      await tester.ensureVisible(find.byKey(const Key('help-category')));
       await tester.tap(find.byKey(const Key('help-category')));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -139,9 +140,13 @@ void main() {
 
       firstRefresh = await start(firstRefresh);
       await openRequest();
-      await until(find.text('Cancel request or reservation'));
-      await tester.tap(find.text('Cancel request or reservation'));
-      await tester.pumpAndSettle();
+      final cancel = find.text('Cancel request or reservation');
+      await until(cancel);
+      await tester.ensureVisible(cancel);
+      await tester.tap(cancel);
+      final confirm = find.byKey(const Key('interaction-cancel-confirm'));
+      await until(confirm.hitTestable());
+      await tester.tap(confirm);
       await until(find.text('Cancelled'));
       firstRefresh = await savedToken();
 

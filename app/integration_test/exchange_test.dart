@@ -82,6 +82,9 @@ void main() {
     }
 
     Future<void> offer(String description) async {
+      final propose = find.byKey(const Key('item-propose-exchange'));
+      await until(propose);
+      await tester.tap(propose);
       await until(find.byKey(const Key('exchange-offer-description')));
       await tester.enterText(
         find.byKey(const Key('exchange-offer-description')),
@@ -95,8 +98,9 @@ void main() {
     try {
       var ownerRefresh = await start(ownerRefresh0);
       await openExchangeForm();
-      expect(find.text('New exchange listing'), findsOneWidget);
+      expect(find.text('New item'), findsOneWidget);
       await until(find.byKey(const Key('listing-category')));
+      await tester.ensureVisible(find.byKey(const Key('listing-category')));
       await tester.tap(find.byKey(const Key('listing-category')));
       await tester.pumpAndSettle();
       await tester.tap(

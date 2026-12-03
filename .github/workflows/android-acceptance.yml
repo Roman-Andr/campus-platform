@@ -50,6 +50,11 @@ jobs:
         if: matrix.suite == 'listings'
       - run: flutter pub get --enforce-lockfile
         working-directory: app
+      # Install the Android build dependencies and warm Gradle before the
+      # emulator and test containers start competing for runner resources.
+      - name: Prepare the Android debug build
+        working-directory: app
+        run: flutter build apk --debug --no-pub --target-platform android-x64
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
@@ -71,6 +76,9 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          emulator-options: >-
+            -no-window -no-snapshot -noaudio -no-boot-anim
+            -gpu swiftshader_indirect -feature -Vulkan -memory 2048 -cores 2
           script: |
             adb shell getprop ro.build.version.sdk
             adb shell getprop ro.build.fingerprint
@@ -98,10 +106,19 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          emulator-options: >-
+            -no-window -no-snapshot -noaudio -no-boot-anim
+            -gpu swiftshader_indirect -feature -Vulkan -memory 2048 -cores 2
           script: |
             adb shell getprop ro.build.version.sdk
             adb shell getprop ro.build.fingerprint
             git rev-parse HEAD
             adb reverse tcp:8000 tcp:8000
             adb reverse tcp:8025 tcp:8025
-            cd app && flutter test --no-pub integration_test/sign_in_test.dart -d emulator-5554
+            cd app && flutter test --no-pub --reporter expanded integration_test/sign_in_test.dart -d emulator-5554
+      - name: Report runner resources after a failure
+        if: failure()
+        run: |
+          free -m
+          df -h
+          sudo journalctl -k -n 120 --no-pager
