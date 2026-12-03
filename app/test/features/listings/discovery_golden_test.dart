@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
@@ -41,6 +42,7 @@ Future<void> mount(
   WidgetTester tester,
   FakeHttpAdapter server, {
   ThemeMode mode = ThemeMode.light,
+  PaletteId palette = PaletteId.lavender,
   PhotoImageFactory? photoImageFactory,
   Size size = const Size(390, 844),
 }) async {
@@ -52,7 +54,11 @@ Future<void> mount(
       secure: signedInStorage,
       photoImageFactory: photoImageFactory,
       settings: InMemorySettingsRepository(
-        AppSettings(language: AppLanguage.russian, themeMode: mode),
+        AppSettings(
+          language: AppLanguage.russian,
+          themeMode: mode,
+          paletteId: palette,
+        ),
       ),
     ),
   );
@@ -165,6 +171,14 @@ void main() {
       );
       expect(find.text('Private listing'), findsNothing);
       expect(find.byType(CampusPhoto), findsNWidgets(2));
+      final photoSize = tester.getSize(
+        find.byKey(const Key('listing-thumbnail-lamp')),
+      );
+      final cardWidth = tester
+          .getSize(find.byKey(const ValueKey('lamp')))
+          .width;
+      expect(photoSize.width / cardWidth, closeTo(1 / 3, .02));
+      expect(photoSize.width / photoSize.height, closeTo(1.2, .06));
       expect(server.sent.where((r) => r.path.endsWith('/photos')), isEmpty);
       await capture(name);
     });
@@ -211,6 +225,22 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     await capture('home_large_text');
+  });
+
+  testWidgets('short home in the sky palette keeps its controls accessible', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      FakeHttpAdapter(feed: pageJson([desk])),
+      palette: PaletteId.sky,
+      size: const Size(320, 480),
+    );
+    expect(find.byKey(const Key('feed-search')).hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('search results', (tester) async {
