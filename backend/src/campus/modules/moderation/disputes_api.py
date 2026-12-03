@@ -54,6 +54,7 @@ from campus.modules.moderation.models import (
     DisputeKind,
     DisputeStatus,
 )
+from campus.modules.moderation.sla import ReviewTiming
 
 DISPUTE_EVENT_STATUSES = (
     InteractionStatus.ACCEPTED,
@@ -108,15 +109,8 @@ class DisputeSummaryOut(BaseModel):
     )
 
 
-class AdminDisputeSummaryOut(DisputeSummaryOut):
-    """A queue row with the target-time marker of the panel."""
-
-    model_config = ConfigDict(from_attributes=True, frozen=False)
-
-    overdue: bool = Field(
-        default=False,
-        description="Whether the case waits longer than the configured target time.",
-    )
+class AdminDisputeSummaryOut(DisputeSummaryOut, ReviewTiming):
+    """A queue row with the target time and actual response time."""
 
 
 class DisputeMarkOut(BaseModel):
@@ -181,6 +175,10 @@ class DisputeDetailOut(DisputeSummaryOut):
             "IDs of the case's photos. Use its attachment endpoint to read them."
         ),
     )
+
+
+class AdminDisputeDetailOut(DisputeDetailOut, ReviewTiming):
+    """Staff case detail, including target time and closed response time."""
 
 
 class DisputeOpenInput(DisputeAttachmentsInput):
@@ -449,18 +447,35 @@ async def admin_list_disputes(  # noqa: PLR0913, PLR0917 - request filters
     )
     now = clock.now()
     target = request.app.state.settings.dispute_target_time
-    for item in page_out.items:
-        item.overdue = (
-            item.status == DisputeStatus.OPEN and item.opened_at + target < now
-        )
-    return page_out
+    return page_out.model_copy(
+        update={
+            "items": [
+                item.with_timing(item.opened_at, item.resolved_at, target, now)
+                for item in page_out.items
+            ]
+        }
+    )
+
+
+async def _admin_detail(
+    session: DbSession, dispute_id: UUID, request: Request
+) -> AdminDisputeDetailOut:
+    dispute, _listing, participants = await load_case(session, dispute_id)
+    detail = await detail_of(session, dispute, participants, moderator=True)
+    return AdminDisputeDetailOut(**detail.model_dump()).with_timing(
+        dispute.opened_at,
+        dispute.resolved_at,
+        request.app.state.settings.dispute_target_time,
+        clock.now(),
+    )
 
 
 @disputes_admin_router.get("/{dispute_id}")
-async def admin_get_dispute(dispute_id: UUID, session: DbSession) -> DisputeDetailOut:
+async def admin_get_dispute(
+    dispute_id: UUID, session: DbSession, request: Request
+) -> AdminDisputeDetailOut:
     """One case with its parties, subject, chronology and resolution."""
-    dispute, _listing, participants = await load_case(session, dispute_id)
-    return await detail_of(session, dispute, participants, moderator=True)
+    return await _admin_detail(session, dispute_id, request)
 
 
 @disputes_admin_router.get(
@@ -481,14 +496,16 @@ async def admin_get_dispute_attachment(
     )
 
 
-@disputes_admin_router.post("/{dispute_id}/decision", response_model=DisputeDetailOut)
+@disputes_admin_router.post(
+    "/{dispute_id}/decision", response_model=AdminDisputeDetailOut
+)
 async def admin_decide_dispute(
     dispute_id: UUID,
     data: DisputeDecisionInput,
     request: Request,
     session: DbSession,
     permissions: Permissions,
-) -> DisputeDetailOut | ProblemResponse:
+) -> AdminDisputeDetailOut | ProblemResponse:
     """Decide one case; a stale version or a second decision is refused.
 
     The own-case mark of the audit journal is derived from the parties of
@@ -511,8 +528,7 @@ async def admin_decide_dispute(
             params={"version": error.current_version},
             current_version=error.current_version,
         )
-    dispute, _listing, participants = await load_case(session, dispute_id)
-    return await detail_of(session, dispute, participants, moderator=True)
+    return await _admin_detail(session, dispute_id, request)
 
 
 __all__ = [

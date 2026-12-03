@@ -5,8 +5,8 @@ import 'completion_method.dart';
 sealed class NoMeetingOutputCompletionMethod {
   factory NoMeetingOutputCompletionMethod.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches113(json)) "CompletionMethod",
-      if (_matches114(json)) "Null",
+      if (_matches123(json)) "CompletionMethod",
+      if (_matches124(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class NoMeetingOutputCompletionMethodNull
   Object? toJson() => value;
 }
 
-bool _matches113(Object? value) => (_matches42(value));
-bool _matches42(Object? value) =>
+bool _matches123(Object? value) => (_matches59(value));
+bool _matches59(Object? value) =>
     (const <Object?>["qr", "no_meeting", "moderator"].contains(value)) &&
     ((value is String));
-bool _matches114(Object? value) => ((value == null));
+bool _matches124(Object? value) => ((value == null));

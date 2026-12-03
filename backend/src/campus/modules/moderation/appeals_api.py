@@ -1,13 +1,16 @@
 """Appeal submission, status and decision endpoints."""
 
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Request
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 
-from campus.core.audit import REASON_MAX_LENGTH
+from campus.core import clock
+from campus.core.audit import REASON_MAX_LENGTH, AuditRecord
+from campus.core.config import Settings
 from campus.core.web import (
     CurrentUser,
     DbSession,
@@ -27,9 +30,13 @@ from campus.modules.moderation.appeals import (
     AppealOutcome,
     AppealTarget,
     appeal_source_decision,
+    appeal_sources,
     decide_appeal,
     file_appeal,
+    source_target,
 )
+from campus.modules.moderation.models import DisputeAction
+from campus.modules.moderation.sla import ReviewTiming
 
 router = api_router(prefix="/appeals", tags=["Appeals"])
 admin_router = api_router(prefix="/appeals", tags=["Appeals"])
@@ -54,9 +61,10 @@ class AppealDecisionInput(BaseModel):
 
     outcome: AppealOutcome
     reason: AppealReason
+    dispute_action: DisputeAction | None = None
 
 
-class AppealOutput(BaseModel):
+class AppealOutput(ReviewTiming):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -68,30 +76,116 @@ class AppealOutput(BaseModel):
     outcome: AppealOutcome | None
     decided_at: Instant | None
     decision_reason: str | None
+    dispute_action: DisputeAction | None = None
 
 
 class PanelAppealOutput(AppealOutput):
+    reviewer_id: UUID | None = None
     source_actor_id: UUID | None
     source_occurred_at: Instant
     source_reason: str | None
     source_object_id: UUID | None
 
 
+class _SourceRow(BaseModel):
+    decision_id: UUID = Field(validation_alias="id")
+    action: str
+    object_type: str
+    object_id: UUID | None
+    occurred_at: Instant
+    reason: str | None
+    after: dict[str, Any] | None
+    details: dict[str, Any] | None
+
+
+class AppealSourceOutput(BaseModel):
+    decision_id: UUID
+    target: AppealTarget
+    object_type: str
+    object_id: UUID | None
+    occurred_at: Instant
+    reason: str | None
+    reason_codes: list[str] = Field(default_factory=list)
+    block_ends_at: Instant | None = None
+    dispute_action: DisputeAction | None = None
+
+
+def _source_of(row: _SourceRow) -> AppealSourceOutput:
+    target = source_target(row.action)
+    after = row.after or {}
+    return AppealSourceOutput(
+        **row.model_dump(exclude={"action", "after", "details"}),
+        target=target,
+        reason_codes=(row.details or {}).get("reason_codes", []),
+        block_ends_at=(
+            after.get("ends_at") if target == AppealTarget.ACCOUNT_BLOCK else None
+        ),
+        dispute_action=(
+            after.get("action") if target == AppealTarget.DISPUTE_RESOLUTION else None
+        ),
+    )
+
+
+def _with_timing(
+    appeal: AppealOutput, settings: Settings, now: datetime | None = None
+) -> AppealOutput:
+    return appeal.with_timing(
+        appeal.created_at,
+        appeal.decided_at,
+        settings.appeal_target_time,
+        now or clock.now(),
+    )
+
+
+@router.get("/decisions")
+async def list_my_appeal_sources(
+    request: Request, session: DbSession, principal: CurrentUser, page: PageQuery
+) -> Page[AppealSourceOutput]:
+    """Discover only the original appealable decisions affecting the caller."""
+    query = sort_by(
+        appeal_sources(principal.user_id),
+        "-occurred_at",
+        {"occurred_at": AuditRecord.occurred_at},
+        AuditRecord.id,
+    )
+    rows = await paginate(
+        session,
+        query,
+        page,
+        _SourceRow,
+        settings=request.app.state.settings,
+        context=f"appeal-sources:{principal.user_id}",
+    )
+    return Page[AppealSourceOutput](
+        items=[_source_of(row) for row in rows.items], next_page=rows.next_page
+    )
+
+
+@router.get("/decisions/{decision_id}", responses={404: {"model": Problem}})
+async def get_my_appeal_source(
+    decision_id: UUID, session: DbSession, principal: CurrentUser
+) -> AppealSourceOutput:
+    """Read an eligible decision without exposing reporters or private evidence."""
+    source = await appeal_source_decision(session, decision_id, principal.user_id)
+    return _source_of(_SourceRow.model_validate(source, from_attributes=True))
+
+
 @router.post(
     "", status_code=201, responses={404: {"model": Problem}, 409: {"model": Problem}}
 )
 async def submit_appeal(
-    data: AppealInput, session: DbSession, principal: CurrentUser
+    data: AppealInput, request: Request, session: DbSession, principal: CurrentUser
 ) -> AppealOutput:
     """Appeal one eligible decision affecting the signed-in user."""
-    return AppealOutput.model_validate(
-        await file_appeal(session, data.decision_id, principal.user_id, data.reason)
+    appeal = await file_appeal(
+        session, data.decision_id, principal.user_id, data.reason
     )
+    return _with_timing(AppealOutput.model_validate(appeal), request.app.state.settings)
 
 
 @router.get("/{appeal_id}", responses={404: {"model": Problem}})
 async def get_my_appeal(
-    appeal_id: UUID, session: DbSession, principal: CurrentUser
+    appeal_id: UUID, request: Request, session: DbSession, principal: CurrentUser
 ) -> AppealOutput:
     """Read the filed appeal and its eventual outcome."""
     appeal = await session.scalar(
@@ -101,7 +195,7 @@ async def get_my_appeal(
     )
     if appeal is None:
         raise ProblemError(NOT_FOUND)
-    return AppealOutput.model_validate(appeal)
+    return _with_timing(AppealOutput.model_validate(appeal), request.app.state.settings)
 
 
 @admin_router.get("")
@@ -115,13 +209,20 @@ async def list_pending_appeals(
         {"created_at": Appeal.created_at},
         Appeal.id,
     )
-    return await paginate(
-        session, query, page, AppealOutput, settings=request.app.state.settings
+    settings = request.app.state.settings
+    page_out = await paginate(session, query, page, AppealOutput, settings=settings)
+    now = clock.now()
+    return page_out.model_copy(
+        update={
+            "items": [_with_timing(appeal, settings, now) for appeal in page_out.items]
+        }
     )
 
 
 @admin_router.get("/{appeal_id}", responses={404: {"model": Problem}})
-async def get_panel_appeal(appeal_id: UUID, session: DbSession) -> PanelAppealOutput:
+async def get_panel_appeal(
+    appeal_id: UUID, request: Request, session: DbSession
+) -> PanelAppealOutput:
     """Read an appeal from the moderation panel."""
     appeal = await session.get(Appeal, appeal_id)
     if appeal is None:
@@ -130,7 +231,10 @@ async def get_panel_appeal(appeal_id: UUID, session: DbSession) -> PanelAppealOu
         session, appeal.decision_id, appeal.appellant_id
     )
     return PanelAppealOutput(
-        **AppealOutput.model_validate(appeal).model_dump(),
+        **_with_timing(
+            AppealOutput.model_validate(appeal), request.app.state.settings
+        ).model_dump(),
+        reviewer_id=appeal.reviewer_id,
         source_actor_id=source.actor_id,
         source_occurred_at=source.occurred_at,
         source_reason=source.reason,
@@ -144,6 +248,7 @@ async def get_panel_appeal(appeal_id: UUID, session: DbSession) -> PanelAppealOu
         403: {"model": Problem},
         404: {"model": Problem},
         409: {"model": Problem},
+        422: {"model": Problem},
     },
 )
 async def resolve_appeal(
@@ -154,13 +259,14 @@ async def resolve_appeal(
     permissions: Permissions,
 ) -> AppealOutput:
     """Record a final decision by a reviewer other than the original actor."""
-    return AppealOutput.model_validate(
-        await decide_appeal(
-            session,
-            appeal_id,
-            reviewer_id=permissions.user_id,
-            outcome=data.outcome,
-            reason=data.reason,
-            settings=request.app.state.settings,
-        )
+    settings = request.app.state.settings
+    appeal = await decide_appeal(
+        session,
+        appeal_id,
+        reviewer_id=permissions.user_id,
+        outcome=data.outcome,
+        reason=data.reason,
+        settings=settings,
+        dispute_action=data.dispute_action,
     )
+    return _with_timing(AppealOutput.model_validate(appeal), settings)

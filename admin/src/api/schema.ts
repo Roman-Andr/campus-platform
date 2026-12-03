@@ -1201,6 +1201,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/appeals/decisions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List My Appeal Sources
+     * @description Discover only the original appealable decisions affecting the caller.
+     */
+    get: operations['list_my_appeal_sources'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/appeals/decisions/{decision_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get My Appeal Source
+     * @description Read an eligible decision without exposing reporters or private evidence.
+     */
+    get: operations['get_my_appeal_source'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/appeals': {
     parameters: {
       query?: never;
@@ -4120,10 +4160,19 @@ export interface components {
       weight: string;
     };
     /**
-     * AdminDisputeSummaryOut
-     * @description A queue row with the target-time marker of the panel.
+     * AdminDisputeDetailOut
+     * @description Staff case detail, including target time and closed response time.
      */
-    AdminDisputeSummaryOut: {
+    AdminDisputeDetailOut: {
+      /** Deadline At */
+      deadline_at?: string | null;
+      /**
+       * Overdue
+       * @default false
+       */
+      overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
       /**
        * Id
        * Format: uuid
@@ -4168,12 +4217,83 @@ export interface components {
        * @description The other participant of an interaction case; null for an event.
        */
       participant_id: string | null;
+      /** Statement */
+      statement: string | null;
+      /** Resolution */
+      resolution: string | null;
+      /** Resolved By Id */
+      resolved_by_id: string | null;
+      /** Participants */
+      participants: string[];
+      /** Marks */
+      marks: components['schemas']['DisputeMarkOut'][];
+      payment: components['schemas']['DisputePaymentOut'] | null;
+      /** History */
+      history: components['schemas']['DisputeEventOut'][];
+      /**
+       * Attachment File Ids
+       * @description IDs of the case's photos. Use its attachment endpoint to read them.
+       */
+      attachment_file_ids?: string[];
+    };
+    /**
+     * AdminDisputeSummaryOut
+     * @description A queue row with the target time and actual response time.
+     */
+    AdminDisputeSummaryOut: {
+      /** Deadline At */
+      deadline_at?: string | null;
       /**
        * Overdue
-       * @description Whether the case waits longer than the configured target time.
        * @default false
        */
       overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components['schemas']['DisputeKind'];
+      status: components['schemas']['DisputeStatus'];
+      /**
+       * Listing Id
+       * Format: uuid
+       */
+      listing_id: string;
+      /** Interaction Id */
+      interaction_id: string | null;
+      /** Opened By Id */
+      opened_by_id: string | null;
+      /**
+       * Event At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      event_at: string;
+      /**
+       * Opened At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      opened_at: string;
+      /** Resolved At */
+      resolved_at: string | null;
+      action: components['schemas']['DisputeAction'] | null;
+      /** Version */
+      version: number;
+      /**
+       * Author Id
+       * Format: uuid
+       * @description The author of the listing of the case.
+       */
+      author_id: string;
+      /**
+       * Participant Id
+       * @description The other participant of an interaction case; null for an event.
+       */
+      participant_id: string | null;
     };
     /** AffiliationCard */
     AffiliationCard: {
@@ -4298,6 +4418,7 @@ export interface components {
       outcome: components['schemas']['AppealOutcome'];
       /** Reason */
       reason: string;
+      dispute_action?: components['schemas']['DisputeAction'] | null;
     };
     /** AppealInput */
     AppealInput: {
@@ -4316,6 +4437,15 @@ export interface components {
     AppealOutcome: 'upheld' | 'dismissed';
     /** AppealOutput */
     AppealOutput: {
+      /** Deadline At */
+      deadline_at?: string | null;
+      /**
+       * Overdue
+       * @default false
+       */
+      overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
       /**
        * Id
        * Format: uuid
@@ -4345,12 +4475,40 @@ export interface components {
       decided_at: string | null;
       /** Decision Reason */
       decision_reason: string | null;
+      dispute_action?: components['schemas']['DisputeAction'] | null;
+    };
+    /** AppealSourceOutput */
+    AppealSourceOutput: {
+      /**
+       * Decision Id
+       * Format: uuid
+       */
+      decision_id: string;
+      target: components['schemas']['AppealTarget'];
+      /** Object Type */
+      object_type: string;
+      /** Object Id */
+      object_id: string | null;
+      /**
+       * Occurred At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      occurred_at: string;
+      /** Reason */
+      reason: string | null;
+      /** Reason Codes */
+      reason_codes?: string[];
+      /** Block Ends At */
+      block_ends_at?: string | null;
+      dispute_action?: components['schemas']['DisputeAction'] | null;
     };
     /**
      * AppealTarget
      * @enum {string}
      */
-    AppealTarget: 'affiliation_revocation' | 'account_block' | 'content_hide';
+    AppealTarget:
+      'affiliation_revocation' | 'account_block' | 'content_hide' | 'dispute_resolution';
     /** ApplicantTrust */
     ApplicantTrust: {
       /**
@@ -5063,6 +5221,15 @@ export interface components {
     };
     /** ComplaintCaseDetailOut */
     ComplaintCaseDetailOut: {
+      /** Deadline At */
+      deadline_at?: string | null;
+      /**
+       * Overdue
+       * @default false
+       */
+      overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
       /**
        * Id
        * Format: uuid
@@ -5088,6 +5255,8 @@ export interface components {
       prioritized_at: string | null;
       /** Hidden At */
       hidden_at: string | null;
+      /** Auto Hidden At */
+      auto_hidden_at?: string | null;
       hide_source: components['schemas']['HideSource'] | null;
       /** Hidden By Id */
       hidden_by_id: string | null;
@@ -5113,6 +5282,15 @@ export interface components {
      * @description A queue row; priority cases come first.
      */
     ComplaintCaseOut: {
+      /** Deadline At */
+      deadline_at?: string | null;
+      /**
+       * Overdue
+       * @default false
+       */
+      overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
       /**
        * Id
        * Format: uuid
@@ -5138,6 +5316,8 @@ export interface components {
       prioritized_at: string | null;
       /** Hidden At */
       hidden_at: string | null;
+      /** Auto Hidden At */
+      auto_hidden_at?: string | null;
       hide_source: components['schemas']['HideSource'] | null;
       /** Hidden By Id */
       hidden_by_id: string | null;
@@ -7415,6 +7595,16 @@ export interface components {
        */
       next_page: string | null;
     };
+    /** Page[AppealSourceOutput] */
+    Page_AppealSourceOutput_: {
+      /** Items */
+      items: components['schemas']['AppealSourceOutput'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
     /** Page[AuditRecordOut] */
     Page_AuditRecordOut_: {
       /** Items */
@@ -7597,6 +7787,15 @@ export interface components {
     };
     /** PanelAppealOutput */
     PanelAppealOutput: {
+      /** Deadline At */
+      deadline_at?: string | null;
+      /**
+       * Overdue
+       * @default false
+       */
+      overdue: boolean;
+      /** Reaction Time Seconds */
+      reaction_time_seconds?: number | null;
       /**
        * Id
        * Format: uuid
@@ -7626,6 +7825,9 @@ export interface components {
       decided_at: string | null;
       /** Decision Reason */
       decision_reason: string | null;
+      dispute_action?: components['schemas']['DisputeAction'] | null;
+      /** Reviewer Id */
+      reviewer_id?: string | null;
       /** Source Actor Id */
       source_actor_id: string | null;
       /**
@@ -8041,6 +8243,7 @@ export interface components {
         | 'affiliation_headman_available'
         | 'affiliation_required'
         | 'affiliation_state_conflict'
+        | 'appeal_action_invalid'
         | 'appeal_decided'
         | 'appeal_exists'
         | 'bad_request'
@@ -11085,7 +11288,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DisputeDetailOut'];
+          'application/json': components['schemas']['AdminDisputeDetailOut'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -11299,7 +11502,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DisputeDetailOut'];
+          'application/json': components['schemas']['AdminDisputeDetailOut'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -12675,7 +12878,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      /** @description Unprocessable Content */
       422: {
         headers: {
           [name: string]: unknown;
@@ -15763,6 +15966,180 @@ export interface operations {
         };
       };
       /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_my_appeal_sources: {
+    parameters: {
+      query?: {
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_AppealSourceOutput_'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_my_appeal_source: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        decision_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppealSourceOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
       422: {
         headers: {
           [name: string]: unknown;
