@@ -52,7 +52,8 @@ class Shard:
             lightest = loads.index(min(loads))
             assignments[path] = lightest
             loads[lightest] += weights[path]
-        selected, deselected = [], []
+        selected: list[pytest.Item] = []
+        deselected: list[pytest.Item] = []
         for item in items:
             target = selected if assignments[item.path] == self.index else deselected
             target.append(item)
