@@ -8234,6 +8234,18 @@ abstract class AppLocalizations {
   /// **'Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.'**
   String get complaintAttachmentsHint;
 
+  /// No description provided for @complaintEvidenceCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{Приложено {count} сообщение} few{Приложено {count} сообщения} many{Приложено {count} сообщений} other{Приложено {count} сообщения}}'**
+  String complaintEvidenceCount(int count);
+
+  /// No description provided for @moderationViewDecision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть решение'**
+  String get moderationViewDecision;
+
   /// No description provided for @complaintReportedMessage.
   ///
   /// In ru, this message translates to:
@@ -8963,7 +8975,7 @@ abstract class AppLocalizations {
   /// Dispute flow: The timeline shows the outcome and the reason.
   ///
   /// In ru, this message translates to:
-  /// **'Результат и обоснование указаны в хронологии.'**
+  /// **'Решение и его обоснование указаны ниже.'**
   String get disputeDecidedDetail;
 
   /// Dispute flow: Dispute decision
@@ -8971,6 +8983,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Решение по спору'**
   String get disputeDecisionTitle;
+
+  /// No description provided for @disputeDecisionOutcome.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итог'**
+  String get disputeDecisionOutcome;
 
   /// Dispute flow: Pending
   ///

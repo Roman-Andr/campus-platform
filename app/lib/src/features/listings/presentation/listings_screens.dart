@@ -230,7 +230,11 @@ class ListingScreen extends ConsumerWidget {
                   item.authorId != user.id &&
                   item.status != ListingStatus.hidden &&
                   item.status != ListingStatus.draft)
-            ReportContentButton(type: ComplaintTargetType.listing, id: item.id),
+            ReportContentButton(
+              type: ComplaintTargetType.listing,
+              id: item.id,
+              subject: item.title,
+            ),
         ],
       ),
       body: listing.when(

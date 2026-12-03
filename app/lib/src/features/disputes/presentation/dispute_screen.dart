@@ -9,7 +9,6 @@ import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
-import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
@@ -113,14 +112,14 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen>
         if (detail == null && failure == null)
           const Center(child: CircularProgressIndicator()),
         if (detail != null) ...[
-          _StatusCard(status: detail.status),
+          DisputeStatusNotice(status: detail.status),
           if (decided)
-            _Section(
-              title: l.disputeTimeline,
+            FormSection(
+              title: l.disputeDecisionOutcome,
               child: _DecisionSummary(detail: detail, cityTime: cityTime),
             ),
           if (decided)
-            TextButton(
+            FilledButton.tonal(
               onPressed: () => context.push(
                 AppRoutes.appealsFor(
                   AppealTarget.disputeResolution,
@@ -144,16 +143,16 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen>
           if (detail.statement case final statement?
               when statement.trim().isNotEmpty)
             _Section(title: l.disputeReason, child: Text(statement)),
+          _Section(
+            title: decided ? l.disputeEarlierEvents : l.disputeTimeline,
+            child: _Chronology(detail: detail, cityTime: cityTime),
+          ),
           if (result.asData?.value.attachmentFileIds case final files?
               when files.isNotEmpty)
             _Section(
               title: l.disputeAttachments,
               child: DisputeAttachments(disputeId: detail.id, fileIds: files),
             ),
-          _Section(
-            title: decided ? l.disputeEarlierEvents : l.disputeTimeline,
-            child: _Chronology(detail: detail, cityTime: cityTime),
-          ),
           if (detail.marks.isNotEmpty)
             _Section(
               title: l.noShowMarksTitle,
@@ -171,81 +170,29 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen>
   }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.status});
+class DisputeStatusNotice extends StatelessWidget {
+  const DisputeStatusNotice({required this.status, super.key});
 
   final DisputeStatus status;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final semantic = CampusColors.of(context);
-    final inReview = status == DisputeStatus.open;
-    final decided = status == DisputeStatus.resolved;
-    final foreground = inReview ? semantic.onWarning : colors.onSurface;
-    final background = inReview ? semantic.warning : colors.secondaryContainer;
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
-          gradient: LinearGradient(
-            colors: [
-              Color.alphaBlend(
-                colors.surface.withValues(alpha: 0.2),
-                background,
-              ),
-              background,
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: CampusSpace.page,
-          child: Row(
-            spacing: CampusSpace.md,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  inReview
-                      ? Icons.schedule
-                      : decided
-                      ? Icons.check_circle_outline
-                      : Icons.info_outline,
-                  color: foreground,
-                  size: CampusSpace.xl,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: CampusSpace.xs,
-                  children: [
-                    Text(
-                      disputeStatusLabel(l, status),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                    if (inReview || decided)
-                      Text(
-                        inReview
-                            ? l.disputeUnderReviewDetail
-                            : l.disputeDecidedDetail,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: foreground,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    final label = disputeStatusLabel(l, status);
+    return switch (status) {
+      DisputeStatus.open => InlineNotice(
+        title: label,
+        message: l.disputeUnderReviewDetail,
+        tone: NoticeTone.warning,
+        leadingIcon: Icons.schedule,
       ),
-    );
+      DisputeStatus.resolved => InlineNotice(
+        title: label,
+        message: l.disputeDecidedDetail,
+        leadingIcon: Icons.check_circle_outline,
+      ),
+      _ => InlineNotice(message: label),
+    };
   }
 }
 
@@ -276,26 +223,20 @@ class _DecisionSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final action = detail.action.toJson() as String?;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: CampusSpace.page,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CampusSpace.sm,
-          children: [
-            Text(
-              disputeActionLabel(l, action),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (detail.resolution case final reason?
-                when reason.trim().isNotEmpty && action != 'late_qr')
-              Text(reason),
-            if (detail.resolvedAt case final at?)
-              Text(cityTime(at), style: Theme.of(context).textTheme.bodySmall),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        Text(
+          disputeActionLabel(l, action),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-      ),
+        if (detail.resolution case final reason?
+            when reason.trim().isNotEmpty && action != 'late_qr')
+          Text(reason),
+        if (detail.resolvedAt case final at?)
+          Text(l.appealDecidedAt(cityTime(at))),
+      ],
     );
   }
 }

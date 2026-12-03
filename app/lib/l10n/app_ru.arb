@@ -4470,6 +4470,16 @@
   "@complaintAttachments": {},
   "complaintAttachmentsHint": "Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.",
   "@complaintAttachmentsHint": {},
+  "complaintEvidenceCount": "{count, plural, one{Приложено {count} сообщение} few{Приложено {count} сообщения} many{Приложено {count} сообщений} other{Приложено {count} сообщения}}",
+  "@complaintEvidenceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moderationViewDecision": "Посмотреть решение",
+  "@moderationViewDecision": {},
   "complaintReportedMessage": "Сообщение, на которое вы жалуетесь · прикладывается всегда",
   "@complaintReportedMessage": {},
   "complaintPhotoCount": "{count, plural, one{{count} фото} few{{count} фото} many{{count} фото} other{{count} фото}}",
@@ -4889,9 +4899,11 @@
   "@disputeUnderReviewDetail": {"description": "Dispute flow: Moderators are reviewing the case and will make a decision."},
   "disputeDecided": "Принято решение",
   "@disputeDecided": {"description": "Dispute flow: Decision made"},
-  "disputeDecidedDetail": "Результат и обоснование указаны в хронологии.",
+  "disputeDecidedDetail": "Решение и его обоснование указаны ниже.",
   "@disputeDecidedDetail": {"description": "Dispute flow: The timeline shows the outcome and the reason."},
   "disputeDecisionTitle": "Решение по спору",
+  "disputeDecisionOutcome": "Итог",
+  "@disputeDecisionOutcome": {},
   "@disputeDecisionTitle": {"description": "Dispute flow: Dispute decision"},
   "disputeDecisionPending": "Ожидается",
   "@disputeDecisionPending": {"description": "Dispute flow: Pending"},

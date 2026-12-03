@@ -22,11 +22,14 @@ class ComplaintsScreen extends ConsumerWidget {
     final l = context.l10n;
     final profile = ref.watch(myProfileProvider);
     final user = profile.asData?.value;
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(CampusSpace.md) > CampusSpace.lg;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.complaintsTitle),
+          toolbarHeight: largeText ? CampusGeometry.target * 2 : null,
           actions: [
             IconButton(
               onPressed: () => context.push(AppRoutes.appeals),
@@ -35,6 +38,8 @@ class ComplaintsScreen extends ConsumerWidget {
             ),
           ],
           bottom: TabBar(
+            isScrollable: largeText,
+            tabAlignment: largeText ? TabAlignment.start : null,
             tabs: [
               Tab(text: l.complaintsFiled),
               Tab(text: l.complaintsHidden),
@@ -100,18 +105,20 @@ class _FiledComplaintsState extends ConsumerState<_FiledComplaints> {
         ref.invalidate(provider);
       },
       rows: (page) => [
-        if (page.items.isEmpty) Text(l.complaintsFiledEmpty),
+        if (page.items.isEmpty)
+          StatePanel(
+            title: l.complaintsFiled,
+            description: l.complaintsFiledEmpty,
+            icon: Icons.flag_outlined,
+          ),
         for (final item in page.items)
           FormSection(
             title: complaintTargetLabel(l, item.targetType),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CampusSpace.xs,
               children: [
-                StatusLabel(
-                  data: StatusViewData(
-                    label: complaintStatusLabel(l, item.status),
-                  ),
-                ),
+                ComplaintStatusLabel(status: item.status),
                 if (reasonsById[item.reasonId] case final name?) Text(name),
                 Text(l.complaintRule(item.rulesClause)),
                 if (item.comment case final comment?) Text(comment),
@@ -162,19 +169,20 @@ class _HiddenContent extends ConsumerWidget {
       },
       onRetry: () => ref.invalidate(provider),
       rows: (items) => [
-        if (items.isEmpty) Text(l.complaintsHiddenEmpty),
+        if (items.isEmpty)
+          StatePanel(
+            title: l.complaintsHidden,
+            description: l.complaintsHiddenEmpty,
+            icon: Icons.visibility_off_outlined,
+          ),
         for (final item in items)
           FormSection(
             title: complaintTargetLabel(l, item.targetType),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CampusSpace.xs,
               children: [
-                StatusLabel(
-                  data: StatusViewData(
-                    label: l.complaintStatusOpen,
-                    tone: NoticeTone.warning,
-                  ),
-                ),
+                const ComplaintStatusLabel(status: ComplaintStatus.open),
                 Text(l.complaintHiddenAt(_time(l, user, item.hiddenAt))),
                 for (final reason in item.reasons)
                   ListTile(
@@ -182,14 +190,14 @@ class _HiddenContent extends ConsumerWidget {
                     title: Text(reason.name),
                     subtitle: Text(l.complaintRule(reason.rulesClause)),
                   ),
-                TextButton(
+                FilledButton.tonal(
                   onPressed: () => context.push(
                     AppRoutes.appealsFor(
                       AppealTarget.contentHide,
                       caseId: item.caseId,
                     ),
                   ),
-                  child: Text(l.appealsTitle),
+                  child: Text(l.moderationViewDecision),
                 ),
                 if (item.targetType == ComplaintTargetType.listing)
                   TextButton(
@@ -239,9 +247,16 @@ class _ActivityList<T> extends StatelessWidget {
         padding: CampusSpace.page,
         children: [
           for (final row in rows(items))
-            Padding(
-              padding: const EdgeInsets.only(bottom: CampusSpace.sm),
-              child: row,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: CampusGeometry.readingWidth,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: CampusSpace.sm),
+                  child: SizedBox(width: double.infinity, child: row),
+                ),
+              ),
             ),
         ],
       ),
@@ -258,5 +273,24 @@ String _time(AppLocalizations l, UserOutput user, DateTime instant) {
     city: timezone,
     l10n: l,
     includeDate: true,
+  );
+}
+
+class ComplaintStatusLabel extends StatelessWidget {
+  const ComplaintStatusLabel({required this.status, super.key});
+
+  final ComplaintStatus status;
+
+  @override
+  Widget build(BuildContext context) => StatusLabel(
+    data: StatusViewData(
+      label: complaintStatusLabel(context.l10n, status),
+      tone: switch (status) {
+        ComplaintStatus.open => NoticeTone.warning,
+        ComplaintStatus.confirmed => NoticeTone.success,
+        ComplaintStatus.rejected => NoticeTone.error,
+        _ => NoticeTone.information,
+      },
+    ),
   );
 }
