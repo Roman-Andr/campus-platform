@@ -1,0 +1,70 @@
+name: Android acceptance
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/android-acceptance.yml
+      - docs/design/redesign-v2/verification/acceptance.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    name: Android real API journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: uv sync --project backend --locked
+      - run: flutter pub get --enforce-lockfile
+        working-directory: app
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run Android journeys on a disposable API stand
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        env:
+          CAMPUS_RUN_EVENT_CLIENT: "1"
+          CAMPUS_RUN_EXCHANGE_CLIENT: "1"
+          CAMPUS_RUN_GIVEAWAY_CLIENT: "1"
+          CAMPUS_RUN_HELP_CLIENT: "1"
+          CAMPUS_RUN_PHOTO_CLIENT: "1"
+          CAMPUS_RUN_PURCHASE_CLIENT: "1"
+          CAMPUS_PURCHASE_TEST_DEVICE_SERIAL: emulator-5554
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb shell getprop ro.build.version.sdk
+            adb shell getprop ro.build.fingerprint
+            git rev-parse HEAD
+            uv run --directory backend --frozen pytest --no-cov -v -s tests/test_event_client.py tests/test_exchange_client.py tests/test_giveaway_client.py tests/test_help_client.py tests/test_photo_client.py tests/test_purchase_client.py
