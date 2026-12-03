@@ -10,6 +10,7 @@ Future<MessageAction?> showMessageActions(
   List<MessageAction> actions,
 ) => showModalBottomSheet<MessageAction>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   sheetAnimationStyle: CampusMotion.modalStyle(context),

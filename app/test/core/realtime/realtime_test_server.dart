@@ -6,11 +6,12 @@ import '../../helpers/fake_api.dart';
 
 /// Answers the realtime API of the server without a network.
 class RealtimeTestServer {
-  RealtimeTestServer() {
+  RealtimeTestServer({this.fallback}) {
     adapter.route(_answer);
   }
 
   final adapter = FakeHttpAdapter();
+  final Reply? fallback;
 
   int connectionTokenRequests = 0;
   int subscriptionTokenRequests = 0;
@@ -115,7 +116,8 @@ class RealtimeTestServer {
       case '/api/v1/auth/sign-out':
         return jsonBody(204, {});
       default:
-        throw StateError('No reply for ${options.path}');
+        return fallback?.call(options) ??
+            (throw StateError('No reply for ${options.path}'));
     }
   }
 }

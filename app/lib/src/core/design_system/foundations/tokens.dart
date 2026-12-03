@@ -21,7 +21,10 @@ abstract final class CampusGeometry {
   static const focusWidth = 2.0;
   static const raised = 1.0;
   static const readingWidth = 840.0;
-  static const railBreakpoint = 720.0;
+  static const railBreakpoint = 600.0;
+  static const wideBreakpoint = 1200.0;
+  static const wideRailWidth = 200.0;
+  static const listPaneWidth = 360.0;
 }
 
 abstract final class CampusMotion {

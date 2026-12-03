@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design_system/components/components.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
+import '../../../../core/router/adaptive_panes.dart';
+import '../../../../core/router/app_router.dart';
 
 class ListingDetailPage extends StatelessWidget {
   const ListingDetailPage({
@@ -41,6 +43,7 @@ class ListingDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListingDetailLayout(
     appBar: AppBar(
+      leading: listingBackButton(context),
       title: appBarTitle == null ? null : Text(appBarTitle!),
       actions: appBarActions,
     ),
@@ -176,3 +179,6 @@ class ListingDetailCard extends StatelessWidget {
     ),
   );
 }
+
+Widget? listingBackButton(BuildContext context) =>
+    paneBackButton(context, AppRoutes.things);
