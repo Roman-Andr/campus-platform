@@ -3724,6 +3724,15 @@
       }
     }
   },
+  "listingPanePrompt": "Choose a listing to see its details",
+  "chatPanePrompt": "Choose a chat to see its messages",
+  "keyboardHelpTitle": "Keyboard shortcuts",
+  "keyboardMove": "Move focus forward or back",
+  "keyboardActivate": "Activate the focused control",
+  "keyboardActivateKeys": "Enter or Space",
+  "keyboardDismiss": "Close a dialog or sheet",
+  "keyboardSearch": "Search the feed, catalog, or chats",
+  "keyboardCreateKeys": "Ctrl+Alt+N",
   "listingKindLostAndFound": "Lost and found",
   "@listingKindLostAndFound": {},
   "lostFoundLost": "I lost something",

@@ -27,7 +27,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show MemoryImage;
+import 'package:material_ui/material_ui.dart'
+    show Key, MemoryImage, RepaintBoundary;
 
 import '../core/realtime/fake_centrifuge.dart';
 import 'fake_api.dart';
@@ -162,6 +163,7 @@ extension PumpCampusApp on WidgetTester {
     FeedFiltersRepository? filters,
     PhotoImageFactory? photoImageFactory,
     Map<String, String> secure = signedInStorage,
+    Key? repaintBoundaryKey,
     List<Override> overrides = const [],
   }) async {
     final container = ProviderContainer(
@@ -180,8 +182,14 @@ extension PumpCampusApp on WidgetTester {
     addTearDown(container.dispose);
     await container.read(settingsControllerProvider.future);
     await container.read(authStatusProvider.future);
+    final app = UncontrolledProviderScope(
+      container: container,
+      child: const CampusApp(),
+    );
     await pumpWidget(
-      UncontrolledProviderScope(container: container, child: const CampusApp()),
+      repaintBoundaryKey == null
+          ? app
+          : RepaintBoundary(key: repaintBoundaryKey, child: app),
     );
     await pumpAndSettle();
     return container;

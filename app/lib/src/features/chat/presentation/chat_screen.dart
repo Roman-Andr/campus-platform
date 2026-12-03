@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../../../core/realtime/realtime_models.dart';
+import '../../../core/router/adaptive_panes.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
@@ -676,6 +677,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       appBar: ConversationHeader(
+        leading: paneBackButton(context, AppRoutes.chats),
         title: title,
         height:
             MediaQuery.textScalerOf(context).scale(CampusGeometry.target) +

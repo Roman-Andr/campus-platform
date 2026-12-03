@@ -294,7 +294,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 780);
     addTearDown(tester.view.reset);
-    await openChats(
+    final container = await openChats(
       tester,
       FakeChatApi(
         chats: [personal, group],
@@ -309,6 +309,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
+    expect(container.read(realtimeServiceProvider).isDegraded, isFalse);
     await expectLater(
       find.byType(CampusApp),
       matchesGoldenFile('goldens/chat_search.png'),

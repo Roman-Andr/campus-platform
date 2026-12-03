@@ -5972,6 +5972,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get listingPanePrompt => 'Choose a listing to see its details';
+
+  @override
+  String get chatPanePrompt => 'Choose a chat to see its messages';
+
+  @override
+  String get keyboardHelpTitle => 'Keyboard shortcuts';
+
+  @override
+  String get keyboardMove => 'Move focus forward or back';
+
+  @override
+  String get keyboardActivate => 'Activate the focused control';
+
+  @override
+  String get keyboardActivateKeys => 'Enter or Space';
+
+  @override
+  String get keyboardDismiss => 'Close a dialog or sheet';
+
+  @override
+  String get keyboardSearch => 'Search the feed, catalog, or chats';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
   String get listingKindLostAndFound => 'Lost and found';
 
   @override

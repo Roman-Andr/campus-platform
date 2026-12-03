@@ -8,6 +8,7 @@ import '../../../core/api/generated/campus_api.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/adaptive_panes.dart';
 import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/chat_search.dart';
@@ -115,6 +116,7 @@ class _ChatSearchScreenState extends ConsumerState<ChatSearchScreen> {
     final state = ref.watch(chatSearchProvider);
     return Scaffold(
       appBar: AppBar(
+        leading: paneBackButton(context, AppRoutes.chats),
         title: Text(
           l10n.chatSearchTitle,
           style: Theme.of(context).textTheme.headlineSmall,
