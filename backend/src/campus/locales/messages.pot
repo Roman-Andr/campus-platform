@@ -99,6 +99,9 @@ msgid ""
 "ends."
 msgstr ""
 
+msgid "A place is taken, or you join the queue if you chose that option."
+msgstr ""
+
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr ""
 
@@ -133,10 +136,10 @@ msgstr ""
 msgid "AI quota exceeded"
 msgstr ""
 
-msgid "AI temporarily unavailable"
+msgid "AI settings have changed. Reload and try again."
 msgstr ""
 
-msgid "AI settings have changed. Reload and try again."
+msgid "AI temporarily unavailable"
 msgstr ""
 
 #, python-brace-format, python-format
@@ -149,10 +152,19 @@ msgstr ""
 msgid "Account blocked"
 msgstr ""
 
+msgid "Account deletion pending"
+msgstr ""
+
+msgid "Account deletion postponed"
+msgstr ""
+
 msgid "Add a backup email to keep signing in if your university mailbox closes."
 msgstr ""
 
 msgid "Administrators cannot recover their own login"
+msgstr ""
+
+msgid "An assistant reply is already in progress"
 msgstr ""
 
 msgid "An email domain's host and account type are fixed"
@@ -169,6 +181,15 @@ msgstr ""
 
 #, python-brace-format
 msgid "Another complaint reason already uses the code {code}."
+msgstr ""
+
+msgid "Apply to help"
+msgstr ""
+
+msgid "Ask again to propose more actions."
+msgstr ""
+
+msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 
 msgid "Ask the organiser before leaving the purchase."
@@ -214,10 +235,19 @@ msgstr ""
 msgid "Book the listing instead of joining its queue."
 msgstr ""
 
+msgid "Book this item"
+msgstr ""
+
+msgid "Browse or search listings"
+msgstr ""
+
 msgid "Campus account security notification"
 msgstr ""
 
 msgid "Campus administrator transition deferred"
+msgstr ""
+
+msgid "Cancel my participation"
 msgstr ""
 
 msgid "Cancel your application before joining the queue."
@@ -242,6 +272,9 @@ msgid "Chat not available"
 msgstr ""
 
 msgid "Chat not found"
+msgstr ""
+
+msgid "Check the listing for its scheduled time or choose another event."
 msgstr ""
 
 #, python-brace-format
@@ -338,6 +371,9 @@ msgstr ""
 msgid "Connect the second factor first."
 msgstr ""
 
+msgid "Continue on the Campus screen to choose the details."
+msgstr ""
+
 msgid "Could not revoke realtime access."
 msgstr ""
 
@@ -348,6 +384,9 @@ msgid "Current documents must be accepted"
 msgstr ""
 
 msgid "DNS labels can contain at most 63 characters."
+msgstr ""
+
+msgid "Deleted user"
 msgstr ""
 
 #, python-brace-format
@@ -407,6 +446,11 @@ msgstr ""
 msgid "Has an invalid format."
 msgstr ""
 
+msgid ""
+"I reached the limit for Campus lookups. Ask a more specific question to "
+"continue."
+msgstr ""
+
 msgid "Idempotency key missing"
 msgstr ""
 
@@ -456,6 +500,9 @@ msgid "Invalid dispute reason"
 msgstr ""
 
 msgid "Invalid help deadline"
+msgstr ""
+
+msgid "Invalid help location"
 msgstr ""
 
 msgid "Invalid idempotency key"
@@ -516,6 +563,15 @@ msgid "Invalid search query."
 msgstr ""
 
 msgid "Invalid sign-in code"
+msgstr ""
+
+msgid "Invalid skill tags"
+msgstr ""
+
+msgid "Join the waitlist"
+msgstr ""
+
+msgid "Join this group purchase"
 msgstr ""
 
 msgid "Last administrator"
@@ -701,6 +757,23 @@ msgstr ""
 msgid "Only {available} units are available."
 msgstr ""
 
+msgid "Open Campus to download your data before the export expires."
+msgstr ""
+
+msgid "Open the event to check availability or join the waitlist."
+msgstr ""
+
+msgid ""
+"Open the listing for current availability and alternatives like the "
+"waitlist."
+msgstr ""
+
+msgid "Open the regular Campus screen to do this yourself."
+msgstr ""
+
+msgid "Outstanding obligations prevent account deletion"
+msgstr ""
+
 msgid "Personal messaging with this user is not available."
 msgstr ""
 
@@ -750,6 +823,21 @@ msgid "QR confirmation is unavailable"
 msgstr ""
 
 msgid "Quiet hours must start and end at different times."
+msgstr ""
+
+msgid "Read a listing"
+msgstr ""
+
+msgid "Read a public profile"
+msgstr ""
+
+msgid "Read my bookings, sign-ups and applications"
+msgstr ""
+
+msgid "Read my listings"
+msgstr ""
+
+msgid "Read my waitlist entries"
 msgstr ""
 
 msgid "Realtime history expired"
@@ -813,6 +901,9 @@ msgstr ""
 msgid "Requests that change data need an Idempotency-Key header."
 msgstr ""
 
+msgid "Resource bookings are unavailable in Campus yet."
+msgstr ""
+
 msgid "Retire this entry and use a separate host for new accounts."
 msgstr ""
 
@@ -837,6 +928,9 @@ msgstr ""
 msgid "Send the current settings version to replace muted chats."
 msgstr ""
 
+msgid "Send this message"
+msgstr ""
+
 msgid "Session not found"
 msgstr ""
 
@@ -847,10 +941,16 @@ msgstr ""
 msgid "Sign in to the web panel to continue."
 msgstr ""
 
+msgid "Sign up for this event"
+msgstr ""
+
 msgid "Sign-in attempts exceeded"
 msgstr ""
 
 msgid "Sign-in code expired or already used"
+msgstr ""
+
+msgid "Some action parameters are invalid."
 msgstr ""
 
 msgid "Some fields of the request are invalid."
@@ -901,8 +1001,14 @@ msgstr ""
 msgid "The area claim has changed."
 msgstr ""
 
+msgid "The assistant history was cleared"
+msgstr ""
+
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"
+msgstr ""
+
+msgid "The author is notified of your application."
 msgstr ""
 
 msgid "The block must end in the future."
@@ -1001,6 +1107,9 @@ msgstr ""
 msgid "The event cannot be judged"
 msgstr ""
 
+msgid "The event is full"
+msgstr ""
+
 msgid "The event must start in the future and end after its start."
 msgstr ""
 
@@ -1035,6 +1144,9 @@ msgid ""
 "formed; only a code formed earlier lifts the mark."
 msgstr ""
 
+msgid "The item is held for you and the owner is notified."
+msgstr ""
+
 msgid "The item was already handed over"
 msgstr ""
 
@@ -1051,7 +1163,13 @@ msgstr ""
 msgid "The listing and the interaction do not belong together."
 msgstr ""
 
+msgid "The listing has changed"
+msgstr ""
+
 msgid "The listing is closed; you are no longer in its queue."
+msgstr ""
+
+msgid "The listing starts at a different time"
 msgstr ""
 
 msgid "The listing state has changed."
@@ -1227,6 +1345,9 @@ msgstr ""
 msgid "The place is offered to another participant."
 msgstr ""
 
+msgid "The proposal has expired"
+msgstr ""
+
 msgid "The purchase composition is fixed."
 msgstr ""
 
@@ -1244,6 +1365,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "The reason must be at most {max} characters."
+msgstr ""
+
+msgid "The recipient will receive the message below when you press Send."
 msgstr ""
 
 #, python-brace-format
@@ -1312,6 +1436,9 @@ msgid "The second factor is already connected."
 msgstr ""
 
 msgid "The selected campus city does not exist"
+msgstr ""
+
+msgid "The selected units are reserved for you. No payment is made here."
 msgstr ""
 
 msgid ""
@@ -1391,6 +1518,9 @@ msgstr ""
 msgid "This participant has no mark at the event."
 msgstr ""
 
+msgid "This proposal has already been resolved"
+msgstr ""
+
 msgid "This public key is already registered to another device session."
 msgstr ""
 
@@ -1441,6 +1571,14 @@ msgid "Use a valid IANA time zone."
 msgstr ""
 
 msgid "Use a wall time without a UTC offset."
+msgstr ""
+
+#, python-brace-format
+msgid "Use up to {count} tags, each between 1 and {length} characters."
+msgstr ""
+
+#, python-brace-format
+msgid "Use up to {length} characters for the location."
 msgstr ""
 
 msgid "Vote that the event did not take place within 7 days after it ended."
@@ -1506,10 +1644,16 @@ msgstr ""
 msgid "You have no pending request to leave."
 msgstr ""
 
+msgid "You join the end of the queue and the organizer is notified."
+msgstr ""
+
 msgid "You were selected to help with the request."
 msgstr ""
 
 msgid "Your Campus account status has changed"
+msgstr ""
+
+msgid "Your Campus data export is ready"
 msgstr ""
 
 msgid "Your Campus e-mail confirmation code"
@@ -1522,6 +1666,12 @@ msgid ""
 "Your Campus status is unconfirmed. Your account type and roles are "
 "temporarily preserved because you are the only administrator. Confirm "
 "your university email or arrange for another administrator."
+msgstr ""
+
+msgid ""
+"Your account could not be deleted while there are outstanding "
+"obligations. Deletion will continue automatically once they have been "
+"resolved."
 msgstr ""
 
 msgid ""
@@ -1538,73 +1688,12 @@ msgstr ""
 msgid "Your meeting starts soon."
 msgstr ""
 
+msgid "Your participation is cancelled. The other party may be notified."
+msgstr ""
+
 msgid "Your place offer has expired."
 msgstr ""
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
-msgstr ""
-
-msgid "Deleted user"
-msgstr ""
-
-msgid "Account deletion pending"
-msgstr ""
-
-msgid "Outstanding obligations prevent account deletion"
-msgstr ""
-
-msgid "Account deletion postponed"
-msgstr ""
-
-msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
-msgstr ""
-
-msgid "Open Campus to download your data before the export expires."
-msgstr ""
-
-msgid "Your Campus data export is ready"
-msgstr ""
-
-msgid "Invalid help location"
-msgstr ""
-
-msgid "Invalid skill tags"
-msgstr ""
-
-#, python-brace-format
-msgid "Use up to {count} tags, each between 1 and {length} characters."
-msgstr ""
-
-#, python-brace-format
-msgid "Use up to {length} characters for the location."
-msgstr ""
-
-msgid "An assistant reply is already in progress"
-msgstr ""
-
-msgid "The assistant history was cleared"
-msgstr ""
-
-msgid "Browse or search listings"
-msgstr ""
-
-msgid ""
-"I reached the limit for Campus lookups. Ask a more specific question to "
-"continue."
-msgstr ""
-
-msgid "Read a listing"
-msgstr ""
-
-msgid "Read a public profile"
-msgstr ""
-
-msgid "Read my bookings, sign-ups and applications"
-msgstr ""
-
-msgid "Read my listings"
-msgstr ""
-
-msgid "Read my waitlist entries"
 msgstr ""

@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
+import 'models/assistant_action_card.dart' as models show AssistantActionCard;
 import 'models/assistant_history.dart' as models show AssistantHistory;
 import 'models/assistant_input.dart' as models show AssistantInput;
 
@@ -185,6 +186,120 @@ class AssistantClient {
       "/api/v1/me/assistant/messages",
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Confirm Assistant Action
+  ///
+  /// Apply the immutable proposal once after the user selects Confirm.
+  Future<models.AssistantActionCard> confirmAssistantAction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/confirm",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Reject Assistant Action
+  ///
+  /// Cancel a proposal without changing the target.
+  Future<models.AssistantActionCard> rejectAssistantAction({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/reject",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Send Assistant Draft
+  ///
+  /// Send a private draft after the user sees it and explicitly selects Send.
+  Future<models.AssistantActionCard> sendAssistantDraft({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/send-draft",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 }

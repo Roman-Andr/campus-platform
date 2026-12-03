@@ -139,6 +139,11 @@ class Settings(BaseSettings):
     assistant_context_messages: int = Field(default=12, ge=0)
     assistant_context_tokens: int = Field(default=8192, ge=0)
     assistant_message_chars: int = Field(default=2000, gt=0)
+    assistant_action_ttl: timedelta = Field(
+        default=timedelta(minutes=10), gt=timedelta()
+    )
+    assistant_action_limit: int = Field(default=3, gt=0)
+    assistant_clarification_limit: int = Field(default=3, gt=0)
     assistant_read_calls: int = Field(default=4, gt=0)
     assistant_read_result_bytes: int = Field(default=4096, ge=128)
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)

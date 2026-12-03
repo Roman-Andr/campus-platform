@@ -18,6 +18,7 @@ from campus.core.i18n import N_
 from campus.core.jobs import JobInfo
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
+from campus.core.web.routing import member_action_actor
 from campus.modules.identity import (
     AreaKind,
     Role,
@@ -929,6 +930,8 @@ def record_waitlist(  # noqa: PLR0913, PLR0917 - event fields
             previous_status=previous,
             status=entry.status,
             waitlist_entry_id=entry.id,
+            via_assistant=actor_id is not None
+            and member_action_actor.get() == actor_id,
             version=listing.version,
             reason=reason,
         )
@@ -2390,7 +2393,8 @@ def append_event(  # noqa: PLR0913, PLR0917 - event fields
             reason=reason,
             stage=interaction.stage if interaction else None,
             details=details,
-            via_assistant=via_assistant,
+            via_assistant=via_assistant
+            or (actor_id is not None and member_action_actor.get() == actor_id),
             offline_qr=offline_qr,
         )
     )

@@ -2637,6 +2637,36 @@ async def transition_interaction(  # noqa: PLR0913, PLR0917 - route fields
     return InteractionOutput.model_validate(interaction)
 
 
+@router.post("/{listing_id}/interactions/{interaction_id}/cancel")
+async def cancel_my_listing_interaction(
+    listing_id: UUID,
+    interaction_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> InteractionOutput:
+    """Cancel one's own giveaway or loan booking, event signup or help application."""
+    listing = await locked(session, listing_id)
+    interaction = await session.get(Interaction, interaction_id)
+    if (
+        interaction is None
+        or interaction.listing_id != listing.id
+        or interaction.participant_id != principal.user_id
+    ):
+        raise ProblemError(NOT_FOUND)
+    if listing.kind not in {*ITEM_KINDS, "event", "help"}:
+        raise ProblemError(CONFLICT)
+    await transition(
+        session,
+        listing,
+        interaction,
+        InteractionStatus.CANCELLED,
+        principal.user_id,
+        settings=request.app.state.settings,
+    )
+    return InteractionOutput.model_validate(interaction)
+
+
 async def no_meeting_context(
     session: DbSession,
     listing_id: UUID,

@@ -3,8 +3,10 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 import time_machine
@@ -24,23 +26,29 @@ from pydantic_ai.models.function import (
     FunctionModel,
 )
 from pydantic_ai.models.test import TestModel
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from starlette.types import Message
 
 from campus.core import clock
 from campus.modules.ai import gateway as provider
+from campus.modules.ai.actions import ACTION_LABELS, CLARIFY, DRAFT, action_catalog
 from campus.modules.ai.assistant import purge_assistant_history
-from campus.modules.ai.models import AiPolicyRow
+from campus.modules.ai.models import ActionState, AiPolicyRow, AssistantAction
 from campus.modules.ai.read_tools import read_catalog
+from campus.modules.chat import ChatMessage
 from campus.modules.identity import Role, RoleAssignment
+from campus.modules.listings import Interaction, ListingEvent
 from tests.affiliation_helpers import confirm_areas
 from tests.test_ai_gateway import AI_CONSENT, CROSS_BORDER, consent, login, ready
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414
+from tests.test_events_signup import event
 from tests.test_identity import Auth
 from tests.test_identity import auth as auth  # noqa: PLC0414
+from tests.test_listing_purchase import publish_purchase
 from tests.test_listings import borrower as borrower  # noqa: PLC0414
 from tests.test_listings import owner as owner  # noqa: PLC0414
 from tests.test_listings import publish, request, reserve
+from tests.test_listings_help import help_request
 from tests.test_profile import Account, Places, moscow_profile
 from tests.test_profile import places as places  # noqa: PLC0414
 from tests.web_app import CLIENT_HEADERS
@@ -394,6 +402,8 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
                 "my_listings",
                 "my_reservations",
                 "my_waitlist",
+                *ACTION_LABELS,
+                CLARIFY,
             }
             yield _calls(
                 ("listing_feed", {"q": "bicycle fixture", "size": 1}),
@@ -516,3 +526,343 @@ async def test_unlisted_tool_cannot_read(
     frames = await send(auth, "Read private data", headers_for(headers))
     assert [frame["event"] for frame in frames] == ["error"]
     assert rounds == 1
+
+
+async def allow_actions(account: Account) -> None:
+    configure(account.auth, ai_daily_tokens=500_000)
+    await consent(account.auth, account.headers, CROSS_BORDER)
+    await consent(account.auth, account.headers, AI_CONSENT)
+
+
+def script(monkeypatch: pytest.MonkeyPatch, *calls: tuple[str, dict[str, Any]]) -> None:
+    async def stream(
+        messages: list[ModelMessage], _: AgentInfo
+    ) -> AsyncIterator[str | DeltaToolCalls]:
+        if not _returns(messages) and calls:
+            yield _calls(*calls)
+        else:
+            yield "See the result below."
+
+    monkeypatch.setattr(
+        provider, "infer_model", lambda _: FunctionModel(stream_function=stream)
+    )
+
+
+async def dialogue(
+    account: Account, prompt: str = "Propose an action"
+) -> dict[str, Any]:
+    frames = await send(account.auth, prompt, headers_for(account.headers))
+    assert frames[-1]["event"] == "done", frames
+    exchange: dict[str, Any] = frames[-1]["exchange"]
+    return exchange
+
+
+async def resolve(
+    account: Account, card: dict[str, Any], outcome: str = "confirm"
+) -> Any:
+    return await account.auth.client.post(
+        f"/api/v1/me/assistant/actions/{card['id']}/{outcome}",
+        headers=headers_for(account.headers) | {"Accept-Language": "en"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("original", "target"),
+    [(initial, target) for initial in ActionState for target in ActionState],
+)
+def test_action_state_machine(original: ActionState, target: ActionState) -> None:
+    allowed = {
+        (ActionState.PROPOSED, ActionState.CONFIRMED),
+        (ActionState.PROPOSED, ActionState.REJECTED),
+        (ActionState.PROPOSED, ActionState.EXPIRED),
+        (ActionState.CONFIRMED, ActionState.EXECUTED),
+        (ActionState.CONFIRMED, ActionState.FAILED),
+    }
+    action = AssistantAction(state=original)
+    if (original, target) in allowed:
+        action.transition(target)
+        assert action.state == target
+    else:
+        with pytest.raises(ValueError, match="Invalid assistant action transition"):
+            action.transition(target)
+        assert action.state == original
+
+
+@pytest.mark.parametrize("role", [None, Role.MODERATOR, Role.ADMINISTRATOR])
+async def test_action_visibility_ownership_and_parallel_confirm(
+    owner: Account,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+    role: Role | None,
+) -> None:
+    auth = owner.auth
+    await allow_actions(borrower)
+    await confirm_areas(owner)
+    public = await publish(owner)
+    hidden = await publish(owner, visibility="dormitory")
+    if role:
+        auth.db.add(
+            RoleAssignment(user_id=UUID(borrower.tokens["user"]["id"]), role=role)
+        )
+        await auth.db.commit()
+
+    script(
+        monkeypatch,
+        ("reserve_giveaway", {"listing_id": hidden["id"]}),
+        ("reserve_giveaway", {"listing_id": public["id"]}),
+    )
+    exchange = await dialogue(borrower)
+    assert len(exchange["actions"]) == 1
+    assert len(exchange["action_notices"]) == 1
+    card = exchange["actions"][0]
+    assert card["target_id"] == public["id"]
+    assert card["state"] == "proposed"
+    assert await auth.db.scalar(select(func.count()).select_from(Interaction)) == 0
+    for outcome in ("confirm", "reject", "send-draft"):
+        assert (await resolve(owner, card, outcome)).status_code == 404
+
+    script(monkeypatch)
+    await dialogue(borrower, "да")
+    assert await auth.db.scalar(select(func.count()).select_from(Interaction)) == 0
+    responses = await asyncio.gather(*(resolve(borrower, card) for _ in range(4)))
+    assert [response.status_code for response in responses] == [200] * 4
+    assert all(response.json()["state"] == "executed" for response in responses)
+    assert await auth.db.scalar(select(func.count()).select_from(Interaction)) == 1
+    assert (await resolve(borrower, card, "reject")).status_code == 409
+
+    interaction = await auth.db.scalar(select(Interaction))
+    assert interaction is not None
+    script(
+        monkeypatch,
+        (
+            "cancel_my_listing_interaction",
+            {
+                "listing_id": public["id"],
+                "interaction_id": str(interaction.id),
+            },
+        ),
+    )
+    cancellation = (await dialogue(borrower))["actions"][0]
+    assert (await resolve(borrower, cancellation)).status_code == 200
+    await auth.db.refresh(interaction)
+    assert interaction.status == "cancelled"
+    assert (
+        await auth.db.scalar(
+            select(func.count())
+            .select_from(ListingEvent)
+            .where(
+                ListingEvent.interaction_id == interaction.id,
+                ListingEvent.via_assistant.is_(True),
+            )
+        )
+        == 2
+    )
+
+
+async def test_rejection_expiration_and_changed_target(
+    owner: Account,
+    borrower: Account,
+    places: Places,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    listings = [await publish(owner, title=f"Item {index}") for index in range(3)]
+    script(
+        monkeypatch,
+        *[("reserve_giveaway", {"listing_id": listing["id"]}) for listing in listings],
+    )
+    rejected, expired, changed = (await dialogue(borrower))["actions"]
+    for _ in range(2):
+        result = await resolve(borrower, rejected, "reject")
+        assert result.status_code == 200
+        assert result.json()["state"] == "rejected"
+    assert (await resolve(borrower, rejected)).status_code == 409
+
+    outsider = Account(
+        owner.auth, await owner.auth.login(email="other@university.example")
+    )
+    assert (await outsider.put(moscow_profile(places))).status_code == 200
+    assert (await reserve(outsider, listings[2])).status_code == 201
+    refreshed = await borrower.auth.client.get(URL, headers=borrower.headers)
+    assert refreshed.status_code == 200, refreshed.text
+    cards = refreshed.json()["items"][0]["actions"]
+    assert cards[2]["id"] == changed["id"]
+    assert cards[2]["state"] == "expired"
+    response = await resolve(borrower, changed)
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "assistant-action-changed"
+    assert "waitlist" in response.json()["detail"]
+    with time_machine.travel(expired["expires_at"], tick=False):
+        response = await resolve(borrower, expired)
+        assert response.status_code == 409
+        assert response.json()["code"] == "assistant-action-expired"
+    rows = (
+        await owner.auth.db.scalars(
+            select(AssistantAction).order_by(AssistantAction.id)
+        )
+    ).all()
+    assert [row.state for row in rows] == ["rejected", "expired", "expired"]
+    assert all(row.confirmed_at is None for row in rows)
+
+
+async def test_draft_is_private_until_explicit_send(
+    owner: Account,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    content = "Can we meet at the library?"
+    script(
+        monkeypatch,
+        (DRAFT, {"recipient_id": owner.tokens["user"]["id"], "text": content}),
+    )
+    draft = (await dialogue(borrower))["actions"][0]
+    assert draft["parameters"]["text"] == content
+    assert (
+        await owner.auth.db.scalar(select(func.count()).select_from(ChatMessage)) == 0
+    )
+    assert (await resolve(borrower, draft)).status_code == 404
+    first, retry = await asyncio.gather(
+        resolve(borrower, draft, "send-draft"), resolve(borrower, draft, "send-draft")
+    )
+    assert first.status_code == retry.status_code == 200, first.text
+    assert first.json() == retry.json()
+    stored = (await owner.auth.db.scalars(select(ChatMessage))).one()
+    assert stored.text == content
+    assert stored.via_assistant
+    chat_id = first.json()["chat_id"]
+    response = await owner.auth.client.get(
+        f"/api/v1/chats/{chat_id}/messages", headers=owner.headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["items"][0]["via_assistant"]
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "create_interaction_review",
+        "transfer_points",
+        "claim_my_payment",
+        "confirm_without_meeting",
+        "delete_my_account",
+        "send_message",
+        "admin_publish_document",
+    ],
+)
+async def test_forbidden_mutations_have_refusal_and_screen(
+    operation: str,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    catalog = action_catalog(borrower.auth.app.openapi())
+    assert set(catalog) == {*ACTION_LABELS, CLARIFY}
+    assert operation not in catalog
+    script(monkeypatch, (operation, {}))
+    exchange = await dialogue(borrower)
+    assert exchange["actions"] == []
+    assert exchange["action_notices"][0]["path"].startswith("/")
+
+
+async def test_relative_time_defaults_and_independent_limits(
+    owner: Account,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    zone = ZoneInfo("Europe/Moscow")
+    now = clock.now()
+    local_day = now.astimezone(zone).date()
+    start = datetime.combine(local_day + timedelta(days=1), time(19), tzinfo=zone)
+    with time_machine.travel(now, tick=False):
+        await allow_actions(borrower)
+        listing = await event(
+            owner,
+            starts_at=start.astimezone(UTC).isoformat(),
+            ends_at=(start + timedelta(hours=2)).isoformat(),
+        )
+        select_event = (
+            "signup_event",
+            {
+                "listing_id": listing["id"],
+                "when": {"day": "tomorrow", "local_time": "19:00"},
+            },
+        )
+        script(
+            monkeypatch,
+            *(
+                [
+                    (
+                        "clarify_action",
+                        {
+                            "question": "Which event?",
+                            "listing_ids": [listing["id"], str(uuid4())],
+                        },
+                    )
+                ]
+                * 4
+            ),
+            *([select_event] * 4),
+        )
+        exchange = await dialogue(borrower)
+        assert len(exchange["actions"]) == 3
+        options = [
+            note["options"] for note in exchange["action_notices"] if note["options"]
+        ]
+        assert (
+            options == [[{"listing_id": listing["id"], "title": listing["title"]}]] * 3
+        )
+        first = exchange["actions"][0]
+        assert first["parameters"]["join_queue"] is False
+        assert first["parameters"]["starts_at"] == start.isoformat()
+        assert (await resolve(borrower, first)).status_code == 200
+        assert (await resolve(borrower, exchange["actions"][1])).status_code == 409
+
+
+async def test_waitlist_revalidation_records_failed_confirmation(
+    owner: Account,
+    borrower: Account,
+    places: Places,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    listing = await publish(owner)
+    outsider = Account(
+        owner.auth, await owner.auth.login(email="holder@university.example")
+    )
+    assert (await outsider.put(moscow_profile(places))).status_code == 200
+    assert (await reserve(outsider, listing)).status_code == 201
+    script(monkeypatch, ("join_listing_waitlist", {"listing_id": listing["id"]}))
+    card = (await dialogue(borrower))["actions"][0]
+    ordinary_join = await request(borrower, "POST", f"/{listing['id']}/waitlist")
+    assert ordinary_join.status_code == 201
+    failed = await resolve(borrower, card)
+    assert failed.status_code == 409, failed.text
+    stored = await owner.auth.db.get(AssistantAction, UUID(card["id"]))
+    assert stored is not None
+    assert stored.state == ActionState.FAILED
+    assert stored.confirmed_at is not None
+    response = await resolve(borrower, card)
+    assert response.json() == failed.json()
+
+
+async def test_purchase_defaults_and_help_use_the_normal_domains(
+    owner: Account,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    purchase = await publish_purchase(owner)
+    help_listing = await help_request(owner)
+    script(
+        monkeypatch,
+        ("join_listing_purchase", {"listing_id": purchase["id"]}),
+        ("respond_to_help", {"listing_id": help_listing["id"]}),
+    )
+    purchase_card, help_card = (await dialogue(borrower))["actions"]
+    assert purchase_card["parameters"]["units"] == 1
+    assert (await resolve(borrower, purchase_card)).status_code == 200
+    assert (await resolve(borrower, help_card)).status_code == 200
+    summary = await request(borrower, "GET", f"/{purchase['id']}/shares/me")
+    assert summary.status_code == 200, summary.text
+    assert summary.json()["units"] == 1

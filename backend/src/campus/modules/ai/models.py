@@ -1,6 +1,8 @@
 """Durable daily and monthly quota counters."""
 
-from datetime import date
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -13,7 +15,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core.db import Base, Entity
@@ -78,6 +80,60 @@ class AssistantTurn(Entity):
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+
+    action_notices: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default="[]"
+    )
+
+
+class ActionState(StrEnum):
+    PROPOSED = "proposed"
+    CONFIRMED = "confirmed"
+    EXECUTED = "executed"
+    FAILED = "failed"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
+
+
+class AssistantAction(Entity):
+    __tablename__ = "ai_assistant_action"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('proposed', 'confirmed', 'executed', "
+            "'failed', 'rejected', 'expired')",
+            name="valid_state",
+        ),
+        Index("ix_ai_assistant_action_turn_id", "turn_id"),
+    )
+
+    turn_id: Mapped[UUID] = mapped_column(
+        ForeignKey("ai_assistant_turn.id", ondelete="CASCADE")
+    )
+    operation: Mapped[str]
+    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    target_id: Mapped[UUID]
+    target_label: Mapped[str]
+    target_version: Mapped[int | None]
+    expires_at: Mapped[datetime]
+    state: Mapped[str] = mapped_column(default=ActionState.PROPOSED)
+    confirmed_at: Mapped[datetime | None]
+    failure: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    chat_id: Mapped[UUID | None]
+
+    def transition(self, target: ActionState) -> None:
+        allowed = {
+            ActionState.PROPOSED: {
+                ActionState.CONFIRMED,
+                ActionState.REJECTED,
+                ActionState.EXPIRED,
+            },
+            ActionState.CONFIRMED: {ActionState.EXECUTED, ActionState.FAILED},
+        }
+        if target not in allowed.get(ActionState(self.state), set()):
+            raise ValueError(
+                f"Invalid assistant action transition {self.state} -> {target}"
+            )
+        self.state = target
 
 
 class AiPolicyRow(Base):

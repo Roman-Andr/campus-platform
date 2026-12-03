@@ -25,6 +25,32 @@ class AssistantApi {
         options: Options(headers: {idempotencyKeyHeader: key}),
       );
 
+  Future<AssistantActionCard> resolve(
+    AssistantActionCard card,
+    AssistantDecision decision,
+    String key,
+    CancelToken cancel,
+  ) {
+    final options = Options(headers: {idempotencyKeyHeader: key});
+    return switch (decision) {
+      AssistantDecision.confirm => _client.confirmAssistantAction(
+        actionId: card.id,
+        options: options,
+        cancelToken: cancel,
+      ),
+      AssistantDecision.reject => _client.rejectAssistantAction(
+        actionId: card.id,
+        options: options,
+        cancelToken: cancel,
+      ),
+      AssistantDecision.sendDraft => _client.sendAssistantDraft(
+        actionId: card.id,
+        options: options,
+        cancelToken: cancel,
+      ),
+    };
+  }
+
   Stream<AssistantUpdate> send(
     String text,
     String key,
@@ -61,6 +87,8 @@ class AssistantApi {
     throw const NetworkFailure();
   }
 }
+
+enum AssistantDecision { confirm, reject, sendDraft }
 
 sealed class AssistantUpdate {
   const AssistantUpdate();

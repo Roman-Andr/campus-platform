@@ -23,6 +23,7 @@ The headers and error responses are added to the OpenAPI schema.
 import hashlib
 from collections.abc import Callable, Coroutine, Sequence
 from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import wraps
 from inspect import iscoroutinefunction
 from typing import Annotated, Any
@@ -46,7 +47,13 @@ from campus.core.idempotency import (
     claim_idempotency_key,
     store_response,
 )
-from campus.core.web.auth import authenticate, check_member_read
+from campus.core.web.auth import (
+    MEMBER_ACTION,
+    UNAUTHORIZED,
+    Principal,
+    authenticate,
+    check_member_read,
+)
 from campus.core.web.clients import (
     PLATFORM_HEADER,
     VERSION_HEADER,
@@ -214,6 +221,11 @@ def _replay(stored: StoredResponse) -> Response:
     return response
 
 
+member_action_actor: ContextVar[UUID | None] = ContextVar(
+    "member_action_actor", default=None
+)
+
+
 _replayed_response: ContextVar[Response | None] = ContextVar(
     "replayed_response", default=None
 )
@@ -237,6 +249,59 @@ def _with_replay(endpoint: Callable[..., Any]) -> Callable[..., Any]:
         return await run_in_threadpool(endpoint, *args, **kwargs)
 
     return invoke
+
+
+@dataclass(frozen=True, slots=True)
+class MemberActionDispatch:
+    """A single internal domain call owned by an enclosing transaction."""
+
+    method: str
+    operation: str
+    user_id: UUID
+    session: AsyncSession
+    key: UUID
+
+
+async def check_account_gates(
+    request: Request,
+    session: AsyncSession,
+    principal: Principal | None,
+) -> None:
+    if principal is None:
+        return
+    restrictions = getattr(request.app.state, "account_access_gate", None)
+    if restrictions is not None and await restrictions(request, session, principal):
+        return
+    gate = getattr(request.app.state, "consent_gate", None)
+    if gate is not None:
+        await gate(request, session, principal)
+
+
+async def _dispatch_member_action(
+    request: Request,
+    operation: str,
+    principal: Principal | None,
+    handler: Callable[[Request], Coroutine[Any, Any, Response]],
+) -> Response | None:
+    dispatch: MemberActionDispatch | None = request.scope.get(MEMBER_ACTION)
+    if dispatch is None:
+        return None
+    if (
+        dispatch.operation != operation
+        or dispatch.method != request.method
+        or principal is None
+        or principal.user_id != dispatch.user_id
+    ):
+        raise ProblemError(UNAUTHORIZED)
+    request.state.idempotency_key = dispatch.key
+    request.state.db_session = dispatch.session
+    await check_account_gates(request, dispatch.session, principal)
+    # The enclosing assistant endpoint owns the transaction and the action log.
+    token = member_action_actor.set(dispatch.user_id)
+    try:
+        return await handler(request)
+    finally:
+        member_action_actor.reset(token)
 
 
 class ApiRoute(APIRoute):
@@ -283,8 +348,15 @@ class ApiRoute(APIRoute):
             check_client_version(request, settings)
             # OpenAPI uses the handler name when no explicit ID is set.
             # Included routers can retain their own default unique ID.
-            check_member_read(request, self.operation_id or self.name)
+            operation = self.operation_id or self.name
+            check_member_read(request, operation)
             principal = await authenticate(request)
+            if (
+                response := await _dispatch_member_action(
+                    request, operation, principal, handler
+                )
+            ) is not None:
+                return response
             key = _idempotency_key(request) if mutating else None
             request.state.idempotency_key = key
             key = key if stores_response else None
@@ -297,15 +369,7 @@ class ApiRoute(APIRoute):
 
             async with sessions() as session:
                 request.state.db_session = session
-                restrictions = getattr(request.app.state, "account_access_gate", None)
-                restricted = (
-                    await restrictions(request, session, principal)
-                    if principal is not None and restrictions is not None
-                    else False
-                )
-                gate = getattr(request.app.state, "consent_gate", None)
-                if principal is not None and gate is not None and not restricted:
-                    await gate(request, session, principal)
+                await check_account_gates(request, session, principal)
                 scope = str(principal.user_id) if principal else ANONYMOUS_SCOPE
                 if key is not None:
                     keyring = _keyring(request)
