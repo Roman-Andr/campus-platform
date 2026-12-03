@@ -31,7 +31,7 @@ PHOTO_UNAVAILABLE = ProblemType(
     "photo_unavailable",
     409,
     N_("Photo unavailable"),
-    N_("The photo is not processed yet, has expired or is used by a listing."),
+    N_("The photo is not processed yet, has expired or is already attached."),
 )
 
 router = api_router(
@@ -117,7 +117,7 @@ async def set_my_photo(
     """Set or replace the profile photo; the previous one is deleted.
 
     ``404`` for a file of someone else, ``409`` for a file that is not ready
-    or is attached to a listing."""
+    or is already attached."""
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
     current = await _lock_profile(session, principal.user_id)
@@ -129,6 +129,7 @@ async def set_my_photo(
     if (
         file.status != "ready"
         or file.listing_id is not None
+        or file.dispute_id is not None
         or file.expires_at <= clock.now()
     ):
         raise ProblemError(PHOTO_UNAVAILABLE)
