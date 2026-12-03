@@ -1,3 +1,4 @@
+import PeopleIcon from '@mui/icons-material/People';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import PolicyIcon from '@mui/icons-material/Policy';
 import FlagIcon from '@mui/icons-material/Flag';
@@ -21,6 +22,7 @@ const Menu = () => {
       <RaMenu.ResourceItems />
       {permissions?.includes('administrator') && (
         <>
+          <RaMenu.Item to="/users" primaryText="app.users.title" leftIcon={<PeopleIcon />} />
           <RaMenu.Item
             to="/official-affiliation-lists"
             primaryText="app.officialLists.title"

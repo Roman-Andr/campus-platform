@@ -426,6 +426,9 @@ msgstr "Укажите причину длиной от 1 до {max} симво�
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
 
+msgid "Exchange terms are too long."
+msgstr "Условия обмена слишком длинные."
+
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr "Сначала заполните профиль: город-кампус, факультет и курс."
 

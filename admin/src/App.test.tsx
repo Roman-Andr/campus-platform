@@ -148,33 +148,37 @@ describe('App', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'English' }));
   });
 
-  it.each(['/documents/original', '/complaint-reasons/new', '/reference-data/cities/new'])(
-    'denies moderator navigation to %s before requesting admin data',
-    async (path) => {
-      backend();
-      window.history.replaceState(null, '', `/#${path}`);
-      const user = userEvent.setup();
-      render(<App />);
-      await enterEmailCode(user);
-      await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
-      await click(user, login.action.verify);
+  it.each([
+    '/documents/original',
+    '/complaint-reasons/new',
+    '/reference-data/cities/new',
+    '/users',
+    '/users/known-id',
+  ])('denies moderator navigation to %s before requesting admin data', async (path) => {
+    backend();
+    window.history.replaceState(null, '', `/#${path}`);
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
+    await click(user, login.action.verify);
 
-      expect(await screen.findByText(en.app.moderation.forbidden)).toBeInTheDocument();
-      expect(
-        screen.queryByRole('menuitem', { name: en.app.documents.title }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: en.app.reasons.title })).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('menuitem', { name: en.app.referenceData.title }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('heading', { name: en.app.referenceData.title }),
-      ).not.toBeInTheDocument();
-      expect(
-        fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
-      ).toBe(true);
-    },
-  );
+    expect(await screen.findByText(en.app.moderation.forbidden)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: en.app.documents.title }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: en.app.reasons.title })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: en.app.users.title })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: en.app.referenceData.title }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: en.app.referenceData.title }),
+    ).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
+    ).toBe(true);
+  });
 
   it('shows the server denial after a correct email code for a non-staff account', async () => {
     backend({ forbidden: true });

@@ -16538,7 +16538,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GiveawayInput"
+                "$ref": "#/components/schemas/ExchangeInput"
               }
             }
           }
@@ -44042,6 +44042,71 @@
         ],
         "title": "EvidenceVersionOutput"
       },
+      "ExchangeInput": {
+        "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility",
+            "default": "city"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience",
+            "default": "students"
+          },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "draft": {
+            "type": "boolean",
+            "title": "Draft",
+            "default": false
+          },
+          "exchange_terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Exchange Terms",
+            "description": "What the author wants in return. Blank means no preference."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "title": "ExchangeInput"
+      },
       "ExchangeOfferInput": {
         "properties": {
           "description": {
@@ -45016,6 +45081,14 @@
             ],
             "format": "uuid",
             "title": "Category Id"
+          },
+          "exchange_terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Exchange Terms",
+            "description": "Exchange only. Omit to keep the existing terms. Send null or blank to clear them."
           }
         },
         "additionalProperties": false,
@@ -45054,6 +45127,14 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "exchange_terms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Exchange Terms",
+            "description": "What the author wants in return, if specified."
           },
           "visibility": {
             "$ref": "#/components/schemas/Visibility"
@@ -48623,6 +48704,7 @@
               "event_time_invalid",
               "exchange_offer_duplicate",
               "exchange_offer_invalid",
+              "exchange_terms_invalid",
               "forbidden",
               "help_deadline_invalid",
               "http_error",
