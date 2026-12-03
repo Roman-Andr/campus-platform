@@ -50,6 +50,14 @@ class SkillDirection(StrEnum):
     LEARN = "learn"
 
 
+class SkillFormat(StrEnum):
+    """The author's preference for future lessons."""
+
+    IN_PERSON = "in_person"
+    ONLINE = "online"
+    ANY = "any"
+
+
 class InteractionStatus(StrEnum):
     COMPLETED = "completed"
     NO_SHOW = "no_show"
@@ -300,6 +308,7 @@ class Listing(Entity):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     exchange_terms: Mapped[str | None] = mapped_column(Text)
+    help_location: Mapped[str | None] = mapped_column(Text)
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR,
         Computed(
@@ -348,6 +357,24 @@ class Listing(Entity):
         return self.skill.direction if self.skill is not None else None
 
     @property
+    def tags(self) -> list[str]:
+        if "skill" in inspect(self).unloaded or self.skill is None:
+            return []
+        return self.skill.tags
+
+    @property
+    def preferred_format(self) -> str | None:
+        if "skill" in inspect(self).unloaded or self.skill is None:
+            return None
+        return self.skill.preferred_format
+
+    def clear_service_details(self) -> None:
+        self.help_location = None
+        if self.skill is not None:
+            self.skill.tags = []
+            self.skill.preferred_format = SkillFormat.ANY
+
+    @property
     def loan_days(self) -> int | None:
         """The author's loan period; ``None`` for every other kind."""
         if "item" in inspect(self).unloaded:
@@ -374,9 +401,24 @@ class Skill(Base):
     __tablename__ = "listing_skill"
     __table_args__ = (
         CheckConstraint("direction IN ('teach','learn')", name="direction"),
+        CheckConstraint(
+            "preferred_format IN ('in_person','online','any')",
+            name="preferred_format",
+        ),
     )
     listing_id: Mapped[UUID] = mapped_column(ForeignKey("listing.id"), primary_key=True)
     direction: Mapped[str] = mapped_column(String(16))
+    tags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    preferred_format: Mapped[str] = mapped_column(String(16), server_default="any")
+    tags_search_vector: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('russian'::regconfig, tags), 'B') || "
+            "setweight(to_tsvector('english'::regconfig, tags), 'B')",
+            persisted=True,
+        ),
+        deferred=True,
+    )
 
 
 class Item(Base):

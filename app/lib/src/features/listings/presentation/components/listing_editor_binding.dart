@@ -25,6 +25,7 @@ Widget listingEditorCategory(
   required ValueChanged<String?> onChanged,
   required VoidCallback onRetry,
   String? error,
+  bool optional = false,
 }) => categories.when(
   loading: () => LinearProgressIndicator(semanticsLabel: l.listingCategory),
   error: (error, _) => InlineNotice(
@@ -38,6 +39,7 @@ Widget listingEditorCategory(
     value: selected,
     onChanged: onChanged,
     error: error,
+    optional: optional,
   ),
 );
 
@@ -45,14 +47,20 @@ Map<String, String> listingEditorFieldErrors(AppLocalizations l, Object error) {
   if (ApiFailure.from(error) case ProblemFailure(
     :final code,
     :final fieldErrors,
+    :final problem,
   )) {
     return {
       for (final field in fieldErrors)
-        ?field.pointer?.split('/').last: l.listingEditorCheckField,
+        ?field.pointer?.split('/').elementAtOrNull(1):
+            l.listingEditorCheckField,
       if (code == ProblemCode.listingCategoryInvalid)
         'category_id': l.listingEditorCategoryInvalid,
       if (code == ProblemCode.helpDeadlineInvalid)
         'actual_until': l.helpDeadlineInvalid,
+      if (code == ProblemCode.listingSkillTagsInvalid)
+        'tags': problem.detail ?? l.listingEditorCheckField,
+      if (code == ProblemCode.listingHelpLocationInvalid)
+        'help_location': problem.detail ?? l.listingEditorCheckField,
     };
   }
   return {};

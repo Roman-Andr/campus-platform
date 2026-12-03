@@ -109,6 +109,7 @@ enum ProblemCodeValue {
   listingConflict("listing_conflict"),
   listingContentInvalid("listing_content_invalid"),
   listingForbidden("listing_forbidden"),
+  listingHelpLocationInvalid("listing_help_location_invalid"),
   listingLoanInProgress("listing_loan_in_progress"),
   listingLoanPeriodInvalid("listing_loan_period_invalid"),
   listingNoMeetingUnavailable("listing_no_meeting_unavailable"),
@@ -131,6 +132,7 @@ enum ProblemCodeValue {
   listingPurchaseWithdrawalExists("listing_purchase_withdrawal_exists"),
   listingPurchaseWithdrawalMissing("listing_purchase_withdrawal_missing"),
   listingRateLimited("listing_rate_limited"),
+  listingSkillTagsInvalid("listing_skill_tags_invalid"),
   listingVersionConflict("listing_version_conflict"),
   listingWaitlistDuplicate("listing_waitlist_duplicate"),
   listingWaitlistFree("listing_waitlist_free"),
@@ -542,6 +544,9 @@ sealed class ProblemCode {
   static const listingForbidden = ProblemCodeKnown(
     ProblemCodeValue.listingForbidden,
   );
+  static const listingHelpLocationInvalid = ProblemCodeKnown(
+    ProblemCodeValue.listingHelpLocationInvalid,
+  );
   static const listingLoanInProgress = ProblemCodeKnown(
     ProblemCodeValue.listingLoanInProgress,
   );
@@ -601,6 +606,9 @@ sealed class ProblemCode {
   );
   static const listingRateLimited = ProblemCodeKnown(
     ProblemCodeValue.listingRateLimited,
+  );
+  static const listingSkillTagsInvalid = ProblemCodeKnown(
+    ProblemCodeValue.listingSkillTagsInvalid,
   );
   static const listingVersionConflict = ProblemCodeKnown(
     ProblemCodeValue.listingVersionConflict,

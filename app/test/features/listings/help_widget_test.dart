@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/core/widgets/city_date_time_picker.dart';
 import 'package:campus/src/features/listings/application/help_config.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/help_screen.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
@@ -110,6 +112,51 @@ FakeHttpAdapter helpServer({
 }
 
 void main() {
+  testWidgets('an offline help draft restores its location and deadline', (
+    tester,
+  ) async {
+    english(tester);
+    tallScreen(tester);
+    final store = InMemoryItemDraftStore();
+    final server = helpServer();
+
+    Future<void> openOfflineEditor() async {
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+      );
+      await tapVisible(tester, find.byKey(const Key('shell-create')));
+      await tapVisible(tester, find.byKey(const Key('create-/help/new')));
+      container.read(networkStatusProvider.notifier).unreachable();
+      await tester.pumpAndSettle();
+    }
+
+    await openOfflineEditor();
+    final deadline = find.byKey(const Key('help-deadline'));
+    final date = tester.widget<CityDateTimePicker>(deadline).value;
+    await tester.enterText(find.byKey(const Key('help-title')), 'Move a couch');
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'Main library',
+    );
+    await tapVisible(tester, find.byKey(const Key('service-save-draft')));
+    expect(find.byType(CreateHelpScreen), findsNothing);
+    expect(
+      server.sent.where((r) => r.path.endsWith('/help-requests')),
+      isEmpty,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openOfflineEditor();
+    expect(find.widgetWithText(TextFormField, 'Move a couch'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Main library'), findsOneWidget);
+    expect(
+      tester.widget<CityDateTimePicker>(deadline).value.isAtSameMomentAs(date),
+      isTrue,
+    );
+  });
+
   testWidgets('a help request is published with a default deadline', (
     tester,
   ) async {
@@ -160,6 +207,10 @@ void main() {
       find.byKey(const Key('help-description')),
       'Two floors, no elevator.',
     );
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'Main library',
+    );
     final renderedDeadline = tester
         .widget<Text>(
           find.descendant(of: deadline, matching: find.byType(Text)).first,
@@ -169,6 +220,10 @@ void main() {
     final preview = find.byType(AlertDialog);
     expect(
       find.descendant(of: preview, matching: find.text(renderedDeadline)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: preview, matching: find.text('Main library')),
       findsOneWidget,
     );
     expect(attempts, 0);
@@ -192,6 +247,7 @@ void main() {
     expect(sent.json['category_id'], 'category-items');
     expect(sent.json['visibility'], 'city');
     expect(sent.json['audience'], 'students');
+    expect(sent.json['help_location'], 'Main library');
     expect(
       DateTime.parse(sent.json['actual_until']! as String)
           .isAtSameMomentAs(picker.value),
@@ -200,6 +256,29 @@ void main() {
     expect(sent.headers['Idempotency-Key'], isNotEmpty);
     expect(find.byType(CreateHelpScreen), findsNothing);
     expect(find.text('The help request has been published.'), findsOneWidget);
+  });
+
+  testWidgets('the author edits an uncategorized help listing', (tester) async {
+    english(tester);
+    tallScreen(tester);
+    final item = helpListingJson()..['category_id'] = null;
+    final server = helpServer(listing: item);
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    await tapVisible(tester, find.text(item['title']! as String));
+    await tapVisible(tester, find.byKey(const Key('service-listing-edit')));
+    expect(find.byKey(const Key('help-deadline')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'West entrance',
+    );
+    await tapVisible(tester, find.byKey(const Key('help-publish')));
+    final edit = server.sent.singleWhere(
+      (request) => request.method == 'PATCH',
+    );
+    expect(edit.json['help_location'], 'West entrance');
+    expect(edit.json, isNot(contains('actual_until')));
+    expect(edit.json, isNot(contains('category_id')));
+    expect(find.text('Changes saved'), findsOneWidget);
   });
 
   testWidgets('the author selects an executor and keeps the reserve', (

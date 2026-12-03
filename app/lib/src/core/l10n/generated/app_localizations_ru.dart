@@ -5581,4 +5581,58 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataExportLoadMore => 'Показать предыдущие выгрузки';
+
+  @override
+  String get skillTags => 'Теги';
+
+  @override
+  String get skillAddTag => 'Добавить тег';
+
+  @override
+  String get skillPreferredFormat => 'Предпочтительный формат';
+
+  @override
+  String get skillPreferredFormatHint =>
+      'Формат каждого занятия можно выбрать отдельно.';
+
+  @override
+  String get skillFormatInPerson => 'Очно';
+
+  @override
+  String get skillFormatAny => 'Любой формат';
+
+  @override
+  String get helpLocation => 'Место';
+
+  @override
+  String get helpEditorLocation => 'Предполагаемое место (необязательно)';
+
+  @override
+  String get serviceListingSaved => 'Изменения сохранены';
+
+  @override
+  String get serviceListingSave => 'Сохранить изменения';
+
+  @override
+  String get serviceDraftDiscardBody => 'Удалить черновик с этого устройства?';
+
+  @override
+  String get serviceDraftOnDevice =>
+      'Черновик сохранён на этом устройстве. Чтобы открыть его снова, выберите тот же тип объявления в меню «Создать».';
+
+  @override
+  String get serviceDraftOffline =>
+      'Черновик можно сохранить на этом устройстве. Для публикации нужно подключение к сети.';
+
+  @override
+  String get serviceEditOffline =>
+      'Подключитесь к сети, чтобы сохранить изменения.';
+
+  @override
+  String get serviceDraftRetryPending =>
+      'Кампус пока не подтвердил публикацию. Повторите попытку, когда появится сеть.';
+
+  @override
+  String get serviceDraftRetryExpired =>
+      'Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».';
 }

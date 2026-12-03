@@ -124,6 +124,7 @@ async def retire_listings(session: AsyncSession, event: AccountAnonymized) -> No
             listing.archived_at = None
             listing.title = "Deleted listing"
             listing.description = ""
+            listing.clear_service_details()
             listing.pinned_until = None
             listing.hidden_reason = None
             listing.author_dormitory_id = None
