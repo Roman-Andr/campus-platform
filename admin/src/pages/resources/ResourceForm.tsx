@@ -302,7 +302,7 @@ export function ResourceForm({
                   key={row.key}
                   direction={{ xs: 'column', sm: 'row' }}
                   spacing={1}
-                  alignItems={{ sm: 'flex-start' }}
+                  sx={{ alignItems: { sm: 'flex-start' } }}
                 >
                   <TextField
                     select
