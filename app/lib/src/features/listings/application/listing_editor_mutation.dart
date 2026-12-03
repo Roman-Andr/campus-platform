@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
@@ -16,6 +17,9 @@ bool isListingVersionConflict(Object error) => switch (ApiFailure.from(error)) {
 
 /// Reuses the request identity for a retry with the same serialized draft.
 class ListingEditorMutation {
+  ListingEditorMutation([this._draftIdentity]);
+
+  final String? Function()? _draftIdentity;
   final _keys = MutationKeys();
 
   Future<void> save(
@@ -23,7 +27,11 @@ class ListingEditorMutation {
     Future<ListingOutput> Function(Options options) send,
   ) async {
     final intent = jsonEncode(body);
-    await send(Options(headers: {idempotencyKeyHeader: _keys.of(intent)}));
+    final draft = _draftIdentity?.call();
+    final key = draft == null
+        ? _keys.of(intent)
+        : const Uuid().v5(draft, intent);
+    await send(Options(headers: {idempotencyKeyHeader: key}));
     _keys.done(intent);
   }
 }

@@ -5459,4 +5459,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Review overdue since $time';
   }
+
+  @override
+  String get listingLocalDraftSaved => 'Draft saved on this device.';
+
+  @override
+  String get listingLocalDraftSaveFailed =>
+      'Could not save the draft on this device.';
+
+  @override
+  String get listingLocalDraftDeleteFailed =>
+      'Published. The local draft could not be removed.';
+
+  @override
+  String get listingLocalPhotoRetry =>
+      'Upload this photo again before publishing.';
+
+  @override
+  String get listingLocalEventPhotos => 'Event photos';
+
+  @override
+  String get purchaseUnitLabel => 'Share unit';
+
+  @override
+  String get purchaseUnitHint => 'For example, 1 pack';
+
+  @override
+  String purchaseUnitValue(String unit) {
+    return 'One share unit: $unit';
+  }
 }

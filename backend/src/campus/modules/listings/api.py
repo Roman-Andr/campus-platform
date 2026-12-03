@@ -335,6 +335,7 @@ class ListingOutput(BaseModel):
     purchase_unit_price: Decimal | None = Field(
         default=None, description="Price of one unit of a group purchase."
     )
+    purchase_unit_label: str | None = None
     purchase_min_units: int | None = None
     purchase_max_units: int | None = None
     purchase_taken_units: int = 0
@@ -867,6 +868,19 @@ async def check_publish_access(
             or kind not in await confirmed_areas(session, user)
         )
     ):
+        raise ProblemError(FORBIDDEN)
+
+
+def check_expected_publish_area(
+    user: User, visibility: Visibility, expected_area_id: UUID | None
+) -> None:
+    """Keep a locally drafted listing in the area the editor selected."""
+    current_area_id = {
+        Visibility.CITY: user.city_id,
+        Visibility.FACULTY: user.faculty_id,
+        Visibility.DORMITORY: user.dormitory_id,
+    }.get(visibility)
+    if expected_area_id is not None and expected_area_id != current_area_id:
         raise ProblemError(FORBIDDEN)
 
 

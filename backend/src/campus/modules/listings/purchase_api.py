@@ -20,6 +20,7 @@ from campus.modules.listings.api import (
     TrustThresholdInput,
     attach_applicant_trust,
     check_category,
+    check_expected_publish_area,
     check_participant,
     check_publish_access,
     check_text,
@@ -40,6 +41,7 @@ from campus.modules.listings.models import (
 from campus.modules.listings.service import (
     CONFLICT,
     FORBIDDEN,
+    INVALID_CONTENT,
     MEETING_RESCHEDULED,
     MEETING_SCHEDULED,
     PURCHASE_CLOSED,
@@ -83,6 +85,8 @@ class PurchaseInput(TrustThresholdInput):
     visibility: Visibility = Visibility.CITY
     audience: Audience = Audience.STUDENTS
     category_id: UUID | None = None
+    expected_area_id: UUID | None = None
+    unit_label: str | None = None
     price_per_unit: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     min_units: int = Field(ge=1)
     max_units: int = Field(ge=1)
@@ -224,10 +228,16 @@ async def publish_purchase(
     """Publish a group purchase with its unit price and volume bounds."""
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
+    unit_label = data.unit_label.strip() if data.unit_label is not None else None
     check_text(data.title, data.description, settings)
+    if unit_label is not None and (
+        not unit_label or len(unit_label) > settings.listing_title_max_length
+    ):
+        raise ProblemError(INVALID_CONTENT)
     visibility = data.visibility
     audience = data.audience
     await check_publish_access(session, user, visibility, audience)
+    check_expected_publish_area(user, visibility, data.expected_area_id)
     await check_category(session, data.category_id)
     validate_purchase(
         data.price_per_unit,
@@ -255,6 +265,7 @@ async def publish_purchase(
         category_id=data.category_id,
         expires_at=data.collection_deadline + settings.listing_lifetime,
         purchase_unit_price=data.price_per_unit,
+        purchase_unit_label=unit_label,
         purchase_min_units=data.min_units,
         purchase_max_units=data.max_units,
         purchase_collection_deadline=data.collection_deadline,

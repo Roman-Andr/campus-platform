@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -23,6 +25,7 @@ class PhotoSlot {
     this.progress = 0,
     this.fileId,
     this.previewUrl,
+    this.expiresAt,
     this.rejectionReason,
     this.error,
   });
@@ -36,6 +39,7 @@ class PhotoSlot {
   final Uint8List? bytes;
   final double progress;
   final String? fileId;
+  final DateTime? expiresAt;
 
   /// Signed preview of a photo attached before the form opened.
   final String? previewUrl;
@@ -49,6 +53,7 @@ class PhotoSlot {
     PhotoSlotPhase? phase,
     double? progress,
     String? fileId,
+    DateTime? expiresAt,
     String? rejectionReason,
     Object? error,
   }) => PhotoSlot(
@@ -59,6 +64,7 @@ class PhotoSlot {
     progress: progress ?? this.progress,
     fileId: fileId ?? this.fileId,
     previewUrl: previewUrl,
+    expiresAt: expiresAt ?? this.expiresAt,
     rejectionReason: rejectionReason,
     error: error,
   );
@@ -100,6 +106,58 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
   ];
 
   bool get busy => state.any((slot) => slot.busy);
+
+  List<Map<String, Object?>> snapshot() => [
+    for (final slot in state)
+      if (slot.bytes case final bytes?)
+        {
+          'name': slot.name,
+          'bytes': base64Encode(bytes),
+          if (slot.phase == PhotoSlotPhase.ready) 'fileId': slot.fileId,
+          if (slot.phase == PhotoSlotPhase.ready)
+            'expiresAt': slot.expiresAt?.toIso8601String(),
+        },
+  ];
+
+  void restore(List<Object?> photos) {
+    final slots = <PhotoSlot>[];
+    for (final photo in photos.take(limit).cast<Map<String, Object?>>()) {
+      final expiresAt = DateTime.tryParse(photo['expiresAt'] as String? ?? '');
+      final ready =
+          photo['fileId'] != null &&
+          expiresAt != null &&
+          expiresAt.isAfter(clock.now());
+      slots.add(
+        PhotoSlot(
+          key: _next++,
+          phase: ready ? PhotoSlotPhase.ready : PhotoSlotPhase.failed,
+          name: photo['name'] as String,
+          bytes: base64Decode(photo['bytes'] as String),
+          fileId: ready ? photo['fileId'] as String : null,
+          expiresAt: expiresAt,
+        ),
+      );
+    }
+    state = slots;
+  }
+
+  bool get allReady =>
+      state.every((slot) => slot.phase == PhotoSlotPhase.ready);
+
+  /// Moves expired uploads into the existing retry flow before submission.
+  bool expireUploads() {
+    final expired = state
+        .where(
+          (slot) =>
+              slot.phase == PhotoSlotPhase.ready &&
+              slot.expiresAt?.isAfter(clock.now()) == false,
+        )
+        .toList();
+    for (final slot in expired) {
+      _replace(slot.copyWith(phase: PhotoSlotPhase.failed));
+    }
+    return expired.isNotEmpty;
+  }
 
   /// Shows photos already attached to the listing being edited.
   void attached(List<PhotoOutput> photos) {
@@ -200,7 +258,11 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
       _update(
         slot.key,
         (s) => photoFileStatus(file) == PhotoFileStatus.ready
-            ? s.copyWith(phase: PhotoSlotPhase.ready, fileId: file.id)
+            ? s.copyWith(
+                phase: PhotoSlotPhase.ready,
+                fileId: file.id,
+                expiresAt: file.expiresAt,
+              )
             : s.copyWith(
                 phase: PhotoSlotPhase.rejected,
                 fileId: file.id,

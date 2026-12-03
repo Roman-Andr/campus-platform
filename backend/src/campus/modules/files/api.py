@@ -18,7 +18,11 @@ from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.files.models import File
-from campus.modules.files.service import expire_later, locked_file
+from campus.modules.files.service import (
+    expire_later,
+    locked_file,
+    replace_listing_photos,
+)
 from campus.modules.identity import ProfiledUser
 from campus.modules.listings import (
     CONFLICT,
@@ -151,40 +155,9 @@ async def set_listing_photos(
         raise ProblemError(FORBIDDEN)
     if listing.purged_at is not None:
         raise ProblemError(CONFLICT)
-    settings = request.app.state.settings
-    if len(data.file_ids) > settings.photo_listing_limit or len(
-        set(data.file_ids)
-    ) != len(data.file_ids):
-        raise ProblemError(CONFLICT)
-    files = list(
-        await session.scalars(
-            select(File)
-            .where((File.listing_id == listing.id) | File.id.in_(data.file_ids))
-            .order_by(File.id)
-            .with_for_update()
-        )
+    await replace_listing_photos(
+        session, listing, principal.user_id, data.file_ids, request.app.state.settings
     )
-    by_id = {file.id: file for file in files}
-    for file_id in data.file_ids:
-        file = by_id.get(file_id)
-        if (
-            file is None
-            or file.owner_id != principal.user_id
-            or file.status != "ready"
-            or file.purpose != "listing_photo"
-            or file.listing_id not in (None, listing.id)
-            or (file.listing_id is None and file.expires_at <= clock.now())
-        ):
-            raise ProblemError(CONFLICT)
-    for file in files:
-        if file.id in data.file_ids:
-            file.listing_id, file.position = listing.id, data.file_ids.index(file.id)
-        else:
-            file.listing_id, file.position = None, None
-            file.expires_at = max(
-                file.upload_expires_at, clock.now() + settings.photo_unattached_ttl
-            )
-            await expire_later(session, file)
     listing.version += 1
 
 

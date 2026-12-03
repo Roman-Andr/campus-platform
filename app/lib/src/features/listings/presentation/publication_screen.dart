@@ -11,8 +11,10 @@ import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
+import '../data/listing_drafts.dart';
 import '../domain/publication.dart';
 import 'components/listing_editor.dart';
+import 'components/local_listing_draft.dart';
 import 'listings_screens.dart';
 
 /// A headman publishes a pinned notice for their dormitory or faculty
@@ -29,8 +31,49 @@ class CreatePublicationScreen extends ConsumerStatefulWidget {
 }
 
 class _CreatePublicationScreenState
-    extends ConsumerState<CreatePublicationScreen> {
-  final _mutation = ListingEditorMutation();
+    extends ConsumerState<CreatePublicationScreen>
+    with LocalListingDraft<CreatePublicationScreen> {
+  late final _mutation = ListingEditorMutation(
+    () => draftIdentity,
+  );
+  @override
+  ListingDraftKind get draftKind => ListingDraftKind.publication;
+
+  @override
+  String? get draftListingId => widget.initial?.id;
+
+  int? _draftVersion;
+
+  @override
+  Map<String, Object?> snapshotDraft() {
+    final available = publicationScopes(ref.read(myProfileProvider).value);
+    final selected = scope ?? (available.length == 1 ? available.single : null);
+    return {
+      'title': title.text,
+      'description': description.text,
+      'pin': pinnedUntil.toUtc().toIso8601String(),
+      'visibility': selected?.visibility.toJson(),
+      'dormitoryId': selected?.dormitoryId,
+      'facultyId': selected?.facultyId,
+      'version': _draftVersion ?? _current?.version,
+    };
+  }
+
+  @override
+  void restoreDraft(Map<String, Object?> draft) {
+    title.text = draft.text('title');
+    description.text = draft.text('description');
+    pinnedUntil = draft.date('pin') ?? pinnedUntil;
+    _draftVersion = draft['version'] as int?;
+    if (_current == null && draft.visibility != null) {
+      scope = PublicationScope(
+        visibility: draft.visibility!,
+        dormitoryId: draft['dormitoryId'] as String?,
+        facultyId: draft['facultyId'] as String?,
+      );
+    }
+  }
+
   ListingOutput? _current;
   final title = TextEditingController();
   final description = TextEditingController();
@@ -68,7 +111,7 @@ class _CreatePublicationScreenState
       final body = ListingEdit(
         title: title.text.trim(),
         description: description.text.trim(),
-        version: item.version,
+        version: _draftVersion ?? item.version,
         pinnedUntil: pinnedUntil,
       );
       await _mutation.save(
@@ -92,6 +135,8 @@ class _CreatePublicationScreenState
         (options) => api.publishPublication(body: body, options: options),
       );
     }
+    if (!mounted) return;
+    await discardPublishedDraft();
     if (!mounted) return;
     refreshListings(ref);
     Navigator.of(context).pop();
@@ -127,7 +172,12 @@ class _CreatePublicationScreenState
       ],
     );
     if (!mounted) return false;
-    if (accepted || !editable) setState(() => _current = latest);
+    if (accepted || !editable) {
+      setState(() {
+        _current = latest;
+        _draftVersion = null;
+      });
+    }
     return accepted || !editable;
   }
 
@@ -178,11 +228,15 @@ class _CreatePublicationScreenState
       return l.profileFaculty;
     }
 
-    final timezone = item?.cityTimezone ?? user?.cityTimezone ?? 'UTC';
+    final timezone =
+        item?.cityTimezone ?? user?.cityTimezone ?? draftTimezone ?? 'UTC';
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(const Duration(days: 365));
     return ListingEditorFrame(
+      key: draftFormKey,
+      loadingDraft: !draftLoaded,
+      saveDraft: saveLocalDraft,
       title: editing ? l.feedEditPublication : l.feedCreatePublication,
       submitLabel: editing ? l.listingSaveChanges : l.listingPublish,
       submitKey: const Key('publication-submit'),
@@ -207,6 +261,7 @@ class _CreatePublicationScreenState
             tone: NoticeTone.warning,
           ),
         FormSection(
+          key: ValueKey(('publication-scope-section', selected, scopes.length)),
           title: l.publicationEditorScope,
           description: editing
               ? l.publicationEditorFixedScope

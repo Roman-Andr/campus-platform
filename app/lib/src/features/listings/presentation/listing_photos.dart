@@ -212,7 +212,9 @@ class _SlotTile extends StatelessWidget {
       ),
       PhotoSlotPhase.failed => (
         PhotoStage.failed,
-        apiFailureMessage(l, slot.error ?? ''),
+        slot.error == null
+            ? l.listingLocalPhotoRetry
+            : apiFailureMessage(l, slot.error!),
       ),
     };
     return PhotoTile(

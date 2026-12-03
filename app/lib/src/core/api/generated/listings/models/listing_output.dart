@@ -57,6 +57,7 @@ class ListingOutput {
 
     /// Price of one unit of a group purchase.
     this.purchaseUnitPrice,
+    this.purchaseUnitLabel,
     this.purchaseMinUnits,
     this.purchaseMaxUnits,
     this.purchaseTakenUnits = 0,
@@ -187,6 +188,9 @@ class ListingOutput {
       purchaseUnitPrice: json.containsKey("purchase_unit_price")
           ? json["purchase_unit_price"] as String?
           : null,
+      purchaseUnitLabel: json.containsKey("purchase_unit_label")
+          ? json["purchase_unit_label"] as String?
+          : null,
       purchaseMinUnits: json.containsKey("purchase_min_units")
           ? json["purchase_min_units"] == null
                 ? null
@@ -314,6 +318,8 @@ class ListingOutput {
   /// Price of one unit of a group purchase.
   final String? purchaseUnitPrice;
 
+  final String? purchaseUnitLabel;
+
   final int? purchaseMinUnits;
 
   final int? purchaseMaxUnits;
@@ -379,6 +385,7 @@ class ListingOutput {
     "event_attendance_mode",
     "remaining_places",
     "purchase_unit_price",
+    "purchase_unit_label",
     "purchase_min_units",
     "purchase_max_units",
     "purchase_taken_units",
@@ -434,6 +441,8 @@ class ListingOutput {
     if (this.remainingPlaces != null) "remaining_places": this.remainingPlaces,
     if (this.purchaseUnitPrice != null)
       "purchase_unit_price": this.purchaseUnitPrice,
+    if (this.purchaseUnitLabel != null)
+      "purchase_unit_label": this.purchaseUnitLabel,
     if (this.purchaseMinUnits != null)
       "purchase_min_units": this.purchaseMinUnits,
     if (this.purchaseMaxUnits != null)

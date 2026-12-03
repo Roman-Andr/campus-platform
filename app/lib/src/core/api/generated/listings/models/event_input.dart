@@ -23,6 +23,8 @@ class EventInput {
     required this.endsAt,
     required this.location,
     required this.capacity,
+    this.expectedAreaId,
+    this.photoIds,
   });
 
   factory EventInput.fromJson(Map<String, Object?> json) {
@@ -57,6 +59,14 @@ class EventInput {
       endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
       location: json["location"] as String,
       capacity: _readJsonInteger(json["capacity"]),
+      expectedAreaId: json.containsKey("expected_area_id")
+          ? json["expected_area_id"] as String?
+          : null,
+      photoIds: json.containsKey("photo_ids")
+          ? (json["photo_ids"] as List<Object?>)
+                .map((item) => item as String)
+                .toList()
+          : null,
     );
   }
 
@@ -87,6 +97,10 @@ class EventInput {
 
   final int capacity;
 
+  final String? expectedAreaId;
+
+  final List<String>? photoIds;
+
   static const _knownKeys = <String>{
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
@@ -100,6 +114,8 @@ class EventInput {
     "ends_at",
     "location",
     "capacity",
+    "expected_area_id",
+    "photo_ids",
   };
 
   Map<String, Object?> toJson() => {
@@ -117,6 +133,9 @@ class EventInput {
     "ends_at": this.endsAt.toUtc().toIso8601String(),
     "location": this.location,
     "capacity": this.capacity,
+    if (this.expectedAreaId != null) "expected_area_id": this.expectedAreaId,
+    if (this.photoIds != null)
+      "photo_ids": this.photoIds?.map((item) => item).toList(),
   };
 }
 

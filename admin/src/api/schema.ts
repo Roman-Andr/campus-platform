@@ -6924,6 +6924,10 @@ export interface components {
       location: string;
       /** Capacity */
       capacity: number;
+      /** Expected Area Id */
+      expected_area_id?: string | null;
+      /** Photo Ids */
+      photo_ids?: string[];
     };
     /** EventNoShowOutput */
     EventNoShowOutput: {
@@ -7634,6 +7638,8 @@ export interface components {
        * @description Price of one unit of a group purchase.
        */
       purchase_unit_price?: string | null;
+      /** Purchase Unit Label */
+      purchase_unit_label?: string | null;
       /** Purchase Min Units */
       purchase_min_units?: number | null;
       /** Purchase Max Units */
@@ -9794,6 +9800,10 @@ export interface components {
       audience: components['schemas']['Audience'];
       /** Category Id */
       category_id?: string | null;
+      /** Expected Area Id */
+      expected_area_id?: string | null;
+      /** Unit Label */
+      unit_label?: string | null;
       /** Price Per Unit */
       price_per_unit: number | string;
       /** Min Units */

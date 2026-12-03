@@ -3283,5 +3283,27 @@
   "appealFiledAt": "Filed {time}",
   "appealDecidedAt": "Decided {time}",
   "appealDeadline": "Target review date: {time}",
-  "appealOverdue": "Review overdue since {time}"
+  "appealOverdue": "Review overdue since {time}",
+  "listingLocalDraftSaved": "Draft saved on this device.",
+  "@listingLocalDraftSaved": {},
+  "listingLocalDraftSaveFailed": "Could not save the draft on this device.",
+  "@listingLocalDraftSaveFailed": {},
+  "listingLocalDraftDeleteFailed": "Published. The local draft could not be removed.",
+  "@listingLocalDraftDeleteFailed": {},
+  "listingLocalPhotoRetry": "Upload this photo again before publishing.",
+  "@listingLocalPhotoRetry": {},
+  "listingLocalEventPhotos": "Event photos",
+  "@listingLocalEventPhotos": {},
+  "purchaseUnitLabel": "Share unit",
+  "@purchaseUnitLabel": {},
+  "purchaseUnitHint": "For example, 1 pack",
+  "@purchaseUnitHint": {},
+  "purchaseUnitValue": "One share unit: {unit}",
+  "@purchaseUnitValue": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -322,6 +322,7 @@ void main() {
       find.byKey(const Key('purchase-description')),
       'Bulk order from the market',
     );
+    await tester.enterText(find.byKey(const Key('purchase-unit')), '1 bag');
     await tester.enterText(find.byKey(const Key('purchase-price')), '12,50');
     await tester.enterText(find.byKey(const Key('purchase-min-units')), '2');
     await tester.enterText(find.byKey(const Key('purchase-max-units')), '10');
@@ -335,6 +336,7 @@ void main() {
           request.path == '/api/v1/listings/purchases',
     );
     expect(post.json['price_per_unit'], '12.50');
+    expect(post.json['unit_label'], '1 bag');
     expect(post.json['min_units'], 2);
     expect(post.json['max_units'], 10);
     expect(post.json['title'], 'A bag of rice');

@@ -250,7 +250,7 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/event/new',
-        builder: (context, state) => const CreateEventScreen(),
+        builder: (context, state) => const EventCreateRoute(),
       ),
       GoRoute(
         path: '/event/:id/edit',
