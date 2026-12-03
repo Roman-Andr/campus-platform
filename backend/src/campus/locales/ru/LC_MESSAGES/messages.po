@@ -51,6 +51,9 @@ msgstr ""
 msgid "A dispute is opened within 7 days after the disputed event."
 msgstr "Спор открывается в течение 7 дней после спорного события."
 
+msgid "A dormitory or faculty cannot change its campus city"
+msgstr "Город общежития или факультета изменить нельзя"
+
 msgid "A graduate or a former employee has no roles."
 msgstr "У выпускника и бывшего сотрудника ролей нет."
 
@@ -129,6 +132,9 @@ msgstr ""
 msgid "A rating is a whole number of stars from 1 to 5."
 msgstr "Оценка — целое число звёзд от 1 до 5."
 
+msgid "A reference entry already has this code or domain"
+msgstr "В справочнике уже есть запись с таким кодом или доменом"
+
 msgid "A review cannot be changed after it is revealed."
 msgstr "Отзыв нельзя изменить после раскрытия."
 
@@ -163,6 +169,9 @@ msgstr "Аккаунт заблокирован"
 
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
+
+msgid "An email domain's host and account type are fixed"
+msgstr "Имя почтового домена и тип аккаунта изменить нельзя"
 
 msgid "An event is reviewed by its participants; the organiser answers."
 msgstr "Мероприятие оценивают его участники, а организатор отвечает."
@@ -341,8 +350,14 @@ msgstr "Сначала подключите второй фактор."
 msgid "Could not revoke realtime access."
 msgstr "Не удалось отключить соединения в реальном времени."
 
+msgid "Create a separate entry in the destination city."
+msgstr "Создайте отдельную запись в нужном городе."
+
 msgid "Current documents must be accepted"
 msgstr "Необходимо принять актуальные документы"
+
+msgid "DNS labels can contain at most 63 characters."
+msgstr "В каждой части доменного имени должно быть не более 63 символов."
 
 #, python-brace-format
 msgid "Describe the decision in 1 to {max} characters."
@@ -759,6 +774,12 @@ msgstr "История реального времени устарела"
 msgid "Realtime is unavailable"
 msgstr "Реальное время недоступно"
 
+msgid "Reference entry has changed"
+msgstr "Запись справочника изменилась"
+
+msgid "Reference entry is in use"
+msgstr "Запись справочника используется"
+
 #, python-brace-format
 msgid "Reload the case. Its current version is {version}."
 msgstr "Обновите дело. Его текущая версия: {version}."
@@ -770,6 +791,9 @@ msgstr "Обновите причину жалобы. Её текущая вер
 #, python-brace-format
 msgid "Reload the dispute. Its current version is {version}."
 msgstr "Обновите спор. Его текущая версия: {version}."
+
+msgid "Reload the entry before making further changes."
+msgstr "Обновите запись перед внесением изменений."
 
 #, python-brace-format
 msgid "Reload the interaction. The current meeting version is {version}."
@@ -787,6 +811,9 @@ msgstr "Обновите отметку об оплате. Её текущая �
 msgid "Reload the settings. Their current version is {version}."
 msgstr "Обновите настройки. Их текущая версия: {version}."
 
+msgid "Remove or replace its references before deleting this entry."
+msgstr "Перед удалением записи уберите или замените ссылки на неё."
+
 msgid "Renew your dormitory affiliation before the confirmation window closes."
 msgstr "Подтвердите проживание в общежитии до конца окна подтверждения."
 
@@ -801,6 +828,9 @@ msgstr "Запрос не выполнен"
 
 msgid "Requests that change data need an Idempotency-Key header."
 msgstr "Изменяющему запросу нужен заголовок Idempotency-Key."
+
+msgid "Retire this entry and use a separate host for new accounts."
+msgstr "Деактивируйте запись и укажите другой домен для новых аккаунтов."
 
 msgid "Role already assigned"
 msgstr "Роль уже назначена"
@@ -1244,6 +1274,9 @@ msgstr "Текст ответа должен быть от 1 до {max} симв
 msgid "The request body is not valid JSON."
 msgstr "Тело запроса — некорректный JSON."
 
+msgid "The request body must match the reference kind"
+msgstr "Поля запроса должны соответствовать выбранному справочнику"
+
 msgid "The requested kind does not match the disputed event and its participants."
 msgstr "Запрошенный вид не соответствует спорному событию и его участникам."
 
@@ -1300,6 +1333,9 @@ msgstr "Поисковый запрос должен быть не длинне�
 
 msgid "The second factor is already connected."
 msgstr "Второй фактор уже подключён."
+
+msgid "The selected campus city does not exist"
+msgstr "Выбранного города-кампуса нет в справочнике"
 
 msgid ""
 "The server has no trusted acceptance time for this interaction and cannot"
@@ -1431,6 +1467,9 @@ msgstr "Сначала загрузите файл CSV."
 
 msgid "Use RFC 3339 with an explicit UTC offset."
 msgstr "Используйте RFC 3339 с явно указанным смещением UTC."
+
+msgid "Use a valid IANA time zone."
+msgstr "Укажите часовой пояс из базы IANA."
 
 msgid "Use a wall time without a UTC offset."
 msgstr "Укажите время без смещения часового пояса."

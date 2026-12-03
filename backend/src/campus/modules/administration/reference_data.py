@@ -106,7 +106,12 @@ router = api_router(
 
 Name = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX_LENGTH),
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=NAME_MAX_LENGTH,
+        pattern=r"^[^\x00]+$",
+    ),
 ]
 Code = Annotated[
     str, StringConstraints(pattern=CODE_PATTERN, max_length=CODE_MAX_LENGTH)
@@ -308,8 +313,11 @@ async def _flush(session: DbSession, *, deleting: bool = False) -> None:
         sqlstate = getattr(error.orig, "sqlstate", None)
         if sqlstate == "23505":
             raise ProblemError(DUPLICATE) from error
+        if deleting and sqlstate in {"23001", "23503"}:
+            # PostgreSQL reports RESTRICT and NO ACTION with different states.
+            raise ProblemError(IN_USE) from error
         if sqlstate == "23503":
-            raise ProblemError(IN_USE if deleting else CITY_UNKNOWN) from error
+            raise ProblemError(CITY_UNKNOWN) from error
         raise
 
 

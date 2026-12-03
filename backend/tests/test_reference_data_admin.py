@@ -27,9 +27,10 @@ CITY = {
     "name_en": "Minsk",
     "timezone": "Europe/Minsk",
 }
+DOMAIN_HOST = "campus.example"
 DOMAIN = {
     "kind": "email-domains",
-    "domain": "campus.example",
+    "domain": DOMAIN_HOST,
     "account_type": "employee",
     "active": True,
 }
@@ -123,6 +124,7 @@ async def test_localized_entries(admin: Account, places: Places, kind: str) -> N
         ("cities", {**CITY, "timezone": "GMT+3"}, "validation_failed"),
         ("cities", {**CITY, "name_ru": "  "}, "validation_failed"),
         ("cities", {**CITY, "name_en": ""}, "validation_failed"),
+        ("cities", {**CITY, "name_en": "A\0B"}, "validation_failed"),
         ("cities", {**CITY, "code": "bad code"}, "validation_failed"),
         ("cities", {**LABEL, "kind": "skill-tags"}, "reference_kind_mismatch"),
         (
@@ -266,7 +268,7 @@ async def test_audited_races_replay_and_localized_public_read(admin: Account) ->
 
 async def test_domain_retirement_and_reactivation(admin: Account) -> None:
     auth = admin.auth
-    domain = await create_entry(admin, {**DOMAIN, "domain": DOMAIN["domain"].upper()})
+    domain = await create_entry(admin, {**DOMAIN, "domain": DOMAIN_HOST.upper()})
     assert domain["domain"] == DOMAIN["domain"]
     email = f"existing@{domain['domain']}"
     account = await auth.login(email=email)

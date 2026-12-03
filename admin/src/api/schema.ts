@@ -93,6 +93,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/reference-data/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Reference Data
+     * @description List reference entries with both names and their current versions.
+     */
+    get: operations['listAdminReferenceData'];
+    put?: never;
+    /**
+     * Create Reference Entry
+     * @description Create an entry in the selected reference table.
+     */
+    post: operations['createAdminReferenceEntry'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/reference-data/{kind}/{entry_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Reference Entry
+     * @description Read one entry, including retired domains.
+     */
+    get: operations['getAdminReferenceEntry'];
+    /**
+     * Update Reference Entry
+     * @description Replace editable values and advance the version.
+     */
+    put: operations['updateAdminReferenceEntry'];
+    post?: never;
+    /**
+     * Delete Reference Entry
+     * @description Delete an unused entry or retire an email domain.
+     */
+    delete: operations['deleteAdminReferenceEntry'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users/{user_id}/second-factor': {
     parameters: {
       query?: never;
@@ -5121,6 +5173,45 @@ export interface components {
        */
       name: string;
     };
+    /** CityReference */
+    CityReference: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Version */
+      version: number;
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'cities';
+      /** Timezone */
+      timezone: string;
+    };
+    /** CityReferenceInput */
+    CityReferenceInput: {
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'cities';
+      /** Timezone */
+      timezone: string;
+    };
     /**
      * ClientPlatform
      * @description Client applications, sent in the ``X-Client-Platform`` header.
@@ -6021,6 +6112,45 @@ export interface components {
       /** Required */
       required: boolean;
     };
+    /** DomainReference */
+    DomainReference: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Version */
+      version: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'email-domains';
+      /** Domain */
+      domain: string;
+      account_type: components['schemas']['AccountType'];
+      /**
+       * Active
+       * @description Accept new corporate addresses.
+       */
+      active: boolean;
+    };
+    /** DomainReferenceInput */
+    DomainReferenceInput: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'email-domains';
+      /** Domain */
+      domain: string;
+      account_type: components['schemas']['AccountType'];
+      /**
+       * Active
+       * @description Accept new corporate addresses.
+       */
+      active: boolean;
+    };
     /** EmailDomainList */
     EmailDomainList: {
       /** Items */
@@ -6601,6 +6731,41 @@ export interface components {
      * @enum {string}
      */
     InteractionStatus: 'completed' | 'no_show' | 'pending' | 'accepted' | 'rejected' | 'cancelled';
+    /** LabelReference */
+    LabelReference: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Version */
+      version: number;
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'categories' | 'skill-tags';
+    };
+    /** LabelReferenceInput */
+    LabelReferenceInput: {
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'categories' | 'skill-tags';
+    };
     /** LessonAcceptInput */
     LessonAcceptInput: {
       /**
@@ -8174,6 +8339,51 @@ export interface components {
        */
       name: string;
     };
+    /** PlaceReference */
+    PlaceReference: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Version */
+      version: number;
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'dormitories' | 'faculties';
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+    };
+    /** PlaceReferenceInput */
+    PlaceReferenceInput: {
+      /** Code */
+      code: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'dormitories' | 'faculties';
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+    };
     /** Position */
     Position: {
       /** Epoch */
@@ -8486,6 +8696,13 @@ export interface components {
         | 'realtime_disconnect_unavailable'
         | 'realtime_history_lost'
         | 'realtime_unavailable'
+        | 'reference_city_fixed'
+        | 'reference_city_unknown'
+        | 'reference_domain_fixed'
+        | 'reference_duplicate'
+        | 'reference_in_use'
+        | 'reference_kind_mismatch'
+        | 'reference_stale'
         | 'refresh_token_invalid'
         | 'registration_required'
         | 'review_exists'
@@ -9212,6 +9429,22 @@ export interface components {
      * @enum {string}
      */
     RecoveryDocument: 'student_id' | 'pass';
+    /**
+     * ReferenceKind
+     * @enum {string}
+     */
+    ReferenceKind:
+      'cities' | 'dormitories' | 'faculties' | 'email-domains' | 'categories' | 'skill-tags';
+    /** ReferenceList */
+    ReferenceList: {
+      /** Items */
+      items: (
+        | components['schemas']['CityReference']
+        | components['schemas']['PlaceReference']
+        | components['schemas']['LabelReference']
+        | components['schemas']['DomainReference']
+      )[];
+    };
     /** RefreshInput */
     RefreshInput: {
       /** Refresh Token */
@@ -10419,6 +10652,506 @@ export interface operations {
         };
       };
       /** @description The last administrator cannot be revoked. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listAdminReferenceData: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        kind: components['schemas']['ReferenceKind'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferenceList'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  createAdminReferenceEntry: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        kind: components['schemas']['ReferenceKind'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json':
+          | components['schemas']['CityReferenceInput']
+          | components['schemas']['PlaceReferenceInput']
+          | components['schemas']['LabelReferenceInput']
+          | components['schemas']['DomainReferenceInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | components['schemas']['CityReference']
+            | components['schemas']['PlaceReference']
+            | components['schemas']['LabelReference']
+            | components['schemas']['DomainReference'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Duplicate, stale version or entry in use. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getAdminReferenceEntry: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        kind: components['schemas']['ReferenceKind'];
+        entry_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | components['schemas']['CityReference']
+            | components['schemas']['PlaceReference']
+            | components['schemas']['LabelReference']
+            | components['schemas']['DomainReference'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Reference entry not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  updateAdminReferenceEntry: {
+    parameters: {
+      query: {
+        /** @description Version returned by the last read. */
+        version: number;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        kind: components['schemas']['ReferenceKind'];
+        entry_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json':
+          | components['schemas']['CityReferenceInput']
+          | components['schemas']['PlaceReferenceInput']
+          | components['schemas']['LabelReferenceInput']
+          | components['schemas']['DomainReferenceInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | components['schemas']['CityReference']
+            | components['schemas']['PlaceReference']
+            | components['schemas']['LabelReference']
+            | components['schemas']['DomainReference'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Reference entry not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Duplicate, stale version or entry in use. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  deleteAdminReferenceEntry: {
+    parameters: {
+      query: {
+        /** @description Version returned by the last read. */
+        version: number;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        kind: components['schemas']['ReferenceKind'];
+        entry_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Reference entry not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Duplicate, stale version or entry in use. */
       409: {
         headers: {
           [name: string]: unknown;
