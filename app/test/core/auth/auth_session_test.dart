@@ -6,6 +6,7 @@ import 'package:campus/src/core/auth/auth_service.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
+import 'package:campus/src/features/qr/data/device_key_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -382,6 +383,38 @@ void main() {
     expect(logged.toString(), isNot(contains('access-')));
     expect(logged.toString(), isNot(contains('refresh-')));
     expect(logged.toString(), isNot(contains(testRefreshToken)));
+  });
+
+  test('refresh token and scoped device key use secure storage', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final auth = AuthStorage(campusSecureStorage);
+    final keyStore = SecureDeviceKeyStore(
+      campusSecureStorage,
+      auth.cacheNamespace,
+    );
+    final seed = List<int>.generate(32, (index) => index);
+
+    await auth.write(
+      const AuthToken(accessToken: 'access', refreshToken: 'refresh'),
+    );
+    await keyStore.write(StoredDeviceKey(seed: seed, keyId: 'registered-key'));
+
+    final restoredAuth = AuthStorage(campusSecureStorage);
+    final restoredKeys = SecureDeviceKeyStore(
+      campusSecureStorage,
+      restoredAuth.cacheNamespace,
+    );
+    expect((await restoredAuth.read())?.refresh, 'refresh');
+    expect((await restoredKeys.read())?.seed, seed);
+    expect((await restoredKeys.read())?.keyId, 'registered-key');
+    expect(
+      (await campusSecureStorage.readAll()).values,
+      isNot(contains('access')),
+    );
+
+    await restoredAuth.delete();
+    expect(await restoredAuth.read(), isNull);
+    expect(await restoredKeys.read(), isNull);
   });
 
   test(
