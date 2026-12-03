@@ -242,6 +242,8 @@ def _with_replay(endpoint: Callable[..., Any]) -> Callable[..., Any]:
 class ApiRoute(APIRoute):
     """API endpoint: client checks, idempotency and the request transaction."""
 
+    stores_mutation_response = True
+
     def __init__(
         self,
         path: str,
@@ -256,26 +258,33 @@ class ApiRoute(APIRoute):
         self.mutating = bool(upper & MUTATING_METHODS)
         own = [Depends(_client_headers)]
         if self.mutating:
-            own.append(Depends(_idempotency_header))
+            own.append(Depends(self.idempotency_header))
         super().__init__(
             path,
-            _with_replay(endpoint) if self.mutating else endpoint,
+            _with_replay(endpoint)
+            if self.mutating and self.stores_mutation_response
+            else endpoint,
             methods=methods,
             dependencies=[*own, *(dependencies or [])],
             responses={**_ERROR_RESPONSES, **(responses or {})},
             **kwargs,
         )
 
+    idempotency_header = staticmethod(_idempotency_header)
+
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         """Wrap FastAPI's handler with the checks and the transaction."""
         handler = super().get_route_handler()
         mutating = self.mutating
+        stores_response = self.stores_mutation_response
 
         async def route_handler(request: Request) -> Response:
             settings: Settings = request.app.state.settings
             check_client_version(request, settings)
             principal = await authenticate(request)
             key = _idempotency_key(request) if mutating else None
+            request.state.idempotency_key = key
+            key = key if stores_response else None
 
             sessions = _session_factory(request)
             if sessions is None:

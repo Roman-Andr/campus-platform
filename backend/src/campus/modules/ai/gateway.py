@@ -1,11 +1,13 @@
 """The only caller of AI providers, for both text and embedding requests."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Literal, overload
 from uuid import UUID
 
+from anyio import CancelScope
 from openai import AsyncOpenAI, OpenAIError
 from pydantic_ai import Agent, Embedder
 from pydantic_ai.embeddings import EmbeddingResult, infer_embedding_model
@@ -13,6 +15,13 @@ from pydantic_ai.exceptions import (
     AgentRunError,
     ModelHTTPError,
     UserError,
+)
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
 )
 from pydantic_ai.models import infer_model, parse_model_id
 from pydantic_ai.models.openai import OpenAIResponsesModelSettings
@@ -24,9 +33,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.modules.ai.policy import effective_policy, policy_row
-from campus.modules.ai.privacy import pseudonymize
+from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
-from campus.modules.ai.usage import reserve, settle
+from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.identity import ai_provider_allowed, lock_consent_state
 
 
@@ -40,6 +49,7 @@ class Embedding:
 class _Text:
     prompt: str
     instructions: str = ""
+    history: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +70,26 @@ def _provider_timeout(call: _Text | _Embed, settings: Settings) -> float:
         if timeout <= 0:
             raise ProblemError(AI_UNAVAILABLE)
     return timeout
+
+
+@dataclass(frozen=True, slots=True)
+class TextDone:
+    tokens: int
+
+
+@dataclass(slots=True)
+class _Prepared:
+    model: str
+    masked: tuple[str, ...]
+    aliases: Pseudonyms
+    reservation: Reservation
+    usage: RunUsage
+    history: list[ModelMessage]
+    charged: int | None = None
+
+    @property
+    def billed_tokens(self) -> int:
+        return self.usage.total_tokens or self.reservation.tokens
 
 
 def configured_model(identifier: str) -> tuple[str | None, str | None]:
@@ -112,6 +142,80 @@ class AiGateway:
     async def _call(self, user_id: UUID, call: _Embed) -> Embedding: ...
 
     async def _call(self, user_id: UUID, call: _Text | _Embed) -> str | Embedding:
+        async with self._prepare(user_id, call) as prepared:
+            timeout = _provider_timeout(call, self._settings)
+            prepared.charged = prepared.reservation.tokens
+            async with asyncio.timeout(timeout):
+                if isinstance(call, _Embed):
+                    result = await _embed(
+                        prepared.model, prepared.masked[0], call.input_type
+                    )
+                    prepared.charged = (
+                        result.usage.total_tokens or prepared.reservation.tokens
+                    )
+                    if len(result.embeddings) != 1 or not result.embeddings[0]:
+                        raise ProblemError(AI_UNAVAILABLE)
+                    return Embedding(prepared.model, result.embeddings[0])
+                result_text = await _generate(
+                    prepared.model,
+                    prepared.masked,
+                    prepared.usage,
+                    prepared.reservation.output_tokens,
+                )
+                prepared.charged = prepared.billed_tokens
+                return prepared.aliases.restore(result_text)
+
+    async def stream_text(
+        self,
+        user_id: UUID,
+        prompt: str,
+        *,
+        instructions: str,
+        history: tuple[tuple[str, str], ...],
+    ) -> AsyncGenerator[str | TextDone]:
+        """Stream restored text and report final usage after settling the quota."""
+        async with self._prepare(
+            user_id, _Text(prompt, instructions, history)
+        ) as prepared:
+            deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout
+            pending = ""
+            async with AsyncExitStack() as stack:
+                async with asyncio.timeout_at(deadline):
+                    # An interrupted provider call may still be billable.
+                    prepared.charged = prepared.reservation.tokens
+                    response = await stack.enter_async_context(
+                        _agent(prepared.model).run_stream(
+                            prepared.masked[0],
+                            instructions=prepared.masked[1] or None,
+                            message_history=prepared.history,
+                            usage=prepared.usage,
+                            usage_limits=UsageLimits(request_limit=1),
+                            model_settings=_model_settings(
+                                prepared.reservation.output_tokens
+                            ),
+                        )
+                    )
+                fragments = response.stream_text(delta=True, debounce_by=None)
+                while True:
+                    async with asyncio.timeout_at(deadline):
+                        chunk = await anext(fragments, None)
+                    if chunk is None:
+                        break
+                    text, pending = prepared.aliases.restore_fragment(pending + chunk)
+                    if text:
+                        yield text
+                if response.response.state != "complete":
+                    raise ProblemError(AI_UNAVAILABLE)
+                if pending:
+                    yield prepared.aliases.restore(pending)
+            prepared.charged = prepared.billed_tokens
+            done = TextDone(prepared.charged)
+        yield done
+
+    @asynccontextmanager
+    async def _prepare(
+        self, user_id: UUID, call: _Text | _Embed
+    ) -> AsyncIterator[_Prepared]:
         settings = self._settings
         embedding = isinstance(call, _Embed)
         default_model = (
@@ -131,11 +235,16 @@ class AiGateway:
             inputs = (
                 (call.text,)
                 if isinstance(call, _Embed)
-                else (call.prompt, call.instructions)
+                else (
+                    call.prompt,
+                    call.instructions,
+                    *(text for pair in call.history for text in pair),
+                )
             )
             masked, aliases = await pseudonymize(session, inputs)
+            history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
-            estimated = sum(len(value.encode()) for value in masked)
+            estimated = sum(len(value.encode()) for value in masked[:2]) + history_cost
             if not embedding:
                 estimated += settings.ai_prompt_overhead_tokens
             reservation = await reserve(
@@ -147,8 +256,9 @@ class AiGateway:
                 embedding=embedding,
             )
 
-        charged: int | None = None
-        usage = RunUsage()
+        prepared = _Prepared(
+            model_name, masked, aliases, reservation, RunUsage(), history
+        )
         try:
             async with self._sessions.begin() as session:
                 if not (await policy_row(session, lock="read")).enabled:
@@ -156,48 +266,67 @@ class AiGateway:
                 # Recheck after committing the reservation. Keep publication
                 # and revocation blocked while data is in flight.
                 await self._check_consent(session, user_id)
-                timeout = _provider_timeout(call, settings)
-                charged = reservation.tokens  # An interrupted request may be billable.
-                async with asyncio.timeout(timeout):
-                    if isinstance(call, _Embed):
-                        result = await _embed(model_name, masked[0], call.input_type)
-                        charged = result.usage.total_tokens or reservation.tokens
-                        if len(result.embeddings) != 1 or not result.embeddings[0]:
-                            raise ProblemError(AI_UNAVAILABLE)
-                        return Embedding(model_name, result.embeddings[0])
-                    result_text = await _generate(
-                        model_name, masked, usage, reservation.output_tokens
-                    )
-                    charged = usage.total_tokens or reservation.tokens
-                    return aliases.restore(result_text)
+                yield prepared
         except ModelHTTPError:
-            charged = usage.total_tokens
+            prepared.charged = prepared.usage.total_tokens
             raise ProblemError(AI_UNAVAILABLE) from None
         except UserError, ImportError, ValueError, OpenAIError:
-            charged = usage.total_tokens
+            prepared.charged = prepared.usage.total_tokens
             raise ProblemError(AI_UNAVAILABLE) from None
         except AgentRunError, TimeoutError:
-            charged = usage.total_tokens or charged
+            prepared.charged = prepared.usage.total_tokens or prepared.charged
             raise ProblemError(AI_UNAVAILABLE) from None
         finally:
-            async with self._sessions.begin() as session:
-                await settle(session, settings, reservation, charged)
+            with CancelScope(shield=True):
+                async with self._sessions.begin() as session:
+                    await settle(session, settings, reservation, prepared.charged)
+
+
+def _model_history(
+    masked: tuple[str, ...], settings: Settings
+) -> tuple[list[ModelMessage], int]:
+    history: list[ModelMessage] = []
+    cost = 0
+    for prompt, answer in zip(masked[::2], masked[1::2], strict=True):
+        pair_cost = (
+            len(prompt.encode())
+            + len(answer.encode())
+            + 2 * settings.ai_prompt_overhead_tokens
+        )
+        if (
+            len(history) + 2 > settings.assistant_context_messages
+            or cost + pair_cost > settings.assistant_context_tokens
+        ):
+            break
+        history[:0] = [
+            ModelRequest(parts=[UserPromptPart(prompt)]),
+            ModelResponse(parts=[TextPart(answer)]),
+        ]
+        cost += pair_cost
+    return history, cost
+
+
+def _agent(model_name: str) -> Agent[None, str]:
+    agent = Agent(infer_model(model_name), retries=0)
+    agent.instrument = False
+    return agent
+
+
+def _model_settings(output_tokens: int) -> OpenAIResponsesModelSettings:
+    return OpenAIResponsesModelSettings(
+        max_tokens=output_tokens, max_retries=0, openai_store=False
+    )
 
 
 async def _generate(
     model_name: str, masked: tuple[str, ...], usage: RunUsage, output_tokens: int
 ) -> str:
-    agent = Agent(infer_model(model_name), retries=0)
-    agent.instrument = False
-    settings = OpenAIResponsesModelSettings(
-        max_tokens=output_tokens, max_retries=0, openai_store=False
-    )
-    result = await agent.run(
+    result = await _agent(model_name).run(
         masked[0],
         instructions=masked[1] or None,
         usage=usage,
         usage_limits=UsageLimits(request_limit=1),
-        model_settings=settings,
+        model_settings=_model_settings(output_tokens),
     )
     return result.output
 

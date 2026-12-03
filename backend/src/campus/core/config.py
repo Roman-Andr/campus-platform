@@ -133,6 +133,12 @@ class Settings(BaseSettings):
     )
     ai_model: str = ""
     ai_embedding_model: str = ""
+    assistant_history_retention: timedelta = Field(
+        default=timedelta(days=30), gt=timedelta(0)
+    )
+    assistant_context_messages: int = Field(default=12, ge=0)
+    assistant_context_tokens: int = Field(default=8192, ge=0)
+    assistant_message_chars: int = Field(default=2000, gt=0)
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     listing_search_rrf_k: int = Field(default=60, gt=0)

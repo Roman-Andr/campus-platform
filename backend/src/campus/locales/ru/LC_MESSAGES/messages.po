@@ -1678,3 +1678,9 @@ msgstr "Настройки ИИ изменились. Обновите стра�
 
 msgid "The embedding reserve must not exceed the monthly quota."
 msgstr "Резерв на эмбеддинги не должен превышать месячную квоту."
+
+msgid "An assistant reply is already in progress"
+msgstr "Ассистент уже отвечает"
+
+msgid "The assistant history was cleared"
+msgstr "История ассистента была очищена"
