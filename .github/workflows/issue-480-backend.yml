@@ -1,0 +1,21 @@
+name: Issue 480 PostgreSQL
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  targeted:
+    if: github.head_ref == 'feat/480-no-show-cancel-reasons'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run --frozen pytest tests/test_no_show.py tests/test_listing_cancellation.py
