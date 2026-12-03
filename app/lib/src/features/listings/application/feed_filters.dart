@@ -12,15 +12,22 @@ class FeedFilterSelection extends _$FeedFilterSelection {
   FeedFilters? _selected;
 
   @override
-  Future<FeedFilters> build() async {
+  Future<FeedFilters> build({bool items = false}) async {
     FeedFilters stored;
     try {
-      stored = await ref.watch(feedFiltersRepositoryProvider).load();
+      stored = await ref
+          .watch(feedFiltersRepositoryProvider)
+          .load(items: items);
     } on Object {
       // Storage trouble falls back to the unfiltered feed.
       stored = FeedFilters.none;
     }
-    return _selected ?? stored;
+    final filters = _selected ?? stored;
+    return items &&
+            filters.kind != null &&
+            !itemFeedKinds.contains(filters.kind)
+        ? filters.withKind(null)
+        : filters;
   }
 
   /// Applies the choice in memory at once and writes it for the next start.
@@ -28,7 +35,7 @@ class FeedFilterSelection extends _$FeedFilterSelection {
     _selected = filters;
     state = AsyncData(filters);
     try {
-      await ref.read(feedFiltersRepositoryProvider).save(filters);
+      await ref.read(feedFiltersRepositoryProvider).save(filters, items: items);
     } on Object {
       // The choice still applies until the app closes; the next one retries.
     }

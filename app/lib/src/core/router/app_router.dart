@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' hide Visibility;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -52,7 +52,7 @@ import '../../features/sessions/presentation/devices_screen.dart';
 import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
-import '../api/api_client.dart' show AreaKind, DisputeDetailOut;
+import '../api/api_client.dart' show AreaKind, DisputeDetailOut, Visibility;
 import '../api/client_update.dart';
 import '../auth/auth_session.dart';
 import '../design_system/motion/campus_motion.dart';
@@ -66,6 +66,11 @@ part 'app_router.g.dart';
 abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
+  static const things = '/things';
+
+  static String thingsOf(Visibility area) => area == Visibility.city
+      ? things
+      : Uri(path: things, queryParameters: {'area': area.toJson()}).toString();
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
   static const settings = '/settings';
@@ -469,6 +474,22 @@ GoRoute _branchRoute(
     path: destination.location,
     builder: (context, state) => const HomeScreen(),
     routes: [
+      GoRoute(
+        parentNavigatorKey: rootNavigator,
+        path: AppRoutes.things.substring(1),
+        builder: (context, state) {
+          final area = switch (state.uri.queryParameters['area']) {
+            'faculty' => Visibility.faculty,
+            'dormitory' => Visibility.dormitory,
+            _ => Visibility.city,
+          };
+          return HomeScreen(
+            key: ValueKey(area),
+            items: true,
+            initialArea: area,
+          );
+        },
+      ),
       GoRoute(
         parentNavigatorKey: rootNavigator,
         path: AppRoutes.settings.substring(1),
