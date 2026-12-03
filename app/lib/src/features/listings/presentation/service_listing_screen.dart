@@ -98,7 +98,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
     final conflict = responseError != null && isHelpConflict(responseError);
     final city = help ? lessonCity(ref, listing) : listing.cityTimezone;
 
-    return ServiceListingLayout(
+    return ListingDetailPage(
       title: listing.title,
       appBarActions: [
         if (user != null &&

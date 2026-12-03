@@ -5171,5 +5171,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "eventSeatsReserved": "Свободные места удерживаются для очереди.",
+  "@eventSeatsReserved": {},
+  "eventQueueOffer": "Подтвердите предложение, чтобы записаться на мероприятие.",
+  "@eventQueueOffer": {},
+  "purchaseQueueFixed": "Состав зафиксирован. Освободившиеся единицы могут предложить участникам очереди.",
+  "@purchaseQueueFixed": {},
+  "purchaseQueueRequested": "Запрошено единиц: {units}",
+  "@purchaseQueueRequested": {"placeholders": {"units": {"type": "int"}}},
+  "purchaseQueueOffer": "Предложено единиц: {offered} из {requested} запрошенных",
+  "@purchaseQueueOffer": {"placeholders": {"offered": {"type": "int"}, "requested": {"type": "int"}}}
 }

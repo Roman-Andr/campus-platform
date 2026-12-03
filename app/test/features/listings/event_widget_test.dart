@@ -54,6 +54,8 @@ class FakeEventBackend {
   int capacity;
   int registered = 0;
   bool capacityConflict = false;
+  bool seatOffered = false;
+  String status = 'active';
   final participants = <String>{};
   final queue = <String>[];
   late final DateTime startsAt = DateTime.now().toUtc().add(
@@ -66,6 +68,7 @@ class FakeEventBackend {
   Map<String, Object?> listing() => eventListingJson(
     id: id,
     author: author,
+    status: status,
     title: title,
     capacity: capacity,
     remaining: remaining,
@@ -107,7 +110,7 @@ class FakeEventBackend {
 
   ResponseBody signup() {
     if (participants.contains(viewer)) return registeredReply();
-    if (remaining > 0) {
+    if (remaining > 0 && !seatOffered) {
       participants.add(viewer);
       registered += 1;
       return registeredReply();
@@ -164,7 +167,7 @@ class FakeEventBackend {
     }
     if (method == 'POST' && path == '/api/v1/listings/$id/signup') {
       final body = jsonDecode(options.data! as String) as Map<String, Object?>;
-      if (remaining <= 0 && body['join_queue'] == true) {
+      if ((remaining <= 0 || seatOffered) && body['join_queue'] == true) {
         if (!queue.contains(viewer)) queue.add(viewer);
         return jsonBody(200, {
           'result': 'queued',
@@ -489,6 +492,92 @@ void main() {
     expect(find.text('You are in the queue'), findsOneWidget);
     expect(find.text('Your place in the queue: 1'), findsOneWidget);
     expect(find.text('Leave queue'), findsOneWidget);
+  });
+
+  testWidgets('a seat held for the queue is explained from signup', (
+    tester,
+  ) async {
+    english(tester);
+    wide(tester);
+    final backend = FakeEventBackend();
+    final server = serverFor(backend, participantId);
+    await open(tester, server, '/listings/event-1');
+
+    expect(find.text('Seats left: 1'), findsOneWidget);
+    backend.seatOffered = true;
+    await tester.tap(find.byKey(const Key('event-signup')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('The available seats are held for the queue.'),
+      findsOneWidget,
+    );
+    expect(backend.queue, isEmpty);
+    await tester.tap(find.byKey(const Key('event-join-queue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('event-seat-queued')), findsOneWidget);
+  });
+
+  testWidgets('a cancelled event closes signup and organiser actions', (
+    tester,
+  ) async {
+    english(tester);
+    wide(tester);
+    final backend = FakeEventBackend()..status = 'cancelled';
+    await open(tester, serverFor(backend, participantId), '/listings/event-1');
+
+    expect(find.text('Signup closed'), findsOneWidget);
+    expect(find.byKey(const Key('event-signup')), findsNothing);
+    expect(find.byKey(const Key('event-join-queue')), findsNothing);
+
+    await restart(tester, serverFor(backend, organizerId), '/listings/event-1');
+    expect(find.text('Registered participants'), findsOneWidget);
+    expect(find.byKey(const Key('event-edit')), findsNothing);
+    expect(find.byKey(const Key('event-signup')), findsNothing);
+  });
+
+  testWidgets('a pinned publication shows its audience and expiry to readers', (
+    tester,
+  ) async {
+    english(tester);
+    wide(tester);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final listing = {
+      ...listingJson(
+        id: 'notice',
+        kind: 'publication',
+        author: organizerId,
+        pinnedUntil: '2099-01-01T00:00:00Z',
+      ),
+      'visibility': 'dormitory',
+    };
+    final server =
+        FakeHttpAdapter(me: account(participantId), feed: pageJson([listing]))
+          ..route(
+            (options) => switch (options.path) {
+              '/api/v1/listings/notice' => jsonBody(200, listing),
+              '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+              _ => jsonBody(200, pageJson([])),
+            },
+          );
+    await open(tester, server, '/listings/notice');
+
+    final details = find.byKey(const Key('publication-details'));
+    await tester.ensureVisible(details);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.descendant(of: details, matching: find.text('Dormitory')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: details, matching: find.text('Pinned')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Pinned until'), findsOneWidget);
+    expect(find.byKey(const Key('publication-edit')), findsNothing);
   });
 
   testWidgets('two participants sign up and queue for a one-seat event', (

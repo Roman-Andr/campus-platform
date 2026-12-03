@@ -5459,4 +5459,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Review overdue since $time';
   }
+
+  @override
+  String get eventSeatsReserved =>
+      'The available seats are held for the queue.';
+
+  @override
+  String get eventQueueOffer => 'Confirm the offer to register for the event.';
+
+  @override
+  String get purchaseQueueFixed =>
+      'The composition is fixed. The queue can receive units that become available.';
+
+  @override
+  String purchaseQueueRequested(int units) {
+    return 'Requested units: $units';
+  }
+
+  @override
+  String purchaseQueueOffer(int offered, int requested) {
+    return 'Offered units: $offered of $requested requested';
+  }
 }

@@ -5451,4 +5451,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Срок рассмотрения истёк $time';
   }
+
+  @override
+  String get eventSeatsReserved => 'Свободные места удерживаются для очереди.';
+
+  @override
+  String get eventQueueOffer =>
+      'Подтвердите предложение, чтобы записаться на мероприятие.';
+
+  @override
+  String get purchaseQueueFixed =>
+      'Состав зафиксирован. Освободившиеся единицы могут предложить участникам очереди.';
+
+  @override
+  String purchaseQueueRequested(int units) {
+    return 'Запрошено единиц: $units';
+  }
+
+  @override
+  String purchaseQueueOffer(int offered, int requested) {
+    return 'Предложено единиц: $offered из $requested запрошенных';
+  }
 }

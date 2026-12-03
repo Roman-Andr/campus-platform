@@ -4,8 +4,8 @@ import '../../../../core/design_system/components/components.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
 
-class ServiceListingLayout extends StatelessWidget {
-  const ServiceListingLayout({
+class ListingDetailPage extends StatelessWidget {
+  const ListingDetailPage({
     required this.title,
     required this.labels,
     required this.description,
@@ -15,6 +15,7 @@ class ServiceListingLayout extends StatelessWidget {
     this.chat,
     this.authorTrailing,
     this.appBarActions = const [],
+    this.summary = const [],
     this.details = const [],
     this.actions = const [],
     super.key,
@@ -29,6 +30,7 @@ class ServiceListingLayout extends StatelessWidget {
   final Widget? chat;
   final Widget? authorTrailing;
   final List<Widget> appBarActions;
+  final List<Widget> summary;
   final List<Widget> details;
   final List<Widget> actions;
 
@@ -57,6 +59,10 @@ class ServiceListingLayout extends StatelessWidget {
         ),
         const SizedBox(height: CampusSpace.sm),
         Text(description),
+        for (final block in summary) ...[
+          const SizedBox(height: CampusSpace.md),
+          block,
+        ],
         const SizedBox(height: CampusSpace.md),
         ListingDetailCard(
           children: [
