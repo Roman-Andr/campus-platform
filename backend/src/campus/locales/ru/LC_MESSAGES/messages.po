@@ -258,6 +258,9 @@ msgstr "Чат не найден"
 msgid "Choose a CSV file no larger than {max_bytes} bytes."
 msgstr "Выберите файл CSV размером не более {max_bytes} байт."
 
+msgid "Choose a campus city."
+msgstr "Выберите город-кампус."
+
 msgid "Choose a complaint reason"
 msgstr "Выберите причину жалобы"
 
@@ -1223,6 +1226,9 @@ msgstr "Фото ещё обрабатывается, устарело или у
 
 msgid "The photo upload expired."
 msgstr "Срок загрузки фото истёк."
+
+msgid "The pin deadline must be in the future."
+msgstr "Срок закрепления должен быть в будущем."
 
 msgid "The place is offered to another participant."
 msgstr "Место предложено другому участнику."

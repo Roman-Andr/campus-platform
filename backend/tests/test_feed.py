@@ -1,5 +1,6 @@
 """Pinned publication permissions, visibility and stable filtered feed pages."""
 
+import asyncio
 import base64
 import json
 from datetime import datetime, timedelta
@@ -8,17 +9,22 @@ from uuid import UUID, uuid4
 
 import pytest
 import time_machine
-from sqlalchemy import update
+from httpx2 import Response
+from sqlalchemy import select, update
 
 from campus.core import clock
+from campus.core.audit import AuditRecord
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import Item
 from campus.modules.publications import Publication
 from tests.affiliation_helpers import confirm_areas
+from tests.panel import open_panel
 from tests.test_listings import borrower, owner, publish, request, reserve
 from tests.test_profile import Account, Places, auth, places
+from tests.test_second_factor import sign_in
 
 __all__ = ["auth", "borrower", "owner", "places"]
+PANEL_PUBLICATIONS = "/api/v1/admin/publications"
 
 
 async def grant(account: Account, role: Role, **scope: Any) -> None:
@@ -47,6 +53,180 @@ async def notice(account: Account, **overrides: Any) -> dict[str, Any]:
     assert response.status_code == 201, response.text
     result: dict[str, Any] = response.json()
     return result
+
+
+async def panel_publication(
+    account: Account,
+    method: str,
+    suffix: str = "",
+    data: dict[str, Any] | None = None,
+    key: str | None = None,
+) -> Response:
+    return await account.auth.client.request(
+        method,
+        PANEL_PUBLICATIONS + suffix,
+        json=data,
+        headers={
+            **account.headers,
+            "Idempotency-Key": key or str(uuid4()),
+            "X-Client-Platform": "admin",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("account_type", "role"),
+    [
+        ("student", None),
+        ("employee", None),
+        ("alumni", None),
+        ("student", Role.HEADMAN),
+        ("student", Role.MODERATOR),
+    ],
+)
+async def test_panel_publication_role_matrix(
+    owner: Account, places: Places, account_type: str, role: Role | None
+) -> None:
+    if role is Role.HEADMAN:
+        await confirm_areas(owner)
+        await grant(owner, role, dormitory_id=places.dubki)
+    elif role:
+        await grant(owner, role)
+    await owner.auth.db.execute(
+        update(User)
+        .where(User.id == UUID(owner.tokens["user"]["id"]))
+        .values(account_type=account_type)
+    )
+    await owner.auth.db.commit()
+    await open_panel(owner.auth.db, owner.tokens)
+    suffix = f"/{uuid4()}"
+    for method, path, data in [
+        ("GET", "", None),
+        ("GET", suffix, None),
+        ("POST", "", content(city_id=str(places.moscow))),
+        ("PATCH", suffix, {"title": "Changed", "description": "Notice", "version": 1}),
+    ]:
+        response = await panel_publication(owner, method, path, data)
+        assert response.status_code == 403, response.text
+
+
+async def test_panel_publication_rejects_mobile_and_unverified_sessions(
+    owner: Account,
+) -> None:
+    await grant(owner, Role.ADMINISTRATOR)
+    response = await panel_publication(owner, "GET")
+    assert response.status_code == 403
+    assert response.json()["code"] == "panel_session_required"
+    unverified = await sign_in(owner.auth, "unverified@university.example")
+    account = Account(owner.auth, unverified.tokens)
+    await grant(account, Role.ADMINISTRATOR)
+    response = await panel_publication(account, "GET")
+    assert response.status_code == 403
+    assert response.json()["code"] == "second_factor_required"
+
+
+async def test_panel_validates_publication_input(
+    owner: Account, places: Places
+) -> None:
+    await grant(owner, Role.ADMINISTRATOR)
+    await open_panel(owner.auth.db, owner.tokens)
+    payload = content(city_id=str(places.perm))
+    for bad in [
+        {**payload, "visibility": "dormitory"},
+        {**payload, "audience": "students"},
+        {**payload, "city_id": str(uuid4())},
+        {**payload, "pinned_until": clock.now().isoformat()},
+        {key: value for key, value in payload.items() if key != "pinned_until"},
+    ]:
+        invalid = await panel_publication(owner, "POST", data=bad)
+        assert invalid.status_code == 422, invalid.text
+        assert invalid.headers["content-type"] == "application/problem+json"
+
+
+async def test_panel_publication_workflow(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    await confirm_areas(owner)
+    await grant(owner, Role.HEADMAN, dormitory_id=places.dubki)
+    local = await notice(owner, visibility="dormitory", dormitory_id=str(places.dubki))
+    regular = await publish(owner)
+    # The administrator can work from the panel before completing a student profile.
+    admin = Account(
+        owner.auth, await owner.auth.login(email="admin@university.example")
+    )
+    for account in (admin, owner):
+        await grant(account, Role.ADMINISTRATOR)
+        await open_panel(account.auth.db, account.tokens)
+
+    with time_machine.travel(clock.now(), tick=False) as traveller:
+        payload = content(city_id=str(places.perm))
+        key = str(uuid4())
+        created = await panel_publication(admin, "POST", data=payload, key=key)
+        duplicate = await panel_publication(admin, "POST", data=payload, key=key)
+        assert created.status_code == duplicate.status_code == 201, created.text
+        city_pin = created.json()
+        assert duplicate.json() == city_pin
+        assert city_pin["city_id"] == str(places.perm)
+        assert city_pin["city_timezone"] == "Asia/Yekaterinburg"
+        suffix = f"/{city_pin['id']}"
+        other_data = {**payload, "visibility": "university"}
+        university = await panel_publication(admin, "POST", data=other_data)
+        assert university.status_code == 201, university.text
+        university_pin = university.json()
+        assert (await reserve(borrower, university_pin)).status_code == 409
+        assert (await request(borrower, "GET", suffix)).status_code == 404
+        first = (await panel_publication(admin, "GET", "?size=1")).json()
+        second = (
+            await panel_publication(
+                admin, "GET", f"?size=1&cursor={first['next_page']}"
+            )
+        ).json()
+        assert {item["id"] for item in first["items"] + second["items"]} == {
+            city_pin["id"],
+            university_pin["id"],
+        }
+        assert second["next_page"] is None
+
+        changed = {"title": "Updated", "description": "Notice", "version": 1}
+        for outside in (local, regular):
+            path = f"/{outside['id']}"
+            assert (await panel_publication(admin, "GET", path)).status_code == 404
+            assert (
+                await panel_publication(admin, "PATCH", path, changed)
+            ).status_code == 404
+        assert (await panel_publication(admin, "GET", suffix)).json() == city_pin
+        results = await asyncio.gather(
+            panel_publication(admin, "PATCH", suffix, changed),
+            panel_publication(
+                owner, "PATCH", suffix, {**changed, "title": "Concurrent"}
+            ),
+        )
+        winner, conflict = sorted(results, key=lambda result: result.status_code)
+        assert winner.status_code == 200, winner.text
+        assert conflict.status_code == 409
+        assert conflict.json()["code"] == "listing_version_conflict"
+        assert conflict.json()["current_version"] == 2
+        assert (await panel_publication(admin, "GET", suffix)).json() == winner.json()
+
+        traveller.shift(timedelta(seconds=11))
+        assert (await panel_publication(admin, "GET", suffix)).status_code == 200
+        updated = await panel_publication(
+            admin, "PATCH", suffix, {**changed, "version": 2}
+        )
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["pinned_until"] == city_pin["pinned_until"]
+        assert await owner.auth.db.get(Publication, UUID(city_pin["id"])) is not None
+        assert await owner.auth.db.get(Item, UUID(city_pin["id"])) is None
+        actions = await owner.auth.db.scalars(
+            select(AuditRecord.action).where(
+                AuditRecord.object_id == UUID(city_pin["id"])
+            )
+        )
+        assert sorted(actions) == [
+            "administration.publication.edit",
+            "administration.publication.edit",
+            "administration.publication.publish",
+        ]
 
 
 @pytest.mark.parametrize(

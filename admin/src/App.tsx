@@ -6,6 +6,7 @@ import { Layout } from './layout/Layout';
 import { AffiliationCardPage } from './pages/AffiliationCardPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
+import { AnnouncementsPage } from './pages/announcements/AnnouncementsPage';
 import { Dashboard } from './pages/Dashboard';
 import { ComplaintReasonsPage } from './pages/moderation/ComplaintReasonsPage';
 import { DocumentsPage } from './pages/moderation/DocumentsPage';
@@ -34,6 +35,7 @@ const Panel = () => {
       <CustomRoutes>
         <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
         <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
+        <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
         <Route
           path="/documents/:documentId?"
           element={

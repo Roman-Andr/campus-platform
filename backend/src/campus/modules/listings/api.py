@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from fastapi import Query, Request, Response
+from fastapi import Depends, Query, Request, Response
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -29,8 +29,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload, with_expression
 
 from campus.core import clock
+from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.deadlines import schedule_deadline
+from campus.core.i18n import N_
 from campus.core.web import (
     DbSession,
     Page,
@@ -49,7 +51,12 @@ from campus.core.web.pagination import (
     paginate,
     sort_by,
 )
-from campus.core.web.problems import NOT_FOUND, ProblemResponse, problem_response
+from campus.core.web.problems import (
+    NOT_FOUND,
+    ProblemResponse,
+    ProblemType,
+    problem_response,
+)
 from campus.modules.identity import (
     Block,
     Permissions,
@@ -59,6 +66,7 @@ from campus.modules.identity import (
     blocked_between,
     confirmed_areas,
     lock_affiliation_user,
+    require_roles,
 )
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
@@ -160,6 +168,20 @@ router = api_router(
         409: {"model": Problem},
         429: {"model": Problem},
     },
+)
+publication_admin_router = api_router(
+    prefix="/publications",
+    tags=["administration"],
+    dependencies=[Depends(require_roles(Role.ADMINISTRATOR))],
+)
+ADMIN_PUBLICATION_SCOPES = (Visibility.CITY, Visibility.UNIVERSITY)
+PIN_DEADLINE_INVALID = ProblemType(
+    "publication_pin_deadline_invalid",
+    422,
+    N_("The pin deadline must be in the future."),
+)
+PUBLICATION_CITY_INVALID = ProblemType(
+    "publication_city_invalid", 422, N_("Choose a campus city.")
 )
 
 
@@ -1560,6 +1582,80 @@ class PublicationInput(BaseModel):
     pinned_until: Instant
 
 
+class AdminPublicationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str
+    description: str
+    visibility: Literal[Visibility.CITY, Visibility.UNIVERSITY]
+    city_id: UUID
+    pinned_until: Instant
+
+
+class AdminPublicationEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str
+    description: str
+    version: int = Field(ge=1)
+    pinned_until: Instant | SkipJsonSchema[None] = None
+
+
+class AdminPublicationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    title: str
+    description: str
+    visibility: Literal[Visibility.CITY, Visibility.UNIVERSITY]
+    city_id: UUID
+    city_timezone: str
+    pinned_until: Instant | None
+    created_at: Instant
+    version: int
+
+
+def administration_publications() -> ColumnElement[bool]:
+    return and_(
+        Listing.kind == "publication", Listing.visibility.in_(ADMIN_PUBLICATION_SCOPES)
+    )
+
+
+@publication_admin_router.get("")
+async def admin_list_publications(
+    request: Request, session: DbSession, page: PageQuery
+) -> Page[AdminPublicationOut]:
+    """Current university and city announcements across all campuses."""
+    query = select(Listing).where(
+        administration_publications(), open_listing(clock.now())
+    )
+    query = sort_by(
+        query, "-created_at", {"created_at": Listing.created_at}, Listing.id
+    )
+    return await paginate(
+        session,
+        query,
+        page,
+        AdminPublicationOut,
+        settings=request.app.state.settings,
+        context="administration.publications",
+    )
+
+
+@publication_admin_router.get("/{listing_id}", responses={404: {"model": Problem}})
+async def admin_get_publication(
+    listing_id: UUID, session: DbSession
+) -> AdminPublicationOut:
+    """Read a current administrative announcement and its edit version."""
+    listing = await session.scalar(
+        select(Listing).where(
+            Listing.id == listing_id,
+            administration_publications(),
+            open_listing(clock.now()),
+        )
+    )
+    if listing is None:
+        raise ProblemError(NOT_FOUND)
+    return AdminPublicationOut.model_validate(listing)
+
+
 @router.post("/publications", status_code=201)
 async def publish_publication(
     data: PublicationInput,
@@ -1570,7 +1666,7 @@ async def publish_publication(
 ) -> ListingOutput:
     """Create an informational publication with no interactions or lifetime."""
     user = await lock_affiliation_user(session, principal.user_id)
-    if data.visibility in (Visibility.CITY, Visibility.UNIVERSITY):
+    if data.visibility in ADMIN_PUBLICATION_SCOPES:
         permissions.require_role(Role.ADMINISTRATOR)
         if data.faculty_id is not None or data.dormitory_id is not None:
             raise ProblemError(INVALID_CONTENT)
@@ -1596,10 +1692,25 @@ async def publish_publication(
         city_id = place.city_id
         if data.city_id is not None and data.city_id != city_id:
             raise ProblemError(INVALID_CONTENT)
+    return ListingOutput.model_validate(
+        await create_publication(
+            session, user, city_id, data, request.app.state.settings
+        )
+    )
+
+
+async def create_publication(
+    session: AsyncSession,
+    user: User,
+    city_id: UUID | None,
+    data: PublicationInput,
+    settings: Settings,
+) -> Listing:
     city = await session.get(City, city_id) if city_id else None
-    if city is None or data.pinned_until <= clock.now():
-        raise ProblemError(INVALID_CONTENT)
-    check_text(data.title, data.description, request.app.state.settings)
+    if city is None:
+        raise ProblemError(PUBLICATION_CITY_INVALID)
+    check_pin_deadline(data.pinned_until)
+    check_text(data.title, data.description, settings)
     listing = Listing(
         author=user,
         city=city,
@@ -1620,7 +1731,48 @@ async def publish_publication(
     await session.flush()
     session.add(Publication(listing_id=listing.id))
     record(session, listing, user.id, "published", None)
-    return ListingOutput.model_validate(listing)
+    return listing
+
+
+def check_pin_deadline(instant: datetime) -> None:
+    if instant <= clock.now():
+        raise ProblemError(PIN_DEADLINE_INVALID)
+
+
+def publication_audit_state(listing: Listing) -> dict[str, Any]:
+    return {
+        "city_id": listing.city_id,
+        "visibility": listing.visibility,
+        "version": listing.version,
+        "pinned_until": listing.pinned_until,
+    }
+
+
+@publication_admin_router.post("", status_code=201)
+async def admin_publish_publication(
+    data: AdminPublicationInput,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AdminPublicationOut:
+    """Publish an informational announcement from a verified panel session."""
+    user = await lock_affiliation_user(session, principal.user_id)
+    listing = await create_publication(
+        session,
+        user,
+        data.city_id,
+        PublicationInput.model_validate(data.model_dump()),
+        request.app.state.settings,
+    )
+    await record_action(
+        session,
+        actor_id=user.id,
+        action="administration.publication.publish",
+        object_type="listing",
+        object_id=listing.id,
+        after=publication_audit_state(listing),
+    )
+    return AdminPublicationOut.model_validate(listing)
 
 
 @router.post("/{listing_id}/unpin")
@@ -1673,6 +1825,16 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
         and any(role.role == Role.ADMINISTRATOR for role in permissions.roles)
     ):
         raise ProblemError(FORBIDDEN)
+    return await apply_listing_edit(listing, data, request, session, principal.user_id)
+
+
+async def apply_listing_edit(
+    listing: Listing,
+    data: ListingEdit,
+    request: Request,
+    session: AsyncSession,
+    actor_id: UUID,
+) -> ListingOutput | ProblemResponse:
     if listing.version != data.version:
         return problem_response(
             request,
@@ -1686,10 +1848,10 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
         await check_category(session, data.category_id)
         listing.category_id = data.category_id
     if "pinned_until" in data.model_fields_set:
-        if listing.kind != "publication" or (
-            data.pinned_until is not None and data.pinned_until <= clock.now()
-        ):
+        if listing.kind != "publication":
             raise ProblemError(INVALID_CONTENT)
+        if data.pinned_until is not None:
+            check_pin_deadline(data.pinned_until)
         listing.pinned_until = data.pinned_until
     check_text(data.title, data.description, request.app.state.settings)
     if listing.kind != "publication":
@@ -1701,9 +1863,53 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
         raise ProblemError(INVALID_CONTENT)
     listing.title, listing.description = data.title, data.description
     listing.version += 1
-    record(session, listing, principal.user_id, "edited", listing.status)
+    record(session, listing, actor_id, "edited", listing.status)
     await session.flush()
     return ListingOutput.model_validate(listing)
+
+
+@publication_admin_router.patch(
+    "/{listing_id}",
+    response_model=AdminPublicationOut,
+    responses={404: {"model": Problem}, 409: {"model": Problem}},
+)
+async def admin_edit_publication(
+    listing_id: UUID,
+    data: AdminPublicationEdit,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AdminPublicationOut | ProblemResponse:
+    """Edit a current administrative announcement with its observed version."""
+    listing = await locked(session, listing_id)
+    if (
+        listing.kind != "publication"
+        or listing.visibility not in ADMIN_PUBLICATION_SCOPES
+        or listing.status == ListingStatus.DRAFT
+    ):
+        raise ProblemError(NOT_FOUND)
+    if "pinned_until" in data.model_fields_set and data.pinned_until is None:
+        raise ProblemError(PIN_DEADLINE_INVALID)
+    before = publication_audit_state(listing)
+    result = await apply_listing_edit(
+        listing,
+        ListingEdit.model_validate(data.model_dump(exclude_unset=True)),
+        request,
+        session,
+        principal.user_id,
+    )
+    if isinstance(result, ProblemResponse):
+        return result
+    await record_action(
+        session,
+        actor_id=principal.user_id,
+        action="administration.publication.edit",
+        object_type="listing",
+        object_id=listing.id,
+        before=before,
+        after=publication_audit_state(listing),
+    )
+    return AdminPublicationOut.model_validate(listing)
 
 
 @router.get("/{listing_id}/cancellation", response_model_exclude_defaults=True)
