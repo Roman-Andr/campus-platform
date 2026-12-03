@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Request
 from httpx2 import ASGITransport, AsyncClient
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import Receive, Scope, Send
@@ -46,6 +46,7 @@ ACTION_LABELS = {
     "respond_to_help": N_("Apply to help"),
     "join_listing_purchase": N_("Join this group purchase"),
     "cancel_my_listing_interaction": N_("Cancel my participation"),
+    BOOK_RESOURCE: N_("Book this resource"),
     DRAFT: N_("Send this message"),
 }
 CONSEQUENCES = {
@@ -63,6 +64,7 @@ CONSEQUENCES = {
     "cancel_my_listing_interaction": N_(
         "Your participation is cancelled. The other party may be notified."
     ),
+    BOOK_RESOURCE: N_("The selected slots are reserved for you."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
 }
 CHANGED = ProblemType(
@@ -132,6 +134,7 @@ class ActionNotice(BaseModel):
 class AssistantActionParameters(BaseModel):
     text: str | None = None
     units: int | None = None
+    slot_count: int | None = None
     join_queue: bool | None = None
     starts_at: str | None = None
     timezone: str | None = None
@@ -207,20 +210,24 @@ async def _current_versions(
     session: AsyncSession,
     rows: Sequence[AssistantAction],
 ) -> dict[UUID, int]:
+    from campus.modules.booking import Resource  # noqa: PLC0415
     from campus.modules.listings import Listing  # noqa: PLC0415
 
-    targets = {
-        row.target_id
-        for row in rows
-        if row.state == ActionState.PROPOSED and row.target_version is not None
-    }
-    if not targets:
-        return {}
-    versions = await session.execute(
-        select(Listing.id, Listing.version).where(Listing.id.in_(targets))
-    )
-    # Result exposes keys() but is an iterable of rows, not a mapping.
-    return {listing_id: version for listing_id, version in versions}  # noqa: C416
+    result: dict[UUID, int] = {}
+    for model, resource in ((Listing, False), (Resource, True)):
+        targets = {
+            row.target_id
+            for row in rows
+            if row.state == ActionState.PROPOSED
+            and row.target_version is not None
+            and (row.operation == BOOK_RESOURCE) == resource
+        }
+        if targets:
+            versions = await session.execute(
+                select(model.id, model.version).where(model.id.in_(targets))
+            )
+            result.update((target, version) for target, version in versions)
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +297,7 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
         "create_chat",
         "send_message",
         "get_listing",
+        "get_booking_resource",
         "get_public_profile",
     } - {DRAFT}
     operations = {
@@ -308,15 +316,18 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     catalog: dict[str, Operation] = {}
     for name in ACTION_LABELS.keys() - {DRAFT}:
         op = operations[name]
-        if op.method != "post" or not op.path.startswith("/api/v1/listings/"):
+        prefix = "/api/v1/resources/" if name == BOOK_RESOURCE else "/api/v1/listings/"
+        if op.method != "post" or not op.path.startswith(prefix):
             raise RuntimeError(f"Invalid assistant action: {name}")
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
         if name == "join_listing_purchase":
             properties["units"] = {**properties["units"], "default": 1}
             required.remove("units")
-        if name == "signup_event":
+        if name in {"signup_event", BOOK_RESOURCE}:
             properties["when"] = RelativeTime.model_json_schema()
+        if name == BOOK_RESOURCE:
+            required.remove("starts_at")
         catalog[name] = Operation(
             op.method,
             op.path,
@@ -454,6 +465,16 @@ class MemberDomain:
             action.chat_id = chat_id
             return
 
+        if action.operation == BOOK_RESOURCE:
+            await self.call(
+                session,
+                action.id,
+                action.operation,
+                {"resource_id": str(action.target_id)},
+                {key: action.parameters[key] for key in ("starts_at", "slot_count")},
+            )
+            return
+
         path = {"listing_id": str(action.target_id)}
         body = dict(action.parameters)
         body.pop("starts_at", None)
@@ -469,6 +490,16 @@ class MemberDomain:
             and (result["result"] != "queued" or not body["join_queue"])
         ):
             raise as_domain_error(self.request, ProblemError(EVENT_FULL))
+
+    async def lock_resource(
+        self, session: AsyncSession, key: UUID, resource_id: UUID
+    ) -> dict[str, Any]:
+        from campus.modules.booking import resource_and_zone  # noqa: PLC0415
+
+        await resource_and_zone(session, resource_id, lock=True)
+        return await self.call(
+            session, key, "get_booking_resource", {"resource_id": str(resource_id)}
+        )
 
     async def lock_listing(
         self, session: AsyncSession, key: UUID, listing_id: UUID
@@ -514,13 +545,6 @@ class Proposals:
 
     def refuse(self, operation: str) -> bool:
         """Recognize unlisted mutations without registering them as tools."""
-        if operation == BOOK_RESOURCE:
-            self.notice(
-                translate(
-                    N_("Resource bookings are unavailable in Campus yet."), self.locale
-                )
-            )
-            return True
         for path, entry in self.domain.document["paths"].items():
             if any(
                 entry.get(method, {}).get("operationId") == operation
@@ -593,10 +617,13 @@ class Proposals:
     def _precheck_failure(self, exc: DomainError, arguments: dict[str, Any]) -> str:
         # Domain errors can include account-specific details. Keep them
         # in the private UI and pass only a stable code back to the provider.
-        target = arguments.get("listing_id")
+        resource_id = arguments.get("resource_id")
+        target = resource_id or arguments.get("listing_id")
         path = (
             "/"
             if exc.problem.status in {403, 404} or target is None
+            else f"/resources/{UUID(target)}"
+            if resource_id
             else f"/listings/{UUID(target)}"
         )
         self.notice(exc.problem.detail or exc.problem.title, path)
@@ -624,6 +651,11 @@ class Proposals:
             label = f"{profile['first_name']} {profile['last_name']}"
             parameters = {"text": text}
             version = None
+        elif name == BOOK_RESOURCE:
+            target_id = UUID(arguments["resource_id"])
+            resource = await self.domain.lock_resource(session, key, target_id)
+            label, version = resource["name"], resource["version"]
+            parameters = _resource_parameters(arguments, resource["timezone"])
         else:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)
@@ -686,6 +718,25 @@ def _fallback_path(path: str) -> str:
         ("/listings/", "/my-listings"),
     )
     return next((screen for segment, screen in screens if segment in path), "/")
+
+
+def _resource_parameters(arguments: dict[str, Any], zone: str) -> dict[str, Any]:
+    if ("when" in arguments) == ("starts_at" in arguments):
+        raise ValueError("Provide exactly one absolute or relative start time.")
+    count = arguments.get("slot_count", 1)
+    if type(count) is not int:
+        raise ValueError("Expected a whole slot count.")
+    if "when" in arguments:
+        start = resolve_time(
+            RelativeTime.model_validate(arguments["when"]), zone, clock.now()
+        )
+    else:
+        start = TypeAdapter(Instant).validate_python(arguments["starts_at"])
+    return {
+        "starts_at": start.astimezone(ZoneInfo(zone)).isoformat(),
+        "timezone": zone,
+        "slot_count": count,
+    }
 
 
 def _listing_parameters(
@@ -757,8 +808,13 @@ async def confirm_action(
     try:
         async with session.begin_nested():
             if row.target_version is not None:
-                listing = await domain.lock_listing(session, row.id, row.target_id)
-                if listing["version"] != row.target_version:
+                lock = (
+                    domain.lock_resource
+                    if row.operation == BOOK_RESOURCE
+                    else domain.lock_listing
+                )
+                target = await lock(session, row.id, row.target_id)
+                if target["version"] != row.target_version:
                     raise as_domain_error(request, ProblemError(CHANGED))
             row.transition(ActionState.CONFIRMED)
             row.confirmed_at = clock.now()

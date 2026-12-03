@@ -40,6 +40,8 @@ CONTENT_RESTORED = N_("The moderator restored your hidden content.")
 IMPORTANT_TYPES = frozenset(
     {
         "listing.offer",
+        "booking.offer",
+        "booking.reminder",
         "listing.meeting.reminder",
         "listing.purchase.payment",
         "moderation.decided",
