@@ -101,6 +101,7 @@ async def purge_listing(
         for name, purger in archive_purgers.items()
     }
     listing.description = ""
+    listing.clear_service_details()
     listing.exchange_terms = None
     listing.purged_at = now
     listing.version += 1

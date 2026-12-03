@@ -5285,5 +5285,25 @@
   "dataExportLoadMore": "Показать предыдущие выгрузки",
   "@dataExportLoadMore": {
     "description": "Button to load another page of export history."
-  }
+  },
+  "skillTags": "Теги",
+  "@skillTags": {"description": "Label for keywords on a skill listing."},
+  "skillAddTag": "Добавить тег",
+  "@skillAddTag": {"description": "Label of the field and button for adding one tag."},
+  "skillPreferredFormat": "Предпочтительный формат",
+  "@skillPreferredFormat": {"description": "Label of the lesson format preference."},
+  "skillPreferredFormatHint": "Формат каждого занятия можно выбрать отдельно.",
+  "@skillPreferredFormatHint": {"description": "Explains that individual lesson options have their own format."},
+  "skillFormatInPerson": "Очно",
+  "@skillFormatInPerson": {"description": "Preferred format for meeting in person."},
+  "skillFormatAny": "Любой формат",
+  "@skillFormatAny": {"description": "The author has no lesson format preference."},
+  "helpLocation": "Место",
+  "@helpLocation": {"description": "Label for a location suggested on a help listing."},
+  "helpEditorLocation": "Предполагаемое место (необязательно)",
+  "@helpEditorLocation": {"description": "Label of the optional help location field."},
+  "serviceListingSaved": "Изменения сохранены",
+  "@serviceListingSaved": {"description": "Confirmation after editing a skill or help listing."},
+  "serviceListingSave": "Сохранить изменения",
+  "@serviceListingSave": {"description": "Button to save changes to a published skill or help listing."}
 }

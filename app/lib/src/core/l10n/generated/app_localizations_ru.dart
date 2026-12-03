@@ -5553,4 +5553,35 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataExportLoadMore => 'Показать предыдущие выгрузки';
+
+  @override
+  String get skillTags => 'Теги';
+
+  @override
+  String get skillAddTag => 'Добавить тег';
+
+  @override
+  String get skillPreferredFormat => 'Предпочтительный формат';
+
+  @override
+  String get skillPreferredFormatHint =>
+      'Формат каждого занятия можно выбрать отдельно.';
+
+  @override
+  String get skillFormatInPerson => 'Очно';
+
+  @override
+  String get skillFormatAny => 'Любой формат';
+
+  @override
+  String get helpLocation => 'Место';
+
+  @override
+  String get helpEditorLocation => 'Предполагаемое место (необязательно)';
+
+  @override
+  String get serviceListingSaved => 'Изменения сохранены';
+
+  @override
+  String get serviceListingSave => 'Сохранить изменения';
 }

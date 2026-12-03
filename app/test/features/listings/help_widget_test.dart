@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/core/widgets/city_date_time_picker.dart';
 import 'package:campus/src/features/listings/application/help_config.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/help_screen.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
@@ -110,6 +112,51 @@ FakeHttpAdapter helpServer({
 }
 
 void main() {
+  testWidgets('an offline help draft restores its location and deadline', (
+    tester,
+  ) async {
+    english(tester);
+    tallScreen(tester);
+    final store = InMemoryItemDraftStore();
+    final server = helpServer();
+
+    Future<void> openOfflineEditor() async {
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+      );
+      await tapVisible(tester, find.byKey(const Key('shell-create')));
+      await tapVisible(tester, find.byKey(const Key('create-/help/new')));
+      container.read(networkStatusProvider.notifier).unreachable();
+      await tester.pumpAndSettle();
+    }
+
+    await openOfflineEditor();
+    final deadline = find.byKey(const Key('help-deadline'));
+    final date = tester.widget<CityDateTimePicker>(deadline).value;
+    await tester.enterText(find.byKey(const Key('help-title')), 'Move a couch');
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'Main library',
+    );
+    await tapVisible(tester, find.byKey(const Key('service-save-draft')));
+    expect(find.byType(CreateHelpScreen), findsNothing);
+    expect(
+      server.sent.where((r) => r.path.endsWith('/help-requests')),
+      isEmpty,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openOfflineEditor();
+    expect(find.widgetWithText(TextFormField, 'Move a couch'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Main library'), findsOneWidget);
+    expect(
+      tester.widget<CityDateTimePicker>(deadline).value.isAtSameMomentAs(date),
+      isTrue,
+    );
+  });
+
   testWidgets('a help request is published with a default deadline', (
     tester,
   ) async {

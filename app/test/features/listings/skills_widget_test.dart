@@ -1,3 +1,5 @@
+import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/skill_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +109,47 @@ void main() {
     expect(find.byKey(const Key('lesson-propose')), findsOneWidget);
   });
 
+  testWidgets(
+    'an offline skill draft restores its tag and format after restart',
+    (tester) async {
+      english(tester);
+      tallScreen(tester);
+      final store = InMemoryItemDraftStore();
+      final server = skillServer();
+
+      Future<void> openOfflineEditor() async {
+        final container = await tester.pumpCampusApp(
+          InMemorySettingsRepository(),
+          adapter: server,
+          overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+        );
+        await tapVisible(tester, find.byKey(const Key('shell-create')));
+        await tapVisible(tester, find.byKey(const Key('create-/skills/new')));
+        container.read(networkStatusProvider.notifier).unreachable();
+        await tester.pumpAndSettle();
+      }
+
+      await openOfflineEditor();
+      await tester.enterText(find.byKey(const Key('skill-title')), 'Guitar');
+      await tester.enterText(find.byKey(const Key('skill-tag')), 'chords');
+      await tapVisible(tester, find.byKey(const Key('skill-format')));
+      await tester.tap(find.text('Online').last);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const Key('service-save-draft')));
+      expect(find.byType(CreateSkillScreen), findsNothing);
+      expect(
+        server.sent.where((r) => r.path.endsWith('/listings/skills')),
+        isEmpty,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openOfflineEditor();
+      expect(find.widgetWithText(TextFormField, 'Guitar'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'chords'), findsOneWidget);
+      expect(find.text('Online'), findsOneWidget);
+    },
+  );
+
   testWidgets('a skill listing is published with the chosen direction', (
     tester,
   ) async {
@@ -138,6 +181,12 @@ void main() {
     await tester.tap(find.text('Items').last);
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('I want to learn'));
+    final tagField = find.byKey(const Key('skill-tag'));
+    await tester.ensureVisible(tagField);
+    await tester.enterText(tagField, ' Chords ');
+    await tapVisible(tester, find.byKey(const Key('skill-format')));
+    await tester.tap(find.text('Online').last);
+    await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Preview'));
     final preview = find.byType(AlertDialog);
     expect(
@@ -152,6 +201,14 @@ void main() {
       server.sent.where((r) => r.path.endsWith('/listings/skills')),
       isEmpty,
     );
+    expect(
+      find.descendant(of: preview, matching: find.text('chords')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: preview, matching: find.text('Online')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byKey(const Key('skill-publish')));
@@ -165,6 +222,8 @@ void main() {
       'visibility': 'city',
       'audience': 'students',
       'category_id': 'category-items',
+      'tags': ['chords'],
+      'preferred_format': 'online',
     });
     expect(sent.headers['Idempotency-Key'], isNotEmpty);
     expect(find.byType(CreateSkillScreen), findsNothing);

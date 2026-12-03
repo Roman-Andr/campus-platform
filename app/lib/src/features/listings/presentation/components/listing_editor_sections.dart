@@ -111,9 +111,11 @@ class ListingCategoryField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.error,
+    this.optional = false,
     super.key,
   });
 
+  final bool optional;
   final List<CategoryOutput> items;
   final String? value;
   final ValueChanged<String?> onChanged;
@@ -136,7 +138,9 @@ class ListingCategoryField extends StatelessWidget {
       ],
       autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: (value) =>
-          items.any((item) => item.id == value) ? null : l.profileChoose,
+          (optional && value == null) || items.any((item) => item.id == value)
+          ? null
+          : l.profileChoose,
       onChanged: onChanged,
     );
   }
@@ -221,6 +225,7 @@ class ListingEditorActions extends StatelessWidget {
     required this.onPublish,
     required this.onPreview,
     this.error,
+    this.onSaveLocal,
     super.key,
   });
 
@@ -229,6 +234,7 @@ class ListingEditorActions extends StatelessWidget {
   final bool busy;
   final VoidCallback? onPublish;
   final VoidCallback? onPreview;
+  final VoidCallback? onSaveLocal;
   final Widget? error;
 
   @override
@@ -243,6 +249,12 @@ class ListingEditorActions extends StatelessWidget {
         busy: busy,
         onPressed: onPublish,
       ),
+      if (onSaveLocal case final save?)
+        OutlinedButton(
+          key: const Key('service-save-draft'),
+          onPressed: busy ? null : save,
+          child: Text(context.l10n.itemDraftSaveLocal),
+        ),
       OutlinedButton(
         onPressed: onPreview,
         child: Text(

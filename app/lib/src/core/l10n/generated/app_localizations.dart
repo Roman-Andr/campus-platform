@@ -9685,6 +9685,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Показать предыдущие выгрузки'**
   String get dataExportLoadMore;
+
+  /// Label for keywords on a skill listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Теги'**
+  String get skillTags;
+
+  /// Label of the field and button for adding one tag.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить тег'**
+  String get skillAddTag;
+
+  /// Label of the lesson format preference.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпочтительный формат'**
+  String get skillPreferredFormat;
+
+  /// Explains that individual lesson options have their own format.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат каждого занятия можно выбрать отдельно.'**
+  String get skillPreferredFormatHint;
+
+  /// Preferred format for meeting in person.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очно'**
+  String get skillFormatInPerson;
+
+  /// The author has no lesson format preference.
+  ///
+  /// In ru, this message translates to:
+  /// **'Любой формат'**
+  String get skillFormatAny;
+
+  /// Label for a location suggested on a help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место'**
+  String get helpLocation;
+
+  /// Label of the optional help location field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предполагаемое место (необязательно)'**
+  String get helpEditorLocation;
+
+  /// Confirmation after editing a skill or help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменения сохранены'**
+  String get serviceListingSaved;
+
+  /// Button to save changes to a published skill or help listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить изменения'**
+  String get serviceListingSave;
 }
 
 class _AppLocalizationsDelegate

@@ -23,7 +23,16 @@ from pydantic import (
     model_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
-from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    case,
+    delete,
+    func,
+    literal_column,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, joinedload, with_expression
@@ -90,6 +99,7 @@ from campus.modules.listings.models import (
     PurchaseStage,
     Skill,
     SkillDirection,
+    SkillFormat,
     Visibility,
     WaitlistEntry,
     WaitlistStatus,
@@ -241,6 +251,13 @@ class SkillInput(TrustThresholdInput):
     visibility: Visibility = Visibility.CITY
     audience: Audience = Audience.STUDENTS
     category_id: UUID
+    tags: list[str] = Field(default_factory=list)
+    preferred_format: SkillFormat = Field(
+        default=SkillFormat.ANY,
+        description=(
+            "The author's preference. Each lesson option specifies its own format."
+        ),
+    )
 
 
 class ExchangeOfferInput(BaseModel):
@@ -287,6 +304,9 @@ class HelpRequestInput(TrustThresholdInput):
     actual_until: Instant = Field(
         description="When the request stops being relevant; not after its lifetime."
     )
+    help_location: str | None = Field(
+        default=None, description="Optional location suggested by the author."
+    )
 
 
 class ListingEdit(TrustThresholdInput):
@@ -301,6 +321,19 @@ class ListingEdit(TrustThresholdInput):
         description=(
             "Exchange only. Omit to keep the existing terms. Send null or blank"
             " to clear them."
+        ),
+    )
+
+    tags: list[str] | None = Field(
+        default=None, description="Skill only. Omit to keep tags, or send [] to clear."
+    )
+    preferred_format: SkillFormat | None = Field(
+        default=None, description="Skill only. Omit to keep the preferred format."
+    )
+    help_location: str | None = Field(
+        default=None,
+        description=(
+            "Help only. Omit to keep the location, or send null or blank to clear."
         ),
     )
 
@@ -329,6 +362,13 @@ class ListingOutput(BaseModel):
     category_id: UUID | None
     direction: SkillDirection | None = Field(
         default=None, description="Direction of a skill listing; null otherwise."
+    )
+    tags: list[str] = Field(default_factory=list)
+    preferred_format: SkillFormat | None = Field(
+        default=None, description="Preferred lesson format for a skill listing."
+    )
+    help_location: str | None = Field(
+        default=None, description="Suggested location for a help request."
     )
     loan_days: int | None = Field(
         default=None,
@@ -783,6 +823,60 @@ def normalize_exchange_terms(value: str | None, settings: Settings) -> str | Non
     return terms or None
 
 
+INVALID_SKILL_TAGS = ProblemType(
+    "listing_skill_tags_invalid",
+    422,
+    N_("Invalid skill tags"),
+    N_("Use up to {count} tags, each between 1 and {length} characters."),
+)
+INVALID_HELP_LOCATION = ProblemType(
+    "listing_help_location_invalid",
+    422,
+    N_("Invalid help location"),
+    N_("Use up to {length} characters for the location."),
+)
+
+
+def normalize_skill_tags(values: list[str], settings: Settings) -> list[str]:
+    tags = list(dict.fromkeys(value.strip().lower() for value in values))
+    if len(tags) > settings.listing_tags_max or any(
+        not tag or "\x00" in tag or len(tag) > settings.listing_tag_max_length
+        for tag in tags
+    ):
+        raise ProblemError(
+            INVALID_SKILL_TAGS,
+            count=settings.listing_tags_max,
+            length=settings.listing_tag_max_length,
+        )
+    return tags
+
+
+def normalize_help_location(value: str | None, settings: Settings) -> str | None:
+    location = (value or "").strip()
+    if "\x00" in location or len(location) > settings.listing_help_location_max_length:
+        raise ProblemError(
+            INVALID_HELP_LOCATION, length=settings.listing_help_location_max_length
+        )
+    return location or None
+
+
+def apply_service_details(
+    listing: Listing, data: ListingEdit, settings: Settings
+) -> None:
+    if data.tags is not None or data.preferred_format is not None:
+        skill = listing.skill
+        if skill is None:
+            raise ProblemError(INVALID_CONTENT)
+        if data.tags is not None:
+            skill.tags = normalize_skill_tags(data.tags, settings)
+        if data.preferred_format is not None:
+            skill.preferred_format = data.preferred_format
+    if "help_location" in data.model_fields_set:
+        if listing.kind != "help":
+            raise ProblemError(INVALID_CONTENT)
+        listing.help_location = normalize_help_location(data.help_location, settings)
+
+
 def lesson_slots(
     data: LessonInput, settings: Settings
 ) -> list[tuple[datetime, str | None, bool]]:
@@ -1060,6 +1154,7 @@ async def publish_help_request(
     check_text(data.title, data.description, settings)
     await check_publish_access(session, user, data.visibility, data.audience)
     await check_category(session, data.category_id)
+    location = normalize_help_location(data.help_location, settings)
     now = clock.now()
     if data.actual_until <= now or data.actual_until > now + settings.listing_lifetime:
         raise ProblemError(HELP_DEADLINE_INVALID)
@@ -1070,6 +1165,7 @@ async def publish_help_request(
         author_id=user.id,
         author_dormitory_id=user.dormitory_id,
         kind="help",
+        help_location=location,
         title=data.title,
         description=data.description,
         visibility=data.visibility,
@@ -1196,6 +1292,7 @@ async def publish_skill(
     check_text(data.title, data.description, settings)
     await check_publish_access(session, user, data.visibility, data.audience)
     await check_category(session, data.category_id)
+    tags = normalize_skill_tags(data.tags, settings)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
     listing = Listing(
@@ -1216,7 +1313,11 @@ async def publish_skill(
         status=ListingStatus.ACTIVE,
         category_id=data.category_id,
         expires_at=None,
-        skill=Skill(direction=data.direction),
+        skill=Skill(
+            direction=data.direction,
+            tags=tags,
+            preferred_format=data.preferred_format,
+        ),
     )
     data.apply_trust_threshold(listing)
     session.add(listing)
@@ -1281,7 +1382,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     A catalog narrows the visible feed; kind can narrow it to one type.
     Dormitory filters apply in city and faculty feeds without widening access.
     A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
-    With q, title and description match Russian or English morphology and
+    With q, title, description and skill tags match Russian or English morphology and
     relevance replaces pin ordering. Blank searches return an empty page.
     """
     settings: Settings = request.app.state.settings
@@ -1319,9 +1420,20 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
         terms = func.plainto_tsquery("russian", q).op("||")(
             func.plainto_tsquery("english", q)
         )
-        query = query.where(Listing.search_vector.op("@@")(terms))
+        query = query.outerjoin(Skill, Skill.listing_id == Listing.id).options(
+            contains_eager(Listing.skill)
+        )
+        search_vector = Listing.search_vector.op("||")(
+            func.coalesce(Skill.tags_search_vector, literal_column("''::tsvector"))
+        )
+        query = query.where(
+            or_(
+                Listing.search_vector.op("@@")(terms),
+                and_(Skill.tags != [], search_vector.op("@@")(terms)),
+            )
+        )
         query = query.order_by(
-            func.ts_rank_cd(Listing.search_vector, terms).desc(),
+            func.ts_rank_cd(search_vector, terms).desc(),
             Listing.created_at.desc(),
             Listing.id.desc(),
         )
@@ -1911,6 +2023,7 @@ async def apply_listing_edit(
         if listing.kind != "exchange":
             raise ProblemError(INVALID_CONTENT)
         listing.exchange_terms = normalize_exchange_terms(data.exchange_terms, settings)
+    apply_service_details(listing, data, settings)
     if listing.kind != "publication":
         data.apply_trust_threshold(listing)
     elif (

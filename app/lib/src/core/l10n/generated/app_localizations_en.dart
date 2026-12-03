@@ -5559,4 +5559,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataExportLoadMore => 'Show earlier exports';
+
+  @override
+  String get skillTags => 'Tags';
+
+  @override
+  String get skillAddTag => 'Add a tag';
+
+  @override
+  String get skillPreferredFormat => 'Preferred format';
+
+  @override
+  String get skillPreferredFormatHint =>
+      'You can choose the format of each lesson separately.';
+
+  @override
+  String get skillFormatInPerson => 'In person';
+
+  @override
+  String get skillFormatAny => 'Any format';
+
+  @override
+  String get helpLocation => 'Location';
+
+  @override
+  String get helpEditorLocation => 'Suggested location (optional)';
+
+  @override
+  String get serviceListingSaved => 'Changes saved';
+
+  @override
+  String get serviceListingSave => 'Save changes';
 }
