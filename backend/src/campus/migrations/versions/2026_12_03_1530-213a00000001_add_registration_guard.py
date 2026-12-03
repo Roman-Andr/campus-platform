@@ -1,7 +1,7 @@
 """Retain registration guards and restore sanctions after account deletion.
 
 Revision ID: 213a00000001
-Revises: 93a000000001
+Revises: 79a000000001
 """
 
 from typing import Any
@@ -11,7 +11,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "213a00000001"
-down_revision = "93a000000001"
+down_revision = "79a000000001"
 branch_labels = None
 depends_on = None
 

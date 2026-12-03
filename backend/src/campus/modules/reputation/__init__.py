@@ -1,5 +1,6 @@
 """Public interface of the QR and reputation module."""
 
+from campus.modules.reputation import export as _export  # noqa: F401
 from campus.modules.reputation.aggregates import (
     FEW_REVIEWS_LIMIT,
     PROFILE_AGGREGATE_TOPIC,

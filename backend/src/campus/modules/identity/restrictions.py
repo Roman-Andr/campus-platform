@@ -25,6 +25,7 @@ from sqlalchemy.orm import Bundle, Mapped, mapped_column
 from campus.core import clock
 from campus.core.audit import REASON_MAX_LENGTH
 from campus.core.config import Settings
+from campus.core.data_export import EXPORT_ROUTES
 from campus.core.db import Entity
 from campus.core.i18n import N_
 from campus.core.web import (
@@ -46,7 +47,7 @@ ALLOWED_WHILE_BLOCKED = frozenset(
         "list_my_appeal_sources",
         "get_my_appeal_source",
         "submit_appeal",
-        "export_my_data",
+        *EXPORT_ROUTES,
         "get_my_account_deletion",
         "delete_my_account",
         "cancel_my_account_deletion",

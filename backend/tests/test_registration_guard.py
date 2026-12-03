@@ -188,7 +188,10 @@ async def test_re_registration_restores_only_active_blocks(
         old = await block_account(
             moderator, owner, ends_at=ends_at.isoformat() if ends_at else None
         )
-        await queue_deletion(owner)
+        assert_problem(await owner.me(), 401, "unauthorized")
+        blocked = Account(auth, await auth.login(email=email))
+        assert_problem(await blocked.me(), 403, "account_blocked")
+        await queue_deletion(blocked)
         travel.shift(auth.settings.account_deletion_delay)
         assert await run_deletion(auth) == 1
         if end_in_days == 31:
