@@ -10,6 +10,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/feedback_panel.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/listings.dart';
@@ -20,6 +22,7 @@ import '../application/qr_messages.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
 import 'confirmation_code_screen.dart';
+import 'confirmation_surface.dart';
 import 'qr_camera.dart';
 import 'qr_presenter_screen.dart' show qrShowPath;
 
@@ -154,7 +157,13 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
   Future<void> _openOfflineScan([QrScanDocument? document]) async {
     final previous = _phase;
     setState(() => _phase = _ScanPhase.sending);
-    await openOfflineQr(context, _ids.$1, _ids.$2, initialScan: document);
+    await openOfflineQr(
+      context,
+      _ids.$1,
+      _ids.$2,
+      initialScan: document,
+      preferredAction: widget.action,
+    );
     if (mounted) setState(() => _phase = previous);
   }
 
@@ -249,19 +258,50 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
         _ => const Center(child: CircularProgressIndicator()),
       };
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_title(l)),
-        actions: [
-          if (supportsOfflineQr)
-            IconButton(
-              tooltip: l.offlineQrEntry,
-              icon: const Icon(Icons.wifi_off_outlined),
-              onPressed: _phase == _ScanPhase.sending ? null : _openOfflineScan,
+    final item = interaction.asData?.value;
+    final target = listing.asData?.value;
+    final viewerId = ref.watch(myProfileProvider).value?.id;
+    final canEnterCode =
+        item != null &&
+        target != null &&
+        qrInteractionState(target.kind, item, action: widget.action) ==
+            QrInteractionState.available &&
+        (_phase == _ScanPhase.scanning || _phase == _ScanPhase.failure);
+    return ConfirmationFlowScaffold(
+      title: _title(l),
+      actions: [
+        if (supportsOfflineQr)
+          IconButton(
+            tooltip: l.offlineQrEntry,
+            icon: const Icon(Icons.wifi_off_outlined),
+            onPressed: _phase == _ScanPhase.sending ? null : _openOfflineScan,
+          ),
+      ],
+      footer: [
+        if (canEnterCode)
+          FilledButton.tonalIcon(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: false,
+                action: widget.action,
+              ),
             ),
-        ],
-      ),
-      body: body,
+            icon: const Icon(Icons.dialpad_outlined),
+            label: Text(l.confirmationCodeEnter),
+          ),
+      ],
+      children: [
+        if (item != null && target != null)
+          MeetingConfirmationContext(
+            listing: target,
+            item: item,
+            action: widget.action,
+            viewerId: viewerId,
+          ),
+        body,
+      ],
     );
   }
 
@@ -291,19 +331,10 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
 
   Widget _available(AppLocalizations l) {
     if (_phase == _ScanPhase.sending) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              l.qrScannerSending,
-              key: const Key('qr-scanner-sending'),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return InlineNotice(
+        key: const Key('qr-scanner-sending'),
+        message: l.qrScannerSending,
+        leadingIcon: Icons.sync,
       );
     }
     if (_phase == _ScanPhase.loading) {
@@ -316,32 +347,13 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     }
     final camera = ref.watch(qrCameraBuilderProvider);
     return Column(
+      spacing: CampusSpace.md,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(_intro(l), textAlign: TextAlign.center),
+        ConfirmationCameraFrame(
+          key: const Key('qr-scanner-camera'),
+          child: camera(context, _onScanned),
         ),
-        Expanded(
-          child: KeyedSubtree(
-            key: const Key('qr-scanner-camera'),
-            child: camera(context, _onScanned),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          minimum: const EdgeInsets.all(16),
-          child: OutlinedButton(
-            onPressed: () => context.pushReplacement(
-              confirmationCodePath(
-                widget.listingId,
-                widget.interactionId,
-                presenting: false,
-                action: widget.action,
-              ),
-            ),
-            child: Text(l.confirmationCodeEnter),
-          ),
-        ),
+        Text(_intro(l), textAlign: TextAlign.center),
       ],
     );
   }
@@ -353,35 +365,20 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     List<CityOut>? cities,
   ) {
     final completedAt = item.completedAt;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.verified_outlined,
-              size: 40,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              qrActionIsLoan(widget.action)
-                  ? l.loanQrAlreadyReturned
-                  : l.qrScannerAlreadyConfirmed,
-              key: const Key('qr-scanner-completed'),
-              textAlign: TextAlign.center,
-            ),
-            if (completedAt != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                l.qrCompletedAt(_cityTime(l, completedAt, listing, cities)),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        InlineNotice(
+          key: const Key('qr-scanner-completed'),
+          message: qrActionIsLoan(widget.action)
+              ? l.loanQrAlreadyReturned
+              : l.qrScannerAlreadyConfirmed,
+          tone: NoticeTone.success,
         ),
-      ),
+        if (completedAt != null)
+          Text(l.qrCompletedAt(_cityTime(l, completedAt, listing, cities))),
+      ],
     );
   }
 
@@ -393,51 +390,32 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
   ) {
     final completedAt = result.completedAt;
     final returnDueAt = result.returnDueAt;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.verified_outlined,
-              size: 48,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              switch (widget.action) {
-                QrAction.completion => l.qrScannerSuccess,
-                QrAction.loanHandover => l.loanQrHandoverDone,
-                QrAction.loanReturn => l.loanQrReturnDone,
-              },
-              key: const Key('qr-scanner-success'),
-              textAlign: TextAlign.center,
-            ),
-            if (returnDueAt != null && listing != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                l.loanReturnDue(_cityTime(l, returnDueAt, listing, cities)),
-                key: const Key('qr-scanner-return-due'),
-                textAlign: TextAlign.center,
-              ),
-            ],
-            if (completedAt != null && listing != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                l.qrCompletedAt(_cityTime(l, completedAt, listing, cities)),
-                textAlign: TextAlign.center,
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('qr-scanner-done'),
-              onPressed: () => context.pop(),
-              child: Text(l.qrDone),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        InlineNotice(
+          key: const Key('qr-scanner-success'),
+          tone: NoticeTone.success,
+          message: switch (widget.action) {
+            QrAction.completion => l.qrScannerSuccess,
+            QrAction.loanHandover => l.loanQrHandoverDone,
+            QrAction.loanReturn => l.loanQrReturnDone,
+          },
         ),
-      ),
+        if (returnDueAt != null && listing != null)
+          Text(
+            l.loanReturnDue(_cityTime(l, returnDueAt, listing, cities)),
+            key: const Key('qr-scanner-return-due'),
+          ),
+        if (completedAt != null && listing != null)
+          Text(l.qrCompletedAt(_cityTime(l, completedAt, listing, cities))),
+        FilledButton(
+          key: const Key('qr-scanner-done'),
+          onPressed: () => context.pop(),
+          child: Text(l.qrDone),
+        ),
+      ],
     );
   }
 
@@ -453,85 +431,55 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     QrAction.loanReturn => l.loanQrReturnScanIntro,
   };
 
-  Widget _failure(AppLocalizations l) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.error_outline,
-            size: 40,
-            color: Theme.of(context).colorScheme.error,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _error ?? l.errorUnexpected,
-            key: const Key('qr-scanner-error'),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          if (_problem == null && _retryable)
-            FilledButton(
-              key: const Key('qr-scanner-retry'),
-              onPressed: _retry,
-              child: Text(l.errorRetry),
-            ),
-          TextButton(
-            key: const Key('qr-scanner-again'),
-            onPressed: _scanAgain,
-            child: Text(l.qrScannerScanAgain),
-          ),
-        ],
+  Widget _failure(AppLocalizations l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CampusSpace.sm,
+    children: [
+      InlineNotice(
+        key: const Key('qr-scanner-error'),
+        message: _error ?? l.errorUnexpected,
+        tone: NoticeTone.error,
       ),
-    ),
+      if (_problem == null && _retryable)
+        FilledButton(
+          key: const Key('qr-scanner-retry'),
+          onPressed: _retry,
+          child: Text(l.errorRetry),
+        ),
+      OutlinedButton(
+        key: const Key('qr-scanner-again'),
+        onPressed: _scanAgain,
+        child: Text(l.qrScannerScanAgain),
+      ),
+    ],
   );
 
-  Widget _message(String message) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.info_outline, size: 40),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            key: const Key('qr-scanner-state'),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    ),
-  );
+  Widget _message(String message) =>
+      InlineNotice(key: const Key('qr-scanner-state'), message: message);
 
   Widget _loadFailure(
     AppLocalizations l,
     Object error, {
     required bool offline,
-  }) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            qrScanFailureMessage(l, error),
-            key: const Key('qr-scanner-load-error'),
-            textAlign: TextAlign.center,
-          ),
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CampusSpace.sm,
+    children: [
+      InlineNotice(
+        key: const Key('qr-scanner-load-error'),
+        message: qrScanFailureMessage(l, error),
+        tone: NoticeTone.error,
+      ),
+      FilledButton(
+        onPressed: () => unawaited(_reload()),
+        child: Text(l.errorRetry),
+      ),
+      if (offline)
+        OutlinedButton(
+          onPressed: _openOfflineScan,
+          child: Text(l.offlineQrEntry),
         ),
-        TextButton(
-          onPressed: () => unawaited(_reload()),
-          child: Text(l.errorRetry),
-        ),
-        if (offline)
-          OutlinedButton(
-            onPressed: _openOfflineScan,
-            child: Text(l.offlineQrEntry),
-          ),
-      ],
-    ),
+    ],
   );
 
   String _cityTime(

@@ -6,6 +6,7 @@ import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/qr/application/confirmation_code.dart';
 import 'package:campus/src/features/qr/domain/qr_availability.dart';
+import 'package:campus/src/features/qr/presentation/confirmation_code_field.dart';
 import 'package:campus/src/features/qr/presentation/confirmation_code_screen.dart';
 import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:campus/src/features/qr/presentation/qr_scanner_screen.dart';
@@ -218,7 +219,12 @@ void main() {
       final router = await _mount(tester, server);
       await _open(tester, router, presenting: true);
       expect(server.issues.single.json, {'action': 'complete'});
-      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsOneWidget);
+      final digits = find.byType(ConfirmationCodeDigits);
+      expect(
+        tester.widget<ConfirmationCodeDigits>(digits).digits == _code,
+        isTrue,
+      );
+      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
       expect(find.textContaining('UTC+3'), findsOneWidget);
       expect(find.text(_l.confirmationCodeCountdown('00:10')), findsOneWidget);
       router.pop();
@@ -227,7 +233,7 @@ void main() {
       expect(server.issues, hasLength(1));
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
+      expect(digits, findsNothing);
       expect(find.text(_l.confirmationCodeEnded), findsOneWidget);
       await tester.tap(find.text(_l.confirmationCodeRenew));
       await tester.pumpAndSettle();
@@ -245,13 +251,13 @@ void main() {
     final server = _Server();
     final router = await _mount(tester, server);
     await _open(tester, router, presenting: true);
-    expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsOneWidget);
+    expect(find.byType(ConfirmationCodeDigits), findsOneWidget);
     expect(find.textContaining(_l.qrScannerSuccess), findsNothing);
 
     server.completed = true;
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('0 0 4 2 1 9'), findsNothing);
+    expect(find.byType(ConfirmationCodeDigits), findsNothing);
     expect(find.textContaining(_l.qrScannerSuccess), findsOneWidget);
     expect(server.checks, isEmpty);
   });
@@ -501,6 +507,7 @@ void main() {
       await _mount(tester, server, russian: true, photo: lamp),
     );
     await _submit(tester, '749218');
+    expect(tester.widget<TextField>(_input).obscureText, isTrue);
     await expectLater(
       find.descendant(
         of: find.byType(ConfirmationCodeScreen),

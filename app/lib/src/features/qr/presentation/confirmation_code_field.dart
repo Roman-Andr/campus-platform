@@ -2,49 +2,90 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
+import 'confirmation_privacy.dart';
 
-/// The visual cells are announced as one sequence of individual digits.
+/// Visual digits with an accessible label and an explicit copy action nearby.
 class ConfirmationCodeDigits extends StatelessWidget {
-  const ConfirmationCodeDigits({required this.digits, super.key});
+  const ConfirmationCodeDigits({
+    required this.digits,
+    required this.label,
+    super.key,
+  });
 
   final String digits;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final style = theme.textTheme.headlineMedium!.copyWith(
+      color: theme.colorScheme.onPrimaryContainer,
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    final probe = TextPainter(
+      text: TextSpan(text: '0', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final size = Size(probe.width, probe.height);
+    probe.dispose();
+
     return Semantics(
-      label: digits.split('').join(' '),
+      label: label,
       excludeSemantics: true,
-      child: Wrap(
-        spacing: CampusSpace.xs,
-        runSpacing: CampusSpace.xs,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final digit in digits.split(''))
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(
-                  CampusGeometry.controlRadius,
+      child: PrivateConfirmation(
+        placeholder: const Icon(Icons.lock_outline),
+        child: Wrap(
+          spacing: CampusSpace.xs,
+          runSpacing: CampusSpace.xs,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final digit in digits.split(''))
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.controlRadius,
+                  ),
                 ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: CampusSpace.sm,
-                  vertical: CampusSpace.sm,
-                ),
-                child: Text(
-                  digit,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(CampusSpace.sm),
+                  child: CustomPaint(
+                    size: size,
+                    painter: _CodeDigit(digit, style, scaler),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _CodeDigit extends CustomPainter {
+  const _CodeDigit(this._digit, this._style, this._scaler);
+
+  final String _digit;
+  final TextStyle _style;
+  final TextScaler _scaler;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final painter = TextPainter(
+      text: TextSpan(text: _digit, style: _style),
+      textDirection: TextDirection.ltr,
+      textScaler: _scaler,
+    )..layout();
+    painter.paint(canvas, Offset.zero);
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(covariant _CodeDigit oldDelegate) =>
+      _digit != oldDelegate._digit ||
+      _style != oldDelegate._style ||
+      _scaler != oldDelegate._scaler;
 }
 
 /// A single native editable field with decorative cells. At large text sizes
@@ -79,7 +120,7 @@ class ConfirmationCodeField extends StatelessWidget {
         color: colors.onPrimary,
       );
       final probe = TextPainter(
-        text: TextSpan(text: '0', style: style),
+        text: TextSpan(text: '•', style: style),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
       )..layout();
@@ -114,6 +155,7 @@ class ConfirmationCodeField extends StatelessWidget {
           FilteringTextInputFormatter.digitsOnly,
           LengthLimitingTextInputFormatter(6),
         ],
+        obscureText: true,
         autocorrect: false,
         enableSuggestions: false,
         decoration: segmented ? borderless : InputDecoration(labelText: label),

@@ -2882,6 +2882,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatYou => 'Вы';
 
   @override
+  String get attendanceOrganizerRole => 'Организатор';
+
+  @override
+  String get attendanceParticipantRole => 'Участник';
+
+  @override
+  String get attendanceOnlineRequired =>
+      'Чтобы отметить посещение, нужно подключение к сети.';
+
+  @override
+  String get attendanceFindParticipant => 'Найти участника';
+
+  @override
+  String get attendanceNoMatches => 'Нет подходящих отметок.';
+
+  @override
+  String get attendanceScanCamera => 'Сканировать QR-код';
+
+  @override
+  String get attendanceManualCode => 'Ввести код вручную';
+
+  @override
+  String get attendancePresent => 'Присутствие подтверждено';
+
+  @override
+  String get attendanceShowQr => 'Показать QR-код события';
+
+  @override
+  String get attendanceReloadEvent => 'Обновить событие';
+
+  @override
   String get attendanceTitle => 'Отметка на мероприятии';
 
   @override
@@ -2966,8 +2997,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get attendanceParticipantCodeLabel => 'Личный код участника';
 
   @override
-  String get attendanceSelfHint =>
-      'Введите код, который показывает организатор.';
+  String get attendanceSelfHint => 'Отсканируйте или введите код организатора.';
 
   @override
   String get attendanceScanHint => 'Введите личный код участника.';

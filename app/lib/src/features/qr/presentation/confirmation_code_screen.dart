@@ -7,18 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/design_system/components/feedback_panel.dart';
 import '../../../core/design_system/foundations/tokens.dart';
-import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/application/meeting.dart';
 import '../../listings/domain/loan.dart';
-import '../../listings/presentation/listing_photos.dart';
 import '../../profile/application/my_profile.dart'
     show citiesProvider, myProfileProvider;
 import '../application/confirmation_code.dart';
 import '../domain/qr_availability.dart';
 import 'confirmation_code_field.dart';
+import 'confirmation_privacy.dart';
+import 'confirmation_surface.dart';
 import 'qr_scanner_screen.dart';
 
 String confirmationCodePath(
@@ -48,7 +48,7 @@ class ConfirmationCodeScreen extends ConsumerStatefulWidget {
 
 class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     with WidgetsBindingObserver {
-  final _input = TextEditingController();
+  final _input = PrivateCodeController();
   final _focus = FocusNode();
   Timer? _countdown;
   Timer? _poll;
@@ -191,7 +191,16 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
         ),
       );
     } else {
-      if (value != null) children.add(_summary(value, item, l));
+      if (value != null) {
+        children.add(
+          MeetingConfirmationContext(
+            listing: value,
+            item: item,
+            action: _flow.action,
+            viewerId: ref.watch(myProfileProvider).value?.id,
+          ),
+        );
+      }
       final authoritative = loadError == null && !interaction.isLoading
           ? item
           : null;
@@ -252,152 +261,12 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
         );
       }
     }
-    final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        centerTitle: true,
-        backgroundColor: colors.surface,
-      ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colors.surfaceContainer, colors.surface],
-          ),
-        ),
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: SingleChildScrollView(
-                padding: CampusSpace.page,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final child in children) ...[
-                      child,
-                      const SizedBox(height: CampusSpace.md),
-                    ],
-                    for (final action in footer) ...[
-                      action,
-                      const SizedBox(height: CampusSpace.sm),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return ConfirmationFlowScaffold(
+      title: title,
+      footer: footer,
+      children: children,
     );
   }
-
-  Widget _summary(
-    ListingOutput listing,
-    InteractionOutput? item,
-    AppLocalizations l,
-  ) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final status = CampusColors.of(context);
-    final dark = colors.brightness == Brightness.dark;
-    final me = ref.watch(myProfileProvider).value?.id;
-    final other = me == null || item == null
-        ? null
-        : me == listing.authorId
-        ? item.participantName
-        : listing.authorName;
-    final step = switch (_flow.action) {
-      QrAction.completion
-          when listing.kind == 'giveaway' || listing.kind == 'exchange' =>
-        l.confirmationCodeHandover,
-      QrAction.completion => l.meetingTitle,
-      QrAction.loanHandover => l.confirmationCodeHandover,
-      QrAction.loanReturn => l.confirmationCodeReturn,
-    };
-    return Card(
-      margin: EdgeInsets.zero,
-      color: _cardColor(colors),
-      child: Padding(
-        padding: const EdgeInsets.all(CampusSpace.sm + CampusSpace.xs),
-        child: Row(
-          children: [
-            if (listing.previewUrl case final url? when url.isNotEmpty) ...[
-              SizedBox.square(
-                dimension: CampusGeometry.target * 2,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(
-                    CampusGeometry.controlRadius,
-                  ),
-                  child: ListingPreview(listing: listing),
-                ),
-              ),
-              const SizedBox(width: CampusSpace.md),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: dark
-                          ? Color.lerp(
-                              status.highlightSurface,
-                              status.onWarning,
-                              .85,
-                            )
-                          : status.highlightSurface,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: CampusSpace.sm,
-                        vertical: CampusSpace.xs,
-                      ),
-                      child: Text(
-                        step,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: dark ? colors.surface : colors.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: CampusSpace.xs),
-                  Text(
-                    listing.title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (other != null) ...[
-                    const SizedBox(height: CampusSpace.xs),
-                    Row(
-                      children: [
-                        const ExcludeSemantics(
-                          child: Icon(Icons.person_outline, size: 20),
-                        ),
-                        const SizedBox(width: CampusSpace.xs),
-                        Expanded(
-                          child: Text(other, style: theme.textTheme.bodyLarge),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _cardColor(ColorScheme colors) =>
-      Color.lerp(colors.surfaceContainer, colors.primary, .06)!;
 
   void _present(
     AppLocalizations l,
@@ -417,10 +286,32 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
       children.add(_errorNotice(l, error));
     } else if (issued != null && seconds > 0) {
       children.addAll([
-        Text(l.confirmationCodeShowHint, textAlign: TextAlign.center),
-        ConfirmationCodeDigits(digits: issued.code),
-        Text(
-          l.confirmationCodeCountdown(
+        ConfirmationSurface(
+          children: [
+            Text(l.confirmationCodeShowHint, textAlign: TextAlign.center),
+            ConfirmationCodeDigits(
+              digits: issued.code,
+              label: l.confirmationCodeField,
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                try {
+                  await copyConfirmationCode(issued.code);
+                } on Object {
+                  return;
+                }
+                if (!mounted) return;
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(content: Text(l.attendanceCodeCopied)),
+                );
+              },
+              icon: const Icon(Icons.copy),
+              label: Text(l.attendanceCodeCopy),
+            ),
+          ],
+        ),
+        ConfirmationTimeNotice(
+          message: l.confirmationCodeCountdown(
             '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
           ),
         ),
@@ -467,42 +358,31 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     final canConfirm = !busy && !exhausted && _input.text.length == 6;
     if (!exhausted && !expired) {
       children.add(
-        Card(
-          margin: EdgeInsets.zero,
-          color: _cardColor(Theme.of(context).colorScheme),
-          child: Padding(
-            padding: CampusSpace.page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l.confirmationCodePrompt,
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: CampusSpace.xs),
-                Text(l.confirmationCodeEnterHint, textAlign: TextAlign.center),
-                const SizedBox(height: CampusSpace.lg),
-                ConfirmationCodeField(
-                  controller: _input,
-                  focusNode: _focus,
-                  readOnly: busy || retry,
-                  label: l.confirmationCodeField,
-                  onChanged: (_) {
-                    session.edit();
-                    setState(() {});
-                  },
-                  onSubmitted: (_) {
-                    if (canConfirm) unawaited(_confirm());
-                  },
-                ),
-              ],
+        ConfirmationSurface(
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l.confirmationCodePrompt,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
             ),
-          ),
+            Text(l.confirmationCodeEnterHint, textAlign: TextAlign.center),
+            ConfirmationCodeField(
+              controller: _input,
+              focusNode: _focus,
+              readOnly: busy || retry,
+              label: l.confirmationCodeField,
+              onChanged: (_) {
+                session.edit();
+                setState(() {});
+              },
+              onSubmitted: (_) {
+                if (canConfirm) unawaited(_confirm());
+              },
+            ),
+          ],
         ),
       );
     }
@@ -525,11 +405,6 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
       footer.add(
         FilledButton(
           key: const Key('confirmation-code-confirm'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, CampusGeometry.target + CampusSpace.sm),
-            textStyle: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
           onPressed: canConfirm ? () => unawaited(_confirm()) : null,
           child: Text(retry ? l.errorRetry : l.confirmationCodeCheck),
         ),
@@ -538,12 +413,6 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     if (!busy && !retry) {
       footer.add(
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, CampusGeometry.target + CampusSpace.sm),
-            textStyle: Theme.of(context).textTheme.titleMedium,
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-          ),
           onPressed: () => context.pushReplacement(
             qrScanPath(
               _flow.listingId,
@@ -558,29 +427,12 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     }
   }
 
-  Widget _errorNotice(AppLocalizations l, Object error) {
-    final notice = InlineNotice(
-      tone: codeProblem(error) == ProblemCode.confirmationCodeExpired
-          ? NoticeTone.warning
-          : NoticeTone.error,
-      message: codeFailureMessage(l, error),
-    );
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    if (colors.brightness != Brightness.dark) return notice;
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: colors.copyWith(
-          errorContainer: Color.lerp(
-            colors.surfaceContainer,
-            Color.lerp(colors.errorContainer, colors.error, .35),
-            .75,
-          ),
-        ),
-      ),
-      child: notice,
-    );
-  }
+  Widget _errorNotice(AppLocalizations l, Object error) => InlineNotice(
+    tone: codeProblem(error) == ProblemCode.confirmationCodeExpired
+        ? NoticeTone.warning
+        : NoticeTone.error,
+    message: codeFailureMessage(l, error),
+  );
 
   String _cityTime(
     AppLocalizations l,

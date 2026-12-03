@@ -2880,6 +2880,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatYou => 'You';
 
   @override
+  String get attendanceOrganizerRole => 'Organizer';
+
+  @override
+  String get attendanceParticipantRole => 'Participant';
+
+  @override
+  String get attendanceOnlineRequired =>
+      'A connection is needed to record attendance.';
+
+  @override
+  String get attendanceFindParticipant => 'Find a participant';
+
+  @override
+  String get attendanceNoMatches => 'No matching marks.';
+
+  @override
+  String get attendanceScanCamera => 'Scan QR code';
+
+  @override
+  String get attendanceManualCode => 'Enter code manually';
+
+  @override
+  String get attendancePresent => 'Present';
+
+  @override
+  String get attendanceShowQr => 'Show event QR code';
+
+  @override
+  String get attendanceReloadEvent => 'Refresh event';
+
+  @override
   String get attendanceTitle => 'Event attendance';
 
   @override

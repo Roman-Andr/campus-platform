@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/feedback_panel.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/time/server_clock.dart';
@@ -21,6 +23,7 @@ import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
 import '../domain/qr_signing.dart';
 import 'confirmation_code_screen.dart';
+import 'confirmation_surface.dart';
 import 'meeting_qr_code.dart';
 
 /// Route of the showing side of the online QR confirmation of [action] for
@@ -67,6 +70,7 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
     with WidgetsBindingObserver {
   Timer? _refreshTimer;
   Timer? _retryTimer;
+  Timer? _expiryTimer;
   bool _started = false;
   bool _busy = false;
   String? _error;
@@ -88,6 +92,7 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopTimers();
+    _expiryTimer?.cancel();
     super.dispose();
   }
 
@@ -135,6 +140,7 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
       );
       if (state != QrInteractionState.available) {
         _stopTimers();
+        _expiryTimer?.cancel();
         if (mounted) {
           setState(() {
             _document = null;
@@ -229,6 +235,16 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
 
   void _scheduleRefresh(ServerClock serverClock, DateTime issuedAt) {
     _stopTimers();
+    final until = serverClock.validUntilDevice(issuedAt);
+    _expiryTimer?.cancel();
+    _expiryTimer = Timer(until.difference(clock.now()), () {
+      if (!mounted || _validUntil != until) return;
+      setState(() {
+        _document = null;
+        _warning = null;
+        _error ??= context.l10n.qrScannerExpired;
+      });
+    });
     final elapsed = serverClock.now().difference(issuedAt);
     final delay = serverClock.onlineTtl - serverClock.refreshLead - elapsed;
     _refreshTimer = Timer(
@@ -272,15 +288,63 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
     final interaction = ref.watch(meetingInteractionProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));
     final cities = ref.watch(citiesProvider).value;
-    return Scaffold(
-      appBar: AppBar(title: Text(_title(l))),
-      body: switch ((interaction, listing)) {
-        (AsyncData(value: final item), AsyncData(value: final listing)) =>
-          _content(l, item, listing, cities),
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => _loadFailure(l, error),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+    final item = interaction.asData?.value;
+    final target = listing.asData?.value;
+    final me = ref.watch(myProfileProvider).value?.id;
+    final available =
+        item != null &&
+        target != null &&
+        qrInteractionState(target.kind, item, action: widget.action) ==
+            QrInteractionState.available;
+    return ConfirmationFlowScaffold(
+      title: _title(l),
+      actions: [
+        if (available)
+          IconButton(
+            key: const Key('qr-presenter-refresh'),
+            tooltip: l.qrPresenterRefresh,
+            onPressed: _busy ? null : () => unawaited(_load()),
+            icon: const Icon(Icons.refresh),
+          ),
+      ],
+      footer: [
+        if (available) ...[
+          OutlinedButton.icon(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: true,
+                action: widget.action,
+              ),
+            ),
+            icon: const Icon(Icons.dialpad_outlined),
+            label: Text(l.confirmationCodeShow),
+          ),
+          if (supportsOfflineQr)
+            OfflineQrEntry(
+              listingId: widget.listingId,
+              interactionId: widget.interactionId,
+              preferredAction: widget.action,
+            ),
+        ],
+      ],
+      children: [
+        if (item != null && target != null)
+          MeetingConfirmationContext(
+            listing: target,
+            item: item,
+            action: widget.action,
+            viewerId: me,
+          ),
+        switch ((interaction, listing)) {
+          (AsyncData(value: final item), AsyncData(value: final target)) =>
+            _content(l, item, target, cities),
+          (AsyncError(:final error), _) ||
+          (_, AsyncError(:final error)) => _loadFailure(l, error),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ],
     );
   }
 
@@ -301,78 +365,50 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
       });
     }
     final validUntil = _validUntil;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final document = validUntil != null && clock.now().isBefore(validUntil)
+        ? _document
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.md,
       children: [
-        Text(_intro(l), textAlign: TextAlign.center),
-        if (supportsOfflineQr)
-          Text(l.offlineQrHint, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
         if (_error case final error?)
-          Text(
-            error,
+          InlineNotice(
+            message: error,
+            tone: NoticeTone.error,
             key: const Key('qr-presenter-error'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (_warning case final warning?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              warning,
-              key: const Key('qr-presenter-warning'),
-              textAlign: TextAlign.center,
-            ),
+          InlineNotice(
+            message: warning,
+            tone: NoticeTone.warning,
+            key: const Key('qr-presenter-warning'),
           ),
-        if (_document case final document?) ...[
-          MeetingQrCode(
-            key: const Key('qr-presenter-code'),
-            document: document,
-          ),
-          if (validUntil != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              l.qrPresenterValidUntil(
-                _cityTime(l, validUntil, listing, cities),
+        if (document != null) ...[
+          ConfirmationSurface(
+            children: [
+              Text(_intro(l), textAlign: TextAlign.center),
+              if (supportsOfflineQr)
+                Text(
+                  l.offlineQrHint,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              MeetingQrCode(
+                key: const Key('qr-presenter-code'),
+                document: document,
+                size: MediaQuery.sizeOf(context).width < 480 ? 224 : 300,
               ),
-              key: const Key('qr-presenter-valid-until'),
-              textAlign: TextAlign.center,
+            ],
+          ),
+          ConfirmationTimeNotice(
+            key: const Key('qr-presenter-valid-until'),
+            message: l.qrPresenterValidUntil(
+              _cityTime(l, validUntil!, listing, cities),
             ),
-          ],
+          ),
         ] else if (_error == null)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 48),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        const SizedBox(height: 8),
-        if (supportsOfflineQr)
-          Center(
-            child: OfflineQrEntry(
-              listingId: widget.listingId,
-              interactionId: widget.interactionId,
-            ),
-          ),
-        Center(
-          child: TextButton.icon(
-            key: const Key('qr-presenter-refresh'),
-            onPressed: _busy ? null : () => unawaited(_load()),
-            icon: const Icon(Icons.refresh),
-            label: Text(l.qrPresenterRefresh),
-          ),
-        ),
-        Center(
-          child: OutlinedButton(
-            onPressed: () => context.pushReplacement(
-              confirmationCodePath(
-                widget.listingId,
-                widget.interactionId,
-                presenting: true,
-                action: widget.action,
-              ),
-            ),
-            child: Text(l.confirmationCodeShow),
-          ),
-        ),
+          const Center(child: CircularProgressIndicator()),
       ],
     );
   }
@@ -407,64 +443,45 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
         null,
       ),
     };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              state == QrInteractionState.completedWithQr
-                  ? Icons.verified_outlined
-                  : Icons.info_outline,
-              size: 40,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              key: const Key('qr-presenter-state'),
-              textAlign: TextAlign.center,
-            ),
-            if (detail != null) ...[
-              const SizedBox(height: 8),
-              Text(detail, textAlign: TextAlign.center),
-            ],
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CampusSpace.sm,
+      children: [
+        InlineNotice(
+          message: title,
+          key: const Key('qr-presenter-state'),
+          tone: state == QrInteractionState.completedWithQr
+              ? NoticeTone.success
+              : NoticeTone.information,
         ),
-      ),
+        if (detail != null) Text(detail),
+      ],
     );
   }
 
-  Widget _loadFailure(AppLocalizations l, Object error) {
-    final message = error is MeetingUnavailable
-        ? l.qrPresenterNotAccepted
-        : qrPresenterFailureMessage(l, error);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              message,
-              key: const Key('qr-presenter-load-error'),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          TextButton(
-            onPressed: () => unawaited(_load()),
-            child: Text(l.errorRetry),
-          ),
-          if (supportsOfflineQr && ApiFailure.from(error) is NetworkFailure)
-            OfflineQrEntry(
-              listingId: widget.listingId,
-              interactionId: widget.interactionId,
-            ),
-        ],
+  Widget _loadFailure(AppLocalizations l, Object error) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CampusSpace.sm,
+    children: [
+      InlineNotice(
+        message: error is MeetingUnavailable
+            ? l.qrPresenterNotAccepted
+            : qrPresenterFailureMessage(l, error),
+        tone: NoticeTone.error,
+        key: const Key('qr-presenter-load-error'),
       ),
-    );
-  }
+      FilledButton(
+        onPressed: () => unawaited(_load()),
+        child: Text(l.errorRetry),
+      ),
+      if (supportsOfflineQr && ApiFailure.from(error) is NetworkFailure)
+        OfflineQrEntry(
+          listingId: widget.listingId,
+          interactionId: widget.interactionId,
+          preferredAction: widget.action,
+        ),
+    ],
+  );
 
   String _title(AppLocalizations l) => switch (widget.action) {
     QrAction.completion => l.qrPresenterTitle,
