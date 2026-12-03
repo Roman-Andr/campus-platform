@@ -6,6 +6,9 @@ import 'visibility.dart';
 
 class EventInput {
   const EventInput({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
     this.visibility = Visibility.city,
@@ -27,6 +30,15 @@ class EventInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return EventInput(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       visibility: json.containsKey("visibility")
@@ -47,6 +59,11 @@ class EventInput {
       capacity: _readJsonInteger(json["capacity"]),
     );
   }
+
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
 
   final String title;
 
@@ -71,6 +88,8 @@ class EventInput {
   final int capacity;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "visibility",
@@ -84,6 +103,10 @@ class EventInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "visibility": this.visibility.toJson(),

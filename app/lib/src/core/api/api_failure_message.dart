@@ -40,6 +40,8 @@ String apiFailureMessage(
           ProblemCodeValue.listingContentInvalid,
     ) =>
       l10n.errorValidation,
+    ProblemCodeKnown(value: ProblemCodeValue.trustThreshold) =>
+      l10n.listingTrustRejected,
     ProblemCodeKnown(value: ProblemCodeValue.listingConflict) =>
       l10n.listingConflict,
     ProblemCodeKnown(value: ProblemCodeValue.listingForbidden) =>

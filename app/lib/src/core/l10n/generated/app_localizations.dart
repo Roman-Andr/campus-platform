@@ -7814,6 +7814,66 @@ abstract class AppLocalizations {
   /// **'Приложить выбранные'**
   String get complaintUseMessages;
 
+  /// Trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Порог доверия'**
+  String get listingTrustTitle;
+
+  /// Minimum completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Минимум завершённых взаимодействий'**
+  String get listingTrustMinimum;
+
+  /// At least {count} completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённых взаимодействий не меньше {count}'**
+  String listingTrustMinimumValue(int count);
+
+  /// No uncontested no-shows
+  ///
+  /// In ru, this message translates to:
+  /// **'Без неоспоренных неявок'**
+  String get listingTrustNoShows;
+
+  /// Too few reviews
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало отзывов'**
+  String get listingTrustFewReviews;
+
+  /// Rating: {rating}
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг: {rating}'**
+  String listingTrustRating(double rating);
+
+  /// Completed interactions: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершено взаимодействий: {count}'**
+  String listingTrustCompleted(int count);
+
+  /// Uncontested no-shows: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Неоспоренных неявок: {count}'**
+  String listingTrustNoShowCount(int count);
+
+  /// Does not meet trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проходит порог доверия'**
+  String get listingTrustDoesNotMeet;
+
+  /// You do not meet this listing’s trust requirements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы не проходите порог доверия для этого объявления.'**
+  String get listingTrustRejected;
+
   /// Verified
   ///
   /// In ru, this message translates to:

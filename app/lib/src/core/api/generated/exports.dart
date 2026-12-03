@@ -168,6 +168,7 @@ export 'event_no_shows/models/event_no_show_output.dart';
 export 'listings/listings_client.dart';
 export 'listings/models/actual_purchase_price.dart';
 export 'listings/models/actual_purchase_price_price_per_unit.dart';
+export 'listings/models/applicant_trust.dart';
 export 'listings/models/attendance_mode.dart';
 export 'listings/models/audience.dart';
 export 'listings/models/cancel_listing_request.dart';

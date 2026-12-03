@@ -2,6 +2,9 @@
 
 class EventEdit {
   const EventEdit({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.version,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -18,6 +21,15 @@ class EventEdit {
       throw ArgumentError('Unexpected JSON property.');
     }
     return EventEdit(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       version: _readJsonInteger(json["version"]),
       startsAt: DateTime.parse(json["starts_at"] as String).toUtc(),
       endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
@@ -25,6 +37,11 @@ class EventEdit {
       capacity: _readJsonInteger(json["capacity"]),
     );
   }
+
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
 
   final int version;
 
@@ -39,6 +56,8 @@ class EventEdit {
   final int capacity;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "version",
     "starts_at",
     "ends_at",
@@ -47,6 +66,10 @@ class EventEdit {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "version": this.version,
     "starts_at": this.startsAt.toUtc().toIso8601String(),
     "ends_at": this.endsAt.toUtc().toIso8601String(),

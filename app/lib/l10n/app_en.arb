@@ -2606,6 +2606,16 @@
   "@complaintChooseMessages": {},
   "complaintUseMessages": "Attach selected",
   "@complaintUseMessages": {},
+  "listingTrustTitle": "Trust requirements",
+  "listingTrustMinimum": "Minimum completed interactions",
+  "listingTrustMinimumValue": "At least {count} completed interactions",
+  "listingTrustNoShows": "No uncontested no-shows",
+  "listingTrustFewReviews": "Too few reviews",
+  "listingTrustRating": "Rating: {rating}",
+  "listingTrustCompleted": "Completed interactions: {count}",
+  "listingTrustNoShowCount": "Uncontested no-shows: {count}",
+  "listingTrustDoesNotMeet": "Does not meet trust requirements",
+  "listingTrustRejected": "You do not meet this listing’s trust requirements.",
   "affiliationConfirmed": "Verified",
   "@affiliationConfirmed": {
     "description": "Verified"

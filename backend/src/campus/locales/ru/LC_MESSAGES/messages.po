@@ -1485,3 +1485,5 @@ msgstr "Срок вашего предложения места истёк."
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
 
+msgid "You do not meet this listing's trust requirements."
+msgstr "Вы не проходите порог доверия для этого объявления."

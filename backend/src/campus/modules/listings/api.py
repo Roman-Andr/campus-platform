@@ -21,6 +21,7 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -125,6 +126,7 @@ from campus.modules.listings.service import (
     listing_access,
     locked,
     mark_conditions_changed,
+    meets_trust_threshold,
     no_meeting_confirmations,
     no_meeting_time,
     normalized_cancellation_reason,
@@ -160,7 +162,23 @@ router = api_router(
 )
 
 
-class GiveawayInput(BaseModel):
+class TrustThresholdInput(BaseModel):
+    trust_min_completed: int | None = Field(
+        default=None,
+        ge=0,
+        le=2_147_483_647,
+        description="Minimum completed interactions, or zero for no minimum.",
+    )
+    trust_no_uncontested_no_shows: bool | None = None
+
+    def apply_trust_threshold(self, listing: Listing) -> None:
+        if self.trust_min_completed is not None:
+            listing.trust_min_completed = self.trust_min_completed
+        if self.trust_no_uncontested_no_shows is not None:
+            listing.trust_no_uncontested_no_shows = self.trust_no_uncontested_no_shows
+
+
+class GiveawayInput(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
     description: str
@@ -182,7 +200,7 @@ class LoanInput(GiveawayInput):
     )
 
 
-class SkillInput(BaseModel):
+class SkillInput(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
     description: str
@@ -224,7 +242,7 @@ class LessonAcceptInput(BaseModel):
     option_id: UUID
 
 
-class HelpRequestInput(BaseModel):
+class HelpRequestInput(TrustThresholdInput):
     """A help request stays relevant only until its author-set deadline."""
 
     model_config = ConfigDict(extra="forbid")
@@ -238,7 +256,7 @@ class HelpRequestInput(BaseModel):
     )
 
 
-class ListingEdit(BaseModel):
+class ListingEdit(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
     description: str
@@ -278,6 +296,8 @@ class ListingOutput(BaseModel):
     )
     pinned_until: Instant | None = None
     hidden_reason: str | None
+    trust_min_completed: int = 0
+    trust_no_uncontested_no_shows: bool = False
     event_starts_at: Instant | None = None
     event_ends_at: Instant | None = None
     event_location: str | None = None
@@ -407,11 +427,25 @@ class LessonOptionOutput(BaseModel):
     status: LessonOptionStatus
 
 
+class ApplicantTrust(BaseModel):
+    rating: float | None = Field(
+        description="Published rating; null when there are too few reviews."
+    )
+    completed_interactions: int
+    uncontested_no_shows: int
+    meets_threshold: bool
+
+
 class InteractionOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     listing_id: UUID
     participant_name: str
+    applicant_trust: ApplicantTrust | SkipJsonSchema[None] = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Trust information available to the listing author.",
+    )
     participant_id: UUID
     status: InteractionStatus
     stage: str | None
@@ -879,6 +913,7 @@ async def publish_giveaway(
         category_id=data.category_id,
         expires_at=None if data.draft else clock.now() + settings.listing_lifetime,
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     session.add(Item(listing_id=listing.id, mode="giveaway"))
@@ -936,6 +971,7 @@ async def publish_loan(
         expires_at=None if data.draft else clock.now() + settings.listing_lifetime,
         item=Item(mode="loan", loan_days=data.loan_days),
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     record(
@@ -988,6 +1024,7 @@ async def publish_help_request(
         category_id=data.category_id,
         expires_at=data.actual_until,
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     record(session, listing, user.id, "published", None)
@@ -1033,6 +1070,7 @@ async def publish_exchange(
         category_id=data.category_id,
         expires_at=None if data.draft else clock.now() + settings.listing_lifetime,
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     session.add(Item(listing_id=listing.id, mode="exchange"))
@@ -1118,6 +1156,7 @@ async def publish_skill(
         expires_at=None,
         skill=Skill(direction=data.direction),
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     record(session, listing, user.id, "published", None)
@@ -1436,6 +1475,33 @@ async def remove_favorite(
     )
 
 
+async def attach_applicant_trust(
+    session: DbSession,
+    listing: Listing,
+    items: Sequence[InteractionOutput],
+    settings: Settings,
+) -> None:
+    from campus.modules.reputation import profile_reputation, trust_counters  # noqa: PLC0415
+
+    summaries: dict[UUID, ApplicantTrust] = {}
+    moment = clock.now()
+    for item in items:
+        if item.participant_id not in summaries:
+            reputation = await profile_reputation(
+                session, item.participant_id, settings
+            )
+            completed, no_shows = await trust_counters(
+                session, item.participant_id, moment
+            )
+            summaries[item.participant_id] = ApplicantTrust(
+                rating=reputation.rating,
+                completed_interactions=completed,
+                uncontested_no_shows=no_shows,
+                meets_threshold=meets_trust_threshold(listing, completed, no_shows),
+            )
+        item.applicant_trust = summaries[item.participant_id]
+
+
 @router.get("/{listing_id}/interactions")
 async def listing_interactions(
     listing_id: UUID,
@@ -1455,13 +1521,16 @@ async def listing_interactions(
         {"created_at": Interaction.created_at},
         Interaction.id,
     )
-    return await paginate(
+    settings = request.app.state.settings
+    result = await paginate(
         session,
         query,
         page,
         InteractionOutput,
-        settings=request.app.state.settings,
+        settings=settings,
     )
+    await attach_applicant_trust(session, listing, result.items, settings)
+    return result
 
 
 class PublicationInput(BaseModel):
@@ -1607,6 +1676,13 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
             raise ProblemError(INVALID_CONTENT)
         listing.pinned_until = data.pinned_until
     check_text(data.title, data.description, request.app.state.settings)
+    if listing.kind != "publication":
+        data.apply_trust_threshold(listing)
+    elif (
+        data.trust_min_completed is not None
+        or data.trust_no_uncontested_no_shows is not None
+    ):
+        raise ProblemError(INVALID_CONTENT)
     listing.title, listing.description = data.title, data.description
     listing.version += 1
     record(session, listing, principal.user_id, "edited", listing.status)
@@ -1865,6 +1941,7 @@ async def offer_exchange(
 @router.get("/{listing_id}/exchange-offers")
 async def exchange_offers(
     listing_id: UUID,
+    request: Request,
     session: DbSession,
     principal: CurrentUser,
 ) -> ExchangeOfferList:
@@ -1879,9 +1956,12 @@ async def exchange_offers(
     if principal.user_id != listing.author_id:
         query = query.where(Interaction.participant_id == principal.user_id)
     rows = await session.scalars(query.order_by(Interaction.created_at, Interaction.id))
-    return ExchangeOfferList(
-        items=[InteractionOutput.model_validate(row) for row in rows]
-    )
+    items = [InteractionOutput.model_validate(row) for row in rows]
+    if principal.user_id == listing.author_id:
+        await attach_applicant_trust(
+            session, listing, items, request.app.state.settings
+        )
+    return ExchangeOfferList(items=items)
 
 
 @router.post("/{listing_id}/lessons", status_code=201)
