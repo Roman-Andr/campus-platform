@@ -2,9 +2,9 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
-import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/notification_route.dart';
+import 'package:campus/src/features/disputes/presentation/dispute_attachments.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_form.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_screen.dart';
 import 'package:campus/src/features/disputes/presentation/interaction_disputes.dart';
@@ -38,7 +38,6 @@ Future<void> pumpFlow(
   Brightness brightness = Brightness.light,
   Widget? home,
   Future<void> Function()? reloadSubject,
-  PhotoImageFactory? photoImageFactory,
   List<Override> overrides = const [],
   Size size = const Size(390, 844),
 }) async {
@@ -81,7 +80,7 @@ Future<void> pumpFlow(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...apiOverrides(adapter: adapter, photoImageFactory: photoImageFactory),
+        ...apiOverrides(adapter: adapter),
         ...overrides,
       ],
       child: MaterialApp.router(
@@ -231,7 +230,8 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final photos = PhotoServer(verdicts: {'file-1': null});
     final picker = FakePhotoPicker(files: [photoFile('a.png')]);
-    final images = <(String, String)>{};
+    final images = <String>[];
+    final memoryImage = MemoryImage(transparentPng);
     final payload = disputeJson(attachmentFileIds: ['file-2']);
     const attachmentPath = '/api/v1/disputes/dispute-1/attachments/file-2';
     var rejectSubmission = true;
@@ -247,10 +247,7 @@ void main() {
           '/api/v1/disputes' => jsonBody(201, payload),
           '/api/v1/disputes/dispute-1' => jsonBody(200, payload),
           '/api/v1/listings/listing-1' => jsonBody(200, listing.toJson()),
-          attachmentPath when denyAttachment => problemBody(
-            404,
-            'dispute_attachment_not_found',
-          ),
+          attachmentPath when denyAttachment => problemBody(404, 'not_found'),
           attachmentPath => jsonBody(200, grant),
           _ => photos.handle(options) ?? problemBody(404, 'not_found'),
         };
@@ -271,11 +268,11 @@ void main() {
       overrides: [
         photoConfigProvider.overrideWithValue(testPhotoConfig),
         photoPickerProvider.overrideWithValue(picker),
+        disputePhotoImageFactoryProvider.overrideWithValue((url) {
+          images.add(url);
+          return memoryImage;
+        }),
       ],
-      photoImageFactory: (url, {required cacheKey}) {
-        images.add((url, cacheKey));
-        return MemoryImage(transparentPng);
-      },
     );
     await tester.tap(find.text('Start dispute'));
     await tester.pumpAndSettle();
@@ -322,9 +319,25 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, l.errorRetry));
     await tester.pumpAndSettle();
     expect(reads().map((request) => request.method), ['GET', 'GET']);
-    expect(images.single.$1, grant['url']);
-    expect(images.single.$2, startsWith('dispute:dispute-1:file-2:'));
-    expect(find.byType(CampusPhoto), findsOneWidget);
+    expect(images, [grant['url']]);
+    bool cached() =>
+        tester.binding.imageCache.statusForKey(memoryImage).tracked;
+    expect(cached(), isTrue);
+
+    final closeLabel = MaterialLocalizations.of(
+      tester.element(find.byType(AlertDialog)),
+    ).closeButtonLabel;
+    await tester.tap(find.widgetWithText(TextButton, closeLabel));
+    await tester.pumpAndSettle();
+    expect(cached(), isFalse);
+
+    denyAttachment = true;
+    await tapKey('dispute-attachment-0');
+    await tester.pumpAndSettle();
+    expect(reads().map((request) => request.method), ['GET', 'GET', 'GET']);
+    expect(find.text(l.disputeAttachmentUnavailable), findsOneWidget);
+    expect(images, [grant['url']]);
+    expect(cached(), isFalse);
     expect(tester.takeException(), isNull);
   });
 

@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/photos/photo_image.dart';
+import '../../../core/photos/photo_image.dart' show PhotoPlaceholder;
 import '../application/disputes.dart';
+
+final disputePhotoImageFactoryProvider =
+    Provider<ImageProvider Function(String)>((ref) => NetworkImage.new);
 
 class DisputeAttachments extends StatelessWidget {
   const DisputeAttachments({
@@ -60,21 +65,18 @@ class _AttachmentDialog extends ConsumerWidget {
       title: Text(title),
       scrollable: true,
       content: switch (result) {
-        AsyncData(:final value) => SizedBox(
+        AsyncData(isLoading: false, :final value) => SizedBox(
           width: 360,
           child: AspectRatio(
             aspectRatio: 1,
-            child: CampusPhoto(
+            child: _DisputePhoto(
+              key: ObjectKey(value),
               url: value.url,
-              // A fresh grant gets its own cache entry, even for the same file.
-              cacheKey:
-                  'dispute:$disputeId:$fileId:${value.expiresAt.microsecondsSinceEpoch}',
-              fit: BoxFit.contain,
-              semanticLabel: title,
+              label: title,
             ),
           ),
         ),
-        AsyncError() => Text(l.disputeAttachmentUnavailable),
+        AsyncError(isLoading: false) => Text(l.disputeAttachmentUnavailable),
         _ => const Center(child: CircularProgressIndicator()),
       },
       actions: [
@@ -90,4 +92,36 @@ class _AttachmentDialog extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _DisputePhoto extends ConsumerStatefulWidget {
+  const _DisputePhoto({required this.url, required this.label, super.key});
+
+  final String url;
+  final String label;
+
+  @override
+  ConsumerState<_DisputePhoto> createState() => _DisputePhotoState();
+}
+
+class _DisputePhotoState extends ConsumerState<_DisputePhoto> {
+  // NetworkImage has no disk cache. Drop the decoded or pending entry when
+  // the dialog closes or the current grant is replaced.
+  late final _image = ref.read(disputePhotoImageFactoryProvider)(widget.url);
+
+  @override
+  void dispose() {
+    unawaited(_image.evict());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: _image,
+    fit: BoxFit.contain,
+    semanticLabel: widget.label,
+    frameBuilder: (context, child, frame, synchronous) =>
+        frame == null && !synchronous ? const PhotoPlaceholder() : child,
+    errorBuilder: (context, error, stackTrace) => const PhotoPlaceholder(),
+  );
 }
