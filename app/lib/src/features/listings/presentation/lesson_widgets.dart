@@ -865,7 +865,7 @@ class LessonParticipationCard extends ConsumerWidget {
             label: l.reservationCancel,
             filled: false,
             run: () async {
-              await ensureParticipantCancellation(
+              final reason = await participantCancellationReason(
                 context,
                 ref,
                 listingId: listing.id,
@@ -877,8 +877,9 @@ class LessonParticipationCard extends ConsumerWidget {
                   .transitionInteraction(
                     listingId: listing.id,
                     interactionId: item.id,
-                    body: const TransitionInput(
+                    body: TransitionInput(
                       status: InteractionStatus.cancelled,
+                      reason: reason,
                     ),
                   );
             },

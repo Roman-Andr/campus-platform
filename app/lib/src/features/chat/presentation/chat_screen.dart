@@ -755,6 +755,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   lastReadSequence: user == null
                       ? null
                       : chat?.readState?.lastReadSequence,
+                  peerReadThrough: blocked ? null : chat?.peerReadThrough,
                   contextCard: hasListingCard && !keyboardOpen
                       ? ConversationContextCard(
                           title: listingTitle,
@@ -788,6 +789,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     required bool blocked,
     required ChatActivity activity,
     required int? lastReadSequence,
+    required int? peerReadThrough,
     required Widget? contextCard,
   }) {
     final l10n = context.l10n;
@@ -887,13 +889,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             final mine = item.senderId == user?.id;
             final target =
                 _targetSequence != null && item.sequence == _targetSequence;
+            final readByPeer =
+                mine &&
+                peerReadThrough != null &&
+                item.sequence != null &&
+                item.sequence! <= peerReadThrough;
             final delivery = switch (outgoing) {
               OutgoingChatMessage(state: OutgoingChatState.failed) =>
                 MessageDelivery.failed,
               final outgoing? when queue.sending.contains(outgoing.localId) =>
                 MessageDelivery.sending,
               _? => MessageDelivery.waiting,
-              null when readThrough != null && item.sequence == readThrough =>
+              null
+                  when readByPeer ||
+                      (readThrough != null && item.sequence == readThrough) =>
                 MessageDelivery.read,
               null => null,
             };
@@ -918,7 +927,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 MessageDelivery.sending => l10n.chatMessageSending,
                 MessageDelivery.failed => l10n.chatMessageFailed,
-                MessageDelivery.read => l10n.chatIncomingRead,
+                MessageDelivery.read =>
+                  readByPeer ? l10n.chatOutgoingRead : l10n.chatIncomingRead,
                 null => null,
               },
               quote: item.replyToId == null

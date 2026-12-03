@@ -1,7 +1,7 @@
 """Add durable data export requests.
 
 Revision ID: 79a000000001
-Revises: 99a000000001
+Revises: 480a00000001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "79a000000001"
-down_revision = "99a000000001"
+down_revision = "480a00000001"
 branch_labels = None
 depends_on = None
 

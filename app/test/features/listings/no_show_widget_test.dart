@@ -338,6 +338,8 @@ class FakeEventNoShowBackend {
     'city_timezone': cityTimezone,
   };
 
+  String? ownVoteReason;
+
   Map<String, Object?> state() => {
     'listing_id': listingId,
     'organizer_id': authorId,
@@ -354,6 +356,8 @@ class FakeEventNoShowBackend {
     'can_vote': canVote && viewer != authorId,
     'can_dispute': canDispute && viewer == authorId,
     'voted': voted,
+    'own_vote_reason': ownVoteReason,
+    'vote_reason_max_length': 500,
     'server_time': clock.now().toUtc().toIso8601String(),
   };
 
@@ -392,6 +396,10 @@ class FakeEventNoShowBackend {
       if (problem != null) return problemBody(409, problem);
       if (!voted) {
         voted = true;
+        if (options.data case final String data) {
+          ownVoteReason =
+              (jsonDecode(data) as Map<String, Object?>)['reason'] as String?;
+        }
         votes += 1;
         if (votes >= threshold && threshold > 0) {
           notHeld = true;
@@ -813,11 +821,17 @@ void main() {
       );
 
       expect(find.text('Votes: 0 of 2 needed · 4 registered'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('event-no-show-vote-reason')),
+        '  The room was locked.  ',
+      );
       await tester.tap(find.byKey(const Key('event-no-show-vote')));
       await settle(tester);
 
       final post = sentTo(server, 'POST', '${backend.statePath}/votes').single;
       expect(post.headers['Idempotency-Key'], isA<String>());
+      expect(post.json, {'reason': 'The room was locked.'});
+      expect(find.text('Reason: The room was locked.'), findsOneWidget);
       expect(find.text('Votes: 1 of 2 needed · 4 registered'), findsOneWidget);
       expect(find.byKey(const Key('event-no-show-voted')), findsOneWidget);
       expect(find.byKey(const Key('event-no-show-vote')), findsNothing);

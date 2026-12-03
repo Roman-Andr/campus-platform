@@ -108,7 +108,8 @@ class ChatStore {
     int revision,
   ) async {
     final key = (owner, chat.id);
-    final previous = (await _loadDialog(owner, chat.id))?.readState;
+    final cached = await _loadDialog(owner, chat.id);
+    final previous = cached?.readState;
     final incoming = chat.readState;
     if (previous != null &&
         (incoming == null ||
@@ -119,6 +120,7 @@ class ChatStore {
     } else if (incoming != null) {
       _readRevisions[key] = revision;
     }
+    chat = chat.preservePeerRead(cached);
     await db
         .into(db.chatDialogs)
         .insertOnConflictUpdate(

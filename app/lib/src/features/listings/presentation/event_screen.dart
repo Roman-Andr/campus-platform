@@ -587,7 +587,7 @@ class EventSeatSection extends ConsumerWidget {
                   filled: false,
                   failureMessage: eventFailureMessage,
                   run: () async {
-                    await ensureParticipantCancellation(
+                    final reason = await participantCancellationReason(
                       context,
                       ref,
                       listingId: seat.listing.id,
@@ -599,8 +599,9 @@ class EventSeatSection extends ConsumerWidget {
                         .transitionInteraction(
                           listingId: seat.listing.id,
                           interactionId: interaction.id,
-                          body: const TransitionInput(
+                          body: TransitionInput(
                             status: InteractionStatus.cancelled,
+                            reason: reason,
                           ),
                         );
                     if (context.mounted) {

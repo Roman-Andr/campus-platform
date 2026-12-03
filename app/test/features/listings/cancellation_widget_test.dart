@@ -218,9 +218,16 @@ void main() {
     );
     expect(transitions, isEmpty);
 
+    await tester.enterText(
+      find.byKey(const Key('interaction-cancel-reason')),
+      '  Timetable conflict  ',
+    );
     await tester.tap(find.byKey(const Key('interaction-cancel-confirm')));
     await tester.pumpAndSettle();
-    expect(transitions.single, {'status': 'cancelled'});
+    expect(transitions.single, {
+      'status': 'cancelled',
+      'reason': 'Timetable conflict',
+    });
   });
 
   testWidgets('a safe participant cancellation has no late warning', (
@@ -241,7 +248,15 @@ void main() {
     await tester.tap(cancel);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('late-cancellation-warning')), findsNothing);
-    expect(find.byKey(const Key('interaction-cancel-confirm')), findsNothing);
+    expect(transitions, isEmpty);
+    await tester.tap(find.byKey(const Key('interaction-cancel-keep')));
+    await tester.pumpAndSettle();
+    expect(transitions, isEmpty);
+
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('interaction-cancel-confirm')));
+    await tester.pumpAndSettle();
     expect(transitions.single, {'status': 'cancelled'});
   });
 

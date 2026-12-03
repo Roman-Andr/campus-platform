@@ -988,6 +988,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get interactionCancelOptionalReason =>
+      'Cancellation reason (optional)';
+
+  @override
+  String get interactionCancelReasonVisibility =>
+      'The other party can see this in the timeline.';
+
+  @override
   String get interactionCancelTitle => 'Cancel the interaction?';
 
   @override
@@ -1516,6 +1524,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerDeclined => 'Offer declined.';
+
+  @override
+  String get offerRevoked => 'The place offer was withdrawn.';
 
   @override
   String get offerUnavailable => 'This offer is no longer available.';
@@ -2389,6 +2400,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatIncomingRead => 'Read by you';
+
+  @override
+  String get chatOutgoingRead => 'Read by recipient';
 
   @override
   String get chatGroupInputHint => 'Message the group';
@@ -3550,6 +3564,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventNoShowVoteWindowClosed =>
       'Voting is closed: more than a week has passed since the event.';
+
+  @override
+  String get eventNoShowOptionalReason => 'Reason (optional)';
+
+  @override
+  String get eventNoShowReasonVisibility => 'Only you can see this reason.';
 
   @override
   String get eventNoShowVoteAction => 'Vote: it did not take place';

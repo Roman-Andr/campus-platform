@@ -13,6 +13,7 @@ class WaitlistEntryOutput {
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.offeredAt,
+    this.offerRevision,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.offerExpiresAt,
@@ -53,6 +54,9 @@ class WaitlistEntryOutput {
       offeredAt: json["offered_at"] == null
           ? null
           : DateTime.parse(json["offered_at"] as String).toUtc(),
+      offerRevision: json.containsKey("offer_revision")
+          ? json["offer_revision"] as String?
+          : null,
       offerExpiresAt: json["offer_expires_at"] == null
           ? null
           : DateTime.parse(json["offer_expires_at"] as String).toUtc(),
@@ -90,6 +94,8 @@ class WaitlistEntryOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? offeredAt;
 
+  final String? offerRevision;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? offerExpiresAt;
 
@@ -112,6 +118,7 @@ class WaitlistEntryOutput {
     "status",
     "position",
     "offered_at",
+    "offer_revision",
     "offer_expires_at",
     "interaction_id",
     "units",
@@ -131,6 +138,7 @@ class WaitlistEntryOutput {
     "status": this.status.toJson(),
     if (this.position != null) "position": this.position,
     "offered_at": this.offeredAt?.toUtc().toIso8601String(),
+    if (this.offerRevision != null) "offer_revision": this.offerRevision,
     "offer_expires_at": this.offerExpiresAt?.toUtc().toIso8601String(),
     "interaction_id": this.interactionId,
     if (this.units != null) "units": this.units,

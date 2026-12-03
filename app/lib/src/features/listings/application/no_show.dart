@@ -207,13 +207,17 @@ class EventNoShow extends _$EventNoShow {
   }
 
   /// Votes that the event did not take place.
-  Future<EventNoShowOutput> vote({required String idempotencyKey}) async {
+  Future<EventNoShowOutput> vote({
+    required String? reason,
+    required String idempotencyKey,
+  }) async {
     final output = await _attempt(
       () => ref
           .read(campusApiProvider)
           .eventNoShows
           .voteEvent(
             listingId: listingId,
+            body: reason == null ? null : EventNoShowVoteInput(reason: reason),
             options: Options(headers: {idempotencyKeyHeader: idempotencyKey}),
           ),
     );
