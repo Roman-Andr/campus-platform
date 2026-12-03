@@ -143,6 +143,9 @@ class Session(Entity):
     device_name: Mapped[str | None] = mapped_column(String(100))
     platform: Mapped[str] = mapped_column(String(16))
     revoked_at: Mapped[datetime | None]
+    revoked_by_block_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("moderation_account_block.id", ondelete="SET NULL")
+    )
     # When a web panel session passed the second factor; empty otherwise.
     second_factor_at: Mapped[datetime | None]
 
