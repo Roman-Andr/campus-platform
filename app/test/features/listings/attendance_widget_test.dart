@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/realtime/fake_centrifuge.dart';
+import '../../helpers/confirmation_privacy.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
@@ -506,6 +507,67 @@ void main() {
     (organizerId, 'scan', 'scan', 'self', 'Petr Petrov is marked present.'),
     (participantId, 'self', 'self', 'scan', 'You are marked at the event.'),
   ]) {
+    testWidgets('attendance $endpoint protects the native manual input', (
+      tester,
+    ) async {
+      final acknowledgement = Completer<bool>();
+      final commands = mockConfirmationPrivacy(tester, acknowledgement);
+      final input = find.byKey(Key('attendance-$endpoint-code'));
+      final submit = find.byKey(Key('attendance-$endpoint-submit'));
+      final backend = FakeAttendanceBackend(mode: mode);
+      final (_, server) = await open(
+        tester,
+        backend,
+        '/event/event-1/attendance',
+        viewer: viewer,
+      );
+      expect(commands, [true]);
+      expect(input, findsNothing);
+
+      acknowledgement.complete(true);
+      await settle(tester);
+      const code = 'attendance-fixture';
+      await tester.ensureVisible(input);
+      await tester.enterText(input, code);
+      await settle(tester);
+      final editable = find.descendant(
+        of: input,
+        matching: find.byType(EditableText),
+      );
+      final state = tester.state<EditableTextState>(editable);
+      final field = tester.widget<TextField>(input);
+      expect(field.focusNode!.hasFocus, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settle(tester);
+      expect(input, findsNothing);
+      expect(field.focusNode!.hasFocus, isFalse);
+      expect(commands, [true]);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(tester.state<EditableTextState>(editable), same(state));
+      expect(field.focusNode!.hasFocus, isTrue);
+      expect(field.controller!.text == code, isTrue);
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await settle(tester);
+      expect(
+        sentTo(
+              server,
+              'POST',
+              '$attendancePath/$endpoint',
+            ).single.json['code'] ==
+            code,
+        isTrue,
+      );
+      expect(sentTo(server, 'POST', '$attendancePath/$otherEndpoint'), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(commands, [true, false]);
+    });
+
     testWidgets('attendance camera uses the $endpoint endpoint for its role', (
       tester,
     ) async {

@@ -709,7 +709,7 @@ class _AttendanceContext extends StatelessWidget {
   );
 }
 
-class _AttendanceScanInput extends ConsumerWidget {
+class _AttendanceScanInput extends ConsumerStatefulWidget {
   const _AttendanceScanInput({
     required this.controller,
     required this.busy,
@@ -738,18 +738,32 @@ class _AttendanceScanInput extends ConsumerWidget {
   final Key submitKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AttendanceScanInput> createState() =>
+      _AttendanceScanInputState();
+}
+
+class _AttendanceScanInputState extends ConsumerState<_AttendanceScanInput> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
     return ConfirmationSurface(
       children: [
-        Text(hint),
-        if (cameraOpen) ...[
+        Text(widget.hint),
+        if (widget.cameraOpen) ...[
           ConfirmationCameraFrame(
-            child: ref.watch(qrCameraBuilderProvider)(context, onDetect),
+            child: ref.watch(qrCameraBuilderProvider)(context, widget.onDetect),
           ),
           OutlinedButton.icon(
             key: const Key('attendance-camera-toggle'),
-            onPressed: busy ? null : onToggleCamera,
+            onPressed: widget.busy ? null : widget.onToggleCamera,
             icon: const Icon(Icons.keyboard_outlined),
             label: Text(l.attendanceManualCode),
           ),
@@ -757,26 +771,33 @@ class _AttendanceScanInput extends ConsumerWidget {
           if (qrCameraSupported())
             FilledButton.icon(
               key: const Key('attendance-camera-toggle'),
-              onPressed: busy ? null : onToggleCamera,
+              onPressed: widget.busy ? null : widget.onToggleCamera,
               icon: const Icon(Icons.qr_code_scanner),
               label: Text(l.attendanceScanCamera),
             )
           else
             InlineNotice(message: l.qrScannerCameraUnsupported),
-          TextField(
-            key: inputKey,
-            controller: controller,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLength: 1024,
-            decoration: InputDecoration(labelText: label, counterText: ''),
-            onSubmitted: (_) => onSubmit(),
+          PrivateConfirmation.input(
+            focusNode: _focus,
+            child: TextField(
+              key: widget.inputKey,
+              controller: widget.controller,
+              focusNode: _focus,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 1024,
+              decoration: InputDecoration(
+                labelText: widget.label,
+                counterText: '',
+              ),
+              onSubmitted: (_) => widget.onSubmit(),
+            ),
           ),
           FilledButton.tonal(
-            key: submitKey,
-            onPressed: busy ? null : onSubmit,
-            child: Text(submit),
+            key: widget.submitKey,
+            onPressed: widget.busy ? null : widget.onSubmit,
+            child: Text(widget.submit),
           ),
         ],
       ],

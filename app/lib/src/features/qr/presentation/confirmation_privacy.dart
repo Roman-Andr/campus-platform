@@ -6,7 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _channel = MethodChannel('campus/confirmation_privacy');
-bool get _android => !kIsWeb && Platform.isAndroid;
+
+@visibleForTesting
+bool debugUseAndroidConfirmationPrivacy = false;
+
+bool get _android =>
+    !kIsWeb &&
+    (Platform.isAndroid || (kDebugMode && debugUseAndroidConfirmationPrivacy));
 
 int _visibleSurfaces = 0;
 Future<bool>? _protection;
@@ -46,11 +52,28 @@ class PrivateConfirmation extends StatefulWidget {
     this.placeholder = const SizedBox.shrink(),
     this.keepMountedWhenInactive = false,
     super.key,
-  });
+  }) : inputFocusNode = null,
+       available = true;
+
+  const PrivateConfirmation.input({
+    required this.child,
+    required FocusNode focusNode,
+    this.available = true,
+    super.key,
+  }) : inputFocusNode = focusNode,
+       keepMountedWhenInactive = true,
+       placeholder = const SizedBox(
+         height: kMinInteractiveDimension,
+         child: Icon(Icons.lock_outline),
+       );
 
   final Widget child;
   final Widget placeholder;
   final bool keepMountedWhenInactive;
+
+  /// Keeps a native editor mounted and restores its focus on return.
+  final FocusNode? inputFocusNode;
+  final bool available;
 
   @override
   State<PrivateConfirmation> createState() => _PrivateConfirmationState();
@@ -63,6 +86,10 @@ class _PrivateConfirmationState extends State<PrivateConfirmation>
   bool _held = false;
   bool _protected = false;
   bool _hasPresented = false;
+  bool _restoreInputFocus = false;
+
+  bool get _visible =>
+      widget.available && _current && _foreground && (!_android || _protected);
 
   @override
   void initState() {
@@ -92,13 +119,20 @@ class _PrivateConfirmationState extends State<PrivateConfirmation>
 
   void _sync() {
     if (!_android) return;
-    final active = _current && _foreground;
+    // The OS can suspend Flutter before the hidden editor's frame is drawn.
+    // Keep the window protected while a mounted editor is in the background.
+    final active =
+        _current &&
+        (_foreground || (_protected && widget.inputFocusNode != null));
     if (_held == active) return;
     _held = active;
     if (active) {
+      final protection = _protect();
       unawaited(
-        _protect().then((protected) {
-          if (mounted && _held) setState(() => _protected = protected);
+        protection.then((protected) {
+          if (mounted && _held && identical(_protection, protection)) {
+            setState(() => _protected = protected);
+          }
         }),
       );
     } else {
@@ -116,16 +150,33 @@ class _PrivateConfirmationState extends State<PrivateConfirmation>
 
   @override
   Widget build(BuildContext context) {
-    final visible = _current && _foreground && (!_android || _protected);
+    final visible = _visible;
+    final focus = widget.inputFocusNode;
+    if (!visible && (focus?.hasFocus ?? false)) _restoreInputFocus = true;
+    if (visible && _restoreInputFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _visible && _restoreInputFocus) {
+          _restoreInputFocus = false;
+          widget.inputFocusNode?.requestFocus();
+        }
+      });
+    }
+
     if (visible) _hasPresented = true;
-    if (!widget.keepMountedWhenInactive || !_current || !_hasPresented) {
+    if (!_hasPresented ||
+        !widget.keepMountedWhenInactive ||
+        (!_current && focus == null)) {
       return visible ? widget.child : widget.placeholder;
     }
-    return Visibility(
+    final retained = Visibility(
       visible: visible,
       maintainState: true,
-      replacement: widget.placeholder,
       child: widget.child,
+    );
+    if (focus == null) return retained;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [retained, if (!visible) widget.placeholder],
     );
   }
 }

@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/confirmation_privacy.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../listings/fixtures.dart';
@@ -210,6 +211,94 @@ void main() {
       expect(server.checks, hasLength(1));
     },
   );
+
+  testWidgets(
+    'manual input waits for Android protection and restores editing on resume',
+    (tester) async {
+      final acknowledgement = Completer<bool>();
+      final commands = mockConfirmationPrivacy(tester, acknowledgement);
+      tester.platformDispatcher.brieflyShowPasswordTestValue = true;
+      addTearDown(tester.platformDispatcher.resetBrieflyShowPassword);
+      final semantics = tester.ensureSemantics();
+      try {
+        final server = _Server();
+        server.confirm = (_) => server.accept();
+        final router = await _mount(tester, server);
+        await _open(tester, router);
+        expect(commands, [true]);
+        expect(_input, findsNothing);
+
+        acknowledgement.complete(true);
+        await tester.pumpAndSettle();
+        await tester.enterText(_input, _code.substring(0, 5));
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: _code,
+            selection: TextSelection.collapsed(offset: 6),
+          ),
+        );
+        await tester.pump();
+        final field = tester.widget<TextField>(_input);
+        final editable = find.descendant(
+          of: _input,
+          matching: find.byType(EditableText),
+        );
+        final state = tester.state<EditableTextState>(editable);
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(state.buildTextSpan().toPlainText().endsWith(_code[5]), isTrue);
+        final reading = tester.getSemantics(editable).getSemanticsData();
+        expect(reading.flagsCollection.isTextField, isTrue);
+        expect(reading.value, '•' * _code.length);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pumpAndSettle();
+        expect(_input, findsNothing);
+        expect(field.focusNode!.hasFocus, isFalse);
+        expect(commands, [true]);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.state<EditableTextState>(editable), same(state));
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(field.controller!.text == _code, isTrue);
+        expect(field.controller!.selection.baseOffset, _code.length);
+
+        await tester.tap(_check);
+        await tester.pumpAndSettle();
+        expect(server.checks.single.json['code'] == _code, isTrue);
+        expect(commands, [true, false]);
+      } finally {
+        if (tester.binding.lifecycleState != AppLifecycleState.resumed) {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+          await tester.pumpAndSettle();
+        }
+        semantics.dispose();
+      }
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets('manual input stays unavailable if Android denies protection', (
+    tester,
+  ) async {
+    final acknowledgement = Completer<bool>()..complete(false);
+    final commands = mockConfirmationPrivacy(tester, acknowledgement);
+    final router = await _mount(tester, _Server());
+    await _open(tester, router);
+    expect(commands, [true]);
+    expect(_input, findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(commands, [true, false]);
+  });
 
   testWidgets(
     'presenter uses the server TTL and hides the old code at expiry',

@@ -98,6 +98,7 @@ class ConfirmationCodeField extends StatelessWidget {
     required this.label,
     required this.onChanged,
     required this.onSubmitted,
+    this.available = true,
     super.key,
   });
 
@@ -107,9 +108,16 @@ class ConfirmationCodeField extends StatelessWidget {
   final String label;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
+  final bool available;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => PrivateConfirmation.input(
+    focusNode: focusNode,
+    available: available,
+    child: _layout(),
+  );
+
+  Widget _layout() => LayoutBuilder(
     builder: (context, constraints) {
       final theme = Theme.of(context);
       final colors = theme.colorScheme;

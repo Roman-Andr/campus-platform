@@ -173,7 +173,8 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
           _ => false,
         };
 
-    if (_refreshing || (loadError == null && (item == null || value == null))) {
+    if ((_refreshing && _flow.presenting) ||
+        (loadError == null && (item == null || value == null))) {
       children.add(const Center(child: CircularProgressIndicator()));
     } else if (loadError != null && !(acknowledged && retryableLoadError)) {
       children.add(
@@ -353,7 +354,7 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     final problem = codeProblem(operation.error);
     final exhausted = problem == ProblemCode.confirmationCodeAttemptsExceeded;
     final expired = problem == ProblemCode.confirmationCodeExpired;
-    final busy = operation.isLoading;
+    final busy = operation.isLoading || _refreshing;
     final retry = session.hasUnresolvedEntry && !busy;
     final canConfirm = !busy && !exhausted && _input.text.length == 6;
     if (!exhausted && !expired) {
@@ -373,6 +374,7 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
               controller: _input,
               focusNode: _focus,
               readOnly: busy || retry,
+              available: !_refreshing,
               label: l.confirmationCodeField,
               onChanged: (_) {
                 session.edit();
@@ -391,13 +393,15 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
     if (expired) {
       footer.add(
         FilledButton(
-          onPressed: () {
-            _input.clear();
-            session.edit();
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _focus.requestFocus();
-            });
-          },
+          onPressed: busy
+              ? null
+              : () {
+                  _input.clear();
+                  session.edit();
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _focus.requestFocus();
+                  });
+                },
           child: Text(l.confirmationCodeEnterNew),
         ),
       );
