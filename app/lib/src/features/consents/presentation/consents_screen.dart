@@ -14,6 +14,7 @@ import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/consents.dart';
 import 'consent_documents.dart';
+import 'consent_history.dart';
 
 class ConsentsScreen extends ConsumerStatefulWidget {
   const ConsentsScreen({this.requiredAcceptance = false, super.key});
@@ -102,6 +103,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
       if (!mounted) return;
       ref.invalidate(myProfileProvider);
       ref.invalidate(consentStatusProvider);
+      ref.invalidate(consentHistoryProvider);
       await ref.read(consentStatusProvider.future);
     });
   }
@@ -199,6 +201,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
             message: apiFailureMessage(l10n, error),
             tone: NoticeTone.error,
           ),
+        if (!widget.requiredAcceptance) const ConsentHistorySection(),
       ],
     );
   }

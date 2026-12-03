@@ -4298,6 +4298,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentCurrentDocuments => 'Действующие документы';
 
   @override
+  String get consentHistory => 'История согласий';
+
+  @override
+  String get consentHistoryLoading => 'Загрузка истории согласий';
+
+  @override
+  String get consentHistoryEmpty => 'Записей о согласиях пока нет';
+
+  @override
+  String get consentHistoryAccepted => 'Принято';
+
+  @override
+  String get consentHistoryRevoked => 'Отозвано';
+
+  @override
   String consentDocumentVersion(int version) {
     return 'Версия $version';
   }

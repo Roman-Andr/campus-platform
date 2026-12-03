@@ -4308,6 +4308,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentCurrentDocuments => 'Current documents';
 
   @override
+  String get consentHistory => 'Consent history';
+
+  @override
+  String get consentHistoryLoading => 'Loading consent history';
+
+  @override
+  String get consentHistoryEmpty => 'No consent decisions yet';
+
+  @override
+  String get consentHistoryAccepted => 'Accepted';
+
+  @override
+  String get consentHistoryRevoked => 'Revoked';
+
+  @override
   String consentDocumentVersion(int version) {
     return 'Version $version';
   }
