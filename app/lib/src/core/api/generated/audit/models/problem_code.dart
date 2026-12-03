@@ -49,6 +49,8 @@ enum ProblemCodeValue {
   consentRequired("consent_required"),
   deviceKeyConflict("device_key_conflict"),
   disputeActionInvalid("dispute_action_invalid"),
+  disputeAttachmentsInvalid("dispute_attachments_invalid"),
+  disputeAttachmentsUnavailable("dispute_attachments_unavailable"),
   disputeClosed("dispute_closed"),
   disputeForbidden("dispute_forbidden"),
   disputeKindInvalid("dispute_kind_invalid"),
@@ -352,6 +354,12 @@ sealed class ProblemCode {
   );
   static const disputeActionInvalid = ProblemCodeKnown(
     ProblemCodeValue.disputeActionInvalid,
+  );
+  static const disputeAttachmentsInvalid = ProblemCodeKnown(
+    ProblemCodeValue.disputeAttachmentsInvalid,
+  );
+  static const disputeAttachmentsUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.disputeAttachmentsUnavailable,
   );
   static const disputeClosed = ProblemCodeKnown(ProblemCodeValue.disputeClosed);
   static const disputeForbidden = ProblemCodeKnown(

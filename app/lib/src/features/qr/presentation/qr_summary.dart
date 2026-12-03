@@ -1,9 +1,12 @@
+import 'package:campus/src/features/qr/presentation/offline_qr_entry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/offline_qr_queue.dart';
 import '../domain/qr_availability.dart';
 import 'confirmation_code_screen.dart';
 import 'qr_presenter_screen.dart';
@@ -28,6 +31,7 @@ class QrConfirmationSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     if (qrInteractionState(kind, item) != QrInteractionState.available) {
       return const SizedBox.shrink();
     }
@@ -57,6 +61,7 @@ class QrConfirmationSummary extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(l.qrConfirmationHint),
+            if (offline) Text(l.offlineQrHint),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -76,6 +81,11 @@ class QrConfirmationSummary extends ConsumerWidget {
                   icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: Text(l.qrScanOpen),
                 ),
+                if (offline)
+                  OfflineQrEntry(
+                    listingId: item.listingId,
+                    interactionId: item.id,
+                  ),
               ],
             ),
             const SizedBox(height: 8),

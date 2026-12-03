@@ -13,6 +13,7 @@ import 'package:campus/src/features/listings/data/feed_filters_repository.dart';
 import 'package:campus/src/features/listings/data/listings_repository.dart';
 import 'package:campus/src/features/listings/data/my_cache.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
+import 'package:campus/src/features/qr/application/offline_qr_meeting.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/data/settings_repository.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
@@ -90,6 +91,10 @@ List<Override> _overrides(
 ) => [
   listingsCacheProvider.overrideWithValue(cache ?? InMemoryListingsCache()),
   myCacheProvider.overrideWithValue(myCache ?? InMemoryMyCache()),
+  offlineQrSavedMeetingsProvider.overrideWith((ref) => Stream.value(const {})),
+  offlineQrScannedMeetingsProvider.overrideWith(
+    (ref) => Stream.value(const []),
+  ),
   feedFiltersRepositoryProvider.overrideWithValue(
     filters ?? InMemoryFeedFiltersRepository(),
   ),

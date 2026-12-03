@@ -32,6 +32,12 @@ from campus.modules.listings import (
     Listing,
     ListingEvent,
 )
+from campus.modules.moderation.dispute_attachments import (
+    DisputeAttachmentsInput,
+    DisputePhotoOut,
+    attachment_file_ids,
+    read_dispute_photo,
+)
 from campus.modules.moderation.disputes import (
     DISPUTE_FORBIDDEN,
     DISPUTE_VERSION_CONFLICT,
@@ -169,12 +175,16 @@ class DisputeDetailOut(DisputeSummaryOut):
     marks: list[DisputeMarkOut]
     payment: DisputePaymentOut | None
     history: list[DisputeEventOut]
+    attachment_file_ids: list[UUID] = Field(
+        default_factory=list,
+        description=(
+            "IDs of the case's photos. Use its attachment endpoint to read them."
+        ),
+    )
 
 
-class DisputeOpenInput(BaseModel):
+class DisputeOpenInput(DisputeAttachmentsInput):
     """A participant opens a case about a disputed event."""
-
-    model_config = ConfigDict(extra="forbid")
 
     kind: DisputeKind
     listing_id: UUID
@@ -251,6 +261,7 @@ async def detail_of(
         marks=[DisputeMarkOut.model_validate(mark) for mark in marks],
         payment=None if claim is None else DisputePaymentOut.model_validate(claim),
         history=[DisputeEventOut.model_validate(event) for event in history],
+        attachment_file_ids=await attachment_file_ids(session, dispute.id),
     )
 
 
@@ -346,7 +357,33 @@ async def get_my_dispute(
     return await detail_of(session, dispute, participants, principal.user_id)
 
 
-@disputes_router.post("", status_code=201)
+@disputes_router.get(
+    "/{dispute_id}/attachments/{file_id}", responses={503: {"model": Problem}}
+)
+async def get_my_dispute_attachment(  # noqa: PLR0913, PLR0917 - request context
+    dispute_id: UUID,
+    file_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> DisputePhotoOut:
+    """Issue private, short-lived photo links to a party of the case."""
+    await load_case(session, dispute_id, viewer_id=principal.user_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await read_dispute_photo(
+        session, dispute_id, file_id, request.app.state.settings
+    )
+
+
+@disputes_router.post(
+    "",
+    status_code=201,
+    responses={
+        200: {"model": DisputeDetailOut, "description": "Existing dispute"},
+        503: {"model": Problem},
+    },
+)
 async def open_my_dispute(
     data: DisputeOpenInput,
     response: Response,
@@ -357,8 +394,8 @@ async def open_my_dispute(
     """Open one case about a disputed event.
 
     A repeated opening of the same event returns the existing case with 200
-    and never creates a second one. The seven-day window is counted from the
-    disputed event (the mark or the payment mark), not from the interaction.
+    with its original reason and attachments. The seven-day window is counted
+    from the disputed event (the mark or the payment mark).
     """
     opened = await open_dispute(
         session,
@@ -368,6 +405,7 @@ async def open_my_dispute(
         data.kind,
         data.reason,
         request.app.state.settings,
+        attachment_ids=data.attachment_file_ids,
     )
     dispute, _listing, participants = await load_case(
         session, opened.dispute.id, viewer_id=principal.user_id
@@ -423,6 +461,24 @@ async def admin_get_dispute(dispute_id: UUID, session: DbSession) -> DisputeDeta
     """One case with its parties, subject, chronology and resolution."""
     dispute, _listing, participants = await load_case(session, dispute_id)
     return await detail_of(session, dispute, participants, moderator=True)
+
+
+@disputes_admin_router.get(
+    "/{dispute_id}/attachments/{file_id}", responses={503: {"model": Problem}}
+)
+async def admin_get_dispute_attachment(
+    dispute_id: UUID,
+    file_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+) -> DisputePhotoOut:
+    """Issue private, short-lived photo links to a moderator or administrator."""
+    await load_case(session, dispute_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await read_dispute_photo(
+        session, dispute_id, file_id, request.app.state.settings
+    )
 
 
 @disputes_admin_router.post("/{dispute_id}/decision", response_model=DisputeDetailOut)

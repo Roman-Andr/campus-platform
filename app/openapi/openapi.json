@@ -2432,6 +2432,169 @@
         }
       }
     },
+    "/api/v1/admin/disputes/{dispute_id}/attachments/{file_id}": {
+      "get": {
+        "tags": [
+          "Disputes admin"
+        ],
+        "summary": "Admin Get Dispute Attachment",
+        "description": "Issue private, short-lived photo links to a moderator or administrator.",
+        "operationId": "admin_get_dispute_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputePhotoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/admin/disputes/{dispute_id}/decision": {
       "post": {
         "tags": [
@@ -9297,7 +9460,7 @@
           "Disputes"
         ],
         "summary": "Open My Dispute",
-        "description": "Open one case about a disputed event.\n\nA repeated opening of the same event returns the existing case with 200\nand never creates a second one. The seven-day window is counted from the\ndisputed event (the mark or the payment mark), not from the interaction.",
+        "description": "Open one case about a disputed event.\n\nA repeated opening of the same event returns the existing case with 200\nwith its original reason and attachments. The seven-day window is counted\nfrom the disputed event (the mark or the payment mark).",
         "operationId": "open_my_dispute",
         "security": [
           {
@@ -9442,6 +9605,26 @@
               }
             },
             "description": "Conflict"
+          },
+          "200": {
+            "description": "Existing dispute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeDetailOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -9585,6 +9768,169 @@
               }
             },
             "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/attachments/{file_id}": {
+      "get": {
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Get My Dispute Attachment",
+        "description": "Issue private, short-lived photo links to a party of the case.",
+        "operationId": "get_my_dispute_attachment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputePhotoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -22876,7 +23222,7 @@
           "Profile"
         ],
         "summary": "Set My Photo",
-        "description": "Set or replace the profile photo; the previous one is deleted.\n\n``404`` for a file of someone else, ``409`` for a file that is not ready\nor is attached to a listing.",
+        "description": "Set or replace the profile photo; the previous one is deleted.\n\n``404`` for a file of someone else, ``409`` for a file that is not ready\nor is already attached.",
         "operationId": "set_my_photo",
         "security": [
           {
@@ -30565,7 +30911,7 @@
           "Event no-shows"
         ],
         "summary": "Dispute Event No Show Endpoint",
-        "description": "Dispute the organiser's no-show charged by the event vote.\n\nOnly the organiser may do this, within 7 days after the charge. The\nno-show stops counting until the moderator decides (#94); repeating the\nrequest returns the same open case.",
+        "description": "Dispute the organiser's no-show charged by the event vote.\n\nOnly the organiser may do this, within 7 days after the charge. The\nno-show stops counting until the moderator decides (#94); repeating the\nrequest returns the same open case. An omitted body is accepted.",
         "operationId": "dispute_event_no_show_endpoint",
         "security": [
           {
@@ -30620,6 +30966,23 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Data",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EventDisputeOpenInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -30710,6 +31073,16 @@
               }
             },
             "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -36034,6 +36407,15 @@
             },
             "type": "array",
             "title": "History"
+          },
+          "attachment_file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Attachment File Ids",
+            "description": "IDs of the case's photos. Use its attachment endpoint to read them."
           }
         },
         "type": "object",
@@ -36225,6 +36607,16 @@
       },
       "DisputeOpenInput": {
         "properties": {
+          "attachment_file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachment File Ids",
+            "description": "Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created."
+          },
           "kind": {
             "$ref": "#/components/schemas/DisputeKind"
           },
@@ -36308,6 +36700,38 @@
         ],
         "title": "DisputePaymentOut",
         "description": "The suspended payment mark of a payment case."
+      },
+      "DisputePhotoOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "preview_url": {
+            "type": "string",
+            "title": "Preview Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "preview_url",
+          "expires_at"
+        ],
+        "title": "DisputePhotoOut",
+        "description": "Short-lived bearer links to the processed case photo and its preview."
       },
       "DisputeStatus": {
         "type": "string",
@@ -36651,6 +37075,33 @@
           "otpauth_uri"
         ],
         "title": "Enrollment"
+      },
+      "EventDisputeOpenInput": {
+        "properties": {
+          "attachment_file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Attachment File Ids",
+            "description": "Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "title": "Reason",
+            "description": "The organiser's account, recorded in the case and its chronology."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventDisputeOpenInput",
+        "description": "Optional details of the organiser's event dispute."
       },
       "EventEdit": {
         "properties": {
@@ -41051,6 +41502,8 @@
               "consent_required",
               "device_key_conflict",
               "dispute_action_invalid",
+              "dispute_attachments_invalid",
+              "dispute_attachments_unavailable",
               "dispute_closed",
               "dispute_forbidden",
               "dispute_kind_invalid",

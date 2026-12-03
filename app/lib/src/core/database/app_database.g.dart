@@ -2753,6 +2753,642 @@ class ChatOutboxCompanion extends UpdateCompanion<ChatOutboxRow> {
   }
 }
 
+class $OfflineQrScansTable extends OfflineQrScans
+    with TableInfo<$OfflineQrScansTable, OfflineQrScanRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OfflineQrScansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
+  @override
+  late final GeneratedColumn<String> owner = GeneratedColumn<String>(
+    'owner',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _confirmationIdMeta = const VerificationMeta(
+    'confirmationId',
+  );
+  @override
+  late final GeneratedColumn<String> confirmationId = GeneratedColumn<String>(
+    'confirmation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listingIdMeta = const VerificationMeta(
+    'listingId',
+  );
+  @override
+  late final GeneratedColumn<String> listingId = GeneratedColumn<String>(
+    'listing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _interactionIdMeta = const VerificationMeta(
+    'interactionId',
+  );
+  @override
+  late final GeneratedColumn<String> interactionId = GeneratedColumn<String>(
+    'interaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionMeta = const VerificationMeta('action');
+  @override
+  late final GeneratedColumn<String> action = GeneratedColumn<String>(
+    'action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idempotencyKeyMeta = const VerificationMeta(
+    'idempotencyKey',
+  );
+  @override
+  late final GeneratedColumn<String> idempotencyKey = GeneratedColumn<String>(
+    'idempotency_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
+    'issuedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> issuedAt = GeneratedColumn<DateTime>(
+    'issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<QrScanDocument?, String>
+  document = GeneratedColumn<String>(
+    'document',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<QrScanDocument?>($OfflineQrScansTable.$converterdocumentn);
+  static const VerificationMeta _outcomeMeta = const VerificationMeta(
+    'outcome',
+  );
+  @override
+  late final GeneratedColumn<String> outcome = GeneratedColumn<String>(
+    'outcome',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _problemCodeMeta = const VerificationMeta(
+    'problemCode',
+  );
+  @override
+  late final GeneratedColumn<String> problemCode = GeneratedColumn<String>(
+    'problem_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    owner,
+    confirmationId,
+    listingId,
+    interactionId,
+    action,
+    idempotencyKey,
+    issuedAt,
+    document,
+    outcome,
+    problemCode,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'offline_qr_scans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OfflineQrScanRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner')) {
+      context.handle(
+        _ownerMeta,
+        owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerMeta);
+    }
+    if (data.containsKey('confirmation_id')) {
+      context.handle(
+        _confirmationIdMeta,
+        confirmationId.isAcceptableOrUnknown(
+          data['confirmation_id']!,
+          _confirmationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_confirmationIdMeta);
+    }
+    if (data.containsKey('listing_id')) {
+      context.handle(
+        _listingIdMeta,
+        listingId.isAcceptableOrUnknown(data['listing_id']!, _listingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listingIdMeta);
+    }
+    if (data.containsKey('interaction_id')) {
+      context.handle(
+        _interactionIdMeta,
+        interactionId.isAcceptableOrUnknown(
+          data['interaction_id']!,
+          _interactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_interactionIdMeta);
+    }
+    if (data.containsKey('action')) {
+      context.handle(
+        _actionMeta,
+        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionMeta);
+    }
+    if (data.containsKey('idempotency_key')) {
+      context.handle(
+        _idempotencyKeyMeta,
+        idempotencyKey.isAcceptableOrUnknown(
+          data['idempotency_key']!,
+          _idempotencyKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idempotencyKeyMeta);
+    }
+    if (data.containsKey('issued_at')) {
+      context.handle(
+        _issuedAtMeta,
+        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_issuedAtMeta);
+    }
+    if (data.containsKey('outcome')) {
+      context.handle(
+        _outcomeMeta,
+        outcome.isAcceptableOrUnknown(data['outcome']!, _outcomeMeta),
+      );
+    }
+    if (data.containsKey('problem_code')) {
+      context.handle(
+        _problemCodeMeta,
+        problemCode.isAcceptableOrUnknown(
+          data['problem_code']!,
+          _problemCodeMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {owner, confirmationId};
+  @override
+  OfflineQrScanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OfflineQrScanRow(
+      owner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner'],
+      )!,
+      confirmationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}confirmation_id'],
+      )!,
+      listingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}listing_id'],
+      )!,
+      interactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}interaction_id'],
+      )!,
+      action: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action'],
+      )!,
+      idempotencyKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}idempotency_key'],
+      )!,
+      issuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}issued_at'],
+      )!,
+      document: $OfflineQrScansTable.$converterdocumentn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}document'],
+        ),
+      ),
+      outcome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outcome'],
+      ),
+      problemCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problem_code'],
+      ),
+    );
+  }
+
+  @override
+  $OfflineQrScansTable createAlias(String alias) {
+    return $OfflineQrScansTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<QrScanDocument, String> $converterdocument =
+      const QrDocumentConverter();
+  static TypeConverter<QrScanDocument?, String?> $converterdocumentn =
+      NullAwareTypeConverter.wrap($converterdocument);
+}
+
+class OfflineQrScanRow extends DataClass
+    implements Insertable<OfflineQrScanRow> {
+  final String owner;
+  final String confirmationId;
+  final String listingId;
+  final String interactionId;
+  final String action;
+  final String idempotencyKey;
+  final DateTime issuedAt;
+  final QrScanDocument? document;
+  final String? outcome;
+  final String? problemCode;
+  const OfflineQrScanRow({
+    required this.owner,
+    required this.confirmationId,
+    required this.listingId,
+    required this.interactionId,
+    required this.action,
+    required this.idempotencyKey,
+    required this.issuedAt,
+    this.document,
+    this.outcome,
+    this.problemCode,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner'] = Variable<String>(owner);
+    map['confirmation_id'] = Variable<String>(confirmationId);
+    map['listing_id'] = Variable<String>(listingId);
+    map['interaction_id'] = Variable<String>(interactionId);
+    map['action'] = Variable<String>(action);
+    map['idempotency_key'] = Variable<String>(idempotencyKey);
+    map['issued_at'] = Variable<DateTime>(issuedAt);
+    if (!nullToAbsent || document != null) {
+      map['document'] = Variable<String>(
+        $OfflineQrScansTable.$converterdocumentn.toSql(document),
+      );
+    }
+    if (!nullToAbsent || outcome != null) {
+      map['outcome'] = Variable<String>(outcome);
+    }
+    if (!nullToAbsent || problemCode != null) {
+      map['problem_code'] = Variable<String>(problemCode);
+    }
+    return map;
+  }
+
+  OfflineQrScansCompanion toCompanion(bool nullToAbsent) {
+    return OfflineQrScansCompanion(
+      owner: Value(owner),
+      confirmationId: Value(confirmationId),
+      listingId: Value(listingId),
+      interactionId: Value(interactionId),
+      action: Value(action),
+      idempotencyKey: Value(idempotencyKey),
+      issuedAt: Value(issuedAt),
+      document: document == null && nullToAbsent
+          ? const Value.absent()
+          : Value(document),
+      outcome: outcome == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outcome),
+      problemCode: problemCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(problemCode),
+    );
+  }
+
+  factory OfflineQrScanRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OfflineQrScanRow(
+      owner: serializer.fromJson<String>(json['owner']),
+      confirmationId: serializer.fromJson<String>(json['confirmationId']),
+      listingId: serializer.fromJson<String>(json['listingId']),
+      interactionId: serializer.fromJson<String>(json['interactionId']),
+      action: serializer.fromJson<String>(json['action']),
+      idempotencyKey: serializer.fromJson<String>(json['idempotencyKey']),
+      issuedAt: serializer.fromJson<DateTime>(json['issuedAt']),
+      document: serializer.fromJson<QrScanDocument?>(json['document']),
+      outcome: serializer.fromJson<String?>(json['outcome']),
+      problemCode: serializer.fromJson<String?>(json['problemCode']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'owner': serializer.toJson<String>(owner),
+      'confirmationId': serializer.toJson<String>(confirmationId),
+      'listingId': serializer.toJson<String>(listingId),
+      'interactionId': serializer.toJson<String>(interactionId),
+      'action': serializer.toJson<String>(action),
+      'idempotencyKey': serializer.toJson<String>(idempotencyKey),
+      'issuedAt': serializer.toJson<DateTime>(issuedAt),
+      'document': serializer.toJson<QrScanDocument?>(document),
+      'outcome': serializer.toJson<String?>(outcome),
+      'problemCode': serializer.toJson<String?>(problemCode),
+    };
+  }
+
+  OfflineQrScanRow copyWith({
+    String? owner,
+    String? confirmationId,
+    String? listingId,
+    String? interactionId,
+    String? action,
+    String? idempotencyKey,
+    DateTime? issuedAt,
+    Value<QrScanDocument?> document = const Value.absent(),
+    Value<String?> outcome = const Value.absent(),
+    Value<String?> problemCode = const Value.absent(),
+  }) => OfflineQrScanRow(
+    owner: owner ?? this.owner,
+    confirmationId: confirmationId ?? this.confirmationId,
+    listingId: listingId ?? this.listingId,
+    interactionId: interactionId ?? this.interactionId,
+    action: action ?? this.action,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+    issuedAt: issuedAt ?? this.issuedAt,
+    document: document.present ? document.value : this.document,
+    outcome: outcome.present ? outcome.value : this.outcome,
+    problemCode: problemCode.present ? problemCode.value : this.problemCode,
+  );
+  OfflineQrScanRow copyWithCompanion(OfflineQrScansCompanion data) {
+    return OfflineQrScanRow(
+      owner: data.owner.present ? data.owner.value : this.owner,
+      confirmationId: data.confirmationId.present
+          ? data.confirmationId.value
+          : this.confirmationId,
+      listingId: data.listingId.present ? data.listingId.value : this.listingId,
+      interactionId: data.interactionId.present
+          ? data.interactionId.value
+          : this.interactionId,
+      action: data.action.present ? data.action.value : this.action,
+      idempotencyKey: data.idempotencyKey.present
+          ? data.idempotencyKey.value
+          : this.idempotencyKey,
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      document: data.document.present ? data.document.value : this.document,
+      outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      problemCode: data.problemCode.present
+          ? data.problemCode.value
+          : this.problemCode,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineQrScanRow(')
+          ..write('owner: $owner, ')
+          ..write('confirmationId: $confirmationId, ')
+          ..write('listingId: $listingId, ')
+          ..write('interactionId: $interactionId, ')
+          ..write('action: $action, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('document: $document, ')
+          ..write('outcome: $outcome, ')
+          ..write('problemCode: $problemCode')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    owner,
+    confirmationId,
+    listingId,
+    interactionId,
+    action,
+    idempotencyKey,
+    issuedAt,
+    document,
+    outcome,
+    problemCode,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OfflineQrScanRow &&
+          other.owner == this.owner &&
+          other.confirmationId == this.confirmationId &&
+          other.listingId == this.listingId &&
+          other.interactionId == this.interactionId &&
+          other.action == this.action &&
+          other.idempotencyKey == this.idempotencyKey &&
+          other.issuedAt == this.issuedAt &&
+          other.document == this.document &&
+          other.outcome == this.outcome &&
+          other.problemCode == this.problemCode);
+}
+
+class OfflineQrScansCompanion extends UpdateCompanion<OfflineQrScanRow> {
+  final Value<String> owner;
+  final Value<String> confirmationId;
+  final Value<String> listingId;
+  final Value<String> interactionId;
+  final Value<String> action;
+  final Value<String> idempotencyKey;
+  final Value<DateTime> issuedAt;
+  final Value<QrScanDocument?> document;
+  final Value<String?> outcome;
+  final Value<String?> problemCode;
+  final Value<int> rowid;
+  const OfflineQrScansCompanion({
+    this.owner = const Value.absent(),
+    this.confirmationId = const Value.absent(),
+    this.listingId = const Value.absent(),
+    this.interactionId = const Value.absent(),
+    this.action = const Value.absent(),
+    this.idempotencyKey = const Value.absent(),
+    this.issuedAt = const Value.absent(),
+    this.document = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.problemCode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OfflineQrScansCompanion.insert({
+    required String owner,
+    required String confirmationId,
+    required String listingId,
+    required String interactionId,
+    required String action,
+    required String idempotencyKey,
+    required DateTime issuedAt,
+    this.document = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.problemCode = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : owner = Value(owner),
+       confirmationId = Value(confirmationId),
+       listingId = Value(listingId),
+       interactionId = Value(interactionId),
+       action = Value(action),
+       idempotencyKey = Value(idempotencyKey),
+       issuedAt = Value(issuedAt);
+  static Insertable<OfflineQrScanRow> custom({
+    Expression<String>? owner,
+    Expression<String>? confirmationId,
+    Expression<String>? listingId,
+    Expression<String>? interactionId,
+    Expression<String>? action,
+    Expression<String>? idempotencyKey,
+    Expression<DateTime>? issuedAt,
+    Expression<String>? document,
+    Expression<String>? outcome,
+    Expression<String>? problemCode,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (owner != null) 'owner': owner,
+      if (confirmationId != null) 'confirmation_id': confirmationId,
+      if (listingId != null) 'listing_id': listingId,
+      if (interactionId != null) 'interaction_id': interactionId,
+      if (action != null) 'action': action,
+      if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (document != null) 'document': document,
+      if (outcome != null) 'outcome': outcome,
+      if (problemCode != null) 'problem_code': problemCode,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OfflineQrScansCompanion copyWith({
+    Value<String>? owner,
+    Value<String>? confirmationId,
+    Value<String>? listingId,
+    Value<String>? interactionId,
+    Value<String>? action,
+    Value<String>? idempotencyKey,
+    Value<DateTime>? issuedAt,
+    Value<QrScanDocument?>? document,
+    Value<String?>? outcome,
+    Value<String?>? problemCode,
+    Value<int>? rowid,
+  }) {
+    return OfflineQrScansCompanion(
+      owner: owner ?? this.owner,
+      confirmationId: confirmationId ?? this.confirmationId,
+      listingId: listingId ?? this.listingId,
+      interactionId: interactionId ?? this.interactionId,
+      action: action ?? this.action,
+      idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+      issuedAt: issuedAt ?? this.issuedAt,
+      document: document ?? this.document,
+      outcome: outcome ?? this.outcome,
+      problemCode: problemCode ?? this.problemCode,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (owner.present) {
+      map['owner'] = Variable<String>(owner.value);
+    }
+    if (confirmationId.present) {
+      map['confirmation_id'] = Variable<String>(confirmationId.value);
+    }
+    if (listingId.present) {
+      map['listing_id'] = Variable<String>(listingId.value);
+    }
+    if (interactionId.present) {
+      map['interaction_id'] = Variable<String>(interactionId.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(action.value);
+    }
+    if (idempotencyKey.present) {
+      map['idempotency_key'] = Variable<String>(idempotencyKey.value);
+    }
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<DateTime>(issuedAt.value);
+    }
+    if (document.present) {
+      map['document'] = Variable<String>(
+        $OfflineQrScansTable.$converterdocumentn.toSql(document.value),
+      );
+    }
+    if (outcome.present) {
+      map['outcome'] = Variable<String>(outcome.value);
+    }
+    if (problemCode.present) {
+      map['problem_code'] = Variable<String>(problemCode.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineQrScansCompanion(')
+          ..write('owner: $owner, ')
+          ..write('confirmationId: $confirmationId, ')
+          ..write('listingId: $listingId, ')
+          ..write('interactionId: $interactionId, ')
+          ..write('action: $action, ')
+          ..write('idempotencyKey: $idempotencyKey, ')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('document: $document, ')
+          ..write('outcome: $outcome, ')
+          ..write('problemCode: $problemCode, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2763,6 +3399,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ChatMessageTombstonesTable chatMessageTombstones =
       $ChatMessageTombstonesTable(this);
   late final $ChatOutboxTable chatOutbox = $ChatOutboxTable(this);
+  late final $OfflineQrScansTable offlineQrScans = $OfflineQrScansTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2774,6 +3411,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     chatMessages,
     chatMessageTombstones,
     chatOutbox,
+    offlineQrScans,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -4268,6 +4906,325 @@ typedef $$ChatOutboxTableProcessedTableManager =
       ChatOutboxRow,
       PrefetchHooks Function()
     >;
+typedef $$OfflineQrScansTableCreateCompanionBuilder =
+    OfflineQrScansCompanion Function({
+      required String owner,
+      required String confirmationId,
+      required String listingId,
+      required String interactionId,
+      required String action,
+      required String idempotencyKey,
+      required DateTime issuedAt,
+      Value<QrScanDocument?> document,
+      Value<String?> outcome,
+      Value<String?> problemCode,
+      Value<int> rowid,
+    });
+typedef $$OfflineQrScansTableUpdateCompanionBuilder =
+    OfflineQrScansCompanion Function({
+      Value<String> owner,
+      Value<String> confirmationId,
+      Value<String> listingId,
+      Value<String> interactionId,
+      Value<String> action,
+      Value<String> idempotencyKey,
+      Value<DateTime> issuedAt,
+      Value<QrScanDocument?> document,
+      Value<String?> outcome,
+      Value<String?> problemCode,
+      Value<int> rowid,
+    });
+
+class $$OfflineQrScansTableFilterComposer
+    extends Composer<_$AppDatabase, $OfflineQrScansTable> {
+  $$OfflineQrScansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get confirmationId => $composableBuilder(
+    column: $table.confirmationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get listingId => $composableBuilder(
+    column: $table.listingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get interactionId => $composableBuilder(
+    column: $table.interactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<QrScanDocument?, QrScanDocument, String>
+  get document => $composableBuilder(
+    column: $table.document,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get problemCode => $composableBuilder(
+    column: $table.problemCode,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OfflineQrScansTableOrderingComposer
+    extends Composer<_$AppDatabase, $OfflineQrScansTable> {
+  $$OfflineQrScansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get confirmationId => $composableBuilder(
+    column: $table.confirmationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get listingId => $composableBuilder(
+    column: $table.listingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get interactionId => $composableBuilder(
+    column: $table.interactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get document => $composableBuilder(
+    column: $table.document,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get problemCode => $composableBuilder(
+    column: $table.problemCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OfflineQrScansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OfflineQrScansTable> {
+  $$OfflineQrScansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get owner =>
+      $composableBuilder(column: $table.owner, builder: (column) => column);
+
+  GeneratedColumn<String> get confirmationId => $composableBuilder(
+    column: $table.confirmationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get listingId =>
+      $composableBuilder(column: $table.listingId, builder: (column) => column);
+
+  GeneratedColumn<String> get interactionId => $composableBuilder(
+    column: $table.interactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<String> get idempotencyKey => $composableBuilder(
+    column: $table.idempotencyKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get issuedAt =>
+      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<QrScanDocument?, String> get document =>
+      $composableBuilder(column: $table.document, builder: (column) => column);
+
+  GeneratedColumn<String> get outcome =>
+      $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumn<String> get problemCode => $composableBuilder(
+    column: $table.problemCode,
+    builder: (column) => column,
+  );
+}
+
+class $$OfflineQrScansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OfflineQrScansTable,
+          OfflineQrScanRow,
+          $$OfflineQrScansTableFilterComposer,
+          $$OfflineQrScansTableOrderingComposer,
+          $$OfflineQrScansTableAnnotationComposer,
+          $$OfflineQrScansTableCreateCompanionBuilder,
+          $$OfflineQrScansTableUpdateCompanionBuilder,
+          (
+            OfflineQrScanRow,
+            BaseReferences<
+              _$AppDatabase,
+              $OfflineQrScansTable,
+              OfflineQrScanRow
+            >,
+          ),
+          OfflineQrScanRow,
+          PrefetchHooks Function()
+        > {
+  $$OfflineQrScansTableTableManager(
+    _$AppDatabase db,
+    $OfflineQrScansTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OfflineQrScansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OfflineQrScansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OfflineQrScansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> owner = const Value.absent(),
+                Value<String> confirmationId = const Value.absent(),
+                Value<String> listingId = const Value.absent(),
+                Value<String> interactionId = const Value.absent(),
+                Value<String> action = const Value.absent(),
+                Value<String> idempotencyKey = const Value.absent(),
+                Value<DateTime> issuedAt = const Value.absent(),
+                Value<QrScanDocument?> document = const Value.absent(),
+                Value<String?> outcome = const Value.absent(),
+                Value<String?> problemCode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineQrScansCompanion(
+                owner: owner,
+                confirmationId: confirmationId,
+                listingId: listingId,
+                interactionId: interactionId,
+                action: action,
+                idempotencyKey: idempotencyKey,
+                issuedAt: issuedAt,
+                document: document,
+                outcome: outcome,
+                problemCode: problemCode,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String owner,
+                required String confirmationId,
+                required String listingId,
+                required String interactionId,
+                required String action,
+                required String idempotencyKey,
+                required DateTime issuedAt,
+                Value<QrScanDocument?> document = const Value.absent(),
+                Value<String?> outcome = const Value.absent(),
+                Value<String?> problemCode = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineQrScansCompanion.insert(
+                owner: owner,
+                confirmationId: confirmationId,
+                listingId: listingId,
+                interactionId: interactionId,
+                action: action,
+                idempotencyKey: idempotencyKey,
+                issuedAt: issuedAt,
+                document: document,
+                outcome: outcome,
+                problemCode: problemCode,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OfflineQrScansTable, OfflineQrScanRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OfflineQrScansTable,
+                    OfflineQrScanRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OfflineQrScansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OfflineQrScansTable,
+      OfflineQrScanRow,
+      $$OfflineQrScansTableFilterComposer,
+      $$OfflineQrScansTableOrderingComposer,
+      $$OfflineQrScansTableAnnotationComposer,
+      $$OfflineQrScansTableCreateCompanionBuilder,
+      $$OfflineQrScansTableUpdateCompanionBuilder,
+      (
+        OfflineQrScanRow,
+        BaseReferences<_$AppDatabase, $OfflineQrScansTable, OfflineQrScanRow>,
+      ),
+      OfflineQrScanRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4284,6 +5241,8 @@ class $AppDatabaseManager {
       $$ChatMessageTombstonesTableTableManager(_db, _db.chatMessageTombstones);
   $$ChatOutboxTableTableManager get chatOutbox =>
       $$ChatOutboxTableTableManager(_db, _db.chatOutbox);
+  $$OfflineQrScansTableTableManager get offlineQrScans =>
+      $$OfflineQrScansTableTableManager(_db, _db.offlineQrScans);
 }
 
 // **************************************************************************

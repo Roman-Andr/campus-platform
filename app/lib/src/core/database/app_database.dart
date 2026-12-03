@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/qr/domain/qr_document.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -19,6 +20,7 @@ part 'app_database.g.dart';
     ChatMessages,
     ChatMessageTombstones,
     ChatOutbox,
+    OfflineQrScans,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -27,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'campus';
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -83,6 +85,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(chatOutbox, chatOutbox.quoteRevision);
         await m.addColumn(chatOutbox, chatOutbox.photoIds);
       }
+      if (from < 5 && to >= 5) await m.createTable(offlineQrScans);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
@@ -14,7 +15,9 @@ import '../../../core/realtime/realtime_channel.dart';
 import '../../../core/realtime/realtime_models.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/application/offline_qr_queue.dart';
 import '../../qr/domain/qr_availability.dart';
+import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_presenter_screen.dart';
 import '../../qr/presentation/qr_scanner_screen.dart';
 import '../../qr/presentation/qr_summary.dart';
@@ -331,6 +334,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     final l = context.l10n;
     final item = widget.item;
     if (widget.kind != loanKind) return const SizedBox.shrink();
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     final step = loanStep(item);
     if (step == LoanStep.closed && item.status != InteractionStatus.noShow) {
       // The status row of the interaction already explains this ending.
@@ -399,6 +403,19 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                 _error!,
                 key: Key('loan-error-${item.id}'),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (offline &&
+                me != null &&
+                (step == LoanStep.accepted || step == LoanStep.issued)) ...[
+              const SizedBox(height: CampusSpace.sm),
+              Text(l.offlineQrHint),
+              OfflineQrEntry(
+                listingId: item.listingId,
+                interactionId: item.id,
+                preferredAction: step == LoanStep.accepted
+                    ? QrAction.loanHandover
+                    : QrAction.loanReturn,
               ),
             ],
             if (step == LoanStep.accepted && me != null) ...[

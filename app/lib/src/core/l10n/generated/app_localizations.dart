@@ -5426,6 +5426,204 @@ abstract class AppLocalizations {
   /// **'Код не подходит для этого мероприятия.'**
   String get attendanceCodeInvalid;
 
+  /// Opens the QR actions again after a scan has been saved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать другой QR'**
+  String get offlineQrAnotherCode;
+
+  /// Offline QR result when the task title is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённый скан'**
+  String get offlineQrSavedScan;
+
+  /// Offline confirmation
+  ///
+  /// In ru, this message translates to:
+  /// **'Офлайн-подтверждение'**
+  String get offlineQrTitle;
+
+  /// Use offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать QR без сети'**
+  String get offlineQrEntry;
+
+  /// The participant with a connection should scan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканирует тот, у кого есть сеть.'**
+  String get offlineQrHint;
+
+  /// Offline QR is available on Android.
+  ///
+  /// In ru, this message translates to:
+  /// **'Офлайн-QR доступен на Android.'**
+  String get offlineQrAndroidOnly;
+
+  /// Prepare in advance
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовьтесь заранее'**
+  String get offlineQrPrepareTitle;
+
+  /// Prepare device
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовить устройство'**
+  String get offlineQrPrepare;
+
+  /// Connect to the internet to prepare this device to show offline codes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к интернету, чтобы подготовить устройство к показу офлайн-кодов.'**
+  String get offlineQrPrepareHint;
+
+  /// Show offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать офлайн-QR'**
+  String get offlineQrShow;
+
+  /// Show this code to the other participant to scan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажите код собеседнику для сканирования.'**
+  String get offlineQrShowHint;
+
+  /// Scan offline QR
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать офлайн-QR'**
+  String get offlineQrScan;
+
+  /// Point the camera at the other participant’s offline QR code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наведите камеру на офлайн-QR собеседника.'**
+  String get offlineQrScanHint;
+
+  /// Use the online scanner for this code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот код нужно сканировать в онлайн-режиме.'**
+  String get offlineQrOnlineCode;
+
+  /// Ask the other participant for an offline QR code, or swap roles so the person with a connection scans.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попросите собеседника показать офлайн-QR или поменяйтесь ролями, чтобы сканировал тот, у кого есть сеть.'**
+  String get offlineQrSwapRoles;
+
+  /// Save scan
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить скан'**
+  String get offlineQrSave;
+
+  /// Cancel
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get offlineQrDiscard;
+
+  /// Check the action before saving the scan for server verification.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте действие перед сохранением скана для проверки сервером.'**
+  String get offlineQrConfirmHint;
+
+  /// Waiting to send
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидает отправки'**
+  String get offlineQrPending;
+
+  /// The scan is saved on this device. We’ll send it to the server when the connection returns.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скан сохранён на устройстве. Он отправится на сервер, когда восстановится связь.'**
+  String get offlineQrPendingHint;
+
+  /// The server already accepted the same meeting action.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действие уже подтверждено'**
+  String get offlineQrAlreadyConfirmed;
+
+  /// Confirmed by the server
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено сервером'**
+  String get offlineQrConfirmed;
+
+  /// Open the task to see the current status.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откройте дело, чтобы увидеть его текущее состояние.'**
+  String get offlineQrConfirmedHint;
+
+  /// Scan rejected
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканирование не принято'**
+  String get offlineQrRejected;
+
+  /// Check connection
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить соединение'**
+  String get offlineQrRetryConnection;
+
+  /// Open task
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть дело'**
+  String get offlineQrOpenTask;
+
+  /// Confirm the meeting
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение встречи'**
+  String get offlineQrCompleteAction;
+
+  /// Confirm loan handover
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение выдачи'**
+  String get offlineQrHandoverAction;
+
+  /// Confirm loan return
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждение возврата'**
+  String get offlineQrReturnAction;
+
+  /// The device key is unknown or was revoked before this code was issued. Ask for a new code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ключ устройства недействителен или отозван. Попросите собеседника показать новый код.'**
+  String get offlineQrKeyInvalid;
+
+  /// This confirmation ID is already used for a different code. Ask for a new code.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот идентификатор подтверждения уже используется для другого кода. Попросите показать новый код.'**
+  String get offlineQrConflict;
+
+  /// The server could not verify when the task was accepted. Check the task history.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер не смог проверить время принятия дела. Проверьте его историю.'**
+  String get offlineQrAcceptanceUnknown;
+
+  /// Valid until the city time
+  ///
+  /// In ru, this message translates to:
+  /// **'Действует до {time}'**
+  String offlineQrExpires(String time);
+
   /// Срок действия кода отметки истёк.
   ///
   /// In ru, this message translates to:
