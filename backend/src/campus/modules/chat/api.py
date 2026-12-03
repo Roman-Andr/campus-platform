@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from fastapi import Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,6 +53,7 @@ from campus.modules.chat.service import (
     message_evidence,
     message_photos,
     message_snippet,
+    peer_read_through,
     post_message,
     require_membership,
 )
@@ -217,6 +219,16 @@ class ChatOutput(BaseModel):
     read_state: ChatReadOutput = Field(
         default_factory=lambda: ChatReadOutput(last_read_sequence=0, unread_count=0),
         description="Read cursor and unread count of the current member.",
+    )
+    peer_read_through_sequence: Annotated[int, Field(ge=0)] | SkipJsonSchema[None] = (
+        Field(
+            default=None,
+            exclude_if=lambda value: value is None,
+            description=(
+                "On personal chat details, outgoing messages through this sequence"
+                " are confirmed read by the peer. Omitted when unavailable."
+            ),
+        )
     )
 
 
@@ -715,11 +727,16 @@ async def search_chats(
 
 @router.get("/{chat_id}")
 async def read_chat(
-    chat_id: UUID, session: DbSession, principal: CurrentUser
+    chat_id: UUID, session: DbSession, principal: CurrentUser, response: Response
 ) -> ChatOutput:
     """One chat of the current user; somebody else's chat is ``404``."""
     chat = await require_membership(session, chat_id, principal.user_id)
-    return (await hydrate(session, [chat], principal.user_id))[0]
+    output = (await hydrate(session, [chat], principal.user_id))[0]
+    output.peer_read_through_sequence = await peer_read_through(
+        session, chat, principal.user_id
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return output
 
 
 @router.get("/{chat_id}/members")

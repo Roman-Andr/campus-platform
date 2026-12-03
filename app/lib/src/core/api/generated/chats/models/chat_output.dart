@@ -27,6 +27,9 @@ class ChatOutput {
 
     /// Read cursor and unread count of the current member.
     this.readState,
+
+    /// On personal chat details, outgoing messages through this sequence are confirmed read by the peer. Omitted when unavailable.
+    this.peerReadThroughSequence,
     this.additionalProperties = const {},
   });
 
@@ -63,6 +66,9 @@ class ChatOutput {
       readState: json.containsKey("read_state")
           ? ChatReadOutput.fromJson(json["read_state"] as Map<String, Object?>)
           : null,
+      peerReadThroughSequence: json.containsKey("peer_read_through_sequence")
+          ? _readJsonInteger(json["peer_read_through_sequence"])
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -97,6 +103,9 @@ class ChatOutput {
   /// Read cursor and unread count of the current member.
   final ChatReadOutput? readState;
 
+  /// On personal chat details, outgoing messages through this sequence are confirmed read by the peer. Omitted when unavailable.
+  final int? peerReadThroughSequence;
+
   static const _knownKeys = <String>{
     "id",
     "kind",
@@ -109,6 +118,7 @@ class ChatOutput {
     "participants",
     "last_message",
     "read_state",
+    "peer_read_through_sequence",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -127,5 +137,17 @@ class ChatOutput {
     "participants": this.participants.map((item) => item.toJson()).toList(),
     if (this.lastMessage != null) "last_message": this.lastMessage?.toJson(),
     if (this.readState != null) "read_state": this.readState?.toJson(),
+    if (this.peerReadThroughSequence != null)
+      "peer_read_through_sequence": this.peerReadThroughSequence,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -44,7 +44,9 @@ async def create_first_admin(session: AsyncSession, data: FirstAdminInput) -> Us
     ):
         raise ValueError("An administrator already exists.")
     domain = await session.scalar(
-        select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
+        select(EmailDomain).where(
+            EmailDomain.domain == data.email.rpartition("@")[2], EmailDomain.active
+        )
     )
     if domain is None:
         raise ValueError("E-mail domain is not allowed.")
