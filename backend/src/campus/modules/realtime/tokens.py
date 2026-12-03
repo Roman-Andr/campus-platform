@@ -1,12 +1,7 @@
 """Centrifugo connection and subscription JWT tokens.
 
-Both tokens are HMAC-signed with the secret shared with Centrifugo. The
-connection token identifies the user and the device session; the
-subscription token additionally binds the token to one channel, so a token
-for one channel cannot be used on another. Short lifetimes (configuration)
-bound how long a forced unsubscribe or disconnect can be bypassed by an
-already issued token; clients refresh their tokens through the API, where the
-current session and membership are checked again.
+The connect proxy verifies a short-lived, device-bound credential. Centrifugo
+independently verifies subscription JWTs, which bind the user to one channel.
 """
 
 from datetime import datetime
@@ -17,6 +12,8 @@ import jwt
 from campus.core import clock
 from campus.core.config import Settings
 from campus.modules.realtime.channels import Channel
+
+CONNECT_PURPOSE = "campus-realtime-connect"
 
 
 class RealtimeSecretMissingError(RuntimeError):
@@ -47,6 +44,7 @@ def connection_token(
         {
             "sub": str(user_id),
             "sid": str(session_id),
+            "purpose": CONNECT_PURPOSE,
             "iat": int(issued_at.timestamp()),
             "exp": int(expires_at.timestamp()),
             "jti": str(uuid4()),
@@ -73,3 +71,22 @@ def subscription_token(
         },
     )
     return token, expires_at
+
+
+def read_connection_token(settings: Settings, token: str) -> tuple[UUID, UUID, int]:
+    claims = jwt.decode(
+        token,
+        _secret(settings),
+        algorithms=["HS256"],
+        options={
+            "require": ["sub", "sid", "exp", "purpose"],
+            "verify_exp": False,
+            "verify_iat": False,
+        },
+    )
+    if claims["purpose"] != CONNECT_PURPOSE:
+        raise jwt.InvalidTokenError
+    expires_at = claims["exp"]
+    if not isinstance(expires_at, int) or expires_at <= clock.now().timestamp():
+        raise jwt.ExpiredSignatureError
+    return UUID(claims["sub"]), UUID(claims["sid"]), expires_at

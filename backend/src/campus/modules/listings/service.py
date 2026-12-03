@@ -4,6 +4,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid5
 
@@ -1588,23 +1589,41 @@ async def leave_purchase(
         raise ProblemError(PURCHASE_CLOSED)
     if interaction.status != InteractionStatus.ACCEPTED:
         raise ProblemError(CONFLICT)
+    await cancel_purchase_share(session, listing, interaction, settings)
+
+
+async def cancel_purchase_share(
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    settings: Settings,
+    *,
+    sanction_reason: str | None = None,
+) -> None:
+    """Release an unpaid share under the listing lock."""
     await end_purchase_pickup(session, listing, interaction)
     interaction.leave_requested_at = None
     units = interaction.units or 0
     interaction.status = InteractionStatus.CANCELLED
     interaction.stage = None
-    interaction.cancelled_by = CancellationActor.PARTICIPANT.value
-    interaction.cancellation_reason = None
+    actor = (
+        CancellationActor.PARTICIPANT
+        if sanction_reason is None
+        else CancellationActor.SYSTEM
+    )
+    interaction.cancelled_by = actor.value
+    interaction.cancellation_reason = sanction_reason
     interaction.late_cancelled = False
     listing.purchase_taken_units = max(0, listing.purchase_taken_units - units)
     listing.version += 1
     record(
         session,
         listing,
-        interaction.participant_id,
-        "share_left",
+        interaction.participant_id if sanction_reason is None else None,
+        "share_left" if sanction_reason is None else "moderation_cancelled",
         InteractionStatus.ACCEPTED,
         interaction,
+        reason=sanction_reason,
         details={"units": units, "late": False},
     )
     refresh_profile_aggregates(session, {listing.author_id, interaction.participant_id})
@@ -2006,14 +2025,19 @@ async def cancel_purchase(
     listing.purchase_stage = PurchaseStage.CANCELLED
     listing.version += 1
     await clear_waitlist(session, listing, reason or "listing_cancelled")
-    change_listing(
-        session,
-        listing,
-        ListingStatus.CANCELLED,
-        actor_id,
-        "cancelled",
-        reason=reason,
-    )
+    if listing.status == ListingStatus.HIDDEN and listing.held_status is not None:
+        previous = listing.held_status
+        listing.held_status = ListingStatus.CANCELLED
+        append_event(session, listing, actor_id, "cancelled", previous, reason=reason)
+    else:
+        change_listing(
+            session,
+            listing,
+            ListingStatus.CANCELLED,
+            actor_id,
+            "cancelled",
+            reason=reason,
+        )
     notify(
         session,
         recipients,
@@ -2815,6 +2839,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     offline_qr: bool = False,
     allow_no_show_by_participant: bool = False,
     moderator: bool = False,
+    sanction_reason: str | None = None,
 ) -> None:
     expected = TRANSITIONS.get((InteractionStatus(interaction.status), target))
     if expected is None:
@@ -2839,7 +2864,10 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         raise ProblemError(CONFLICT)
     settings = settings or get_settings()
     completion = target == InteractionStatus.COMPLETED and completion_method is not None
-    if completion:
+    if sanction_reason is not None and target == InteractionStatus.CANCELLED:
+        # Only the moderation service supplies this argument.
+        pass
+    elif completion:
         # A participant confirms the completion. A service-only transition
         # without a completion method uses the role table below instead.
         if moderator:
@@ -2865,7 +2893,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         }[expected]
         if actor_id != allowed_id:
             raise ProblemError(FORBIDDEN)
-    if interaction.status == InteractionStatus.PENDING:
+    if interaction.status == InteractionStatus.PENDING and sanction_reason is None:
         require_live(listing)
         if (
             interaction.response_due_at is not None
@@ -2884,13 +2912,17 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     previous_stage = interaction.stage
     late = False
     if target == InteractionStatus.CANCELLED:
-        late = previous == InteractionStatus.ACCEPTED and is_late_cancellation(
-            listing, interaction, settings
-        )
-        interaction.cancelled_by = CancellationActor.PARTICIPANT.value
-        interaction.cancellation_reason = normalized_cancellation_reason(
-            reason, settings, required=False
-        )
+        if sanction_reason is None:
+            late = previous == InteractionStatus.ACCEPTED and is_late_cancellation(
+                listing, interaction, settings
+            )
+            interaction.cancelled_by = CancellationActor.PARTICIPANT.value
+            interaction.cancellation_reason = normalized_cancellation_reason(
+                reason, settings, required=False
+            )
+        else:
+            interaction.cancelled_by = CancellationActor.SYSTEM.value
+            interaction.cancellation_reason = sanction_reason
         interaction.late_cancelled = late
     interaction.status = target
     interaction.stage = (
@@ -2941,7 +2973,10 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     # whose refusal or cancellation returns the request to the reserve.
     releases_slot = listing.kind != "help" or previous == InteractionStatus.ACCEPTED
     if listing.kind == "event":
-        if target == InteractionStatus.CANCELLED:
+        if (
+            target == InteractionStatus.CANCELLED
+            and previous == InteractionStatus.ACCEPTED
+        ):
             listing.event_registered -= 1
             released = True
         listing.version += 1
@@ -2963,6 +2998,14 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         else:
             change_listing(session, listing, ListingStatus.ACTIVE, actor_id, "released")
             released = True
+    elif (
+        sanction_reason is not None
+        and listing.held_status == ListingStatus.BUSY
+        and releases_slot
+    ):
+        # Keep the reversible hold while releasing its reserved place.
+        listing.held_status = ListingStatus.ACTIVE
+        listing.version += 1
     elif (
         target == InteractionStatus.COMPLETED
         and listing.status == ListingStatus.BUSY
@@ -2987,7 +3030,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         interaction,
         # A no-show journal keeps the participant's reason; the other
         # transitions store their explanations in the details.
-        reason=reason if target == InteractionStatus.NO_SHOW else None,
+        reason=reason if target == InteractionStatus.NO_SHOW else sanction_reason,
         details=event_details or None,
         offline_qr=offline_qr,
     )
@@ -3539,7 +3582,11 @@ def release(session: AsyncSession, listing: Listing, actor_id: UUID | None) -> b
     alone. Expiry is enforced on read and by the deadline, so a listing
     whose term ended while it was held expires as usual.
     """
-    if listing.status != ListingStatus.HIDDEN or listing.held_status is None:
+    if (
+        listing.status != ListingStatus.HIDDEN
+        or listing.held_status is None
+        or listing.moderation_decision_id is not None
+    ):
         return False
     previous = listing.status
     listing.status = listing.held_status
@@ -3770,3 +3817,158 @@ async def open_event_places(session: AsyncSession, job: JobInfo) -> None:
     await release_event_offers(session, listing)
     if listing.remaining_places:
         await open_to_all(session, listing)
+
+
+class ObligationKind(StrEnum):
+    PAID_PURCHASE = "paid_purchase"
+    ISSUED_LOAN = "issued_loan"
+
+
+@dataclass(frozen=True)
+class ModerationObligation:
+    listing_id: UUID
+    interaction_id: UUID | None
+    kind: ObligationKind
+
+
+async def _remove_sanctioned_waitlist(
+    session: AsyncSession, listing: Listing, user_id: UUID, reason: str
+) -> bool:
+    entry = await active_waitlist(session, listing.id, user_id)
+    if entry is None:
+        return False
+    previous = entry.status
+    entry.status = WaitlistStatus.REMOVED
+    if previous == WaitlistStatus.OFFERED:
+        await cancel_deadline(session, offer_key(entry.id))
+    listing.version += 1
+    record_waitlist(
+        session, listing, None, "waitlist_cleared", entry, previous, reason=reason
+    )
+    await session.flush()
+    return previous == WaitlistStatus.OFFERED
+
+
+async def apply_listing_sanction(  # noqa: PLR0913 - sanction context
+    session: AsyncSession,
+    listing: Listing,
+    *,
+    user_id: UUID,
+    actor_id: UUID,
+    decision_id: UUID,
+    reason: str,
+    settings: Settings,
+) -> list[ModerationObligation]:
+    """Apply consequences with the aggregate locked, including archived history."""
+    owner_affected = listing.author_id == user_id
+    if owner_affected:
+        hold(session, listing, actor_id, reason)
+        if listing.held_status is not None:
+            listing.moderation_decision_id = decision_id
+            listing.hidden_reason = reason
+        await clear_waitlist(session, listing, "moderation_cancelled")
+        await cancel_purchase_deadlines(session, listing.id)
+    queue_released = not owner_affected and await _remove_sanctioned_waitlist(
+        session, listing, user_id, "moderation_cancelled"
+    )
+    query = select(Interaction).where(
+        Interaction.listing_id == listing.id,
+        or_(
+            Interaction.status.in_(
+                (InteractionStatus.PENDING, InteractionStatus.ACCEPTED)
+            ),
+            and_(
+                Interaction.status == InteractionStatus.NO_SHOW,
+                Interaction.return_due_at.is_not(None),
+            ),
+        ),
+    )
+    if not owner_affected:
+        query = query.where(Interaction.participant_id == user_id)
+    interactions = list(await session.scalars(query.order_by(Interaction.id)))
+    if listing.kind == "purchase":
+        obligations = await _apply_purchase_sanction(
+            session, listing, interactions, owner_affected, reason, settings
+        )
+    else:
+        obligations = await _cancel_unfinished_for_moderation(
+            session, listing, interactions, reason, settings
+        )
+    if queue_released:
+        offer_timeout, open_all_before = offer_timing(settings)
+        await offer_next(
+            session,
+            listing,
+            offer_timeout=offer_timeout,
+            open_all_before=open_all_before,
+        )
+    return obligations
+
+
+async def _apply_purchase_sanction(  # noqa: PLR0913, PLR0917 - sanction context
+    session: AsyncSession,
+    listing: Listing,
+    interactions: list[Interaction],
+    owner_affected: bool,
+    reason: str,
+    settings: Settings,
+) -> list[ModerationObligation]:
+    if owner_affected and await purchase_has_marked_payment(session, listing.id):
+        for interaction in interactions:
+            interaction.moderation_pending_at = clock.now()
+            await end_purchase_pickup(session, listing, interaction)
+        return [ModerationObligation(listing.id, None, ObligationKind.PAID_PURCHASE)]
+    if owner_affected:
+        if listing.purchase_stage in (PurchaseStage.COLLECTING, PurchaseStage.FIXED):
+            await cancel_purchase(session, listing, reason)
+        return []
+    obligations = []
+    for interaction in interactions:
+        if await purchase_has_marked_payment(
+            session, listing.id, interaction_id=interaction.id
+        ):
+            interaction.moderation_pending_at = clock.now()
+            await end_purchase_pickup(session, listing, interaction)
+            obligations.append(
+                ModerationObligation(
+                    listing.id, interaction.id, ObligationKind.PAID_PURCHASE
+                )
+            )
+        else:
+            await cancel_purchase_share(
+                session, listing, interaction, settings, sanction_reason=reason
+            )
+    return obligations
+
+
+async def _cancel_unfinished_for_moderation(
+    session: AsyncSession,
+    listing: Listing,
+    interactions: list[Interaction],
+    reason: str,
+    settings: Settings,
+) -> list[ModerationObligation]:
+    obligations = []
+    for interaction in interactions:
+        if listing.kind == "loan" and (
+            interaction.stage == LoanStage.ISSUED
+            or interaction.status == InteractionStatus.NO_SHOW
+        ):
+            interaction.moderation_pending_at = clock.now()
+            obligations.append(
+                ModerationObligation(
+                    listing.id, interaction.id, ObligationKind.ISSUED_LOAN
+                )
+            )
+            continue
+        await transition(
+            session,
+            listing,
+            interaction,
+            InteractionStatus.CANCELLED,
+            None,
+            settings=settings,
+            action="moderation_cancelled",
+            sanction_reason=reason,
+        )
+    return obligations

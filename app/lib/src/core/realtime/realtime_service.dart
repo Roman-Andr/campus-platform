@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:centrifuge/centrifuge.dart';
 import 'package:fixnum/fixnum.dart';
@@ -18,8 +20,8 @@ part 'realtime_service.g.dart';
 
 /// The Centrifugo client of this app installation.
 ///
-/// The SDK owns reconnects with exponential backoff and refreshes both the
-/// connection and the subscription tokens through the API. Tests replace
+/// The SDK obtains a credential for each connection and refreshes
+/// subscription tokens through the API. Tests replace
 /// this provider with a fake `Client`.
 @Riverpod(keepAlive: true)
 Client realtimeClient(Ref ref) {
@@ -29,7 +31,9 @@ Client realtimeClient(Ref ref) {
   final client = createClient(
     config.url.toString(),
     ClientConfig(
-      getToken: (_) => tokens.connectionToken(),
+      getData: () async => Uint8List.fromList(
+        utf8.encode(jsonEncode({'token': await tokens.connectionToken()})),
+      ),
       minReconnectDelay: config.minReconnectDelay,
       maxReconnectDelay: config.maxReconnectDelay,
       name: 'campus-${clientInfo.platform.value}',
@@ -205,7 +209,12 @@ class RealtimeService extends _$RealtimeService {
   }
 
   Future<void> _connect() async {
-    if (!_signedIn || _backgrounded || _disposed) return;
+    if (!_signedIn ||
+        _backgrounded ||
+        _disposed ||
+        _connectionFailure?.isTerminal == true) {
+      return;
+    }
     if (_client.state != State.disconnected) return;
     try {
       await _client.connect();
@@ -375,21 +384,27 @@ class RealtimeService extends _$RealtimeService {
   void _onDisconnected(DisconnectedEvent event) {
     if (_endingSession) return;
     final failure = switch (event.code) {
-      1 => const RealtimeFailure(RealtimeFailureKind.unauthorized),
+      1 || 103 => const RealtimeFailure(RealtimeFailureKind.unauthorized),
+      0 when _connectionFailure?.isTerminal == true => _connectionFailure,
       0 => null,
       _ => const RealtimeFailure(RealtimeFailureKind.unexpected),
     };
-    if (event.code != 0) _markAllStale();
+    if (failure != null) _markAllStale();
     _publish(
       phase: RealtimeConnectionPhase.disconnected,
       failure: failure,
-      clearFailure: event.code == 0,
+      clearFailure: failure == null,
     );
   }
 
   void _onClientError(ErrorEvent event) {
-    final failure = RealtimeFailure.from(_unwrap(event.error as Object));
-    _publish(failure: failure);
+    final error = _unwrap(event.error as Object);
+    _publish(failure: RealtimeFailure.from(error));
+    if (error is RealtimeUnauthorizedException) {
+      // Centrifuge retries all getData failures as transport errors. A
+      // rejected Campus credential must stop the connection and its backoff.
+      unawaited(_client.disconnect());
+    }
   }
 
   void _onSubscribing(_Channel entry, SubscribingEvent _) {

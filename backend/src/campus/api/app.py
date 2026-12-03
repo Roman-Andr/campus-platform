@@ -86,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
         lifespan=lifespan,
     )
     app.state.consent_gate = identity.check_consents
+    app.state.account_access_gate = identity.check_account_access
     app.state.metrics = metrics
     app.state.settings = settings
     app.state.session_factory = (
@@ -104,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.skills_router, prefix=API_PREFIX)
     app.include_router(moderation.appeals_router, prefix=API_PREFIX)
     app.include_router(moderation.router, prefix=API_PREFIX)
+    app.include_router(moderation.sanctions_router, prefix=API_PREFIX)
     app.include_router(moderation.disputes_router, prefix=API_PREFIX)
     app.include_router(moderation.complaints_router, prefix=API_PREFIX)
     app.include_router(identity.sessions_router, prefix=API_PREFIX)
@@ -112,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(files.router, prefix=API_PREFIX)
     app.include_router(files.profile_router, prefix=API_PREFIX)
     app.include_router(realtime.router, prefix=API_PREFIX)
+    app.include_router(realtime.connect_proxy_router)
     app.include_router(notifications.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(reputation.device_router, prefix=API_PREFIX)

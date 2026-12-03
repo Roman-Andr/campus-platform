@@ -129,10 +129,11 @@ void main() {
 
   Future<ProviderContainer> start({List<Override> overrides = const []}) async {
     final container = ProviderContainer(
-      overrides: [
-        ...apiOverrides(adapter: server, secure: signedInStorage),
-        ...overrides,
-      ],
+      overrides: apiOverrides(
+        adapter: server,
+        secure: signedInStorage,
+        overrides: overrides,
+      ),
     );
     addTearDown(container.dispose);
     await container.read(authStatusProvider.future);

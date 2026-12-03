@@ -29,10 +29,11 @@ void main() {
     server = RealtimeTestServer();
     client = FakeCentrifugeClient();
     container = ProviderContainer(
-      overrides: [
-        ...apiOverrides(adapter: server.adapter, secure: signedInStorage),
-        realtimeClientProvider.overrideWithValue(client),
-      ],
+      overrides: apiOverrides(
+        adapter: server.adapter,
+        secure: signedInStorage,
+        overrides: [realtimeClientProvider.overrideWithValue(client)],
+      ),
     );
     addTearDown(container.dispose);
     await container.read(authStatusProvider.future);
@@ -273,6 +274,32 @@ void main() {
 
     expect(service.state.phase, RealtimeConnectionPhase.disconnected);
     expect(service.state.failure?.kind, RealtimeFailureKind.unauthorized);
+  });
+
+  test('a terminal connect-data error cancels transport retries', () async {
+    await createService();
+    service.subscribe(channel, reload: () async {});
+    await settle();
+
+    client.dropConnection();
+    client.failWithError(
+      RealtimeUnauthorizedException(
+        const RealtimeFailure(RealtimeFailureKind.forbidden),
+      ),
+    );
+    await settle();
+
+    expect(client.state, cf.State.disconnected);
+    expect(service.state.phase, RealtimeConnectionPhase.disconnected);
+    expect(service.state.failure?.kind, RealtimeFailureKind.forbidden);
+
+    final connectCalls = client.connectCalls;
+    service.subscribe(
+      RealtimeChannel.personal('01890a5d-ac96-774b-bcce-b302099a8060'),
+      reload: () async {},
+    );
+    await settle();
+    expect(client.connectCalls, connectCalls);
   });
 
   test('signing out clears subscriptions and forgets tokens', () async {

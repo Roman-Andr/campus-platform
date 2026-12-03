@@ -2,10 +2,13 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from uuid import UUID
 
-from cent import AsyncClient
+from cent import ApiError, AsyncClient, CentError
 
 from campus.core.config import Settings
+from campus.core.i18n import N_
+from campus.core.web import ProblemError, ProblemType
 
 
 class CentrifugoNotConfiguredError(RuntimeError):
@@ -32,3 +35,22 @@ async def centrifugo_client(settings: Settings) -> AsyncIterator[AsyncClient]:
         request_timeout=settings.centrifugo_api_timeout,
     ) as client:
         yield client
+
+
+DISCONNECT_UNAVAILABLE = ProblemType(
+    "realtime_disconnect_unavailable", 503, N_("Could not revoke realtime access.")
+)
+
+
+async def disconnect_user(settings: Settings, user_id: UUID) -> None:
+    """Close current connections before the moderation transaction commits."""
+    if (
+        settings.centrifugo_api_url is None
+        and settings.centrifugo_token_hmac_secret is None
+    ):
+        return
+    try:
+        async with centrifugo_client(settings) as client:
+            await client.disconnect(user=str(user_id))
+    except (ApiError, CentError, CentrifugoNotConfiguredError) as error:
+        raise ProblemError(DISCONNECT_UNAVAILABLE) from error
