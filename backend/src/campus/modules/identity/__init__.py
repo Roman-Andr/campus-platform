@@ -77,6 +77,12 @@ from campus.modules.identity.profile import (
 )
 from campus.modules.identity.profile import router as profile_router
 from campus.modules.identity.recovery import recover_login_email
+from campus.modules.identity.registration_guard import (
+    InheritedNoShow,
+    NoShowSnapshot,
+    purge_registration_guards,
+    retain_registration_guard,
+)
 from campus.modules.identity.restrictions import (
     BLOCK_ACTION,
     AccountBlock,
@@ -162,9 +168,11 @@ __all__ = [
     "DocumentKind",
     "DocumentVersion",
     "FirstAdminInput",
+    "InheritedNoShow",
     "ListFailure",
     "ListStatus",
     "NameChange",
+    "NoShowSnapshot",
     "OfficialListUpload",
     "PermissionContext",
     "Permissions",
@@ -214,12 +222,14 @@ __all__ = [
     "privacy_router",
     "profile_router",
     "publish_document",
+    "purge_registration_guards",
     "recover_login_email",
     "replay_consent_events",
     "replay_session_events",
     "require_confirmable",
     "require_roles",
     "restore_affiliation",
+    "retain_registration_guard",
     "revoke_affiliation",
     "revoke_role",
     "revoke_user_affiliations",

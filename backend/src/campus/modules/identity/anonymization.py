@@ -1,9 +1,10 @@
 """Erase personal data and credentials while preserving references to the user."""
 
+from datetime import datetime
+
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from campus.core import clock
 from campus.core.anonymization import DELETED_USER_NAME
 from campus.core.idempotency import IdempotencyKey
 from campus.core.mail import MAIL_TOPIC
@@ -24,7 +25,9 @@ from campus.modules.identity.models import (
 from campus.modules.identity.session_events import SESSIONS_REVOKED
 
 
-async def erase_identity(session: AsyncSession, user: User) -> None:
+async def erase_identity(
+    session: AsyncSession, user: User, *, anonymized_at: datetime
+) -> None:
     # Lock device sessions before deleting their refresh tokens, matching refresh.
     session_ids = list(
         await session.scalars(
@@ -79,7 +82,7 @@ async def erase_identity(session: AsyncSession, user: User) -> None:
             {"user_id": str(user.id), "session_ids": [str(sid) for sid in session_ids]},
         )
 
-    user.anonymized_at = clock.now()
+    user.anonymized_at = anonymized_at
     user.deletion_due_at = None
     user.deletion_retry_at = None
     user.last_sign_in_at = None
