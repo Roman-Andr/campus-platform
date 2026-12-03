@@ -1034,45 +1034,20 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/me/data-exports': {
+  '/api/v1/me/account-deletion': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /**
-     * List My Data Exports
-     * @description List the signed-in user's export requests, newest first.
-     */
-    get: operations['list_my_data_exports'];
+    /** Get My Account Deletion */
+    get: operations['get_my_account_deletion'];
     put?: never;
-    /**
-     * Export My Data
-     * @description Start a new export or return the one already being prepared.
-     */
-    post: operations['export_my_data'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/me/data-exports/{export_id}/download': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Download My Data Export
-     * @description Issue a private signed download URL for a ready, unexpired archive.
-     */
-    get: operations['download_my_data_export'];
-    put?: never;
-    post?: never;
-    delete?: never;
+    /** Delete My Account */
+    post: operations['delete_my_account'];
+    /** Cancel My Account Deletion */
+    delete: operations['cancel_my_account_deletion'];
     options?: never;
     head?: never;
     patch?: never;
@@ -4389,6 +4364,19 @@ export interface components {
       /** Ends At */
       ends_at?: string | null;
     };
+    /** AccountDeletionStatus */
+    AccountDeletionStatus: {
+      /**
+       * Scheduled At
+       * @description Earliest time of anonymization.
+       */
+      scheduled_at: string | null;
+      /**
+       * Postponed
+       * @description An outstanding obligation postponed deletion.
+       */
+      postponed: boolean;
+    };
     /**
      * AccountType
      * @description Account type given by the e-mail domain an address belongs to.
@@ -6276,28 +6264,6 @@ export interface components {
       /** Accepted */
       accepted: boolean;
     };
-    /** DataExportDownload */
-    DataExportDownload: {
-      /** Url */
-      url: string;
-    };
-    /** DataExportOutput */
-    DataExportOutput: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      status: components['schemas']['ExportStatus'];
-      /**
-       * Created At
-       * Format: date-time
-       * @description RFC 3339 instant with an explicit offset; returned in UTC.
-       */
-      created_at: string;
-      /** Expires At */
-      expires_at: string | null;
-    };
     /**
      * DeviceKeyInput
      * @description The public half of a device-generated Ed25519 key pair.
@@ -7103,11 +7069,6 @@ export interface components {
       /** Items */
       items: components['schemas']['InteractionOutput'][];
     };
-    /**
-     * ExportStatus
-     * @enum {string}
-     */
-    ExportStatus: 'pending' | 'ready' | 'failed' | 'expired';
     /** FavoriteOutput */
     FavoriteOutput: {
       /**
@@ -8658,16 +8619,6 @@ export interface components {
        */
       next_page: string | null;
     };
-    /** Page[DataExportOutput] */
-    Page_DataExportOutput_: {
-      /** Items */
-      items: components['schemas']['DataExportOutput'][];
-      /**
-       * Next Page
-       * @description Cursor of the next page; null on the last page.
-       */
-      next_page: string | null;
-    };
     /** Page[DisputeMessageOut] */
     Page_DisputeMessageOut_: {
       /** Items */
@@ -9287,6 +9238,8 @@ export interface components {
         | 'account_already_blocked'
         | 'account_block_end_invalid'
         | 'account_blocked'
+        | 'account_deletion_obligations'
+        | 'account_deletion_pending'
         | 'affiliation_changed'
         | 'affiliation_headman_available'
         | 'affiliation_required'
@@ -16558,14 +16511,9 @@ export interface operations {
       };
     };
   };
-  list_my_data_exports: {
+  get_my_account_deletion: {
     parameters: {
-      query?: {
-        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
-        size?: number | null;
-        /** @description `next_page` of the previous page. */
-        cursor?: string | null;
-      };
+      query?: never;
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];
@@ -16583,7 +16531,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Page_DataExportOutput_'];
+          'application/json': components['schemas']['AccountDeletionStatus'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -16642,7 +16590,7 @@ export interface operations {
       };
     };
   };
-  export_my_data: {
+  delete_my_account: {
     parameters: {
       query?: never;
       header: {
@@ -16659,12 +16607,12 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Successful Response */
-      202: {
+      200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DataExportOutput'];
+          'application/json': components['schemas']['AccountDeletionStatus'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -16687,6 +16635,15 @@ export interface operations {
       };
       /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Outstanding obligations. Each entry in errors carries the obligation code, the listing title and a pointer identifying the interaction or dispute. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -16723,7 +16680,7 @@ export interface operations {
       };
     };
   };
-  download_my_data_export: {
+  cancel_my_account_deletion: {
     parameters: {
       query?: never;
       header: {
@@ -16731,10 +16688,10 @@ export interface operations {
         'X-Client-Platform': components['schemas']['ClientPlatform'];
         /** @description Client version, e.g. 1.4.0. */
         'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
       };
-      path: {
-        export_id: string;
-      };
+      path?: never;
       cookie?: never;
     };
     requestBody?: never;
@@ -16745,7 +16702,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DataExportDownload'];
+          'application/json': components['schemas']['AccountDeletionStatus'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
@@ -16768,15 +16725,6 @@ export interface operations {
       };
       /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['Problem'];
-        };
-      };
-      /** @description Not Found */
-      404: {
         headers: {
           [name: string]: unknown;
         };

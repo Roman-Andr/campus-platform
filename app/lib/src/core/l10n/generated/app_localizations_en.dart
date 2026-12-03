@@ -249,6 +249,59 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get accountDeletionTitle => 'Delete account';
+
+  @override
+  String get accountDeletionBody =>
+      'Your profile, photos and listings will be removed after a grace period. Your messages and reviews will stay visible under “Deleted user”. You can cancel while deletion is pending.';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'Schedule deletion of your account? Until you cancel, you cannot publish listings or respond to them.';
+
+  @override
+  String get accountDeletionKeep => 'Keep account';
+
+  @override
+  String get accountDeletionConfirm => 'Schedule deletion';
+
+  @override
+  String accountDeletionScheduled(String date, String time) {
+    return 'Account deletion is scheduled for $date, $time.';
+  }
+
+  @override
+  String accountDeletionDeferred(String date, String time) {
+    return 'Deletion scheduled for $date, $time is postponed until your obligations are resolved.';
+  }
+
+  @override
+  String get accountDeletionCancel => 'Cancel deletion';
+
+  @override
+  String get accountDeletionObligations =>
+      'Resolve these obligations before deleting your account';
+
+  @override
+  String accountDeletionLoan(String title) {
+    return 'Item to return · $title';
+  }
+
+  @override
+  String accountDeletionPurchase(String title) {
+    return 'Paid order awaiting pickup · $title';
+  }
+
+  @override
+  String accountDeletionDispute(String title) {
+    return 'Open dispute · $title';
+  }
+
+  @override
+  String get accountDeletionPendingError =>
+      'Cancel account deletion to publish or respond again.';
+
+  @override
   String get settingsAccount => 'Account';
 
   @override

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from taskiq import AsyncBroker, Context, TaskiqDepends
 
 from campus.core import clock
+from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.config import Locale, Settings
 from campus.core.data_export import build_archive
 from campus.core.i18n import N_, translate
@@ -83,6 +84,31 @@ async def _generate(session: AsyncSession, job: JobInfo, *, settings: Settings) 
     )
 
 
+async def _remove_archive(
+    session: AsyncSession, export: DataExport, settings: Settings
+) -> None:
+    file = (await session.scalars(select(File).where(File.id == export.file_id))).one()
+    export.file_id = None
+    await session.flush()
+    await delete_data_archive(session, file, settings)
+
+
+@on_account_anonymized
+async def erase_account_exports(
+    session: AsyncSession, event: AccountAnonymized
+) -> None:
+    exports = await session.scalars(
+        select(DataExport)
+        .where(DataExport.owner_id == event.user_id)
+        .order_by(DataExport.id)
+        .with_for_update()
+    )
+    for export in exports:
+        if export.file_id is not None:
+            await _remove_archive(session, export, event.settings)
+        await session.delete(export)
+
+
 async def _delete_due(
     sessions: async_sessionmaker[AsyncSession], settings: Settings
 ) -> None:
@@ -103,14 +129,7 @@ async def _delete_due(
             )
             if export is None:
                 return
-            file = (
-                await session.scalars(select(File).where(File.id == export.file_id))
-            ).one()
-            # Detach first so the FK also protects other callers from deleting
-            # an archive while its export row still references it.
-            export.file_id = None
-            await session.flush()
-            await delete_data_archive(session, file, settings)
+            await _remove_archive(session, export, settings)
 
 
 async def process_data_exports(

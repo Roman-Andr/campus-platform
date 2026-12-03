@@ -8896,14 +8896,13 @@
         }
       }
     },
-    "/api/v1/me/data-exports": {
-      "post": {
+    "/api/v1/me/account-deletion": {
+      "get": {
         "tags": [
-          "Data exports"
+          "Account deletion"
         ],
-        "summary": "Export My Data",
-        "description": "Start a new export or return the one already being prepared.",
-        "operationId": "export_my_data",
+        "summary": "Get My Account Deletion",
+        "operationId": "get_my_account_deletion",
         "security": [
           {
             "HTTPBearer": []
@@ -8933,27 +8932,15 @@
               "title": "X-Client-Version"
             },
             "description": "Client version, e.g. 1.4.0."
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
-              "title": "Idempotency-Key"
-            },
-            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
         "responses": {
-          "202": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataExportOutput"
+                  "$ref": "#/components/schemas/AccountDeletionStatus"
                 }
               }
             }
@@ -9020,42 +9007,18 @@
           }
         }
       },
-      "get": {
+      "post": {
         "tags": [
-          "Data exports"
+          "Account deletion"
         ],
-        "summary": "List My Data Exports",
-        "description": "List the signed-in user's export requests, newest first.",
-        "operationId": "list_my_data_exports",
+        "summary": "Delete My Account",
+        "operationId": "delete_my_account",
         "security": [
           {
             "HTTPBearer": []
           }
         ],
         "parameters": [
-          {
-            "name": "size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration.",
-              "title": "Size"
-            },
-            "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration."
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "description": "`next_page` of the previous page.",
-              "title": "Cursor"
-            },
-            "description": "`next_page` of the previous page."
-          },
           {
             "name": "X-Client-Platform",
             "in": "header",
@@ -9079,6 +9042,18 @@
               "title": "X-Client-Version"
             },
             "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
         "responses": {
@@ -9087,7 +9062,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_DataExportOutput_"
+                  "$ref": "#/components/schemas/AccountDeletionStatus"
                 }
               }
             }
@@ -9144,6 +9119,16 @@
           },
           "500": {
             "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Outstanding obligations. Each entry in errors carries the obligation code, the listing title and a pointer identifying the interaction or dispute.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9153,32 +9138,19 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/me/data-exports/{export_id}/download": {
-      "get": {
+      },
+      "delete": {
         "tags": [
-          "Data exports"
+          "Account deletion"
         ],
-        "summary": "Download My Data Export",
-        "description": "Issue a private signed download URL for a ready, unexpired archive.",
-        "operationId": "download_my_data_export",
+        "summary": "Cancel My Account Deletion",
+        "operationId": "cancel_my_account_deletion",
         "security": [
           {
             "HTTPBearer": []
           }
         ],
         "parameters": [
-          {
-            "name": "export_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Export Id"
-            }
-          },
           {
             "name": "X-Client-Platform",
             "in": "header",
@@ -9202,6 +9174,18 @@
               "title": "X-Client-Version"
             },
             "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
         "responses": {
@@ -9210,7 +9194,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataExportDownload"
+                  "$ref": "#/components/schemas/AccountDeletionStatus"
                 }
               }
             }
@@ -9274,16 +9258,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not Found"
           }
         }
       }
@@ -38211,6 +38185,30 @@
         ],
         "title": "AccountBlockInput"
       },
+      "AccountDeletionStatus": {
+        "properties": {
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Earliest time of anonymization.",
+            "title": "Scheduled At"
+          },
+          "postponed": {
+            "type": "boolean",
+            "title": "Postponed",
+            "description": "An outstanding obligation postponed deletion."
+          }
+        },
+        "type": "object",
+        "required": [
+          "scheduled_at",
+          "postponed"
+        ],
+        "title": "AccountDeletionStatus"
+      },
       "AccountType": {
         "type": "string",
         "enum": [
@@ -42130,54 +42128,6 @@
         ],
         "title": "CrossBorderInput"
       },
-      "DataExportDownload": {
-        "properties": {
-          "url": {
-            "type": "string",
-            "title": "Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "url"
-        ],
-        "title": "DataExportDownload"
-      },
-      "DataExportOutput": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ExportStatus"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At",
-            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
-          },
-          "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
-            "title": "Expires At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "status",
-          "created_at",
-          "expires_at"
-        ],
-        "title": "DataExportOutput"
-      },
       "DeviceKeyInput": {
         "properties": {
           "public_key": {
@@ -43780,16 +43730,6 @@
           "items"
         ],
         "title": "ExchangeOfferList"
-      },
-      "ExportStatus": {
-        "type": "string",
-        "enum": [
-          "pending",
-          "ready",
-          "failed",
-          "expired"
-        ],
-        "title": "ExportStatus"
       },
       "FavoriteOutput": {
         "properties": {
@@ -46947,31 +46887,6 @@
         ],
         "title": "Page[ConsentHistoryEntry]"
       },
-      "Page_DataExportOutput_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/DataExportOutput"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "next_page": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "title": "Next Page",
-            "description": "Cursor of the next page; null on the last page."
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "next_page"
-        ],
-        "title": "Page[DataExportOutput]"
-      },
       "Page_DisputeMessageOut_": {
         "properties": {
           "items": {
@@ -48282,6 +48197,8 @@
               "account_already_blocked",
               "account_block_end_invalid",
               "account_blocked",
+              "account_deletion_obligations",
+              "account_deletion_pending",
               "affiliation_changed",
               "affiliation_headman_available",
               "affiliation_required",

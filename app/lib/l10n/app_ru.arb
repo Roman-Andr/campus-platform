@@ -317,6 +317,84 @@
       }
     }
   },
+  "accountDeletionTitle": "Удалить аккаунт",
+  "@accountDeletionTitle": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionBody": "После отсрочки профиль, фотографии и объявления будут удалены. Ваши сообщения и отзывы останутся под именем «Удалённый пользователь». Пока аккаунт не удалён, запрос можно отменить.",
+  "@accountDeletionBody": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionConfirmBody": "Запланировать удаление аккаунта? Пока запрос действует, вы не сможете публиковать объявления и откликаться на них.",
+  "@accountDeletionConfirmBody": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionKeep": "Сохранить аккаунт",
+  "@accountDeletionKeep": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionConfirm": "Запланировать удаление",
+  "@accountDeletionConfirm": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionScheduled": "Удаление аккаунта запланировано на {date}, {time}.",
+  "@accountDeletionScheduled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionDeferred": "Удаление, запланированное на {date}, {time}, отложено до выполнения обязательств.",
+  "@accountDeletionDeferred": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionCancel": "Отменить удаление",
+  "@accountDeletionCancel": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionObligations": "Выполните эти обязательства перед удалением аккаунта",
+  "@accountDeletionObligations": {
+    "description": "Account deletion interface."
+  },
+  "accountDeletionLoan": "Вещь не возвращена · {title}",
+  "@accountDeletionLoan": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionPurchase": "Оплаченный заказ не выдан · {title}",
+  "@accountDeletionPurchase": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionDispute": "Открытый спор · {title}",
+  "@accountDeletionDispute": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionPendingError": "Отмените удаление аккаунта, чтобы снова публиковать объявления и откликаться.",
+  "@accountDeletionPendingError": {
+    "description": "Account deletion interface."
+  },
   "settingsAccount": "Аккаунт",
   "@settingsAccount": {
     "description": "Header of the account section in settings."

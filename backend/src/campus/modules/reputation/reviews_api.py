@@ -7,6 +7,9 @@ from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from campus.core import clock
+from campus.core.anonymization import DELETED_USER_NAME
+from campus.core.config import Locale
+from campus.core.i18n import translate
 from campus.core.web import (
     CurrentUser,
     DbSession,
@@ -18,6 +21,7 @@ from campus.core.web import (
     paginate,
     sort_by,
 )
+from campus.core.web.problems import request_locale
 from campus.modules.identity import ProfiledUser
 from campus.modules.listings import InteractionStatus
 from campus.modules.reputation.models import Review, ReviewReply
@@ -94,6 +98,7 @@ class ReviewReplyOutput(BaseModel):
     review_id: UUID
     author_id: UUID
     author_name: str
+    author_anonymized: bool = Field(default=False, exclude=True)
     text: str
     created_at: Instant
     updated_at: Instant
@@ -106,6 +111,7 @@ class ReviewOutput(BaseModel):
     kind: str
     author_id: UUID
     author_name: str
+    author_anonymized: bool = Field(default=False, exclude=True)
     subject_id: UUID
     rating: int
     tags: list[str]
@@ -135,6 +141,7 @@ class ReviewOutput(BaseModel):
             "kind": value.kind,
             "author_id": value.author_id,
             "author_name": value.author_name,
+            "author_anonymized": value.author.anonymized_at is not None,
             "subject_id": value.subject_id,
             "rating": value.rating,
             "tags": [tag.tag for tag in value.tags],
@@ -185,17 +192,26 @@ def reply_output(reply: ReviewReply) -> ReviewReplyOutput:
         review_id=reply.review_id,
         author_id=reply.author_id,
         author_name=reply.author_name,
+        author_anonymized=reply.author.anonymized_at is not None,
         text=reply.text,
         created_at=reply.created_at,
         updated_at=reply.updated_at,
     )
 
 
-def review_output(review: Review) -> ReviewOutput:
-    return ReviewOutput.model_validate(review)
+def localize_review(review: ReviewOutput, locale: Locale) -> ReviewOutput:
+    if review.author_anonymized:
+        review.author_name = translate(DELETED_USER_NAME, locale)
+    if review.reply is not None and review.reply.author_anonymized:
+        review.reply.author_name = translate(DELETED_USER_NAME, locale)
+    return review
 
 
-def state_output(state: ReviewState) -> ReviewStateOutput:
+def review_output(review: Review, locale: Locale) -> ReviewOutput:
+    return localize_review(ReviewOutput.model_validate(review), locale)
+
+
+def state_output(state: ReviewState, locale: Locale) -> ReviewStateOutput:
     return ReviewStateOutput(
         listing_id=state.listing_id,
         interaction_id=state.interaction_id,
@@ -210,8 +226,8 @@ def state_output(state: ReviewState) -> ReviewStateOutput:
         can_edit=state.can_edit,
         can_reply=state.can_reply,
         tags=list(state.tags),
-        mine=None if state.mine is None else review_output(state.mine),
-        theirs=None if state.theirs is None else review_output(state.theirs),
+        mine=None if state.mine is None else review_output(state.mine, locale),
+        theirs=None if state.theirs is None else review_output(state.theirs, locale),
         server_time=clock.now(),
     )
 
@@ -240,7 +256,7 @@ async def create_interaction_review(  # noqa: PLR0913, PLR0917 - request context
         ReviewInput(rating=data.rating, tags=list(data.tags), text=data.text),
         request.app.state.settings,
     )
-    return state_output(state)
+    return state_output(state, request_locale(request))
 
 
 @review_router.get("")
@@ -267,7 +283,7 @@ async def interaction_review(
         principal.user_id,
         request.app.state.settings,
     )
-    return state_output(state)
+    return state_output(state, request_locale(request))
 
 
 @review_router.patch("")
@@ -288,7 +304,7 @@ async def edit_interaction_review(  # noqa: PLR0913, PLR0917 - request context
         ReviewInput(rating=data.rating, tags=list(data.tags), text=data.text),
         request.app.state.settings,
     )
-    return state_output(state)
+    return state_output(state, request_locale(request))
 
 
 @review_router.post("/reply", status_code=201)
@@ -313,7 +329,7 @@ async def reply_to_interaction_review(  # noqa: PLR0913, PLR0917 - request conte
         data.text,
         request.app.state.settings,
     )
-    return state_output(state)
+    return state_output(state, request_locale(request))
 
 
 @reviews_router.get("")
@@ -331,7 +347,7 @@ async def user_reviews(
         {"created_at": Review.created_at},
         Review.id,
     )
-    return await paginate(
+    result = await paginate(
         session,
         query,
         page,
@@ -339,3 +355,7 @@ async def user_reviews(
         settings=request.app.state.settings,
         context=f"user-reviews:{user_id}",
     )
+    locale = request_locale(request)
+    for review in result.items:
+        localize_review(review, locale)
+    return result

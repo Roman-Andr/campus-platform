@@ -380,6 +380,9 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
     challenge.consumed_at = clock.now()
+    user.last_sign_in_at = clock.now()
+    if user.deletion_due_at is None:
+        user.deletion_retry_at = None
     old_devices = (
         await session.scalars(
             select(Session)
@@ -440,9 +443,9 @@ async def refresh_tokens(
     device = await session.scalar(
         select(Session).where(Session.id == token.session_id).with_for_update()
     )
-    await session.refresh(token)
     if device is None:
         raise ProblemError(REFRESH_INVALID)
+    await session.refresh(token)
     # A web panel session also ends by its short lifetime and idle limit.
     invalid = (
         token.used_at is not None
@@ -476,8 +479,8 @@ async def refresh_tokens(
             revoked = await revocations.scalar(
                 select(Session).where(Session.id == session_id).with_for_update()
             )
-            assert revoked is not None  # noqa: S101 - session exists
-            await revoke_sessions(request, revocations, [revoked])
+            if revoked is not None:
+                await revoke_sessions(request, revocations, [revoked])
         raise ProblemError(REFRESH_INVALID)
     token.used_at = clock.now()
     device.updated_at = clock.now()

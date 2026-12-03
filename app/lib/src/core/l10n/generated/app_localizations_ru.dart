@@ -249,6 +249,59 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get accountDeletionTitle => 'Удалить аккаунт';
+
+  @override
+  String get accountDeletionBody =>
+      'После отсрочки профиль, фотографии и объявления будут удалены. Ваши сообщения и отзывы останутся под именем «Удалённый пользователь». Пока аккаунт не удалён, запрос можно отменить.';
+
+  @override
+  String get accountDeletionConfirmBody =>
+      'Запланировать удаление аккаунта? Пока запрос действует, вы не сможете публиковать объявления и откликаться на них.';
+
+  @override
+  String get accountDeletionKeep => 'Сохранить аккаунт';
+
+  @override
+  String get accountDeletionConfirm => 'Запланировать удаление';
+
+  @override
+  String accountDeletionScheduled(String date, String time) {
+    return 'Удаление аккаунта запланировано на $date, $time.';
+  }
+
+  @override
+  String accountDeletionDeferred(String date, String time) {
+    return 'Удаление, запланированное на $date, $time, отложено до выполнения обязательств.';
+  }
+
+  @override
+  String get accountDeletionCancel => 'Отменить удаление';
+
+  @override
+  String get accountDeletionObligations =>
+      'Выполните эти обязательства перед удалением аккаунта';
+
+  @override
+  String accountDeletionLoan(String title) {
+    return 'Вещь не возвращена · $title';
+  }
+
+  @override
+  String accountDeletionPurchase(String title) {
+    return 'Оплаченный заказ не выдан · $title';
+  }
+
+  @override
+  String accountDeletionDispute(String title) {
+    return 'Открытый спор · $title';
+  }
+
+  @override
+  String get accountDeletionPendingError =>
+      'Отмените удаление аккаунта, чтобы снова публиковать объявления и откликаться.';
+
+  @override
   String get settingsAccount => 'Аккаунт';
 
   @override

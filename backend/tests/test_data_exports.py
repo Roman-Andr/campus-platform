@@ -19,6 +19,7 @@ from campus.core.db import create_session_factory
 from campus.core.mail import MAIL_TOPIC
 from campus.core.outbox import OutboxMessage
 from campus.core.storage import Storage
+from campus.modules.account_deletion import anonymize_due_accounts
 from campus.modules.data_exports import DataExport, process_data_exports
 from campus.modules.identity import (
     AccountBlock,
@@ -291,3 +292,30 @@ async def test_failed_upload_is_cleaned_up_and_can_be_requested_again(
     await process(auth)
     ready_id = second.json()["id"]
     assert (await call(owner, "GET", f"{ROOT}/{ready_id}/download")).status_code == 200
+
+
+async def test_account_anonymization_erases_exports(
+    owner: Account, storage: Storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = owner.auth
+    created = await call(owner, "POST", ROOT)
+    await process(auth)
+    export_id = created.json()["id"]
+    signed = await call(owner, "GET", f"{ROOT}/{export_id}/download")
+    assert signed.status_code == 200, signed.text
+    assert (await call(owner, "POST", ROOT)).json()["status"] == "pending"
+
+    scheduled = await call(owner, "POST", "/me/account-deletion")
+    assert scheduled.status_code == 200, scheduled.text
+    due = datetime.fromisoformat(scheduled.json()["scheduled_at"])
+    monkeypatch.setattr(clock, "now", lambda: due)
+    assert (
+        await anonymize_due_accounts(auth.app.state.session_factory, auth.settings) == 1
+    )
+    await process(auth)
+
+    assert await auth.db.scalar(select(func.count()).select_from(DataExport)) == 0
+    archives = storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)
+    assert archives["KeyCount"] == 0
+    async with httpx2.AsyncClient() as client:
+        assert (await client.get(signed.json()["url"])).status_code == 404
