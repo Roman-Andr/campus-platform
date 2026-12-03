@@ -15,8 +15,8 @@ class AuthToken extends Token {
     this.expiresAt,
     this.restriction,
     this.cityTimezone,
-    Object? sessionIdentity,
-  }) : _sessionIdentity = sessionIdentity;
+    this._sessionIdentity,
+  });
 
   /// Credentials issued by sign-in or refresh at [now].
   factory AuthToken.issued(
