@@ -878,7 +878,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemEditorDetails => 'О вещи';
 
   @override
-  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+  String get itemEditorEdit => 'Редактировать объявление';
+
+  @override
+  String get itemExchangeTerms => 'Что хотите взамен';
+
+  @override
+  String get itemExchangeTermsOptional => 'Необязательно';
+
+  @override
+  String get itemExchangeTermsTooLong =>
+      'Сократите текст в поле «Что хотите взамен».';
 
   @override
   String get itemEditorLoanTerms => 'Условия возврата';

@@ -435,6 +435,17 @@
           ],
           "title": "Event Starts At"
         },
+        "exchange_terms": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exchange Terms"
+        },
         "expires_at": {
           "anyOf": [
             {
@@ -529,6 +540,7 @@
         "kind",
         "title",
         "description",
+        "exchange_terms",
         "status",
         "visibility",
         "audience",

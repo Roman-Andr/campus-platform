@@ -20,6 +20,7 @@ class ListingRecord(BaseModel):
     kind: str
     title: str
     description: str
+    exchange_terms: str | None
     status: str
     visibility: str
     audience: str
