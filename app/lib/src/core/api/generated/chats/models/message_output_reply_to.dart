@@ -49,8 +49,8 @@ class QuoteOutput implements MessageOutputReplyTo {
 sealed class MessageOutputReplyTo {
   factory MessageOutputReplyTo.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches32(json)) "QuoteOutput",
-      if (_matches33(json)) "Null",
+      if (_matches39(json)) "QuoteOutput",
+      if (_matches40(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -75,27 +75,27 @@ class MessageOutputReplyToNull implements MessageOutputReplyTo {
   Object? toJson() => value;
 }
 
-bool _matches32(Object? value) => (_matches35(value));
-bool _matches35(Object? value) =>
+bool _matches39(Object? value) => (_matches42(value));
+bool _matches42(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("sender_id")) &&
     (value is! Map<String, Object?> || value.containsKey("text")) &&
     (value is! Map<String, Object?> || value.containsKey("created_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches36(value["id"])) &&
+        _matches43(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("sender_id") ||
-        _matches37(value["sender_id"])) &&
+        _matches44(value["sender_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches38(value["text"])) &&
+        _matches45(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches39(value["created_at"])) &&
+        _matches46(value["created_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches36(Object? value) => ((value is String));
-bool _matches37(Object? value) => ((value is String));
-bool _matches38(Object? value) => ((value is String));
-bool _matches39(Object? value) => ((value is String));
-bool _matches33(Object? value) => ((value == null));
+bool _matches43(Object? value) => ((value is String));
+bool _matches44(Object? value) => ((value is String));
+bool _matches45(Object? value) => ((value is String));
+bool _matches46(Object? value) => ((value is String));
+bool _matches40(Object? value) => ((value == null));

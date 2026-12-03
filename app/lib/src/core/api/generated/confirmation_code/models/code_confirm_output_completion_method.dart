@@ -5,8 +5,8 @@ import '../../listings/models/completion_method.dart';
 sealed class CodeConfirmOutputCompletionMethod {
   factory CodeConfirmOutputCompletionMethod.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches41(json)) "CompletionMethod",
-      if (_matches43(json)) "Null",
+      if (_matches48(json)) "CompletionMethod",
+      if (_matches50(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class CodeConfirmOutputCompletionMethodNull
   Object? toJson() => value;
 }
 
-bool _matches41(Object? value) => (_matches42(value));
-bool _matches42(Object? value) =>
+bool _matches48(Object? value) => (_matches49(value));
+bool _matches49(Object? value) =>
     (const <Object?>["qr", "no_meeting", "moderator"].contains(value)) &&
     ((value is String));
-bool _matches43(Object? value) => ((value == null));
+bool _matches50(Object? value) => ((value == null));

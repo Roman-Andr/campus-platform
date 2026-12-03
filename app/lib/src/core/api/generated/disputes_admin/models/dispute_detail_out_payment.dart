@@ -79,8 +79,8 @@ class DisputePaymentOut implements DisputeDetailOutPayment {
 sealed class DisputeDetailOutPayment {
   factory DisputeDetailOutPayment.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches51(json)) "DisputePaymentOut",
-      if (_matches59(json)) "Null",
+      if (_matches58(json)) "DisputePaymentOut",
+      if (_matches66(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -105,8 +105,8 @@ class DisputeDetailOutPaymentNull implements DisputeDetailOutPayment {
   Object? toJson() => value;
 }
 
-bool _matches51(Object? value) => (_matches52(value));
-bool _matches52(Object? value) =>
+bool _matches58(Object? value) => (_matches59(value));
+bool _matches59(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("status")) &&
     (value is! Map<String, Object?> || value.containsKey("claimed_at")) &&
@@ -115,32 +115,32 @@ bool _matches52(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("version")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches53(value["id"])) &&
+        _matches60(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("status") ||
-        _matches54(value["status"])) &&
+        _matches61(value["status"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("claimed_at") ||
-        _matches55(value["claimed_at"])) &&
+        _matches62(value["claimed_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("responded_at") ||
-        _matches56(value["responded_at"])) &&
+        _matches63(value["responded_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("responded_by_id") ||
-        _matches57(value["responded_by_id"])) &&
+        _matches64(value["responded_by_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("version") ||
-        _matches58(value["version"])) &&
+        _matches65(value["version"])) &&
     ((value is Map<String, Object?>));
-bool _matches53(Object? value) => ((value is String));
-bool _matches54(Object? value) => ((value is String));
-bool _matches55(Object? value) => ((value is String));
-bool _matches56(Object? value) => ((value is String) || (value == null));
-bool _matches57(Object? value) => ((value is String) || (value == null));
-bool _matches58(Object? value) =>
+bool _matches60(Object? value) => ((value is String));
+bool _matches61(Object? value) => ((value is String));
+bool _matches62(Object? value) => ((value is String));
+bool _matches63(Object? value) => ((value is String) || (value == null));
+bool _matches64(Object? value) => ((value is String) || (value == null));
+bool _matches65(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches59(Object? value) => ((value == null));
+bool _matches66(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

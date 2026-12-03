@@ -5,8 +5,8 @@ import 'list_failure.dart';
 sealed class OfficialListReportFailure {
   factory OfficialListReportFailure.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches123(json)) "ListFailure",
-      if (_matches125(json)) "Null",
+      if (_matches130(json)) "ListFailure",
+      if (_matches132(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -40,8 +40,8 @@ class OfficialListReportFailureNull implements OfficialListReportFailure {
   Object? toJson() => value;
 }
 
-bool _matches123(Object? value) => (_matches124(value));
-bool _matches124(Object? value) =>
+bool _matches130(Object? value) => (_matches131(value));
+bool _matches131(Object? value) =>
     (const <Object?>[
       "invalid_csv",
       "invalid_size",
@@ -49,4 +49,4 @@ bool _matches124(Object? value) =>
       "processing_failed",
     ].contains(value)) &&
     ((value is String));
-bool _matches125(Object? value) => ((value == null));
+bool _matches132(Object? value) => ((value == null));
