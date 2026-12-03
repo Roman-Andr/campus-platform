@@ -1,13 +1,22 @@
-"""One appeal per moderation decision, starting with affiliation revocations."""
+"""One appeal and one final review per eligible moderation decision."""
 
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, select
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Select,
+    String,
+    and_,
+    cast,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from campus.core import clock
 from campus.core.audit import REASON_MAX_LENGTH, AuditRecord, record_action
@@ -22,6 +31,13 @@ from campus.modules.identity import (
     MANUAL_REVOCATION,
     restore_affiliation,
 )
+from campus.modules.moderation.disputes import DISPUTE_RESOLVE_ACTION, revise_dispute
+from campus.modules.moderation.models import (
+    ComplaintCase,
+    ComplaintCaseStatus,
+    Dispute,
+    DisputeAction,
+)
 from campus.modules.moderation.sanctions import (
     CONTENT_HIDE_ACTION,
     lift_block,
@@ -35,6 +51,13 @@ APPEAL_EXISTS = ProblemType(
 APPEAL_DECIDED = ProblemType(
     "appeal_decided", 409, N_("This appeal already has a final decision.")
 )
+APPEAL_ACTION_INVALID = ProblemType(
+    "appeal_action_invalid",
+    422,
+    N_("Choose a corrective dispute action only when upholding a dispute appeal."),
+)
+COMPLAINT_HIDE_ACTIONS = ("moderation.content.autohide", "moderation.content.hide")
+COMPLAINT_DECISION_ACTION = "moderation.complaint.decide"
 APPEAL_RESULT = N_("A reviewer decided your appeal.")
 
 
@@ -42,6 +65,7 @@ class AppealTarget(StrEnum):
     AFFILIATION_REVOCATION = "affiliation_revocation"
     ACCOUNT_BLOCK = "account_block"
     CONTENT_HIDE = "content_hide"
+    DISPUTE_RESOLUTION = "dispute_resolution"
 
 
 class AppealOutcome(StrEnum):
@@ -74,21 +98,87 @@ class Appeal(Entity):
     )
     decided_at: Mapped[datetime | None]
     decision_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    dispute_action: Mapped[str | None] = mapped_column(String(20))
+
+
+def source_target(action: str) -> AppealTarget:
+    return {
+        BLOCK_ACTION: AppealTarget.ACCOUNT_BLOCK,
+        MANUAL_REVOCATION: AppealTarget.AFFILIATION_REVOCATION,
+        DISPUTE_RESOLVE_ACTION: AppealTarget.DISPUTE_RESOLUTION,
+    }.get(action, AppealTarget.CONTENT_HIDE)
+
+
+def appeal_sources(appellant_id: UUID) -> Select[AuditRecord]:
+    """Select eligible originals without including reporters or appeal decisions."""
+    earlier_hide = aliased(AuditRecord)
+    has_hidden_content = (
+        select(earlier_hide.id)
+        .where(
+            earlier_hide.action.in_((*COMPLAINT_HIDE_ACTIONS, CONTENT_HIDE_ACTION)),
+            earlier_hide.details["case_id"].as_string()
+            == cast(ComplaintCase.id, String),
+            earlier_hide.occurred_at <= AuditRecord.occurred_at,
+        )
+        .correlate(ComplaintCase, AuditRecord)
+        .exists()
+    )
+    complaint_hide = (
+        select(ComplaintCase.id)
+        .where(
+            ComplaintCase.author_id == appellant_id,
+            or_(
+                and_(
+                    AuditRecord.action.in_(COMPLAINT_HIDE_ACTIONS),
+                    cast(ComplaintCase.id, String)
+                    == AuditRecord.details["case_id"].as_string(),
+                ),
+                and_(
+                    AuditRecord.action == COMPLAINT_DECISION_ACTION,
+                    AuditRecord.object_id == ComplaintCase.id,
+                    AuditRecord.after["status"].as_string()
+                    == ComplaintCaseStatus.UPHELD,
+                    or_(
+                        AuditRecord.before["hidden"].as_boolean().is_(True),
+                        and_(
+                            AuditRecord.before["hidden"].as_boolean().is_(None),
+                            has_hidden_content,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        .exists()
+    )
+    dispute_resolution = and_(
+        AuditRecord.action == DISPUTE_RESOLVE_ACTION,
+        AuditRecord.object_type == "dispute",
+        select(Dispute.id).where(Dispute.id == AuditRecord.object_id).exists(),
+    )
+    return select(AuditRecord).where(
+        AuditRecord.participant_ids.contains([appellant_id]),
+        or_(
+            AuditRecord.action.in_((BLOCK_ACTION, CONTENT_HIDE_ACTION)),
+            and_(
+                AuditRecord.action == MANUAL_REVOCATION,
+                AuditRecord.object_type == "affiliation",
+                AuditRecord.details["channel"]
+                .as_string()
+                .in_(("headman", "administrator")),
+            ),
+            complaint_hide,
+            dispute_resolution,
+        ),
+    )
 
 
 async def appeal_source_decision(
     session: AsyncSession, decision_id: UUID, appellant_id: UUID
 ) -> AuditRecord:
-    decision = await session.get(AuditRecord, decision_id)
-    if decision is None or decision.participant_ids != [appellant_id]:
-        raise ProblemError(NOT_FOUND)
-    if decision.action in (BLOCK_ACTION, CONTENT_HIDE_ACTION):
-        return decision
-    if (
-        decision.object_type != "affiliation"
-        or decision.action != MANUAL_REVOCATION
-        or (decision.details or {}).get("channel") not in ("headman", "administrator")
-    ):
+    decision = await session.scalar(
+        appeal_sources(appellant_id).where(AuditRecord.id == decision_id)
+    )
+    if decision is None:
         raise ProblemError(NOT_FOUND)
     return decision
 
@@ -97,16 +187,11 @@ async def file_appeal(
     session: AsyncSession, decision_id: UUID, appellant_id: UUID, reason: str
 ) -> Appeal:
     decision = await appeal_source_decision(session, decision_id, appellant_id)
-    target = {
-        BLOCK_ACTION: AppealTarget.ACCOUNT_BLOCK,
-        CONTENT_HIDE_ACTION: AppealTarget.CONTENT_HIDE,
-        MANUAL_REVOCATION: AppealTarget.AFFILIATION_REVOCATION,
-    }[decision.action]
     appeal: Appeal | None = await session.scalar(
         insert(Appeal)
         .values(
             decision_id=decision.id,
-            target=target,
+            target=source_target(decision.action),
             appellant_id=appellant_id,
             reason=reason,
         )
@@ -126,9 +211,13 @@ async def decide_appeal(  # noqa: PLR0913 - appeal, reviewer, decision and conte
     outcome: AppealOutcome,
     reason: str,
     settings: Settings,
+    dispute_action: DisputeAction | None = None,
 ) -> Appeal:
     appeal = await session.scalar(
-        select(Appeal).where(Appeal.id == appeal_id).with_for_update()
+        select(Appeal)
+        .where(Appeal.id == appeal_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if appeal is None:
         raise ProblemError(NOT_FOUND)
@@ -139,6 +228,12 @@ async def decide_appeal(  # noqa: PLR0913 - appeal, reviewer, decision and conte
         raise ProblemError(FORBIDDEN)
     if appeal.outcome is not None:
         raise ProblemError(APPEAL_DECIDED)
+    requires_action = (
+        appeal.target == AppealTarget.DISPUTE_RESOLUTION
+        and outcome == AppealOutcome.UPHELD
+    )
+    if requires_action != (dispute_action is not None):
+        raise ProblemError(APPEAL_ACTION_INVALID)
     if outcome == AppealOutcome.UPHELD:
         match appeal.target:
             case AppealTarget.ACCOUNT_BLOCK:
@@ -147,6 +242,18 @@ async def decide_appeal(  # noqa: PLR0913 - appeal, reviewer, decision and conte
                 await restore_hidden_content(session, decision, reviewer_id)
             case AppealTarget.AFFILIATION_REVOCATION:
                 await restore_affiliation(session, decision, reviewer_id, settings)
+            case AppealTarget.DISPUTE_RESOLUTION:
+                if decision.object_id is None or dispute_action is None:
+                    raise ProblemError(APPEAL_ACTION_INVALID)
+                await revise_dispute(
+                    session,
+                    decision.object_id,
+                    actor_id=reviewer_id,
+                    action=dispute_action,
+                    reason=reason,
+                    settings=settings,
+                )
+    appeal.dispute_action = dispute_action
     appeal.outcome = outcome
     appeal.reviewer_id = reviewer_id
     appeal.decided_at = clock.now()
@@ -158,7 +265,12 @@ async def decide_appeal(  # noqa: PLR0913 - appeal, reviewer, decision and conte
         object_type="appeal",
         object_id=appeal.id,
         participant_ids=[appeal.appellant_id],
-        after={"outcome": outcome, "decision_id": decision.id, "target": appeal.target},
+        after={
+            "outcome": outcome,
+            "decision_id": decision.id,
+            "target": appeal.target,
+            "dispute_action": dispute_action,
+        },
         reason=reason,
     )
     notify(

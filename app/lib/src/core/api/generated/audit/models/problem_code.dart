@@ -8,6 +8,7 @@ enum ProblemCodeValue {
   affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
   affiliationStateConflict("affiliation_state_conflict"),
+  appealActionInvalid("appeal_action_invalid"),
   appealDecided("appeal_decided"),
   appealExists("appeal_exists"),
   badRequest("bad_request"),
@@ -252,6 +253,9 @@ sealed class ProblemCode {
   );
   static const affiliationStateConflict = ProblemCodeKnown(
     ProblemCodeValue.affiliationStateConflict,
+  );
+  static const appealActionInvalid = ProblemCodeKnown(
+    ProblemCodeValue.appealActionInvalid,
   );
   static const appealDecided = ProblemCodeKnown(ProblemCodeValue.appealDecided);
   static const appealExists = ProblemCodeKnown(ProblemCodeValue.appealExists);

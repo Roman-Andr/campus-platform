@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 03:48+0300\n"
+"POT-Creation-Date: 2026-12-03 04:47+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -260,6 +260,10 @@ msgstr "Выберите файл CSV размером не более {max_byte
 
 msgid "Choose a complaint reason"
 msgstr "Выберите причину жалобы"
+
+msgid "Choose a corrective dispute action only when upholding a dispute appeal."
+msgstr ""
+"Выберите действие по спору только при удовлетворении апелляции на его решение."
 
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."

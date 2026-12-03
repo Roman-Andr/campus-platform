@@ -7,7 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from campus.core.audit import record_action
 from campus.modules.identity import (
+    BLOCK_ACTION,
     DocumentKind,
     DocumentVersion,
     Role,
@@ -33,6 +35,7 @@ from tests.test_chat import create_chat, send_message
 from tests.test_confirmation_code import confirm, issue
 from tests.test_identity import Auth
 from tests.test_listings import move, owner, publish, request, reserve
+from tests.test_moderation_admin import call
 from tests.test_profile import Account, Places, auth, moscow_profile, places
 
 __all__ = ["auth", "owner", "places"]
@@ -431,6 +434,49 @@ async def read_attached_chat(case: Case, actor: Account, owner: Account) -> None
         ]
 
 
+async def file_appeal(appellant: Account, original_actor: Account) -> httpx2.Response:
+    db = appellant.auth.db
+    original = await record_action(
+        db,
+        actor_id=UUID(original_actor.tokens["user"]["id"]),
+        action=BLOCK_ACTION,
+        object_type="account_block",
+        object_id=uuid4(),
+        participant_ids=[UUID(appellant.tokens["user"]["id"])],
+        reason="Matrix",
+    )
+    decision_id = str(original.id)
+    await db.commit()
+    return await call(
+        appellant, "POST", "/appeals", {"decision_id": decision_id, "reason": "Matrix"}
+    )
+
+
+async def appeal(case: Case, actor: Account, owner: Account) -> None:
+    response = await file_appeal(actor, owner)
+    assert_status(response, 201 if case.grant == Grant.YES else 403)
+
+
+async def review_appeal(case: Case, actor: Account, owner: Account) -> None:
+    own_decision = case.probe == "own_decision"
+    if own_decision:
+        original_actor = actor
+    else:
+        original_actor = Account(
+            actor.auth, await actor.auth.login(email="review-source@university.example")
+        )
+    filed = await file_appeal(owner, original_actor)
+    assert_status(filed, 201)
+    response = await call(
+        actor,
+        "POST",
+        f"/admin/appeals/{filed.json()['id']}/decision",
+        {"outcome": "dismissed", "reason": "Matrix"},
+    )
+    allowed = case.grant in (Grant.YES, Grant.OTHER_DECISION) and not own_decision
+    assert_status(response, 200 if allowed else 403)
+
+
 async def hide_content(case: Case, actor: Account, owner: Account) -> None:
     """Headmen hide only in their scope; panel roles can hide in either scope."""
     own_scope = case.probe == "own_scope"
@@ -528,9 +574,10 @@ async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
         "finish_review": finish_review,
         "message": messaging,
         "administrate": administrate,
-        "complain_dispute_appeal": complain,
+        "complain_dispute_appeal": appeal if case.probe == "appeal" else complain,
         "hide": hide_content,
         "moderate": block_account if case.probe == "block" else moderate_complaint,
+        "review_appeal": review_appeal,
         "audit_dashboard_export": audit_journal,
     }
     await probes[case.action](case, actor, owner)
