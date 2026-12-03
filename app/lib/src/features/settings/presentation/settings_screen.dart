@@ -51,6 +51,11 @@ class SettingsScreen extends ConsumerWidget {
               path: AppRoutes.settingsLanguage,
               accent: true,
             ),
+            _SettingsLink(
+              title: l10n.keyboardHelpTitle,
+              icon: Icons.keyboard_outlined,
+              path: AppRoutes.keyboardHelp,
+            ),
             if (signedIn) ...[
               _SettingsLink(
                 title: l10n.notificationsTitle,

@@ -5972,6 +5972,34 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get listingPanePrompt =>
+      'Выберите объявление, чтобы посмотреть подробности';
+
+  @override
+  String get chatPanePrompt => 'Выберите чат, чтобы посмотреть сообщения';
+
+  @override
+  String get keyboardHelpTitle => 'Горячие клавиши';
+
+  @override
+  String get keyboardMove => 'Перевести фокус вперёд или назад';
+
+  @override
+  String get keyboardActivate => 'Активировать элемент в фокусе';
+
+  @override
+  String get keyboardActivateKeys => 'Enter или пробел';
+
+  @override
+  String get keyboardDismiss => 'Закрыть диалог или панель';
+
+  @override
+  String get keyboardSearch => 'Поиск в ленте, каталоге или чатах';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
   String get listingKindLostAndFound => 'Бюро находок';
 
   @override
