@@ -36,6 +36,7 @@ void main() {
           for (final color in status.actionGradient.colors)
             (color, c.onPrimary),
           (status.tintedSurface, c.onSurface),
+          (status.tintedSurface, status.ink),
           (status.highlightSurface, status.ink),
         ]) {
           expect(
@@ -52,6 +53,13 @@ void main() {
           contrast(c.outline, c.surfaceContainerLow),
           greaterThanOrEqualTo(3),
         );
+        for (final surface in [
+          ...status.canvasGradient.colors,
+          status.tintedSurface,
+          status.highlightSurface,
+        ]) {
+          expect(contrast(c.onSurface, surface), greaterThanOrEqualTo(3));
+        }
         for (final color in status.brandGradient.colors) {
           expect(contrast(color, c.onPrimary), greaterThanOrEqualTo(3));
         }

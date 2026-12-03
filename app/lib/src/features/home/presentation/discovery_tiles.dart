@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
@@ -25,10 +26,10 @@ class DiscoveryTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
     final colors = CampusColors.of(context);
     final things = _DiscoveryTile(
       key: const Key('discovery-things'),
+      order: 0,
       label: l.discoveryThings,
       description: l.discoveryThingsHint,
       icon: CampusBoxIcon(color: colors.ink, size: _tileIconSize),
@@ -40,6 +41,7 @@ class DiscoveryTiles extends StatelessWidget {
     );
     final help = _DiscoveryTile(
       key: const ValueKey('discovery-help'),
+      order: 1,
       label: l.discoveryHelp,
       description: l.discoveryHelpHint,
       icon: Icon(
@@ -53,6 +55,7 @@ class DiscoveryTiles extends StatelessWidget {
     );
     final skills = _DiscoveryTile(
       key: const ValueKey('discovery-skill'),
+      order: 2,
       label: l.discoverySkills,
       description: l.discoverySkillsHint,
       icon: Icon(Icons.school_outlined, color: colors.ink, size: _tileIconSize),
@@ -62,6 +65,7 @@ class DiscoveryTiles extends StatelessWidget {
     );
     final events = _DiscoveryTile(
       key: const ValueKey('discovery-event'),
+      order: 3,
       label: l.discoveryEvents,
       description: l.discoveryEventsHint,
       icon: Icon(Icons.event_outlined, color: colors.ink, size: _tileIconSize),
@@ -71,6 +75,7 @@ class DiscoveryTiles extends StatelessWidget {
     );
     final purchases = _DiscoveryTile(
       key: const ValueKey('discovery-purchase'),
+      order: 4,
       label: l.discoveryPurchases,
       description: l.discoveryPurchasesHint,
       icon: Icon(
@@ -82,9 +87,27 @@ class DiscoveryTiles extends StatelessWidget {
       foreground: colors.ink,
       onTap: () => onKind(FeedKind.purchase),
     );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: _layout(context, things, help, skills, events, purchases),
+      ),
+    );
+  }
+
+  Widget _layout(
+    BuildContext context,
+    Widget things,
+    Widget help,
+    Widget skills,
+    Widget events,
+    Widget purchases,
+  ) {
+    final unit = Theme.of(context).textTheme.bodySmall!.fontSize!;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final unit = theme.textTheme.bodySmall!.fontSize!;
         final singleColumn =
             constraints.maxWidth < CampusGeometry.target * 6 ||
             MediaQuery.textScalerOf(context).scale(unit) > unit * 1.3;
@@ -128,8 +151,9 @@ class DiscoveryTiles extends StatelessWidget {
   }
 }
 
-class _DiscoveryTile extends StatelessWidget {
+class _DiscoveryTile extends StatefulWidget {
   const _DiscoveryTile({
+    required this.order,
     required this.label,
     required this.description,
     required this.icon,
@@ -141,6 +165,7 @@ class _DiscoveryTile extends StatelessWidget {
     super.key,
   });
 
+  final double order;
   final String label;
   final String description;
   final Widget icon;
@@ -151,108 +176,150 @@ class _DiscoveryTile extends StatelessWidget {
   final ListingOutput? preview;
 
   @override
+  State<_DiscoveryTile> createState() => _DiscoveryTileState();
+}
+
+class _DiscoveryTileState extends State<_DiscoveryTile> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final typography = Theme.of(context).textTheme;
-    final listing = preview;
+    final listing = widget.preview;
     final unit = typography.bodySmall!.fontSize!;
     final showArtwork =
         MediaQuery.textScalerOf(context).scale(unit) <= unit * 1.3;
-    final title = (featured ? typography.titleLarge : typography.titleMedium)
-        ?.copyWith(color: foreground, fontWeight: FontWeight.w700);
-    final tileIcon = ExcludeSemantics(child: icon);
+    final title =
+        (widget.featured ? typography.titleLarge : typography.titleMedium)
+            ?.copyWith(color: widget.foreground, fontWeight: FontWeight.w700);
+    final tileIcon = ExcludeSemantics(child: widget.icon);
     final text = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: title),
+        Text(widget.label, style: title),
         Text(
-          description,
+          widget.description,
           style: typography.bodySmall?.copyWith(
-            color: foreground,
+            color: widget.foreground,
             height: 1.25,
           ),
         ),
       ],
     );
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
-      clipBehavior: Clip.antiAlias,
+    return FocusTraversalOrder(
+      order: NumericFocusOrder(widget.order),
       child: Semantics(
+        container: true,
+        sortKey: OrdinalSortKey(widget.order),
+        label: '${widget.label}\n${widget.description}',
         button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: featured
-              ? Stack(
-                  children: [
-                    if (showArtwork)
-                      Positioned.fill(
-                        child: ExcludeSemantics(
-                          child: FractionallySizedBox(
-                            alignment: AlignmentDirectional.centerEnd,
-                            widthFactor: .62,
-                            child: listing != null
-                                ? ShaderMask(
-                                    blendMode: BlendMode.dstIn,
-                                    shaderCallback: (bounds) => LinearGradient(
-                                      begin: AlignmentDirectional.centerStart
-                                          .resolve(Directionality.of(context)),
-                                      end: AlignmentDirectional.centerEnd
-                                          .resolve(Directionality.of(context)),
-                                      colors: const [
-                                        Colors.transparent,
-                                        Colors.white,
-                                      ],
-                                      stops: const [0, .72],
-                                    ).createShader(bounds),
-                                    child: ListingPreview(
-                                      listing: listing,
-                                      fallback: _ThingsArtwork(
-                                        color: foreground,
-                                      ),
-                                    ),
-                                  )
-                                : _ThingsArtwork(color: foreground),
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: CampusSpace.page,
-                      child: FractionallySizedBox(
-                        alignment: AlignmentDirectional.centerStart,
-                        widthFactor: showArtwork ? .62 : 1,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: CampusSpace.xs,
-                          children: [tileIcon, text],
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: CampusGeometry.target + CampusSpace.xl,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: CampusSpace.sm + CampusSpace.xs,
-                      vertical: CampusSpace.sm,
-                    ),
-                    child: Row(
-                      spacing: CampusSpace.sm,
-                      children: [
-                        tileIcon,
-                        Expanded(child: text),
-                      ],
-                    ),
-                  ),
-                ),
+        child: _surface(
+          context,
+          listing,
+          showArtwork,
+          tileIcon,
+          ExcludeSemantics(child: text),
         ),
       ),
     );
   }
+
+  Widget _surface(
+    BuildContext context,
+    ListingOutput? listing,
+    bool showArtwork,
+    Widget tileIcon,
+    Widget text,
+  ) => Material(
+    color: widget.background,
+    borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: widget.onTap,
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
+          border: _focused
+              ? Border.all(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  width: CampusGeometry.focusWidth,
+                )
+              : null,
+        ),
+        child: widget.featured
+            ? Stack(
+                children: [
+                  if (showArtwork)
+                    Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: FractionallySizedBox(
+                          alignment: AlignmentDirectional.centerEnd,
+                          widthFactor: .62,
+                          child: listing != null
+                              ? ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (bounds) => LinearGradient(
+                                    begin: AlignmentDirectional.centerStart
+                                        .resolve(Directionality.of(context)),
+                                    end: AlignmentDirectional.centerEnd.resolve(
+                                      Directionality.of(context),
+                                    ),
+                                    colors: const [
+                                      Colors.transparent,
+                                      Colors.white,
+                                    ],
+                                    stops: const [0, .72],
+                                  ).createShader(bounds),
+                                  child: ListingPreview(
+                                    listing: listing,
+                                    fallback: _ThingsArtwork(
+                                      color: widget.foreground,
+                                    ),
+                                  ),
+                                )
+                              : _ThingsArtwork(color: widget.foreground),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: CampusSpace.page,
+                    child: FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: showArtwork ? .62 : 1,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: CampusSpace.xs,
+                        children: [tileIcon, text],
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: CampusGeometry.target + CampusSpace.xl,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CampusSpace.sm + CampusSpace.xs,
+                    vertical: CampusSpace.sm,
+                  ),
+                  child: Row(
+                    spacing: CampusSpace.sm,
+                    children: [
+                      tileIcon,
+                      Expanded(child: text),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    ),
+  );
 }
 
 class _ThingsArtwork extends StatelessWidget {

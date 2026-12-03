@@ -235,6 +235,7 @@ void main() {
       outcome = 'qr_expired';
       await tap('Camera scan');
       expect(find.text('Alex Student'), findsOneWidget);
+      expect(find.semantics.byLabel(RegExp('Alex Student')), findsOne);
       expect(find.text('Dubki residence'), findsOneWidget);
       expect(find.textContaining('student ID'), findsOneWidget);
       const confirmPath = '/api/v1/affiliations/confirm';

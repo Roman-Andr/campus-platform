@@ -195,9 +195,11 @@ class _Holder extends ConsumerWidget {
         ?.name;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: CampusAvatar(
-        label: name,
-        image: photo is ProfilePhoto ? NetworkImage(photo.previewUrl) : null,
+      leading: ExcludeSemantics(
+        child: CampusAvatar(
+          label: name,
+          image: photo is ProfilePhoto ? NetworkImage(photo.previewUrl) : null,
+        ),
       ),
       title: Text(name),
       subtitle: Text(area ?? affiliationAreaLabel(l, card.kind)),
