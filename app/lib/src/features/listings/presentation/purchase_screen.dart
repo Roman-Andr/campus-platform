@@ -719,7 +719,7 @@ class _PurchaseOwnShare extends ConsumerWidget {
                     buttonKey: const Key('purchase-request-leave'),
                     failureMessage: purchaseFailureMessage,
                     run: () async {
-                      await ensureParticipantCancellation(
+                      final reason = await participantCancellationReason(
                         context,
                         ref,
                         listingId: listing.id,
@@ -730,7 +730,7 @@ class _PurchaseOwnShare extends ConsumerWidget {
                           .listings
                           .requestMyPurchaseWithdrawal(
                             listingId: listing.id,
-                            body: const WithdrawalInput(),
+                            body: WithdrawalInput(reason: reason),
                           );
                     },
                     after: () => ScaffoldMessenger.maybeOf(context)

@@ -76,6 +76,7 @@ void main() {
           'can_vote': false,
           'can_dispute': false,
           'voted': false,
+          'vote_reason_max_length': 500,
           'server_time': '2027-01-22T00:00:00Z',
         });
       final dio = Dio()..httpClientAdapter = network;

@@ -628,6 +628,7 @@ class InteractionCancellationPreview(BaseModel):
 
     allowed: bool
     late: bool
+    reason_max_length: int
     requires_approval: bool = Field(
         default=False,
         description="A fixed purchase share needs the organiser's approval.",
@@ -1775,6 +1776,7 @@ async def interaction_cancellation_preview(
             listing, interaction, request.app.state.settings
         ),
         starts_at=interaction_start(listing, interaction),
+        reason_max_length=request.app.state.settings.listing_cancellation_reason_max_length,
     )
 
 

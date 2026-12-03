@@ -177,6 +177,7 @@ export 'event_attendance/models/attendance_output_status.dart';
 export 'event_no_shows/event_no_shows_client.dart';
 export 'event_no_shows/models/dispute_event_no_show_endpoint_request.dart';
 export 'event_no_shows/models/event_no_show_output.dart';
+export 'event_no_shows/models/vote_event_request.dart';
 export 'listings/listings_client.dart';
 export 'listings/models/actual_purchase_price.dart';
 export 'listings/models/actual_purchase_price_price_per_unit.dart';

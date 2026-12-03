@@ -231,7 +231,7 @@ class EventNoShowState:
     registered: int
     votes: int
     threshold: int
-    voter_ids: set[UUID]
+    votes_by_voter: dict[UUID, str | None]
     registered_ids: set[UUID]
     not_held: bool
     organizer_mark: NoShowMark | None
@@ -879,18 +879,12 @@ async def event_no_show_state(
             Interaction.status.in_(REGISTERED_EVENT_STATUSES),
         )
     )
-    votes = await session.scalar(
-        select(func.count())
-        .select_from(EventNoShowVote)
-        .where(EventNoShowVote.listing_id == listing.id)
-    )
-    voter_ids = set(
-        await session.scalars(
-            select(EventNoShowVote.voter_id).where(
-                EventNoShowVote.listing_id == listing.id
-            )
+    vote_rows = await session.execute(
+        select(EventNoShowVote.voter_id, EventNoShowVote.reason).where(
+            EventNoShowVote.listing_id == listing.id
         )
     )
+    votes_by_voter = dict(vote_rows.tuples().all())
     registered_ids = set(
         await session.scalars(
             select(Interaction.participant_id).where(
@@ -935,9 +929,9 @@ async def event_no_show_state(
         listing_id=listing.id,
         organizer_id=listing.author_id,
         registered=registered_count,
-        votes=int(votes or 0),
+        votes=len(votes_by_voter),
         threshold=threshold,
-        voter_ids=voter_ids,
+        votes_by_voter=votes_by_voter,
         registered_ids=registered_ids,
         not_held=organizer_mark is not None,
         organizer_mark=organizer_mark,
@@ -1027,7 +1021,12 @@ async def _charge_organizer(
 
 
 async def vote_event_not_held(
-    session: AsyncSession, listing_id: UUID, voter_id: UUID, settings: Settings
+    session: AsyncSession,
+    listing_id: UUID,
+    voter_id: UUID,
+    settings: Settings,
+    *,
+    reason: str | None = None,
 ) -> EventNoShowState:
     """Vote that an event did not take place; a third of registrations decides.
 
@@ -1050,12 +1049,18 @@ async def vote_event_not_held(
     )
     if interaction is None:
         raise ProblemError(EVENT_VOTE_NOT_REGISTERED)
+    if voter_id in state.votes_by_voter:
+        return state
+    normalized_reason = (reason or "").strip()
+    if normalized_reason:
+        normalized_reason = validate_reason(normalized_reason, settings)
     vote_id = await session.scalar(
         insert(EventNoShowVote)
         .values(
             listing_id=listing.id,
             interaction_id=interaction.id,
             voter_id=voter_id,
+            reason=normalized_reason or None,
             created_at=now,
             updated_at=now,
         )

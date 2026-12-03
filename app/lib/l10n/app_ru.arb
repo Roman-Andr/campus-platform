@@ -1220,6 +1220,10 @@
   "@listingCancelled": {"description": "Confirmation after cancelling a listing."},
   "listingCancelledByAuthor": "Автор отменил: {reason}",
   "@listingCancelledByAuthor": {"description": "A participant sees why the author cancelled.", "placeholders": {"reason": {"type": "String"}}},
+  "interactionCancelOptionalReason": "Причина отмены (необязательно)",
+  "@interactionCancelOptionalReason": {"description": "Label for the optional participant cancellation reason."},
+  "interactionCancelReasonVisibility": "Другая сторона увидит причину в хронологии.",
+  "@interactionCancelReasonVisibility": {"description": "Explains who can see a participant cancellation reason."},
   "interactionCancelTitle": "Отменить взаимодействие?",
   "@interactionCancelTitle": {"description": "Title of the participant cancellation warning."},
   "interactionCancelBody": "Заявка или бронь будут отменены.",
@@ -3488,6 +3492,10 @@
   "@eventNoShowVoteWindowClosed": {
     "description": "Окно голосования закрыто."
   },
+  "eventNoShowOptionalReason": "Причина (необязательно)",
+  "@eventNoShowOptionalReason": {"description": "Label for the optional reason on an event no-show vote."},
+  "eventNoShowReasonVisibility": "Эту причину видите только вы.",
+  "@eventNoShowReasonVisibility": {"description": "Explains who can see the event vote reason."},
   "eventNoShowVoteAction": "Голосовать: не состоялось",
   "@eventNoShowVoteAction": {
     "description": "Кнопка голоса участника."

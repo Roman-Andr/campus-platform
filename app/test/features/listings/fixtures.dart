@@ -159,6 +159,7 @@ Map<String, Object?> interactionCancellationJson({
 }) => {
   'allowed': allowed,
   'late': late,
+  'reason_max_length': 500,
   'requires_approval': requiresApproval,
   'starts_at': startsAt,
 };

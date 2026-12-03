@@ -29,7 +29,7 @@ Future<InteractionCancellationPreview> loadInteractionCancellationPreview(
     );
 
 /// Presents the server's cancellation consequences before a mutation.
-Future<bool?> showInteractionCancellationDialog(
+Future<String?> showInteractionCancellationDialog(
   BuildContext context, {
   required InteractionCancellationPreview preview,
   required String title,
@@ -37,46 +37,66 @@ Future<bool?> showInteractionCancellationDialog(
   required String keepLabel,
   required String confirmLabel,
   String? subject,
-}) => showCampusDialog<bool>(
-  context: context,
-  builder: (context) {
-    final l = context.l10n;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CampusSpace.sm,
-        children: [
-          if (subject != null)
-            Text(subject, style: Theme.of(context).textTheme.titleMedium),
-          Text(description),
-          if (preview.late2)
-            InlineNotice(
-              message: l.interactionLateCancellation,
-              tone: NoticeTone.warning,
-              key: const Key('late-cancellation-warning'),
-            ),
-          if (preview.requiresApproval)
-            InlineNotice(
-              message: l.interactionCancellationApproval,
-              tone: NoticeTone.warning,
-              key: const Key('cancellation-approval-warning'),
-            ),
-        ],
-      ),
-      actions: _cancellationActions(
-        context,
-        keepLabel: keepLabel,
-        confirmLabel: confirmLabel,
-        keepKey: const Key('interaction-cancel-keep'),
-        confirmKey: const Key('interaction-cancel-confirm'),
-        onConfirm: () => Navigator.of(context).pop(true),
-      ),
-    );
-  },
-);
+}) {
+  final form = GlobalKey<FormState>();
+  var reason = '';
+  return showCampusDialog<String>(
+    context: context,
+    builder: (context) {
+      final l = context.l10n;
+      return AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CampusSpace.sm,
+            children: [
+              if (subject != null)
+                Text(subject, style: Theme.of(context).textTheme.titleMedium),
+              Text(description),
+              if (preview.late2)
+                InlineNotice(
+                  message: l.interactionLateCancellation,
+                  tone: NoticeTone.warning,
+                  key: const Key('late-cancellation-warning'),
+                ),
+              if (preview.requiresApproval)
+                InlineNotice(
+                  message: l.interactionCancellationApproval,
+                  tone: NoticeTone.warning,
+                  key: const Key('cancellation-approval-warning'),
+                ),
+              InteractionReasonField(
+                fieldKey: const Key('interaction-cancel-reason'),
+                onChanged: (value) => reason = value.trim(),
+                label: l.interactionCancelOptionalReason,
+                hint: l.interactionCancelReasonVisibility,
+                maxLength: preview.reasonMaxLength,
+                validator: (_) => reason.runes.length > preview.reasonMaxLength
+                    ? l.listingCancelReasonTooLong(preview.reasonMaxLength)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        actions: _cancellationActions(
+          context,
+          keepLabel: keepLabel,
+          confirmLabel: confirmLabel,
+          keepKey: const Key('interaction-cancel-keep'),
+          confirmKey: const Key('interaction-cancel-confirm'),
+          onConfirm: () {
+            if (form.currentState!.validate())
+              Navigator.of(context).pop(reason);
+          },
+        ),
+      );
+    },
+  );
+}
 
 List<Widget> _cancellationActions(
   BuildContext context, {
@@ -115,11 +135,8 @@ bool listingCanBeCancelled(ListingOutput listing) =>
         purchaseStageOf(listing) == PurchaseStage.collecting ||
         purchaseStageOf(listing) == PurchaseStage.fixed);
 
-/// Warns a participant before a late cancellation and asks for confirmation.
-///
-/// A cancellation that is neither late nor approval-bound proceeds without a
-/// dialog, exactly as before. A dismissed warning aborts the action.
-Future<void> ensureParticipantCancellation(
+/// Checks cancellation eligibility and asks for an optional explanation.
+Future<String?> participantCancellationReason(
   BuildContext context,
   WidgetRef ref, {
   required String listingId,
@@ -137,17 +154,19 @@ Future<void> ensureParticipantCancellation(
     );
     throw const CancellationDismissed();
   }
-  if (!preview.late2 && !preview.requiresApproval) return;
   final l = context.l10n;
-  final confirmed = await showInteractionCancellationDialog(
+  final reason = await showInteractionCancellationDialog(
     context,
     preview: preview,
     title: l.interactionCancelTitle,
     description: l.interactionCancelBody,
     keepLabel: l.interactionCancelKeep,
-    confirmLabel: l.interactionCancelConfirm,
+    confirmLabel: preview.requiresApproval
+        ? l.purchaseLeaveRequest
+        : l.interactionCancelConfirm,
   );
-  if (confirmed != true) throw const CancellationDismissed();
+  if (reason == null || !context.mounted) throw const CancellationDismissed();
+  return reason.isEmpty ? null : reason;
 }
 
 typedef ListingCancellation = ({String reason, bool refundsConfirmed});
