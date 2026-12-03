@@ -169,8 +169,8 @@ API отдаёт название на языке запроса (`request_local
 
 - **Outbox** (`campus.core.outbox`). Модуль пишет сообщение
   `add_message(session, topic, payload)` в той же транзакции, что и
-  изменение: откат не оставляет сообщения. Воркер раз в
-  `CAMPUS_OUTBOX_POLL_INTERVAL` секунд выбирает готовые сообщения и
+  изменение: откат не оставляет сообщения. Когда очередь пуста, воркер
+  проверяет её каждые `CAMPUS_OUTBOX_POLL_INTERVAL` секунд (по умолчанию 0,2) и
   вызывает обработчик темы, зарегистрированный декоратором
   `@outbox_handlers.register("module.action")`. Тема — одно действие
   одного потребителя; событию с несколькими потребителями — несколько
@@ -478,8 +478,19 @@ Access — JWT HS256 на 15 минут; refresh — случайный непр
 
 ### Второй фактор и сессия веб-панели
 
-Сессия веб-панели — сессия устройства, вошедшая по коду из письма с
-`X-Client-Platform: admin`. Она заканчивается через
+Сессия веб-панели — сессия устройства, вошедшая по коду из письма через
+`POST /api/v1/auth/panel/sign-in` с `X-Client-Platform: admin`. Вход и
+`POST /api/v1/auth/panel/refresh` возвращают access-токен в JSON и
+устанавливают `__Secure-campus-panel-refresh` с `Secure`, `HttpOnly`,
+`SameSite=Strict` и путём `/api/v1/auth/panel`. Для обновления и выхода
+(`POST /api/v1/auth/panel/sign-out`) передаются cookie и `{device_id}`.
+Выход отзывает сессию и удаляет cookie. Каждый маршрут панели в
+`/api/v1/auth/panel` проверяет `Origin` и принимает `Idempotency-Key`.
+Для прокси на том же origin сохраняйте исходный `Host` и схему. Для
+разных origin одного сайта задайте `CAMPUS_PANEL_ALLOWED_ORIGINS` как
+JSON-массив точных origin панели, например `["https://panel.example.test"]`.
+
+Сессия заканчивается через
 `CAMPUS_PANEL_SESSION_TTL` (12 ч) после входа и через
 `CAMPUS_PANEL_SESSION_IDLE_TIMEOUT` (30 мин) без запросов к панели и
 обновлений токена; закончившаяся сессия отзывается (`401

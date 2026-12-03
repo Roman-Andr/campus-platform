@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { installAuthRoutes, signIn } from './fixtures/panel';
 
-test('second factor opens the panel, and reload requires sign-in in the chosen language', async ({
+test('reload restores the panel with its refresh cookie and keeps the chosen language', async ({
   page,
 }) => {
   await installAuthRoutes(page);
@@ -16,6 +16,19 @@ test('second factor opens the panel, and reload requires sign-in in the chosen l
   await signIn(page, true);
   await expect(page.getByRole('menuitem', { name: 'API status' })).toBeVisible();
 
+  await page.reload();
+  await expect(page.getByRole('menuitem', { name: 'API status' })).toBeVisible();
+  const cookie = (await page.context().cookies()).find(
+    ({ name }) => name === '__Secure-campus-panel-refresh',
+  );
+  expect(cookie).toMatchObject({
+    value: 'rotated',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+  });
+
+  await page.context().clearCookies();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'API status' })).toHaveCount(0);

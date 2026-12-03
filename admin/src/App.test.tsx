@@ -53,7 +53,7 @@ const backend = ({
 } = {}) => {
   let passed = false;
   const account = { ...userOutput, roles: [{ role }] };
-  const tokens = { access_token: 'access', refresh_token: 'refresh', user: account };
+  const tokens = { access_token: 'access', user: account };
   const handle = (url: string, options?: RequestInit) => {
     const headers = new Headers(options?.headers);
     if (headers.get('X-Client-Platform') !== 'admin') throw new Error('Expected panel platform');
@@ -64,10 +64,12 @@ const backend = ({
       expect(headers.get('Accept-Language')).toMatch(/^(en|ru)$/);
       return getAudit(target.searchParams);
     }
-    switch (url) {
+    switch (target.pathname) {
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
-      case '/api/v1/auth/sign-in':
+      case '/api/v1/auth/panel/sign-in':
+      case '/api/v1/auth/panel/refresh':
+        expect(options?.credentials).toBe('include');
         return Response.json(tokens);
       case '/api/v1/auth/second-factor':
         return forbidden
@@ -90,8 +92,15 @@ const backend = ({
       }
       case '/api/v1/me':
         return Response.json(account);
-      case '/api/v1/auth/sign-out':
+      case '/api/v1/auth/panel/sign-out':
+        expect(options?.credentials).toBe('include');
         return new Response(null, { status: 204 });
+      case '/api/v1/admin/complaint-cases':
+      case '/api/v1/admin/disputes':
+      case '/api/v1/admin/appeals':
+        expect(headers.get('Authorization')).toBe('Bearer access');
+        expect(options?.credentials).toBe('omit');
+        return Response.json({ items: [], next_page: null });
       default:
         throw new Error(`Unexpected request to ${url}`);
     }
@@ -152,6 +161,7 @@ describe('App', () => {
     '/documents/original',
     '/complaint-reasons/new',
     '/reference-data/cities/new',
+    '/announcements/new',
     '/users',
     '/users/known-id',
   ])('denies moderator navigation to %s before requesting admin data', async (path) => {
@@ -174,6 +184,9 @@ describe('App', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: en.app.referenceData.title }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: en.app.announcements.title }),
     ).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
@@ -270,6 +283,21 @@ describe('App', () => {
     await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
     await click(user, login.action.verify);
     expect(await screen.findByRole('alert')).toHaveTextContent(/Try again at .+ UTC\./);
+  });
+
+  it('opens the moderation queue after panel cookie sign-in and second factor', async () => {
+    backend();
+    window.history.replaceState(null, '', '/#/moderation-queue');
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
+    expect(
+      fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
+    ).toBe(true);
+    await click(user, login.action.verify);
+
+    expect(await screen.findByText(en.app.queue.empty)).toBeInTheDocument();
   });
 
   it('denies a moderator on the audit URL and hides the menu entry', async () => {

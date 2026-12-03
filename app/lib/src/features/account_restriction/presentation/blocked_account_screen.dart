@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart' show AppealTarget;
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
@@ -35,10 +36,20 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
     }
   }
 
+  Future<void> _openAction(String location) async {
+    await context.push<void>(location);
+    if (mounted && ref.read(accountRestrictionProvider) != null) {
+      await ref.read(accountRestrictionCheckProvider.notifier).check();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final restriction = ref.watch(accountRestrictionProvider);
+    final revoked = ref.watch(revokedAccountRestrictionProvider);
+    final restriction = revoked ?? ref.watch(accountRestrictionProvider);
     final check = ref.watch(accountRestrictionCheckProvider);
+    final actionsAllowed =
+        revoked == null && restriction != null && !check.requiresVerification;
     final l = context.l10n;
     if (restriction == null && !check.requiresVerification) {
       return const AccountAccessLoadingScreen();
@@ -52,36 +63,56 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
             : l.accountBlockTitle,
         icon: Icons.lock_outline,
         automaticallyImplyLeading: false,
-        footer: [
-          if (restriction != null && !check.requiresVerification)
-            FilledButton(
-              onPressed: _signingOut
-                  ? null
-                  : () => context.go(switch (restriction.decisionId) {
-                      final id? => AppRoutes.appealsDecisionOf(id),
-                      null => AppRoutes.appealsFor(AppealTarget.accountBlock),
-                    }),
-              child: Text(l.appealOpenDecision),
-            ),
-          BusyAction(
-            label: l.accountBlockCheck,
-            busy: check.checking,
-            onPressed: _signingOut
-                ? null
-                : ref.read(accountRestrictionCheckProvider.notifier).check,
-          ),
-          if (restriction != null && !check.requiresVerification)
-            OutlinedButton(
-              onPressed: _signingOut || check.checking
-                  ? null
-                  : () => context.push(AppRoutes.blockedAccountDeletion),
-              child: Text(l.accountDeletionTitle),
-            ),
-          OutlinedButton(
-            onPressed: _signingOut ? null : _signOut,
-            child: Text(l.signOut),
-          ),
-        ],
+        footer: revoked != null
+            ? [
+                FilledButton(
+                  onPressed:
+                      ref.watch(authStatusProvider).value ==
+                          AuthenticationStatus.unauthenticated
+                      ? () {
+                          ref
+                              .read(revokedAccountRestrictionProvider.notifier)
+                              .update(null);
+                          context.go(AppRoutes.signIn);
+                        }
+                      : null,
+                  child: Text(l.accountBlockSignInAction),
+                ),
+              ]
+            : [
+                if (actionsAllowed)
+                  FilledButton(
+                    onPressed: _signingOut
+                        ? null
+                        : () => _openAction(switch (restriction.decisionId) {
+                            final id? => AppRoutes.appealsDecisionOf(id),
+                            null => AppRoutes.appealsFor(
+                              AppealTarget.accountBlock,
+                            ),
+                          }),
+                    child: Text(l.appealOpenDecision),
+                  ),
+                BusyAction(
+                  label: l.accountBlockCheck,
+                  busy: check.checking,
+                  onPressed: _signingOut
+                      ? null
+                      : ref
+                            .read(accountRestrictionCheckProvider.notifier)
+                            .check,
+                ),
+                if (actionsAllowed)
+                  OutlinedButton(
+                    onPressed: _signingOut || check.checking
+                        ? null
+                        : () => _openAction(AppRoutes.blockedAccountDeletion),
+                    child: Text(l.accountDeletionTitle),
+                  ),
+                OutlinedButton(
+                  onPressed: _signingOut ? null : _signOut,
+                  child: Text(l.signOut),
+                ),
+              ],
         children: [
           if (restriction == null)
             Text(l.accountAccessCheckBody)
@@ -98,17 +129,21 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
               title: l.accountBlockEnd,
               child: Text(_end(l, restriction)),
             ),
-            Text(l.accountBlockBody),
-            if (!check.requiresVerification) ...[
+            Text(
+              revoked == null ? l.accountBlockBody : l.accountBlockSignInBody,
+            ),
+            if (actionsAllowed) ...[
               OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.blockedDataExports),
+                onPressed: _signingOut
+                    ? null
+                    : () => _openAction(AppRoutes.blockedDataExports),
                 icon: const Icon(Icons.archive_outlined),
                 label: Text(l.dataExportTitle),
               ),
               const AccountDeletionBanner(),
             ],
           ],
-          if (check.failure case final failure?)
+          if (check.failure case final failure? when revoked == null)
             InlineNotice(
               tone: NoticeTone.error,
               message: l.accountBlockCheckFailed(apiFailureMessage(l, failure)),

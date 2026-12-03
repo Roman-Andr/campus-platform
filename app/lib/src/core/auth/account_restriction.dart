@@ -46,6 +46,13 @@ final accountRestrictionProvider =
       AccountRestrictionState.new,
     );
 
+/// A refresh response can confirm a block after the session was revoked.
+/// Keep the notice in memory while the user decides whether to sign in again.
+final revokedAccountRestrictionProvider =
+    NotifierProvider<AccountRestrictionState, AccountRestriction?>(
+      AccountRestrictionState.new,
+    );
+
 class AccountRestrictionState extends Notifier<AccountRestriction?> {
   @override
   AccountRestriction? build() => null;

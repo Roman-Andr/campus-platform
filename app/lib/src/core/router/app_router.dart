@@ -565,11 +565,20 @@ GoRouter appRouter(Ref ref) {
       if (previous?.value == AuthenticationStatus.authenticated &&
           next.value == AuthenticationStatus.unauthenticated) {
         deferred.take();
-        router.go(AppRoutes.signIn);
+        router.go(
+          ref.read(revokedAccountRestrictionProvider) == null
+              ? AppRoutes.signIn
+              : AppRoutes.accountBlocked,
+        );
       } else {
+        if (next.value == AuthenticationStatus.authenticated &&
+            previous?.value != AuthenticationStatus.authenticated) {
+          ref.read(revokedAccountRestrictionProvider.notifier).update(null);
+        }
         router.refresh();
       }
     })
+    ..listen(revokedAccountRestrictionProvider, (_, _) => router.refresh())
     ..listen(accountRestrictionProvider.select((value) => value != null), (
       _,
       restricted,
@@ -760,6 +769,12 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         : AppRoutes.updateRequired;
   }
   if (location == AppRoutes.updateRequired) return AppRoutes.home;
+  if (ref.read(revokedAccountRestrictionProvider) != null) {
+    deferred.take();
+    return location == AppRoutes.accountBlocked
+        ? null
+        : AppRoutes.accountBlocked;
+  }
   final signingIn =
       location == AppRoutes.signIn ||
       location.startsWith('${AppRoutes.signIn}/');
@@ -775,6 +790,7 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         location != AppRoutes.updateRequired &&
         location != AppRoutes.accountBlocked &&
         location != AppRoutes.blockedDataExports &&
+        location != AppRoutes.blockedAccountDeletion &&
         location != AppRoutes.sessionLoading &&
         location != AppRoutes.home) {
       deferred.remember(state.uri);

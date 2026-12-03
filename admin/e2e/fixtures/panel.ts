@@ -5,6 +5,9 @@ export const installAuthRoutes = async (
   role: 'moderator' | 'administrator' = 'moderator',
 ) => {
   let passed = false;
+  let deviceId: string | undefined;
+  const cookie = '__Secure-campus-panel-refresh';
+  const attributes = 'Path=/api/v1/auth/panel; Secure; HttpOnly; SameSite=Strict';
   const user = { id: '1', first_name: 'A', last_name: 'Staff', roles: [{ role }] };
   await page.route('**/api/v1/auth/**', async (route) => {
     const request = route.request();
@@ -17,9 +20,28 @@ export const installAuthRoutes = async (
       case '/api/v1/auth/sign-in-codes':
         await route.fulfill({ status: 202 });
         break;
-      case '/api/v1/auth/sign-in':
-        await route.fulfill({ json: { access_token: 'access', refresh_token: 'refresh', user } });
+      case '/api/v1/auth/panel/sign-in': {
+        const body = request.postDataJSON() as { device_id: string };
+        deviceId = body.device_id;
+        await route.fulfill({
+          headers: { 'Set-Cookie': `${cookie}=first; ${attributes}` },
+          json: { access_token: 'access', user },
+        });
         break;
+      }
+      case '/api/v1/auth/panel/refresh': {
+        expect(request.postDataJSON()).toEqual({ device_id: deviceId });
+        const sentCookie = await request.headerValue('cookie');
+        if (!sentCookie?.includes(`${cookie}=first`)) {
+          await route.fulfill({ status: 401 });
+          break;
+        }
+        await route.fulfill({
+          headers: { 'Set-Cookie': `${cookie}=rotated; ${attributes}` },
+          json: { access_token: 'access', user },
+        });
+        break;
+      }
       case '/api/v1/auth/second-factor':
         expect(request.headers().authorization).toBe('Bearer access');
         await route.fulfill({ json: { enrolled: true, passed, recovery_codes_left: 2 } });
@@ -29,8 +51,11 @@ export const installAuthRoutes = async (
         passed = true;
         await route.fulfill({ status: 204 });
         break;
-      case '/api/v1/auth/sign-out':
-        await route.fulfill({ status: 204 });
+      case '/api/v1/auth/panel/sign-out':
+        await route.fulfill({
+          status: 204,
+          headers: { 'Set-Cookie': `${cookie}=; Max-Age=0; ${attributes}` },
+        });
         break;
       default:
         throw new Error(`Unexpected auth request ${path}`);

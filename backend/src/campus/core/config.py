@@ -8,6 +8,7 @@ from enum import StrEnum
 from functools import lru_cache
 from ipaddress import ip_address, ip_network
 from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from limits import parse_many
@@ -249,6 +250,10 @@ class Settings(BaseSettings):
 
     # Web panel of moderators and administrators (specification, 5.5.4;
     # Appendix 4): a short session and a mandatory TOTP second factor.
+    panel_allowed_origins: list[str] = Field(
+        default_factory=list,
+        description="Additional exact origins allowed for panel cookies and CORS.",
+    )
     panel_session_ttl: timedelta = Field(
         default=timedelta(hours=12),
         gt=timedelta(0),
@@ -310,6 +315,20 @@ class Settings(BaseSettings):
         description="Shortest time between two name changes (Appendix 4).",
     )
 
+    @field_validator("panel_allowed_origins")
+    @classmethod
+    def _check_panel_allowed_origins(cls, values: list[str]) -> list[str]:
+        for value in values:
+            origin = urlsplit(value)
+            if (
+                origin.scheme not in {"http", "https"}
+                or not origin.hostname
+                or origin.username is not None
+                or value != f"{origin.scheme}://{origin.netloc}"
+            ):
+                raise ValueError("Panel origins must be exact HTTP(S) origins")
+        return values
+
     @field_validator("trusted_proxies")
     @classmethod
     def _check_trusted_proxies(cls, value: str) -> str:
@@ -350,7 +369,7 @@ class Settings(BaseSettings):
 
     # Background jobs: outbox messages and deadlines (specification, 4.3, 5.2).
     outbox_poll_interval: float = Field(
-        default=1.0, gt=0, description="Seconds between outbox polls when idle."
+        default=0.2, gt=0, description="Seconds between outbox polls when idle."
     )
     job_batch_size: int = Field(
         default=100, ge=1, description="Jobs run per pass before polling again."
