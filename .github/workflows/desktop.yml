@@ -30,4 +30,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" packages/*
+        run: |
+          published=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for asset in packages/*; do
+            if ! grep -Fxq -- "${asset##*/}" <<< "$published"; then
+              gh release upload "$TAG" "$asset"
+            fi
+          done
