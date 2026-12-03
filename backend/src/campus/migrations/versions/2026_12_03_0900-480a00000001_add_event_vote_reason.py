@@ -1,14 +1,14 @@
 """Store an optional explanation on each event no-show vote.
 
 Revision ID: 480a00000001
-Revises: 544a00000001
+Revises: 99a000000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "480a00000001"
-down_revision = "544a00000001"
+down_revision = "99a000000001"
 branch_labels = None
 depends_on = None
 

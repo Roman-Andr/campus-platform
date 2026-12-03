@@ -26,7 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column, query_expression, relationship
 from campus.core import clock
 from campus.core.db import Base, Entity, LocalizedName
 from campus.modules.identity import User
-from campus.modules.university import City
+from campus.modules.university import City, ReferenceVersion
 
 
 class ListingStatus(StrEnum):
@@ -145,7 +145,7 @@ class LoanStage(StrEnum):
     ISSUED = "issued"
 
 
-class Category(LocalizedName, Entity):
+class Category(ReferenceVersion, LocalizedName, Entity):
     """Stable localized listing categories, managed by the reference API."""
 
     __tablename__ = "listing_category"
