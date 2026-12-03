@@ -14,6 +14,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
+import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/listings.dart';
 import '../application/my_listings.dart';
@@ -107,12 +108,19 @@ class _MyListingsScreenState extends State<MyListingsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      l.shellTasks,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l.shellTasks,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ),
+                      ),
+                      const OfflineQrSavedButton(),
+                    ],
                   ),
                   const SizedBox(height: CampusSpace.sm),
                   Wrap(

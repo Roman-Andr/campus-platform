@@ -41,6 +41,15 @@ void main() {
       expect(registrar.calls.single.publicKey, isNot(contains('=')));
     });
 
+    test('will not use an unregistered key offline', () async {
+      final store = InMemoryDeviceKeyStore()..saved = storedKey();
+      final registrar = FakeDeviceKeyRegistrar((_) async => qrKeyId);
+      final manager = DeviceKeyManager(store, registrar);
+
+      expect(await manager.registeredKey(), isNull);
+      expect(registrar.calls, isEmpty);
+    });
+
     test('keeps the stored key and its registration key on a retry', () async {
       final store = InMemoryDeviceKeyStore()..saved = storedKey();
       final registrar = FakeDeviceKeyRegistrar((_) async => qrKeyId);

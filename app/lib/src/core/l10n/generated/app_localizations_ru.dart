@@ -3020,6 +3020,116 @@ class AppLocalizationsRu extends AppLocalizations {
   String get attendanceCodeInvalid => 'Код не подходит для этого мероприятия.';
 
   @override
+  String get offlineQrAnotherCode => 'Использовать другой QR';
+
+  @override
+  String get offlineQrSavedScan => 'Сохранённый скан';
+
+  @override
+  String get offlineQrTitle => 'Офлайн-подтверждение';
+
+  @override
+  String get offlineQrEntry => 'Использовать QR без сети';
+
+  @override
+  String get offlineQrHint => 'Сканирует тот, у кого есть сеть.';
+
+  @override
+  String get offlineQrAndroidOnly => 'Офлайн-QR доступен на Android.';
+
+  @override
+  String get offlineQrPrepareTitle => 'Подготовьтесь заранее';
+
+  @override
+  String get offlineQrPrepare => 'Подготовить устройство';
+
+  @override
+  String get offlineQrPrepareHint =>
+      'Подключитесь к интернету, чтобы подготовить устройство к показу офлайн-кодов.';
+
+  @override
+  String get offlineQrShow => 'Показать офлайн-QR';
+
+  @override
+  String get offlineQrShowHint => 'Покажите код собеседнику для сканирования.';
+
+  @override
+  String get offlineQrScan => 'Сканировать офлайн-QR';
+
+  @override
+  String get offlineQrScanHint => 'Наведите камеру на офлайн-QR собеседника.';
+
+  @override
+  String get offlineQrOnlineCode =>
+      'Этот код нужно сканировать в онлайн-режиме.';
+
+  @override
+  String get offlineQrSwapRoles =>
+      'Попросите собеседника показать офлайн-QR или поменяйтесь ролями, чтобы сканировал тот, у кого есть сеть.';
+
+  @override
+  String get offlineQrSave => 'Сохранить скан';
+
+  @override
+  String get offlineQrDiscard => 'Отмена';
+
+  @override
+  String get offlineQrConfirmHint =>
+      'Проверьте действие перед сохранением скана для проверки сервером.';
+
+  @override
+  String get offlineQrPending => 'Ожидает отправки';
+
+  @override
+  String get offlineQrPendingHint =>
+      'Скан сохранён на устройстве. Он отправится на сервер, когда восстановится связь.';
+
+  @override
+  String get offlineQrAlreadyConfirmed => 'Действие уже подтверждено';
+
+  @override
+  String get offlineQrConfirmed => 'Подтверждено сервером';
+
+  @override
+  String get offlineQrConfirmedHint =>
+      'Откройте дело, чтобы увидеть его текущее состояние.';
+
+  @override
+  String get offlineQrRejected => 'Сканирование не принято';
+
+  @override
+  String get offlineQrRetryConnection => 'Проверить соединение';
+
+  @override
+  String get offlineQrOpenTask => 'Открыть дело';
+
+  @override
+  String get offlineQrCompleteAction => 'Подтверждение встречи';
+
+  @override
+  String get offlineQrHandoverAction => 'Подтверждение выдачи';
+
+  @override
+  String get offlineQrReturnAction => 'Подтверждение возврата';
+
+  @override
+  String get offlineQrKeyInvalid =>
+      'Ключ устройства недействителен или отозван. Попросите собеседника показать новый код.';
+
+  @override
+  String get offlineQrConflict =>
+      'Этот идентификатор подтверждения уже используется для другого кода. Попросите показать новый код.';
+
+  @override
+  String get offlineQrAcceptanceUnknown =>
+      'Сервер не смог проверить время принятия дела. Проверьте его историю.';
+
+  @override
+  String offlineQrExpires(String time) {
+    return 'Действует до $time';
+  }
+
+  @override
   String get attendanceCodeExpired => 'Код устарел. Попросите показать новый.';
 
   @override

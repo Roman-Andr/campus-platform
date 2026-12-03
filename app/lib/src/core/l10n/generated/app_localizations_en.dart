@@ -3018,6 +3018,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceCodeInvalid => 'The code does not belong to this event.';
 
   @override
+  String get offlineQrAnotherCode => 'Use another QR code';
+
+  @override
+  String get offlineQrSavedScan => 'Saved scan';
+
+  @override
+  String get offlineQrTitle => 'Offline confirmation';
+
+  @override
+  String get offlineQrEntry => 'Use offline QR';
+
+  @override
+  String get offlineQrHint => 'The participant with a connection should scan.';
+
+  @override
+  String get offlineQrAndroidOnly => 'Offline QR is available on Android.';
+
+  @override
+  String get offlineQrPrepareTitle => 'Prepare in advance';
+
+  @override
+  String get offlineQrPrepare => 'Prepare device';
+
+  @override
+  String get offlineQrPrepareHint =>
+      'Connect to the internet to prepare this device to show offline codes.';
+
+  @override
+  String get offlineQrShow => 'Show offline QR';
+
+  @override
+  String get offlineQrShowHint =>
+      'Show this code to the other participant to scan.';
+
+  @override
+  String get offlineQrScan => 'Scan offline QR';
+
+  @override
+  String get offlineQrScanHint =>
+      'Point the camera at the other participant’s offline QR code.';
+
+  @override
+  String get offlineQrOnlineCode => 'Use the online scanner for this code.';
+
+  @override
+  String get offlineQrSwapRoles =>
+      'Ask the other participant for an offline QR code, or swap roles so the person with a connection scans.';
+
+  @override
+  String get offlineQrSave => 'Save scan';
+
+  @override
+  String get offlineQrDiscard => 'Cancel';
+
+  @override
+  String get offlineQrConfirmHint =>
+      'Check the action before saving the scan for server verification.';
+
+  @override
+  String get offlineQrPending => 'Waiting to send';
+
+  @override
+  String get offlineQrPendingHint =>
+      'The scan is saved on this device. We’ll send it to the server when the connection returns.';
+
+  @override
+  String get offlineQrAlreadyConfirmed => 'Action already confirmed';
+
+  @override
+  String get offlineQrConfirmed => 'Confirmed by the server';
+
+  @override
+  String get offlineQrConfirmedHint =>
+      'Open the task to see the current status.';
+
+  @override
+  String get offlineQrRejected => 'Scan rejected';
+
+  @override
+  String get offlineQrRetryConnection => 'Check connection';
+
+  @override
+  String get offlineQrOpenTask => 'Open task';
+
+  @override
+  String get offlineQrCompleteAction => 'Confirm the meeting';
+
+  @override
+  String get offlineQrHandoverAction => 'Confirm loan handover';
+
+  @override
+  String get offlineQrReturnAction => 'Confirm loan return';
+
+  @override
+  String get offlineQrKeyInvalid =>
+      'The device key is invalid or revoked. Ask the other participant for a new code.';
+
+  @override
+  String get offlineQrConflict =>
+      'This confirmation ID is already used for a different code. Ask for a new code.';
+
+  @override
+  String get offlineQrAcceptanceUnknown =>
+      'The server could not verify when the task was accepted. Check the task history.';
+
+  @override
+  String offlineQrExpires(String time) {
+    return 'Valid until $time';
+  }
+
+  @override
   String get attendanceCodeExpired =>
       'The code has expired. Ask for a new one.';
 
