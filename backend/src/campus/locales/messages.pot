@@ -136,6 +136,9 @@ msgstr ""
 msgid "AI temporarily unavailable"
 msgstr ""
 
+msgid "AI settings have changed. Reload and try again."
+msgstr ""
+
 #, python-brace-format, python-format
 msgid "AI usage has reached {percent}% of the monthly quota."
 msgstr ""
@@ -965,6 +968,9 @@ msgid "The dispute window has closed"
 msgstr ""
 
 msgid "The disputed interaction is no longer in a state this action applies to."
+msgstr ""
+
+msgid "The embedding reserve must not exceed the monthly quota."
 msgstr ""
 
 msgid "The ephemeral chat state is temporarily unavailable. Try again later."

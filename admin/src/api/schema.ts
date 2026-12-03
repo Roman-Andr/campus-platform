@@ -24,6 +24,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/ai/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Admin Ai Settings */
+    get: operations['get_admin_ai_settings'];
+    /** Update Admin Ai Settings */
+    put: operations['update_admin_ai_settings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users/{user_id}/login-recovery': {
     parameters: {
       query?: never;
@@ -5126,6 +5144,31 @@ export interface components {
       area_id: string;
       state: components['schemas']['AffiliationState'];
     };
+    /** AiDailySpend */
+    AiDailySpend: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Chat Tokens */
+      chat_tokens: number;
+      /** Embedding Tokens */
+      embedding_tokens: number;
+    };
+    /** AiPolicy */
+    AiPolicy: {
+      /** Enabled */
+      enabled: boolean;
+      /** Daily Requests */
+      daily_requests: number;
+      /** Daily Tokens */
+      daily_tokens: number;
+      /** Monthly Tokens */
+      monthly_tokens: number;
+      /** Embedding Reserve */
+      embedding_reserve: number;
+    };
     /** AiProviderConsentInput */
     AiProviderConsentInput: {
       /**
@@ -5135,6 +5178,46 @@ export interface components {
       document_id: string;
       /** Accepted */
       accepted: boolean;
+    };
+    /** AiSettingsReport */
+    AiSettingsReport: {
+      /** Version */
+      version: number;
+      policy: components['schemas']['AiPolicy'];
+      /** Chat Provider */
+      chat_provider: string | null;
+      /** Chat Model */
+      chat_model: string | null;
+      /** Embedding Provider */
+      embedding_provider: string | null;
+      /** Embedding Model */
+      embedding_model: string | null;
+      /**
+       * Month
+       * Format: date
+       */
+      month: string;
+      /**
+       * Resets On
+       * Format: date
+       */
+      resets_on: string;
+      /** Chat Tokens */
+      chat_tokens: number;
+      /** Embedding Tokens */
+      embedding_tokens: number;
+      /** Quota Percent */
+      quota_percent: number;
+      /** Alert Percent */
+      alert_percent: number;
+      /** Warning Sent */
+      warning_sent: boolean;
+      /** Monthly Exhausted */
+      monthly_exhausted: boolean;
+      /** Chat Quota Exhausted */
+      chat_quota_exhausted: boolean;
+      /** Daily */
+      daily: components['schemas']['AiDailySpend'][];
     };
     /** AiUsage */
     AiUsage: {
@@ -9556,7 +9639,9 @@ export interface components {
         | 'affiliation_required'
         | 'affiliation_state_conflict'
         | 'ai-consent-required'
+        | 'ai-invalid-embedding-reserve'
         | 'ai-quota-exceeded'
+        | 'ai-settings-stale'
         | 'ai-unavailable'
         | 'appeal_action_invalid'
         | 'appeal_decided'
@@ -11344,6 +11429,179 @@ export interface operations {
         };
       };
       /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_admin_ai_settings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AiSettingsReport'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  update_admin_ai_settings: {
+    parameters: {
+      query: {
+        version: number;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AiPolicy'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Stale AI settings (ai-settings-stale). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid AI settings or embedding reserve. */
       422: {
         headers: {
           [name: string]: unknown;
