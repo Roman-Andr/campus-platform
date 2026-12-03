@@ -43,8 +43,8 @@ class SkillsOutput implements PublicProfileOutputSkills {
 sealed class PublicProfileOutputSkills {
   factory PublicProfileOutputSkills.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches170(json)) "SkillsOutput",
-      if (_matches180(json)) "Null",
+      if (_matches182(json)) "SkillsOutput",
+      if (_matches192(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -69,40 +69,40 @@ class PublicProfileOutputSkillsNull implements PublicProfileOutputSkills {
   Object? toJson() => value;
 }
 
-bool _matches170(Object? value) => (_matches171(value));
-bool _matches171(Object? value) =>
+bool _matches182(Object? value) => (_matches183(value));
+bool _matches183(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("can")) &&
     (value is! Map<String, Object?> || value.containsKey("wants")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("can") ||
-        _matches172(value["can"])) &&
+        _matches184(value["can"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("wants") ||
-        _matches173(value["wants"])) &&
+        _matches185(value["wants"])) &&
     ((value is Map<String, Object?>));
-bool _matches172(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches174)) &&
+bool _matches184(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches186)) &&
     ((value is List<Object?>));
-bool _matches174(Object? value) => (_matches176(value));
-bool _matches176(Object? value) =>
+bool _matches186(Object? value) => (_matches188(value));
+bool _matches188(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("code")) &&
     (value is! Map<String, Object?> || value.containsKey("name")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches177(value["id"])) &&
+        _matches189(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("code") ||
-        _matches178(value["code"])) &&
+        _matches190(value["code"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("name") ||
-        _matches179(value["name"])) &&
+        _matches191(value["name"])) &&
     ((value is Map<String, Object?>));
-bool _matches177(Object? value) => ((value is String));
-bool _matches178(Object? value) => ((value is String));
-bool _matches179(Object? value) => ((value is String));
-bool _matches173(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches175)) &&
+bool _matches189(Object? value) => ((value is String));
+bool _matches190(Object? value) => ((value is String));
+bool _matches191(Object? value) => ((value is String));
+bool _matches185(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches187)) &&
     ((value is List<Object?>));
-bool _matches175(Object? value) => (_matches176(value));
-bool _matches180(Object? value) => ((value == null));
+bool _matches187(Object? value) => (_matches188(value));
+bool _matches192(Object? value) => ((value == null));

@@ -47,6 +47,7 @@ from campus.modules.listings.payments import (
     payment_state,
     resolve_payment_claim,
     respond_payment,
+    revise_payment_claim,
     suspend_payment_claim,
 )
 from campus.modules.listings.retention import (
@@ -217,6 +218,7 @@ __all__ = [
     "respond_payment",
     "retire_listings",
     "return_reminder_key",
+    "revise_payment_claim",
     "router",
     "schedule_return_reminder",
     "shared_interaction",

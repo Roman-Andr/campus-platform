@@ -24,6 +24,8 @@ BLOCK_ACTION = "moderation.account.block"
 ALLOWED_WHILE_BLOCKED = frozenset(
     {
         "get_my_appeal",
+        "list_my_appeal_sources",
+        "get_my_appeal_source",
         "submit_appeal",
         "export_my_data",
         "get_my_account_deletion",
