@@ -119,8 +119,17 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const Key('listing-description')),
-      'I want to swap it for a chair',
+      'The lamp is in good condition',
     );
+    final terms = find.byKey(const Key('listing-exchange-terms'));
+    await tester.ensureVisible(terms);
+    await tester.enterText(terms, '  A wooden chair  ');
+    await tester.ensureVisible(find.text('Preview'));
+    await tester.tap(find.text('Preview'));
+    await tester.pumpAndSettle();
+    expect(find.text('A wooden chair'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Publish'));
     await tester.tap(find.text('Publish'));
     await tester.pumpAndSettle();
@@ -130,7 +139,70 @@ void main() {
     );
     expect(published.method, 'POST');
     expect(published.json['title'], 'A desk lamp');
-    expect(published.json['description'], 'I want to swap it for a chair');
+    expect(published.json['description'], 'The lamp is in good condition');
+    expect(published.json['exchange_terms'], 'A wooden chair');
+  });
+
+  testWidgets('the author sees and can clear published exchange terms', (
+    tester,
+  ) async {
+    english(tester);
+    final listing = exchangeListingJson(author: userJson['id']! as String);
+    listing['exchange_terms'] = 'A wooden chair';
+    var rejected = false;
+    final server = FakeHttpAdapter(feed: pageJson([]))
+      ..route((options) {
+        if (options.path.endsWith('/token/refresh')) {
+          return jsonBody(200, tokensJson(1));
+        }
+        if (options.path == '/api/v1/listings/listing-1') {
+          if (options.method == 'PATCH') {
+            if (!rejected) {
+              rejected = true;
+              return jsonBody(422, {
+                'type': 'about:blank',
+                'title': 'Exchange terms are too long.',
+                'status': 422,
+                'code': 'exchange_terms_invalid',
+              });
+            }
+            listing['exchange_terms'] = null;
+          }
+          return jsonBody(200, listing);
+        }
+        return jsonBody(200, pageJson([]));
+      });
+    await openListing(tester, server);
+    expect(find.text('What you want in return'), findsOneWidget);
+    expect(find.text('A wooden chair'), findsOneWidget);
+
+    final edit = find.text('Edit listing');
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    final terms = find.byKey(const Key('listing-exchange-terms'));
+    expect(
+      tester.widget<TextFormField>(terms).controller!.text,
+      'A wooden chair',
+    );
+    await tester.ensureVisible(terms);
+    await tester.enterText(terms, 'A different chair');
+    final save = find.text('Save changes');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Shorten what you want in return.'), findsOneWidget);
+    expect(
+      tester.widget<TextFormField>(terms).controller!.text,
+      'A different chair',
+    );
+    await tester.ensureVisible(terms);
+    await tester.enterText(terms, '');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    final patch = server.sent.lastWhere((request) => request.method == 'PATCH');
+    expect(patch.json['exchange_terms'], '');
+    expect(find.text('What you want in return'), findsNothing);
   });
 
   testWidgets('a compact phone opens the exchange form from the Create sheet', (

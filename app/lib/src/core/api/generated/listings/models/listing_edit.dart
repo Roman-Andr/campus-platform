@@ -12,6 +12,9 @@ class ListingEdit {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     this.pinnedUntil,
     this.categoryId,
+
+    /// Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
+    this.exchangeTerms,
   });
 
   factory ListingEdit.fromJson(Map<String, Object?> json) {
@@ -39,6 +42,9 @@ class ListingEdit {
       categoryId: json.containsKey("category_id")
           ? json["category_id"] as String?
           : null,
+      exchangeTerms: json.containsKey("exchange_terms")
+          ? json["exchange_terms"] as String?
+          : null,
     );
   }
 
@@ -58,6 +64,9 @@ class ListingEdit {
 
   final String? categoryId;
 
+  /// Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
+  final String? exchangeTerms;
+
   static const _knownKeys = <String>{
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
@@ -66,6 +75,7 @@ class ListingEdit {
     "version",
     "pinned_until",
     "category_id",
+    "exchange_terms",
   };
 
   Map<String, Object?> toJson() => {
@@ -79,6 +89,7 @@ class ListingEdit {
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
     if (this.categoryId != null) "category_id": this.categoryId,
+    if (this.exchangeTerms != null) "exchange_terms": this.exchangeTerms,
   };
 }
 

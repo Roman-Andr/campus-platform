@@ -162,6 +162,9 @@ INVALID_EXCHANGE_OFFER = ProblemType(
     N_("Invalid offer"),
     N_("Describe the item you offer."),
 )
+INVALID_EXCHANGE_TERMS = ProblemType(
+    "exchange_terms_invalid", 422, N_("Exchange terms are too long.")
+)
 EXCHANGE_OFFER_DUPLICATE = ProblemType(
     "exchange_offer_duplicate",
     409,
