@@ -88,7 +88,7 @@ class AppShell extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        if (banner case final notice?) SafeArea(bottom: false, child: notice),
+                        if (banner case final notice?) notice,
                         Expanded(child: navigationShell),
                       ],
                     ),

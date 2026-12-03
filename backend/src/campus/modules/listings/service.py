@@ -1984,7 +1984,7 @@ async def fix_purchase_composition(session: AsyncSession, listing: Listing) -> N
     await cancel_purchase_deadlines(session, listing.id)
 
 
-async def cancel_purchase(
+async def cancel_purchase(  # noqa: PLR0913 - cancellation context
     session: AsyncSession,
     listing: Listing,
     reason: str | None,

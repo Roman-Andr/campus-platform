@@ -70,6 +70,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
     this.skills = const {'can': <Object?>[], 'wants': <Object?>[]},
     this.blocks = const {'items': <Object?>[], 'next_page': null},
     this.photo,
+    this.accountDeletionStatus = const {
+      'scheduled_at': null,
+      'deferred': false,
+    },
   });
 
   /// Answer to every `GET /api/v1/listings/{id}/photos`; `null` passes
@@ -87,6 +91,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
 
   /// The profile photo `GET /api/v1/me/photo` returns; `null`: none (404).
   Map<String, Object?>? photo;
+
+  /// Set to null to exercise the account deletion endpoint with queued replies.
+  final Map<String, Object?>? accountDeletionStatus;
 
   List<Map<String, Object?>>? documents;
   Map<String, Object?>? consentHistory;
@@ -155,6 +162,11 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if (accountDeletionStatus != null &&
+        options.method == 'GET' &&
+        options.path == '$mePath/account-deletion') {
+      return jsonBody(200, accountDeletionStatus);
+    }
     sent.add(SentRequest(options));
     if (categories != null && options.path == '/api/v1/listings/categories') {
       return jsonBody(200, categories);

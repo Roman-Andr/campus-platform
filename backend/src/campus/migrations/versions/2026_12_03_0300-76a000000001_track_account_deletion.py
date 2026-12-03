@@ -1,14 +1,14 @@
 """Track scheduled account deletion and last sign-in.
 
 Revision ID: 76a000000001
-Revises: 535a00000001
+Revises: 096a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "76a000000001"
-down_revision = "535a00000001"
+down_revision = "096a00000001"
 branch_labels = None
 depends_on = None
 

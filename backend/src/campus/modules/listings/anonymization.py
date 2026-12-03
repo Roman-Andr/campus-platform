@@ -34,7 +34,7 @@ DELETION_REASON = "account_deleted"
 
 
 async def lock_deletion_listings(session: AsyncSession, user_id: UUID) -> list[Listing]:
-    """Lock roots before checking obligations, including disputes about past activity."""
+    """Lock roots before checking obligations, including past disputes."""
     return list(
         await session.scalars(
             select(Listing)

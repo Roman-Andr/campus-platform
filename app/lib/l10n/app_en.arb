@@ -95,10 +95,15 @@
   "waitSeconds": "{count} s",
   "waitMinutes": "{count} min",
   "accountDeletionTitle": "Delete account",
+  "@accountDeletionTitle": {"description": "Account deletion interface."},
   "accountDeletionBody": "Your profile, photos and listings will be removed after a grace period. Your messages and reviews will stay visible under “Deleted user”. You can cancel while deletion is pending.",
+  "@accountDeletionBody": {"description": "Account deletion interface."},
   "accountDeletionConfirmBody": "Schedule deletion of your account? Until you cancel, you cannot publish listings or respond to them.",
+  "@accountDeletionConfirmBody": {"description": "Account deletion interface."},
   "accountDeletionKeep": "Keep account",
+  "@accountDeletionKeep": {"description": "Account deletion interface."},
   "accountDeletionConfirm": "Schedule deletion",
+  "@accountDeletionConfirm": {"description": "Account deletion interface."},
   "accountDeletionScheduled": "Account deletion is scheduled for {date}, {time}.",
   "@accountDeletionScheduled": {
     "placeholders": {
@@ -122,7 +127,9 @@
     }
   },
   "accountDeletionCancel": "Cancel deletion",
+  "@accountDeletionCancel": {"description": "Account deletion interface."},
   "accountDeletionObligations": "Resolve these obligations before deleting your account",
+  "@accountDeletionObligations": {"description": "Account deletion interface."},
   "accountDeletionLoan": "Item to return · {title}",
   "@accountDeletionLoan": {
     "placeholders": {
@@ -148,6 +155,7 @@
     }
   },
   "accountDeletionPendingError": "Cancel account deletion to publish or respond again.",
+  "@accountDeletionPendingError": {"description": "Account deletion interface."},
   "settingsAccount": "Account",
   "signOut": "Sign out",
   "profileTitle": "Profile",

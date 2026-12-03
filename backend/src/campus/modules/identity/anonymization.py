@@ -83,7 +83,7 @@ async def erase_identity(session: AsyncSession, user: User) -> None:
     user.deletion_due_at = None
     user.deletion_retry_at = None
     user.last_sign_in_at = None
-    # The existing non-null, unique primary address column keeps a non-routable placeholder.
+    # Keep a non-routable placeholder in the unique primary address column.
     user.email = f"{user.id}@deleted.invalid"
     user.first_name = DELETED_USER_NAME
     user.last_name = ""

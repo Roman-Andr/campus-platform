@@ -727,7 +727,8 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
             : AppRoutes.accountBlocked;
       }
       if (location == AppRoutes.accountBlocked) return AppRoutes.home;
-      if (location == AppRoutes.blockedAccountDeletion) return AppRoutes.accountDeletion;
+      if (location == AppRoutes.blockedAccountDeletion)
+        return AppRoutes.accountDeletion;
       if (location == AppRoutes.accountDeletion) return null;
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart' as transport;
 import 'exports.dart'
     as clients
     show
+        AccountDeletionClient,
         AccountEmailsClient,
         AffiliationsClient,
         AppealsClient,
@@ -56,6 +57,8 @@ final class CampusApi {
   CampusApi(this._client);
   final transport.Dio _client;
 
+  late final clients.AccountDeletionClient accountDeletion =
+      clients.AccountDeletionClient(_client);
   late final clients.AccountEmailsClient accountEmails =
       clients.AccountEmailsClient(_client);
   late final clients.AffiliationsClient affiliations =

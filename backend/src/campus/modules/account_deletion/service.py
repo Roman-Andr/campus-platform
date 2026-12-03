@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 import structlog
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
@@ -99,7 +99,7 @@ async def deletion_obligations(
     return errors
 
 
-def _due(now: datetime, settings: Settings):
+def _due(now: datetime, settings: Settings) -> tuple[ColumnElement[bool], ...]:
     return (
         User.anonymized_at.is_(None),
         or_(User.deletion_retry_at.is_(None), User.deletion_retry_at <= now),

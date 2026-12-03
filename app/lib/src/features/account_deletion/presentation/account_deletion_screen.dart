@@ -154,25 +154,28 @@ class _AccountDeletionBannerState extends ConsumerState<AccountDeletionBanner> {
     final dates = MaterialLocalizations.of(context);
     final date = dates.formatMediumDate(scheduledAt);
     final time = dates.formatTimeOfDay(TimeOfDay.fromDateTime(scheduledAt));
-    return Material(
-      color: Theme.of(context).colorScheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(CampusSpace.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              status!.deferred
-                  ? l.accountDeletionDeferred(date, time)
-                  : l.accountDeletionScheduled(date, time),
-            ),
-            TextButton(
-              onPressed: _busy ? null : _cancel,
-              child: Text(l.accountDeletionCancel),
-            ),
-            if (_error case final error?) _failureNotice(context, error),
-          ],
+    return SafeArea(
+      bottom: false,
+      child: Material(
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(CampusSpace.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                status!.deferred
+                    ? l.accountDeletionDeferred(date, time)
+                    : l.accountDeletionScheduled(date, time),
+              ),
+              TextButton(
+                onPressed: _busy ? null : _cancel,
+                child: Text(l.accountDeletionCancel),
+              ),
+              if (_error case final error?) _failureNotice(context, error),
+            ],
+          ),
         ),
       ),
     );

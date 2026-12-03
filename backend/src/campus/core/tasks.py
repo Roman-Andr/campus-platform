@@ -193,7 +193,9 @@ async def _delete_expired(context: Annotated[Context, TaskiqDepends()]) -> None:
 
 
 async def _anonymize_due_accounts(context: Annotated[Context, TaskiqDepends()]) -> int:
-    from campus.modules.account_deletion.service import anonymize_due_accounts
+    from campus.modules.account_deletion.service import (  # noqa: PLC0415
+        anonymize_due_accounts,
+    )
 
     resources: WorkerResources = context.state.resources
     return await anonymize_due_accounts(resources.sessions, resources.settings)

@@ -7,8 +7,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Settings
+from campus.core.i18n import N_
 
-DELETED_USER_NAME = "Deleted user"
+DELETED_USER_NAME = N_("Deleted user")
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,6 @@ def on_account_anonymized(handler: Handler) -> Handler:
 async def dispatch_account_anonymized(
     session: AsyncSession, event: AccountAnonymized
 ) -> None:
-    """Apply handlers in the deletion transaction. External deletes must be retryable."""
+    """Apply handlers in the transaction; external deletes must be retryable."""
     for handler in _handlers:
         await handler(session, event)
