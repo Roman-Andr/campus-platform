@@ -203,6 +203,18 @@ class Settings(BaseSettings):
     )
 
     auth_secret_key: SecretStr | None = Field(default=None, min_length=32)
+    account_deletion_delay: timedelta = Field(
+        default=timedelta(days=30), gt=timedelta(0)
+    )
+    inactive_account_retention: timedelta = Field(
+        default=timedelta(days=3 * 365), gt=timedelta(0)
+    )
+    account_deletion_retry: timedelta = Field(
+        default=timedelta(minutes=15), gt=timedelta(0)
+    )
+    account_deletion_batch: int = Field(default=100, gt=0)
+    account_deletion_cron: str = "* * * * *"
+
     access_token_ttl: timedelta = Field(default=timedelta(minutes=15), gt=timedelta(0))
     refresh_token_ttl: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     sign_in_code_ttl: timedelta = Field(default=timedelta(minutes=10), gt=timedelta(0))

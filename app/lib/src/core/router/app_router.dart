@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/account_deletion/presentation/account_deletion_screen.dart';
 import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/account_restriction/application/account_restriction_check.dart';
 import '../../features/account_restriction/presentation/blocked_account_screen.dart';
@@ -113,6 +114,8 @@ abstract final class AppRoutes {
       '$appeals/${Uri.encodeComponent(appealId)}';
 
   static const accountBlocked = '/account-blocked';
+  static const blockedAccountDeletion = '/account-blocked/deletion';
+  static const accountDeletion = '/settings/account-deletion';
   static const sessionLoading = '/session-loading';
   static const signIn = '/sign-in';
   static const signInCode = '/sign-in/code';
@@ -207,7 +210,10 @@ GoRouter appRouter(Ref ref) {
               routes: [_branchRoute(destination, rootNavigator)],
             ),
         ],
-        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        builder: (context, state, shell) => AppShell(
+          navigationShell: shell,
+          banner: const AccountDeletionBanner(),
+        ),
         navigatorContainerBuilder: (context, shell, children) => Stack(
           fit: StackFit.expand,
           children: [
@@ -526,6 +532,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.accountBlocked,
         builder: (context, state) => const BlockedAccountScreen(),
+        routes: [
+          GoRoute(
+            path: 'deletion',
+            builder: (context, state) => const AccountDeletionScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.sessionLoading,
@@ -618,6 +630,11 @@ GoRoute _branchRoute(
         path: AppRoutes.settings.substring(1),
         builder: (context, state) => const SettingsScreen(),
         routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'account-deletion',
+            builder: (context, state) => const AccountDeletionScreen(),
+          ),
           GoRoute(
             parentNavigatorKey: rootNavigator,
             path: 'appearance',
@@ -771,9 +788,11 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
       if (restricted || verifying) {
         final destination = deferred.take();
         if (restricted && !verifying) {
-          if (state.error == null && _isAppealLocation(location)) return null;
+          if (state.error == null && _isRestrictedAccountRoute(location)) {
+            return null;
+          }
           if (destination != null &&
-              _isAppealLocation(Uri.parse(destination).path)) {
+              _isRestrictedAccountRoute(Uri.parse(destination).path)) {
             return destination;
           }
         }
@@ -782,6 +801,10 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
             : AppRoutes.accountBlocked;
       }
       if (location == AppRoutes.accountBlocked) return AppRoutes.home;
+      if (location == AppRoutes.blockedAccountDeletion) {
+        return AppRoutes.accountDeletion;
+      }
+      if (location == AppRoutes.accountDeletion) return null;
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {
         rememberDestination();
@@ -808,5 +831,7 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
   return null;
 }
 
-bool _isAppealLocation(String path) =>
-    path == AppRoutes.appeals || path.startsWith('${AppRoutes.appeals}/');
+bool _isRestrictedAccountRoute(String path) =>
+    path == AppRoutes.blockedAccountDeletion ||
+    path == AppRoutes.appeals ||
+    path.startsWith('${AppRoutes.appeals}/');

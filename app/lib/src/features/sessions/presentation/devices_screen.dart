@@ -22,14 +22,18 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
   bool _busy = false;
   Object? _error;
 
-  Future<void> _revoke([SessionOutput? device]) async {
+  Future<void> _revoke({SessionOutput? device, bool othersOnly = false}) async {
     final l10n = context.l10n;
-    final title = device == null
+    final title = othersOnly
+        ? l10n.devicesEndOthers
+        : device == null
         ? l10n.devicesSignOutAll
         : device.current
         ? l10n.devicesConfirmCurrent
         : l10n.devicesConfirmOne(device.deviceName ?? l10n.devicesUnknown);
-    final description = device == null
+    final description = othersOnly
+        ? l10n.devicesConfirmOthers
+        : device == null
         ? l10n.devicesConfirmAll
         : device.current
         ? l10n.devicesCurrentEffect
@@ -48,7 +52,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
           FilledButton(
             key: const Key('confirm-revoke'),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.signOut),
+            child: Text(othersOnly ? l10n.devicesEndOthers : l10n.signOut),
           ),
         ],
       ),
@@ -59,7 +63,10 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       _error = null;
     });
     try {
-      await ref.read(endDeviceSessionsProvider)(device);
+      await ref.read(endDeviceSessionsProvider)(
+        device: device,
+        othersOnly: othersOnly,
+      );
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
@@ -131,9 +138,22 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                             current: device.current,
                             signedInAt: device.signedInAt,
                             lastActiveAt: device.lastActiveAt,
-                            onRevoke: _busy ? null : () => _revoke(device),
+                            onRevoke: _busy
+                                ? null
+                                : () => _revoke(device: device),
                           ),
                         ),
+                    FilledButton.tonal(
+                      key: const Key('revoke-others'),
+                      onPressed:
+                          _busy ||
+                              devices.isLoading ||
+                              !items.any((device) => !device.current)
+                          ? null
+                          : () => _revoke(othersOnly: true),
+                      child: Text(l10n.devicesEndOthers),
+                    ),
+                    const SizedBox(height: CampusSpace.sm),
                     FilledButton.tonal(
                       key: const Key('revoke-all'),
                       onPressed: _busy ? null : _revoke,

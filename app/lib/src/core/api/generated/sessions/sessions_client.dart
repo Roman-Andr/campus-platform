@@ -68,6 +68,35 @@ class SessionsClient {
     );
   }
 
+  /// Revoke Other Sessions
+  ///
+  /// Revoke the account's sessions except the one authenticating this request.
+  Future<void> revokeOtherSessions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/sessions/others",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Revoke Session
   Future<void> revokeSession({
     Map<String, Object?> extra = const {

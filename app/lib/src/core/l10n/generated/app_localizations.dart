@@ -512,6 +512,84 @@ abstract class AppLocalizations {
   /// **'{count} мин'**
   String waitMinutes(int count);
 
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить аккаунт'**
+  String get accountDeletionTitle;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'После отсрочки профиль, фотографии и объявления будут удалены. Ваши сообщения и отзывы останутся под именем «Удалённый пользователь». Пока аккаунт не удалён, запрос можно отменить.'**
+  String get accountDeletionBody;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запланировать удаление аккаунта? Пока запрос действует, вы не сможете публиковать объявления и откликаться на них.'**
+  String get accountDeletionConfirmBody;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить аккаунт'**
+  String get accountDeletionKeep;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запланировать удаление'**
+  String get accountDeletionConfirm;
+
+  /// No description provided for @accountDeletionScheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление аккаунта запланировано на {date}, {time}.'**
+  String accountDeletionScheduled(String date, String time);
+
+  /// No description provided for @accountDeletionDeferred.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление, запланированное на {date}, {time}, отложено до выполнения обязательств.'**
+  String accountDeletionDeferred(String date, String time);
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить удаление'**
+  String get accountDeletionCancel;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполните эти обязательства перед удалением аккаунта'**
+  String get accountDeletionObligations;
+
+  /// No description provided for @accountDeletionLoan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь не возвращена · {title}'**
+  String accountDeletionLoan(String title);
+
+  /// No description provided for @accountDeletionPurchase.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплаченный заказ не выдан · {title}'**
+  String accountDeletionPurchase(String title);
+
+  /// No description provided for @accountDeletionDispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытый спор · {title}'**
+  String accountDeletionDispute(String title);
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмените удаление аккаунта, чтобы снова публиковать объявления и откликаться.'**
+  String get accountDeletionPendingError;
+
   /// Header of the account section in settings.
   ///
   /// In ru, this message translates to:
@@ -1289,7 +1367,7 @@ abstract class AppLocalizations {
   /// devicesSignOutAll
   ///
   /// In ru, this message translates to:
-  /// **'Выйти со всех устройств'**
+  /// **'Выйти на всех устройствах'**
   String get devicesSignOutAll;
 
   /// devicesConfirmAll
@@ -1297,6 +1375,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Выйти со всех устройств, включая текущее?'**
   String get devicesConfirmAll;
+
+  /// Button and confirmation title for ending sessions on other devices
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить другие сеансы'**
+  String get devicesEndOthers;
+
+  /// Consequences of ending sessions on other devices
+  ///
+  /// In ru, this message translates to:
+  /// **'На других устройствах потребуется войти заново. На этом устройстве вы останетесь в аккаунте.'**
+  String get devicesConfirmOthers;
 
   /// No description provided for @devicesConfirmOne.
   ///
