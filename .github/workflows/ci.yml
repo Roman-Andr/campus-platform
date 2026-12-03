@@ -356,10 +356,11 @@ jobs:
           docker compose --env-file .env.example -f compose.yaml config --quiet
           docker compose --env-file .env.example config --quiet
       - name: Caddyfile
-        run: >-
-          docker compose --env-file .env.example -f compose.yaml
-          run --rm --no-deps -T caddy
-          caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+        run: |
+          mkdir -p web/student web/admin
+          docker compose --env-file .env.example -f compose.yaml \
+            run --rm --no-deps -T caddy \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -384,7 +385,6 @@ jobs:
           npx playwright install --with-deps chromium firefox
       - name: Serve bundles through Caddy
         run: |
-          mkdir -p web/student web/admin
           cp -a ../app/build/web/. web/student/
           cp -a ../admin/dist/. web/admin/
           docker compose --env-file .env.example -f compose.yaml up --no-deps -d caddy
