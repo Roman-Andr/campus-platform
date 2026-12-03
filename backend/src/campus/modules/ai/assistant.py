@@ -90,6 +90,7 @@ INSTRUCTIONS = (
     "day and local wall time for event requests such as tomorrow at 19. "
     "Do not offer payment, account changes, moderation or other unlisted actions. "
     "Filter listing_feed by kind event or purchase for events or group purchases. "
+    "Use kind lost_and_found for lost and found notices. "
     "Use my_reservations for the user's bookings, sign-ups and applications. "
     "Resource slot availability and points balances are unavailable. "
     "If a read is unavailable, say so without inventing results."

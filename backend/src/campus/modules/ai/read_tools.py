@@ -31,6 +31,7 @@ _FORWARDED_HEADERS = (
     "Accept-Language",
 )
 _OMITTED_FIELDS = {
+    "claim_description",
     "hidden_reason",
     "photo",
     "preview_url",

@@ -16,6 +16,7 @@ const personalNoShowKinds = {
   FeedKind.exchange,
   FeedKind.skill,
   FeedKind.help,
+  FeedKind.lostAndFound,
 };
 
 /// Whether the no-show rules apply to interactions of [kind].

@@ -6,6 +6,7 @@ import 'listing_output_event_attendance_mode.dart';
 import 'listing_output_preferred_format.dart';
 import 'listing_output_purchase_stage.dart';
 import 'listing_status.dart';
+import 'lost_and_found_output.dart';
 import 'visibility.dart';
 
 class ListingOutput {
@@ -44,6 +45,7 @@ class ListingOutput {
 
     /// Suggested location for a help request.
     this.helpLocation,
+    this.lostAndFoundDetails,
 
     /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
     this.loanDays,
@@ -168,6 +170,11 @@ class ListingOutput {
           : null,
       helpLocation: json.containsKey("help_location")
           ? json["help_location"] as String?
+          : null,
+      lostAndFoundDetails: json.containsKey("lost_and_found_details")
+          ? LostAndFoundOutput.fromJson(
+              json["lost_and_found_details"] as Map<String, Object?>,
+            )
           : null,
       loanDays: json.containsKey("loan_days")
           ? json["loan_days"] == null
@@ -334,6 +341,8 @@ class ListingOutput {
   /// Suggested location for a help request.
   final String? helpLocation;
 
+  final LostAndFoundOutput? lostAndFoundDetails;
+
   /// The author's loan period in days; null for every other kind. The return deadline is the confirmed handover plus this period.
   final int? loanDays;
 
@@ -426,6 +435,7 @@ class ListingOutput {
     "tags",
     "preferred_format",
     "help_location",
+    "lost_and_found_details",
     "loan_days",
     "pinned_until",
     "hidden_reason",
@@ -483,6 +493,8 @@ class ListingOutput {
     if (this.preferredFormat != null)
       "preferred_format": this.preferredFormat?.toJson(),
     if (this.helpLocation != null) "help_location": this.helpLocation,
+    if (this.lostAndFoundDetails != null)
+      "lost_and_found_details": this.lostAndFoundDetails?.toJson(),
     if (this.loanDays != null) "loan_days": this.loanDays,
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),

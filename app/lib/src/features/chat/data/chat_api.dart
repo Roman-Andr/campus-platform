@@ -25,6 +25,7 @@ abstract interface class ChatApi {
   Future<ChatOutput> createChat({
     required String recipientId,
     String? listingId,
+    String? interactionId,
   });
 
   Future<ChatOutput> readChat(String chatId);
@@ -145,8 +146,13 @@ class GeneratedChatApi implements ChatApi {
   Future<ChatOutput> createChat({
     required String recipientId,
     String? listingId,
+    String? interactionId,
   }) => _chats.createChat(
-    body: ChatInput(recipientId: recipientId, listingId: listingId),
+    body: ChatInput(
+      recipientId: recipientId,
+      listingId: listingId,
+      interactionId: interactionId,
+    ),
   );
 
   @override
