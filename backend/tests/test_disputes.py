@@ -21,6 +21,8 @@ from campus.core import clock
 from campus.core.audit import AuditRecord
 from campus.core.db import create_session_factory
 from campus.core.outbox import OutboxMessage, process_outbox
+from campus.core.storage import Storage, storage_io
+from campus.modules.files import File
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import (
     Interaction,
@@ -62,11 +64,11 @@ from tests.test_listings import (
 )
 from tests.test_loan import hand_over, loan, not_returned
 from tests.test_no_show import dispute_event, mark, scheduled, vote
-from tests.test_photos import at
+from tests.test_photos import at, attach, ready, rustfs, storage, tick_jobs, upload
 from tests.test_profile import Account, Places, moscow_profile
 from tests.test_qr import user_id
 
-__all__ = ["auth", "borrower", "owner", "places", "staff"]
+__all__ = ["auth", "borrower", "owner", "places", "rustfs", "staff", "storage"]
 
 API = "/api/v1"
 DISPUTES = f"{API}/disputes"
@@ -118,6 +120,8 @@ async def open_case(  # noqa: PLR0913, PLR0917 - a request builder
     interaction: dict[str, Any],
     reason: str = "Please check this",
     key: str | None = None,
+    *,
+    photos: list[str] | None = None,
 ) -> httpx2.Response:
     return await api_request(
         account,
@@ -128,6 +132,7 @@ async def open_case(  # noqa: PLR0913, PLR0917 - a request builder
             "listing_id": listing["id"],
             "interaction_id": interaction["id"],
             "reason": reason,
+            **({"attachment_file_ids": photos} if photos is not None else {}),
         },
         key=key,
     )
@@ -331,6 +336,190 @@ async def test_window_closes_and_requires_a_basis(
         )
     assert late.status_code == 409
     assert late.json()["code"] == "dispute_closed"
+
+
+async def test_dispute_attachment_access_and_retries(  # noqa: PLR0913, PLR0915, PLR0917
+    owner: Account,
+    borrower: Account,
+    moderator: Account,
+    administrator: Account,
+    staff: Account,
+    places: Places,
+    storage: Storage,
+) -> None:
+    meeting_at = clock.now() + timedelta(hours=2)
+    listing, interaction = await scheduled(owner, borrower, meeting_at)
+    other_listing, other_interaction = await scheduled(
+        owner, borrower, meeting_at + timedelta(hours=1)
+    )
+    await grant(staff, Role.HEADMAN, places)
+    marked_at = meeting_at + timedelta(days=2)
+    with at(marked_at):
+        assert (await mark(owner, listing, interaction, "Absent")).status_code == 200
+        assert (
+            await mark(owner, other_listing, other_interaction, "Absent")
+        ).status_code == 200
+    with at(marked_at + borrower.auth.settings.no_show_dispute_window):
+        file_id = await ready(borrower)
+        extra_id = await ready(borrower)
+        key = str(uuid4())
+        opened, duplicate = await asyncio.gather(
+            open_case(
+                borrower,
+                DisputeKind.NO_SHOW,
+                listing,
+                interaction,
+                key=key,
+                photos=[file_id],
+            ),
+            open_case(
+                borrower,
+                DisputeKind.NO_SHOW,
+                listing,
+                interaction,
+                photos=[file_id],
+            ),
+        )
+        assert sorted((opened.status_code, duplicate.status_code)) == [200, 201]
+        body = opened.json()
+        assert body == duplicate.json()
+        assert body["attachment_file_ids"] == [file_id]
+        profile_photo = await api_request(
+            borrower, "PUT", f"{API}/me/photo", {"file_id": file_id}
+        )
+        assert profile_photo.status_code == 409
+        assert profile_photo.json()["code"] == "photo_unavailable"
+        replay = await open_case(
+            borrower,
+            DisputeKind.NO_SHOW,
+            listing,
+            interaction,
+            key=key,
+            photos=[file_id],
+        )
+        assert replay.status_code == opened.status_code
+        assert replay.json() == body
+        changed = await open_case(
+            borrower,
+            DisputeKind.NO_SHOW,
+            listing,
+            interaction,
+            key=key,
+            photos=[extra_id],
+        )
+        assert changed.status_code == 422
+        assert changed.json()["code"] == "idempotency_key_reused"
+        repeat = await open_case(
+            borrower, DisputeKind.NO_SHOW, listing, interaction, photos=[extra_id]
+        )
+        assert repeat.status_code == 200
+        assert repeat.json() == body
+        assert (
+            await open_case(
+                borrower,
+                DisputeKind.NO_SHOW,
+                other_listing,
+                other_interaction,
+                photos=[file_id],
+            )
+        ).status_code == 422
+        other = await open_case(
+            borrower,
+            DisputeKind.NO_SHOW,
+            other_listing,
+            other_interaction,
+            photos=[extra_id],
+        )
+        assert other.status_code == 201
+        case_path = f"/{body['id']}"
+        file_path = f"/attachments/{file_id}"
+        assert (
+            await api_request(
+                borrower, "GET", f"{DISPUTES}/{other.json()['id']}{file_path}"
+            )
+        ).status_code == 404
+
+    with at(marked_at + timedelta(days=9)):
+        await tick_jobs(borrower)
+        for account, base in (
+            (borrower, DISPUTES),
+            (owner, DISPUTES),
+            (moderator, ADMIN),
+            (administrator, ADMIN),
+        ):
+            detail = await api_request(account, "GET", base + case_path)
+            assert detail.json()["attachment_file_ids"] == [file_id]
+            photo = await api_request(account, "GET", base + case_path + file_path)
+            assert photo.status_code == 200, photo.text
+            assert photo.headers["cache-control"] == "private, no-store"
+            assert photo.json()["id"] == file_id
+            async with httpx2.AsyncClient() as client:
+                for key_name in ("url", "preview_url"):
+                    fetched = await client.get(photo.json()[key_name])
+                    assert fetched.status_code == 200, fetched.text
+                    assert fetched.headers["content-type"] == "image/jpeg"
+        for account, base in ((moderator, DISPUTES), (staff, ADMIN), (staff, DISPUTES)):
+            assert (
+                await api_request(account, "GET", base + case_path)
+            ).status_code == 403
+            assert (
+                await api_request(account, "GET", base + case_path + file_path)
+            ).status_code == 403
+        file = await db_row(borrower, File, UUID(file_id))
+        await storage_io(storage.delete, file.key + "/preview")
+        assert (
+            await api_request(borrower, "GET", DISPUTES + case_path + file_path)
+        ).status_code == 404
+    assert len(await db_disputes(owner, interaction_id=UUID(interaction["id"]))) == 1
+
+
+async def test_invalid_dispute_attachments_leave_mark_counted(
+    owner: Account, borrower: Account, storage: Storage
+) -> None:
+    meeting_at = clock.now() + timedelta(hours=2)
+    listing, interaction = await scheduled(owner, borrower, meeting_at)
+    own_listing, _ = await scheduled(borrower, owner, meeting_at)
+    marked_at = meeting_at + timedelta(days=2)
+    with at(marked_at):
+        assert (await mark(owner, listing, interaction, "Absent")).status_code == 200
+        expired = await ready(borrower)
+    with at(marked_at + timedelta(days=2)):
+        valid = await ready(borrower)
+        foreign = await ready(owner)
+        public = await ready(borrower)
+        assert (await attach(borrower, own_listing, [public])).status_code == 204
+        pending = (await upload(borrower))["file"]["id"]
+        missing = await ready(borrower)
+        row = await db_row(borrower, File, UUID(missing))
+        await storage_io(storage.delete, row.key + "/photo")
+        for ids in (
+            [foreign],
+            [public],
+            [pending],
+            [expired],
+            [str(uuid4())],
+            [valid, valid],
+            [valid, missing],
+        ):
+            rejected = await open_case(
+                borrower, DisputeKind.NO_SHOW, listing, interaction, photos=ids
+            )
+            assert rejected.status_code == 422, rejected.text
+            assert rejected.json()["code"] == "dispute_attachments_invalid"
+            assert all(file_id not in rejected.text for file_id in ids)
+        assert await db_disputes(owner, interaction_id=UUID(interaction["id"])) == []
+        case_mark = await owner.auth.db.scalar(
+            select(NoShowMark).where(
+                NoShowMark.interaction_id == UUID(interaction["id"])
+            )
+        )
+        assert case_mark is not None
+        assert case_mark.status == NoShowStatus.COUNTED
+        opened = await open_case(
+            borrower, DisputeKind.NO_SHOW, listing, interaction, photos=[valid]
+        )
+        assert opened.status_code == 201, opened.text
+        assert opened.json()["attachment_file_ids"] == [valid]
 
 
 @pytest.mark.parametrize(
@@ -709,9 +898,59 @@ async def test_event_no_show_decision(
         opened = await dispute_event(owner, listing)
         assert opened.status_code == 200, opened.text
         dispute_id = opened.json()["dispute"]["id"]
+        detail = await api_request(owner, "GET", f"{DISPUTES}/{dispute_id}")
+        assert detail.json()["statement"] is None
+        assert detail.json()["attachment_file_ids"] == []
         decided = await decide(moderator, dispute_id, DisputeAction.LIFT_NO_SHOW)
         assert decided.status_code == 200, decided.text
         assert [mark["status"] for mark in decided.json()["marks"]] == ["removed"]
+
+
+@pytest.mark.usefixtures("storage")
+async def test_organiser_dispute_records_reason_and_evidence(
+    owner: Account, borrower: Account
+) -> None:
+    starts_at = clock.now() + timedelta(hours=2)
+    ends_at = starts_at + timedelta(hours=2)
+    listing = await event_at(owner, starts_at, ends_at)
+    await signup(borrower, listing)
+    path = f"{API}/listings/{listing['id']}/event/no-show/dispute"
+    with at(ends_at + timedelta(hours=1)):
+        assert (await vote(borrower, listing)).status_code == 200
+        assert (
+            await api_request(borrower, "POST", path, {"reason": "Was held"})
+        ).status_code == 403
+        blank = await api_request(owner, "POST", path, {"reason": "   "})
+        assert blank.json()["code"] == "dispute_reason_invalid"
+        foreign = await ready(borrower)
+        rejected = await api_request(
+            owner, "POST", path, {"attachment_file_ids": [foreign]}
+        )
+        assert rejected.json()["code"] == "dispute_attachments_invalid"
+        file_id = await ready(owner)
+        data = {"reason": "  The event took place.  ", "attachment_file_ids": [file_id]}
+        key = str(uuid4())
+        opened = await api_request(owner, "POST", path, data, key)
+        assert opened.status_code == 200, opened.text
+        assert (
+            await api_request(owner, "POST", path, data, key)
+        ).json() == opened.json()
+        dispute_id = opened.json()["dispute"]["id"]
+        repeat = await api_request(owner, "POST", path, {"reason": "Edited"})
+        assert repeat.json()["dispute"]["id"] == dispute_id
+        detail = await api_request(borrower, "GET", f"{DISPUTES}/{dispute_id}")
+        assert detail.json()["statement"] == "The event took place."
+        assert detail.json()["attachment_file_ids"] == [file_id]
+        reasons = [
+            event["reason"]
+            for event in detail.json()["history"]
+            if event["action"] == "event_no_show_disputed"
+        ]
+        assert reasons == ["The event took place."]
+        photo = await api_request(
+            borrower, "GET", f"{DISPUTES}/{dispute_id}/attachments/{file_id}"
+        )
+        assert photo.status_code == 200, photo.text
 
 
 async def test_payment_read_endpoints_and_answers(  # noqa: PLR0915 - one flow

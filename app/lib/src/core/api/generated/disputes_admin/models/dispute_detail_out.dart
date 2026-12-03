@@ -48,6 +48,9 @@ class DisputeDetailOut {
     required this.marks,
     required this.payment,
     required this.history,
+
+    /// IDs of the case's photos. Use its attachment endpoint to read them.
+    this.attachmentFileIds,
     this.additionalProperties = const {},
   });
 
@@ -108,6 +111,11 @@ class DisputeDetailOut {
       history: (json["history"] as List<Object?>)
           .map((item) => DisputeEventOut.fromJson(item as Map<String, Object?>))
           .toList(),
+      attachmentFileIds: json.containsKey("attachment_file_ids")
+          ? (json["attachment_file_ids"] as List<Object?>)
+                .map((item) => item as String)
+                .toList()
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -166,6 +174,9 @@ class DisputeDetailOut {
 
   final List<DisputeEventOut> history;
 
+  /// IDs of the case's photos. Use its attachment endpoint to read them.
+  final List<String>? attachmentFileIds;
+
   static const _knownKeys = <String>{
     "id",
     "kind",
@@ -187,6 +198,7 @@ class DisputeDetailOut {
     "marks",
     "payment",
     "history",
+    "attachment_file_ids",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -214,6 +226,10 @@ class DisputeDetailOut {
     "marks": this.marks.map((item) => item.toJson()).toList(),
     "payment": this.payment.toJson(),
     "history": this.history.map((item) => item.toJson()).toList(),
+    if (this.attachmentFileIds != null)
+      "attachment_file_ids": this.attachmentFileIds
+          ?.map((item) => item)
+          .toList(),
   };
 }
 
