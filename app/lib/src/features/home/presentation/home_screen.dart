@@ -29,13 +29,15 @@ import 'discovery_tiles.dart';
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     this.items = false,
-    this.initialArea = Visibility.city,
+    this.initialArea,
     this.leading,
     super.key,
   });
 
   final bool items;
-  final Visibility initialArea;
+  // The catalog route can supply a scope. A detail route in the same pane
+  // leaves it unset so returning to the list preserves the user's selection.
+  final Visibility? initialArea;
   final Widget? leading;
 
   @override
@@ -43,7 +45,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late Visibility area = widget.initialArea;
+  late Visibility _routeArea = widget.initialArea ?? Visibility.city;
+  late Visibility area = _routeArea;
   FeedFilterSelectionProvider get _filtersProvider =>
       feedFilterSelectionProvider(items: widget.items);
   NotifierProvider<FeedSearch, String> get _searchProvider =>
@@ -52,6 +55,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final searchFocus = FocusNode();
   late final search = TextEditingController(text: ref.read(_searchProvider));
   Timer? debounce;
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = widget.initialArea;
+    if (requested == null || requested == _routeArea) return;
+    _routeArea = requested;
+    area = requested;
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
 
   @override
   void dispose() {

@@ -348,7 +348,7 @@ GoRouter appRouter(Ref ref) {
               hasDetail: !inCatalog,
               list: HomeScreen(
                 items: true,
-                initialArea: area,
+                initialArea: inCatalog ? area : null,
                 leading: inCatalog
                     ? BackButton(
                         onPressed: () => context.canPop()

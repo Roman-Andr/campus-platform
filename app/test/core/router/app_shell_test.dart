@@ -8,6 +8,7 @@ import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/foundations/tokens.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/app_shell.dart';
 import 'package:campus/src/core/router/deferred_location.dart';
@@ -36,6 +37,7 @@ import '../../features/chat/chat_fixtures.dart';
 import '../../features/listings/fixtures.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../realtime/fake_centrifuge.dart';
 
 Widget fixtureApp(
   GoRouter router, {
@@ -444,13 +446,22 @@ void main() {
               (options) => switch (options.path) {
                 '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
                 '/api/v1/listings/example' => jsonBody(200, listing),
+                '/api/v1/listings/example/interactions' => jsonBody(
+                  200,
+                  pageJson([]),
+                ),
                 _ => problemBody(404, 'not_found'),
               },
             );
+        final realtime = FakeCentrifugeClient();
+        addTearDown(realtime.close);
         final container = await tester.pumpCampusApp(
           InMemorySettingsRepository(),
           adapter: adapter,
-          overrides: _chatOverrides(),
+          overrides: [
+            ..._chatOverrides(),
+            realtimeClientProvider.overrideWithValue(realtime),
+          ],
           repaintBoundaryKey: frame,
         );
         final router = container.read(appRouterProvider);
@@ -562,8 +573,10 @@ void main() {
     expect(find.byType(ListingScreen), findsOneWidget);
     tester.view.physicalSize = const Size(1440, 820);
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(search).controller!.text, 'desk');
     expect(scroll.offset, offset);
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'desk');
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(ListingScreen), findsNothing);
