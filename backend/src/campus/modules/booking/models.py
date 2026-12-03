@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -10,6 +11,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     String,
+    Text,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -44,6 +46,10 @@ class Resource(LocalizedName, Entity):
     )
     dormitory_id: Mapped[UUID | None]
     faculty_id: Mapped[UUID | None]
+    description: Mapped[str | None] = mapped_column(Text)
+    pending_change: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     hours: Mapped[list[dict[str, int]]] = mapped_column(JSONB)
     slot_minutes: Mapped[int]
     consecutive_limit: Mapped[int]

@@ -20,6 +20,7 @@ class BookingResourcesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final resources = ref.watch(bookingResourcesProvider);
+    final managed = ref.watch(managedResourcesProvider).asData?.value;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.bookingResources)),
       body: Column(
@@ -30,6 +31,13 @@ class BookingResourcesScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.myResourceBookings),
           ),
+          if (managed != null && managed.areas.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: Text(l10n.resourceManagementTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.managedResources),
+            ),
           const Divider(),
           Expanded(
             child: resources.when(

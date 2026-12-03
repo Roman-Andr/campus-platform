@@ -12143,6 +12143,59 @@
         ],
         "parameters": [
           {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "title": "Active"
+            }
+          },
+          {
+            "name": "city_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "City Id"
+            }
+          },
+          {
+            "name": "dormitory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dormitory Id"
+            }
+          },
+          {
+            "name": "faculty_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Faculty Id"
+            }
+          },
+          {
+            "name": "area_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "university",
+                "dormitory",
+                "faculty"
+              ],
+              "type": "string",
+              "title": "Area Kind"
+            }
+          },
+          {
             "name": "X-Client-Platform",
             "in": "header",
             "required": true,
@@ -12385,6 +12438,28 @@
               "format": "uuid",
               "title": "Resource Id"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "defer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Save blocked schedule edits for later.",
+              "default": false,
+              "title": "Defer"
+            },
+            "description": "Save blocked schedule edits for later."
           },
           {
             "name": "X-Client-Platform",
@@ -50699,6 +50774,46 @@
         "type": "object",
         "title": "LostAndFoundResponseInput"
       },
+      "ManagedArea": {
+        "properties": {
+          "city_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "City Id"
+          },
+          "dormitory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Dormitory Id"
+          },
+          "faculty_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Faculty Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city_id",
+          "name",
+          "timezone"
+        ],
+        "title": "ManagedArea"
+      },
       "ManagedResources": {
         "properties": {
           "items": {
@@ -50707,11 +50822,19 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/ManagedArea"
+            },
+            "type": "array",
+            "title": "Areas"
           }
         },
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "areas"
         ],
         "title": "ManagedResources"
       },
@@ -53525,6 +53648,25 @@
         "title": "PaymentStateOutput",
         "description": "The payment mark of a share and the actions its viewer may take."
       },
+      "PendingResourceChange": {
+        "properties": {
+          "effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ResourceSchedule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_at",
+          "settings"
+        ],
+        "title": "PendingResourceChange"
+      },
       "PhotoOrder": {
         "properties": {
           "file_ids": {
@@ -53966,6 +54108,7 @@
               "booking_queue_missing",
               "booking_queue_own_slot",
               "booking_resource_in_use",
+              "booking_resource_stale",
               "booking_slot_busy",
               "booking_slot_limit",
               "booking_started",
@@ -55868,6 +56011,13 @@
             "minLength": 1,
             "title": "Name En"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Description"
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
@@ -55881,6 +56031,16 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "pending_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingResourceChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -55959,6 +56119,13 @@
             "minLength": 1,
             "title": "Name En"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Description"
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
@@ -55976,6 +56143,67 @@
           "name_en"
         ],
         "title": "ResourceInput"
+      },
+      "ResourceSchedule": {
+        "properties": {
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningHours"
+            },
+            "type": "array",
+            "maxItems": 1440,
+            "title": "Hours"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Slot Minutes"
+          },
+          "consecutive_limit": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Consecutive Limit"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Limit"
+          },
+          "city_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "City Id",
+            "description": "Campus city whose time zone applies."
+          },
+          "dormitory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Dormitory Id"
+          },
+          "faculty_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Faculty Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "slot_minutes",
+          "consecutive_limit",
+          "daily_limit",
+          "city_id"
+        ],
+        "title": "ResourceSchedule"
       },
       "ResourceSlot": {
         "properties": {

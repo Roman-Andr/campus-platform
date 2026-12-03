@@ -17,6 +17,7 @@ import { DocumentsPage } from './pages/moderation/DocumentsPage';
 import { AdministratorOnly } from './pages/moderation/shared';
 import { UsersPage } from './pages/users/UsersPage';
 import { ReferenceDataPage } from './pages/reference-data/ReferenceDataPage';
+import { ResourcesPage } from './pages/resources/ResourcesPage';
 import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
@@ -74,6 +75,14 @@ const Panel = () => {
           element={
             <AdministratorOnly>
               <ReferenceDataPage />
+            </AdministratorOnly>
+          }
+        />
+        <Route
+          path="/resources"
+          element={
+            <AdministratorOnly>
+              <ResourcesPage />
             </AdministratorOnly>
           }
         />

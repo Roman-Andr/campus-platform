@@ -34,6 +34,7 @@ enum ProblemCodeValue {
   bookingQueueMissing("booking_queue_missing"),
   bookingQueueOwnSlot("booking_queue_own_slot"),
   bookingResourceInUse("booking_resource_in_use"),
+  bookingResourceStale("booking_resource_stale"),
   bookingSlotBusy("booking_slot_busy"),
   bookingSlotLimit("booking_slot_limit"),
   bookingStarted("booking_started"),
@@ -361,6 +362,9 @@ sealed class ProblemCode {
   );
   static const bookingResourceInUse = ProblemCodeKnown(
     ProblemCodeValue.bookingResourceInUse,
+  );
+  static const bookingResourceStale = ProblemCodeKnown(
+    ProblemCodeValue.bookingResourceStale,
   );
   static const bookingSlotBusy = ProblemCodeKnown(
     ProblemCodeValue.bookingSlotBusy,

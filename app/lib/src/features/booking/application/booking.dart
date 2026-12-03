@@ -26,3 +26,18 @@ final resourceSlotsProvider = FutureProvider.autoDispose
       }
       return api.getResourceSlots(resourceId: query.resourceId, day: day);
     });
+
+/// Null means the server has refused this account access to management.
+final managedResourcesProvider = FutureProvider.autoDispose<ManagedResources?>((
+  ref,
+) async {
+  try {
+    return await ref
+        .watch(campusApiProvider)
+        .booking
+        .listManagedBookingResources();
+  } on Object catch (error) {
+    if (ApiFailure.from(error) case ProblemFailure(status: 403)) return null;
+    rethrow;
+  }
+});
