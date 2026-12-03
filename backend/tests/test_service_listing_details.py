@@ -78,7 +78,7 @@ async def test_omitted_skill_fields_remain_backward_compatible(owner: Account) -
 async def test_help_location_is_optional_and_editable(
     owner: Account, borrower: Account
 ) -> None:
-    listing = await help_request(owner, category_id=None)
+    listing = await help_request(owner)
     assert listing["help_location"] is None
     path = f"/{listing['id']}"
     changes = edit_body(listing, help_location="  Main library  ")
