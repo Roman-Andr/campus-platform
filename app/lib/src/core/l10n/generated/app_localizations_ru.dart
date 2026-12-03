@@ -410,6 +410,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get listingsFirst => 'В начало';
 
   @override
+  String get itemDetailTitle => 'Вещь';
+
+  @override
+  String get itemAskAuthor => 'Задать вопрос';
+
+  @override
+  String get itemMyArrangement => 'Моя договорённость';
+
+  @override
+  String get itemProposeExchange => 'Предложить обмен';
+
+  @override
+  String get itemAuthorUnavailable => 'Автор недоступен';
+
+  @override
+  String get itemScopeUniversity => 'Университет';
+
+  @override
+  String get itemOpenPhoto => 'Открыть фото';
+
+  @override
   String get listingDetails => 'Объявление';
 
   @override
@@ -3820,7 +3841,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reviewIntro =>
-      'Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.';
+      'Взаимные отзывы раскрываются после второго отзыва или по истечении срока.';
 
   @override
   String get reviewIntroOneWay =>
@@ -3841,16 +3862,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get reviewTextLabel => 'Текст отзыва';
+  String get reviewTextLabel => 'Комментарий (необязательно)';
 
   @override
   String get reviewTextHint => 'Необязательно';
 
   @override
-  String get reviewTagsLabel => 'Что запомнилось';
+  String get reviewTagsLabel => 'Что запомнилось?';
 
   @override
-  String get reviewRatingLabel => 'Оценка';
+  String get reviewRatingLabel => 'Как всё прошло?';
 
   @override
   String get reviewRatingRequired => 'Поставьте оценку от 1 до 5.';
@@ -4131,7 +4152,7 @@ class AppLocalizationsRu extends AppLocalizations {
         );
     final String ratingString = ratingNumberFormat.format(rating);
 
-    return 'Рейтинг $ratingString';
+    return 'Рейтинг $ratingString из 5';
   }
 
   @override
@@ -4793,6 +4814,89 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get confirmationCodeScan => 'Сканировать камерой';
+
+  @override
+  String get reviewComposeTitle => 'Оставить отзыв';
+
+  @override
+  String get reviewPublishedLabel => 'Опубликован';
+
+  @override
+  String get reviewSending => 'Отправляем…';
+
+  @override
+  String get reviewEventPublication =>
+      'Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.';
+
+  @override
+  String get profileParticipantReviewsTitle => 'Отзывы участника';
+
+  @override
+  String get profileReviewsPublishedTitle => 'Отзывы о взаимодействиях';
+
+  @override
+  String get profileReviewsPublishedSubtitle =>
+      'Опубликованные отзывы и ответы';
+
+  @override
+  String get profileReputationTrustTitle => 'Доверие в сообществе';
+
+  @override
+  String get profileReputationTrustBody =>
+      'Отзывы помогают понять, как проходят взаимодействия в Кампусе.';
+
+  @override
+  String get profileReputationHow => 'Из чего складывается рейтинг';
+
+  @override
+  String get profileReputationPublishedTitle => 'Завершённые взаимодействия';
+
+  @override
+  String get profileReputationPublishedBody =>
+      'Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.';
+
+  @override
+  String get profileReputationMeetingTitle => 'Подтверждённая встреча';
+
+  @override
+  String get profileReputationMeetingBody =>
+      'Способ подтверждения взаимодействия влияет на вес оценки.';
+
+  @override
+  String get profileReputationRemoteTitle => 'Взаимодействие без встречи';
+
+  @override
+  String get profileReputationRemoteBody =>
+      'Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.';
+
+  @override
+  String get profileReputationEligibilityBody =>
+      'Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.';
+
+  @override
+  String profileReputationRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Учтено оценок: $count',
+      many: '$count оценок учтено',
+      few: '$count оценки учтены',
+      one: '$count оценка учтена',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewExchangeScenario => 'Обмен вещами';
+
+  @override
+  String get reviewLoanScenario => 'Вещь во временное пользование';
+
+  @override
+  String get reviewGiveawayScenario => 'Передача вещи';
+
+  @override
+  String get reviewTextPlaceholder => 'Расскажите, как всё прошло';
 
   @override
   String get purchasePaymentToOrganiser => 'Оплата организатору';

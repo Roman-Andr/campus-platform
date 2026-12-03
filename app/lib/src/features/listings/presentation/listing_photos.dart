@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +17,7 @@ import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
 
 const _galleryHeight = 260.0;
+const _heroAspectRatio = 1.64;
 
 String rejectionMessage(AppLocalizations l, String? reason, int maxMegabytes) =>
     switch (reason) {
@@ -242,19 +246,50 @@ class _SlotTile extends StatelessWidget {
 
 /// Swipeable photos on the listing card; nothing when there are none.
 class ListingGallery extends ConsumerStatefulWidget {
-  const ListingGallery({required this.id, super.key});
+  const ListingGallery({required this.id, this.immersive = false, super.key});
   final String id;
+  final bool immersive;
   @override
   ConsumerState<ListingGallery> createState() => _ListingGalleryState();
 }
 
 class _ListingGalleryState extends ConsumerState<ListingGallery> {
+  final _pages = PageController();
   int page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _move(int direction, int length) {
+    final next = (page + direction).clamp(0, length - 1);
+    if (!_pages.hasClients || next == page) return;
+    if (CampusMotion.reduced(context)) {
+      _pages.jumpToPage(next);
+    } else {
+      unawaited(
+        _pages.animateToPage(
+          next,
+          duration: CampusMotion.content,
+          curve: CampusMotion.curve,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final photos = ref.watch(listingPhotosProvider(widget.id));
     return switch (photos) {
+      AsyncValue(error: final error?)
+          when widget.immersive && listingAccessLost(error) =>
+        const SizedBox.shrink(),
+      AsyncValue(value: final items?)
+          when widget.immersive && items.isNotEmpty =>
+        _heroGallery(context, l, items),
       AsyncValue(value: final items?) when items.isNotEmpty => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(
@@ -285,6 +320,14 @@ class _ListingGalleryState extends ConsumerState<ListingGallery> {
           ],
         ),
       ),
+      AsyncValue(isLoading: true, hasValue: false) when widget.immersive =>
+        ClipRRect(
+          borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
+          child: const AspectRatio(
+            aspectRatio: _heroAspectRatio,
+            child: PhotoPlaceholder(),
+          ),
+        ),
       AsyncValue(isLoading: true, hasValue: false) => const SizedBox(
         height: _galleryHeight,
         child: PhotoPlaceholder(),
@@ -300,6 +343,125 @@ class _ListingGalleryState extends ConsumerState<ListingGallery> {
       ),
       _ => const SizedBox.shrink(),
     };
+  }
+
+  void _openPhoto(BuildContext context, String photoId, String label) {
+    final listingId = widget.id;
+    unawaited(
+      showCampusSheet<void>(
+        context: context,
+        builder: (context) => Consumer(
+          builder: (context, ref, _) {
+            final listing = ref.watch(listingProvider(listingId));
+            final photos = ref.watch(listingPhotosProvider(listingId));
+            final photo = photos.value
+                ?.where((photo) => photo.id == photoId)
+                .firstOrNull;
+            if (listingAccessLost(listing.error) ||
+                listingAccessLost(photos.error) ||
+                photo == null) {
+              return Padding(
+                padding: CampusSpace.section,
+                child: Text(context.l10n.listingUnavailable),
+              );
+            }
+            return SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.65,
+              child: InteractiveViewer(
+                child: CampusPhoto(
+                  url: photo.url,
+                  cacheKey: 'photo:${photo.id}',
+                  fit: BoxFit.contain,
+                  semanticLabel: label,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _heroGallery(
+    BuildContext context,
+    AppLocalizations l,
+    List<PhotoOutput> items,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final direction = Directionality.of(context) == TextDirection.ltr ? 1 : -1;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(CampusGeometry.cardRadius),
+      child: AspectRatio(
+        aspectRatio: _heroAspectRatio,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                    _move(-direction, items.length),
+                const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                    _move(direction, items.length),
+              },
+              child: PageView.builder(
+                key: const Key('listing-gallery'),
+                controller: _pages,
+                itemCount: items.length,
+                onPageChanged: (index) => setState(() => page = index),
+                itemBuilder: (context, index) {
+                  final photo = items[index];
+                  final label = l.photoOf(index + 1, items.length);
+                  return Semantics(
+                    label: label,
+                    hint: l.itemOpenPhoto,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _openPhoto(context, photo.id, label),
+                      child: ExcludeSemantics(
+                        child: CampusPhoto(
+                          url: photo.url,
+                          cacheKey: 'photo:${photo.id}',
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (items.length > 1)
+              PositionedDirectional(
+                end: CampusSpace.sm,
+                bottom: CampusSpace.sm,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.inverseSurface,
+                        borderRadius: BorderRadius.circular(
+                          CampusGeometry.controlRadius,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: CampusSpace.sm,
+                          vertical: CampusSpace.xs,
+                        ),
+                        child: Text(
+                          '${page.clamp(0, items.length - 1) + 1} / ${items.length}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.onInverseSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

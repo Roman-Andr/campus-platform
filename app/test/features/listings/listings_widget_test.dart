@@ -107,23 +107,39 @@ void main() {
   ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    var occupied = false;
     final server =
         FakeHttpAdapter(
           feed: pageJson([listingJson(author: 'other', status: 'busy')]),
-        )..route(
-          (options) => options.path.endsWith('/token/refresh')
-              ? jsonBody(200, tokensJson(1))
-              : options.path.endsWith('/waitlist/me')
-              ? problemBody(404, 'not_found')
-              : options.method == 'POST'
-              ? problemBody(409, 'listing_conflict')
-              : jsonBody(200, listingJson(author: 'other')),
-        );
+        )..route((options) {
+          if (options.path.endsWith('/token/refresh')) {
+            return jsonBody(200, tokensJson(1));
+          }
+          if (options.path.endsWith('/waitlist/me')) {
+            return problemBody(404, 'not_found');
+          }
+          if (options.path.endsWith('/reservations/mine')) {
+            return jsonBody(200, pageJson([]));
+          }
+          if (options.method == 'POST' &&
+              options.path.endsWith('/reservations')) {
+            occupied = true;
+            return problemBody(409, 'listing_conflict');
+          }
+          if (options.path.endsWith('/listing-1')) {
+            return jsonBody(
+              200,
+              listingJson(author: 'other', status: occupied ? 'busy' : 'active')
+                ..['version'] = occupied ? 2 : 1,
+            );
+          }
+          return problemBody(404, 'not_found');
+        });
     await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
     expect(find.text('Reserved'), findsOneWidget);
     await tester.tap(find.text('A desk'));
     await tester.pumpAndSettle();
-    expect(find.text('Author: Ivan Ivanov'), findsOneWidget);
+    expect(find.text('Ivan Ivanov'), findsOneWidget);
     await tester.tap(find.text('Reserve'));
     await tester.pumpAndSettle();
     expect(
@@ -132,7 +148,12 @@ void main() {
       ),
       findsOneWidget,
     );
-    final request = server.sent.last;
+    expect(find.text('Reserve'), findsNothing);
+    expect(find.text('Join queue'), findsOneWidget);
+    expect(find.text('My arrangement'), findsNothing);
+    final request = server.sent.singleWhere(
+      (r) => r.method == 'POST' && r.path.endsWith('/reservations'),
+    );
     expect(request.headers['Idempotency-Key'], isNotEmpty);
   });
 

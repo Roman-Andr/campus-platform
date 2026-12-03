@@ -806,6 +806,48 @@ abstract class AppLocalizations {
   /// **'В начало'**
   String get listingsFirst;
 
+  /// No description provided for @itemDetailTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь'**
+  String get itemDetailTitle;
+
+  /// No description provided for @itemAskAuthor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Задать вопрос'**
+  String get itemAskAuthor;
+
+  /// No description provided for @itemMyArrangement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Моя договорённость'**
+  String get itemMyArrangement;
+
+  /// No description provided for @itemProposeExchange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложить обмен'**
+  String get itemProposeExchange;
+
+  /// No description provided for @itemAuthorUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Автор недоступен'**
+  String get itemAuthorUnavailable;
+
+  /// No description provided for @itemScopeUniversity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Университет'**
+  String get itemScopeUniversity;
+
+  /// No description provided for @itemOpenPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть фото'**
+  String get itemOpenPhoto;
+
   /// listingDetails
   ///
   /// In ru, this message translates to:
@@ -6737,7 +6779,7 @@ abstract class AppLocalizations {
   /// Пояснение к форме отзыва во взаимном сценарии.
   ///
   /// In ru, this message translates to:
-  /// **'Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.'**
+  /// **'Взаимные отзывы раскрываются после второго отзыва или по истечении срока.'**
   String get reviewIntro;
 
   /// Пояснение к отзыву мероприятия: сценарий односторонний.
@@ -6773,7 +6815,7 @@ abstract class AppLocalizations {
   /// Подпись поля текста отзыва.
   ///
   /// In ru, this message translates to:
-  /// **'Текст отзыва'**
+  /// **'Комментарий (необязательно)'**
   String get reviewTextLabel;
 
   /// Подсказка необязательного текста отзыва.
@@ -6785,13 +6827,13 @@ abstract class AppLocalizations {
   /// Подпись выбора готовых тегов.
   ///
   /// In ru, this message translates to:
-  /// **'Что запомнилось'**
+  /// **'Что запомнилось?'**
   String get reviewTagsLabel;
 
   /// Подпись выбора оценки звёздами.
   ///
   /// In ru, this message translates to:
-  /// **'Оценка'**
+  /// **'Как всё прошло?'**
   String get reviewRatingLabel;
 
   /// Оценка не выбрана перед отправкой.
@@ -7289,7 +7331,7 @@ abstract class AppLocalizations {
   /// Server-computed rating out of five.
   ///
   /// In ru, this message translates to:
-  /// **'Рейтинг {rating}'**
+  /// **'Рейтинг {rating} из 5'**
   String profileReputationRating(num rating);
 
   /// Shown when a numeric rating cannot be displayed.
@@ -8371,6 +8413,138 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сканировать камерой'**
   String get confirmationCodeScan;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить отзыв'**
+  String get reviewComposeTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликован'**
+  String get reviewPublishedLabel;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправляем…'**
+  String get reviewSending;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.'**
+  String get reviewEventPublication;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы участника'**
+  String get profileParticipantReviewsTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы о взаимодействиях'**
+  String get profileReviewsPublishedTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликованные отзывы и ответы'**
+  String get profileReviewsPublishedSubtitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доверие в сообществе'**
+  String get profileReputationTrustTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзывы помогают понять, как проходят взаимодействия в Кампусе.'**
+  String get profileReputationTrustBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Из чего складывается рейтинг'**
+  String get profileReputationHow;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые взаимодействия'**
+  String get profileReputationPublishedTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.'**
+  String get profileReputationPublishedBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённая встреча'**
+  String get profileReputationMeetingTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Способ подтверждения взаимодействия влияет на вес оценки.'**
+  String get profileReputationMeetingBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Взаимодействие без встречи'**
+  String get profileReputationRemoteTitle;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.'**
+  String get profileReputationRemoteBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.'**
+  String get profileReputationEligibilityBody;
+
+  /// Reviews and reputation presentation.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} оценка учтена} few{{count} оценки учтены} many{{count} оценок учтено} other{Учтено оценок: {count}}}'**
+  String profileReputationRatingCount(int count);
+
+  /// The exchange scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обмен вещами'**
+  String get reviewExchangeScenario;
+
+  /// The loan scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь во временное пользование'**
+  String get reviewLoanScenario;
+
+  /// The giveaway scenario on a review.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передача вещи'**
+  String get reviewGiveawayScenario;
+
+  /// Prompt for the optional review comment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расскажите, как всё прошло'**
+  String get reviewTextPlaceholder;
 
   /// No description provided for @purchasePaymentToOrganiser.
   ///

@@ -5,6 +5,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../application/offline_qr_meeting.dart';
 import '../application/offline_qr_queue.dart';
+import '../domain/qr_action.dart';
 import 'offline_qr_screen.dart';
 
 /// Entry alongside the existing QR and manual-code actions.
@@ -12,12 +13,14 @@ class OfflineQrEntry extends StatelessWidget {
   const OfflineQrEntry({
     required this.listingId,
     required this.interactionId,
+    this.preferredAction,
     this.closeSheet = false,
     super.key,
   });
 
   final String listingId;
   final String interactionId;
+  final QrAction? preferredAction;
   final bool closeSheet;
 
   @override
@@ -28,6 +31,7 @@ class OfflineQrEntry extends StatelessWidget {
         context,
         listingId,
         interactionId,
+        preferredAction: preferredAction,
         closeSheet: closeSheet,
       ),
       icon: const Icon(Icons.wifi_off_outlined),

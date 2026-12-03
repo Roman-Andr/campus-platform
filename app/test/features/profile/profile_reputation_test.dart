@@ -87,6 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Мало оценок'), findsOneWidget);
+    expect(find.text('3 оценки учтены'), findsOneWidget);
     expect(find.text('Завершённые взаимодействия: 12'), findsOneWidget);
     expect(find.text('Неявки: 1'), findsOneWidget);
     expect(find.text('Отмены после принятия: 2'), findsOneWidget);
@@ -101,7 +102,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Мало оценок'), findsNothing);
-    expect(find.text('Рейтинг 4,67'), findsOneWidget);
+    expect(find.text('Рейтинг 4,67 из 5'), findsOneWidget);
+    expect(find.text('4 оценки учтены'), findsOneWidget);
     expect(find.text('Завершённые взаимодействия: 13'), findsOneWidget);
   });
 }

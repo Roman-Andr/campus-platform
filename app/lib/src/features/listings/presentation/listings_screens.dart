@@ -36,8 +36,8 @@ import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
 import 'event_no_show_screen.dart';
 import 'event_screen.dart';
-import 'exchange_widgets.dart';
 import 'interaction_widgets.dart';
+import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
 import 'loan_widgets.dart';
@@ -49,7 +49,6 @@ import 'publication_screen.dart';
 import 'purchase_screen.dart';
 import 'service_listing_screen.dart';
 import 'status_labels.dart';
-import 'waitlist_widgets.dart';
 
 export 'create_listing_screen.dart';
 export 'status_labels.dart';
@@ -208,6 +207,15 @@ class ListingScreen extends ConsumerWidget {
         refreshing: listing.isLoading,
       );
     }
+    if (listing.value case final item?
+        when isItemListing(item) && !listingAccessLost(listing.error)) {
+      return ItemListingScreen(
+        key: ValueKey(item.id),
+        item: item,
+        fresh: !listing.isLoading && !listing.hasError,
+        loadError: listing.error,
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(l.listingDetails),
@@ -240,9 +248,7 @@ class ListingScreen extends ConsumerWidget {
             data: (item) {
               final publication = item.kind == 'publication';
               final event = item.kind == 'event';
-              final exchange = item.kind == 'exchange';
               final purchase = isPurchase(item);
-              final loan = item.kind == loanKind;
               final pinned = isPinnedAt(item, clock.now());
               return ListView(
                 padding: const EdgeInsets.all(16),
@@ -277,14 +283,7 @@ class ListingScreen extends ConsumerWidget {
                       listing: item,
                       showEmptySeats: item.authorId == user?.id,
                     ),
-                  ] else if (loan) ...[
-                    Text(listingKindName(l, item.kind)),
-                    if (item.loanDays case final days?)
-                      Text(
-                        l.loanPeriodValue(days),
-                        key: const Key('loan-period'),
-                      ),
-                  ] else if (publication || exchange || purchase)
+                  ] else if (publication || purchase)
                     Text(listingKindName(l, item.kind))
                   else
                     Text(listingName(l, item.status)),
@@ -362,23 +361,6 @@ class ListingScreen extends ConsumerWidget {
                     EventParticipantsList(listingId: id),
                   if (event && item.authorId != user?.id && user != null)
                     EventSeatSection(listing: item),
-                  if (!publication &&
-                      !event &&
-                      !exchange &&
-                      !purchase &&
-                      item.authorId != user?.id &&
-                      user != null)
-                    ListingWaitlistSection(listing: item),
-                  if (exchange && item.authorId == user?.id)
-                    ExchangeOffersList(listing: item),
-                  if (exchange && user != null && item.authorId != user.id)
-                    ExchangeParticipation(listing: item),
-                  if (!publication &&
-                      !event &&
-                      !exchange &&
-                      !purchase &&
-                      item.authorId == user?.id)
-                    IncomingList(id: id),
                   if (purchase && item.authorId == user?.id)
                     PurchaseCompositionSection(
                       listingId: id,
@@ -390,13 +372,6 @@ class ListingScreen extends ConsumerWidget {
                       listing: item,
                       fresh: listing is AsyncData,
                     ),
-                  if (!publication &&
-                      !event &&
-                      !exchange &&
-                      !purchase &&
-                      user != null &&
-                      item.authorId != user.id)
-                    ListingParticipation(id: id),
                 ],
               );
             },
@@ -413,9 +388,13 @@ class ReservationTile extends ConsumerWidget {
   const ReservationTile({
     required this.item,
     this.onListing = false,
+    this.styledStatus = false,
+    this.allowChanges = true,
     super.key,
   });
   final bool onListing;
+  final bool styledStatus;
+  final bool allowChanges;
   final InteractionOutput item;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -426,7 +405,7 @@ class ReservationTile extends ConsumerWidget {
           : CrossAxisAlignment.center,
       children: [
         if (onListing)
-          InteractionStatusText(item: item)
+          InteractionStatusText(item: item, asLabel: styledStatus)
         else
           ListTile(
             title: Text(listing.value?.title ?? context.l10n.listingDetails),
@@ -466,7 +445,7 @@ class ReservationTile extends ConsumerWidget {
             authorId: value.authorId,
             eventEndsAt: value.eventEndsAt,
           ),
-        ParticipantCancel(item: item),
+        if (allowChanges) ParticipantCancel(item: item),
       ],
     );
   }
@@ -506,8 +485,9 @@ class ParticipantCancel extends ConsumerWidget {
 }
 
 class IncomingList extends ConsumerStatefulWidget {
-  const IncomingList({required this.id, super.key});
+  const IncomingList({required this.id, this.allowChanges = true, super.key});
   final String id;
+  final bool allowChanges;
   @override
   ConsumerState<IncomingList> createState() => _IncomingListState();
 }
@@ -548,6 +528,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
     final listing = listingState.value;
     final skill = listing != null && isSkillListing(listing);
     final help = listing != null && isHelpRequest(listing);
+    final itemListing = listing != null && isItemListing(listing);
     final decisionError = _decisionError;
     final conflict = decisionError != null && isHelpConflict(decisionError);
     final incoming = ref.watch(incomingProvider(widget.id, cursor));
@@ -623,12 +604,12 @@ class _IncomingListState extends ConsumerState<IncomingList> {
           ])
             _incomingRow(
               item.id,
-              styled: help || skill,
+              styled: help || skill || itemListing,
               children: [
                 Text(item.participantName),
                 if (item.applicantTrust case final trust?)
                   ApplicantTrustSummary(trust: trust),
-                InteractionStatusText(item: item),
+                InteractionStatusText(item: item, asLabel: itemListing),
                 if (help && helpIsExecutor(item))
                   StatusLabel(
                     data: StatusViewData(
@@ -679,7 +660,8 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                   LessonOptionsCard(item: item, listing: listing),
                 if (listing != null && skill)
                   LessonRepeatButton(item: item, listing: listing),
-                if (item.status == InteractionStatus.pending &&
+                if (widget.allowChanges &&
+                    item.status == InteractionStatus.pending &&
                     (listing == null ||
                         !(help || skill) ||
                         listing.status == ListingStatus.active ||
@@ -765,7 +747,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
     required bool styled,
     required List<Widget> children,
   }) => styled
-      ? ServiceInteractionCard(key: ValueKey(id), children: children)
+      ? ListingDetailCard(key: ValueKey(id), children: children)
       : Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: children,
@@ -867,14 +849,27 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
 }
 
 class ListingOwnerActions extends ConsumerWidget {
-  const ListingOwnerActions({required this.item, super.key});
+  const ListingOwnerActions({
+    required this.item,
+    this.hideUnavailable = false,
+    super.key,
+  });
   final ListingOutput item;
+  final bool hideUnavailable;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final kind = affiliationKind(item.visibility);
     final user = ref.watch(myProfileProvider).value;
-    final canPublish = kind == null || user?.confirmedAreaId(kind) != null;
+    final scopeConfirmed = kind == null || user?.confirmedAreaId(kind) != null;
+    final canPublish =
+        scopeConfirmed &&
+        (!hideUnavailable ||
+            (item.visibility != Visibility.university &&
+                (user?.accountType == UserOutputAccountType.student ||
+                    (user?.accountType == UserOutputAccountType.employee &&
+                        item.audience == Audience.community))));
+
     return Wrap(
       spacing: 8,
       children: [
@@ -888,8 +883,9 @@ class ListingOwnerActions extends ConsumerWidget {
             ),
             child: Text(l.listingEditDraft),
           ),
-        if (item.status == ListingStatus.draft ||
-            item.status == ListingStatus.expired)
+        if ((item.status == ListingStatus.draft ||
+                item.status == ListingStatus.expired) &&
+            (!hideUnavailable || canPublish))
           ListingAction(
             enabled: canPublish,
             label: item.status == ListingStatus.draft
@@ -943,8 +939,13 @@ String listingFailureMessage(
 };
 
 class ListingParticipation extends ConsumerWidget {
-  const ListingParticipation({required this.id, super.key});
+  const ListingParticipation({
+    required this.id,
+    required this.allowChanges,
+    super.key,
+  });
   final String id;
+  final bool allowChanges;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(listingParticipationProvider(id))
@@ -960,7 +961,21 @@ class ListingParticipation extends ConsumerWidget {
           ],
         ),
         data: (items) => Column(
-          children: [for (final item in items) ReservationTile(item: item)],
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in items)
+              ListingDetailCard(
+                key: ValueKey(item.id),
+                children: [
+                  ReservationTile(
+                    item: item,
+                    onListing: true,
+                    styledStatus: true,
+                    allowChanges: allowChanges,
+                  ),
+                ],
+              ),
+          ],
         ),
       );
 }

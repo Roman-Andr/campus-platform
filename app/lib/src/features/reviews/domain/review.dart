@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
@@ -32,9 +33,13 @@ ReviewOutput? reviewMine(ReviewStateOutput state) => switch (state.mine) {
   _ => null,
 };
 
+/// Whether a review can appear outside its author's private interaction.
+bool reviewIsPublic(ReviewOutput review) =>
+    !review.hidden && review.publishedAt != null;
+
 /// The revealed review about the requester, or null while it is hidden.
 ReviewOutput? reviewTheirs(ReviewStateOutput state) => switch (state.theirs) {
-  final ReviewOutput review => review,
+  final ReviewOutput review when reviewIsPublic(review) => review,
   _ => null,
 };
 
@@ -69,12 +74,11 @@ enum ReviewPhase {
 /// the event one-way rule and the participant check, so the client only picks
 /// the screen for them instead of repeating those rules.
 ReviewPhase reviewPhaseOf(ReviewStateOutput state) {
+  final mine = reviewMine(state);
+  // Moderation takes precedence over presentation of the private draft.
+  if (mine != null && mine.hidden) return ReviewPhase.unavailable;
   if (state.canReview) return ReviewPhase.form;
   if (state.canEdit) return ReviewPhase.editable;
-  final mine = reviewMine(state);
-  // A review hidden by a moderator is neither waiting for a reveal nor
-  // editable: it stays where it is, and the screen says why.
-  if (mine != null && mine.hidden) return ReviewPhase.unavailable;
   if (state.revealed) return ReviewPhase.revealed;
   if (mine != null) return ReviewPhase.waiting;
   return ReviewPhase.unavailable;
@@ -150,9 +154,12 @@ String reviewTimeLabel(
   DateTime instant, {
   String? timezone,
   String? city,
+  tz.Location? deviceLocation,
 }) {
   if (timezone == null) {
-    final local = instant.toLocal();
+    final local = deviceLocation == null
+        ? instant.toLocal()
+        : tz.TZDateTime.from(instant, deviceLocation);
     return '${DateFormat.yMd(l.localeName).format(local)}, '
         '${DateFormat.Hm(l.localeName).format(local)}';
   }
@@ -162,19 +169,21 @@ String reviewTimeLabel(
     city: city ?? timezone,
     l10n: l,
     includeDate: true,
+    deviceLocation: deviceLocation,
   );
 }
 
 /// The city clock of a listing, as [reviewTimeLabel] expects it.
 String Function(DateTime instant) reviewCityTime(
   ListingOutput? listing,
-  AppLocalizations l,
-) =>
+  AppLocalizations l, {
+  tz.Location? deviceLocation,
+}) =>
     (instant) => reviewTimeLabel(
       l,
       instant,
       timezone: listing?.cityTimezone,
-      city: listing?.cityTimezone,
+      deviceLocation: deviceLocation,
     );
 
 /// Why nothing can be written or read, in the words of the viewer.

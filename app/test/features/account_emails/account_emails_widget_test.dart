@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/profile/presentation/profile_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
@@ -87,6 +89,25 @@ void main() {
 
   Finder deleteOf(String id) => find.byKey(ValueKey('email-delete-$id'));
 
+  Future<void> openEmailsFromProfile(WidgetTester tester) async {
+    final emails = find.byKey(const Key('profile-emails'));
+    await tester.scrollUntilVisible(
+      emails,
+      300,
+      scrollable: find.descendant(
+        of: find.byType(ProfileScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(emails.hitTestable(), findsOneWidget);
+    final data = tester.getSemantics(emails).getSemanticsData();
+    expect(data.label, 'E-mail addresses');
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    await tester.tap(emails);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> requestCode(WidgetTester tester, String email) async {
     await tester.enterText(find.byKey(const Key('email-input')), email);
     await tester.tap(find.byKey(const Key('email-get-code')));
@@ -108,17 +129,7 @@ void main() {
     await open(tester, route: AppRoutes.profile);
     expect(find.text('University email confirmed'), findsOneWidget);
 
-    final emails = find.byKey(const Key('profile-emails'));
-    await tester.scrollUntilVisible(
-      emails,
-      300,
-      scrollable: find.descendant(
-        of: find.byType(ProfileScreen),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(emails);
-    await tester.pumpAndSettle();
+    await openEmailsFromProfile(tester);
 
     expect(find.text('E-mail addresses'), findsOneWidget);
     expect(find.text('ivanov@edu.hse.ru'), findsOneWidget);
@@ -320,17 +331,7 @@ void main() {
     final container = await open(tester, route: AppRoutes.profile);
     expect(find.text('Employee'), findsOneWidget);
 
-    final emails = find.byKey(const Key('profile-emails'));
-    await tester.scrollUntilVisible(
-      emails,
-      300,
-      scrollable: find.descendant(
-        of: find.byType(ProfileScreen),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.tap(emails);
-    await tester.pumpAndSettle();
+    await openEmailsFromProfile(tester);
     await tester.tap(find.byKey(const Key('emails-add-corporate')));
     await tester.pumpAndSettle();
     await requestCode(tester, 'student@edu.hse.ru');
@@ -347,6 +348,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('Student'), findsOneWidget);
     expect(find.text('Employee'), findsNothing);
   });

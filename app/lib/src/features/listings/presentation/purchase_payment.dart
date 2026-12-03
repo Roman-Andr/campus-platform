@@ -359,6 +359,7 @@ class _PurchasePaymentState extends ConsumerState<_PurchasePayment>
                           key: const Key('purchase-payment-status'),
                           title: statusDetail == null ? null : label,
                           titleSpacing: CampusSpace.xs,
+                          titleWeight: FontWeight.w700,
                           message: statusDetail ?? label,
                           tone: fresh ? tone : NoticeTone.information,
                           leadingIcon: fresh
