@@ -176,7 +176,7 @@ async def test_both_corporate_addresses_restore_the_counted_no_show(
         ).one() == restored
 
 
-@pytest.mark.parametrize("end_in_days", [45, 10, None])
+@pytest.mark.parametrize("end_in_days", [45, 31, None])
 async def test_re_registration_restores_only_active_blocks(
     owner: Account, moderator: Account, *, end_in_days: int | None
 ) -> None:
@@ -191,9 +191,11 @@ async def test_re_registration_restores_only_active_blocks(
         await queue_deletion(owner)
         travel.shift(auth.settings.account_deletion_delay)
         assert await run_deletion(auth) == 1
+        if end_in_days == 31:
+            travel.shift(timedelta(days=1))
         tokens = await auth.login(email=email)
         restored = Account(auth, tokens)
-        if end_in_days == 10:
+        if end_in_days == 31:
             assert tokens["account_block"] is None
             assert (await restored.me()).status_code == 200
             return
@@ -201,6 +203,15 @@ async def test_re_registration_restores_only_active_blocks(
         assert block["reason"] == REASON
         assert block["ends_at"] == old["ends_at"]
         assert_problem(await restored.me(), 403, "account_blocked")
+        appeal_source = await call(
+            restored, "GET", f"/appeals/decisions/{block['decision_id']}"
+        )
+        assert appeal_source.status_code == 200
+        assert_problem(
+            await call(restored, "GET", f"/appeals/decisions/{old['decision_id']}"),
+            404,
+            "not_found",
+        )
         await lift_block(auth.db, UUID(old["decision_id"]))
         await auth.db.commit()
         assert (await restored.me()).status_code == 200
