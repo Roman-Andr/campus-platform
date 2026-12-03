@@ -5391,4 +5391,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Срок рассмотрения истёк $time';
   }
+
+  @override
+  String get annualStatusTitle => 'Подтвердить статус';
+
+  @override
+  String annualStatusDeadline(String date) {
+    return 'Подтвердите почту вуза до $date включительно, чтобы сохранить доступ.';
+  }
+
+  @override
+  String get annualStatusExplanation =>
+      'Подтвердите статус кодом с почты вуза. Если срок истечёт, вы сможете завершить начатые взаимодействия и посмотреть историю. Создавать объявления и откликаться на новые смогут только пользователи с действующим статусом.';
+
+  @override
+  String get annualStatusChooseAddress =>
+      'Выберите адрес почты вуза для получения кода.';
+
+  @override
+  String get annualStatusNoAddresses =>
+      'Добавьте почту вуза в настройках аккаунта, чтобы подтвердить статус.';
+
+  @override
+  String get annualStatusConfirmed => 'Статус подтверждён.';
+
+  @override
+  String get annualStatusRestricted =>
+      'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.';
 }

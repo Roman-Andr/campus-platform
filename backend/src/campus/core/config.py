@@ -375,6 +375,25 @@ class Settings(BaseSettings):
     cleanup_cron: str = Field(
         default="30 3 * * *", description="When expired records are deleted (UTC)."
     )
+    annual_status_window_start: str = Field(
+        default="09-01", description="First local calendar day, MM-DD."
+    )
+    annual_status_window_end: str = Field(
+        default="10-31", description="Last local calendar day, inclusive, MM-DD."
+    )
+    annual_status_final_reminder_days: int = Field(default=7, ge=1)
+    annual_status_reminders_cron: str = Field(default="0 * * * *")
+    annual_status_transitions_cron: str = Field(default="0 0 * * *")
+
+    @model_validator(mode="after")
+    def _check_annual_status_window(self) -> Self:
+        start = date.fromisoformat(f"2001-{self.annual_status_window_start}")
+        end = date.fromisoformat(f"2001-{self.annual_status_window_end}")
+        if (end - start).days < self.annual_status_final_reminder_days:
+            msg = "The annual status window must fit both reminder phases."
+            raise ValueError(msg)
+        return self
+
     worker_shutdown_timeout: timedelta = Field(
         default=timedelta(seconds=20),
         ge=timedelta(0),

@@ -3219,5 +3219,38 @@
   "appealFiledAt": "Filed {time}",
   "appealDecidedAt": "Decided {time}",
   "appealDeadline": "Target review date: {time}",
-  "appealOverdue": "Review overdue since {time}"
+  "appealOverdue": "Review overdue since {time}",
+  "annualStatusTitle": "Confirm status",
+  "annualStatusDeadline": "Confirm your university email by {date} to keep your current access.",
+  "annualStatusExplanation": "Verify a university email to confirm your status. If you miss the deadline, you can finish existing interactions and view your history. Creating listings and responding to new ones requires active status.",
+  "annualStatusChooseAddress": "Choose a university email to receive your code.",
+  "annualStatusNoAddresses": "Add a university email in your account settings to confirm your status.",
+  "annualStatusConfirmed": "Your status is confirmed.",
+  "annualStatusRestricted": "Your university status has expired. You can finish existing interactions and view your history. Confirm your status to create listings and respond to new ones.",
+  "@annualStatusDeadline": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Annual status banner with the last local day to confirm."
+  },
+  "@annualStatusTitle": {
+    "description": "Button and screen title for annual status confirmation."
+  },
+  "@annualStatusExplanation": {
+    "description": "Annual status confirmation screen introduction."
+  },
+  "@annualStatusChooseAddress": {
+    "description": "Prompt above the linked university email choices."
+  },
+  "@annualStatusNoAddresses": {
+    "description": "Annual status guidance for accounts without corporate email."
+  },
+  "@annualStatusConfirmed": {
+    "description": "Success notice after status confirmation."
+  },
+  "@annualStatusRestricted": {
+    "description": "Status and next action on the profile of a lapsed account."
+  }
 }

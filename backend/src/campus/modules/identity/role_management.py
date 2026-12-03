@@ -56,7 +56,7 @@ from campus.modules.university import AccountType, Dormitory, Faculty
 ASSIGN = "administration.role.assign"
 REVOKE = "administration.role.revoke"
 
-# Account types that never hold a role; the types themselves arrive in #73.
+# Account types that never hold a role.
 INACTIVE_ACCOUNT_TYPES = frozenset({"alumni", "former_employee"})
 
 ROLE_ASSIGNMENT_NOT_FOUND = ProblemType(

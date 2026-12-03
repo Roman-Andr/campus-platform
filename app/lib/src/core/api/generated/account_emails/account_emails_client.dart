@@ -4,9 +4,11 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import '../authentication/models/email_input.dart' as models show EmailInput;
 import 'models/address_input.dart' as models show AddressInput;
 import 'models/address_output.dart' as models show AddressOutput;
 import 'models/confirm_address_input.dart' as models show ConfirmAddressInput;
+import 'models/status_code_input.dart' as models show StatusCodeInput;
 
 class AccountEmailsClient {
   AccountEmailsClient(this._transport);
@@ -115,6 +117,81 @@ class AccountEmailsClient {
       cancelToken: cancelToken,
     );
     return response.data;
+  }
+
+  /// Request Annual Status Code
+  ///
+  /// Send a confirmation code to a linked, active university address.
+  Future<Object?> requestAnnualStatusCode({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.EmailInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 202),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/emails/annual-status/codes",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return response.data;
+  }
+
+  /// Confirm Annual Status
+  ///
+  /// Use the code to confirm status without signing out of this device.
+  Future<void> confirmAnnualStatus({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.StatusCodeInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/emails/annual-status",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
   }
 
   /// Delete Address

@@ -42,6 +42,7 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/privacy/presentation/blocked_users_screen.dart';
 import '../../features/privacy/presentation/message_policy_screen.dart';
 import '../../features/profile/application/my_profile.dart';
+import '../../features/profile/presentation/annual_status_screen.dart';
 import '../../features/profile/presentation/profile_form_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/profile_steps.dart';
@@ -129,6 +130,7 @@ abstract final class AppRoutes {
   static String affiliationCodeOf(AreaKind kind) =>
       '${affiliationOf(kind)}/code';
   static const profileEmails = '/profile/emails';
+  static const annualStatus = '/profile/annual-status';
   static const profileSkills = '/profile/skills';
   static const messagePolicy = '/profile/message-policy';
   static const blockedUsers = '/profile/blocked';
@@ -466,6 +468,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.complaints,
         builder: (context, state) => const ComplaintsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.annualStatus,
+        builder: (context, state) => const AnnualStatusScreen(),
       ),
       GoRoute(
         path: AppRoutes.profileEmails,

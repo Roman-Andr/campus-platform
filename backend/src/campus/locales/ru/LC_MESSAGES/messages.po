@@ -170,6 +170,9 @@ msgstr "Принятые взаимодействия можно отменит�
 msgid "Account blocked"
 msgstr "Аккаунт заблокирован"
 
+msgid "Add a backup email to keep signing in if your university mailbox closes."
+msgstr "Добавьте резервный адрес, чтобы сохранить доступ, если почта вуза закроется."
+
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
 
@@ -238,6 +241,9 @@ msgstr "Забронируйте объявление вместо того, ч�
 
 msgid "Campus account security notification"
 msgstr "Уведомление о безопасности аккаунта Кампус"
+
+msgid "Campus administrator transition deferred"
+msgstr "Переход администратора Кампуса отложен"
 
 msgid "Cancel your application before joining the queue."
 msgstr "Отмените заявку, чтобы встать в очередь."
@@ -321,6 +327,9 @@ msgstr "Подтвердите займ отдельным действием"
 msgid "Confirm the return of the item instead of handing it over again."
 msgstr "Подтвердите возврат вещи, а не повторную выдачу."
 
+msgid "Confirm your Campus status"
+msgstr "Подтвердите статус в Кампусе"
+
 #, python-brace-format
 msgid ""
 "Confirm your e-mail address with code: {code}. It expires in {minutes} "
@@ -328,6 +337,16 @@ msgid ""
 msgstr ""
 "Подтвердите адрес электронной почты кодом: {code}. Он действует {minutes}"
 " минут."
+
+#, python-brace-format
+msgid ""
+"Confirm your status with a code sent to your university email by {date}. "
+"If you miss the deadline, you can finish existing interactions but cannot"
+" create listings or respond to new ones."
+msgstr ""
+"Подтвердите статус кодом с почты вуза до {date} включительно. Если срок "
+"истечёт, вы сможете завершить начатые взаимодействия, но не сможете "
+"создавать объявления или откликаться на новые."
 
 msgid "Confirmation code attempts exceeded"
 msgstr "Попытки ввода кода подтверждения исчерпаны"
@@ -977,6 +996,14 @@ msgstr "Состав закупки ещё не зафиксирован."
 msgid "The conditions of the purchase have changed."
 msgstr "Условия закупки изменились."
 
+msgid ""
+"The confirmation window ended. You can finish existing interactions and "
+"view your history. Verify a university email with a code to regain active"
+" status."
+msgstr ""
+"Окно подтверждения завершилось. Вы можете завершить начатые взаимодействия "
+"и посмотреть историю. Подтвердите почту вуза кодом, чтобы восстановить статус."
+
 #, python-brace-format
 msgid "The current volume is {taken} units."
 msgstr "Текущий объём — {taken} ед."
@@ -1551,11 +1578,23 @@ msgstr "У вас нет активного запроса на выход."
 msgid "You were selected to help with the request."
 msgstr "Вас выбрали исполнителем заявки о помощи."
 
+msgid "Your Campus account status has changed"
+msgstr "Статус вашего аккаунта в Кампусе изменился"
+
 msgid "Your Campus e-mail confirmation code"
 msgstr "Ваш код подтверждения почты в Кампус"
 
 msgid "Your Campus sign-in code"
 msgstr "Ваш код входа в Кампус"
+
+msgid ""
+"Your Campus status is unconfirmed. Your account type and roles are "
+"temporarily preserved because you are the only administrator. Confirm "
+"your university email or arrange for another administrator."
+msgstr ""
+"Ваш статус в Кампусе не подтверждён. Тип аккаунта и роли временно "
+"сохранены, поскольку вы единственный администратор. Подтвердите почту "
+"вуза или назначьте другого администратора."
 
 msgid ""
 "Your account e-mail addresses have changed. If this was not you, contact "

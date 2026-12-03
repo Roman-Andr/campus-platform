@@ -1,9 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/home/presentation/create_actions_sheet.dart';
+import '../../features/profile/application/my_profile.dart';
+import '../../features/profile/presentation/annual_status_screen.dart';
+import '../api/generated/campus_api.dart';
 import '../design_system/components/components.dart';
 import '../design_system/foundations/tokens.dart';
 import '../l10n/l10n.dart';
@@ -11,7 +15,7 @@ import 'compact_navigation_bar.dart';
 import 'destinations.dart';
 
 /// Presentation container; go_router owns the independent branch navigators.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({required this.navigationShell, super.key});
   final StatefulNavigationShell navigationShell;
 
@@ -31,7 +35,12 @@ class AppShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final confirmation = ref.watch(
+      myProfileProvider.select(
+        (profile) => profile.value?.annualStatusConfirmation,
+      ),
+    );
     final l10n = context.l10n;
     const destinations = CampusDestination.values;
     final index = navigationShell.currentIndex;
@@ -85,7 +94,20 @@ class AppShell extends StatelessWidget {
                     constraints: const BoxConstraints(
                       maxWidth: CampusGeometry.readingWidth,
                     ),
-                    child: SizedBox.expand(child: navigationShell),
+                    child: SafeArea(
+                      top: confirmation is AnnualStatusConfirmation,
+                      bottom: false,
+                      left: false,
+                      right: false,
+                      child: Column(
+                        children: [
+                          if (confirmation
+                              case final AnnualStatusConfirmation current)
+                            AnnualStatusBanner(confirmation: current),
+                          Expanded(child: navigationShell),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

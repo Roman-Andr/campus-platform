@@ -29,6 +29,7 @@ from campus.core.web import (
     request_locale,
 )
 from campus.core.web.auth import UNAUTHORIZED, CurrentUser, digest, rate_limit, secret
+from campus.modules.identity.annual_status import record_corporate_confirmation
 from campus.modules.identity.consents import (
     current_documents,
     record_decision,
@@ -379,6 +380,14 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
+    if domain is not None and await session.scalar(
+        select(UserEmail.id).where(
+            UserEmail.user_id == user.id,
+            UserEmail.email == data.email,
+            UserEmail.kind == "corporate",
+        )
+    ):
+        await record_corporate_confirmation(session, user, domain.account_type)
     challenge.consumed_at = clock.now()
     old_devices = (
         await session.scalars(

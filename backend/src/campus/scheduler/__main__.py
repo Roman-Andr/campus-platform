@@ -19,6 +19,7 @@ from campus.core.metrics import Metrics, metrics_server
 from campus.core.observability import configure_observability
 from campus.core.runtime import run_until_signal
 from campus.core.tasks import DEADLINES_TASK, create_broker, kick
+from campus.modules.identity import register_annual_status_tasks
 
 logger = structlog.get_logger(__name__)
 
@@ -28,6 +29,7 @@ async def serve(stop: asyncio.Event) -> None:
     settings = get_settings()
     metrics = Metrics(settings, "scheduler")
     broker = create_broker(settings, metrics)
+    register_annual_status_tasks(broker, settings)
     await broker.startup()
     logger.info("scheduler_started")
     async with metrics_server(metrics):
