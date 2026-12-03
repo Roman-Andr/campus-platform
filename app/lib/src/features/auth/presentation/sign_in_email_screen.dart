@@ -148,9 +148,6 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = CampusColors.of(context);
-    const radius = BorderRadius.all(
-      Radius.circular(CampusGeometry.largeControlRadius),
-    );
     return Form(
       key: _form,
       child: Column(
@@ -177,22 +174,13 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: l10n.signInEmailHint,
-                  prefixIcon: const Icon(Icons.mail_outline),
-                  fillColor: colors.tintedSurface,
-                  enabledBorder: const OutlineInputBorder(
-                    borderRadius: radius,
-                    borderSide: BorderSide.none,
+                decoration: CampusFieldStyles.tinted(
+                  context,
+                  InputDecoration(
+                    hintText: l10n.signInEmailHint,
+                    prefixIcon: const Icon(Icons.mail_outline),
+                    errorMaxLines: 3,
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: radius,
-                    borderSide: BorderSide(
-                      color: colors.brandAccent,
-                      width: CampusGeometry.focusWidth,
-                    ),
-                  ),
-                  errorMaxLines: 3,
                 ),
                 validator: (value) => isEmail(normalizeEmail(value ?? ''))
                     ? null
