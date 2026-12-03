@@ -11,7 +11,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/chat_search.dart';
-import '../domain/chat.dart';
 import 'chat_labels.dart';
 import 'chat_row.dart';
 import 'search_results_view.dart';
@@ -236,15 +235,12 @@ ChatRowData _row(
   AppLocalizations l10n,
 ) {
   final title = chatDisplayName(l10n, result.chat, user?.id);
-  final group = isGroupChat(result.chat);
   return ChatRowData(
     id: result.message.id,
     title: title,
-    listing: group || result.chat.listingTitle == title
-        ? null
-        : result.chat.listingTitle,
+    listing: chatListingContext(result.chat, title),
     preview: result.snippet,
-    isGroup: group,
+    kind: result.chat.kind,
     time: chatTime(result.message.createdAt, user, l10n),
   );
 }

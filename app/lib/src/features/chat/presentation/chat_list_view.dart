@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import 'chat_row.dart';
 
@@ -36,6 +37,31 @@ class ChatListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final colors = CampusColors.of(context);
+    final searchStyle =
+        OutlinedButton.styleFrom(
+          backgroundColor: colors.tintedSurface,
+          foregroundColor: theme.colorScheme.onSurfaceVariant,
+          padding: const EdgeInsets.symmetric(
+            horizontal: CampusSpace.md,
+            vertical: CampusSpace.sm,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              CampusGeometry.largeControlRadius,
+            ),
+          ),
+        ).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused)
+                ? BorderSide(
+                    color: colors.ink,
+                    width: CampusGeometry.focusWidth,
+                  )
+                : BorderSide.none,
+          ),
+        );
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: CustomScrollView(
@@ -44,7 +70,12 @@ class ChatListView extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: CampusSpace.page,
+            padding: const EdgeInsets.fromLTRB(
+              CampusSpace.md,
+              CampusSpace.sm,
+              CampusSpace.md,
+              CampusSpace.md,
+            ),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,9 +85,10 @@ class ChatListView extends StatelessWidget {
                   OutlinedButton(
                     key: const Key('chats-search'),
                     onPressed: onSearch,
+                    style: searchStyle,
                     child: Row(
                       children: [
-                        const Icon(Icons.search),
+                        const ExcludeSemantics(child: Icon(Icons.search)),
                         const SizedBox(width: CampusSpace.sm),
                         Expanded(child: Text(l10n.chatSearchTitle)),
                       ],
