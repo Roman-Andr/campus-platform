@@ -1,7 +1,7 @@
 """Add listing embeddings and the active search model.
 
 Revision ID: 112a00000001
-Revises: 073a00000001
+Revises: 117a00000001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from pgvector.sqlalchemy import HALFVEC
 
 revision = "112a00000001"
-down_revision = "073a00000001"
+down_revision = "117a00000001"
 branch_labels = None
 depends_on = None
 

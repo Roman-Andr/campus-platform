@@ -14,7 +14,7 @@ from pydantic_ai.exceptions import (
     ModelHTTPError,
     UserError,
 )
-from pydantic_ai.models import infer_model
+from pydantic_ai.models import infer_model, parse_model_id
 from pydantic_ai.models.openai import OpenAIResponsesModelSettings
 from pydantic_ai.providers import Provider
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core.config import Settings
 from campus.core.web import ProblemError
+from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.usage import reserve, settle
@@ -48,6 +49,25 @@ class _Embed:
     model: str | None
     timeout: float | None
     deadline: float | None
+
+
+def _provider_timeout(call: _Text | _Embed, settings: Settings) -> float:
+    if not isinstance(call, _Embed):
+        return settings.ai_timeout
+    timeout = call.timeout or settings.ai_embedding_timeout
+    if call.deadline is not None:
+        timeout = min(timeout, call.deadline - asyncio.get_running_loop().time())
+        if timeout <= 0:
+            raise ProblemError(AI_UNAVAILABLE)
+    return timeout
+
+
+def configured_model(identifier: str) -> tuple[str | None, str | None]:
+    """Read model metadata without constructing a provider or accessing its keys."""
+    identifier = identifier.strip()
+    if not identifier:
+        return None, None
+    return parse_model_id(identifier)
 
 
 class AiGateway:
@@ -94,16 +114,19 @@ class AiGateway:
     async def _call(self, user_id: UUID, call: _Text | _Embed) -> str | Embedding:
         settings = self._settings
         embedding = isinstance(call, _Embed)
-        configured_model = (
+        default_model = (
             settings.ai_embedding_model if embedding else settings.ai_model
         ).strip()
         model_name = (
-            call.model if isinstance(call, _Embed) and call.model else configured_model
+            call.model if isinstance(call, _Embed) and call.model else default_model
         )
-        if not settings.ai_model.strip() or not configured_model:
+        if not settings.ai_model.strip() or not default_model:
             raise ProblemError(AI_UNAVAILABLE)
 
         async with self._sessions.begin() as session:
+            policy = effective_policy(await policy_row(session, lock="read"), settings)
+            if not policy.enabled:
+                raise ProblemError(AI_UNAVAILABLE)
             await self._check_consent(session, user_id)
             inputs = (
                 (call.text,)
@@ -116,27 +139,24 @@ class AiGateway:
             if not embedding:
                 estimated += settings.ai_prompt_overhead_tokens
             reservation = await reserve(
-                session, user_id, settings, max(1, estimated), embedding=embedding
+                session,
+                user_id,
+                settings,
+                policy,
+                max(1, estimated),
+                embedding=embedding,
             )
 
         charged: int | None = None
         usage = RunUsage()
         try:
             async with self._sessions.begin() as session:
+                if not (await policy_row(session, lock="read")).enabled:
+                    raise ProblemError(AI_UNAVAILABLE)
                 # Recheck after committing the reservation. Keep publication
                 # and revocation blocked while data is in flight.
                 await self._check_consent(session, user_id)
-                timeout = (
-                    (call.timeout or settings.ai_embedding_timeout)
-                    if isinstance(call, _Embed)
-                    else settings.ai_timeout
-                )
-                if isinstance(call, _Embed) and call.deadline is not None:
-                    timeout = min(
-                        timeout, call.deadline - asyncio.get_running_loop().time()
-                    )
-                    if timeout <= 0:
-                        raise ProblemError(AI_UNAVAILABLE)
+                timeout = _provider_timeout(call, settings)
                 charged = reservation.tokens  # An interrupted request may be billable.
                 async with asyncio.timeout(timeout):
                     if isinstance(call, _Embed):
