@@ -73,7 +73,7 @@ def subscription_token(
     return token, expires_at
 
 
-def read_connection_token(settings: Settings, token: str) -> tuple[UUID, UUID]:
+def read_connection_token(settings: Settings, token: str) -> tuple[UUID, UUID, int]:
     claims = jwt.decode(
         token,
         _secret(settings),
@@ -86,6 +86,7 @@ def read_connection_token(settings: Settings, token: str) -> tuple[UUID, UUID]:
     )
     if claims["purpose"] != CONNECT_PURPOSE:
         raise jwt.InvalidTokenError
-    if claims["exp"] <= clock.now().timestamp():
+    expires_at = claims["exp"]
+    if not isinstance(expires_at, int) or expires_at <= clock.now().timestamp():
         raise jwt.ExpiredSignatureError
-    return UUID(claims["sub"]), UUID(claims["sid"])
+    return UUID(claims["sub"]), UUID(claims["sid"]), expires_at

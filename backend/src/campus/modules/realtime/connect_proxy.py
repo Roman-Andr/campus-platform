@@ -31,7 +31,7 @@ async def check_connection(request: Request, data: ConnectRequest) -> dict[str, 
     if factory is None or data.data is None:
         return DENIED
     try:
-        user_id, session_id = read_connection_token(
+        user_id, session_id, expires_at = read_connection_token(
             request.app.state.settings, data.data.token
         )
     except jwt.InvalidTokenError, ValueError, RealtimeSecretMissingError:
@@ -43,4 +43,6 @@ async def check_connection(request: Request, data: ConnectRequest) -> dict[str, 
             or await active_block(session, user_id) is not None
         ):
             return DENIED
-    return {"result": {"user": str(user_id)}}
+    # Centrifugo closes the expired socket. The client reconnects through this
+    # proxy, so every renewal checks the device session and block again.
+    return {"result": {"user": str(user_id), "expire_at": expires_at}}

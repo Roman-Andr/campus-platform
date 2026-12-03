@@ -1,7 +1,7 @@
 """Moderation decisions through the API, against an isolated PostgreSQL database."""
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -18,6 +18,7 @@ from campus.modules.listings import Interaction, Listing, ListingEvent, Waitlist
 from campus.modules.moderation import ComplaintCase
 from campus.modules.moderation.sanctions import CONTENT_HIDE_ACTION
 from campus.modules.realtime import centrifugo
+from campus.modules.realtime.tokens import connection_token
 from tests.affiliation_helpers import confirm_areas
 from tests.test_identity import CENTRIFUGO_SECRET, Auth
 from tests.test_listing_purchase import join, open_payment, publish_purchase
@@ -34,7 +35,7 @@ from tests.test_listings import (
 from tests.test_loan import deadlines, hand_over, instant, loan, new_account
 from tests.test_moderation_admin import assert_problem, call, sign_in
 from tests.test_profile import Account, Places
-from tests.test_realtime import FakeCentrifugo
+from tests.test_realtime import FakeCentrifugo, session_id
 
 __all__ = ["auth", "borrower", "owner", "places"]
 
@@ -164,9 +165,15 @@ async def test_block_revokes_devices_gates_requests_and_preserves_privacy_routes
     issued = await call(owner, "POST", "/realtime/connection-token")
     assert issued.status_code == 200, issued.text
     connect = {"data": {"token": issued.json()["token"]}}
-    assert (
-        await auth.client.post("/_internal/realtime/connect", json=connect)
-    ).json() == {"result": {"user": str(uid(owner))}}
+    proxy = await auth.client.post("/_internal/realtime/connect", json=connect)
+    assert proxy.json() == {
+        "result": {
+            "user": str(uid(owner)),
+            "expire_at": int(
+                datetime.fromisoformat(issued.json()["expires_at"]).timestamp()
+            ),
+        }
+    }
     until = clock.now() + timedelta(hours=2)
     key = str(uuid4())
     block_path = f"{BLOCK}{uid(owner)}"
@@ -185,11 +192,19 @@ async def test_block_revokes_devices_gates_requests_and_preserves_privacy_routes
     ]
     restricted = Account(auth, await auth.login())
     assert restricted.tokens["account_block"] == first.json()
-    assert restricted.tokens["user"]["id"] == owner.tokens["user"]["id"]
     for method, path in (("GET", "/my-export"), ("DELETE", "/my-account")):
         allowed = await call(restricted, method, path)
         assert allowed.status_code == 200
         assert allowed.json() == str(uid(owner))
+    # This session is live (privacy routes succeeded), but cannot connect.
+    token, _ = connection_token(
+        settings, uid(restricted), UUID(session_id(restricted.tokens))
+    )
+    blocked = await auth.client.post(
+        "/_internal/realtime/connect", json={"data": {"token": token}}
+    )
+    assert blocked.json()["error"]["code"] == 103
+
     for method, path in (
         ("GET", "/me"),
         ("GET", "/documents"),
