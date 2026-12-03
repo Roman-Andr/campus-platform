@@ -1,0 +1,10 @@
+[load]
+accounts = 5000
+reads_per_second = 90
+writes_per_second = 9
+connections = 1500
+burst_users = 500
+warmup_seconds = 120
+duration_seconds = 300
+setup_seconds = 240
+deadline_probes = 6
