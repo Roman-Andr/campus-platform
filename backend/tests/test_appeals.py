@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import time_machine
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from campus.core import clock
 from campus.core.audit import AuditRecord
@@ -60,7 +60,7 @@ BODY = {"outcome": "dismissed", "reason": "Reviewed the original decision"}
 ADMIN_DISPUTES = "/admin/disputes"
 
 
-async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913
+async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913, PLR0915
     owner: Account,
     borrower: Account,
     administrator: Account,
@@ -84,6 +84,8 @@ async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913
     source = await call(restricted, "GET", f"{SOURCES}/{original}")
     assert source.status_code == 200, source.text
     assert source.json()["target"] == "account_block"
+    assert source.json()["has_appeal"] is False
+    assert source.json()["my_appeal_id"] is None
     assert parse_instant(source.json()["block_ends_at"]) == parse_instant(
         block["ends_at"]
     )
@@ -102,6 +104,9 @@ async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913
         i for i, result in enumerate(filed) if result.status_code == 201
     )
     appeal = filed[winner_index].json()
+    [tracked] = (await call(restricted, "GET", SOURCES)).json()["items"]
+    assert tracked["has_appeal"] is True
+    assert tracked["my_appeal_id"] == appeal["id"]
     read = f"{APPEALS}/{appeal['id']}"
     assert_problem(await call(borrower, "GET", read), 404, "not_found")
     replay = await call(restricted, "POST", APPEALS, payload, key=keys[winner_index])
@@ -138,6 +143,17 @@ async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913
     assert replay.json() == final
     assert replay.headers["Idempotent-Replayed"] == "true"
     assert (await call(restricted, "GET", read)).json() == final
+    assert_problem(
+        await call(
+            reviewers[winner_index],
+            "POST",
+            path,
+            {**BODY, "reason": "Changed"},
+            key=review_keys[winner_index],
+        ),
+        422,
+        "idempotency_key_reused",
+    )
     await auth.db.rollback()
     records = list(
         await auth.db.scalars(
@@ -149,15 +165,15 @@ async def test_blocked_owner_and_two_postgres_races(  # noqa: PLR0913
     )
     assert len(records) == 1
     assert records[0].reason == BODY["reason"]
-    notifications = await auth.db.scalar(
-        select(func.count())
-        .select_from(OutboxMessage)
-        .where(
+    notifications = await auth.db.scalars(
+        select(OutboxMessage).where(
             OutboxMessage.topic == "notifications.send",
             OutboxMessage.payload["params"]["appeal_id"].as_string() == appeal["id"],
         )
     )
-    assert notifications == 1
+    [notification] = notifications.all()
+    assert notification.payload["params"]["outcome"] == final["outcome"]
+    assert final["decision_reason"] == BODY["reason"]
     final_decision_id = str(records[0].id)
     await auth.db.rollback()
     assert_problem(
@@ -310,6 +326,11 @@ async def test_dispute_appeal_removes_penalty_with_one_final_decision(
             {"decision_id": original["decision_id"], "reason": "Same decision."},
         )
         assert_problem(second, 409, "appeal_exists")
+        other_party_source = (
+            await call(owner, "GET", f"{SOURCES}/{original['decision_id']}")
+        ).json()
+        assert other_party_source["has_appeal"] is True
+        assert other_party_source["my_appeal_id"] is None
         appeal_path = f"/admin/appeals/{filed.json()['id']}"
     with time_machine.travel(decided_at + timedelta(hours=72), tick=False):
         assert not (await call(administrator, "GET", appeal_path)).json()["overdue"]
@@ -371,7 +392,11 @@ async def test_scoped_hide_and_upheld_complaint_sources_are_author_only(
     decision = await decide_complaint(moderator, case_id, "uphold", case["version"])
     assert decision.status_code == 200, decision.text
     sources = (await call(owner, "GET", SOURCES)).json()["items"]
-    original = next(item for item in sources if item["object_id"] == case_id)
+    original = next(
+        item for item in sources if item["decision_id"] != hidden["decision_id"]
+    )
+    assert original["object_id"] == listing["id"]
+    assert original["complaint_case_id"] == case_id
     for item in (hidden, original):
         assert_problem(
             await call(headman, "GET", f"{SOURCES}/{item['decision_id']}"),
@@ -396,7 +421,7 @@ async def test_scoped_hide_and_upheld_complaint_sources_are_author_only(
     assert panel["reviewer_id"] == administrator.tokens["user"]["id"]
     assert (
         await call(owner, "GET", f"{SOURCES}/{original['decision_id']}")
-    ).json() == original
+    ).json() == {**original, "has_appeal": True, "my_appeal_id": filed.json()["id"]}
     assert (await db_row(owner, Listing, UUID(listing["id"]))).status != "hidden"
     assert (await case_of(moderator, case_id))["status"] == "upheld"
 
@@ -404,9 +429,9 @@ async def test_scoped_hide_and_upheld_complaint_sources_are_author_only(
 @pytest.mark.parametrize(
     ("original_action", "correction", "newer_claim", "stage"),
     [
-        (DisputeAction.CONFIRM_PAYMENT, DisputeAction.REJECT_PAYMENT, False, None),
+        (DisputeAction.CONFIRM_PAYMENT, DisputeAction.REJECT_PAYMENT, False, "fixed"),
         (DisputeAction.REJECT_PAYMENT, DisputeAction.CONFIRM_PAYMENT, False, "paid"),
-        (DisputeAction.REJECT_PAYMENT, DisputeAction.CONFIRM_PAYMENT, True, None),
+        (DisputeAction.REJECT_PAYMENT, DisputeAction.CONFIRM_PAYMENT, True, "fixed"),
     ],
 )
 async def test_dispute_appeal_corrects_only_the_current_payment_mark(  # noqa: PLR0913
@@ -418,7 +443,7 @@ async def test_dispute_appeal_corrects_only_the_current_payment_mark(  # noqa: P
     original_action: DisputeAction,
     correction: DisputeAction,
     newer_claim: bool,
-    stage: str | None,
+    stage: str,
 ) -> None:
     deadline = clock.now() + timedelta(hours=2)
     listing = await publish_purchase(

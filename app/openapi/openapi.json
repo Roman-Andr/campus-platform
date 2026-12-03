@@ -4758,14 +4758,14 @@
             }
           },
           "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
               }
-            },
-            "description": "Unprocessable Content"
+            }
           },
           "426": {
             "description": "The client version is too old (client_update_required).",
@@ -35570,6 +35570,14 @@
             "format": "uuid",
             "title": "Object Id"
           },
+          "complaint_case_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Complaint Case Id"
+          },
           "occurred_at": {
             "type": "string",
             "format": "date-time",
@@ -35608,6 +35616,19 @@
                 "type": "null"
               }
             ]
+          },
+          "has_appeal": {
+            "type": "boolean",
+            "title": "Has Appeal",
+            "default": false
+          },
+          "my_appeal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "My Appeal Id"
           }
         },
         "type": "object",

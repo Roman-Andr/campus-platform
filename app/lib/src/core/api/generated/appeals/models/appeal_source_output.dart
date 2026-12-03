@@ -9,6 +9,7 @@ class AppealSourceOutput {
     required this.target,
     required this.objectType,
     required this.objectId,
+    this.complaintCaseId,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.occurredAt,
@@ -18,6 +19,8 @@ class AppealSourceOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     this.blockEndsAt,
     this.disputeAction,
+    this.hasAppeal = false,
+    this.myAppealId,
     this.additionalProperties = const {},
   });
 
@@ -33,6 +36,9 @@ class AppealSourceOutput {
       target: AppealTarget.fromJson(json["target"]),
       objectType: json["object_type"] as String,
       objectId: json["object_id"] as String?,
+      complaintCaseId: json.containsKey("complaint_case_id")
+          ? json["complaint_case_id"] as String?
+          : null,
       occurredAt: DateTime.parse(json["occurred_at"] as String).toUtc(),
       reason: json["reason"] as String?,
       reasonCodes: json.containsKey("reason_codes")
@@ -52,6 +58,12 @@ class AppealSourceOutput {
                     json["dispute_action"],
                   )
           : null,
+      hasAppeal: json.containsKey("has_appeal")
+          ? json["has_appeal"] as bool
+          : false,
+      myAppealId: json.containsKey("my_appeal_id")
+          ? json["my_appeal_id"] as String?
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -67,6 +79,8 @@ class AppealSourceOutput {
 
   final String? objectId;
 
+  final String? complaintCaseId;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime occurredAt;
 
@@ -79,16 +93,23 @@ class AppealSourceOutput {
 
   final AppealSourceOutputDisputeAction? disputeAction;
 
+  final bool hasAppeal;
+
+  final String? myAppealId;
+
   static const _knownKeys = <String>{
     "decision_id",
     "target",
     "object_type",
     "object_id",
+    "complaint_case_id",
     "occurred_at",
     "reason",
     "reason_codes",
     "block_ends_at",
     "dispute_action",
+    "has_appeal",
+    "my_appeal_id",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -100,6 +121,7 @@ class AppealSourceOutput {
     "target": this.target.toJson(),
     "object_type": this.objectType,
     "object_id": this.objectId,
+    if (this.complaintCaseId != null) "complaint_case_id": this.complaintCaseId,
     "occurred_at": this.occurredAt.toUtc().toIso8601String(),
     "reason": this.reason,
     if (this.reasonCodes != null)
@@ -108,5 +130,7 @@ class AppealSourceOutput {
       "block_ends_at": this.blockEndsAt?.toUtc().toIso8601String(),
     if (this.disputeAction != null)
       "dispute_action": this.disputeAction?.toJson(),
+    "has_appeal": this.hasAppeal,
+    if (this.myAppealId != null) "my_appeal_id": this.myAppealId,
   };
 }

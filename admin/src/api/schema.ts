@@ -4490,6 +4490,8 @@ export interface components {
       object_type: string;
       /** Object Id */
       object_id: string | null;
+      /** Complaint Case Id */
+      complaint_case_id?: string | null;
       /**
        * Occurred At
        * Format: date-time
@@ -4503,6 +4505,13 @@ export interface components {
       /** Block Ends At */
       block_ends_at?: string | null;
       dispute_action?: components['schemas']['DisputeAction'] | null;
+      /**
+       * Has Appeal
+       * @default false
+       */
+      has_appeal: boolean;
+      /** My Appeal Id */
+      my_appeal_id?: string | null;
     };
     /**
      * AppealTarget
@@ -12885,7 +12894,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Unprocessable Content */
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
       422: {
         headers: {
           [name: string]: unknown;

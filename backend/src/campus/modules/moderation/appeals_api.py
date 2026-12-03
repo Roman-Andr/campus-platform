@@ -26,6 +26,7 @@ from campus.core.web import (
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import Permissions
 from campus.modules.moderation.appeals import (
+    COMPLAINT_DECISION_ACTION,
     Appeal,
     AppealOutcome,
     AppealTarget,
@@ -103,26 +104,48 @@ class AppealSourceOutput(BaseModel):
     target: AppealTarget
     object_type: str
     object_id: UUID | None
+    complaint_case_id: UUID | None = None
     occurred_at: Instant
     reason: str | None
     reason_codes: list[str] = Field(default_factory=list)
     block_ends_at: Instant | None = None
     dispute_action: DisputeAction | None = None
+    has_appeal: bool = False
+    my_appeal_id: UUID | None = None
 
 
-def _source_of(row: _SourceRow) -> AppealSourceOutput:
+def _source_of(
+    row: _SourceRow, appeal: Appeal | None, user_id: UUID
+) -> AppealSourceOutput:
     target = source_target(row.action)
     after = row.after or {}
+    details = row.details or {}
+    complaint_decision = row.action == COMPLAINT_DECISION_ACTION
     return AppealSourceOutput(
-        **row.model_dump(exclude={"action", "after", "details"}),
+        decision_id=row.decision_id,
         target=target,
-        reason_codes=(row.details or {}).get("reason_codes", []),
+        object_type=details.get("target_type", row.object_type)
+        if complaint_decision
+        else row.object_type,
+        object_id=details.get("target_id", row.object_id)
+        if complaint_decision
+        else row.object_id,
+        complaint_case_id=row.object_id
+        if complaint_decision
+        else details.get("case_id"),
+        occurred_at=row.occurred_at,
+        reason=row.reason,
+        reason_codes=details.get("reason_codes", []),
         block_ends_at=(
             after.get("ends_at") if target == AppealTarget.ACCOUNT_BLOCK else None
         ),
         dispute_action=(
             after.get("action") if target == AppealTarget.DISPUTE_RESOLUTION else None
         ),
+        has_appeal=appeal is not None,
+        my_appeal_id=appeal.id
+        if appeal is not None and appeal.appellant_id == user_id
+        else None,
     )
 
 
@@ -156,8 +179,20 @@ async def list_my_appeal_sources(
         settings=request.app.state.settings,
         context=f"appeal-sources:{principal.user_id}",
     )
+    appeals = {
+        appeal.decision_id: appeal
+        for appeal in await session.scalars(
+            select(Appeal).where(
+                Appeal.decision_id.in_([row.decision_id for row in rows.items])
+            )
+        )
+    }
     return Page[AppealSourceOutput](
-        items=[_source_of(row) for row in rows.items], next_page=rows.next_page
+        items=[
+            _source_of(row, appeals.get(row.decision_id), principal.user_id)
+            for row in rows.items
+        ],
+        next_page=rows.next_page,
     )
 
 
@@ -167,7 +202,14 @@ async def get_my_appeal_source(
 ) -> AppealSourceOutput:
     """Read an eligible decision without exposing reporters or private evidence."""
     source = await appeal_source_decision(session, decision_id, principal.user_id)
-    return _source_of(_SourceRow.model_validate(source, from_attributes=True))
+    appeal = await session.scalar(
+        select(Appeal).where(Appeal.decision_id == decision_id)
+    )
+    return _source_of(
+        _SourceRow.model_validate(source, from_attributes=True),
+        appeal,
+        principal.user_id,
+    )
 
 
 @router.post(
@@ -248,7 +290,6 @@ async def get_panel_appeal(
         403: {"model": Problem},
         404: {"model": Problem},
         409: {"model": Problem},
-        422: {"model": Problem},
     },
 )
 async def resolve_appeal(

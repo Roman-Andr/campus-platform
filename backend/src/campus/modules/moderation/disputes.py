@@ -802,6 +802,7 @@ async def revise_dispute(  # noqa: PLR0913 - the correction request
         raise ProblemError(DISPUTE_STATE)
     if action not in DISPUTE_ACTIONS_BY_KIND[dispute.kind] or action == dispute.action:
         raise ProblemError(DISPUTE_ACTION_INVALID)
+    normalized = normalize_reason(reason, settings)
     interaction = (
         await session.get(Interaction, dispute.interaction_id)
         if dispute.interaction_id is not None
@@ -825,7 +826,6 @@ async def revise_dispute(  # noqa: PLR0913 - the correction request
             raise ProblemError(DISPUTE_ACTION_INVALID)
         if action not in (DisputeAction.LIFT_NO_SHOW, DisputeAction.COMPLETE):
             raise ProblemError(DISPUTE_ACTION_INVALID)
-        normalized = normalize_reason(reason, settings)
         await _apply_decision(
             session,
             dispute,
@@ -837,7 +837,7 @@ async def revise_dispute(  # noqa: PLR0913 - the correction request
             settings,
         )
     dispute.action = action
-    dispute.resolution = reason
+    dispute.resolution = normalized
     dispute.resolved_by_id = actor_id
     dispute.version += 1
     dispute.updated_at = clock.now()
@@ -848,7 +848,7 @@ async def revise_dispute(  # noqa: PLR0913 - the correction request
         "dispute_appeal_resolved",
         interaction.status if interaction is not None else listing.status,
         interaction,
-        reason=reason,
+        reason=normalized,
         details={"dispute_id": str(dispute.id), "decision": action.value},
     )
     participants = await _participant_ids(session, dispute, listing)

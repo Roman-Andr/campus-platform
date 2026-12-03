@@ -379,11 +379,11 @@ async def revise_payment_claim(  # noqa: PLR0913 - share, original claim and ans
         or claim.status != expected
         or not is_claimable_share(listing, interaction)
         or interaction.moderation_pending_at is not None
-        or interaction.stage != (None if approve else PURCHASE_PAID)
+        or interaction.stage != (PurchaseStage.FIXED if approve else PURCHASE_PAID)
     ):
         raise ProblemError(PAYMENT_UNAVAILABLE)
     if not approve:
-        interaction.stage = None
+        interaction.stage = PurchaseStage.FIXED
     await _apply_payment_answer(
         session, claim, interaction, actor_id, approve=approve, now=now
     )
