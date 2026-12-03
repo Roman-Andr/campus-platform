@@ -1,6 +1,8 @@
 import 'package:campus/src/core/api/generated/campus_api.dart'
     show ListingStatus;
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/features/qr/presentation/confirmation_code_screen.dart';
+import 'package:campus/src/features/qr/presentation/offline_qr_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -408,14 +410,18 @@ void main() {
   );
 
   testWidgets(
-    'organiser handles stale claims and opens QR or manual pickup confirmation',
+    'organiser handles stale claims and keeps all three pickup confirmation modes',
     (tester) async {
       wide(tester);
       english(tester);
       final backend = PaymentBackend(status: 'claimed')
         ..failDecisionAsStale = true;
       final server = serverFor(backend, organizerId);
-      await open(tester, server, '$paymentPath?share=$shareId');
+      final container = await open(
+        tester,
+        server,
+        '$paymentPath?share=$shareId',
+      );
       expect(byKey('purchase-mark-paid'), findsNothing);
       expect(byKey('purchase-open-qr'), findsNothing);
       await tap(tester, byKey('purchase-reject-$shareId'));
@@ -449,7 +455,24 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(byKey('purchase-open-qr'), findsOneWidget);
+
+      container.read(networkStatusProvider.notifier).unreachable();
+      await tester.pumpAndSettle();
+      await tap(tester, byKey('purchase-open-qr'));
+      expect(byKey('qr-show-$shareId'), findsOneWidget);
+      expect(byKey('qr-scan-$shareId'), findsOneWidget);
+      expect(find.text('Enter code'), findsOneWidget);
+      await tap(tester, find.text('Use offline QR'));
+      expect(find.byType(OfflineQrScreen), findsOneWidget);
+      expect(
+        find.byKey(const Key('qr-confirmation-$shareId'), skipOffstage: false),
+        findsNothing,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(byKey('purchase-open-qr'), findsOneWidget);
     },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 
   testWidgets(

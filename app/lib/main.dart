@@ -8,6 +8,7 @@ import 'src/core/auth/auth_service.dart';
 import 'src/core/auth/auth_session.dart';
 import 'src/features/chat/application/chat_queue.dart';
 import 'src/features/notifications/application/android_push_runtime.dart';
+import 'src/features/qr/application/offline_qr_queue.dart';
 import 'src/features/settings/application/settings_controller.dart';
 
 Future<void> main() async {
@@ -33,6 +34,7 @@ Future<void> main() async {
   // The durable chat queue is part of the app session: a process restart
   // resumes saved messages and reconnects without opening a chat screen.
   startChatQueueRuntime(container);
+  if (supportsOfflineQr) startOfflineQrQueueRuntime(container);
   runApp(
     UncontrolledProviderScope(container: container, child: const CampusApp()),
   );

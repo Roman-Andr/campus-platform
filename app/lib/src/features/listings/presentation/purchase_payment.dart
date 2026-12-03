@@ -358,9 +358,10 @@ class _PurchasePaymentState extends ConsumerState<_PurchasePayment>
                         InlineNotice(
                           key: const Key('purchase-payment-status'),
                           title: statusDetail == null ? null : label,
+                          titleSpacing: CampusSpace.xs,
                           message: statusDetail ?? label,
                           tone: fresh ? tone : NoticeTone.information,
-                          icon: fresh
+                          leadingIcon: fresh
                               ? switch (tone) {
                                   NoticeTone.success => Icons.check,
                                   NoticeTone.warning when status == 'claimed' =>

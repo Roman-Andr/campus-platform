@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/offline_qr_queue.dart';
 import '../domain/qr_availability.dart';
 import 'confirmation_code_screen.dart';
+import 'offline_qr_entry.dart';
 import 'qr_presenter_screen.dart';
 import 'qr_scanner_screen.dart';
 
@@ -17,7 +20,7 @@ void _openConfirmation(BuildContext context, String path, bool closeSheet) {
   unawaited(router.push<void>(path));
 }
 
-/// Entry point to the online QR confirmation of an accepted interaction.
+/// Confirmation options for an accepted interaction.
 ///
 /// One participant presses "show", the other one presses "scan"; the server
 /// rejects everybody else (ТЗ п. 5.1.1, модуль 5, пункт 1).
@@ -38,6 +41,7 @@ class QrConfirmationSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
+    final offline = supportsOfflineQr && !ref.watch(networkStatusProvider);
     if (qrInteractionState(kind, item) != QrInteractionState.available) {
       return const SizedBox.shrink();
     }
@@ -67,6 +71,7 @@ class QrConfirmationSummary extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(kind == 'purchase' ? l.purchaseQrHint : l.qrConfirmationHint),
+            if (offline) Text(l.offlineQrHint),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -92,6 +97,12 @@ class QrConfirmationSummary extends ConsumerWidget {
                   icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: Text(l.qrScanOpen),
                 ),
+                if (offline)
+                  OfflineQrEntry(
+                    listingId: item.listingId,
+                    interactionId: item.id,
+                    closeSheet: closeSheet,
+                  ),
               ],
             ),
             const SizedBox(height: 8),

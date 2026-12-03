@@ -9,23 +9,25 @@ enum NoticeTone { information, success, warning, error }
 class InlineNotice extends StatelessWidget {
   const InlineNotice({
     required this.message,
-    this.title,
-    this.icon,
     this.tone = NoticeTone.information,
+    this.title,
+    this.titleSpacing = 0,
+    this.leadingIcon,
     this.action,
     super.key,
   });
   final String message;
-  final String? title;
-  final IconData? icon;
   final NoticeTone tone;
+  final String? title;
+  final double titleSpacing;
+  final IconData? leadingIcon;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final status = CampusColors.of(context);
-    final (background, foreground, defaultIcon) = switch (tone) {
+    final (background, foreground, icon) = switch (tone) {
       NoticeTone.information => (
         colors.secondaryContainer,
         colors.onSecondaryContainer,
@@ -58,7 +60,7 @@ class InlineNotice extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
-                child: Icon(icon ?? defaultIcon, color: foreground),
+                child: Icon(leadingIcon ?? icon, color: foreground),
               ),
               const SizedBox(width: CampusSpace.sm),
               Expanded(
@@ -67,7 +69,7 @@ class InlineNotice extends StatelessWidget {
                   children: [
                     if (title case final title?)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: CampusSpace.xs),
+                        padding: EdgeInsets.only(bottom: titleSpacing),
                         child: Text(
                           title,
                           style: Theme.of(context).textTheme.titleSmall

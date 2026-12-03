@@ -1,5 +1,8 @@
 import '../../../core/api/api_client.dart';
 import '../../listings/domain/loan.dart' as loan;
+import 'qr_action.dart';
+
+export 'qr_action.dart';
 
 /// Kinds of interactions that are completed by meeting the other participant.
 ///
@@ -7,22 +10,6 @@ import '../../listings/domain/loan.dart' as loan;
 /// other workflows, and a loan has its own handover and return actions
 /// (ТЗ п. 5.1.1, модуль 5, пункт 1).
 const qrCompletionKinds = {'giveaway', 'exchange', 'skill', 'help'};
-
-/// The action a QR code confirms.
-enum QrAction {
-  /// The final confirmation of a meeting for a kind without stages.
-  completion,
-
-  /// The handover of a lent item: the owner shows, the borrower scans.
-  loanHandover,
-
-  /// The return of a lent item: the borrower shows, the owner scans.
-  loanReturn,
-}
-
-/// Whether [action] is one of the loan stages.
-bool qrActionIsLoan(QrAction action) =>
-    action == QrAction.loanHandover || action == QrAction.loanReturn;
 
 /// How an accepted interaction looks to the QR confirmation of [action], or
 /// why it is not available.

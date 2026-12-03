@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../../features/qr/domain/qr_document.dart';
+
 /// Device-local key-value preferences such as the interface language and
 /// theme. Values are stored as text; each feature owns its keys.
 @DataClassName('PreferenceRow')
@@ -140,4 +142,34 @@ class ChatOutbox extends Table {
   List<Set<Column<Object>>> get uniqueKeys => [
     {owner, idempotencyKey},
   ];
+}
+
+/// Offline QR scans, scoped to the local authenticated session. The request
+/// body is cleared atomically when a server outcome is recorded.
+@DataClassName('OfflineQrScanRow')
+class OfflineQrScans extends Table {
+  TextColumn get owner => text()();
+  TextColumn get confirmationId => text()();
+  TextColumn get listingId => text()();
+  TextColumn get interactionId => text()();
+  TextColumn get action => text()();
+  TextColumn get idempotencyKey => text()();
+  DateTimeColumn get issuedAt => dateTime()();
+  TextColumn get document =>
+      text().map(const QrDocumentConverter()).nullable()();
+  TextColumn get outcome => text().nullable()();
+  TextColumn get problemCode => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {owner, confirmationId};
+}
+
+class QrDocumentConverter extends TypeConverter<QrScanDocument, String> {
+  const QrDocumentConverter();
+
+  @override
+  QrScanDocument fromSql(String fromDb) => QrScanDocument.fromEncoded(fromDb)!;
+
+  @override
+  String toSql(QrScanDocument value) => value.encode();
 }
