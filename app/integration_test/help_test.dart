@@ -121,7 +121,24 @@ void main() {
         find.byKey(const Key('help-description')),
         'Two floors, no elevator.',
       );
-      await submitListing(tester, find.text('Publish'));
+      await dismissListingKeyboard(tester);
+      final publish = find.descendant(
+        of: find.byKey(const Key('help-publish')),
+        matching: find.byType(FilledButton),
+      );
+      expect(tester.widget<FilledButton>(publish).onPressed, isNotNull);
+      final viewport = Scrollable.of(tester.element(publish)).position;
+      viewport.jumpTo(viewport.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        publish.hitTestable(),
+        findsOneWidget,
+        reason:
+            'Publish is at ${tester.getRect(publish)} after scrolling to '
+            '${viewport.pixels} of ${viewport.maxScrollExtent}; '
+            'viewport height ${viewport.viewportDimension}',
+      );
+      await tester.tap(publish);
       await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration help'));
       ownerRefresh = await savedToken();

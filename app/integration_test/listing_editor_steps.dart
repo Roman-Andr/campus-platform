@@ -27,12 +27,17 @@ Future<void> chooseListingCategory(WidgetTester tester, Finder field) async {
   expect(tester.widget<DropdownButton<String>>(dropdown).value, value);
 }
 
-Future<void> submitListing(WidgetTester tester, Finder action) async {
+Future<void> dismissListingKeyboard(WidgetTester tester) async {
   FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   for (var i = 0; i < 100 && tester.view.viewInsets.bottom > 0; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(tester.view.viewInsets.bottom, 0, reason: 'The IME must be hidden');
+}
+
+Future<void> submitListing(WidgetTester tester, Finder action) async {
+  await dismissListingKeyboard(tester);
   await Scrollable.ensureVisible(tester.element(action), alignment: 0.5);
   await tester.pumpAndSettle();
   expect(action.hitTestable(), findsOneWidget);
