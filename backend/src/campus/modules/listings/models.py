@@ -263,6 +263,7 @@ class Listing(Entity):
     event_attendance_mode: Mapped[str | None] = mapped_column(String(8))
 
     purchase_unit_price: Mapped[Decimal | None]
+    purchase_unit_label: Mapped[str | None]
     purchase_min_units: Mapped[int | None]
     purchase_max_units: Mapped[int | None]
     # Accepted units; a database check keeps it at or below the maximum.

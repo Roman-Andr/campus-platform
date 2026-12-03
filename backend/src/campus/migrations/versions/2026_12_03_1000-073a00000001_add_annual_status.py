@@ -1,14 +1,14 @@
 """Track annual account status confirmation and reminders.
 
 Revision ID: 073a00000001
-Revises: 459a00000001
+Revises: 460a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "073a00000001"
-down_revision = "459a00000001"
+down_revision = "460a00000001"
 branch_labels = None
 depends_on = None
 

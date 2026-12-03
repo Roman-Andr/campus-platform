@@ -44695,6 +44695,22 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Capacity"
+          },
+          "expected_area_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Expected Area Id"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Photo Ids"
           }
         },
         "additionalProperties": false,
@@ -46338,6 +46354,13 @@
             ],
             "title": "Purchase Unit Price",
             "description": "Price of one unit of a group purchase."
+          },
+          "purchase_unit_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Purchase Unit Label"
           },
           "purchase_min_units": {
             "type": [
@@ -50684,6 +50707,21 @@
             ],
             "format": "uuid",
             "title": "Category Id"
+          },
+          "expected_area_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Expected Area Id"
+          },
+          "unit_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Unit Label"
           },
           "price_per_unit": {
             "anyOf": [

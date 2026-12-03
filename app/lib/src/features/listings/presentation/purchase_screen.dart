@@ -29,6 +29,7 @@ import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
+import 'components/local_listing_draft.dart';
 import 'components/service_listing_layout.dart';
 import 'listings_screens.dart';
 import 'purchase_payment.dart';
@@ -126,8 +127,52 @@ class CreatePurchaseScreen extends ConsumerStatefulWidget {
       _CreatePurchaseScreenState();
 }
 
-class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
-  final _mutation = ListingEditorMutation();
+class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
+    with LocalListingDraft<CreatePurchaseScreen> {
+  late final _mutation = ListingEditorMutation(
+    () => draftIdentity,
+    checkpointDraft,
+  );
+  final _unit = TextEditingController();
+  final _draftScope = ListingDraftScope();
+
+  @override
+  String get draftKind => 'purchase';
+
+  @override
+  Map<String, Object?> snapshotDraft() => {
+    'title': _title.text,
+    'description': _description.text,
+    'unit': _unit.text,
+    'price': _price.text,
+    'min': _min.text,
+    'max': _max.text,
+    'deadline': _deadline.toUtc().toIso8601String(),
+    'visibility': _scope.toJson(),
+    'area': _draftScope.snapshot(ref.read(myProfileProvider).value, _scope),
+    'audience': _audience.toJson(),
+    'categoryId': _categoryId,
+    'trustMinimum': _trust.minimum.text,
+    'trustNoShows': _trust.noUncontestedNoShows,
+  };
+
+  @override
+  void restoreDraft(Map<String, Object?> draft) {
+    _title.text = draft.text('title');
+    _description.text = draft.text('description');
+    _unit.text = draft.text('unit');
+    _price.text = draft.text('price');
+    _min.text = draft.text('min');
+    _max.text = draft.text('max');
+    _deadline = draft.date('deadline') ?? _deadline;
+    _scope = draft.visibility ?? _scope;
+    _draftScope.restore(draft['area'] as String?);
+    _audience = draft.audience ?? _audience;
+    _categoryId = draft['categoryId'] as String?;
+    _trust.minimum.text = draft.text('trustMinimum');
+    _trust.noUncontestedNoShows = draft['trustNoShows'] == true;
+  }
+
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _price = TextEditingController();
@@ -145,6 +190,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     _title.dispose();
     _description.dispose();
     _price.dispose();
+    _unit.dispose();
     _min.dispose();
     _max.dispose();
     _trust.dispose();
@@ -157,7 +203,10 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final min = int.parse(_min.text.trim());
     final max = int.parse(_max.text.trim());
     final user = ref.read(myProfileProvider).value;
-    if (!listingEditorScopes(user).contains(_scope)) return;
+    if (!listingEditorScopes(user).contains(_scope) ||
+        !_draftScope.matches(user, _scope)) {
+      return;
+    }
     final employee = user?.accountType == UserOutputAccountType.employee;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final body = PurchaseInput(
@@ -169,6 +218,8 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
       audience: employee ? Audience.community : _audience,
       categoryId: _categoryId,
       pricePerUnit: PurchaseInputPricePerUnit.fromJson(price),
+      unitLabel: _unit.text.trim(),
+      expectedAreaId: _draftScope.snapshot(user, _scope),
       minUnits: min,
       maxUnits: max,
       collectionDeadline: _deadline,
@@ -178,6 +229,8 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
       body,
       (options) => api.publishPurchase(body: body, options: options),
     );
+    if (!mounted) return;
+    await discardPublishedDraft();
     if (!mounted) return;
     refreshListings(ref);
     Navigator.of(context).pop();
@@ -190,14 +243,18 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final config = ref.watch(helpConfigProvider);
     final user = ref.watch(myProfileProvider).value;
     final scopes = listingEditorScopes(user);
-    final scopeAvailable = scopes.contains(_scope);
+    final scopeAvailable =
+        scopes.contains(_scope) && _draftScope.matches(user, _scope);
     final employee = user?.accountType == UserOutputAccountType.employee;
     final categories = ref.watch(listingCategoriesProvider);
-    final timezone = user?.cityTimezone ?? 'UTC';
+    final timezone = user?.cityTimezone ?? draftTimezone ?? 'UTC';
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(config.listingLifetime);
     return ListingEditorFrame(
+      key: draftFormKey,
+      loadingDraft: !draftLoaded,
+      saveDraft: saveLocalDraft,
       title: l.purchaseCreateTitle,
       submitLabel: l.listingPublish,
       submitKey: const Key('purchase-submit'),
@@ -207,6 +264,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
       preview: () => [
         Text(_title.text.trim(), style: Theme.of(context).textTheme.titleLarge),
         Text(_description.text.trim()),
+        EditorSnapshotValue(l.purchaseUnitLabel, _unit.text.trim()),
         EditorSnapshotValue(
           l.purchasePrice,
           formatPurchaseMoney(l, normalizePurchasePrice(_price.text)!),
@@ -295,6 +353,17 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
           description: l.purchaseEditorDirectPayment,
           child: EditorFieldGroup(
             children: [
+              TextFormField(
+                key: const Key('purchase-unit'),
+                controller: _unit,
+                decoration: InputDecoration(
+                  labelText: l.purchaseUnitLabel,
+                  hintText: l.purchaseUnitHint,
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? l.listingEditorRequired
+                    : null,
+              ),
               TextFormField(
                 key: const Key('purchase-price'),
                 controller: _price,
@@ -390,7 +459,12 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
                       child: Text(scopeName(l, scope)),
                     ),
                 ],
-                onChanged: (value) => setState(() => _scope = value!),
+                onChanged: user == null
+                    ? null
+                    : (value) => setState(() {
+                        _scope = value!;
+                        _draftScope.choose(user, _scope);
+                      }),
               ),
               DropdownButtonFormField<Audience>(
                 key: const Key('purchase-audience'),
@@ -468,6 +542,8 @@ class PurchaseSummary extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 label: l.purchaseUnitPriceValue(formatPurchaseMoney(l, price)),
               ),
+            if (listing.purchaseUnitLabel case final unit?)
+              Text(l.purchaseUnitValue(unit)),
             Text(
               purchaseCollectedLabel(l, listing),
               key: const Key('purchase-collected'),

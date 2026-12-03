@@ -3414,6 +3414,28 @@
   "@serviceDraftRetryPending": {"description": "Notice for a local draft with a pending publication attempt."},
   "serviceDraftRetryExpired": "The publication could not be confirmed in time. Check My listings.",
   "@serviceDraftRetryExpired": {"description": "Notice after the publication retry window has expired."},
+  "listingLocalDraftSaved": "Draft saved on this device.",
+  "@listingLocalDraftSaved": {},
+  "listingLocalDraftSaveFailed": "Could not save the draft on this device.",
+  "@listingLocalDraftSaveFailed": {},
+  "listingLocalDraftDeleteFailed": "Published. The local draft could not be removed.",
+  "@listingLocalDraftDeleteFailed": {},
+  "listingLocalPhotoRetry": "Upload this photo again before publishing.",
+  "@listingLocalPhotoRetry": {},
+  "listingLocalEventPhotos": "Event photos",
+  "@listingLocalEventPhotos": {},
+  "purchaseUnitLabel": "Share unit",
+  "@purchaseUnitLabel": {},
+  "purchaseUnitHint": "For example, 1 pack",
+  "@purchaseUnitHint": {},
+  "purchaseUnitValue": "One share unit: {unit}",
+  "@purchaseUnitValue": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "annualStatusTitle": "Confirm status",
   "annualStatusDeadline": "Confirm your university email by {date} to keep your current access.",
   "annualStatusExplanation": "Verify a university email to confirm your status. If you miss the deadline, you can finish existing interactions and view your history. Creating listings and responding to new ones requires active status.",
