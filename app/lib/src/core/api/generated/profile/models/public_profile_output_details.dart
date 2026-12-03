@@ -68,8 +68,8 @@ class ProfileDetailsOutput implements PublicProfileOutputDetails {
 sealed class PublicProfileOutputDetails {
   factory PublicProfileOutputDetails.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches181(json)) "ProfileDetailsOutput",
-      if (_matches187(json)) "Null",
+      if (_matches193(json)) "ProfileDetailsOutput",
+      if (_matches199(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -94,49 +94,49 @@ class PublicProfileOutputDetailsNull implements PublicProfileOutputDetails {
   Object? toJson() => value;
 }
 
-bool _matches181(Object? value) => (_matches182(value));
-bool _matches182(Object? value) =>
+bool _matches193(Object? value) => (_matches194(value));
+bool _matches194(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("city")) &&
     (value is! Map<String, Object?> || value.containsKey("faculty")) &&
     (value is! Map<String, Object?> || value.containsKey("dormitory")) &&
     (value is! Map<String, Object?> || value.containsKey("course")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("city") ||
-        _matches183(value["city"])) &&
+        _matches195(value["city"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("faculty") ||
-        _matches184(value["faculty"])) &&
+        _matches196(value["faculty"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("dormitory") ||
-        _matches185(value["dormitory"])) &&
+        _matches197(value["dormitory"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("course") ||
-        _matches186(value["course"])) &&
+        _matches198(value["course"])) &&
     ((value is Map<String, Object?>));
-bool _matches183(Object? value) => (_matches159(value));
-bool _matches159(Object? value) =>
+bool _matches195(Object? value) => (_matches171(value));
+bool _matches171(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("name")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches160(value["id"])) &&
+        _matches172(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("name") ||
-        _matches161(value["name"])) &&
+        _matches173(value["name"])) &&
     ((value is Map<String, Object?>));
-bool _matches160(Object? value) => ((value is String));
-bool _matches161(Object? value) => ((value is String));
-bool _matches184(Object? value) => (_matches159(value));
-bool _matches185(Object? value) =>
-    ([if (_matches158(value)) 1, if (_matches162(value)) 1].length == 1);
-bool _matches158(Object? value) => (_matches159(value));
-bool _matches162(Object? value) => ((value == null));
-bool _matches186(Object? value) =>
+bool _matches172(Object? value) => ((value is String));
+bool _matches173(Object? value) => ((value is String));
+bool _matches196(Object? value) => (_matches171(value));
+bool _matches197(Object? value) =>
+    ([if (_matches170(value)) 1, if (_matches174(value)) 1].length == 1);
+bool _matches170(Object? value) => (_matches171(value));
+bool _matches174(Object? value) => ((value == null));
+bool _matches198(Object? value) =>
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))) ||
     (value == null));
-bool _matches187(Object? value) => ((value == null));
+bool _matches199(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

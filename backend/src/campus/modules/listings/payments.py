@@ -352,6 +352,52 @@ async def resolve_payment_claim(
     """Apply the moderator's answer to a suspended payment mark."""
     if claim.status != PaymentClaimStatus.DISPUTED.value:
         raise ProblemError(PAYMENT_UNAVAILABLE)
+    interaction = (
+        await session.get(Interaction, claim.interaction_id) if approve else None
+    )
+    await _apply_payment_answer(
+        session, claim, interaction, actor_id, approve=approve, now=now
+    )
+
+
+async def revise_payment_claim(  # noqa: PLR0913 - share, original claim and answer
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    claim_id: UUID,
+    actor_id: UUID,
+    *,
+    approve: bool,
+    now: datetime,
+) -> None:
+    """Correct the last decision for a share that has not been handed over."""
+    claim = await latest_claim(session, interaction.id, for_update=True)
+    expected = PaymentClaimStatus.REJECTED if approve else PaymentClaimStatus.CONFIRMED
+    if (
+        claim is None
+        or claim.id != claim_id
+        or claim.status != expected
+        or not is_claimable_share(listing, interaction)
+        or interaction.moderation_pending_at is not None
+        or interaction.stage != (PurchaseStage.FIXED if approve else PURCHASE_PAID)
+    ):
+        raise ProblemError(PAYMENT_UNAVAILABLE)
+    if not approve:
+        interaction.stage = PurchaseStage.FIXED
+    await _apply_payment_answer(
+        session, claim, interaction, actor_id, approve=approve, now=now
+    )
+
+
+async def _apply_payment_answer(  # noqa: PLR0913 - payment context and answer
+    session: AsyncSession,
+    claim: PaymentClaim,
+    interaction: Interaction | None,
+    actor_id: UUID,
+    *,
+    approve: bool,
+    now: datetime,
+) -> None:
     claim.status = (
         PaymentClaimStatus.CONFIRMED.value
         if approve
@@ -361,13 +407,16 @@ async def resolve_payment_claim(
     claim.responded_by_id = actor_id
     claim.version += 1
     claim.updated_at = now
-    if approve:
-        interaction = await session.get(Interaction, claim.interaction_id)
-        if interaction is not None and interaction.status in (
+    if (
+        approve
+        and interaction is not None
+        and interaction.status
+        in (
             InteractionStatus.ACCEPTED,
             InteractionStatus.NO_SHOW,
-        ):
-            interaction.stage = PURCHASE_PAID
+        )
+    ):
+        interaction.stage = PURCHASE_PAID
     await session.flush()
 
 
@@ -385,5 +434,6 @@ __all__ = [
     "payment_state",
     "resolve_payment_claim",
     "respond_payment",
+    "revise_payment_claim",
     "suspend_payment_claim",
 ]
