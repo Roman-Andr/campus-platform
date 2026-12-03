@@ -3557,6 +3557,173 @@
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "I choose {target}. Continue with this listing.",
   "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "bookingResources": "Campus resources",
+  "@bookingResources": {
+    "description": "bookingResources"
+  },
+  "bookingMine": "My resource bookings",
+  "@bookingMine": {
+    "description": "bookingMine"
+  },
+  "bookingNoResources": "No resources are available in your areas.",
+  "@bookingNoResources": {
+    "description": "bookingNoResources"
+  },
+  "bookingNoSlots": "No slots on this day.",
+  "@bookingNoSlots": {
+    "description": "bookingNoSlots"
+  },
+  "bookingNoBookings": "You have no resource bookings.",
+  "@bookingNoBookings": {
+    "description": "bookingNoBookings"
+  },
+  "bookingBook": "Book slots",
+  "@bookingBook": {
+    "description": "bookingBook"
+  },
+  "bookingAvailable": "Available",
+  "@bookingAvailable": {
+    "description": "bookingAvailable"
+  },
+  "bookingUnavailable": "Unavailable",
+  "@bookingUnavailable": {
+    "description": "bookingUnavailable"
+  },
+  "bookingReservedByYou": "Booked by you",
+  "@bookingReservedByYou": {
+    "description": "bookingReservedByYou"
+  },
+  "bookingPreviousDay": "Previous day",
+  "@bookingPreviousDay": {
+    "description": "bookingPreviousDay"
+  },
+  "bookingNextDay": "Next day",
+  "@bookingNextDay": {
+    "description": "bookingNextDay"
+  },
+  "bookingRefresh": "Refresh slots",
+  "@bookingRefresh": {
+    "description": "bookingRefresh"
+  },
+  "bookingOneFewer": "One fewer slot",
+  "@bookingOneFewer": {
+    "description": "bookingOneFewer"
+  },
+  "bookingOneMore": "One more slot",
+  "@bookingOneMore": {
+    "description": "bookingOneMore"
+  },
+  "bookingBack": "Back",
+  "@bookingBack": {
+    "description": "bookingBack"
+  },
+  "bookingConfirm": "Confirm booking",
+  "@bookingConfirm": {
+    "description": "bookingConfirm"
+  },
+  "bookingJoinQueue": "Join waitlist",
+  "@bookingJoinQueue": {
+    "description": "bookingJoinQueue"
+  },
+  "bookingLeaveQueue": "Leave waitlist",
+  "@bookingLeaveQueue": {
+    "description": "bookingLeaveQueue"
+  },
+  "bookingDecline": "Decline offer",
+  "@bookingDecline": {
+    "description": "bookingDecline"
+  },
+  "bookingAccept": "Accept offer",
+  "@bookingAccept": {
+    "description": "bookingAccept"
+  },
+  "bookingCancel": "Cancel booking",
+  "@bookingCancel": {
+    "description": "bookingCancel"
+  },
+  "bookingCancelled": "Cancelled",
+  "@bookingCancelled": {
+    "description": "bookingCancelled"
+  },
+  "bookingCancelConfirm": "Cancel this booking and release all of its slots?",
+  "@bookingCancelConfirm": {
+    "description": "bookingCancelConfirm"
+  },
+  "bookingBusy": "A slot is no longer available. Choose another slot or join its waitlist.",
+  "@bookingBusy": {
+    "description": "bookingBusy"
+  },
+  "bookingLimit": "This booking exceeds the daily or consecutive slot limit.",
+  "@bookingLimit": {
+    "description": "bookingLimit"
+  },
+  "bookingInvalid": "Choose available future slots on the grid.",
+  "@bookingInvalid": {
+    "description": "bookingInvalid"
+  },
+  "bookingQueueFree": "The slot is free now. You can book it.",
+  "@bookingQueueFree": {
+    "description": "bookingQueueFree"
+  },
+  "bookingAlreadyStarted": "This booking has already started.",
+  "@bookingAlreadyStarted": {
+    "description": "bookingAlreadyStarted"
+  },
+  "bookingOfferUnavailable": "This waitlist offer is no longer available.",
+  "@bookingOfferUnavailable": {
+    "description": "bookingOfferUnavailable"
+  },
+  "bookingOfferNotification": "Resource waitlist offers",
+  "@bookingOfferNotification": {
+    "description": "bookingOfferNotification"
+  },
+  "bookingReminderNotification": "Resource booking reminders",
+  "@bookingReminderNotification": {
+    "description": "bookingReminderNotification"
+  },
+  "bookingOpenResource": "Open resource",
+  "@bookingOpenResource": {
+    "description": "bookingOpenResource"
+  },
+  "bookingTimeRange": "{start} – {end}",
+  "@bookingTimeRange": {
+    "description": "bookingTimeRange",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingQueuePosition": "Waitlist position: {position}",
+  "@bookingQueuePosition": {
+    "description": "bookingQueuePosition",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingOfferUntil": "Offered to you until {time}",
+  "@bookingOfferUntil": {
+    "description": "bookingOfferUntil",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSlotCount": "{count, plural, one{{count} slot} other{{count} slots}}",
+  "@bookingSlotCount": {
+    "description": "bookingSlotCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "listingPanePrompt": "Choose a listing to see its details",
   "chatPanePrompt": "Choose a chat to see its messages",
   "keyboardHelpTitle": "Keyboard shortcuts",

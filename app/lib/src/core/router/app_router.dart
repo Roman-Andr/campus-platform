@@ -18,6 +18,7 @@ import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
 import '../../features/auth/presentation/sign_in_name_screen.dart';
+import '../../features/booking/presentation/booking_screens.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
@@ -96,6 +97,14 @@ abstract final class AppRoutes {
       : Uri(path: things, queryParameters: {'area': area.toJson()}).toString();
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
+  static const resources = '/resources';
+  static const myResourceBookings = '/my/resource-bookings';
+  static const _resourcePath = '$resources/:resourceId';
+
+  static String resourceOf(String resourceId, {DateTime? at}) => Uri(
+    pathSegments: ['', 'resources', resourceId],
+    queryParameters: at == null ? null : {'at': at.toUtc().toIso8601String()},
+  ).toString();
   static const settings = '/settings';
   static const dataExports = '/settings/data-exports';
   static const blockedDataExports = '/account-blocked/data-exports';
@@ -273,6 +282,21 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const CreatePurchaseScreen(),
       ),
 
+      GoRoute(
+        path: AppRoutes.resources,
+        builder: (context, state) => const BookingResourcesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes._resourcePath,
+        builder: (context, state) => ResourceSlotsScreen(
+          resourceId: state.pathParameters['resourceId']!,
+          at: DateTime.tryParse(state.uri.queryParameters['at'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.myResourceBookings,
+        builder: (context, state) => const MyResourceBookingsScreen(),
+      ),
       GoRoute(
         path: AppRoutes.favorites,
         builder: (context, state) => const FavoritesScreen(),

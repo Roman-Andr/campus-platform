@@ -4,7 +4,6 @@ import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
-import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,6 +63,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openParticipation() async {
+      final tasks = find.byKey(const Key('shell-tasks'));
+      await until(tasks.hitTestable());
+      await tester.tap(tasks);
+      await tester.pumpAndSettle();
+      await until(find.byKey(const Key('activity-tab-participation')));
+    }
+
     try {
       await start(ownerRefresh);
       await tester.tap(find.byKey(const Key('shell-create')));
@@ -96,11 +103,12 @@ void main() {
       await until(find.text('Integration desk'));
       await tester.tap(find.text('Integration desk'));
       await tester.pumpAndSettle();
-      await until(find.text('Reserve'));
-      await tester.tap(find.text('Reserve'));
-      await until(find.text('My listings and reservations'));
-      await tester.tap(find.text('My reservations'));
-      await tester.pumpAndSettle();
+      final reserve = find.byKey(const Key('item-reserve'));
+      await until(reserve);
+      await tester.tap(reserve);
+      await until(find.text('My arrangement'));
+      await tester.pageBack();
+      await openParticipation();
       await until(find.text('Pending'));
       final borrowerRotated = (await storage.read(
         key: AuthStorage.refreshTokenKey,
@@ -110,15 +118,14 @@ void main() {
       await until(find.text('Integration desk'));
       await tester.tap(find.text('Integration desk'));
       await tester.pumpAndSettle();
-      await until(find.text('Accept'));
-      await tester.tap(find.text('Accept'));
+      final accept = find.text('Accept');
+      await until(accept);
+      await tester.ensureVisible(accept);
+      await tester.tap(accept);
       await until(find.text('Accepted'));
 
       await start(borrowerRotated);
-      container!.read(appRouterProvider).go('/my-listings');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('My reservations'));
-      await tester.pumpAndSettle();
+      await openParticipation();
       await until(find.text('Accepted'));
       expect(find.text('Integration desk'), findsOneWidget);
     } finally {

@@ -22,6 +22,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'listing_editor_steps.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
@@ -107,6 +109,7 @@ void main() {
     Future<void> tap(Finder finder) async {
       await until(finder);
       await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
       await tester.tap(finder);
       await tester.pumpAndSettle();
     }
@@ -131,13 +134,9 @@ void main() {
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      await until(find.byKey(const Key('purchase-category')));
-      await tester.tap(find.byKey(const Key('purchase-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      final category = find.byKey(const Key('purchase-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('purchase-title')),
         'Integration rice',
@@ -146,14 +145,17 @@ void main() {
         find.byKey(const Key('purchase-description')),
         'Bulk order from the market',
       );
+      final unit = find.byKey(const Key('purchase-unit'));
+      await scrollTo(unit);
+      await tester.enterText(unit, 'kg');
       await scrollTo(find.byKey(const Key('purchase-price')));
       await tester.enterText(find.byKey(const Key('purchase-price')), '12.50');
       await scrollTo(find.byKey(const Key('purchase-min-units')));
       await tester.enterText(find.byKey(const Key('purchase-min-units')), '2');
       await scrollTo(find.byKey(const Key('purchase-max-units')));
       await tester.enterText(find.byKey(const Key('purchase-max-units')), '10');
-      await scrollTo(find.byKey(const Key('purchase-submit')));
-      await tester.tap(find.byKey(const Key('purchase-submit')));
+      await submitListing(tester, find.byKey(const Key('purchase-submit')));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration rice'));
       ownerRefresh = (await storage.read(key: AuthStorage.refreshTokenKey))!;
 
@@ -167,10 +169,8 @@ void main() {
         find.byKey(const Key('purchase-share-units')),
         '2',
       );
-      await scrollTo(find.byKey(const Key('purchase-share-join')));
-      await tester.tap(find.byKey(const Key('purchase-share-join')));
-      await tester.pumpAndSettle();
-      await scrollTo(find.byKey(const Key('purchase-share-amount')));
+      await submitListing(tester, key('purchase-share-join'));
+      await until(key('purchase-share-amount'));
       expect(find.text('Share: 2 units'), findsOneWidget);
       expect(find.text('Amount: ₽25.00'), findsOneWidget);
 
@@ -179,8 +179,7 @@ void main() {
         find.byKey(const Key('purchase-share-units')),
         '3',
       );
-      await scrollTo(find.byKey(const Key('purchase-share-change')));
-      await tester.tap(find.byKey(const Key('purchase-share-change')));
+      await submitListing(tester, key('purchase-share-change'));
       await until(find.text('Share: 3 units'));
       expect(find.text('Amount: ₽37.50'), findsOneWidget);
       expect(find.text('New amount: ₽37.50'), findsOneWidget);
@@ -201,7 +200,8 @@ void main() {
         key('purchase-price-reason'),
         'Supplier price changed',
       );
-      await tap(key('purchase-save-setup'));
+      await submitListing(tester, key('purchase-save-setup'));
+      await until(key('purchase-setup-pickup'));
       await scrollTo(key('purchase-setup-pickup'));
       await tap(key('purchase-setup-pickup'));
       await until(key('purchase-pickup-location'));
@@ -218,8 +218,13 @@ void main() {
               widget.onPressed != null,
         ),
       );
-      await tap(key('purchase-save-setup'));
-      await until(find.text('Campus reception'));
+      await submitListing(tester, key('purchase-save-setup'));
+      // The form also displays the entered address while the API is saving.
+      await until(
+        find.byWidgetPredicate(
+          (widget) => widget is Text && widget.data == 'Campus reception',
+        ),
+      );
       ownerRefresh = await refreshToken();
 
       await start(participantRefresh);

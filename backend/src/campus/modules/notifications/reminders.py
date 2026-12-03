@@ -34,7 +34,7 @@ async def schedule_reminders(  # noqa: PLR0913 - domain schedule contract
     settings: Settings,
     *,
     key: str,
-    category: Literal["event", "return"],
+    category: Literal["event", "return", "booking"],
     object_id: UUID,
     recipients: set[UUID],
     starts_at: datetime,
@@ -80,18 +80,20 @@ async def schedule_reminders(  # noqa: PLR0913 - domain schedule contract
     reminder.active = True
     reminder.starts_at = starts_at
     reminder.payload = payload
-    offsets = (
-        {"long": settings.return_reminder_before}
-        if category == "return"
-        else {
+    offsets = {
+        "event": {
             "long": settings.meeting_reminder_long,
             "short": settings.meeting_reminder_short,
-        }
-    )
+        },
+        "return": {"long": settings.return_reminder_before},
+        "booking": {"short": settings.booking_reminder_before},
+    }[category]
     for kind, offset in offsets.items():
         due_at = starts_at - offset
         if due_at <= clock.now():
-            continue
+            if category != "booking":
+                continue
+            due_at = clock.now()
         await schedule_deadline(
             session,
             "notifications.remind",

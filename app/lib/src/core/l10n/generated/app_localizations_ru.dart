@@ -5843,6 +5843,135 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get bookingResources => 'Ресурсы кампуса';
+
+  @override
+  String get bookingMine => 'Мои брони ресурсов';
+
+  @override
+  String get bookingNoResources =>
+      'В ваших областях пока нет доступных ресурсов.';
+
+  @override
+  String get bookingNoSlots => 'В этот день нет слотов.';
+
+  @override
+  String get bookingNoBookings => 'У вас пока нет броней ресурсов.';
+
+  @override
+  String get bookingBook => 'Забронировать слоты';
+
+  @override
+  String get bookingAvailable => 'Свободно';
+
+  @override
+  String get bookingUnavailable => 'Недоступно';
+
+  @override
+  String get bookingReservedByYou => 'Забронировано вами';
+
+  @override
+  String get bookingPreviousDay => 'Предыдущий день';
+
+  @override
+  String get bookingNextDay => 'Следующий день';
+
+  @override
+  String get bookingRefresh => 'Обновить слоты';
+
+  @override
+  String get bookingOneFewer => 'На один слот меньше';
+
+  @override
+  String get bookingOneMore => 'На один слот больше';
+
+  @override
+  String get bookingBack => 'Назад';
+
+  @override
+  String get bookingConfirm => 'Подтвердить бронь';
+
+  @override
+  String get bookingJoinQueue => 'Встать в очередь';
+
+  @override
+  String get bookingLeaveQueue => 'Выйти из очереди';
+
+  @override
+  String get bookingDecline => 'Отклонить предложение';
+
+  @override
+  String get bookingAccept => 'Принять предложение';
+
+  @override
+  String get bookingCancel => 'Отменить бронь';
+
+  @override
+  String get bookingCancelled => 'Отменена';
+
+  @override
+  String get bookingCancelConfirm =>
+      'Отменить бронь и освободить все её слоты?';
+
+  @override
+  String get bookingBusy =>
+      'Один из слотов уже недоступен. Выберите другой слот или встаньте на него в очередь.';
+
+  @override
+  String get bookingLimit =>
+      'Бронь превышает дневной лимит или лимит слотов подряд.';
+
+  @override
+  String get bookingInvalid => 'Выберите свободные будущие слоты по сетке.';
+
+  @override
+  String get bookingQueueFree => 'Слот освободился. Его можно забронировать.';
+
+  @override
+  String get bookingAlreadyStarted => 'Эта бронь уже началась.';
+
+  @override
+  String get bookingOfferUnavailable =>
+      'Это предложение из очереди уже недоступно.';
+
+  @override
+  String get bookingOfferNotification => 'Предложения из очереди на ресурс';
+
+  @override
+  String get bookingReminderNotification => 'Напоминания о брони ресурсов';
+
+  @override
+  String get bookingOpenResource => 'Открыть ресурс';
+
+  @override
+  String bookingTimeRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String bookingQueuePosition(int position) {
+    return 'Место в очереди: $position';
+  }
+
+  @override
+  String bookingOfferUntil(String time) {
+    return 'Предложено вам до $time';
+  }
+
+  @override
+  String bookingSlotCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count слота',
+      many: '$count слотов',
+      few: '$count слота',
+      one: '$count слот',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get listingPanePrompt =>
       'Выберите объявление, чтобы посмотреть подробности';
 
