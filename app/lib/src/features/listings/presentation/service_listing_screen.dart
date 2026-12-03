@@ -70,6 +70,15 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
     refreshListings(ref);
   }
 
+  Future<void> _refreshHelpRequest() async {
+    _refresh();
+    try {
+      await ref.read(listingProvider(widget.listing.id).future);
+    } on Object {
+      // The listing provider exposes the error and retry action to the screen.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -97,9 +106,14 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
     final responseError = _responseError;
     final conflict = responseError != null && isHelpConflict(responseError);
     final city = help ? lessonCity(ref, listing) : listing.cityTimezone;
+    final executorName =
+        user != null && !widget.refreshing && widget.loadError == null
+        ? listing.helpExecutorName
+        : null;
 
     return ServiceListingLayout(
       title: listing.title,
+      onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [
         if (user != null &&
             !owner &&
@@ -123,7 +137,9 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         if (help && listing.status == ListingStatus.busy)
           StatusLabel(
             data: StatusViewData(
-              label: l.helpExecutorFound,
+              label: executorName == null
+                  ? l.helpExecutorFound
+                  : l.helpSelectedExecutor(executorName),
               tone: NoticeTone.success,
             ),
           )

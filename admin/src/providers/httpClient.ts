@@ -9,9 +9,13 @@ export interface HttpResponse {
   body: string;
   /** Parsed body; validate or cast at the call site. */
   json: unknown;
+  blob?: Blob;
 }
 
-export type HttpClient = (url: string, options?: fetchUtils.Options) => Promise<HttpResponse>;
+export type HttpClient = (
+  url: string,
+  options?: fetchUtils.Options & { responseType?: 'blob' },
+) => Promise<HttpResponse>;
 
 export type AuthorizeRequest = (
   url: string,
@@ -50,8 +54,14 @@ export const createHttpClient =
     authorize,
   }: HttpClientOptions): HttpClient =>
   async (url, options = {}) => {
-    const headers = new Headers(options.headers);
-    headers.set('Accept', 'application/json, application/problem+json');
+    const { responseType, ...fetchOptions } = options;
+    const headers = new Headers(fetchOptions.headers);
+    headers.set(
+      'Accept',
+      responseType === 'blob'
+        ? 'image/jpeg, application/problem+json'
+        : 'application/json, application/problem+json',
+    );
     headers.set('Accept-Language', getLocale());
     headers.set('X-Client-Platform', 'admin');
     headers.set('X-Client-Version', config.clientVersion);
@@ -63,12 +73,21 @@ export const createHttpClient =
       const requestHeaders = new Headers(headers);
       if (accessToken) requestHeaders.set('Authorization', `Bearer ${accessToken}`);
       const request = {
-        ...options,
-        headers: fetchUtils.createHeadersFromOptions({ ...options, headers: requestHeaders }),
-        credentials: options.credentials ?? ('omit' as const),
+        ...fetchOptions,
+        headers: fetchUtils.createHeadersFromOptions({ ...fetchOptions, headers: requestHeaders }),
+        credentials: fetchOptions.credentials ?? ('omit' as const),
       };
       const fetchResponse = async () => {
         const response = await fetch(url, request);
+        if (response.ok && responseType === 'blob') {
+          return {
+            status: response.status,
+            headers: response.headers,
+            body: '',
+            json: undefined,
+            blob: await response.blob(),
+          };
+        }
         const body = await response.text();
         const json: unknown = parseJson(body);
         if (!response.ok) {

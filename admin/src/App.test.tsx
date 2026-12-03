@@ -64,7 +64,7 @@ const backend = ({
       expect(headers.get('Accept-Language')).toMatch(/^(en|ru)$/);
       return getAudit(target.searchParams);
     }
-    switch (url) {
+    switch (target.pathname) {
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
       case '/api/v1/auth/panel/sign-in':
@@ -95,6 +95,12 @@ const backend = ({
       case '/api/v1/auth/panel/sign-out':
         expect(options?.credentials).toBe('include');
         return new Response(null, { status: 204 });
+      case '/api/v1/admin/complaint-cases':
+      case '/api/v1/admin/disputes':
+      case '/api/v1/admin/appeals':
+        expect(headers.get('Authorization')).toBe('Bearer access');
+        expect(options?.credentials).toBe('omit');
+        return Response.json({ items: [], next_page: null });
       default:
         throw new Error(`Unexpected request to ${url}`);
     }
@@ -277,6 +283,21 @@ describe('App', () => {
     await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
     await click(user, login.action.verify);
     expect(await screen.findByRole('alert')).toHaveTextContent(/Try again at .+ UTC\./);
+  });
+
+  it('opens the moderation queue after panel cookie sign-in and second factor', async () => {
+    backend();
+    window.history.replaceState(null, '', '/#/moderation-queue');
+    const user = userEvent.setup();
+    render(<App />);
+    await enterEmailCode(user);
+    await user.type(await screen.findByRole('textbox', { name: login.totpCode }), '234567');
+    expect(
+      fetchMock.mock.calls.every(([url]) => typeof url === 'string' && !url.includes('/admin/')),
+    ).toBe(true);
+    await click(user, login.action.verify);
+
+    expect(await screen.findByText(en.app.queue.empty)).toBeInTheDocument();
   });
 
   it('denies a moderator on the audit URL and hides the menu entry', async () => {

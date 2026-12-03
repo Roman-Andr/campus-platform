@@ -17,6 +17,7 @@ class ServiceListingLayout extends StatelessWidget {
     this.appBarActions = const [],
     this.details = const [],
     this.actions = const [],
+    this.onRefresh,
     super.key,
   });
 
@@ -31,10 +32,12 @@ class ServiceListingLayout extends StatelessWidget {
   final List<Widget> appBarActions;
   final List<Widget> details;
   final List<Widget> actions;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) => ListingDetailLayout(
     appBar: AppBar(actions: appBarActions),
+    onRefresh: onRefresh,
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -80,50 +83,59 @@ class ListingDetailLayout extends StatelessWidget {
     required this.appBar,
     required this.content,
     this.actions = const [],
+    this.onRefresh,
     super.key,
   });
 
   final PreferredSizeWidget appBar;
   final Widget content;
   final List<Widget> actions;
+  final Future<void> Function()? onRefresh;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: appBar,
-    body: SafeArea(
-      bottom: actions.isEmpty,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: CampusGeometry.readingWidth,
-          ),
-          child: SingleChildScrollView(
-            padding: CampusSpace.page,
-            child: content,
+  Widget build(BuildContext context) {
+    final refresh = onRefresh;
+    final scroll = SingleChildScrollView(
+      physics: refresh == null ? null : const AlwaysScrollableScrollPhysics(),
+      padding: CampusSpace.page,
+      child: content,
+    );
+    return Scaffold(
+      appBar: appBar,
+      body: SafeArea(
+        bottom: actions.isEmpty,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth,
+            ),
+            child: refresh == null
+                ? scroll
+                : RefreshIndicator(onRefresh: refresh, child: scroll),
           ),
         ),
       ),
-    ),
-    bottomNavigationBar: actions.isEmpty
-        ? null
-        : BottomActions(
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: CampusGeometry.readingWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: actions,
+      bottomNavigationBar: actions.isEmpty
+          ? null
+          : BottomActions(
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: CampusGeometry.readingWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-  );
+              ],
+            ),
+    );
+  }
 }
 
 class ListingDetailCard extends StatelessWidget {
