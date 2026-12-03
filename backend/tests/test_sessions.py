@@ -13,6 +13,8 @@ from sqlalchemy import func, select, update
 
 from campus.core import clock
 from campus.core.outbox import OutboxMessage
+from campus.core.web import routing
+from campus.core.web.auth import Principal
 from campus.modules.identity import (
     DocumentKind,
     RefreshToken,
@@ -143,7 +145,7 @@ async def test_revoke_tokens_and_transactional_event(auth: Auth, mode: str) -> N
             conflict = await auth.client.delete(
                 SESSIONS, headers={**headers(first), "Idempotency-Key": key}
             )
-            assert conflict.status_code == 409
+            assert conflict.status_code == 422
             assert conflict.headers["content-type"] == "application/problem+json"
             assert conflict.json()["code"] == "idempotency_key_reused"
 
@@ -227,6 +229,37 @@ async def test_parallel_revoke_and_refresh(auth: Auth, mode: str) -> None:
                 {"refresh_token": tokens["refresh_token"], "device_id": device_id},
             )
         ).status_code == 401
+
+
+async def test_parallel_end_other_sessions_keeps_one_session(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = await auth.login()
+    second = await auth.login(device_id=str(uuid4()))
+    authenticated = asyncio.Barrier(2)
+    authenticate = routing.authenticate
+
+    async def authenticate_together(request: Request) -> Principal | None:
+        principal = await authenticate(request)
+        if request.url.path == OTHER_SESSIONS:
+            async with asyncio.timeout(10):
+                await authenticated.wait()
+        return principal
+
+    monkeypatch.setattr(routing, "authenticate", authenticate_together)
+    results = await asyncio.gather(
+        *(
+            auth.client.delete(
+                OTHER_SESSIONS,
+                headers={**headers(tokens), "Idempotency-Key": str(uuid4())},
+            )
+            for tokens in (first, second)
+        )
+    )
+    assert sorted(result.status_code for result in results) == [204, 401]
+    winner = first if results[0].status_code == 204 else second
+    inventory = await auth.client.get(SESSIONS, headers=headers(winner))
+    assert [device["id"] for device in inventory.json()] == [sid(winner)]
 
 
 async def test_outbox_and_revocation_roll_back_together(auth: Auth) -> None:

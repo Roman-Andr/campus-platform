@@ -19,7 +19,7 @@ from campus.core.web import (
     ProblemType,
     api_router,
 )
-from campus.core.web.auth import CurrentUser, revoke_access
+from campus.core.web.auth import UNAUTHORIZED, CurrentUser, revoke_access
 from campus.modules.identity.models import RefreshToken, Session, User
 
 SESSION_NOT_FOUND = ProblemType("session_not_found", 404, N_("Session not found"))
@@ -134,6 +134,20 @@ async def _revoke_my_sessions(
     # Serialize with sign-in so the inventory cannot gain a session halfway
     # through revocation. Session locks also serialize with refresh rotation.
     await session.scalar(select(User).where(User.id == user_id).with_for_update())
+    if except_session_id is not None:
+        # Another device may have revoked the caller while it waited for the
+        # account lock. A revoked session must not end the surviving session.
+        current = await session.scalar(
+            select(Session.id)
+            .where(
+                Session.id == except_session_id,
+                Session.user_id == user_id,
+                Session.revoked_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if current is None:
+            raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
     await revoke_user_sessions(
         request,
         session,
