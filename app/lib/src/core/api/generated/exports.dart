@@ -259,6 +259,7 @@ export 'listings/models/skill_input.dart';
 export 'listings/models/transition_input.dart';
 export 'listings/models/visibility.dart';
 export 'listings/models/waitlist_entry_output.dart';
+export 'listings/models/waitlist_offer_reply.dart';
 export 'listings/models/waitlist_queue.dart';
 export 'listings/models/waitlist_status.dart';
 export 'listings/models/withdrawal_decision.dart';

@@ -927,6 +927,8 @@
   "offerDecline": "Decline",
   "offerConfirmed": "Offer confirmed. The application is waiting for the author.",
   "offerDeclined": "Offer declined.",
+  "offerRevoked": "The place offer was withdrawn.",
+  "@offerRevoked": {},
   "offerUnavailable": "This offer is no longer available.",
   "offerOpenListing": "Open listing",
   "activityOfferClaimed": "Offer accepted",

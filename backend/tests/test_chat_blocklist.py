@@ -499,6 +499,10 @@ async def test_block_refuses_waitlist_offer_acceptance(
     assert (await block(alice, carol)).status_code == 201
     accepted = await carol.auth.client.post(
         f"{LISTINGS}/{listing['id']}/waitlist/offer/accept",
+        json={
+            "entry_id": entry.json()["id"],
+            "offer_revision": entry.json()["offer_revision"],
+        },
         headers={"Idempotency-Key": api_key(), **bearer(carol)},
     )
     assert accepted.status_code == 404, accepted.text

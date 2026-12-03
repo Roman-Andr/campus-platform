@@ -2762,6 +2762,12 @@ abstract class AppLocalizations {
   /// **'Вы отказались от предложения.'**
   String get offerDeclined;
 
+  /// No description provided for @offerRevoked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложение места отозвано.'**
+  String get offerRevoked;
+
   /// The notification opens a place offer that is already gone.
   ///
   /// In ru, this message translates to:
