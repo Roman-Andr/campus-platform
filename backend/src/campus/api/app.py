@@ -150,10 +150,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(HttpMetricsMiddleware, metrics=metrics)
     app.add_middleware(CorrelationIdMiddleware)
-    if settings.panel_allowed_origins:
+    browser_origins = settings.panel_allowed_origins + settings.web_allowed_origins
+    if browser_origins:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.panel_allowed_origins,
+            allow_origins=browser_origins,
             allow_credentials=True,
             allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["*"],

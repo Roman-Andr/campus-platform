@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Assert the static serving contract on the isolated HTTPS CI stand.
+set -euo pipefail
+
+student=https://localhost
+admin=https://admin.localhost
+
+headers() {
+  curl --silent --show-error --insecure --fail --head "$@"
+}
+
+for site in "$student" "$admin"; do
+  response=$(headers --retry 10 --retry-connrefused -H 'Accept: text/html' "$site/deep/route")
+  for security_header in content-security-policy strict-transport-security \
+    x-content-type-options referrer-policy permissions-policy; do
+    grep -Eiq "^${security_header}: " <<< "$response"
+  done
+  grep -Eiq '^cache-control: no-cache' <<< "$response"
+  test "$(curl -sk -o /dev/null -w '%{http_code}' "$site/missing.js")" = 404
+done
+
+student_csp=$(headers "$student/" | awk 'tolower($1) == "content-security-policy:"')
+admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')
+[[ "$student_csp" == *"'wasm-unsafe-eval'"* ]]
+[[ "$student_csp" == *"wss://localhost https://storage.localhost"* ]]
+[[ "$student_csp" != *"'unsafe-eval'"* ]]
+[[ "$admin_csp" != *"unsafe-eval"* ]]
+
+headers "$student/flutter_bootstrap.js" | grep -Eiq '^cache-control: no-cache'
+headers "$student/sqlite3.wasm" | grep -Eiq '^content-type: application/wasm'
+test -f web/student/drift_worker.js
+shopt -s nullglob
+wasm=(web/student/main.dart.*.wasm)
+js=(web/student/main.dart.*.js)
+panel_assets=(web/admin/assets/*.js)
+test "${#wasm[@]}" -eq 1
+test "${#js[@]}" -eq 1
+test "${#panel_assets[@]}" -gt 0
+for asset in "${wasm[@]}" "${js[@]}"; do
+  headers "$student/${asset#web/student/}" | grep -Eiq '^cache-control: .*immutable'
+done
+headers "$admin/${panel_assets[0]#web/admin/}" | grep -Eiq '^cache-control: .*immutable'
+
+if [[ -f web/student/flutter_service_worker.js ]]; then
+  headers "$student/flutter_service_worker.js" | grep -Eiq '^cache-control: no-cache'
+fi
