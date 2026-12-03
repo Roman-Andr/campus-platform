@@ -38,8 +38,6 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       final actions = <Object>[];
       await tester.pumpWidget(
         _app(
