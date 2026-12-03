@@ -234,6 +234,263 @@
         }
       }
     },
+    "/api/v1/admin/ai/settings": {
+      "get": {
+        "tags": [
+          "AI admin"
+        ],
+        "summary": "Get Admin Ai Settings",
+        "operationId": "get_admin_ai_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AI admin"
+        ],
+        "summary": "Update Admin Ai Settings",
+        "operationId": "update_admin_ai_settings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiPolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid AI settings or embedding reserve.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale AI settings (ai-settings-stale).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{user_id}/login-recovery": {
       "post": {
         "tags": [
@@ -41422,6 +41679,72 @@
         ],
         "title": "AffiliationSummary"
       },
+      "AiDailySpend": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "chat_tokens": {
+            "type": "integer",
+            "title": "Chat Tokens"
+          },
+          "embedding_tokens": {
+            "type": "integer",
+            "title": "Embedding Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "chat_tokens",
+          "embedding_tokens"
+        ],
+        "title": "AiDailySpend"
+      },
+      "AiPolicy": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "daily_requests": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Requests"
+          },
+          "daily_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Tokens"
+          },
+          "monthly_tokens": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Monthly Tokens"
+          },
+          "embedding_reserve": {
+            "type": "integer",
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Embedding Reserve"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "daily_requests",
+          "daily_tokens",
+          "monthly_tokens",
+          "embedding_reserve"
+        ],
+        "title": "AiPolicy"
+      },
       "AiProviderConsentInput": {
         "properties": {
           "document_id": {
@@ -41441,6 +41764,110 @@
           "accepted"
         ],
         "title": "AiProviderConsentInput"
+      },
+      "AiSettingsReport": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/AiPolicy"
+          },
+          "chat_provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Chat Provider"
+          },
+          "chat_model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Chat Model"
+          },
+          "embedding_provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Embedding Provider"
+          },
+          "embedding_model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Embedding Model"
+          },
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month"
+          },
+          "resets_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Resets On"
+          },
+          "chat_tokens": {
+            "type": "integer",
+            "title": "Chat Tokens"
+          },
+          "embedding_tokens": {
+            "type": "integer",
+            "title": "Embedding Tokens"
+          },
+          "quota_percent": {
+            "type": "number",
+            "title": "Quota Percent"
+          },
+          "alert_percent": {
+            "type": "integer",
+            "title": "Alert Percent"
+          },
+          "warning_sent": {
+            "type": "boolean",
+            "title": "Warning Sent"
+          },
+          "monthly_exhausted": {
+            "type": "boolean",
+            "title": "Monthly Exhausted"
+          },
+          "chat_quota_exhausted": {
+            "type": "boolean",
+            "title": "Chat Quota Exhausted"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailySpend"
+            },
+            "type": "array",
+            "title": "Daily"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "policy",
+          "chat_provider",
+          "chat_model",
+          "embedding_provider",
+          "embedding_model",
+          "month",
+          "resets_on",
+          "chat_tokens",
+          "embedding_tokens",
+          "quota_percent",
+          "alert_percent",
+          "warning_sent",
+          "monthly_exhausted",
+          "chat_quota_exhausted",
+          "daily"
+        ],
+        "title": "AiSettingsReport"
       },
       "AiUsage": {
         "properties": {
@@ -50559,7 +50986,9 @@
               "affiliation_required",
               "affiliation_state_conflict",
               "ai-consent-required",
+              "ai-invalid-embedding-reserve",
               "ai-quota-exceeded",
+              "ai-settings-stale",
               "ai-unavailable",
               "appeal_action_invalid",
               "appeal_decided",

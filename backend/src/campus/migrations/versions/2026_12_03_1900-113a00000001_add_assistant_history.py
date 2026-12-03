@@ -1,7 +1,7 @@
 """Store private assistant conversations.
 
 Revision ID: 113a00000001
-Revises: 073a00000001
+Revises: 117a00000001
 """
 
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY
 
 revision = "113a00000001"
-down_revision = "073a00000001"
+down_revision = "117a00000001"
 branch_labels = None
 depends_on = None
 

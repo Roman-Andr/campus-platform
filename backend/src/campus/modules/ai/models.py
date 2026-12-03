@@ -78,3 +78,40 @@ class AssistantTurn(Entity):
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+
+
+class AiPolicyRow(Base):
+    """One row serializes policy edits with gateway calls."""
+
+    __tablename__ = "ai_policy"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint(
+            "daily_requests > 0 AND daily_tokens > 0 AND monthly_tokens > 0 AND "
+            "embedding_reserve >= 0 AND embedding_reserve <= monthly_tokens",
+            name="valid_quotas",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(server_default=text("0"))
+    enabled: Mapped[bool] = mapped_column(server_default=text("true"))
+    daily_requests: Mapped[int | None]
+    daily_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    monthly_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    embedding_reserve: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class ServiceDailyUsage(Base):
+    """Charged tokens by UTC day, retained independently of user accounts."""
+
+    __tablename__ = "ai_service_daily_usage"
+    __table_args__ = (
+        CheckConstraint(
+            "chat_tokens >= 0 AND embedding_tokens >= 0", name="nonnegative"
+        ),
+    )
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    chat_tokens: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    embedding_tokens: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))

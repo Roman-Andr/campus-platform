@@ -43,6 +43,7 @@ from campus.core.web.problems import (
 from campus.core.web.routing import IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_KEY_REUSED
 from campus.modules.ai.gateway import AiGateway, TextDone
 from campus.modules.ai.models import AssistantTurn
+from campus.modules.ai.policy import policy_row
 from campus.modules.identity import ai_provider_allowed
 
 log = structlog.get_logger()
@@ -187,6 +188,7 @@ async def list_assistant_messages(
         items=result.items,
         next_page=result.next_page,
         provider_consent_required=bool(settings.ai_model.strip())
+        and (await policy_row(session)).enabled
         and not await ai_provider_allowed(session, principal.user_id),
         message_max_chars=settings.assistant_message_chars,
     )

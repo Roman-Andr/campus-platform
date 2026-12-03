@@ -1673,6 +1673,12 @@ msgstr "Некорректное место помощи"
 msgid "Use up to {length} characters for the location."
 msgstr "Укажите место длиной не более {length} символов."
 
+msgid "AI settings have changed. Reload and try again."
+msgstr "Настройки ИИ изменились. Обновите страницу и повторите попытку."
+
+msgid "The embedding reserve must not exceed the monthly quota."
+msgstr "Резерв на эмбеддинги не должен превышать месячную квоту."
+
 msgid "An assistant reply is already in progress"
 msgstr "Ассистент уже отвечает"
 

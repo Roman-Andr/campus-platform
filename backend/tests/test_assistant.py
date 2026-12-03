@@ -17,11 +17,13 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
+from sqlalchemy import update
 from starlette.types import Message
 
 from campus.core import clock
 from campus.modules.ai import gateway as provider
 from campus.modules.ai.assistant import purge_assistant_history
+from campus.modules.ai.models import AiPolicyRow
 from tests.test_ai_gateway import login, ready
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414
 from tests.test_identity import Auth
@@ -238,3 +240,10 @@ async def test_gateway_problems_are_terminal_and_history_keeps_successes(
             auth.app.state.session_factory, settings
         ) == {"exchanges": 1}
     assert (await auth.client.get(URL, headers=headers)).json()["items"] == []
+
+    await auth.db.execute(update(AiPolicyRow).values(enabled=False))
+    await auth.db.commit()
+    hidden = await auth.client.get(URL, headers=unconsented)
+    assert not hidden.json()["provider_consent_required"]
+    disabled = await send(auth, "No provider call", headers_for(headers))
+    assert disabled[-1]["problem"]["code"] == "ai-unavailable"
