@@ -8618,7 +8618,7 @@
             }
           },
           "409": {
-            "description": "Address claimed concurrently.",
+            "description": "Address already claimed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8941,7 +8941,7 @@
             }
           },
           "409": {
-            "description": "Address claimed concurrently.",
+            "description": "Address already claimed.",
             "content": {
               "application/problem+json": {
                 "schema": {

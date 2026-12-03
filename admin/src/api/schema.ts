@@ -16493,7 +16493,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Address claimed concurrently. */
+      /** @description Address already claimed. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -16698,7 +16698,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description Address claimed concurrently. */
+      /** @description Address already claimed. */
       409: {
         headers: {
           [name: string]: unknown;

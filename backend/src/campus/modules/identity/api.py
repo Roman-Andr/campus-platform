@@ -50,6 +50,10 @@ from campus.modules.identity.official_lists import (
 )
 from campus.modules.identity.panel import PANEL_SESSION_REQUIRED, panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
+from campus.modules.identity.registration_guard import (
+    claim_registration_guard,
+    find_registration_guard,
+)
 from campus.modules.identity.restrictions import (
     ACCOUNT_BLOCKED,
     AccountBlockInfo,
@@ -380,7 +384,7 @@ async def issue_tokens(
     dependencies=[Depends(require_json_sign_in), Depends(check_token_replay)],
     responses={
         403: {"model": Problem, "description": "Use panel cookie sign-in."},
-        409: {"model": Problem, "description": "Address claimed concurrently."},
+        409: {"model": Problem, "description": "Address already claimed."},
     },
 )
 async def sign_in(data: SignInInput, request: Request, session: DbSession) -> Tokens:
@@ -427,6 +431,9 @@ async def sign_in_device(
         await require_registration_consents(
             session, data.accepted_document_ids, data.cross_border_document_id
         )
+        guard = await find_registration_guard(session, data.email, settings)
+        if guard is not None and guard.user_id is not None:
+            raise ProblemError(EMAIL_CONFLICT)
         try:
             async with session.begin_nested():
                 user = User(
@@ -451,6 +458,7 @@ async def sign_in_device(
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
+        await claim_registration_guard(session, guard, user.id)
     challenge.consumed_at = clock.now()
     user.last_sign_in_at = clock.now()
     if user.deletion_due_at is None:
@@ -658,7 +666,7 @@ async def check_panel_replay(
     responses={
         200: {"headers": PANEL_COOKIE_HEADERS},
         403: PANEL_FORBIDDEN_RESPONSE,
-        409: {"model": Problem, "description": "Address claimed concurrently."},
+        409: {"model": Problem, "description": "Address already claimed."},
     },
 )
 async def panel_sign_in(
