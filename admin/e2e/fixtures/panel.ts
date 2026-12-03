@@ -140,6 +140,8 @@ export async function panelAccess(response: Awaited<ReturnType<typeof submitFact
 }
 
 export async function logout(page: Page, lang: Language) {
+  // The panel hides the app bar while scrolling down long cards.
+  await page.evaluate('window.scrollTo(0, 0)');
   await page.getByRole('button', { name: lang === 'en' ? 'Profile' : 'Профиль' }).click();
   const signedOut = responseFor(page, `${panel}/sign-out`);
   await page.getByRole('menuitem', { name: lang === 'en' ? 'Logout' : 'Выйти' }).click();
