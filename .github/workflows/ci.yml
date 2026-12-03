@@ -31,6 +31,7 @@ jobs:
     outputs:
       # Tags and manual runs check every layer.
       backend: ${{ steps.filter.outputs.backend == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+      backend-shards: '[1, 2, 3, 4, 5, 6]'
       app: ${{ steps.filter.outputs.app == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
       admin: ${{ steps.filter.outputs.admin == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
       infra: ${{ steps.filter.outputs.infra == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
@@ -79,8 +80,8 @@ jobs:
             backend-import-linter,admin-prettier,admin-eslint,admin-typecheck,
             app-dart-format,app-flutter-analyze
 
-  backend:
-    name: Backend
+  backend-lint:
+    name: Backend lint
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -104,11 +105,75 @@ jobs:
         run: uv run --frozen mypy
       - name: Module boundaries
         run: uv run --frozen lint-imports
+
+  backend-tests:
+    name: Backend tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.backend-shards) }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies
+        run: uv sync --locked
       # PostgreSQL 18 with pgvector comes from testcontainers (the image is
       # pinned in tests/database.py). The suite includes `alembic check`
       # (test_models_match_migrations) and the migration round trip.
       - name: Tests
-        run: uv run --frozen pytest
+        env:
+          COVERAGE_FILE: shard-coverage
+        run: >-
+          uv run --frozen python -m pytest -p tests.ci_sharding
+          --ci-shard ${{ matrix.shard }} ${{ strategy.job-total }}
+          --cov-report=
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-shard-${{ matrix.shard }}
+          path: |
+            backend/shard-coverage
+            backend/shard-tests.json
+          if-no-files-found: error
+          overwrite: true
+
+  backend-coverage:
+    name: Backend coverage
+    needs: [changes, backend-tests]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies
+        run: uv sync --locked
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: backend-shard-*
+          path: ${{ runner.temp }}/backend-shards
+      - name: Verify test partition and combine coverage
+        env:
+          SHARDS: ${{ needs.changes.outputs.backend-shards }}
+        run: |
+          shards_dir="$RUNNER_TEMP/backend-shards"
+          uv run --frozen python -m tests.ci_sharding "$shards_dir" "$(jq length <<< "$SHARDS")"
+          uv run --frozen coverage combine "$shards_dir"/backend-shard-*/shard-coverage
+          uv run --frozen coverage xml
       - name: Domain module coverage >= 80 %
         run: uv run --frozen coverage report --include='src/campus/modules/*' --fail-under=80
       - uses: actions/upload-artifact@v7
@@ -281,10 +346,13 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [changes, repo, backend, backend-image, app, admin, infra]
+    needs:
+      [changes, repo, backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra]
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@v1.3.0
         with:
-          allowed-skips: backend, backend-image, app, admin, infra
+          allowed-skips: >-
+            ${{ needs.changes.outputs.backend == 'true' && 'app, admin, infra'
+              || 'backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra' }}
           jobs: ${{ toJSON(needs) }}
