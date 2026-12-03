@@ -5,6 +5,7 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/foundations/tokens.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
@@ -33,22 +34,25 @@ import '../../features/chat/chat_fixtures.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
-Widget fixtureApp(GoRouter router, {double scale = 1, Locale? locale}) =>
-    MaterialApp.router(
-      theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
-      routerConfig: router,
-      locale: locale,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
-      ),
-    );
+Widget fixtureApp(
+  GoRouter router, {
+  double scale = 1,
+  Locale? locale,
+  Brightness brightness = Brightness.light,
+}) => MaterialApp.router(
+  theme: CampusTheme.build(PaletteId.lavender, brightness),
+  routerConfig: router,
+  locale: locale,
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child!,
+  ),
+);
 
 GoRouter fixtureRouter() => GoRouter(
   routes: [
@@ -171,31 +175,115 @@ void main() {
 
     for (final width in [360.0, 390.0]) {
       for (final (language, label) in [('en', 'Create'), ('ru', 'Создать')]) {
-        testWidgets('$label fits on one line at $width', (tester) async {
-          await tester.binding.setSurfaceSize(Size(width, 844));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final router = fixtureRouter();
-          addTearDown(router.dispose);
-          await tester.pumpWidget(fixtureApp(router, locale: Locale(language)));
-          await tester.pumpAndSettle();
+        for (final brightness in Brightness.values) {
+          for (final scale in [1.0, 2.0]) {
+            testWidgets(
+              '$label fits at ${width.toInt()}, $brightness and ${scale}x',
+              (tester) async {
+                await tester.binding.setSurfaceSize(Size(width, 844));
+                addTearDown(() => tester.binding.setSurfaceSize(null));
+                final router = fixtureRouter();
+                addTearDown(router.dispose);
+                await tester.pumpWidget(
+                  fixtureApp(
+                    router,
+                    locale: Locale(language),
+                    scale: scale,
+                    brightness: brightness,
+                  ),
+                );
+                await tester.pumpAndSettle();
 
-          final text = find.descendant(
-            of: find.byKey(const Key('shell-create')),
-            matching: find.text(label),
-          );
-          final paragraph = tester.renderObject<RenderParagraph>(text);
-          final painter = TextPainter(
-            text: paragraph.text,
-            textDirection: paragraph.textDirection,
-            textScaler: paragraph.textScaler,
-            maxLines: 1,
-          )..layout(maxWidth: paragraph.size.width);
-          addTearDown(painter.dispose);
-          expect(painter.didExceedMaxLines, isFalse);
-        });
+                final create = find.byKey(const Key('shell-create'));
+                final text = find.descendant(
+                  of: create,
+                  matching: find.text(label),
+                );
+                final paragraph = tester.renderObject<RenderParagraph>(text);
+                final painter = TextPainter(
+                  text: paragraph.text,
+                  textDirection: paragraph.textDirection,
+                  textScaler: paragraph.textScaler,
+                  maxLines: 1,
+                )..layout(maxWidth: paragraph.size.width);
+                addTearDown(painter.dispose);
+                expect(painter.didExceedMaxLines, isFalse);
+                expect(paragraph.textScaler.scale(11), 11 * scale);
+                expect(tester.getSemantics(create).label, label);
+
+                final row = [
+                  find.byKey(const ValueKey('shell-home')),
+                  find.byKey(const ValueKey('shell-tasks')),
+                  create,
+                  find.byKey(const ValueKey('shell-chats')),
+                  find.byKey(const ValueKey('shell-profile')),
+                ];
+                for (final control in row) {
+                  final target = tester.getSize(control);
+                  expect(
+                    target.width,
+                    greaterThanOrEqualTo(CampusGeometry.target),
+                  );
+                  expect(
+                    target.height,
+                    greaterThanOrEqualTo(CampusGeometry.target),
+                  );
+                  expect(control.hitTestable(), findsOneWidget);
+                }
+                expect(tester.getCenter(create).dx, closeTo(width / 2, .01));
+                expect(tester.takeException(), isNull);
+              },
+            );
+          }
+        }
       }
     }
   });
+
+  testWidgets('high contrast and keyboard keep Create available at 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(highContrast: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpCampusApp(InMemorySettingsRepository());
+    final create = find.byKey(const Key('shell-create'));
+    final bar = find.byKey(const Key('shell-compact-bar'));
+    final material = tester.widget<Material>(bar);
+    final outline = (material.shape! as RoundedRectangleBorder).side;
+    final scheme = Theme.of(tester.element(bar)).colorScheme;
+    expect(outline.color, scheme.onSurface);
+    expect(outline.width, CampusGeometry.focusWidth);
+    expect(tester.getRect(bar).bottom - tester.getRect(create).bottom, 24);
+    bool createHasFocus() =>
+        tester.getSemantics(create).flagsCollection.isFocused.toBoolOrNull() ==
+        true;
+    for (var tab = 0; tab < 30 && !createHasFocus(); tab++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    final node = tester.getSemantics(create);
+    expect(node.flagsCollection.isFocused.toBoolOrNull(), isTrue);
+    expect(node.flagsCollection.isButton, isTrue);
+    expect(node.label, 'Create');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateActionsSheet), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(createHasFocus(), isTrue);
+    tester.semantics.tap(find.semantics.byLabel('Create'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateActionsSheet), findsOneWidget);
+  });
+
   testWidgets('Create opens a sheet without selecting a fifth branch', (
     tester,
   ) async {
