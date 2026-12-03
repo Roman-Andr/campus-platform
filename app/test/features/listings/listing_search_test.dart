@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/features/listings/application/feed_filters.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
 import 'package:dio/dio.dart';
@@ -61,6 +62,122 @@ void main() {
         searchCacheKey(Visibility.city, FeedFilters.none, 'a&b'),
         isNot(searchCacheKey(Visibility.city, FeedFilters.none, 'a')),
       );
+    },
+  );
+
+  test(
+    'items search retries the same page and restores its cache offline',
+    () async {
+      final cache = InMemoryListingsCache();
+      final filters = InMemoryFeedFiltersRepository();
+      final server = FakeHttpAdapter();
+      ProviderContainer start({bool online = true}) => ProviderContainer(
+        overrides: apiOverrides(
+          adapter: server,
+          cache: cache,
+          filters: filters,
+          network: Stream.value(online),
+          secure: signedInStorage,
+        ),
+      );
+      final catalog = listingFeedProvider(Visibility.city, items: true);
+      final general = listingFeedProvider(Visibility.city);
+      List<String> ids(PageListingOutput page) => [
+        for (final item in page.items) item.id,
+      ];
+
+      final online = start();
+      addTearDown(online.dispose);
+      await online.read(authStatusProvider.future);
+      await online
+          .read(feedFilterSelectionProvider().notifier)
+          .apply(const FeedFilters(kind: FeedKind.loan));
+      online.read(feedSearchProvider.notifier).search('bikes');
+      online
+          .read(discoverySearchProvider(items: true).notifier)
+          .search(' bikes ');
+      server.feed = null;
+      var attempts = 0;
+      server.route((options) {
+        if (options.path.endsWith('/token/refresh')) {
+          return jsonBody(200, tokensJson(1));
+        }
+        if (options.path != '/api/v1/listings') {
+          return problemBody(404, 'not_found');
+        }
+        final query = options.queryParameters;
+        if (query['catalog'] == null) {
+          return jsonBody(
+            200,
+            pageJson([listingJson(id: 'general-loan', kind: 'loan')]),
+          );
+        }
+        if (query['cursor'] == null) {
+          return jsonBody(
+            200,
+            pageJson([
+              listingJson(id: 'bike-gift'),
+              listingJson(id: 'bike-exchange', kind: 'exchange'),
+            ], next: 'mixed-cursor'),
+          );
+        }
+        if (++attempts == 1) return problemBody(400, 'invalid_cursor');
+        return jsonBody(
+          200,
+          pageJson([listingJson(id: 'bike-loan', kind: 'loan')]),
+        );
+      });
+
+      addTearDown(online.listen(general, (_, _) {}).close);
+      addTearDown(online.listen(catalog, (_, _) {}).close);
+      expect(ids(await online.read(general.future)), ['general-loan']);
+      expect(ids(await online.read(catalog.future)), [
+        'bike-gift',
+        'bike-exchange',
+      ]);
+      final feed = online.read(catalog.notifier);
+      await expectLater(feed.more(), throwsA(isA<DioException>()));
+      expect(ids(online.read(catalog).requireValue), [
+        'bike-gift',
+        'bike-exchange',
+      ]);
+      await feed.more();
+      final mixed = ['bike-gift', 'bike-exchange', 'bike-loan'];
+      expect(ids(online.read(catalog).requireValue), mixed);
+      final catalogRequests = server.sent.where(
+        (r) => r.query['catalog'] == 'items',
+      );
+      expect(catalogRequests.map((r) => r.query['q']), [
+        'bikes',
+        'bikes',
+        'bikes',
+      ]);
+      expect(catalogRequests.map((r) => r.query['cursor']), [
+        null,
+        'mixed-cursor',
+        'mixed-cursor',
+      ]);
+      expect(catalogRequests.every((r) => r.query['kind'] == null), isTrue);
+      expect(
+        cache.pages.keys,
+        containsAll([
+          'test-session-cache/city|catalog=items|q=bikes',
+          'test-session-cache/city|kind=loan|q=bikes',
+        ]),
+      );
+
+      server.failConnection();
+      final offline = start(online: false);
+      addTearDown(offline.dispose);
+      await offline.read(authStatusProvider.future);
+      offline.read(feedSearchProvider.notifier).search('bikes');
+      offline
+          .read(discoverySearchProvider(items: true).notifier)
+          .search('bikes');
+      addTearDown(offline.listen(catalog, (_, _) {}).close);
+      addTearDown(offline.listen(general, (_, _) {}).close);
+      expect(ids(await offline.read(catalog.future)), mixed);
+      expect(ids(await offline.read(general.future)), ['general-loan']);
     },
   );
 

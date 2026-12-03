@@ -205,12 +205,20 @@ class InMemoryFeedFiltersRepository implements FeedFiltersRepository {
   InMemoryFeedFiltersRepository([this.saved = FeedFilters.none]);
 
   FeedFilters saved;
+  FeedFilters savedItems = FeedFilters.none;
 
   @override
-  Future<FeedFilters> load() async => saved;
+  Future<FeedFilters> load({bool items = false}) async =>
+      items ? savedItems : saved;
 
   @override
-  Future<void> save(FeedFilters filters) async => saved = filters;
+  Future<void> save(FeedFilters filters, {bool items = false}) async {
+    if (items) {
+      savedItems = filters;
+    } else {
+      saved = filters;
+    }
+  }
 }
 
 /// A 1×1 transparent PNG: network photos are not fetched in widget tests.

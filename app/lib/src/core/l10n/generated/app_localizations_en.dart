@@ -5062,37 +5062,159 @@ class AppLocalizationsEn extends AppLocalizations {
   String get disputeAttachmentUnavailable => 'This photo is unavailable.';
 
   @override
-  String get accountAccessCheckTitle => 'Verify account access';
+  String get purchasePaymentToOrganiser => 'Payment to the organiser';
 
   @override
-  String get accountAccessCheckBody =>
-      'Check with the server to continue using your account.';
+  String get purchaseVerifyReceipt =>
+      'Confirm receipt of payment for this share.';
 
   @override
-  String get accountBlockTitle => 'Account blocked';
+  String get purchaseOpenPickup => 'Open pickup';
 
   @override
-  String get accountBlockBody =>
-      'Access returns after the server confirms the block has ended.';
+  String get purchaseOwnShareHeading => 'My share';
 
   @override
-  String get accountBlockReason => 'Reason';
+  String get purchaseIssuedHistory =>
+      'The record is available in your activity history.';
 
   @override
-  String get accountBlockReasonUnavailable =>
-      'The server did not provide a reason.';
+  String get purchaseWaitForOrganiser =>
+      'Wait for confirmation from the organiser.';
 
   @override
-  String get accountBlockEnd => 'Scheduled end';
+  String get purchasePickupAfterPayment => 'Open the pickup details.';
 
   @override
-  String get accountBlockIndefinite => 'No scheduled end';
+  String get purchaseVerifyHeading => 'What to check';
 
   @override
-  String get accountBlockCheck => 'Check status';
-
-  @override
-  String accountBlockCheckFailed(String message) {
-    return 'Could not check account status. $message';
+  String purchasePaymentUnits(int units) {
+    String _temp0 = intl.Intl.pluralLogic(
+      units,
+      locale: localeName,
+      other: '$units shares',
+      one: '1 share',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get purchasePaymentTitle => 'Payment and pickup';
+
+  @override
+  String get purchasePaymentDirect =>
+      'Arrange payment directly with the organiser.';
+
+  @override
+  String get purchasePaymentUnmarked => 'Payment has not been marked';
+
+  @override
+  String get purchasePaymentWaiting => 'The organiser is checking your payment';
+
+  @override
+  String get purchasePaymentMarked => 'Participant marked payment';
+
+  @override
+  String get purchasePaymentApproved => 'Payment confirmed';
+
+  @override
+  String get purchasePaymentDeclined =>
+      'Payment rejected. You can mark it again.';
+
+  @override
+  String get purchasePaymentDeclinedOwner => 'Payment rejected';
+
+  @override
+  String get purchasePaymentDisputed => 'Payment under dispute';
+
+  @override
+  String get purchaseMarkPaid => 'Mark as paid';
+
+  @override
+  String get purchaseConfirmPaid => 'Confirm payment';
+
+  @override
+  String get purchaseRejectPaid => 'Reject payment';
+
+  @override
+  String get purchaseDisputeAvailable => 'You can open a payment dispute';
+
+  @override
+  String get purchaseShareIssued => 'Share handed over';
+
+  @override
+  String get purchaseQrHint =>
+      'Either person can show the code. Whoever has a connection scans it.';
+
+  @override
+  String get purchasePickupTitle => 'Pickup';
+
+  @override
+  String get purchasePickupPlace => 'Pickup location';
+
+  @override
+  String get purchaseStartPayment => 'Start payment';
+
+  @override
+  String get purchaseReschedulePickup => 'Reschedule pickup';
+
+  @override
+  String get purchaseRescheduleHint =>
+      'Participants will be notified about the change.';
+
+  @override
+  String get purchaseActualPrice => 'Actual unit price';
+
+  @override
+  String get purchaseChangePrice => 'Change price';
+
+  @override
+  String get purchasePriceReason => 'Reason for the price change';
+
+  @override
+  String get purchasePriceReasonInvalid =>
+      'Enter a reason within the allowed length.';
+
+  @override
+  String purchasePriceChangedReason(String reason) {
+    return 'Price changed: $reason';
+  }
+
+  @override
+  String purchaseWithdrawalRemaining(int hours, int minutes) {
+    return 'Time left to leave without penalty: $hours h $minutes min';
+  }
+
+  @override
+  String get purchaseWithdrawalClosed =>
+      'The window to leave without penalty has closed.';
+
+  @override
+  String get purchaseLeaveWithoutPenalty => 'Leave without penalty';
+
+  @override
+  String get purchaseWithdrawalPaymentPending =>
+      'A share with a recorded payment cannot be withdrawn.';
+
+  @override
+  String get purchaseRefundWarning =>
+      'Refund all recorded payments before cancelling the purchase.';
+
+  @override
+  String get purchaseRefundConfirmed => 'I have refunded all recorded payments';
+
+  @override
+  String get purchaseRefreshData => 'Refresh data';
+
+  @override
+  String get purchaseRefreshPayment => 'Refresh payment status';
+
+  @override
+  String get purchasePaymentChanged =>
+      'Payment status changed. Refresh it before trying again.';
+
+  @override
+  String get purchaseStalePayment =>
+      'The displayed payment status may be out of date.';
 }

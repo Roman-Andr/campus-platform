@@ -84,7 +84,7 @@ List<Widget> _cancellationActions(
   required String confirmLabel,
   required Key keepKey,
   required Key confirmKey,
-  required VoidCallback onConfirm,
+  required VoidCallback? onConfirm,
 }) {
   final colors = Theme.of(context).colorScheme;
   return [
@@ -106,13 +106,14 @@ List<Widget> _cancellationActions(
 }
 
 /// Whether the owner may cancel this listing at all; the server has the
-/// final say, but hidden and fixed states should not offer the action.
+/// final say. Live purchases can also be cancelled after fixation.
 bool listingCanBeCancelled(ListingOutput listing) =>
     listing.kind != 'publication' &&
     (listing.status == ListingStatus.active ||
         listing.status == ListingStatus.busy) &&
     (!isPurchase(listing) ||
-        purchaseStageOf(listing) == PurchaseStage.collecting);
+        purchaseStageOf(listing) == PurchaseStage.collecting ||
+        purchaseStageOf(listing) == PurchaseStage.fixed);
 
 /// Warns a participant before a late cancellation and asks for confirmation.
 ///
@@ -149,20 +150,28 @@ Future<void> ensureParticipantCancellation(
   if (confirmed != true) throw const CancellationDismissed();
 }
 
-/// Asks the author for an optional or required cancellation reason.
-///
-/// Returns the trimmed reason, an empty string when the author confirmed
-/// without one, or null when the dialog was dismissed.
-Future<String?> showListingCancellationDialog(
+typedef ListingCancellation = ({String reason, bool refundsConfirmed});
+
+/// Asks for a cancellation reason and any required refund confirmation.
+Future<ListingCancellation?> showListingCancellationDialog(
   BuildContext context, {
   required ListingCancellationPreview preview,
-}) => showCampusDialog<String>(
+  String initialReason = '',
+}) => showCampusDialog<ListingCancellation>(
   context: context,
-  builder: (context) => _ListingCancellationDialog(preview: preview),
+  builder: (context) => _ListingCancellationDialog(
+    preview: preview,
+    initialReason: initialReason,
+  ),
 );
 
 class _ListingCancellationDialog extends StatefulWidget {
-  const _ListingCancellationDialog({required this.preview});
+  const _ListingCancellationDialog({
+    required this.preview,
+    required this.initialReason,
+  });
+
+  final String initialReason;
 
   final ListingCancellationPreview preview;
 
@@ -174,7 +183,8 @@ class _ListingCancellationDialog extends StatefulWidget {
 class _ListingCancellationDialogState
     extends State<_ListingCancellationDialog> {
   final _form = GlobalKey<FormState>();
-  final _reason = TextEditingController();
+  late final _reason = TextEditingController(text: widget.initialReason);
+  bool _refundsConfirmed = false;
 
   @override
   void dispose() {
@@ -206,6 +216,20 @@ class _ListingCancellationDialogState
                 tone: NoticeTone.warning,
                 key: const Key('listing-cancel-accepted-warning'),
               ),
+            if (preview.refundsRequired) ...[
+              InlineNotice(
+                message: l.purchaseRefundWarning,
+                tone: NoticeTone.warning,
+              ),
+              CheckboxListTile(
+                key: const Key('purchase-refunds-confirmed'),
+                contentPadding: EdgeInsets.zero,
+                value: _refundsConfirmed,
+                onChanged: (value) =>
+                    setState(() => _refundsConfirmed = value ?? false),
+                title: Text(l.purchaseRefundConfirmed),
+              ),
+            ],
             InteractionReasonField(
               fieldKey: const Key('listing-cancel-reason'),
               controller: _reason,
@@ -234,10 +258,15 @@ class _ListingCancellationDialogState
         confirmLabel: l.listingCancelConfirm,
         keepKey: const Key('listing-cancel-keep'),
         confirmKey: const Key('listing-cancel-confirm'),
-        onConfirm: () {
-          if (!(_form.currentState?.validate() ?? false)) return;
-          Navigator.of(context).pop(_reason.text.trim());
-        },
+        onConfirm: preview.refundsRequired && !_refundsConfirmed
+            ? null
+            : () {
+                if (!(_form.currentState?.validate() ?? false)) return;
+                Navigator.of(context).pop((
+                  reason: _reason.text.trim(),
+                  refundsConfirmed: _refundsConfirmed,
+                ));
+              },
       ),
     );
   }

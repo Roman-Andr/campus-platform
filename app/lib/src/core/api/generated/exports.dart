@@ -198,6 +198,7 @@ export 'listings/models/lesson_option_output.dart';
 export 'listings/models/lesson_option_status.dart';
 export 'listings/models/lesson_slot_input.dart';
 export 'listings/models/listing_cancellation_preview.dart';
+export 'listings/models/listing_catalog.dart';
 export 'listings/models/listing_edit.dart';
 export 'listings/models/listing_output.dart';
 export 'listings/models/listing_output_direction.dart';

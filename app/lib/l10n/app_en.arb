@@ -1083,7 +1083,6 @@
   "reservationUntilMeeting": "The hold is extended until the meeting: {time}",
   "reservationExpiredByDeadline": "The hold expired: no meeting was scheduled in time.",
   "exchangeOfferItem": "Offers: {description}",
-
   "listingKindSkill": "Skill",
   "@listingKindSkill": {"description": "Listing kind name: skill."},
   "listingEditorDetails": "Details",
@@ -1194,7 +1193,6 @@
   "@lessonResponseDue": {"description": "The author response deadline."},
   "meetingOnline": "Online meeting",
   "@meetingOnline": {"description": "The meeting takes place online without a place."},
-
   "listingKindHelp": "Help request",
   "@listingKindHelp": {"description": "Listing kind name: help request."},
   "feedCreateHelp": "Ask for help",
@@ -1257,7 +1255,6 @@
   "@helpDeadlineTooLate": {"description": "The deadline exceeds the listing lifetime.", "placeholders": {"days": {"type": "int"}}},
   "helpRelevantUntil": "Relevant until {date}",
   "@helpRelevantUntil": {"description": "Relevance deadline shown on a help request."},
-
   "chatsEmptyTitle": "No chats yet",
   "@chatsEmptyTitle": {"description": "Heading for the empty chats list."},
   "chatsPhotoPreview": "Photo",
@@ -1501,7 +1498,6 @@
   "@purchaseCollectionClosed": {"description": "The purchase no longer collects shares."},
   "purchaseManageShare": "Change your share on the purchase card.",
   "@purchaseManageShare": {"description": "A purchase share is managed on the listing card."},
-
   "profilePrivacy": "Privacy",
   "@profilePrivacy": {"description": "Section of the own profile with privacy links."},
   "messagePolicyTitle": "Who can message me",
@@ -2322,7 +2318,6 @@
       }
     }
   },
-
   "profileReviewsTitle": "Reviews about me",
   "@profileReviewsTitle": {"description": "Заголовок списка опубликованных отзывов о себе."},
   "profileReviewsIntro": "Published reviews about you. Hidden and unrevealed reviews are not shown here.",
@@ -3014,24 +3009,145 @@
   "@disputeAttachmentUnavailable": {
     "description": "Photo attachments on a participant dispute."
   },
+  "purchasePaymentToOrganiser": "Payment to the organiser",
+  "@purchasePaymentToOrganiser": {},
+  "purchaseVerifyReceipt": "Confirm receipt of payment for this share.",
+  "@purchaseVerifyReceipt": {},
+  "purchaseOpenPickup": "Open pickup",
+  "@purchaseOpenPickup": {},
+  "purchaseOwnShareHeading": "My share",
+  "@purchaseOwnShareHeading": {},
+  "purchaseIssuedHistory": "The record is available in your activity history.",
+  "@purchaseIssuedHistory": {},
+  "purchaseWaitForOrganiser": "Wait for confirmation from the organiser.",
+  "@purchaseWaitForOrganiser": {},
+  "purchasePickupAfterPayment": "Open the pickup details.",
+  "@purchasePickupAfterPayment": {},
+  "purchaseVerifyHeading": "What to check",
+  "@purchaseVerifyHeading": {},
+  "purchasePaymentUnits": "{units, plural, one{1 share} other{{units} shares}}",
+  "@purchasePaymentUnits": {"placeholders": {"units": {"type": "int"}}},
+  "purchasePaymentTitle": "Payment and pickup",
+  "@purchasePaymentTitle": {},
+  "purchasePaymentDirect": "Arrange payment directly with the organiser.",
+  "@purchasePaymentDirect": {},
+  "purchasePaymentUnmarked": "Payment has not been marked",
+  "@purchasePaymentUnmarked": {},
+  "purchasePaymentWaiting": "The organiser is checking your payment",
+  "@purchasePaymentWaiting": {},
+  "purchasePaymentMarked": "Participant marked payment",
+  "@purchasePaymentMarked": {},
+  "purchasePaymentApproved": "Payment confirmed",
+  "@purchasePaymentApproved": {},
+  "purchasePaymentDeclined": "Payment rejected. You can mark it again.",
+  "@purchasePaymentDeclined": {},
+  "purchasePaymentDeclinedOwner": "Payment rejected",
+  "@purchasePaymentDeclinedOwner": {},
+  "purchasePaymentDisputed": "Payment under dispute",
+  "@purchasePaymentDisputed": {},
+  "purchaseMarkPaid": "Mark as paid",
+  "@purchaseMarkPaid": {},
+  "purchaseConfirmPaid": "Confirm payment",
+  "@purchaseConfirmPaid": {},
+  "purchaseRejectPaid": "Reject payment",
+  "@purchaseRejectPaid": {},
+  "purchaseDisputeAvailable": "You can open a payment dispute",
+  "@purchaseDisputeAvailable": {},
+  "purchaseShareIssued": "Share handed over",
+  "@purchaseShareIssued": {},
+  "purchaseQrHint": "Either person can show the code. Whoever has a connection scans it.",
+  "@purchaseQrHint": {},
+  "purchasePickupTitle": "Pickup",
+  "@purchasePickupTitle": {},
+  "purchasePickupPlace": "Pickup location",
+  "@purchasePickupPlace": {},
+  "purchaseStartPayment": "Start payment",
+  "@purchaseStartPayment": {},
+  "purchaseReschedulePickup": "Reschedule pickup",
+  "@purchaseReschedulePickup": {},
+  "purchaseRescheduleHint": "Participants will be notified about the change.",
+  "@purchaseRescheduleHint": {},
+  "purchaseActualPrice": "Actual unit price",
+  "@purchaseActualPrice": {},
+  "purchaseChangePrice": "Change price",
+  "@purchaseChangePrice": {},
+  "purchasePriceReason": "Reason for the price change",
+  "@purchasePriceReason": {},
+  "purchasePriceReasonInvalid": "Enter a reason within the allowed length.",
+  "@purchasePriceReasonInvalid": {},
+  "purchasePriceChangedReason": "Price changed: {reason}",
+  "@purchasePriceChangedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "purchaseWithdrawalRemaining": "Time left to leave without penalty: {hours} h {minutes} min",
+  "@purchaseWithdrawalRemaining": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "purchaseWithdrawalClosed": "The window to leave without penalty has closed.",
+  "@purchaseWithdrawalClosed": {},
+  "purchaseLeaveWithoutPenalty": "Leave without penalty",
+  "@purchaseLeaveWithoutPenalty": {},
+  "purchaseWithdrawalPaymentPending": "A share with a recorded payment cannot be withdrawn.",
+  "@purchaseWithdrawalPaymentPending": {},
+  "purchaseRefundWarning": "Refund all recorded payments before cancelling the purchase.",
+  "@purchaseRefundWarning": {},
+  "purchaseRefundConfirmed": "I have refunded all recorded payments",
+  "@purchaseRefundConfirmed": {},
+  "purchaseRefreshData": "Refresh data",
+  "@purchaseRefreshData": {},
+  "purchaseRefreshPayment": "Refresh payment status",
+  "@purchaseRefreshPayment": {},
+  "purchasePaymentChanged": "Payment status changed. Refresh it before trying again.",
+  "@purchasePaymentChanged": {},
+  "purchaseStalePayment": "The displayed payment status may be out of date.",
+  "@purchaseStalePayment": {},
   "accountAccessCheckTitle": "Verify account access",
-  "@accountAccessCheckTitle": {"description": "Title while verifying a possibly revoked session"},
+  "@accountAccessCheckTitle": {
+    "description": "Title while verifying a possibly revoked session"
+  },
   "accountAccessCheckBody": "Check with the server to continue using your account.",
-  "@accountAccessCheckBody": {"description": "Why the app asks the user to verify access"},
+  "@accountAccessCheckBody": {
+    "description": "Why the app asks the user to verify access"
+  },
   "accountBlockTitle": "Account blocked",
-  "@accountBlockTitle": {"description": "Title of the restricted account screen"},
+  "@accountBlockTitle": {
+    "description": "Title of the restricted account screen"
+  },
   "accountBlockBody": "Access returns after the server confirms the block has ended.",
-  "@accountBlockBody": {"description": "How the server confirms that access can be restored"},
+  "@accountBlockBody": {
+    "description": "How the server confirms that access can be restored"
+  },
   "accountBlockReason": "Reason",
-  "@accountBlockReason": {"description": "Label for the moderation reason"},
+  "@accountBlockReason": {
+    "description": "Label for the moderation reason"
+  },
   "accountBlockReasonUnavailable": "The server did not provide a reason.",
-  "@accountBlockReasonUnavailable": {"description": "Fallback when the server gave no reason"},
+  "@accountBlockReasonUnavailable": {
+    "description": "Fallback when the server gave no reason"
+  },
   "accountBlockEnd": "Scheduled end",
-  "@accountBlockEnd": {"description": "Label for the scheduled end of a restriction"},
+  "@accountBlockEnd": {
+    "description": "Label for the scheduled end of a restriction"
+  },
   "accountBlockIndefinite": "No scheduled end",
-  "@accountBlockIndefinite": {"description": "A restriction with no scheduled end"},
+  "@accountBlockIndefinite": {
+    "description": "A restriction with no scheduled end"
+  },
   "accountBlockCheck": "Check status",
-  "@accountBlockCheck": {"description": "Button to refresh the current account restriction"},
+  "@accountBlockCheck": {
+    "description": "Button to refresh the current account restriction"
+  },
   "accountBlockCheckFailed": "Could not check account status. {message}",
   "@accountBlockCheckFailed": {
     "placeholders": {
