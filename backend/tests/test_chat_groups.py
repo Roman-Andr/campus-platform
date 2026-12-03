@@ -392,9 +392,9 @@ async def test_removal_loses_history_and_old_token_immediately(
     listing = await publish_event(owner, reference)
     interaction = (await signup(alice, listing)).json()["interaction"]
     chat_id = (await group_of(alice, listing))["id"]
-    for member in (alice, owner):
+    for participant in (alice, owner):
         muted = await patch_settings(
-            member, {"version": 0, "muted_chat_ids": [chat_id]}
+            participant, {"version": 0, "muted_chat_ids": [chat_id]}
         )
         assert muted.status_code == 200, muted.text
     stale_key = key()
