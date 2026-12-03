@@ -108,6 +108,11 @@ async def verify_history(session: AsyncSession) -> None:
             WINDOW history AS (
                 PARTITION BY listing_id, interaction_id ORDER BY created_at, id
             )
+        ), aggregate_order AS (
+            SELECT id, version, lag(version) OVER (
+                PARTITION BY listing_id ORDER BY created_at, id
+            ) AS prior_version
+            FROM listing_event
         ), latest AS (
             SELECT DISTINCT ON (listing_id, interaction_id)
                 listing_id, interaction_id, status, stage
@@ -127,6 +132,8 @@ async def verify_history(session: AsyncSession) -> None:
         UNION ALL
         SELECT id FROM journal WHERE prior IS DISTINCT FROM previous_status
             OR version < prior_version
+        UNION ALL
+        SELECT id FROM aggregate_order WHERE version < prior_version
         LIMIT 1
     """)
     mismatch = await session.scalar(query)
@@ -186,7 +193,8 @@ async def verify_aggregates(
 
 
 async def group_counts(session: AsyncSession, sql: str) -> dict[str, int]:
-    return dict((await session.execute(text(sql))).tuples())
+    result = await session.execute(text(sql))
+    return dict(result.all())
 
 
 async def verify_sample(
@@ -263,7 +271,19 @@ async def report_sample(
         raise SampleError(
             "required accounts, scenarios, statuses, messages or reviews are missing"
         )
+    percentages = {}
+    for key, distribution in (
+        ("accounts_by_type", types),
+        ("listings_by_scenario", scenarios),
+        ("messages", messages),
+        ("reviews", reviews),
+    ):
+        total = sum(distribution.values())
+        percentages[key] = {
+            name: round(count * 100 / total, 2) for name, count in distribution.items()
+        }
     return {
+        "percentages": percentages,
         "accounts": sum(types.values()),
         "accounts_by_type": types,
         "accounts_by_city": await group_counts(

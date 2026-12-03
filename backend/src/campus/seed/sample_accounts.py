@@ -125,7 +125,7 @@ def add_account(
             confirmed_at=now,
         )
         # Some profiles have a claimed dorm but no permission to read it.
-        claimed = index >= BASE_STUDENTS and private
+        claimed = index == BASE_STUDENTS - 1 or (index >= BASE_STUDENTS and private)
         rows.add(
             identity.Affiliation,
             user_id=account.id,

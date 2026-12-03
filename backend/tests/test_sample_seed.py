@@ -6,16 +6,19 @@ from typing import Any
 
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from campus.core import clock
 from campus.core.config import Environment, Settings
 from campus.core.db import create_engine, create_session_factory
+from campus.core.web import ProblemError
+from campus.modules import identity, listings
 from campus.seed import sample
-from campus.seed.sample_listings import EXAMPLES, examples
+from campus.seed.sample_listings import EXAMPLES, LOAD_EVENT_TITLE, examples
 from campus.seed.sample_options import SampleOptions
-from campus.seed.sample_verify import SampleError
+from campus.seed.sample_verify import SampleError, verify_sample
 from tests.database import (
     asyncpg_url,
     create_database,
@@ -107,6 +110,7 @@ async def test_tiny_generation_and_verify(
     assert len(first["listings_by_scenario"]) == 5
     assert len(first["listings_by_kind"]) == 7
     assert first["messages"] == {"active": 45, "archived": 15}
+    assert first["percentages"]["messages"] == {"active": 75, "archived": 25}
     assert first["load_event"]["capacity"] == 3
     assert all(first["reviews"].values())
     assert not await session.scalar(text("SELECT count(*) FROM outbox_message"))
@@ -137,6 +141,9 @@ async def test_tiny_generation_and_verify(
 
     verified = await sample.run_sample(settings, dedicated_database=True, options=None)
     assert verified["messages"] == first["messages"]
+    await assert_dormitory_access(session)
+    await assert_invariant_failures(session, settings)
+
     # PostgreSQL allows a duplicate archive sequence under a different UUID.
     await session.execute(
         text("""
@@ -150,6 +157,86 @@ async def test_tiny_generation_and_verify(
     await session.commit()
     with pytest.raises(SampleError, match="message sequences"):
         await sample.run_sample(settings, dedicated_database=True, options=None)
+
+
+async def assert_dormitory_access(session: AsyncSession) -> None:
+    card = (
+        await session.scalars(
+            select(listings.Listing)
+            .where(listings.Listing.visibility == listings.Visibility.DORMITORY)
+            .order_by(listings.Listing.title)
+            .limit(1)
+        )
+    ).one()
+    peers = await session.scalars(
+        select(identity.User)
+        .join(identity.Affiliation, identity.Affiliation.user_id == identity.User.id)
+        .where(
+            identity.Affiliation.dormitory_id == card.dormitory_id,
+            identity.Affiliation.state == identity.AffiliationState.CONFIRMED,
+            identity.User.id != card.author_id,
+        )
+        .limit(1)
+    )
+    assert (await listings.readable(session, card.id, peers.one())).id == card.id
+    employee = (
+        await session.scalars(
+            select(identity.User)
+            .where(identity.User.account_type == "employee")
+            .limit(1)
+        )
+    ).one()
+    outside_student = (
+        await session.scalars(
+            select(identity.User)
+            .where(
+                identity.User.account_type == "student",
+                identity.User.city_id != card.city_id,
+                ~identity.User.id.in_(select(identity.RoleAssignment.user_id)),
+            )
+            .limit(1)
+        )
+    ).one()
+    for user in (employee, outside_student):
+        with pytest.raises(ProblemError) as denied:
+            await listings.readable(session, card.id, user)
+        assert denied.value.problem_type.status == 404
+
+
+async def assert_invariant_failures(session: AsyncSession, settings: Settings) -> None:
+    cases = (
+        (
+            "event places",
+            "UPDATE listing SET event_registered = 1 WHERE title = :title",
+        ),
+        (
+            "purchase shares",
+            "UPDATE listing SET purchase_taken_units = 3 "
+            "WHERE purchase_stage = 'collecting'",
+        ),
+        (
+            "single executor",
+            "UPDATE listing_interaction SET executor = false "
+            "WHERE executor AND status = 'accepted'",
+        ),
+        (
+            "history does not match",
+            "UPDATE listing SET version = version + 1 WHERE title = :title",
+        ),
+        (
+            "profile aggregate differs",
+            "UPDATE reputation_profile_aggregate SET rating_count = rating_count + 1",
+        ),
+    )
+    for message, mutation in cases:
+        # Roll back each deliberate defect before moving to the next one.
+        transaction = await session.begin_nested()
+        try:
+            await session.execute(text(mutation), {"title": LOAD_EVENT_TITLE})
+            with pytest.raises(SampleError, match=message):
+                await verify_sample(session, settings, clock.now())
+        finally:
+            await transaction.rollback()
 
 
 async def test_failed_generation_rolls_back(

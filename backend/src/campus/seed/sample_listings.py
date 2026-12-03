@@ -252,7 +252,8 @@ def add_listing(  # noqa: PLR0913 - fixture parameters
     if example.interaction is not None:
         add_interaction(journal, settings)
     for previous, target in pairwise(path[1:]):
-        journal.listing_event(previous, target, snapshot.changed_at)
+        if target != ListingState.BUSY:
+            journal.listing_event(previous, target, snapshot.changed_at)
     if example.kind == "help" and example.listing == ListingState.BUSY:
         add_reserve(journal)
     expires_at = None
@@ -439,6 +440,13 @@ def add_interaction(journal: Journal, settings: Settings) -> None:
             stage=stage,
             action=action,
         )
+        reserved = (
+            InteractionState.PENDING
+            if example.kind in ("giveaway", "loan")
+            else InteractionState.ACCEPTED
+        )
+        if current == reserved and ListingState.BUSY in listing_path(example):
+            journal.listing_event(ListingState.ACTIVE, ListingState.BUSY, at)
 
     if example.paid:
         stage = add_payment(journal, identifier)
