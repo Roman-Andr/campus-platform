@@ -112,7 +112,7 @@ MATRIX = {
 # even when another operation in the same cell already has an API probe.
 PENDING = {
     "finish_review": {"complete": 59},
-    "complain_dispute_appeal": {"dispute": 94, "appeal": 96},
+    "complain_dispute_appeal": {"dispute": 94},
     "create_club": {"create": 142},
     "forum_comment_react": {
         "read": 144,
@@ -128,7 +128,6 @@ PENDING = {
     "pin": {"own_scope": 101, "other_scope": 101, "city": 101, "university": 101},
     "manage_resources": {"own_scope": 135, "other_scope": 135},
     "moderate": {"dispute": 94, "attached_chat": 92},
-    "review_appeal": {"own_decision": 96, "other_decision": 96},
     "administrate": {
         "reference_data": 99,
         "domains": 99,
@@ -147,9 +146,10 @@ LIVE = {
         "respond_students",
     ),
     "finish_review": ("continue", "review"),
-    "complain_dispute_appeal": ("complain",),
+    "complain_dispute_appeal": ("complain", "appeal"),
     "hide": ("own_scope", "other_scope"),
     "moderate": ("complaint", "block"),
+    "review_appeal": ("own_decision", "other_decision"),
     "message": ("existing_chat", "new_chat", "read_receipt", "typing"),
     "audit_dashboard_export": ("audit",),
     "student_feed": (

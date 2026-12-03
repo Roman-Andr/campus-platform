@@ -32,8 +32,8 @@ class CancelListingInput implements CancelListingRequest {
 sealed class CancelListingRequest {
   factory CancelListingRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches287(json)) "CancelListingInput",
-      if (_matches291(json)) "Null",
+      if (_matches299(json)) "CancelListingInput",
+      if (_matches303(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -58,19 +58,19 @@ class CancelListingRequestNull implements CancelListingRequest {
   Object? toJson() => value;
 }
 
-bool _matches287(Object? value) => (_matches288(value));
-bool _matches288(Object? value) =>
+bool _matches299(Object? value) => (_matches300(value));
+bool _matches300(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches289(value["reason"])) &&
+        _matches301(value["reason"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("refunds_confirmed") ||
-        _matches290(value["refunds_confirmed"])) &&
+        _matches302(value["refunds_confirmed"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(
           const <String>{"reason", "refunds_confirmed"}.contains,
         )) &&
     ((value is Map<String, Object?>));
-bool _matches289(Object? value) => ((value is String) || (value == null));
-bool _matches290(Object? value) => ((value is bool) || (value == null));
-bool _matches291(Object? value) => ((value == null));
+bool _matches301(Object? value) => ((value is String) || (value == null));
+bool _matches302(Object? value) => ((value is bool) || (value == null));
+bool _matches303(Object? value) => ((value == null));

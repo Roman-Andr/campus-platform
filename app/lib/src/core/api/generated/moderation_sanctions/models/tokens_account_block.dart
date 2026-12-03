@@ -50,8 +50,8 @@ class AccountBlockInfo implements TokensAccountBlock {
 sealed class TokensAccountBlock {
   factory TokensAccountBlock.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches281(json)) "AccountBlockInfo",
-      if (_matches286(json)) "Null",
+      if (_matches293(json)) "AccountBlockInfo",
+      if (_matches298(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -76,22 +76,22 @@ class TokensAccountBlockNull implements TokensAccountBlock {
   Object? toJson() => value;
 }
 
-bool _matches281(Object? value) => (_matches282(value));
-bool _matches282(Object? value) =>
+bool _matches293(Object? value) => (_matches294(value));
+bool _matches294(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("decision_id")) &&
     (value is! Map<String, Object?> || value.containsKey("reason")) &&
     (value is! Map<String, Object?> || value.containsKey("ends_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("decision_id") ||
-        _matches283(value["decision_id"])) &&
+        _matches295(value["decision_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches284(value["reason"])) &&
+        _matches296(value["reason"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("ends_at") ||
-        _matches285(value["ends_at"])) &&
+        _matches297(value["ends_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches283(Object? value) => ((value is String));
-bool _matches284(Object? value) => ((value is String));
-bool _matches285(Object? value) => ((value is String) || (value == null));
-bool _matches286(Object? value) => ((value == null));
+bool _matches295(Object? value) => ((value is String));
+bool _matches296(Object? value) => ((value is String));
+bool _matches297(Object? value) => ((value is String) || (value == null));
+bool _matches298(Object? value) => ((value == null));

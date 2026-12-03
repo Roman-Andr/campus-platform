@@ -58,8 +58,8 @@ class ProfilePhoto
 sealed class AdminUserCardPhoto {
   factory AdminUserCardPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches14(json)) "ProfilePhoto",
-      if (_matches20(json)) "Null",
+      if (_matches25(json)) "ProfilePhoto",
+      if (_matches31(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -87,8 +87,8 @@ class AdminUserCardPhotoNull implements AdminUserCardPhoto {
 sealed class AffiliationCardPhoto {
   factory AffiliationCardPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches21(json)) "ProfilePhoto",
-      if (_matches22(json)) "Null",
+      if (_matches32(json)) "ProfilePhoto",
+      if (_matches33(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -117,8 +117,8 @@ class AffiliationCardPhotoNull implements AffiliationCardPhoto {
 sealed class PublicProfileOutputPhoto {
   factory PublicProfileOutputPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches174(json)) "ProfilePhoto",
-      if (_matches175(json)) "Null",
+      if (_matches186(json)) "ProfilePhoto",
+      if (_matches187(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -143,31 +143,31 @@ class PublicProfileOutputPhotoNull implements PublicProfileOutputPhoto {
   Object? toJson() => value;
 }
 
-bool _matches14(Object? value) => (_matches15(value));
-bool _matches15(Object? value) =>
+bool _matches25(Object? value) => (_matches26(value));
+bool _matches26(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("url")) &&
     (value is! Map<String, Object?> || value.containsKey("preview_url")) &&
     (value is! Map<String, Object?> || value.containsKey("expires_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches16(value["id"])) &&
+        _matches27(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("url") ||
-        _matches17(value["url"])) &&
+        _matches28(value["url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("preview_url") ||
-        _matches18(value["preview_url"])) &&
+        _matches29(value["preview_url"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expires_at") ||
-        _matches19(value["expires_at"])) &&
+        _matches30(value["expires_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches16(Object? value) => ((value is String));
-bool _matches17(Object? value) => ((value is String));
-bool _matches18(Object? value) => ((value is String));
-bool _matches19(Object? value) => ((value is String));
-bool _matches20(Object? value) => ((value == null));
-bool _matches21(Object? value) => (_matches15(value));
-bool _matches22(Object? value) => ((value == null));
-bool _matches174(Object? value) => (_matches15(value));
-bool _matches175(Object? value) => ((value == null));
+bool _matches27(Object? value) => ((value is String));
+bool _matches28(Object? value) => ((value is String));
+bool _matches29(Object? value) => ((value is String));
+bool _matches30(Object? value) => ((value is String));
+bool _matches31(Object? value) => ((value == null));
+bool _matches32(Object? value) => (_matches26(value));
+bool _matches33(Object? value) => ((value == null));
+bool _matches186(Object? value) => (_matches26(value));
+bool _matches187(Object? value) => ((value == null));

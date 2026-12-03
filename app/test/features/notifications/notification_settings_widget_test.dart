@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:campus/src/core/api/api_client.dart' show NetworkFailure;
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
@@ -93,7 +94,11 @@ void main() {
     await tap(tester, link);
   }
 
-  Future<void> openSettings(WidgetTester tester, {bool russian = false}) async {
+  Future<void> openSettings(
+    WidgetTester tester, {
+    bool russian = false,
+    FakeChatApi? chats,
+  }) async {
     configureViewport(tester);
     final container = await tester.pumpCampusApp(
       InMemorySettingsRepository(
@@ -102,6 +107,13 @@ void main() {
         ),
       ),
       adapter: server,
+      overrides: [
+        if (chats != null) ...[
+          chatApiProvider.overrideWithValue(chats),
+          appDatabaseProvider.overrideWithValue(createTestDatabase()),
+          chatRealtimeProvider.overrideWithValue(FakeChatRealtime()),
+        ],
+      ],
     );
     container.read(appRouterProvider).go(AppRoutes.settings);
     await tester.pumpAndSettle();
@@ -180,6 +192,12 @@ void main() {
       find.textContaining('Push notifications are blocked'),
       findsOneWidget,
     );
+    expect(find.text('This device'), findsOneWidget);
+    expect(find.text('Delivery channels'), findsOneWidget);
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(messageKey)).onChanged,
+      isNotNull,
+    );
 
     allowed = true;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -194,6 +212,61 @@ void main() {
       'available',
       'notificationsEnabled',
     ]);
+  });
+
+  testWidgets('lists accessible muted chats after a failed page request', (
+    tester,
+  ) async {
+    settings = notificationSettingsJson(muted: [testChatId, otherChat]);
+    final api = FakeChatApi(
+      chats: [
+        chatJson(id: 'unmuted-chat'),
+        chatJson(id: testChatId, kind: 'event', listingTitle: 'Настолки'),
+      ],
+    )..listChatsPageLimit = 1;
+    await openSettings(tester, russian: true, chats: api);
+    api.listChatsError = const NetworkFailure();
+    await tap(tester, find.text('Отключённые чаты'));
+    expect(find.text('Не удалось загрузить отключённые чаты'), findsOneWidget);
+
+    await tap(tester, find.text('Повторить'));
+    expect(api.listChatsCalls, [null, null, 'unmuted-chat']);
+    expect(find.text('Настолки'), findsOneWidget);
+    expect(find.byKey(const ValueKey('muted-chat-$otherChat')), findsNothing);
+    expect(find.byKey(const ValueKey('muted-chat-unmuted-chat')), findsNothing);
+  });
+
+  testWidgets('returns to the empty list after a confirmed unmute', (
+    tester,
+  ) async {
+    settings = notificationSettingsJson(muted: [testChatId]);
+    final api = FakeChatApi(
+      chats: [
+        chatJson(id: testChatId, kind: 'event', listingTitle: 'Board Games'),
+      ],
+    );
+    await openSettings(tester, chats: api);
+    await tap(tester, find.text('Muted chats'));
+    await tap(tester, find.text('Board Games'));
+
+    final mute = find.widgetWithText(SwitchListTile, 'Mute this chat');
+    expect(tester.widget<SwitchListTile>(mute).value, isTrue);
+    await tap(tester, mute);
+    rejection = 403;
+    await tap(tester, find.text('Save changes'));
+    expect(find.text('Changes saved'), findsNothing);
+
+    rejection = null;
+    await tap(tester, find.text('Try again'));
+    expect(requests('PATCH').last.json, {
+      'version': 3,
+      'muted_chat_ids': <String>[],
+    });
+    expect(find.text('Changes saved'), findsOneWidget);
+
+    await tap(tester, find.byType(BackButton));
+    expect(find.text('No muted chats'), findsOneWidget);
+    expect(find.text('Board Games'), findsNothing);
   });
 
   testWidgets('edits wall time and types and reloads saved values in Russian', (
