@@ -17,6 +17,8 @@ from campus.modules.identity import ProfiledUser, lock_affiliation_user
 from campus.modules.listings.api import (
     InteractionOutput,
     ListingOutput,
+    TrustThresholdInput,
+    attach_applicant_trust,
     check_category,
     check_participant,
     check_publish_access,
@@ -71,7 +73,7 @@ from campus.modules.university import City
 __all__ = ["router"]
 
 
-class PurchaseInput(BaseModel):
+class PurchaseInput(TrustThresholdInput):
     """Fields of a group purchase; the amount is always units x price."""
 
     model_config = ConfigDict(extra="forbid")
@@ -257,6 +259,7 @@ async def publish_purchase(
         purchase_collection_deadline=data.collection_deadline,
         purchase_stage=PurchaseStage.COLLECTING,
     )
+    data.apply_trust_threshold(listing)
     session.add(listing)
     await session.flush()
     record(session, listing, user.id, "published", None)
@@ -651,7 +654,7 @@ async def decide_my_purchase_withdrawal(  # noqa: PLR0913, PLR0917 - route field
 
 @router.get("/{listing_id}/shares")
 async def purchase_composition(
-    listing_id: UUID, session: DbSession, principal: ProfiledUser
+    listing_id: UUID, request: Request, session: DbSession, principal: ProfiledUser
 ) -> PurchaseComposition:
     """The whole composition is visible to the organiser only."""
     listing = await purchase_listing(session, listing_id)
@@ -664,6 +667,8 @@ async def purchase_composition(
     assert listing.purchase_min_units is not None  # noqa: S101 - purchase row
     assert listing.purchase_max_units is not None  # noqa: S101 - purchase row
     assert listing.purchase_collection_deadline is not None  # noqa: S101 - row
+    items = [share_output(listing, share) for share in shares]
+    await attach_applicant_trust(session, listing, items, request.app.state.settings)
     return PurchaseComposition(
         listing_id=listing.id,
         stage=PurchaseStage(listing.purchase_stage),
@@ -677,5 +682,5 @@ async def purchase_composition(
         collection_deadline=listing.purchase_collection_deadline,
         total_units=total_units,
         total_amount=purchase_amount(listing, total_units),
-        items=[share_output(listing, share) for share in shares],
+        items=items,
     )

@@ -335,13 +335,13 @@ abstract class AppLocalizations {
   /// Title of the access card on the e-mail sign-in step.
   ///
   /// In ru, this message translates to:
-  /// **'Вход по почте'**
+  /// **'Только для нашего вуза'**
   String get signInAccessTitle;
 
   /// Explanation on the e-mail step of sign-in; a backup personal address works too.
   ///
   /// In ru, this message translates to:
-  /// **'Войдите с почтой вуза или привязанным резервным адресом.'**
+  /// **'Почта вуза или привязанный резервный адрес.'**
   String get signInEmailIntro;
 
   /// Label of the e-mail field on the sign-in screen; a backup personal address works too.
@@ -359,7 +359,7 @@ abstract class AppLocalizations {
   /// Explains where the sign-in code will be sent.
   ///
   /// In ru, this message translates to:
-  /// **'Пришлём код для входа на этот адрес.'**
+  /// **'Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.'**
   String get signInEmailHelp;
 
   /// The entered e-mail address is malformed.
@@ -5396,16 +5396,16 @@ abstract class AppLocalizations {
   /// **'У этого участника нет отметки.'**
   String get attendanceNotFound;
 
-  /// Заголовок карточки запуска подтверждения встречи по QR-коду.
+  /// Заголовок карточки подтверждения встречи.
   ///
   /// In ru, this message translates to:
-  /// **'Подтверждение встречи по QR'**
+  /// **'Подтверждение встречи'**
   String get qrConfirmationTitle;
 
-  /// Поясняет, как завершить встречу показом и сканированием кода.
+  /// Поясняет, как участники подтверждают встречу кодом.
   ///
   /// In ru, this message translates to:
-  /// **'Один участник показывает код, второй сканирует его.'**
+  /// **'Один участник показывает код, второй сканирует или вводит его.'**
   String get qrConfirmationHint;
 
   /// Кнопка открытия экрана с QR-кодом.
@@ -6221,13 +6221,13 @@ abstract class AppLocalizations {
   /// Who does what at the handover.
   ///
   /// In ru, this message translates to:
-  /// **'Владелец показывает код выдачи, заёмщик сканирует.'**
+  /// **'При выдаче владелец показывает QR-код, заёмщик его сканирует.'**
   String get loanHandoverHint;
 
   /// Who does what at the return.
   ///
   /// In ru, this message translates to:
-  /// **'Заёмщик показывает код возврата, владелец сканирует.'**
+  /// **'При возврате заёмщик показывает QR-код, владелец его сканирует.'**
   String get loanReturnHint;
 
   /// The owner marks the item as not returned.
@@ -7814,6 +7814,66 @@ abstract class AppLocalizations {
   /// **'Приложить выбранные'**
   String get complaintUseMessages;
 
+  /// Trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Порог доверия'**
+  String get listingTrustTitle;
+
+  /// Minimum completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Минимум завершённых взаимодействий'**
+  String get listingTrustMinimum;
+
+  /// At least {count} completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённых взаимодействий не меньше {count}'**
+  String listingTrustMinimumValue(int count);
+
+  /// No uncontested no-shows
+  ///
+  /// In ru, this message translates to:
+  /// **'Без неоспоренных неявок'**
+  String get listingTrustNoShows;
+
+  /// Too few reviews
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало отзывов'**
+  String get listingTrustFewReviews;
+
+  /// Rating: {rating}
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг: {rating}'**
+  String listingTrustRating(double rating);
+
+  /// Completed interactions: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершено взаимодействий: {count}'**
+  String listingTrustCompleted(int count);
+
+  /// Uncontested no-shows: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Неоспоренных неявок: {count}'**
+  String listingTrustNoShowCount(int count);
+
+  /// Does not meet trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проходит порог доверия'**
+  String get listingTrustDoesNotMeet;
+
+  /// You do not meet this listing’s trust requirements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы не проходите порог доверия для этого объявления.'**
+  String get listingTrustRejected;
+
   /// Verified
   ///
   /// In ru, this message translates to:
@@ -7999,6 +8059,120 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'В этой области нет подтверждённых участников.'**
   String get affiliationRosterEmpty;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать шестизначный код'**
+  String get confirmationCodeShow;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ввести код'**
+  String get confirmationCodeEnter;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажите код другому участнику, чтобы он подтвердил этот этап.'**
+  String get confirmationCodeShowHint;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Его покажет другой участник.'**
+  String get confirmationCodeEnterHint;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код встречи'**
+  String get confirmationCodeField;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить код'**
+  String get confirmationCodeCheck;
+
+  /// Time remaining before the server code expires.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код истечёт через {time}'**
+  String confirmationCodeCountdown(String time);
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок действия кода истёк. Получите новый код и покажите его другому участнику.'**
+  String get confirmationCodeEnded;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Получить новый код'**
+  String get confirmationCodeRenew;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте код и введите актуальный код для этого этапа.'**
+  String get confirmationCodeInvalid;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код больше не действует. Попросите другого участника показать новый код.'**
+  String get confirmationCodeExpired;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ввести новый код'**
+  String get confirmationCodeEnterNew;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попытки ввода кода для этого взаимодействия исчерпаны.'**
+  String get confirmationCodeAttemptsExceeded;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите код другого участника.'**
+  String get confirmationCodeOwn;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого взаимодействия шестизначный код недоступен.'**
+  String get confirmationCodeUnavailable;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передача вещи'**
+  String get confirmationCodeHandover;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат вещи'**
+  String get confirmationCodeReturn;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите шестизначный код'**
+  String get confirmationCodePrompt;
+
+  /// Text in the six-digit interaction confirmation flow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать камерой'**
+  String get confirmationCodeScan;
 
   /// No description provided for @purchasePaymentToOrganiser.
   ///

@@ -7,8 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/qr_availability.dart';
+import 'confirmation_code_screen.dart';
 import 'qr_presenter_screen.dart';
 import 'qr_scanner_screen.dart';
+
+void _openConfirmation(BuildContext context, String path, bool closeSheet) {
+  final router = GoRouter.of(context);
+  if (closeSheet) Navigator.of(context).pop();
+  unawaited(router.push<void>(path));
+}
 
 /// Entry point to the online QR confirmation of an accepted interaction.
 ///
@@ -27,12 +34,6 @@ class QrConfirmationSummary extends ConsumerWidget {
   /// Kind of the listing the interaction belongs to.
   final String kind;
   final bool closeSheet;
-
-  void _open(BuildContext context, String path) {
-    final router = GoRouter.of(context);
-    if (closeSheet) Navigator.of(context).pop();
-    unawaited(router.push(path));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,23 +74,72 @@ class QrConfirmationSummary extends ConsumerWidget {
               children: [
                 FilledButton.icon(
                   key: Key('qr-show-${item.id}'),
-                  onPressed: () =>
-                      _open(context, qrShowPath(item.listingId, item.id)),
+                  onPressed: () => _openConfirmation(
+                    context,
+                    qrShowPath(item.listingId, item.id),
+                    closeSheet,
+                  ),
                   icon: const Icon(Icons.qr_code_2, size: 18),
                   label: Text(l.qrShowOpen),
                 ),
                 OutlinedButton.icon(
                   key: Key('qr-scan-${item.id}'),
-                  onPressed: () =>
-                      _open(context, qrScanPath(item.listingId, item.id)),
+                  onPressed: () => _openConfirmation(
+                    context,
+                    qrScanPath(item.listingId, item.id),
+                    closeSheet,
+                  ),
                   icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: Text(l.qrScanOpen),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            ConfirmationCodeActions(item: item, closeSheet: closeSheet),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Camera-free entry points for either participant of the current step.
+class ConfirmationCodeActions extends StatelessWidget {
+  const ConfirmationCodeActions({
+    required this.item,
+    this.action = QrAction.completion,
+    this.closeSheet = false,
+    super.key,
+  });
+
+  final InteractionOutput item;
+  final QrAction action;
+  final bool closeSheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final presenting in [true, false])
+          OutlinedButton(
+            onPressed: () => _openConfirmation(
+              context,
+              confirmationCodePath(
+                item.listingId,
+                item.id,
+                presenting: presenting,
+                action: action,
+              ),
+              closeSheet,
+            ),
+            child: Text(
+              presenting ? l.confirmationCodeShow : l.confirmationCodeEnter,
+            ),
+          ),
+      ],
     );
   }
 }

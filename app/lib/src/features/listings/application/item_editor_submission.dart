@@ -68,6 +68,15 @@ class ItemEditorSubmission {
       final edit = ListingEdit(
         title: fields.title,
         description: fields.description,
+        trustMinCompleted:
+            (fields.trustMinCompleted ?? 0) == initial.trustMinCompleted
+            ? null
+            : fields.trustMinCompleted ?? 0,
+        trustNoUncontestedNoShows:
+            (fields.trustNoUncontestedNoShows ?? false) ==
+                initial.trustNoUncontestedNoShows
+            ? null
+            : fields.trustNoUncontestedNoShows ?? false,
         categoryId: fields.categoryId,
         version: initial.version,
       );
@@ -81,6 +90,8 @@ class ItemEditorSubmission {
       final loan = LoanInput(
         title: fields.title,
         description: fields.description,
+        trustMinCompleted: fields.trustMinCompleted,
+        trustNoUncontestedNoShows: fields.trustNoUncontestedNoShows,
         visibility: fields.visibility,
         audience: fields.audience,
         categoryId: fields.categoryId,

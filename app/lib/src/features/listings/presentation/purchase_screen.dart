@@ -26,6 +26,7 @@ import '../domain/purchase.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
+import 'components/listing_trust.dart';
 import 'listings_screens.dart';
 import 'purchase_payment.dart';
 import 'purchase_setup.dart';
@@ -133,6 +134,8 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
   String? _categoryId;
   late DateTime _deadline = clock.now().add(const Duration(days: 3));
 
+  final _trust = ListingTrustDraft();
+
   @override
   void dispose() {
     _title.dispose();
@@ -140,6 +143,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     _price.dispose();
     _min.dispose();
     _max.dispose();
+    _trust.dispose();
     super.dispose();
   }
 
@@ -153,6 +157,8 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
     final employee = user?.accountType == UserOutputAccountType.employee;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final body = PurchaseInput(
+      trustMinCompleted: _trust.minimumForCreation,
+      trustNoUncontestedNoShows: _trust.noShowsForCreation,
       title: _title.text.trim(),
       description: _description.text.trim(),
       visibility: _scope,
@@ -404,6 +410,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen> {
             ],
           ),
         ),
+        ListingTrustFields(draft: _trust),
       ],
     );
   }
@@ -1083,6 +1090,8 @@ class _CompositionTile extends ConsumerWidget {
             ].join(' · '),
           ),
         ),
+        if (item.applicantTrust case final trust?)
+          ApplicantTrustSummary(trust: trust),
         if (listing case final listing? when listing.purchasePaymentStarted)
           PurchasePaymentLink(
             listingId: listingId,

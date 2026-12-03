@@ -1,5 +1,6 @@
 import 'package:campus/src/core/api/generated/campus_api.dart'
     show ListingStatus;
+import 'package:campus/src/features/qr/presentation/confirmation_code_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -407,7 +408,7 @@ void main() {
   );
 
   testWidgets(
-    'organiser reloads a stale claim, can reject or confirm it, and opens both QR actions',
+    'organiser handles stale claims and opens QR or manual pickup confirmation',
     (tester) async {
       wide(tester);
       english(tester);
@@ -438,6 +439,16 @@ void main() {
       expect(byKey('qr-show-$shareId'), findsOneWidget);
       expect(byKey('qr-scan-$shareId'), findsOneWidget);
       expect(find.textContaining('Whoever has a connection'), findsOneWidget);
+
+      await tap(tester, find.text('Enter code'));
+      expect(find.byType(ConfirmationCodeScreen), findsOneWidget);
+      expect(
+        find.byKey(const Key('qr-confirmation-$shareId'), skipOffstage: false),
+        findsNothing,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(byKey('purchase-open-qr'), findsOneWidget);
     },
   );
 

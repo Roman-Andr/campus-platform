@@ -31,6 +31,7 @@ import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'attendance_screen.dart';
 import 'cancellation.dart';
+import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
 import 'event_no_show_screen.dart';
@@ -302,6 +303,7 @@ class ListingScreen extends ConsumerWidget {
                     ),
                   ],
                   Text(item.description),
+                  ListingTrustRequirements(listing: item),
                   if (purchase) ...[
                     PurchaseSummary(listing: item),
                     if (listing.hasError)
@@ -624,6 +626,8 @@ class _IncomingListState extends ConsumerState<IncomingList> {
               styled: help || skill,
               children: [
                 Text(item.participantName),
+                if (item.applicantTrust case final trust?)
+                  ApplicantTrustSummary(trust: trust),
                 InteractionStatusText(item: item),
                 if (help && helpIsExecutor(item))
                   StatusLabel(

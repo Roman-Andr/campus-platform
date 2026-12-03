@@ -141,11 +141,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Слишком много запросов. Подождите немного и попробуйте ещё раз.';
 
   @override
-  String get signInAccessTitle => 'Вход по почте';
+  String get signInAccessTitle => 'Только для нашего вуза';
 
   @override
-  String get signInEmailIntro =>
-      'Войдите с почтой вуза или привязанным резервным адресом.';
+  String get signInEmailIntro => 'Почта вуза или привязанный резервный адрес.';
 
   @override
   String get signInEmailLabel => 'Электронная почта';
@@ -154,7 +153,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get signInEmailHint => 'name@edu.ru';
 
   @override
-  String get signInEmailHelp => 'Пришлём код для входа на этот адрес.';
+  String get signInEmailHelp =>
+      'Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.';
 
   @override
   String get signInEmailInvalid =>
@@ -3026,11 +3026,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get attendanceNotFound => 'У этого участника нет отметки.';
 
   @override
-  String get qrConfirmationTitle => 'Подтверждение встречи по QR';
+  String get qrConfirmationTitle => 'Подтверждение встречи';
 
   @override
   String get qrConfirmationHint =>
-      'Один участник показывает код, второй сканирует его.';
+      'Один участник показывает код, второй сканирует или вводит его.';
 
   @override
   String get qrShowOpen => 'Показать QR-код';
@@ -3523,11 +3523,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get loanHandoverHint =>
-      'Владелец показывает код выдачи, заёмщик сканирует.';
+      'При выдаче владелец показывает QR-код, заёмщик его сканирует.';
 
   @override
   String get loanReturnHint =>
-      'Заёмщик показывает код возврата, владелец сканирует.';
+      'При возврате заёмщик показывает QR-код, владелец его сканирует.';
 
   @override
   String get loanNotReturned => 'Вещь не возвращена';
@@ -4469,6 +4469,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String get complaintUseMessages => 'Приложить выбранные';
 
   @override
+  String get listingTrustTitle => 'Порог доверия';
+
+  @override
+  String get listingTrustMinimum => 'Минимум завершённых взаимодействий';
+
+  @override
+  String listingTrustMinimumValue(int count) {
+    return 'Завершённых взаимодействий не меньше $count';
+  }
+
+  @override
+  String get listingTrustNoShows => 'Без неоспоренных неявок';
+
+  @override
+  String get listingTrustFewReviews => 'Мало отзывов';
+
+  @override
+  String listingTrustRating(double rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Рейтинг: $ratingString';
+  }
+
+  @override
+  String listingTrustCompleted(int count) {
+    return 'Завершено взаимодействий: $count';
+  }
+
+  @override
+  String listingTrustNoShowCount(int count) {
+    return 'Неоспоренных неявок: $count';
+  }
+
+  @override
+  String get listingTrustDoesNotMeet => 'Не проходит порог доверия';
+
+  @override
+  String get listingTrustRejected =>
+      'Вы не проходите порог доверия для этого объявления.';
+
+  @override
   String get affiliationConfirmed => 'Подтверждено';
 
   @override
@@ -4572,6 +4618,71 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get affiliationRosterEmpty =>
       'В этой области нет подтверждённых участников.';
+
+  @override
+  String get confirmationCodeShow => 'Показать шестизначный код';
+
+  @override
+  String get confirmationCodeEnter => 'Ввести код';
+
+  @override
+  String get confirmationCodeShowHint =>
+      'Покажите код другому участнику, чтобы он подтвердил этот этап.';
+
+  @override
+  String get confirmationCodeEnterHint => 'Его покажет другой участник.';
+
+  @override
+  String get confirmationCodeField => 'Код встречи';
+
+  @override
+  String get confirmationCodeCheck => 'Проверить код';
+
+  @override
+  String confirmationCodeCountdown(String time) {
+    return 'Код истечёт через $time';
+  }
+
+  @override
+  String get confirmationCodeEnded =>
+      'Срок действия кода истёк. Получите новый код и покажите его другому участнику.';
+
+  @override
+  String get confirmationCodeRenew => 'Получить новый код';
+
+  @override
+  String get confirmationCodeInvalid =>
+      'Проверьте код и введите актуальный код для этого этапа.';
+
+  @override
+  String get confirmationCodeExpired =>
+      'Код больше не действует. Попросите другого участника показать новый код.';
+
+  @override
+  String get confirmationCodeEnterNew => 'Ввести новый код';
+
+  @override
+  String get confirmationCodeAttemptsExceeded =>
+      'Попытки ввода кода для этого взаимодействия исчерпаны.';
+
+  @override
+  String get confirmationCodeOwn => 'Введите код другого участника.';
+
+  @override
+  String get confirmationCodeUnavailable =>
+      'Для этого взаимодействия шестизначный код недоступен.';
+
+  @override
+  String get confirmationCodeHandover => 'Передача вещи';
+
+  @override
+  String get confirmationCodeReturn => 'Возврат вещи';
+
+  @override
+  String get confirmationCodePrompt => 'Введите шестизначный код';
+
+  @override
+  String get confirmationCodeScan => 'Сканировать камерой';
 
   @override
   String get purchasePaymentToOrganiser => 'Оплата организатору';

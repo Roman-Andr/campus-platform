@@ -140,11 +140,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Wait a little and try again.';
 
   @override
-  String get signInAccessTitle => 'Sign in by e-mail';
+  String get signInAccessTitle => 'Only for our university';
 
   @override
   String get signInEmailIntro =>
-      'Use your university e-mail or a linked backup address.';
+      'University e-mail or a linked backup address.';
 
   @override
   String get signInEmailLabel => 'E-mail address';
@@ -153,7 +153,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInEmailHint => 'name@edu.ru';
 
   @override
-  String get signInEmailHelp => 'We’ll send a sign-in code to this address.';
+  String get signInEmailHelp =>
+      'Use an address you can access. We’ll send your sign-in code there.';
 
   @override
   String get signInEmailInvalid =>
@@ -3024,11 +3025,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceNotFound => 'This participant has no mark.';
 
   @override
-  String get qrConfirmationTitle => 'Meeting QR confirmation';
+  String get qrConfirmationTitle => 'Meeting confirmation';
 
   @override
   String get qrConfirmationHint =>
-      'One participant shows the code, the other scans it.';
+      'One participant shows a code. The other scans or enters it.';
 
   @override
   String get qrShowOpen => 'Show QR code';
@@ -3520,11 +3521,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loanHandoverHint =>
-      'The owner shows the handover code; the borrower scans it.';
+      'To use QR, the owner shows the code and the borrower scans it.';
 
   @override
   String get loanReturnHint =>
-      'The borrower shows the return code; the owner scans it.';
+      'To use QR, the borrower shows the code and the owner scans it.';
 
   @override
   String get loanNotReturned => 'Item not returned';
@@ -4472,6 +4473,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get complaintUseMessages => 'Attach selected';
 
   @override
+  String get listingTrustTitle => 'Trust requirements';
+
+  @override
+  String get listingTrustMinimum => 'Minimum completed interactions';
+
+  @override
+  String listingTrustMinimumValue(int count) {
+    return 'At least $count completed interactions';
+  }
+
+  @override
+  String get listingTrustNoShows => 'No uncontested no-shows';
+
+  @override
+  String get listingTrustFewReviews => 'Too few reviews';
+
+  @override
+  String listingTrustRating(double rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating: $ratingString';
+  }
+
+  @override
+  String listingTrustCompleted(int count) {
+    return 'Completed interactions: $count';
+  }
+
+  @override
+  String listingTrustNoShowCount(int count) {
+    return 'Uncontested no-shows: $count';
+  }
+
+  @override
+  String get listingTrustDoesNotMeet => 'Does not meet trust requirements';
+
+  @override
+  String get listingTrustRejected =>
+      'You do not meet this listing’s trust requirements.';
+
+  @override
   String get affiliationConfirmed => 'Verified';
 
   @override
@@ -4574,6 +4621,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get affiliationRosterEmpty =>
       'There are no verified members in this area.';
+
+  @override
+  String get confirmationCodeShow => 'Show six-digit code';
+
+  @override
+  String get confirmationCodeEnter => 'Enter code';
+
+  @override
+  String get confirmationCodeShowHint =>
+      'Show the code to the other participant so they can confirm this step.';
+
+  @override
+  String get confirmationCodeEnterHint =>
+      'The other participant will show it to you.';
+
+  @override
+  String get confirmationCodeField => 'Meeting code';
+
+  @override
+  String get confirmationCodeCheck => 'Check code';
+
+  @override
+  String confirmationCodeCountdown(String time) {
+    return 'Code expires in $time';
+  }
+
+  @override
+  String get confirmationCodeEnded =>
+      'This code has expired. Get a new one to show the other participant.';
+
+  @override
+  String get confirmationCodeRenew => 'Get a new code';
+
+  @override
+  String get confirmationCodeInvalid =>
+      'Check the code and enter the current code for this step.';
+
+  @override
+  String get confirmationCodeExpired =>
+      'This code has expired. Ask the other participant for a new one.';
+
+  @override
+  String get confirmationCodeEnterNew => 'Enter a new code';
+
+  @override
+  String get confirmationCodeAttemptsExceeded =>
+      'No attempts left for this interaction.';
+
+  @override
+  String get confirmationCodeOwn => 'Enter the other participant’s code.';
+
+  @override
+  String get confirmationCodeUnavailable =>
+      'A six-digit code is unavailable for this interaction.';
+
+  @override
+  String get confirmationCodeHandover => 'Item handover';
+
+  @override
+  String get confirmationCodeReturn => 'Item return';
+
+  @override
+  String get confirmationCodePrompt => 'Enter the six-digit code';
+
+  @override
+  String get confirmationCodeScan => 'Scan with camera';
 
   @override
   String get purchasePaymentToOrganiser => 'Payment to the organiser';

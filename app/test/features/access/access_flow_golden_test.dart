@@ -43,6 +43,7 @@ void main() {
 
   const screens = <String, Widget>{
     'email': SignInEmailScreen(),
+    'email_dark': SignInEmailScreen(),
     'code': SignInCodeScreen(),
     'name': SignInNameScreen(),
     'campus': ProfileFormScreen(onboarding: true),
@@ -56,6 +57,7 @@ void main() {
     testWidgets('${entry.key} uses the Soft Grid theme', (tester) async {
       final name = entry.key;
       final (palette, brightness, language, scale) = switch (name) {
+        'email_dark' => (PaletteId.lavender, Brightness.dark, 'ru', 1.0),
         'code' || 'photo' => (PaletteId.sky, Brightness.dark, 'en', 1.0),
         'skills' => (PaletteId.sage, Brightness.light, 'en', 1.0),
         'update' => (PaletteId.peach, Brightness.dark, 'en', 2.0),

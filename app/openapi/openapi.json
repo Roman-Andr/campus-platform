@@ -33813,6 +33813,38 @@
         ],
         "title": "AppealTarget"
       },
+      "ApplicantTrust": {
+        "properties": {
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Rating",
+            "description": "Published rating; null when there are too few reviews."
+          },
+          "completed_interactions": {
+            "type": "integer",
+            "title": "Completed Interactions"
+          },
+          "uncontested_no_shows": {
+            "type": "integer",
+            "title": "Uncontested No Shows"
+          },
+          "meets_threshold": {
+            "type": "boolean",
+            "title": "Meets Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "completed_interactions",
+          "uncontested_no_shows",
+          "meets_threshold"
+        ],
+        "title": "ApplicantTrust"
+      },
       "AreaKind": {
         "type": "string",
         "enum": [
@@ -36622,6 +36654,23 @@
       },
       "EventEdit": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "version": {
             "type": "integer",
             "minimum": 1.0,
@@ -36662,6 +36711,23 @@
       },
       "EventInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -37154,6 +37220,23 @@
       },
       "GiveawayInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -37207,6 +37290,23 @@
       },
       "HelpRequestInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -37389,6 +37489,11 @@
           "participant_name": {
             "type": "string",
             "title": "Participant Name"
+          },
+          "applicant_trust": {
+            "$ref": "#/components/schemas/ApplicantTrust",
+            "title": "Applicant Trust",
+            "description": "Trust information available to the listing author."
           },
           "participant_id": {
             "type": "string",
@@ -37748,6 +37853,23 @@
       },
       "ListingEdit": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -37911,6 +38033,16 @@
               "null"
             ],
             "title": "Hidden Reason"
+          },
+          "trust_min_completed": {
+            "type": "integer",
+            "title": "Trust Min Completed",
+            "default": 0
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": "boolean",
+            "title": "Trust No Uncontested No Shows",
+            "default": false
           },
           "event_starts_at": {
             "type": [
@@ -38112,6 +38244,23 @@
       },
       "LoanInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -40181,6 +40330,11 @@
             "type": "string",
             "title": "Participant Name"
           },
+          "applicant_trust": {
+            "$ref": "#/components/schemas/ApplicantTrust",
+            "title": "Applicant Trust",
+            "description": "Trust information available to the listing author."
+          },
           "participant_id": {
             "type": "string",
             "format": "uuid",
@@ -41059,6 +41213,7 @@
               "sign_in_code_attempts_exceeded",
               "sign_in_code_expired",
               "sign_in_code_invalid",
+              "trust_threshold",
               "unauthorized",
               "validation_failed"
             ]
@@ -41737,6 +41892,23 @@
       },
       "PurchaseInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -41839,6 +42011,11 @@
           "participant_name": {
             "type": "string",
             "title": "Participant Name"
+          },
+          "applicant_trust": {
+            "$ref": "#/components/schemas/ApplicantTrust",
+            "title": "Applicant Trust",
+            "description": "Trust information available to the listing author."
           },
           "participant_id": {
             "type": "string",
@@ -43216,6 +43393,23 @@
       },
       "SkillInput": {
         "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
           "title": {
             "type": "string",
             "title": "Title"

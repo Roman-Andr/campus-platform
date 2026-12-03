@@ -62,37 +62,43 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
     appBar: (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
         ? AppBar()
         : null,
-    body: SafeArea(child: LayoutBuilder(builder: _layout)),
+    body: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: CampusColors.of(context).canvasGradient,
+      ),
+      child: SafeArea(child: LayoutBuilder(builder: _layout)),
+    ),
   );
 
   Widget _layout(BuildContext context, BoxConstraints viewport) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final buttonStyle = theme.filledButtonTheme.style?.copyWith(
-      minimumSize: const WidgetStatePropertyAll(
-        Size(CampusGeometry.target, CampusGeometry.target + CampusSpace.sm),
-      ),
-      textStyle: WidgetStatePropertyAll(
-        theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-      ),
-    );
+    final colors = CampusColors.of(context);
+    final comfortableHeight = viewport.maxHeight >= CampusGeometry.target * 12;
+    final top = comfortableHeight
+        ? CampusSpace.xl + CampusSpace.lg
+        : CampusSpace.lg;
     return SingleChildScrollView(
       key: const Key('auth-scroll'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: CampusSpace.md,
-        vertical: CampusSpace.lg,
+      padding: EdgeInsets.fromLTRB(
+        CampusSpace.md,
+        top,
+        CampusSpace.md,
+        CampusSpace.lg,
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 432,
-            minHeight: math.max(0, viewport.maxHeight - CampusSpace.lg * 2),
+            minHeight: math.max(0, viewport.maxHeight - top - CampusSpace.lg),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _SignInBrand(),
+              CampusBrandHeader(
+                title: l10n.appTitle,
+                description: l10n.signInCommunityIntro,
+              ),
               const SizedBox(height: CampusSpace.xl),
               const _SignInAccessCard(),
               const SizedBox(height: CampusSpace.lg),
@@ -106,18 +112,23 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
                 ),
               ],
               const SizedBox(height: CampusSpace.lg),
-              FilledButtonTheme(
-                data: FilledButtonThemeData(style: buttonStyle),
-                child: BusyAction(
-                  key: const Key('sign-in-get-code'),
-                  busy: _busy,
-                  onPressed: _submit,
-                  label: l10n.signInGetCode,
-                ),
+              BusyAction(
+                key: const Key('sign-in-get-code'),
+                busy: _busy,
+                onPressed: _submit,
+                label: l10n.signInGetCode,
+                style: CampusButtonStyles.branded(context),
               ),
               const SizedBox(height: CampusSpace.xs),
               Align(
                 child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.brandAccent,
+                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontSize: CampusSpace.md,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   onPressed: _busy ? null : _showDocuments,
                   icon: const Icon(Icons.description_outlined),
                   label: Text(
@@ -136,6 +147,7 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
   Widget _emailForm(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final colors = CampusColors.of(context);
     return Form(
       key: _form,
       child: Column(
@@ -145,6 +157,7 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
             child: Text(
               l10n.signInEmailLabel,
               style: theme.textTheme.titleMedium?.copyWith(
+                color: colors.ink,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -161,10 +174,13 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: l10n.signInEmailHint,
-                  prefixIcon: const Icon(Icons.mail_outline),
-                  errorMaxLines: 3,
+                decoration: CampusFieldStyles.tinted(
+                  context,
+                  InputDecoration(
+                    hintText: l10n.signInEmailHint,
+                    prefixIcon: const Icon(Icons.mail_outline),
+                    errorMaxLines: 3,
+                  ),
                 ),
                 validator: (value) => isEmail(normalizeEmail(value ?? ''))
                     ? null
@@ -176,8 +192,9 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
           const SizedBox(height: CampusSpace.sm),
           Text(
             l10n.signInEmailHelp,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: theme.textTheme.bodyLarge?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
+              height: 1.35,
             ),
           ),
         ],
@@ -201,68 +218,6 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
   );
 }
 
-class _SignInBrand extends StatelessWidget {
-  const _SignInBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final text = theme.textTheme;
-        final title = constraints.maxWidth < CampusGeometry.target * 7
-            ? text.displaySmall
-            : text.displayMedium?.copyWith(fontSize: 52, height: 1.12);
-        return Column(
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: CampusGeometry.target + CampusSpace.lg,
-                height: CampusGeometry.target + CampusSpace.lg,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(
-                    CampusGeometry.cardRadius,
-                  ),
-                ),
-                child: Icon(
-                  Icons.school_outlined,
-                  size: CampusSpace.xl + CampusSpace.sm,
-                  color: colors.onPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(height: CampusSpace.sm),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.appTitle,
-                style: title?.copyWith(fontWeight: FontWeight.w700),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: CampusSpace.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: CampusSpace.md),
-              child: Text(
-                l10n.signInCommunityIntro,
-                style: text.bodyLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 18,
-                  height: 1.35,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 class _SignInAccessCard extends StatelessWidget {
   const _SignInAccessCard();
 
@@ -270,44 +225,50 @@ class _SignInAccessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = CampusColors.of(context);
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CampusSpace.xs,
+      children: [
+        Text(
+          l10n.signInAccessTitle,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: colors.ink,
+          ),
+        ),
+        Text(
+          l10n.signInEmailIntro,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
     return Card(
-      color: CampusColors.of(context).highlightSurface,
+      color: colors.highlightSurface,
       margin: EdgeInsets.zero,
       child: Padding(
         padding: CampusSpace.page,
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                Icons.account_balance_outlined,
-                color: colors.onSurface,
-                size: CampusGeometry.target,
-              ),
-            ),
-            const SizedBox(width: CampusSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.signInAccessTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: CampusSpace.xs),
-                  Text(
-                    l10n.signInEmailIntro,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final largeText =
+                MediaQuery.textScalerOf(context).scale(CampusSpace.md) >
+                CampusSpace.lg;
+            return largeText && constraints.maxWidth < CampusGeometry.target * 7
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: CampusSpace.sm,
+                    children: [const CampusUniversityIllustration(), copy],
+                  )
+                : Row(
+                    spacing: CampusSpace.md,
+                    children: [
+                      const CampusUniversityIllustration(),
+                      Expanded(child: copy),
+                    ],
+                  );
+          },
         ),
       ),
     );
