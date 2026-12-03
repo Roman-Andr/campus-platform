@@ -49,6 +49,7 @@ from campus.modules.listings import (
     latest_claim,
     locked,
     resolve_payment_claim,
+    revise_payment_claim,
     suspend_payment_claim,
     transition,
 )
@@ -69,6 +70,7 @@ from campus.modules.notifications import (
 )
 
 DISPUTE_TOPIC = "moderation.dispute"
+DISPUTE_RESOLVE_ACTION = "moderation.dispute.resolve"
 
 # Registered signups of an event whose no-show case affects them; the same
 # set the event no-show rules of #66 count as registered.
@@ -747,7 +749,7 @@ async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
     await record_action(
         session,
         actor_id=actor_id,
-        action="moderation.dispute.resolve",
+        action=DISPUTE_RESOLVE_ACTION,
         object_type="dispute",
         object_id=dispute.id,
         reason=normalized,
@@ -775,6 +777,84 @@ async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
     queue_dispute(session, dispute, participants)
     await session.flush()
     return dispute
+
+
+async def revise_dispute(  # noqa: PLR0913 - the correction request
+    session: AsyncSession,
+    dispute_id: UUID,
+    *,
+    actor_id: UUID,
+    action: DisputeAction,
+    reason: str,
+    settings: Settings,
+) -> None:
+    """Apply only current, corrective transitions under the original locks."""
+    listing_id = await session.scalar(
+        select(Dispute.listing_id).where(Dispute.id == dispute_id)
+    )
+    if listing_id is None:
+        raise ProblemError(NOT_FOUND)
+    listing = await locked(session, listing_id)
+    dispute = await session.get(
+        Dispute, dispute_id, with_for_update=True, populate_existing=True
+    )
+    if dispute is None or dispute.status != DisputeStatus.RESOLVED:
+        raise ProblemError(DISPUTE_STATE)
+    if action not in DISPUTE_ACTIONS_BY_KIND[dispute.kind] or action == dispute.action:
+        raise ProblemError(DISPUTE_ACTION_INVALID)
+    normalized = normalize_reason(reason, settings)
+    interaction = (
+        await session.get(Interaction, dispute.interaction_id)
+        if dispute.interaction_id is not None
+        else None
+    )
+    if dispute.kind == DisputeKind.PAYMENT:
+        if interaction is None or dispute.payment_claim_id is None:
+            raise ProblemError(DISPUTE_STATE)
+        await revise_payment_claim(
+            session,
+            listing,
+            interaction,
+            dispute.payment_claim_id,
+            actor_id,
+            approve=action == DisputeAction.CONFIRM_PAYMENT,
+            now=clock.now(),
+        )
+        listing.version += 1
+    else:
+        if dispute.action not in (DisputeAction.KEEP, DisputeAction.LIFT_NO_SHOW):
+            raise ProblemError(DISPUTE_ACTION_INVALID)
+        if action not in (DisputeAction.LIFT_NO_SHOW, DisputeAction.COMPLETE):
+            raise ProblemError(DISPUTE_ACTION_INVALID)
+        await _apply_decision(
+            session,
+            dispute,
+            listing,
+            interaction,
+            action,
+            actor_id,
+            normalized,
+            settings,
+        )
+    dispute.action = action
+    dispute.resolution = normalized
+    dispute.resolved_by_id = actor_id
+    dispute.version += 1
+    dispute.updated_at = clock.now()
+    append_event(
+        session,
+        listing,
+        actor_id,
+        "dispute_appeal_resolved",
+        interaction.status if interaction is not None else listing.status,
+        interaction,
+        reason=normalized,
+        details={"dispute_id": str(dispute.id), "decision": action.value},
+    )
+    participants = await _participant_ids(session, dispute, listing)
+    if dispute.kind != DisputeKind.PAYMENT:
+        queue_profile_refresh(session, participants)
+    queue_dispute(session, dispute, participants)
 
 
 @outbox_handlers.register(DISPUTE_TOPIC)

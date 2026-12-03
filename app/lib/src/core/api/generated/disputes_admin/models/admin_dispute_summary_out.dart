@@ -4,9 +4,13 @@ import 'admin_dispute_summary_out_action.dart';
 import 'dispute_kind.dart';
 import 'dispute_status.dart';
 
-/// A queue row with the target-time marker of the panel.
+/// A queue row with the target time and actual response time.
 class AdminDisputeSummaryOut {
   const AdminDisputeSummaryOut({
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.deadlineAt,
+    this.overdue = false,
+    this.reactionTimeSeconds,
     required this.id,
 
     /// The disputed subject of a case.
@@ -38,9 +42,6 @@ class AdminDisputeSummaryOut {
 
     /// The other participant of an interaction case; null for an event.
     required this.participantId,
-
-    /// Whether the case waits longer than the configured target time.
-    this.overdue = false,
     this.additionalProperties = const {},
   });
 
@@ -61,6 +62,15 @@ class AdminDisputeSummaryOut {
       throw ArgumentError("Missing required property: participant_id");
     }
     return AdminDisputeSummaryOut(
+      deadlineAt: json.containsKey("deadline_at")
+          ? json["deadline_at"] == null
+                ? null
+                : DateTime.parse(json["deadline_at"] as String).toUtc()
+          : null,
+      overdue: json.containsKey("overdue") ? json["overdue"] as bool : false,
+      reactionTimeSeconds: json.containsKey("reaction_time_seconds")
+          ? json["reaction_time_seconds"] as num?
+          : null,
       id: json["id"] as String,
       kind: DisputeKind.fromJson(json["kind"]),
       status: DisputeStatus.fromJson(json["status"]),
@@ -76,13 +86,19 @@ class AdminDisputeSummaryOut {
       version: _readJsonInteger(json["version"]),
       authorId: json["author_id"] as String,
       participantId: json["participant_id"] as String?,
-      overdue: json.containsKey("overdue") ? json["overdue"] as bool : false,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
       },
     );
   }
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? deadlineAt;
+
+  final bool overdue;
+
+  final num? reactionTimeSeconds;
 
   final String id;
 
@@ -121,10 +137,10 @@ class AdminDisputeSummaryOut {
   /// The other participant of an interaction case; null for an event.
   final String? participantId;
 
-  /// Whether the case waits longer than the configured target time.
-  final bool overdue;
-
   static const _knownKeys = <String>{
+    "deadline_at",
+    "overdue",
+    "reaction_time_seconds",
     "id",
     "kind",
     "status",
@@ -138,7 +154,6 @@ class AdminDisputeSummaryOut {
     "version",
     "author_id",
     "participant_id",
-    "overdue",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -146,6 +161,11 @@ class AdminDisputeSummaryOut {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.deadlineAt != null)
+      "deadline_at": this.deadlineAt?.toUtc().toIso8601String(),
+    "overdue": this.overdue,
+    if (this.reactionTimeSeconds != null)
+      "reaction_time_seconds": this.reactionTimeSeconds,
     "id": this.id,
     "kind": this.kind.toJson(),
     "status": this.status.toJson(),
@@ -159,7 +179,6 @@ class AdminDisputeSummaryOut {
     "version": this.version,
     "author_id": this.authorId,
     "participant_id": this.participantId,
-    "overdue": this.overdue,
   };
 }
 

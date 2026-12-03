@@ -7,6 +7,7 @@ panel router. Attached chat messages are not returned here: moderators
 read them through the audited evidence API of #92.
 """
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -16,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, asc, desc, select
 from sqlalchemy.orm import selectinload
 
+from campus.core import clock
+from campus.core.config import Settings
 from campus.core.web import (
     CurrentUser,
     DbSession,
@@ -50,10 +53,12 @@ from campus.modules.moderation.models import (
     ComplaintTargetType,
     HideSource,
 )
+from campus.modules.moderation.sla import ReviewTiming
 
 PROBLEMS: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem} for status in (401, 403, 404, 409, 422, 429)
 }
+
 complaints_router = api_router(tags=["Complaints"], responses=PROBLEMS)
 complaints_admin_router = api_router(
     prefix="/complaint-cases",
@@ -113,7 +118,7 @@ class AdminComplaintOut(ComplaintOut):
     weight: Decimal
 
 
-class ComplaintCaseOut(BaseModel):
+class ComplaintCaseOut(ReviewTiming):
     """A queue row; priority cases come first."""
 
     model_config = ConfigDict(from_attributes=True, frozen=True)
@@ -127,6 +132,7 @@ class ComplaintCaseOut(BaseModel):
     priority: bool
     prioritized_at: Instant | None
     hidden_at: Instant | None
+    auto_hidden_at: Instant | None = None
     hide_source: HideSource | None
     hidden_by_id: UUID | None
     opened_at: Instant
@@ -345,17 +351,39 @@ async def admin_list_complaint_cases(  # noqa: PLR0913, PLR0917 - request filter
         asc(ComplaintCase.opened_at),
         asc(ComplaintCase.id),
     )
-    return await paginate(
+    settings = request.app.state.settings
+    page_out = await paginate(
         session,
         query,
         page,
         ComplaintCaseOut,
-        settings=request.app.state.settings,
+        settings=settings,
         context=f"complaint-cases:{status}:{target_type}:{author_id}",
+    )
+    now = clock.now()
+    return page_out.model_copy(
+        update={
+            "items": [_with_case_timing(case, settings, now) for case in page_out.items]
+        }
     )
 
 
-async def _case_detail(session: DbSession, case_id: UUID) -> ComplaintCaseDetailOut:
+def _with_case_timing(
+    case: ComplaintCaseOut, settings: Settings, now: datetime
+) -> ComplaintCaseOut:
+    return case.with_timing(
+        case.auto_hidden_at or case.opened_at,
+        case.decided_at,
+        settings.complaint_target_time
+        if case.auto_hidden_at is None
+        else settings.auto_hide_target_time,
+        now,
+    )
+
+
+async def _case_detail(
+    session: DbSession, case_id: UUID, settings: Settings
+) -> ComplaintCaseDetailOut:
     case = await session.get(ComplaintCase, case_id, populate_existing=True)
     if case is None:
         raise ProblemError(NOT_FOUND)
@@ -364,7 +392,9 @@ async def _case_detail(session: DbSession, case_id: UUID) -> ComplaintCaseDetail
         .where(Complaint.case_id == case.id)
         .order_by(Complaint.created_at, Complaint.id)
     )
-    summary = ComplaintCaseOut.model_validate(case)
+    summary = _with_case_timing(
+        ComplaintCaseOut.model_validate(case), settings, clock.now()
+    )
     return ComplaintCaseDetailOut(
         **summary.model_dump(),
         decision_reason=case.decision_reason,
@@ -376,10 +406,10 @@ async def _case_detail(session: DbSession, case_id: UUID) -> ComplaintCaseDetail
 
 @complaints_admin_router.get("/{case_id}")
 async def admin_get_complaint_case(
-    case_id: UUID, session: DbSession
+    case_id: UUID, request: Request, session: DbSession
 ) -> ComplaintCaseDetailOut:
     """One case with every complaint, its weight and reason snapshot."""
-    return await _case_detail(session, case_id)
+    return await _case_detail(session, case_id, request.app.state.settings)
 
 
 @complaints_admin_router.post(
@@ -414,7 +444,7 @@ async def admin_decide_complaint_case(
             params={"version": error.current_version},
             current_version=error.current_version,
         )
-    return await _case_detail(session, case_id)
+    return await _case_detail(session, case_id, request.app.state.settings)
 
 
 __all__ = ["complaints_admin_router", "complaints_router"]

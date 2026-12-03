@@ -214,6 +214,9 @@ msgstr ""
 msgid "Choose a complaint reason"
 msgstr ""
 
+msgid "Choose a corrective dispute action only when upholding a dispute appeal."
+msgstr ""
+
 msgid "Choose a listing category."
 msgstr ""
 
