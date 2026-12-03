@@ -25,6 +25,7 @@ RATE_LIMITED = ProblemType("rate_limited", 429, N_("Too many requests"))
 bearer = HTTPBearer(auto_error=False)
 # ASGI scope only. HTTP clients cannot set this marker through headers.
 MEMBER_READ_OPERATION = "campus.member_read_operation"
+MEMBER_ACTION = "campus.member_action"
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,9 @@ async def authenticate(request: Request) -> Principal | None:
         principal = Principal(
             UUID(payload["sub"]),
             UUID(payload["sid"]),
-            member_only=MEMBER_READ_OPERATION in request.scope,
+            member_only=any(
+                key in request.scope for key in (MEMBER_READ_OPERATION, MEMBER_ACTION)
+            ),
         )
         if await redis_client(request).exists(f"auth:revoked:{principal.session_id}"):
             raise ValueError

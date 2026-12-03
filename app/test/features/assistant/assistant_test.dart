@@ -34,6 +34,18 @@ const _exchange = {
   'read_calls': ['Read a listing'],
 };
 
+final _card = {
+  'id': 'action-1',
+  'operation': 'join_listing_purchase',
+  'label': 'Join this group purchase',
+  'consequence': 'One unit will be held for you.',
+  'target_id': 'listing-1',
+  'target_label': 'Campus notebooks',
+  'parameters': {'units': 1},
+  'state': 'proposed',
+  'expires_at': '2099-12-03T10:10:00Z',
+};
+
 Uint8List _frame(String name, Map<String, Object?> data) =>
     utf8.encode('event: $name\r\ndata: ${jsonEncode(data)}\r\n\r\n');
 
@@ -99,6 +111,56 @@ void main() {
       ]),
     );
     expect(adapter.sent.single.headers['Idempotency-Key'], 'send-key');
+  });
+
+  test('sends a draft using the explicit draft endpoint', () async {
+    final adapter = FakeHttpAdapter();
+    adapter.reply(200, {..._card, 'state': 'executed'});
+    final card = AssistantActionCard.fromJson(_card);
+    final result = await _api(adapter)
+        .resolve(card, AssistantDecision.sendDraft, 'draft-key', CancelToken());
+    expect(result.state, ActionState.executed);
+    expect(adapter.sent.single.path, endsWith('/actions/action-1/send-draft'));
+    expect(adapter.sent.single.headers['Idempotency-Key'], 'draft-key');
+  });
+
+  testWidgets('shows immutable parameters and confirms only on button tap', (
+    tester,
+  ) async {
+    final api = _AssistantFixture(
+      initial: AssistantExchange.fromJson({
+        ..._exchange,
+        'listing_ids': <String>[],
+        'actions': [_card],
+      }),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [assistantApiProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('en'),
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Units: 1'), findsOneWidget);
+    expect(find.text('One unit will be held for you.'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(api.decisions, isEmpty);
+    await tester.ensureVisible(find.text('Confirm'));
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(api.decisions, [AssistantDecision.confirm]);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Confirm'), findsNothing);
   });
 
   testWidgets('renders the first delta while the stream is still open', (
@@ -171,6 +233,10 @@ void main() {
 }
 
 class _AssistantFixture implements AssistantApi {
+  _AssistantFixture({this.initial});
+
+  final AssistantExchange? initial;
+  final decisions = <AssistantDecision>[];
   final _updates = StreamController<AssistantUpdate>();
   final prompts = <String>[];
   bool cleared = false;
@@ -186,7 +252,24 @@ class _AssistantFixture implements AssistantApi {
   Future<AssistantHistory> history(
     CancelToken cancel, {
     String? cursor,
-  }) async => AssistantHistory.fromJson(_history);
+  }) async => AssistantHistory.fromJson({
+    ..._history,
+    if (initial case final exchange?) 'items': [exchange.toJson()],
+  });
+
+  @override
+  Future<AssistantActionCard> resolve(
+    AssistantActionCard card,
+    AssistantDecision decision,
+    String key,
+    CancelToken cancel,
+  ) async {
+    decisions.add(decision);
+    return AssistantActionCard.fromJson({
+      ...card.toJson(),
+      'state': 'executed',
+    });
+  }
 
   @override
   Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {

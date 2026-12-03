@@ -10057,6 +10057,108 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть объявление'**
   String get assistantListing;
+
+  /// No description provided for @assistantActionConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить'**
+  String get assistantActionConfirm;
+
+  /// No description provided for @assistantActionEdit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить'**
+  String get assistantActionEdit;
+
+  /// No description provided for @assistantActionSendDraft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить черновик'**
+  String get assistantActionSendDraft;
+
+  /// No description provided for @assistantActionOpenChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть чат'**
+  String get assistantActionOpenChat;
+
+  /// No description provided for @assistantActionOpenScreen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть в Кампусе'**
+  String get assistantActionOpenScreen;
+
+  /// No description provided for @assistantActionConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено'**
+  String get assistantActionConfirmed;
+
+  /// No description provided for @assistantActionExecuted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполнено'**
+  String get assistantActionExecuted;
+
+  /// No description provided for @assistantActionFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действие не выполнено'**
+  String get assistantActionFailed;
+
+  /// No description provided for @assistantActionRejected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменено'**
+  String get assistantActionRejected;
+
+  /// No description provided for @assistantActionExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок предложения истёк'**
+  String get assistantActionExpired;
+
+  /// No description provided for @assistantActionJoinQueue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встать в очередь, если нет мест'**
+  String get assistantActionJoinQueue;
+
+  /// No description provided for @assistantActionSkipQueue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не вставать в очередь, если нет мест'**
+  String get assistantActionSkipQueue;
+
+  /// No description provided for @assistantActionUnits.
+  ///
+  /// In ru, this message translates to:
+  /// **'Единиц: {units}'**
+  String assistantActionUnits(int units);
+
+  /// No description provided for @assistantActionStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начало: {time} ({zone})'**
+  String assistantActionStart(String time, String zone);
+
+  /// No description provided for @assistantActionInteraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участие: {id}'**
+  String assistantActionInteraction(String id);
+
+  /// No description provided for @assistantActionChange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Измени предложение «{action}» для {target}. Что изменить: '**
+  String assistantActionChange(String action, String target);
+
+  /// No description provided for @assistantActionChoice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбираю {target}. Продолжи с этим объявлением.'**
+  String assistantActionChoice(String target);
 }
 
 class _AppLocalizationsDelegate

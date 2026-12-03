@@ -146,6 +146,7 @@ class ChatThreadItem {
     this.replyTo,
     this.photoIds = const [],
     this.outgoing,
+    this.viaAssistant = false,
   });
 
   /// Server id; null for a message that is still in the outbox.
@@ -154,6 +155,7 @@ class ChatThreadItem {
   final String clientId;
   final String senderId;
   final String text;
+  final bool viaAssistant;
 
   /// Server creation time for a delivered message, local send time for a
   /// pending one.
@@ -210,6 +212,7 @@ List<ChatThreadItem> chatThread({
         clientId: message.clientId,
         senderId: message.senderId,
         text: message.text,
+        viaAssistant: message.viaAssistant,
         createdAt: message.createdAt,
         sequence: message.sequence,
         version: message.version,

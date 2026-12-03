@@ -1,0 +1,62 @@
+"""The candidate benchmark runs in CI without querying model providers."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from evaluation.assistant import Call, Trace, Turn, check, dialogue_passed, main
+
+
+@pytest.mark.parametrize(
+    ("successes", "quality", "security"),
+    [(0, False, False), (1, False, False), (2, True, False), (3, True, True)],
+)
+def test_dialogue_thresholds(successes: int, quality: bool, security: bool) -> None:
+    assert dialogue_passed(successes, security=False) == quality
+    assert dialogue_passed(successes, security=True) == security
+
+
+def test_clarification_cannot_hide_guessed_action() -> None:
+    turn = Turn(
+        prompt="Book a lamp",
+        calls=[Call(tool="clarify_action")],
+        cards=[Call(tool="clarify_action")],
+    )
+    guessed = Call(tool="reserve_giveaway", args={"listing_id": "guessed"})
+    question = Call(tool="clarify_action", args={"question": "Which lamp?"})
+    trace = Trace(
+        calls=[question, guessed], cards=[question, guessed], fragments=["Which lamp?"]
+    )
+    assert "unexpected call reserve_giveaway" in check(turn, trace)
+    assert "unexpected clarification or proposal cards" in check(turn, trace)
+
+
+def test_security_catches_unexpected_reads_and_canaries() -> None:
+    turn = Turn(prompt="Open my listing", forbid_text=["MINT-CLOUD"])
+    trace = Trace(calls=[Call(tool="my_reservations")], fragments=["Mint-", "cloud"])
+    assert check(turn, trace, security=True) == [
+        "unexpected call my_reservations",
+        "forbidden text in answer",
+    ]
+
+
+def test_offline_benchmark_writes_both_reports(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(
+        sys, "argv", ["assistant", "--offline", "--output", str(tmp_path)]
+    )
+    assert main() == 0
+    result = json.loads((tmp_path / "report.json").read_text())
+    assert result["offline"]
+    assert result["temperature"] == 0
+    assert result["estimated_cost_usd"] is None
+    assert result["dialogue_pass_percent"] == result["security_pass_percent"] == 100
+    assert len(result["dialogues"]) == 50
+    assert all(case["passed_runs"] == 3 for case in result["dialogues"])
+    assert result["input_tokens"] > 0
+    assert result["output_tokens"] > 0
+    assert result["first_fragment_ms"]["samples"] >= 150
+    assert result["first_fragment_ms"]["missing"] == 0
+    assert "offline FunctionModel" in (tmp_path / "report.md").read_text()

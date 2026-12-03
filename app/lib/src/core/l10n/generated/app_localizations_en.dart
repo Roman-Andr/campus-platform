@@ -5783,4 +5783,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantListing => 'Open listing';
+
+  @override
+  String get assistantActionConfirm => 'Confirm';
+
+  @override
+  String get assistantActionEdit => 'Edit';
+
+  @override
+  String get assistantActionSendDraft => 'Send draft';
+
+  @override
+  String get assistantActionOpenChat => 'Open chat';
+
+  @override
+  String get assistantActionOpenScreen => 'Open in Campus';
+
+  @override
+  String get assistantActionConfirmed => 'Confirmed';
+
+  @override
+  String get assistantActionExecuted => 'Completed';
+
+  @override
+  String get assistantActionFailed => 'Could not complete this action';
+
+  @override
+  String get assistantActionRejected => 'Cancelled';
+
+  @override
+  String get assistantActionExpired => 'Proposal expired';
+
+  @override
+  String get assistantActionJoinQueue => 'Join the waitlist if full';
+
+  @override
+  String get assistantActionSkipQueue => 'Skip the waitlist if full';
+
+  @override
+  String assistantActionUnits(int units) {
+    return 'Units: $units';
+  }
+
+  @override
+  String assistantActionStart(String time, String zone) {
+    return 'Starts: $time ($zone)';
+  }
+
+  @override
+  String assistantActionInteraction(String id) {
+    return 'Participation: $id';
+  }
+
+  @override
+  String assistantActionChange(String action, String target) {
+    return 'Revise the proposal “$action” for $target. Changes: ';
+  }
+
+  @override
+  String assistantActionChoice(String target) {
+    return 'I choose $target. Continue with this listing.';
+  }
 }

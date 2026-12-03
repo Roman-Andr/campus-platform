@@ -18,8 +18,13 @@ enum ProblemCodeValue {
   appealActionInvalid("appeal_action_invalid"),
   appealDecided("appeal_decided"),
   appealExists("appeal_exists"),
+  assistantActionChanged("assistant-action-changed"),
+  assistantActionExpired("assistant-action-expired"),
+  assistantActionFinished("assistant-action-finished"),
+  assistantActionTime("assistant-action-time"),
   assistantBusy("assistant-busy"),
   assistantCleared("assistant-cleared"),
+  assistantEventFull("assistant-event-full"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   chatForbidden("chat_forbidden"),
@@ -299,9 +304,24 @@ sealed class ProblemCode {
   );
   static const appealDecided = ProblemCodeKnown(ProblemCodeValue.appealDecided);
   static const appealExists = ProblemCodeKnown(ProblemCodeValue.appealExists);
+  static const assistantActionChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantActionChanged,
+  );
+  static const assistantActionExpired = ProblemCodeKnown(
+    ProblemCodeValue.assistantActionExpired,
+  );
+  static const assistantActionFinished = ProblemCodeKnown(
+    ProblemCodeValue.assistantActionFinished,
+  );
+  static const assistantActionTime = ProblemCodeKnown(
+    ProblemCodeValue.assistantActionTime,
+  );
   static const assistantBusy = ProblemCodeKnown(ProblemCodeValue.assistantBusy);
   static const assistantCleared = ProblemCodeKnown(
     ProblemCodeValue.assistantCleared,
+  );
+  static const assistantEventFull = ProblemCodeKnown(
+    ProblemCodeValue.assistantEventFull,
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);

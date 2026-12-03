@@ -1,0 +1,174 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/l10n/l10n.dart';
+
+class AssistantActionView extends StatefulWidget {
+  const AssistantActionView({
+    required this.card,
+    this.error,
+    this.onConfirm,
+    this.onEdit,
+    this.onReject,
+    super.key,
+  });
+
+  final AssistantActionCard card;
+  final String? error;
+  final VoidCallback? onConfirm;
+  final VoidCallback? onEdit;
+  final VoidCallback? onReject;
+
+  @override
+  State<AssistantActionView> createState() => _AssistantActionViewState();
+}
+
+class _AssistantActionViewState extends State<AssistantActionView> {
+  Timer? _timer;
+  bool _elapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleExpiry();
+  }
+
+  @override
+  void didUpdateWidget(AssistantActionView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.card.expiresAt != widget.card.expiresAt ||
+        oldWidget.card.state != widget.card.state) {
+      _scheduleExpiry();
+    }
+  }
+
+  void _scheduleExpiry() {
+    _timer?.cancel();
+    final remaining = widget.card.expiresAt.difference(DateTime.now());
+    _elapsed = remaining <= Duration.zero;
+    if (!_elapsed && widget.card.state == ActionState.proposed) {
+      _timer = Timer(remaining, () => setState(() => _elapsed = true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final card = widget.card;
+    final draft = card.operation == 'draft_message';
+    final state = _elapsed && card.state == ActionState.proposed
+        ? ActionState.expired
+        : card.state;
+    final status = switch (state) {
+      ActionState.proposed => null,
+      ActionState.confirmed => l10n.assistantActionConfirmed,
+      ActionState.executed => l10n.assistantActionExecuted,
+      ActionState.failed => l10n.assistantActionFailed,
+      ActionState.rejected => l10n.assistantActionRejected,
+      ActionState.expired => l10n.assistantActionExpired,
+      _ => null,
+    };
+    final data = card.parameters;
+    final targetId = Uri.encodeComponent(card.targetId);
+    final path = draft ? '/users/$targetId' : '/listings/$targetId';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(CampusSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CampusSpace.xs,
+          children: [
+            Text(card.label, style: Theme.of(context).textTheme.titleMedium),
+            TextButton(
+              onPressed: () => context.push(path),
+              child: Text(card.targetLabel),
+            ),
+            if (data.units case final units?)
+              Text(l10n.assistantActionUnits(units)),
+            if (data.joinQueue case final joinQueue?)
+              Text(
+                joinQueue
+                    ? l10n.assistantActionJoinQueue
+                    : l10n.assistantActionSkipQueue,
+              ),
+            if ((data.startsAt, data.timezone) case (final start?, final zone?))
+              Text(l10n.assistantActionStart(start, zone)),
+            if (data.interactionId case final interaction?)
+              SelectableText(l10n.assistantActionInteraction(interaction)),
+            if (data.text case final draftText?) SelectableText(draftText),
+            Text(card.consequence),
+            if (status != null) Text(status),
+            if (widget.error ?? card.failureText case final error?)
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if (card.chatId case final chatId?)
+              TextButton(
+                onPressed: () =>
+                    context.push('/chats/${Uri.encodeComponent(chatId)}'),
+                child: Text(l10n.assistantActionOpenChat),
+              ),
+            if (state == ActionState.proposed)
+              Wrap(
+                spacing: CampusSpace.xs,
+                children: [
+                  FilledButton(
+                    onPressed: widget.onConfirm,
+                    child: Text(
+                      draft
+                          ? l10n.assistantActionSendDraft
+                          : l10n.assistantActionConfirm,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: widget.onEdit,
+                    child: Text(l10n.assistantActionEdit),
+                  ),
+                  TextButton(
+                    onPressed: widget.onReject,
+                    child: Text(l10n.consentCancel),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AssistantNoticeView extends StatelessWidget {
+  const AssistantNoticeView({required this.notice, this.onChoice, super.key});
+
+  final ActionNotice notice;
+  final ValueChanged<AssistantOption>? onChoice;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(notice.text),
+      if (notice.path case final path?)
+        TextButton(
+          onPressed: () => context.push(path),
+          child: Text(context.l10n.assistantActionOpenScreen),
+        ),
+      for (final option in notice.options ?? const <AssistantOption>[])
+        OutlinedButton(
+          onPressed: onChoice == null ? null : () => onChoice!(option),
+          child: Text(option.title),
+        ),
+    ],
+  );
+}
