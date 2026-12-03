@@ -51,6 +51,9 @@ msgstr ""
 msgid "A dispute is opened within 7 days after the disputed event."
 msgstr "Спор открывается в течение 7 дней после спорного события."
 
+msgid "A document notice can only publish the document type and place."
+msgstr "В объявлении о документе можно указать только вид документа и место."
+
 msgid "A dormitory or faculty cannot change its campus city"
 msgstr "Город общежития или факультета изменить нельзя"
 
@@ -295,6 +298,9 @@ msgstr "Уведомление о безопасности аккаунта Ка
 msgid "Campus administrator transition deferred"
 msgstr "Переход администратора Кампуса отложен"
 
+msgid "Campus pass"
+msgstr "Пропуск"
+
 msgid "Cancel my participation"
 msgstr "Отменить своё участие"
 
@@ -460,6 +466,10 @@ msgstr "Удалённый пользователь"
 msgid "Describe the decision in 1 to {max} characters."
 msgstr "Опишите решение: от 1 до {max} символов."
 
+#, python-brace-format
+msgid "Describe the item in up to {length} characters."
+msgstr "Опишите вещь, используя не более {length} символов."
+
 msgid "Describe the item you offer."
 msgstr "Опишите вещь, которую предлагаете."
 
@@ -473,6 +483,9 @@ msgstr "Конфликт ключа устройства"
 msgid "Dispute attachments unavailable"
 msgstr "Вложения спора недоступны"
 
+msgid "Document photos are forbidden"
+msgstr "Фотографии документов запрещены"
+
 msgid "E-mail address already in use"
 msgstr "Адрес электронной почты уже используется"
 
@@ -484,6 +497,10 @@ msgstr "Домен электронной почты не соответству
 
 msgid "Employees have no course."
 msgstr "У сотрудников нет курса."
+
+#, python-brace-format
+msgid "Enter a place of up to {length} characters."
+msgstr "Укажите место, используя не более {length} символов."
 
 msgid "Enter a reason for the price change."
 msgstr "Укажите причину изменения цены."
@@ -584,6 +601,12 @@ msgstr "Неверные варианты времени занятия"
 msgid "Invalid loan period"
 msgstr "Неверный срок займа"
 
+msgid "Invalid lost-and-found date"
+msgstr "Неверная дата потери или находки"
+
+msgid "Invalid lost-and-found place"
+msgstr "Неверное место потери или находки"
+
 msgid "Invalid meeting place"
 msgstr "Неверное место встречи"
 
@@ -595,6 +618,9 @@ msgstr "Некорректная причина неявки."
 
 msgid "Invalid offer"
 msgstr "Неверное предложение"
+
+msgid "Invalid ownership claim"
+msgstr "Неверное описание вещи"
 
 msgid "Invalid purchase deadline"
 msgstr "Неверный дедлайн сбора закупки"
@@ -858,8 +884,14 @@ msgstr ""
 "Откройте соответствующий экран Кампуса и выполните действие "
 "самостоятельно."
 
+msgid "Other document"
+msgstr "Другой документ"
+
 msgid "Outstanding obligations prevent account deletion"
 msgstr "Невыполненные обязательства препятствуют удалению аккаунта"
+
+msgid "Passport"
+msgstr "Паспорт"
 
 msgid "Personal messaging with this user is not available."
 msgstr "Личные сообщения этому пользователю недоступны."
@@ -1052,6 +1084,9 @@ msgstr "В очередь вашего объявления встал новы�
 msgid "Something went wrong on our side. Please try again later."
 msgstr "Что-то пошло не так на нашей стороне. Попробуйте позже."
 
+msgid "Student ID"
+msgstr "Студенческий билет"
+
 msgid "Students must give their course."
 msgstr "Студенту нужно указать курс."
 
@@ -1163,6 +1198,9 @@ msgstr ""
 #, python-brace-format
 msgid "The current volume is {taken} units."
 msgstr "Текущий объём — {taken} ед."
+
+msgid "The date cannot be in the future."
+msgstr "Дата не может быть в будущем."
 
 msgid "The device key is unknown, revoked or belongs to another user."
 msgstr "Ключ устройства неизвестен, отозван или принадлежит другому пользователю."

@@ -358,8 +358,15 @@ class FakeChatApi implements ChatApi {
   Future<ChatOutput> createChat({
     required String recipientId,
     String? listingId,
+    String? interactionId,
   }) async {
-    createCalls.add(ChatInput(recipientId: recipientId, listingId: listingId));
+    createCalls.add(
+      ChatInput(
+        recipientId: recipientId,
+        listingId: listingId,
+        interactionId: interactionId,
+      ),
+    );
     final error = createError;
     if (error != null) {
       createError = null;

@@ -28,6 +28,7 @@ import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
+import '../../features/listings/presentation/create_lost_and_found_screen.dart';
 import '../../features/listings/presentation/event_no_show_screen.dart';
 import '../../features/listings/presentation/event_screen.dart';
 import '../../features/listings/presentation/help_screen.dart';
@@ -276,6 +277,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/help/new',
         builder: (context, state) => const CreateHelpScreen(),
+      ),
+      GoRoute(
+        path: '/lost-and-found/new',
+        builder: (context, state) => const LostAndFoundCreateRoute(),
       ),
       GoRoute(
         path: '/purchase/new',

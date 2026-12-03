@@ -21,12 +21,14 @@ class ListingChatButton extends ConsumerStatefulWidget {
     required this.recipientId,
     required this.listingId,
     this.label,
+    this.interactionId,
     super.key,
   });
 
   final String recipientId;
   final String listingId;
   final String? label;
+  final String? interactionId;
 
   @override
   ConsumerState<ListingChatButton> createState() => _ListingChatButtonState();
@@ -44,7 +46,11 @@ class _ListingChatButtonState extends ConsumerState<ListingChatButton> {
     try {
       final chat = await ref
           .read(chatStarterProvider)
-          .start(recipientId: widget.recipientId, listingId: widget.listingId);
+          .start(
+            recipientId: widget.recipientId,
+            listingId: widget.listingId,
+            interactionId: widget.interactionId,
+          );
       if (!mounted) return;
       await context.push(AppRoutes.chatOf(chat.id));
     } on Object catch (error) {

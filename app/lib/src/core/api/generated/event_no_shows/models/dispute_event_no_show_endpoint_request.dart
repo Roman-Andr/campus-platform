@@ -44,8 +44,8 @@ class EventDisputeOpenInput implements DisputeEventNoShowEndpointRequest {
 sealed class DisputeEventNoShowEndpointRequest {
   factory DisputeEventNoShowEndpointRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches341(json)) "EventDisputeOpenInput",
-      if (_matches346(json)) "Null",
+      if (_matches342(json)) "EventDisputeOpenInput",
+      if (_matches347(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -71,25 +71,25 @@ class DisputeEventNoShowEndpointRequestNull
   Object? toJson() => value;
 }
 
-bool _matches341(Object? value) => (_matches342(value));
-bool _matches342(Object? value) =>
+bool _matches342(Object? value) => (_matches343(value));
+bool _matches343(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("attachment_file_ids") ||
-        _matches343(value["attachment_file_ids"])) &&
+        _matches344(value["attachment_file_ids"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches344(value["reason"])) &&
+        _matches345(value["reason"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(
           const <String>{"attachment_file_ids", "reason"}.contains,
         )) &&
     ((value is Map<String, Object?>));
-bool _matches343(Object? value) =>
-    (value is! List<Object?> || (value.length <= 10)) &&
-    (value is! List<Object?> || value.skip(0).every(_matches345)) &&
-    ((value is List<Object?>));
-bool _matches345(Object? value) => ((value is String));
 bool _matches344(Object? value) =>
+    (value is! List<Object?> || (value.length <= 10)) &&
+    (value is! List<Object?> || value.skip(0).every(_matches346)) &&
+    ((value is List<Object?>));
+bool _matches346(Object? value) => ((value is String));
+bool _matches345(Object? value) =>
     (value is! String || (value.runes.length >= 1)) &&
     ((value is String) || (value == null));
-bool _matches346(Object? value) => ((value == null));
+bool _matches347(Object? value) => ((value == null));

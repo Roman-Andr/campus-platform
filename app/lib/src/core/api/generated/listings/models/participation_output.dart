@@ -23,7 +23,7 @@ class ParticipationOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.responseDueAt,
 
-    /// Whether this application is the selected help executor.
+    /// Whether this is the selected help or lost-and-found response.
     required this.executor,
 
     /// When an accepted item reservation ends; extended to the meeting time once a meeting is scheduled.
@@ -37,6 +37,9 @@ class ParticipationOutput {
 
     /// The item a participant offers for an exchange; null otherwise.
     this.offerDescription,
+
+    /// The private description from a claimant of a found item.
+    this.claimDescription,
 
     /// Units taken in a group purchase; null otherwise.
     this.units,
@@ -117,6 +120,9 @@ class ParticipationOutput {
       offerDescription: json.containsKey("offer_description")
           ? json["offer_description"] as String?
           : null,
+      claimDescription: json.containsKey("claim_description")
+          ? json["claim_description"] as String?
+          : null,
       units: json.containsKey("units")
           ? json["units"] == null
                 ? null
@@ -194,7 +200,7 @@ class ParticipationOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? responseDueAt;
 
-  /// Whether this application is the selected help executor.
+  /// Whether this is the selected help or lost-and-found response.
   final bool executor;
 
   /// When an accepted item reservation ends; extended to the meeting time once a meeting is scheduled.
@@ -208,6 +214,9 @@ class ParticipationOutput {
 
   /// The item a participant offers for an exchange; null otherwise.
   final String? offerDescription;
+
+  /// The private description from a claimant of a found item.
+  final String? claimDescription;
 
   /// Units taken in a group purchase; null otherwise.
   final int? units;
@@ -261,6 +270,7 @@ class ParticipationOutput {
     "return_due_at",
     "overdue",
     "offer_description",
+    "claim_description",
     "units",
     "leave_requested_at",
     "cancelled_by",
@@ -298,6 +308,8 @@ class ParticipationOutput {
     "overdue": this.overdue,
     if (this.offerDescription != null)
       "offer_description": this.offerDescription,
+    if (this.claimDescription != null)
+      "claim_description": this.claimDescription,
     if (this.units != null) "units": this.units,
     if (this.leaveRequestedAt != null)
       "leave_requested_at": this.leaveRequestedAt?.toUtc().toIso8601String(),
