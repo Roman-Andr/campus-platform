@@ -27,7 +27,7 @@ for binary in "$bundle/Contents/MacOS/$executable" \
   "$bundle"/Contents/Frameworks/*.framework/Versions/A/* \
   "$bundle"/Contents/Frameworks/*.dylib; do
   if [[ -f "$binary" ]] && [[ $(file -b "$binary") == *Mach-O* ]]; then
-    lipo -verify_arch arm64 x86_64 "$binary"
+    lipo "$binary" -verify_arch arm64 x86_64
   fi
 done
 
