@@ -1,9 +1,12 @@
 @Timeout(Duration(seconds: 120))
 library;
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/design_system/components/components.dart';
 import 'package:campus/src/features/reviews/presentation/review_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,6 +293,48 @@ void main() {
       expect(backend.stateRequests, greaterThan(before));
     });
 
+    testWidgets(
+      'a write in flight shows progress and guards against duplicates',
+      (tester) async {
+        final backend = FakeReviewBackend();
+        final response = Completer<Uint8List>();
+        final (_, server) = await open(
+          tester,
+          (options) =>
+              options.method == 'POST' && options.path == backend.statePath
+              ? ResponseBody(
+                  Stream.fromFuture(response.future),
+                  201,
+                  headers: {
+                    Headers.contentTypeHeader: [Headers.jsonContentType],
+                  },
+                )
+              : backend.reply(options),
+          reviewPath,
+          viewer: reviewAuthorId,
+        );
+
+        await tester.tap(find.byKey(const Key('review-star-4')));
+        await tester.pump();
+        final submit = find.byKey(const Key('review-submit'));
+        await tester.tap(submit);
+        await settle(tester, steps: 3);
+        expect(tester.widget<BusyAction>(submit).busy, isTrue);
+        expect(find.text('Sending…'), findsOneWidget);
+
+        await tester.tap(submit);
+        await settle(tester, steps: 3);
+        expect(sentTo(server, 'POST', backend.statePath), hasLength(1));
+
+        backend.write(rating: 4, tags: [], text: null);
+        response.complete(
+          Uint8List.fromList(utf8.encode(jsonEncode(backend.state()))),
+        );
+        await settle(tester);
+        expect(find.byKey(const Key('review-waiting')), findsOneWidget);
+      },
+    );
+
     testWidgets('a repeat after a lost connection keeps the idempotency key', (
       tester,
     ) async {
@@ -329,6 +374,59 @@ void main() {
   });
 
   group('before the reveal', () {
+    testWidgets(
+      'private counterpart content is absent from widgets and semantics',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final backend = FakeReviewBackend()
+          ..canReview = false
+          ..canEdit = true
+          ..mine = reviewJson()
+          ..theirs = reviewJson(
+            authorName: 'Private author',
+            text: 'Private review text',
+            reply: reviewReplyJson(text: 'Private reply text'),
+          );
+        await open(tester, backend.reply, reviewPath, viewer: reviewAuthorId);
+
+        expect(find.byKey(const Key('review-waiting')), findsOneWidget);
+        for (final text in [
+          'Private author',
+          'Private review text',
+          'Private reply text',
+        ]) {
+          expect(find.text(text), findsNothing);
+          expect(find.bySemanticsLabel(RegExp(text)), findsNothing);
+        }
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('moderated content is hidden even on the author screen', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final backend = FakeReviewBackend()
+        ..canReview = false
+        ..revealed = true
+        ..mine = reviewJson(
+          hidden: true,
+          publishedAt: '2026-11-21T12:00:00Z',
+          text: 'Moderated body',
+          reply: reviewReplyJson(text: 'Moderated reply'),
+        );
+      await open(tester, backend.reply, reviewPath, viewer: reviewAuthorId);
+
+      expect(find.byKey(const Key('review-unavailable')), findsOneWidget);
+      expect(find.byKey(const Key('review-mine')), findsNothing);
+      expect(find.text('Moderated body'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Moderated body|Moderated reply')),
+        findsNothing,
+      );
+      semantics.dispose();
+    });
+
     testWidgets('the own review is shown and waits for the other side', (
       tester,
     ) async {

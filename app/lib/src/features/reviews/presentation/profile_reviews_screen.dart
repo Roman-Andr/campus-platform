@@ -1,15 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/photos/photo_image.dart';
 import '../../../core/realtime/realtime_status_view.dart';
-import '../../../core/widgets/api_error_view.dart';
+import '../../../core/router/app_router.dart';
 import '../../profile/application/my_profile.dart';
 import '../../profile/application/profile_reputation.dart';
 import '../../profile/presentation/profile_reputation_section.dart';
+import '../../public_profile/application/public_profile.dart';
+import '../../public_profile/domain/public_profile.dart';
 import '../application/review.dart';
 import '../domain/review.dart';
 import 'review_view.dart';
@@ -39,10 +45,12 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
   Future<void> _refresh() async {
     setState(() => _moreError = null);
     ref.invalidate(profileReputationProvider(widget.userId));
+    ref.invalidate(publicProfileProvider(widget.userId));
     await ref.read(_provider.notifier).sync();
   }
 
   Future<void> _more() async {
+    if (_loadingMore) return;
     setState(() {
       _loadingMore = true;
       _moreError = null;
@@ -64,9 +72,11 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
     final me = ref.watch(myProfileProvider).value;
     final own = me != null && me.id == widget.userId;
     final reviews = ref.watch(_provider);
-    final published = reviews.value?.items.where(
-      (review) => !review.hidden && review.publishedAt != null,
-    );
+    final page = reviews.asData?.value;
+    final published = page?.items.where(reviewIsPublic);
+    final profile = me != null && !own
+        ? ref.watch(publicProfileProvider(widget.userId)).asData?.value
+        : null;
     final timezone = me?.cityTimezone;
     final city = ref
         .watch(citiesProvider)
@@ -74,67 +84,106 @@ class _ProfileReviewsScreenState extends ConsumerState<ProfileReviewsScreen> {
         ?.where((place) => place.id == me?.cityId)
         .firstOrNull
         ?.name;
-    String cityTime(DateTime instant) =>
-        reviewTimeLabel(l, instant, timezone: timezone, city: city);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          own ? l.profileReviewsTitle : l.profileReputationAndReviews,
+    final deviceLocation = ref.watch(reviewDeviceLocationProvider);
+    String cityTime(DateTime instant) => reviewTimeLabel(
+      l,
+      instant,
+      timezone: timezone,
+      city: city,
+      deviceLocation: deviceLocation,
+    );
+    final loaded = page != null;
+    return FlowScaffold(
+      title: own ? l.profileReviewsTitle : l.profileParticipantReviewsTitle,
+      titleInAppBar: true,
+      contentPadding: CampusSpace.page,
+      pinFooter: true,
+      wrapBody: loaded ? (body) => RealtimeStatusBanner(child: body) : null,
+      onRefresh: loaded ? _refresh : null,
+      footer: [
+        if (reviews.hasError)
+          FilledButton(
+            onPressed: () => ref.invalidate(_provider),
+            child: Text(l.errorRetry),
+          )
+        else if (page?.nextPage != null)
+          BusyAction(
+            key: const Key('profile-reviews-more'),
+            busy: _loadingMore,
+            label: _moreError == null ? l.profileReviewsMore : l.errorRetry,
+            onPressed: () => unawaited(_more()),
+          ),
+      ],
+      children: [
+        if (profile != null) _ReviewsProfile(profile: profile),
+        if (loaded) ...[
+          if (own) Text(l.profileReviewsIntro),
+          if (published == null || published.isEmpty)
+            InlineNotice(
+              key: const Key('profile-reviews-empty'),
+              message: l.profileReviewsEmpty,
+              leadingIcon: Icons.chat_bubble_outline,
+              liveRegion: false,
+            )
+          else ...[
+            SectionHeading(title: l.profileReviewsPublishedTitle),
+            for (final review in published)
+              ReviewView(
+                key: Key('profile-review-${review.id}'),
+                review: review,
+                cityTime: cityTime,
+                showOwner: true,
+                reportable: me != null && review.authorId != me.id,
+              ),
+          ],
+          if (_moreError case final error?)
+            InlineNotice(
+              key: const Key('profile-reviews-error'),
+              message: error,
+              tone: NoticeTone.error,
+            ),
+          if (me != null && !own)
+            ProfileReputationSection(userId: widget.userId),
+        ] else if (reviews case AsyncError(:final error))
+          InlineNotice(
+            message: reviewFailureMessage(l, error),
+            tone: NoticeTone.error,
+          )
+        else
+          LinearProgressIndicator(semanticsLabel: l.profileReviews),
+      ],
+    );
+  }
+}
+
+class _ReviewsProfile extends ConsumerWidget {
+  const _ReviewsProfile({required this.profile});
+
+  final PublicProfile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photo = profile.limited ? null : profile.photoUrl;
+    return AccentSurface(
+      onTap: () => context.push(AppRoutes.userProfileOf(profile.id)),
+      child: DefaultTextStyle.merge(
+        style: Theme.of(context).textTheme.titleMedium,
+        child: AuthorRow(
+          avatarRadius: CampusSpace.xl,
+          data: AuthorViewData(
+            name: profile.name,
+            detail: context.l10n.profileReviewsPublishedSubtitle,
+            redactedLabel: context.l10n.publicProfileTitle,
+            image: photo == null
+                ? null
+                : ref.watch(photoImageProvider)(
+                    photo,
+                    cacheKey: 'review-profile:${profile.id}:$photo',
+                  ),
+          ),
+          trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
         ),
       ),
-      body: switch (reviews) {
-        AsyncData(value: final page) => RealtimeStatusBanner(
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: CampusSpace.page,
-              children: [
-                if (me != null && !own)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: CampusSpace.md),
-                    child: ProfileReputationSection(userId: widget.userId),
-                  ),
-                if (own) ...[
-                  Text(l.profileReviewsIntro),
-                  const SizedBox(height: CampusSpace.sm),
-                ],
-                if (published == null || published.isEmpty)
-                  Text(
-                    l.profileReviewsEmpty,
-                    key: const Key('profile-reviews-empty'),
-                  )
-                else
-                  for (final review in published)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: ReviewView(
-                        key: Key('profile-review-${review.id}'),
-                        review: review,
-                        cityTime: cityTime,
-                        showOwner: true,
-                        reportable: me != null && review.authorId != me.id,
-                      ),
-                    ),
-                if (_moreError != null)
-                  Text(_moreError!, key: const Key('profile-reviews-error')),
-                if (page.nextPage != null)
-                  TextButton(
-                    key: const Key('profile-reviews-more'),
-                    onPressed: _loadingMore ? null : () => unawaited(_more()),
-                    child: Text(l.profileReviewsMore),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        AsyncError(:final error) => ApiErrorView(
-          error: error,
-          message: reviewFailureMessage,
-          onRetry: () => ref.invalidate(_provider),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
     );
   }
 }

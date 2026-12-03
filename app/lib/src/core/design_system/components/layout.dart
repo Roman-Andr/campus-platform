@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../foundations/tokens.dart';
+import '../theme/campus_colors.dart';
 
 class SectionHeading extends StatelessWidget {
   const SectionHeading({required this.title, this.action, super.key});
@@ -49,17 +50,20 @@ class BottomActions extends StatelessWidget {
 }
 
 class CampusAvatar extends StatelessWidget {
-  const CampusAvatar({required this.label, this.image, super.key});
+  const CampusAvatar({required this.label, this.image, this.radius, super.key});
   final String label;
   final ImageProvider? image;
+  final double? radius;
   @override
   Widget build(BuildContext context) => Semantics(
     label: label,
     image: true,
     child: ExcludeSemantics(
       child: CircleAvatar(
-        backgroundImage: image,
-        child: image == null ? const Icon(Icons.person_outline) : null,
+        radius: radius,
+        foregroundImage: image,
+        onForegroundImageError: image == null ? null : (error, stack) {},
+        child: const Icon(Icons.person_outline),
       ),
     ),
   );
@@ -90,3 +94,29 @@ Future<T?> showCampusDialog<T>({
   animationStyle: CampusMotion.modalStyle(context),
   builder: builder,
 );
+
+/// A softly tinted surface for the context or identity at the head of a flow.
+class AccentSurface extends StatelessWidget {
+  const AccentSurface({required this.child, this.onTap, super.key});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(CampusGeometry.cardRadius);
+    return Material(
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: CampusColors.accentGradient(Theme.of(context).colorScheme),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: CampusSpace.page, child: child),
+        ),
+      ),
+    );
+  }
+}

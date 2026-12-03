@@ -8,15 +8,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
-import '../../../core/widgets/api_error_view.dart';
 import '../../listings/application/listings.dart'
     show listingProvider, refreshInteractionLists;
 import '../../profile/application/my_profile.dart';
 import '../../profile/application/profile_reputation.dart';
 import '../application/review.dart';
 import '../domain/review.dart';
+import 'review_composer.dart';
+import 'review_interaction_header.dart';
 import 'review_view.dart';
 
 /// Route of the review of [interactionId] of [listingId].
@@ -67,47 +71,27 @@ class ReviewSummary extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final oneWay = kind == 'event';
-    return Card(
-      key: Key('review-summary-${item.id}'),
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
+      child: AccentSurface(
+        key: Key('review-summary-${item.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.rate_review_outlined,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    l.reviewSummaryTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
+            SectionHeading(title: l.reviewSummaryTitle),
             Text(
               oneWay && organizer
                   ? l.reviewSummaryOrganizerHint
                   : l.reviewSummaryHint,
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: Key('review-open-${item.id}'),
-                onPressed: () => context.push(
-                  reviewPath(item.listingId, item.id),
-                  extra: organizer ? item.participantName : null,
-                ),
-                icon: const Icon(Icons.star_outline, size: 18),
-                label: Text(l.reviewSummaryAction),
+            TextButton.icon(
+              key: Key('review-open-${item.id}'),
+              onPressed: () => context.push(
+                reviewPath(item.listingId, item.id),
+                extra: organizer ? item.participantName : null,
               ),
+              icon: const Icon(Icons.rate_review_outlined),
+              label: Text(l.reviewSummaryAction),
             ),
           ],
         ),
@@ -267,10 +251,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       });
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() {
-        _editing = false;
-        _error = reviewFailureMessage(l, error);
-      });
+      setState(() => _error = reviewFailureMessage(l, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -320,22 +301,30 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     });
     final review = ref.watch(_provider);
     final listing = ref.watch(listingProvider(widget.listingId)).value;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.reviewTitle)),
-      body: switch (review) {
-        AsyncData(value: final state) => RealtimeStatusBanner(
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            child: _content(state, listing, l),
+    if (review case AsyncData(value: final state)) {
+      return _content(state, listing, l);
+    }
+    return FlowScaffold(
+      title: l.reviewTitle,
+      titleInAppBar: true,
+      contentPadding: CampusSpace.page,
+      pinFooter: true,
+      footer: [
+        if (review.hasError)
+          FilledButton(
+            onPressed: () => ref.invalidate(_provider),
+            child: Text(l.errorRetry),
           ),
-        ),
-        AsyncError(:final error) => ApiErrorView(
-          error: error,
-          message: reviewFailureMessage,
-          onRetry: () => ref.invalidate(_provider),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      ],
+      children: [
+        if (review case AsyncError(:final error))
+          InlineNotice(
+            message: reviewFailureMessage(l, error),
+            tone: NoticeTone.error,
+          )
+        else
+          LinearProgressIndicator(semanticsLabel: l.reviewTitle),
+      ],
     );
   }
 
@@ -344,115 +333,121 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     ListingOutput? listing,
     AppLocalizations l,
   ) {
-    final config = ref.watch(reviewConfigProvider);
-    final cityTime = reviewCityTime(listing, l);
+    final cityTime = reviewCityTime(
+      listing,
+      l,
+      deviceLocation: ref.watch(reviewDeviceLocationProvider),
+    );
     final phase = reviewPhaseOf(state);
     final mine = reviewMine(state);
     final editing = _editing && phase == ReviewPhase.editable;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          state.oneWay ? l.reviewIntroOneWay : l.reviewIntro,
-          key: const Key('review-intro'),
-        ),
-        const SizedBox(height: 12),
-        if (_message != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(_message!, key: const Key('review-result')),
-          ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              key: const Key('review-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        if (mine != null) ...[
-          ReviewView(
-            key: const Key('review-mine'),
-            title: l.reviewOwnTitle,
-            review: mine,
-            cityTime: cityTime,
-          ),
-          const SizedBox(height: 8),
-        ],
-        switch (phase) {
-          ReviewPhase.waiting => _waiting(state, l, cityTime),
-          ReviewPhase.form => _form(state, l, config, editing: false),
-          ReviewPhase.editable when editing => _form(
-            state,
-            l,
-            config,
-            editing: true,
-          ),
-          ReviewPhase.editable => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _waiting(state, l, cityTime),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('review-edit'),
-                onPressed: mine == null ? null : () => _startEditing(mine),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(l.reviewEdit),
-              ),
-            ],
-          ),
-          ReviewPhase.revealed => _revealed(state, l, cityTime),
-          ReviewPhase.unavailable => Text(
-            reviewUnavailableText(l, state, cityTime: cityTime),
-            key: const Key('review-unavailable'),
-          ),
-        },
-        const SizedBox(height: 16),
-        TextButton.icon(
+    final composing = phase == ReviewPhase.form || editing;
+    final intro = state.oneWay
+        ? (state.canReview ? l.reviewEventPublication : l.reviewIntroOneWay)
+        : l.reviewIntro;
+    return FlowScaffold(
+      title: composing && !editing ? l.reviewComposeTitle : l.reviewTitle,
+      titleInAppBar: true,
+      contentPadding: CampusSpace.page,
+      wrapBody: (body) => RealtimeStatusBanner(child: body),
+      onRefresh: _refresh,
+      pinFooter: true,
+      appBarActions: [
+        IconButton(
           key: const Key('review-refresh'),
           onPressed: _busy ? null : () => unawaited(_refresh()),
           icon: const Icon(Icons.refresh),
-          label: Text(l.reviewRefresh),
+          tooltip: l.reviewRefresh,
         ),
       ],
-    );
-  }
-
-  /// The waiting notice of an own review that is not revealed yet.
-  Widget _waiting(
-    ReviewStateOutput state,
-    AppLocalizations l,
-    String Function(DateTime instant) cityTime,
-  ) {
-    final closesAt = state.windowClosesAt;
-    return _Notice(
-      key: const Key('review-waiting'),
-      icon: Icons.visibility_off_outlined,
-      text: closesAt == null
-          ? l.reviewWaiting
-          : l.reviewWaitingUntil(cityTime(closesAt)),
-    );
-  }
-
-  /// The published reviews; the answer of the addressee is written here.
-  Widget _revealed(
-    ReviewStateOutput state,
-    AppLocalizations l,
-    String Function(DateTime instant) cityTime,
-  ) {
-    final theirs = reviewTheirs(state);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      footer: [
+        if (composing)
+          BusyAction(
+            key: const Key('review-submit'),
+            label: _busy
+                ? l.reviewSending
+                : (editing ? l.reviewSave : l.reviewSubmit),
+            busy: _busy,
+            onPressed: () => unawaited(_submit(state)),
+          )
+        else if (phase == ReviewPhase.editable && mine != null)
+          FilledButton(
+            key: const Key('review-edit'),
+            onPressed: _busy ? null : () => _startEditing(mine),
+            child: Text(l.reviewEdit),
+          ),
+      ],
       children: [
-        _Notice(
-          key: const Key('review-revealed'),
-          icon: Icons.visibility_outlined,
-          text: theirs == null ? l.reviewPublishedOwn : l.reviewRevealed,
+        if (_message != null)
+          InlineNotice(
+            key: const Key('review-result'),
+            message: _message!,
+            tone: NoticeTone.success,
+          ),
+        if (_error != null)
+          InlineNotice(
+            key: const Key('review-error'),
+            message: _error!,
+            tone: NoticeTone.error,
+          ),
+        ReviewInteractionHeader(
+          listing: listing,
+          kind: state.kind,
+          completed: state.completedAt == null
+              ? null
+              : cityTime(state.completedAt!),
         ),
-        if (theirs != null) ...[
-          const SizedBox(height: 8),
+        if (composing)
+          ReviewComposer(
+            key: const Key('review-form'),
+            rating: _rating,
+            availableTags: state.tags,
+            selectedTags: _tags,
+            controller: _textController,
+            textMaxLength: ref.watch(reviewConfigProvider).textMaxLength,
+            busy: _busy,
+            onRatingChanged: (rating) => setState(() => _rating = rating),
+            onTagChanged: (code, selected) => setState(() {
+              if (selected) {
+                _tags.add(code);
+              } else {
+                _tags.remove(code);
+              }
+            }),
+          )
+        else
+          switch (phase) {
+            ReviewPhase.waiting ||
+            ReviewPhase.editable => _waiting(state, l, cityTime),
+            ReviewPhase.revealed => _publicationNotice(state, l),
+            _ => InlineNotice(
+              key: const Key('review-unavailable'),
+              message: reviewUnavailableText(l, state, cityTime: cityTime),
+              leadingIcon: Icons.block_outlined,
+            ),
+          },
+        if (composing || state.oneWay)
+          InlineNotice(
+            key: const Key('review-intro'),
+            message: intro,
+            tone: composing && !state.oneWay
+                ? NoticeTone.warning
+                : NoticeTone.information,
+            leadingIcon: composing && !state.oneWay
+                ? Icons.schedule
+                : Icons.info_outline,
+            liveRegion: false,
+          ),
+        if (mine != null && !mine.hidden && !composing)
+          ReviewView(
+            key: const Key('review-mine'),
+            title: l.reviewOwnTitle,
+            ownDraft: true,
+            review: mine,
+            cityTime: cityTime,
+          ),
+        if (reviewTheirs(state) case final theirs?
+            when phase == ReviewPhase.revealed) ...[
           ReviewView(
             key: const Key('review-theirs'),
             title: l.reviewTheirsTitle,
@@ -461,146 +456,64 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
             showOwner: true,
             reportable: true,
           ),
-          const SizedBox(height: 8),
           if (state.canReply) _replyForm(l, state),
         ],
       ],
     );
   }
 
-  Widget _replyForm(AppLocalizations l, ReviewStateOutput state) {
-    final config = ref.watch(reviewConfigProvider);
-    return Column(
-      key: const Key('review-reply-form'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.reviewReplyTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        TextField(
-          key: const Key('review-reply-text'),
-          controller: _replyController,
-          maxLength: config.textMaxLength,
-          maxLines: 3,
-          textInputAction: TextInputAction.newline,
-          decoration: InputDecoration(
-            labelText: l.reviewReplyLabel,
-            helperText: l.reviewReplyHint,
-          ),
-        ),
-        FilledButton.icon(
-          key: const Key('review-reply-submit'),
-          onPressed: _busy ? null : () => unawaited(_reply(state)),
-          icon: const Icon(Icons.reply_outlined),
-          label: Text(l.reviewReplyAction),
-        ),
-      ],
-    );
-  }
-
-  Widget _form(
+  Widget _waiting(
     ReviewStateOutput state,
     AppLocalizations l,
-    ReviewConfig config, {
-    required bool editing,
-  }) {
-    return Column(
-      key: const Key('review-form'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l.reviewRatingLabel),
-        Row(
-          children: [
-            for (var star = 1; star <= 5; star++)
-              IconButton(
-                key: Key('review-star-$star'),
-                tooltip: l.reviewRatingOf(star),
-                onPressed: _busy ? null : () => setState(() => _rating = star),
-                icon: Icon(
-                  star <= _rating ? Icons.star : Icons.star_border,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            const SizedBox(width: 8),
-            if (_rating > 0) Text(l.reviewRatingOf(_rating)),
-          ],
-        ),
-        if (state.tags.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(l.reviewTagsLabel),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final code in state.tags)
-                FilterChip(
-                  key: Key('review-tag-$code'),
-                  label: Text(reviewTagName(l, code)),
-                  selected: _tags.contains(code),
-                  onSelected: _busy
-                      ? null
-                      : (selected) => setState(() {
-                          if (selected) {
-                            _tags.add(code);
-                          } else {
-                            _tags.remove(code);
-                          }
-                        }),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('review-text'),
-          controller: _textController,
-          maxLength: config.textMaxLength,
-          maxLines: 5,
-          textInputAction: TextInputAction.newline,
-          decoration: InputDecoration(
-            labelText: l.reviewTextLabel,
-            helperText: l.reviewTextHint,
-          ),
-        ),
-        FilledButton.icon(
-          key: const Key('review-submit'),
-          onPressed: _busy ? null : () => unawaited(_submit(state)),
-          icon: const Icon(Icons.send_outlined),
-          label: Text(editing ? l.reviewSave : l.reviewSubmit),
-        ),
-      ],
+    String Function(DateTime instant) cityTime,
+  ) {
+    final closesAt = state.windowClosesAt;
+    return InlineNotice(
+      key: const Key('review-waiting'),
+      leadingIcon: Icons.schedule,
+      tone: NoticeTone.warning,
+      message: closesAt == null
+          ? l.reviewWaiting
+          : l.reviewWaitingUntil(cityTime(closesAt)),
     );
   }
-}
 
-/// A highlighted fact about the state: a hidden review or the reveal.
-class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, super.key});
+  Widget _publicationNotice(ReviewStateOutput state, AppLocalizations l) =>
+      InlineNotice(
+        key: const Key('review-revealed'),
+        leadingIcon: Icons.visibility_outlined,
+        tone: NoticeTone.success,
+        message: reviewTheirs(state) == null
+            ? l.reviewPublishedOwn
+            : l.reviewRevealed,
+      );
 
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      color: scheme.secondaryContainer,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Icon(icon, color: scheme.onSecondaryContainer),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(color: scheme.onSecondaryContainer),
-              ),
-            ),
-          ],
-        ),
+  Widget _replyForm(AppLocalizations l, ReviewStateOutput state) {
+    final config = ref.watch(reviewConfigProvider);
+    return FormSection(
+      key: const Key('review-reply-form'),
+      title: l.reviewReplyTitle,
+      description: l.reviewReplyHint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CampusSpace.sm,
+        children: [
+          TextField(
+            key: const Key('review-reply-text'),
+            controller: _replyController,
+            maxLength: config.textMaxLength,
+            maxLines: 3,
+            readOnly: _busy,
+            textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(labelText: l.reviewReplyLabel),
+          ),
+          BusyAction(
+            key: const Key('review-reply-submit'),
+            busy: _busy,
+            label: _busy ? l.reviewSending : l.reviewReplyAction,
+            onPressed: () => unawaited(_reply(state)),
+          ),
+        ],
       ),
     );
   }

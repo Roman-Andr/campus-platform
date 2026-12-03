@@ -12,6 +12,8 @@ class InlineNotice extends StatelessWidget {
     this.tone = NoticeTone.information,
     this.title,
     this.leadingIcon,
+    this.titleWeight,
+    this.liveRegion = true,
     this.action,
     super.key,
   });
@@ -19,6 +21,8 @@ class InlineNotice extends StatelessWidget {
   final NoticeTone tone;
   final String? title;
   final IconData? leadingIcon;
+  final FontWeight? titleWeight;
+  final bool liveRegion;
   final Widget? action;
 
   @override
@@ -48,7 +52,7 @@ class InlineNotice extends StatelessWidget {
       ),
     };
     return Semantics(
-      liveRegion: true,
+      liveRegion: liveRegion,
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(CampusGeometry.controlRadius),
@@ -70,7 +74,7 @@ class InlineNotice extends StatelessWidget {
                         title,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: foreground,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: titleWeight,
                         ),
                       ),
                     Text(message, style: TextStyle(color: foreground)),

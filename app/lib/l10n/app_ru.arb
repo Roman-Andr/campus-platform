@@ -3710,7 +3710,7 @@
   "@reviewSummaryAction": {"description": "Кнопка карточки отзыва."},
   "reviewTitle": "Отзыв",
   "@reviewTitle": {"description": "Заголовок экрана отзыва."},
-  "reviewIntro": "Оценка, готовые теги и необязательный текст. Отзыв второй стороны скрыт до взаимного раскрытия.",
+  "reviewIntro": "Взаимные отзывы раскрываются после второго отзыва или по истечении срока.",
   "@reviewIntro": {"description": "Пояснение к форме отзыва во взаимном сценарии."},
   "reviewIntroOneWay": "Участники мероприятия оценивают организатора; организатор отвечает на отзывы и свой не пишет.",
   "@reviewIntroOneWay": {"description": "Пояснение к отзыву мероприятия: сценарий односторонний."},
@@ -3722,13 +3722,13 @@
   "@reviewTagsNone": {"description": "Отзыв без готовых тегов."},
   "reviewRatingOf": "{rating} из 5",
   "@reviewRatingOf": {"description": "Оценка в звёздах.", "placeholders": {"rating": {"type": "int"}}},
-  "reviewTextLabel": "Текст отзыва",
+  "reviewTextLabel": "Комментарий (необязательно)",
   "@reviewTextLabel": {"description": "Подпись поля текста отзыва."},
   "reviewTextHint": "Необязательно",
   "@reviewTextHint": {"description": "Подсказка необязательного текста отзыва."},
-  "reviewTagsLabel": "Что запомнилось",
+  "reviewTagsLabel": "Что запомнилось?",
   "@reviewTagsLabel": {"description": "Подпись выбора готовых тегов."},
-  "reviewRatingLabel": "Оценка",
+  "reviewRatingLabel": "Как всё прошло?",
   "@reviewRatingLabel": {"description": "Подпись выбора оценки звёздами."},
   "reviewRatingRequired": "Поставьте оценку от 1 до 5.",
   "@reviewRatingRequired": {"description": "Оценка не выбрана перед отправкой."},
@@ -3898,7 +3898,7 @@
   "@profileReputationFewRatings": {
     "description": "Label for the server state few_reviews."
   },
-  "profileReputationRating": "Рейтинг {rating}",
+  "profileReputationRating": "Рейтинг {rating} из 5",
   "@profileReputationRating": {
     "description": "Server-computed rating out of five.",
     "placeholders": {
@@ -4581,5 +4581,90 @@
   "confirmationCodePrompt": "Введите шестизначный код",
   "@confirmationCodePrompt": {"description": "Text in the six-digit interaction confirmation flow."},
   "confirmationCodeScan": "Сканировать камерой",
-  "@confirmationCodeScan": {"description": "Text in the six-digit interaction confirmation flow."}
+  "@confirmationCodeScan": {"description": "Text in the six-digit interaction confirmation flow."},
+  "reviewComposeTitle": "Оставить отзыв",
+  "@reviewComposeTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewPublishedLabel": "Опубликован",
+  "@reviewPublishedLabel": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewSending": "Отправляем…",
+  "@reviewSending": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewEventPublication": "Участники оценивают организатора. Отзыв о мероприятии публикуется сразу.",
+  "@reviewEventPublication": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileParticipantReviewsTitle": "Отзывы участника",
+  "@profileParticipantReviewsTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedTitle": "Отзывы о взаимодействиях",
+  "@profileReviewsPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedSubtitle": "Опубликованные отзывы и ответы",
+  "@profileReviewsPublishedSubtitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustTitle": "Доверие в сообществе",
+  "@profileReputationTrustTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustBody": "Отзывы помогают понять, как проходят взаимодействия в Кампусе.",
+  "@profileReputationTrustBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationHow": "Из чего складывается рейтинг",
+  "@profileReputationHow": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedTitle": "Завершённые взаимодействия",
+  "@profileReputationPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedBody": "Учитываются опубликованные оценки по завершённым взаимодействиям. Для оценок между одной парой действует месячный лимит.",
+  "@profileReputationPublishedBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingTitle": "Подтверждённая встреча",
+  "@profileReputationMeetingTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingBody": "Способ подтверждения взаимодействия влияет на вес оценки.",
+  "@profileReputationMeetingBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteTitle": "Взаимодействие без встречи",
+  "@profileReputationRemoteTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteBody": "Оценки за некоторые взаимодействия без очной встречи тоже учитываются, если выполнение подтверждено.",
+  "@profileReputationRemoteBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationEligibilityBody": "Рейтинг появляется, когда накопится достаточно подходящих оценок. Их число может отличаться от числа опубликованных отзывов.",
+  "@profileReputationEligibilityBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRatingCount": "{count, plural, one{{count} оценка учтена} few{{count} оценки учтены} many{{count} оценок учтено} other{Учтено оценок: {count}}}",
+  "@profileReputationRatingCount": {
+    "description": "Reviews and reputation presentation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewExchangeScenario": "Обмен вещами",
+  "reviewLoanScenario": "Вещь во временное пользование",
+  "reviewGiveawayScenario": "Передача вещи",
+  "reviewTextPlaceholder": "Расскажите, как всё прошло",
+  "@reviewExchangeScenario": {"description": "The exchange scenario on a review."},
+  "@reviewLoanScenario": {"description": "The loan scenario on a review."},
+  "@reviewGiveawayScenario": {"description": "The giveaway scenario on a review."},
+  "@reviewTextPlaceholder": {"description": "Prompt for the optional review comment."}
 }

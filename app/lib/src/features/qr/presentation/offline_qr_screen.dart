@@ -478,6 +478,7 @@ class _OfflineQrResult extends StatelessWidget {
           message: description,
           tone: tone,
           leadingIcon: icon,
+          titleWeight: FontWeight.w700,
         ),
         const SizedBox(height: CampusSpace.sm),
         Card(

@@ -3845,7 +3845,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewIntro =>
-      'A rating, ready-made tags and optional text. The review of the other side stays hidden until the mutual reveal.';
+      'Mutual reviews are revealed after both sides write a review or the review window closes.';
 
   @override
   String get reviewIntroOneWay =>
@@ -3866,16 +3866,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reviewTextLabel => 'Review text';
+  String get reviewTextLabel => 'Comment (optional)';
 
   @override
   String get reviewTextHint => 'Optional';
 
   @override
-  String get reviewTagsLabel => 'What stood out';
+  String get reviewTagsLabel => 'What stood out?';
 
   @override
-  String get reviewRatingLabel => 'Rating';
+  String get reviewRatingLabel => 'How did it go?';
 
   @override
   String get reviewRatingRequired => 'Choose a rating from 1 to 5.';
@@ -4161,7 +4161,7 @@ class AppLocalizationsEn extends AppLocalizations {
         );
     final String ratingString = ratingNumberFormat.format(rating);
 
-    return 'Rating $ratingString';
+    return 'Rating $ratingString out of 5';
   }
 
   @override
@@ -4819,4 +4819,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get confirmationCodeScan => 'Scan with camera';
+
+  @override
+  String get reviewComposeTitle => 'Leave a review';
+
+  @override
+  String get reviewPublishedLabel => 'Published';
+
+  @override
+  String get reviewSending => 'Sending…';
+
+  @override
+  String get reviewEventPublication =>
+      'Participants review the organiser. Event reviews are published immediately.';
+
+  @override
+  String get profileParticipantReviewsTitle => 'Member reviews';
+
+  @override
+  String get profileReviewsPublishedTitle => 'Interaction reviews';
+
+  @override
+  String get profileReviewsPublishedSubtitle => 'Published reviews and replies';
+
+  @override
+  String get profileReputationTrustTitle => 'Trust in the community';
+
+  @override
+  String get profileReputationTrustBody =>
+      'Reviews help you understand how interactions go in Campus.';
+
+  @override
+  String get profileReputationHow => 'How ratings work';
+
+  @override
+  String get profileReputationPublishedTitle => 'Completed interactions';
+
+  @override
+  String get profileReputationPublishedBody =>
+      'Published ratings from completed interactions count toward the rating. A monthly limit applies to ratings between each pair of people.';
+
+  @override
+  String get profileReputationMeetingTitle => 'Confirmed meeting';
+
+  @override
+  String get profileReputationMeetingBody =>
+      'The way the interaction was confirmed affects the weight of its rating.';
+
+  @override
+  String get profileReputationRemoteTitle =>
+      'Interaction without an in-person meeting';
+
+  @override
+  String get profileReputationRemoteBody =>
+      'Some interactions without an in-person meeting can also count if their completion is confirmed.';
+
+  @override
+  String get profileReputationEligibilityBody =>
+      'A rating appears once there are enough eligible ratings. Their number can differ from the number of published reviews.';
+
+  @override
+  String profileReputationRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eligible ratings',
+      one: '$count eligible rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewExchangeScenario => 'Item exchange';
+
+  @override
+  String get reviewLoanScenario => 'Item loan';
+
+  @override
+  String get reviewGiveawayScenario => 'Item giveaway';
+
+  @override
+  String get reviewTextPlaceholder => 'Tell us how it went';
 }

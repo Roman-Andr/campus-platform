@@ -2,9 +2,11 @@ import 'dart:ui' show Locale;
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations.dart';
+import 'package:campus/src/core/time/city_time.dart';
 import 'package:campus/src/features/reviews/domain/review.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'fixtures.dart';
 
@@ -15,8 +17,28 @@ void main() {
   });
   final l = lookupAppLocalizations(const Locale('en'));
   final ru = lookupAppLocalizations(const Locale('ru'));
-  String cityTime(DateTime instant) =>
-      reviewTimeLabel(l, instant, timezone: 'Europe/Moscow');
+  String cityTime(DateTime instant) => reviewTimeLabel(
+    l,
+    instant,
+    timezone: 'Europe/Moscow',
+    deviceLocation: cityLocation('Europe/Moscow'),
+  );
+
+  test('without a city the review time uses the device calendar date', () {
+    final instant = DateTime.utc(2026, 11, 20, 22);
+    expect(
+      reviewTimeLabel(ru, instant, deviceLocation: tz.UTC),
+      '20.11.2026, 22:00',
+    );
+    expect(
+      reviewTimeLabel(
+        ru,
+        instant,
+        deviceLocation: cityLocation('Europe/Moscow'),
+      ),
+      '21.11.2026, 01:00',
+    );
+  });
 
   group('the entry card of a review', () {
     test('is offered only after the interaction is completed', () {
@@ -144,6 +166,7 @@ void main() {
           id: 'review-theirs',
           author: reviewParticipantId,
           authorName: 'Petr Petrov',
+          publishedAt: '2026-11-21T12:00:00Z',
           reply: reviewReplyJson(),
         ),
       );
