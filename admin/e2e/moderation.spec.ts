@@ -37,7 +37,7 @@ async function decide(page: Page, lang: Language, path: string, action: string, 
   await submit.click();
   expect((await decided).status()).toBe(200);
   await expect(page.getByText(queue.saved)).toBeVisible();
-  await expect(page.getByText(reason, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${queue.justification} · ${reason}`, { exact: true })).toBeVisible();
 }
 
 test('limits message evidence to the complaint and sends an appeal to another reviewer', async ({

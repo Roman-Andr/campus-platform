@@ -45,13 +45,17 @@ test('assigns one scoped role on retry and denies a moderator through UI and API
   await page.getByRole('button', { name: users.find }).click();
   const row = page.getByRole('row').filter({ hasText: student.email });
   await row.getByRole('link').click();
-  const role = page.getByRole('combobox', { name: new RegExp(`^${users.role}`) });
-  await role.click();
+  const assign = page.getByRole('button', { name: users.assign, exact: true });
+  const roleForm = page.locator('form').filter({ has: assign });
+  const selections = roleForm.getByRole('combobox');
+  await expect(selections).toHaveCount(1);
+  await selections.first().click();
   await page.getByRole('option', { name: users.roles.headman }).click();
-  await page.getByRole('combobox', { name: new RegExp(`^${users.scope}`) }).click();
+  await expect(selections).toHaveCount(2);
+  await selections.last().click();
   const area = lang === 'en' ? 'Dubki Dormitory' : 'Общежитие «Дубки»';
   await page.getByRole('option', { name: `${users.dormitory} · ${area}` }).click();
-  await page.getByRole('button', { name: users.assign, exact: true }).click();
+  await assign.click();
   await expect(page.getByText(users.assigned)).toBeVisible();
   await expect(page.getByText(`${users.roles.headman} · ${users.dormitory} · ${area}`)).toHaveCount(
     1,

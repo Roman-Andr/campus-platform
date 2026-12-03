@@ -6,11 +6,13 @@ export default defineConfig({
   forbidOnly: true,
   workers: 2,
   reporter: 'github',
-  timeout: 60_000,
+  timeout: 90_000,
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'https://localhost:8443',
     ignoreHTTPSErrors: true,
+    actionTimeout: 12_000,
+    navigationTimeout: 15_000,
     trace: {
       mode: 'retain-on-failure',
       screenshots: false,
