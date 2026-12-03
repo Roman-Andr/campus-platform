@@ -387,9 +387,15 @@ jobs:
         run: |
           cp -a ../app/build/web/. web/student/
           cp -a ../admin/dist/. web/admin/
-          docker compose --env-file .env.example -f compose.yaml up --no-deps -d caddy
-          caddy/check-web.sh
-          node ../admin/e2e/support/check-web-hosting.mjs
+          docker compose --env-file .env.example -f compose.yaml \
+            up --no-deps --wait --wait-timeout 60 caddy
+      - name: Check static response headers
+        run: caddy/check-web.sh
+      - name: Check signed-out pages in browsers
+        run: node ../admin/e2e/support/check-web-hosting.mjs
+      - name: Report Caddy logs
+        if: failure()
+        run: docker compose --env-file .env.example -f compose.yaml logs --no-color caddy
       - uses: actions/upload-artifact@v7
         with:
           name: campus-web

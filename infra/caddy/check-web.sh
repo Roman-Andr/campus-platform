@@ -10,7 +10,8 @@ headers() {
 }
 
 for site in "$student" "$admin"; do
-  response=$(headers --retry 10 --retry-connrefused -H 'Accept: text/html' "$site/deep/route")
+  echo "Checking headers and routes at $site"
+  response=$(headers --retry 5 --retry-all-errors --retry-max-time 30 -H 'Accept: text/html' "$site/deep/route")
   for security_header in content-security-policy strict-transport-security \
     x-content-type-options referrer-policy permissions-policy; do
     grep -Eiq "^${security_header}: " <<< "$response"
@@ -19,6 +20,7 @@ for site in "$student" "$admin"; do
   test "$(curl -sk -o /dev/null -w '%{http_code}' "$site/missing.js")" = 404
 done
 
+echo 'Checking application CSP policies'
 student_csp=$(headers "$student/" | awk 'tolower($1) == "content-security-policy:"')
 admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')
 [[ "$student_csp" == *"'wasm-unsafe-eval'"* ]]
@@ -26,6 +28,7 @@ admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')
 [[ "$student_csp" != *"'unsafe-eval'"* ]]
 [[ "$admin_csp" != *"unsafe-eval"* ]]
 
+echo 'Checking static asset cache and MIME headers'
 headers "$student/flutter_bootstrap.js" | grep -Eiq '^cache-control: no-cache'
 headers "$student/sqlite3.wasm" | grep -Eiq '^content-type: application/wasm'
 test -f web/student/drift_worker.js
