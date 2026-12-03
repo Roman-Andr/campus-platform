@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { LinearProgress } from '@mui/material';
+import { useEffect, useState } from 'react';
 import { Admin, CustomRoutes } from 'react-admin';
 import { HashRouter, Navigate, Route, useLocation } from 'react-router-dom';
 import { i18nProvider } from './i18n';
@@ -74,7 +75,19 @@ const Panel = () => {
 };
 
 export const App = () => {
-  useEffect(() => panelAuth.syncLogout(), []);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const stop = panelAuth.syncLogout();
+    void panelAuth.restore().then(() => {
+      if (active) setRestored(true);
+    });
+    return () => {
+      active = false;
+      stop();
+    };
+  }, []);
+  if (!restored) return <LinearProgress />;
   return (
     <HashRouter>
       <Panel />

@@ -56,10 +56,8 @@ function stubFetch(resolve: (url: string, init: RequestInit) => Response | Promi
   return vi.spyOn(globalThis, 'fetch').mockImplementation((url, init = {}) => {
     if (typeof url !== 'string') throw new Error('Expected a URL string');
     switch (url) {
-      case '/api/v1/auth/sign-in':
-        return Promise.resolve(
-          Response.json({ access_token: 'access', refresh_token: 'refresh', user }),
-        );
+      case '/api/v1/auth/panel/sign-in':
+        return Promise.resolve(Response.json({ access_token: 'access', user }));
       case '/api/v1/auth/second-factor':
         return Promise.resolve(Response.json({ enrolled: true, passed, recovery_codes_left: 2 }));
       case '/api/v1/auth/second-factor/verify':
@@ -67,7 +65,7 @@ function stubFetch(resolve: (url: string, init: RequestInit) => Response | Promi
         return Promise.resolve(new Response(null, { status: 204 }));
       case '/api/v1/me':
         return Promise.resolve(Response.json(user));
-      case '/api/v1/auth/sign-out':
+      case '/api/v1/auth/panel/sign-out':
         return Promise.resolve(new Response(null, { status: 204 }));
       default:
         if (url.startsWith('/api/v1/admin/')) {
