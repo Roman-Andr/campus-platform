@@ -257,6 +257,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/disputes/{dispute_id}/attachments/{file_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin Get Dispute Attachment
+     * @description Issue private, short-lived photo links to a moderator or administrator.
+     */
+    get: operations['admin_get_dispute_attachment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/disputes/{dispute_id}/decision': {
     parameters: {
       query?: never;
@@ -1279,8 +1299,8 @@ export interface paths {
      * @description Open one case about a disputed event.
      *
      *     A repeated opening of the same event returns the existing case with 200
-     *     and never creates a second one. The seven-day window is counted from the
-     *     disputed event (the mark or the payment mark), not from the interaction.
+     *     with its original reason and attachments. The seven-day window is counted
+     *     from the disputed event (the mark or the payment mark).
      */
     post: operations['open_my_dispute'];
     delete?: never;
@@ -1301,6 +1321,26 @@ export interface paths {
      * @description One case of the caller with its chronology and current subject.
      */
     get: operations['get_my_dispute'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/disputes/{dispute_id}/attachments/{file_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get My Dispute Attachment
+     * @description Issue private, short-lived photo links to a party of the case.
+     */
+    get: operations['get_my_dispute_attachment'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2665,7 +2705,7 @@ export interface paths {
      * @description Set or replace the profile photo; the previous one is deleted.
      *
      *     ``404`` for a file of someone else, ``409`` for a file that is not ready
-     *     or is attached to a listing.
+     *     or is already attached.
      */
     put: operations['set_my_photo'];
     post?: never;
@@ -3606,7 +3646,7 @@ export interface paths {
      *
      *     Only the organiser may do this, within 7 days after the charge. The
      *     no-show stops counting until the moderator decides (#94); repeating the
-     *     request returns the same open case.
+     *     request returns the same open case. An omitted body is accepted.
      */
     post: operations['dispute_event_no_show_endpoint'];
     delete?: never;
@@ -5463,6 +5503,11 @@ export interface components {
       payment: components['schemas']['DisputePaymentOut'] | null;
       /** History */
       history: components['schemas']['DisputeEventOut'][];
+      /**
+       * Attachment File Ids
+       * @description IDs of the case's photos. Use its attachment endpoint to read them.
+       */
+      attachment_file_ids?: string[];
     };
     /**
      * DisputeEventOut
@@ -5548,6 +5593,11 @@ export interface components {
      * @description A participant opens a case about a disputed event.
      */
     DisputeOpenInput: {
+      /**
+       * Attachment File Ids
+       * @description Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created.
+       */
+      attachment_file_ids?: string[];
       kind: components['schemas']['DisputeKind'];
       /**
        * Listing Id
@@ -5586,6 +5636,27 @@ export interface components {
       responded_by_id: string | null;
       /** Version */
       version: number;
+    };
+    /**
+     * DisputePhotoOut
+     * @description Short-lived bearer links to the processed case photo and its preview.
+     */
+    DisputePhotoOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Url */
+      url: string;
+      /** Preview Url */
+      preview_url: string;
+      /**
+       * Expires At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      expires_at: string;
     };
     /**
      * DisputeStatus
@@ -5764,6 +5835,22 @@ export interface components {
        * @description otpauth:// URI to show as a QR code.
        */
       otpauth_uri: string;
+    };
+    /**
+     * EventDisputeOpenInput
+     * @description Optional details of the organiser's event dispute.
+     */
+    EventDisputeOpenInput: {
+      /**
+       * Attachment File Ids
+       * @description Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created.
+       */
+      attachment_file_ids?: string[];
+      /**
+       * Reason
+       * @description The organiser's account, recorded in the case and its chronology.
+       */
+      reason?: string | null;
     };
     /** EventEdit */
     EventEdit: {
@@ -7998,6 +8085,8 @@ export interface components {
         | 'consent_required'
         | 'device_key_conflict'
         | 'dispute_action_invalid'
+        | 'dispute_attachments_invalid'
+        | 'dispute_attachments_unavailable'
         | 'dispute_closed'
         | 'dispute_forbidden'
         | 'dispute_kind_invalid'
@@ -11064,6 +11153,115 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  admin_get_dispute_attachment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        dispute_id: string;
+        file_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DisputePhotoOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -16099,6 +16297,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Existing dispute */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DisputeDetailOut'];
+        };
+      };
       /** @description Successful Response */
       201: {
         headers: {
@@ -16173,6 +16380,15 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -16272,6 +16488,115 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_my_dispute_attachment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        dispute_id: string;
+        file_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DisputePhotoOut'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -30140,7 +30465,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['EventDisputeOpenInput'] | null;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -30216,6 +30545,15 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

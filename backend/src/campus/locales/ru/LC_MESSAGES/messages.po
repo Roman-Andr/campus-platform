@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 23:31+0300\n"
+"POT-Creation-Date: 2026-12-03 03:48+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -267,6 +267,12 @@ msgstr "Выберите действие, подходящее для этог�
 msgid "Choose one of the active reasons of the community rules."
 msgstr "Выберите одну из действующих причин по правилам сообщества."
 
+#, python-brace-format
+msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
+msgstr ""
+"Выберите до {max} разных загруженных вами фотографий, которые готовы и "
+"нигде не прикреплены."
+
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
 
@@ -348,6 +354,9 @@ msgstr "Опишите причину неявки: от 1 до {max} симво
 msgid "Device key conflict"
 msgstr "Конфликт ключа устройства"
 
+msgid "Dispute attachments unavailable"
+msgstr "Вложения спора недоступны"
+
 msgid "E-mail address already in use"
 msgstr "Адрес электронной почты уже используется"
 
@@ -362,6 +371,10 @@ msgstr "У сотрудников нет курса."
 
 msgid "Enter a reason for the price change."
 msgstr "Укажите причину изменения цены."
+
+#, python-brace-format
+msgid "Enter a reason in 1 to {max} characters."
+msgstr "Укажите причину длиной от 1 до {max} символов."
 
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
@@ -422,6 +435,12 @@ msgstr "Неверный курсор"
 
 msgid "Invalid decision reason"
 msgstr "Некорректное обоснование решения."
+
+msgid "Invalid dispute attachments"
+msgstr "Недопустимые вложения спора"
+
+msgid "Invalid dispute reason"
+msgstr "Некорректная причина спора"
 
 msgid "Invalid help deadline"
 msgstr "Неверный срок актуальности запроса"
@@ -681,6 +700,9 @@ msgstr "Доступно только {available} ед."
 
 msgid "Personal messaging with this user is not available."
 msgstr "Личные сообщения этому пользователю недоступны."
+
+msgid "Photo storage is temporarily unavailable. Try again later."
+msgstr "Хранилище фотографий временно недоступно. Попробуйте позже."
 
 msgid "Photo unavailable"
 msgstr "Фото недоступно"
@@ -1183,8 +1205,8 @@ msgstr "Оплата оспаривается"
 msgid "The payment mark was changed"
 msgstr "Отметка об оплате изменилась."
 
-msgid "The photo is not processed yet, has expired or is used by a listing."
-msgstr "Фото ещё обрабатывается, устарело или уже прикреплено к объявлению."
+msgid "The photo is not processed yet, has expired or is already attached."
+msgstr "Фото ещё обрабатывается, устарело или уже прикреплено."
 
 msgid "The photo upload expired."
 msgstr "Срок загрузки фото истёк."
@@ -1459,6 +1481,9 @@ msgstr "Нельзя заблокировать себя."
 msgid "You cannot complain about yourself"
 msgstr "Нельзя пожаловаться на себя"
 
+msgid "You do not meet this listing's trust requirements."
+msgstr "Вы не проходите порог доверия для этого объявления."
+
 msgid "You have a new chat message."
 msgstr "У вас новое сообщение в чате."
 
@@ -1502,6 +1527,3 @@ msgstr "Срок вашего предложения места истёк."
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
-
-msgid "You do not meet this listing's trust requirements."
-msgstr "Вы не проходите порог доверия для этого объявления."

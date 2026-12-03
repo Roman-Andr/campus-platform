@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:campus/src/features/qr/presentation/offline_qr_entry.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,11 +14,13 @@ import '../../../core/time/server_clock.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/application/meeting.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/offline_qr_queue.dart';
 import '../application/qr_messages.dart';
 import '../application/qr_providers.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
 import '../domain/qr_signing.dart';
+import 'confirmation_code_screen.dart';
 import 'meeting_qr_code.dart';
 
 /// Route of the showing side of the online QR confirmation of [action] for
@@ -301,6 +305,8 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
       padding: const EdgeInsets.all(16),
       children: [
         Text(_intro(l), textAlign: TextAlign.center),
+        if (supportsOfflineQr)
+          Text(l.offlineQrHint, textAlign: TextAlign.center),
         const SizedBox(height: 8),
         if (_error case final error?)
           Text(
@@ -339,12 +345,32 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
             child: Center(child: CircularProgressIndicator()),
           ),
         const SizedBox(height: 8),
+        if (supportsOfflineQr)
+          Center(
+            child: OfflineQrEntry(
+              listingId: widget.listingId,
+              interactionId: widget.interactionId,
+            ),
+          ),
         Center(
           child: TextButton.icon(
             key: const Key('qr-presenter-refresh'),
             onPressed: _busy ? null : () => unawaited(_load()),
             icon: const Icon(Icons.refresh),
             label: Text(l.qrPresenterRefresh),
+          ),
+        ),
+        Center(
+          child: OutlinedButton(
+            onPressed: () => context.pushReplacement(
+              confirmationCodePath(
+                widget.listingId,
+                widget.interactionId,
+                presenting: true,
+                action: widget.action,
+              ),
+            ),
+            child: Text(l.confirmationCodeShow),
           ),
         ),
       ],
@@ -430,6 +456,11 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
             onPressed: () => unawaited(_load()),
             child: Text(l.errorRetry),
           ),
+          if (supportsOfflineQr && ApiFailure.from(error) is NetworkFailure)
+            OfflineQrEntry(
+              listingId: widget.listingId,
+              interactionId: widget.interactionId,
+            ),
         ],
       ),
     );

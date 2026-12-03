@@ -1,14 +1,14 @@
 """Add reversible moderation measures and manual obligations.
 
 Revision ID: 968f6567e7d5
-Revises: 5ab5814f792e
+Revises: 521a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "968f6567e7d5"
-down_revision = "5ab5814f792e"
+down_revision = "521a00000001"
 branch_labels = None
 depends_on = None
 

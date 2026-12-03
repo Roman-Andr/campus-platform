@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/icons.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../listings/domain/feed.dart';
 import '../../listings/presentation/listing_photos.dart';
+
+const _tileIconSize = CampusSpace.lg + CampusSpace.xs;
 
 class DiscoveryTiles extends StatelessWidget {
   const DiscoveryTiles({
@@ -23,15 +26,14 @@ class DiscoveryTiles extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final highlight = CampusColors.of(context).highlightSurface;
+    final colors = CampusColors.of(context);
     final things = _DiscoveryTile(
       key: const Key('discovery-things'),
       label: l.discoveryThings,
       description: l.discoveryThingsHint,
-      icon: Icons.inventory_2_outlined,
-      background: highlight,
-      foreground: colors.onSurface,
+      icon: CampusBoxIcon(color: colors.ink, size: _tileIconSize),
+      background: colors.highlightSurface,
+      foreground: colors.ink,
       onTap: onThings,
       featured: true,
       preview: thingsPreview,
@@ -40,36 +42,44 @@ class DiscoveryTiles extends StatelessWidget {
       key: const ValueKey('discovery-help'),
       label: l.discoveryHelp,
       description: l.discoveryHelpHint,
-      icon: Icons.volunteer_activism_outlined,
-      background: colors.secondaryContainer,
-      foreground: colors.onSecondaryContainer,
+      icon: Icon(
+        Icons.volunteer_activism_outlined,
+        color: colors.ink,
+        size: _tileIconSize,
+      ),
+      background: colors.tintedSurface,
+      foreground: colors.ink,
       onTap: () => onKind(FeedKind.help),
     );
     final skills = _DiscoveryTile(
       key: const ValueKey('discovery-skill'),
       label: l.discoverySkills,
       description: l.discoverySkillsHint,
-      icon: Icons.school_outlined,
-      background: colors.primaryContainer,
-      foreground: colors.onPrimaryContainer,
+      icon: Icon(Icons.school_outlined, color: colors.ink, size: _tileIconSize),
+      background: colors.tintedSurface,
+      foreground: colors.ink,
       onTap: () => onKind(FeedKind.skill),
     );
     final events = _DiscoveryTile(
       key: const ValueKey('discovery-event'),
       label: l.discoveryEvents,
       description: l.discoveryEventsHint,
-      icon: Icons.event_outlined,
-      background: colors.secondaryContainer,
-      foreground: colors.onSecondaryContainer,
+      icon: Icon(Icons.event_outlined, color: colors.ink, size: _tileIconSize),
+      background: colors.tintedSurface,
+      foreground: colors.ink,
       onTap: () => onKind(FeedKind.event),
     );
     final purchases = _DiscoveryTile(
       key: const ValueKey('discovery-purchase'),
       label: l.discoveryPurchases,
       description: l.discoveryPurchasesHint,
-      icon: Icons.shopping_basket_outlined,
-      background: highlight,
-      foreground: colors.onSurface,
+      icon: Icon(
+        Icons.shopping_basket_outlined,
+        color: colors.ink,
+        size: _tileIconSize,
+      ),
+      background: colors.highlightSurface,
+      foreground: colors.ink,
       onTap: () => onKind(FeedKind.purchase),
     );
     return LayoutBuilder(
@@ -133,7 +143,7 @@ class _DiscoveryTile extends StatelessWidget {
 
   final String label;
   final String description;
-  final IconData icon;
+  final Widget icon;
   final Color background;
   final Color foreground;
   final VoidCallback onTap;
@@ -147,11 +157,9 @@ class _DiscoveryTile extends StatelessWidget {
     final unit = typography.bodySmall!.fontSize!;
     final showArtwork =
         MediaQuery.textScalerOf(context).scale(unit) <= unit * 1.3;
-    final title = (featured ? typography.titleLarge : typography.titleSmall)
+    final title = (featured ? typography.titleLarge : typography.titleMedium)
         ?.copyWith(color: foreground, fontWeight: FontWeight.w700);
-    final tileIcon = ExcludeSemantics(
-      child: Icon(icon, color: foreground, size: CampusSpace.lg),
-    );
+    final tileIcon = ExcludeSemantics(child: icon);
     final text = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +167,10 @@ class _DiscoveryTile extends StatelessWidget {
         Text(label, style: title),
         Text(
           description,
-          style: typography.bodySmall?.copyWith(color: foreground),
+          style: typography.bodySmall?.copyWith(
+            color: foreground,
+            height: 1.25,
+          ),
         ),
       ],
     );
@@ -179,7 +190,7 @@ class _DiscoveryTile extends StatelessWidget {
                         child: ExcludeSemantics(
                           child: FractionallySizedBox(
                             alignment: AlignmentDirectional.centerEnd,
-                            widthFactor: .55,
+                            widthFactor: .62,
                             child: listing != null
                                 ? ShaderMask(
                                     blendMode: BlendMode.dstIn,
@@ -222,7 +233,7 @@ class _DiscoveryTile extends StatelessWidget {
                 )
               : ConstrainedBox(
                   constraints: const BoxConstraints(
-                    minHeight: CampusGeometry.target + CampusSpace.lg,
+                    minHeight: CampusGeometry.target + CampusSpace.xl,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -252,8 +263,7 @@ class _ThingsArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: const AlignmentDirectional(.35, .7),
-    child: Icon(
-      Icons.inventory_2_outlined,
+    child: CampusBoxIcon(
       color: color.withValues(alpha: .25),
       size: CampusGeometry.target + CampusSpace.lg,
     ),

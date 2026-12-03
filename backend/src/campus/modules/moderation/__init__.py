@@ -17,6 +17,11 @@ from campus.modules.moderation.complaints_api import (
     complaints_admin_router,
     complaints_router,
 )
+from campus.modules.moderation.dispute_attachments import (
+    DisputeAttachmentsInput,
+    attach_dispute_photos,
+)
+from campus.modules.moderation.disputes import normalize_reason
 from campus.modules.moderation.disputes_api import (
     disputes_admin_router,
     disputes_router,
@@ -58,6 +63,7 @@ __all__ = [
     "ComplaintTargetType",
     "Dispute",
     "DisputeAction",
+    "DisputeAttachmentsInput",
     "DisputeKind",
     "DisputeStatus",
     "HideSource",
@@ -66,12 +72,14 @@ __all__ = [
     "admin_router",
     "appeals_admin_router",
     "appeals_router",
+    "attach_dispute_photos",
     "complaints_admin_router",
     "complaints_router",
     "decide_case",
     "disputes_admin_router",
     "disputes_router",
     "file_complaint",
+    "normalize_reason",
     "register_target",
     "reporter_weight",
     "router",

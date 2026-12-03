@@ -226,6 +226,10 @@ msgstr ""
 msgid "Choose one of the active reasons of the community rules."
 msgstr ""
 
+#, python-brace-format
+msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
+msgstr ""
+
 msgid "Client version missing"
 msgstr ""
 
@@ -301,6 +305,9 @@ msgstr ""
 msgid "Device key conflict"
 msgstr ""
 
+msgid "Dispute attachments unavailable"
+msgstr ""
+
 msgid "E-mail address already in use"
 msgstr ""
 
@@ -314,6 +321,10 @@ msgid "Employees have no course."
 msgstr ""
 
 msgid "Enter a reason for the price change."
+msgstr ""
+
+#, python-brace-format
+msgid "Enter a reason in 1 to {max} characters."
 msgstr ""
 
 msgid "Enter the code of your authenticator app to open the web panel."
@@ -374,6 +385,12 @@ msgid "Invalid cursor"
 msgstr ""
 
 msgid "Invalid decision reason"
+msgstr ""
+
+msgid "Invalid dispute attachments"
+msgstr ""
+
+msgid "Invalid dispute reason"
 msgstr ""
 
 msgid "Invalid help deadline"
@@ -623,6 +640,9 @@ msgid "Only {available} units are available."
 msgstr ""
 
 msgid "Personal messaging with this user is not available."
+msgstr ""
+
+msgid "Photo storage is temporarily unavailable. Try again later."
 msgstr ""
 
 msgid "Photo unavailable"
@@ -1106,7 +1126,7 @@ msgstr ""
 msgid "The payment mark was changed"
 msgstr ""
 
-msgid "The photo is not processed yet, has expired or is used by a listing."
+msgid "The photo is not processed yet, has expired or is already attached."
 msgstr ""
 
 msgid "The photo upload expired."
@@ -1370,6 +1390,9 @@ msgstr ""
 msgid "You cannot complain about yourself"
 msgstr ""
 
+msgid "You do not meet this listing's trust requirements."
+msgstr ""
+
 msgid "You have a new chat message."
 msgstr ""
 
@@ -1410,7 +1433,4 @@ msgstr ""
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
-msgstr ""
-
-msgid "You do not meet this listing's trust requirements."
 msgstr ""

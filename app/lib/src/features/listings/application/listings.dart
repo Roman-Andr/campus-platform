@@ -222,14 +222,17 @@ final exchangeOffersProvider = FutureProvider.autoDispose
 /// Refresh interaction rows after a completion without refetching the listing
 /// itself: a screen that still shows the agreed time keeps its time zone even
 /// when the network drops right after the mutation.
-void refreshInteractionLists(WidgetRef ref) {
-  ref.invalidate(myListingsProvider);
-  ref.invalidate(myParticipationProvider);
-  ref.invalidate(incomingProvider);
-  ref.invalidate(interactionReasonProvider);
-  ref.invalidate(listingParticipationProvider);
-  ref.invalidate(interactionTimelineProvider);
-  ref.invalidate(meetingInteractionProvider);
+void refreshInteractionLists(WidgetRef ref) =>
+    invalidateInteractionLists(ref.invalidate);
+
+void invalidateInteractionLists(void Function(ProviderOrFamily) invalidate) {
+  invalidate(myListingsProvider);
+  invalidate(myParticipationProvider);
+  invalidate(incomingProvider);
+  invalidate(interactionReasonProvider);
+  invalidate(listingParticipationProvider);
+  invalidate(interactionTimelineProvider);
+  invalidate(meetingInteractionProvider);
 }
 
 /// The latest reason why an interaction was rejected, cancelled or closed;

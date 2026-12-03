@@ -7,12 +7,15 @@ import '../data/device_key_registrar.dart';
 import '../data/device_key_store.dart';
 
 /// Storage of the Ed25519 device key, namespaced by the local session.
-final deviceKeyStoreProvider = Provider<DeviceKeyStore>(
-  (ref) => SecureDeviceKeyStore(
+final deviceKeyStoreProvider = Provider<DeviceKeyStore>((ref) {
+  ref.watch(authStatusProvider.select((status) => status.asData?.value));
+  final auth = ref.watch(authStorageProvider);
+  String? owner;
+  return SecureDeviceKeyStore(
     ref.watch(secureStorageProvider),
-    () => ref.read(authStorageProvider).cacheNamespace(),
-  ),
-);
+    () async => owner ??= await auth.cacheNamespace(),
+  );
+});
 
 /// The device signing key registered with the server.
 final deviceKeyManagerProvider = Provider<DeviceKeyManager>(
