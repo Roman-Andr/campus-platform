@@ -127,7 +127,7 @@ PENDING = {
     "follow_personal_page": {"follow": 156, "publish": 155},
     "pin": {"own_scope": 101, "other_scope": 101, "city": 101, "university": 101},
     "manage_resources": {"own_scope": 135, "other_scope": 135},
-    "moderate": {"dispute": 94, "attached_chat": 92},
+    "moderate": {"dispute": 94},
     "review_appeal": {"own_decision": 96, "other_decision": 96},
     "administrate": {
         "reference_data": 99,
@@ -149,7 +149,7 @@ LIVE = {
     "finish_review": ("continue", "review"),
     "complain_dispute_appeal": ("complain",),
     "hide": ("own_scope", "other_scope"),
-    "moderate": ("complaint", "block"),
+    "moderate": ("complaint", "block", "attached_chat"),
     "message": ("existing_chat", "new_chat", "read_receipt", "typing"),
     "audit_dashboard_export": ("audit",),
     "student_feed": (
@@ -207,7 +207,7 @@ def cases() -> list[Case]:
                 result.append(Case(action, actor, column, probe, grant, issue))
             if action == "student_feed" and actor == "employee_moderator":
                 result.append(
-                    Case(action, actor, column, "attached_complaint", grant, 92)
+                    Case(action, actor, column, "attached_complaint", Grant.COMPLAINT)
                 )
     return result
 

@@ -29,6 +29,7 @@ from tests.role_action_matrix import (
     Grant,
     cases,
 )
+from tests.test_chat import create_chat, send_message
 from tests.test_confirmation_code import confirm, issue
 from tests.test_identity import Auth
 from tests.test_listings import move, owner, publish, request, reserve
@@ -408,6 +409,28 @@ async def complain(case: Case, actor: Account, owner: Account) -> None:
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
+async def read_attached_chat(case: Case, actor: Account, owner: Account) -> None:
+    created = await create_chat(owner, actor)
+    assert_status(created, 201)
+    chat_id = created.json()["id"]
+    sent = await send_message(actor, chat_id, "Only in the complaint")
+    assert_status(sent, 201)
+    filed = await file_complaint(
+        owner, "message", sent.json()["id"], await complaint_reason(owner)
+    )
+    assert_status(filed, 201)
+    complaint = filed.json()
+    path = f"/api/v1/admin/complaint-cases/{complaint['case_id']}"
+    path += f"/complaints/{complaint['id']}/messages"
+    response = await actor.auth.client.get(path, headers=actor.headers)
+    allowed = case.grant in {Grant.YES, Grant.COMPLAINT}
+    assert_status(response, 200 if allowed else 403)
+    if allowed:
+        assert [item["text"] for item in response.json()["items"]] == [
+            "Only in the complaint"
+        ]
+
+
 async def hide_content(case: Case, actor: Account, owner: Account) -> None:
     """Headmen hide only in their scope; panel roles can hide in either scope."""
     own_scope = case.probe == "own_scope"
@@ -496,6 +519,9 @@ async def audit_journal(case: Case, actor: Account, owner: Account) -> None:
     ],
 )
 async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
+    if case.probe in {"attached_chat", "attached_complaint"}:
+        await read_attached_chat(case, actor, owner)
+        return
     probes = {
         "publish_respond": publish_respond,
         "student_feed": student_feed,

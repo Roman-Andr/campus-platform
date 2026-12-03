@@ -84,6 +84,9 @@ msgstr ""
 msgid "A meeting time and place were proposed."
 msgstr "Второй участник предложил время и место встречи."
 
+msgid "A message was edited or deleted during this request. Reload the history."
+msgstr "Сообщение изменили или удалили во время запроса. Обновите переписку."
+
 msgid "A moderator blocked your account."
 msgstr "Модератор заблокировал ваш аккаунт."
 
@@ -241,6 +244,9 @@ msgstr "Канал недоступен"
 
 msgid "Chat activity is unavailable"
 msgstr "Состояние чата недоступно"
+
+msgid "Chat history changed"
+msgstr "Переписка изменилась"
 
 msgid "Chat not available"
 msgstr "Чат недоступен"
@@ -981,6 +987,9 @@ msgstr "Мероприятие должно начинаться в будуще
 
 msgid "The event time or location has changed."
 msgstr "Время или место мероприятия изменено."
+
+msgid "The evidence photo could not be retrieved. Try again later."
+msgstr "Не удалось получить приложенное фото. Повторите попытку позже."
 
 msgid ""
 "The help request must expire in the future and within the listing "
