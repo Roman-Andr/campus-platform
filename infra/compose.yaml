@@ -137,6 +137,9 @@ services:
   worker:
     <<: *backend
     command: ["campus-worker"]
+    environment:
+      <<: *backend-env
+      CAMPUS_OUTBOX_POLL_INTERVAL: ${CAMPUS_OUTBOX_POLL_INTERVAL:-0.2}
     depends_on:
       migrate:
         condition: service_completed_successfully
