@@ -109,6 +109,7 @@ void main() {
     Future<void> tap(Finder finder) async {
       await until(finder);
       await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
       await tester.tap(finder);
       await tester.pumpAndSettle();
     }
@@ -168,10 +169,8 @@ void main() {
         find.byKey(const Key('purchase-share-units')),
         '2',
       );
-      await scrollTo(find.byKey(const Key('purchase-share-join')));
-      await tester.tap(find.byKey(const Key('purchase-share-join')));
-      await tester.pumpAndSettle();
-      await scrollTo(find.byKey(const Key('purchase-share-amount')));
+      await submitListing(tester, key('purchase-share-join'));
+      await until(key('purchase-share-amount'));
       expect(find.text('Share: 2 units'), findsOneWidget);
       expect(find.text('Amount: ₽25.00'), findsOneWidget);
 
@@ -180,8 +179,7 @@ void main() {
         find.byKey(const Key('purchase-share-units')),
         '3',
       );
-      await scrollTo(find.byKey(const Key('purchase-share-change')));
-      await tester.tap(find.byKey(const Key('purchase-share-change')));
+      await submitListing(tester, key('purchase-share-change'));
       await until(find.text('Share: 3 units'));
       expect(find.text('Amount: ₽37.50'), findsOneWidget);
       expect(find.text('New amount: ₽37.50'), findsOneWidget);
@@ -202,7 +200,8 @@ void main() {
         key('purchase-price-reason'),
         'Supplier price changed',
       );
-      await tap(key('purchase-save-setup'));
+      await submitListing(tester, key('purchase-save-setup'));
+      await until(key('purchase-setup-pickup'));
       await scrollTo(key('purchase-setup-pickup'));
       await tap(key('purchase-setup-pickup'));
       await until(key('purchase-pickup-location'));
@@ -219,7 +218,7 @@ void main() {
               widget.onPressed != null,
         ),
       );
-      await tap(key('purchase-save-setup'));
+      await submitListing(tester, key('purchase-save-setup'));
       await until(find.text('Campus reception'));
       ownerRefresh = await refreshToken();
 
