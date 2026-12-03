@@ -1665,6 +1665,7 @@ export interface paths {
      *
      *     New records appear on refresh. Pin expiry during scrolling does not move
      *     records between pages; a fresh first page reflects current pin deadlines.
+     *     A catalog narrows the visible feed; kind can narrow it to one type.
      *     Dormitory filters apply in city and faculty feeds without widening access.
      *     A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
      *     With q, title and description match Russian or English morphology and
@@ -6646,6 +6647,12 @@ export interface components {
        */
       refunds_required: boolean;
     };
+    /**
+     * ListingCatalog
+     * @description Available groups of listing kinds in discovery.
+     * @enum {string}
+     */
+    ListingCatalog: 'items';
     /** ListingEdit */
     ListingEdit: {
       /**
@@ -18654,6 +18661,8 @@ export interface operations {
       query?: {
         area?: components['schemas']['Visibility'];
         kind?: string | null;
+        /** @description Items groups giveaways, exchanges and loans. */
+        catalog?: components['schemas']['ListingCatalog'] | null;
         category_id?: string | null;
         dormitory_id?: string | null;
         /** @description RU/EN full-text search; blank returns no matches. */

@@ -33,6 +33,13 @@ bool listingAccessLost(Object? error) =>
     };
 
 final feedSearchProvider = NotifierProvider<FeedSearch, String>(FeedSearch.new);
+final _itemsSearchProvider = NotifierProvider<FeedSearch, String>(
+  FeedSearch.new,
+);
+
+NotifierProvider<FeedSearch, String> discoverySearchProvider({
+  required bool items,
+}) => items ? _itemsSearchProvider : feedSearchProvider;
 
 class FeedSearch extends Notifier<String> {
   @override
@@ -46,11 +53,11 @@ class ListingFeed extends _$ListingFeed {
   Object? _generation;
 
   @override
-  Future<PageListingOutput> build(Visibility area) async {
+  Future<PageListingOutput> build(Visibility area, {bool items = false}) async {
     _generation = null;
     _loading = false;
     ref.watch(authStatusProvider.select((s) => s.value));
-    final search = ref.watch(feedSearchProvider);
+    final search = ref.watch(discoverySearchProvider(items: items));
     final online = ref.watch(networkStatusProvider);
     final kind = affiliationKind(area);
     if (kind != null) {
@@ -64,13 +71,15 @@ class ListingFeed extends _$ListingFeed {
         return const PageListingOutput(items: [], nextPage: null);
       }
     }
-    final filters = await ref.watch(feedFilterSelectionProvider.future);
+    final filters = await ref.watch(
+      feedFilterSelectionProvider(items: items).future,
+    );
     // Scoped results require a fresh server authorization. In particular,
     // a former member must not be shown another area's cached results.
     if (kind != null) return _fetch(filters, search);
     final owner = await ref.read(authStorageProvider).cacheNamespace();
     final cache = ref.read(listingsCacheProvider);
-    final key = searchCacheKey(area, filters, search);
+    final key = searchCacheKey(area, filters, search, items: items);
     final stored = await cache.load(owner, key);
     final cached = stored == null ? null : _cacheableFeed(stored);
     if (!online && cached != null) return cached;
@@ -97,6 +106,7 @@ class ListingFeed extends _$ListingFeed {
         area: area,
         q: search.isEmpty ? null : search,
         kind: filters.kind?.apiValue,
+        catalog: items ? ListingCatalog.items : null,
         categoryId: filters.categoryId,
         dormitoryId: filters.dormitoryId,
         cursor: cursor,
@@ -111,12 +121,13 @@ class ListingFeed extends _$ListingFeed {
       return;
     }
     _loading = true;
-    final search = ref.read(feedSearchProvider);
+    final search = ref.read(discoverySearchProvider(items: items));
     final generation = Object();
     _generation = generation;
     try {
       final filters =
-          ref.read(feedFilterSelectionProvider).value ?? FeedFilters.none;
+          ref.read(feedFilterSelectionProvider(items: items)).value ??
+          FeedFilters.none;
       final page = await _fetch(filters, search, cursor: previous.nextPage);
       if (!ref.mounted || _generation != generation) return;
       final combined = PageListingOutput(
@@ -131,7 +142,7 @@ class ListingFeed extends _$ListingFeed {
             .read(listingsCacheProvider)
             .save(
               owner,
-              searchCacheKey(area, filters, search),
+              searchCacheKey(area, filters, search, items: items),
               _cacheableFeed(combined),
             );
       }
@@ -223,6 +234,8 @@ void _refreshListingViews(void Function(ProviderOrFamily) invalidate) {
   invalidate(myWaitlistEntryProvider);
   invalidate(myPurchaseShareProvider);
   invalidate(purchaseCompositionProvider);
+  invalidate(purchasePaymentProvider);
+  invalidate(purchasePriceChangeProvider);
   invalidate(exchangeOffersProvider);
 }
 

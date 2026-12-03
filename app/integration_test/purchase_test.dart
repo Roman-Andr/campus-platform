@@ -1,12 +1,20 @@
 // Real API acceptance. Run via backend/tests/test_purchase_client.py, which
 // provisions two independent accounts and a disposable PostgreSQL/Redis
 // stand.
+import 'dart:async';
+
 import 'package:campus/src/app.dart';
+import 'package:campus/src/core/api/api_config.dart';
 import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/qr/presentation/meeting_qr_code.dart';
+import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,15 +25,28 @@ import 'package:package_info_plus/package_info_plus.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
-  testWidgets('two users collect and change a purchase share', (tester) async {
+  testWidgets('two users collect, pay and pick up purchase shares', (
+    tester,
+  ) async {
     var ownerRefresh = const String.fromEnvironment(
       'CAMPUS_TEST_OWNER_REFRESH',
     );
-    const participantRefresh = String.fromEnvironment(
+    var participantRefresh = const String.fromEnvironment(
       'CAMPUS_TEST_PARTICIPANT_REFRESH',
     );
+    const fixedListing = String.fromEnvironment('CAMPUS_TEST_PURCHASE_LISTING');
+    const share = String.fromEnvironment('CAMPUS_TEST_PURCHASE_SHARE');
+    final api = ApiConfig.fromEnvironment().baseUrl;
+    expect(api.scheme, 'http');
+    expect(api.host, '127.0.0.1');
+    expect(api.hasPort, isTrue);
     expect(ownerRefresh, isNotEmpty);
+    expect(participantRefresh, isNotEmpty);
+    expect(fixedListing, isNotEmpty);
+    expect(share, isNotEmpty);
+    String? scannedCode;
     ProviderContainer? container;
+    AppDatabase? database;
 
     Future<void> until(Finder finder) async {
       for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
@@ -46,16 +67,27 @@ void main() {
     Future<void> start(String refresh) async {
       await tester.pumpWidget(const SizedBox());
       container?.dispose();
-      await storage.deleteAll();
-      await storage.write(
-        key: AuthStorage.deviceIdKey,
-        value: const String.fromEnvironment('CAMPUS_TEST_DEVICE'),
-      );
-      await storage.write(key: AuthStorage.refreshTokenKey, value: refresh);
+      container = null;
+      await database?.close();
+      final localDatabase = database = AppDatabase(NativeDatabase.memory());
+      FlutterSecureStorage.setMockInitialValues({
+        AuthStorage.deviceIdKey: const String.fromEnvironment(
+          'CAMPUS_TEST_DEVICE',
+        ),
+        AuthStorage.refreshTokenKey: refresh,
+      });
       final package = await PackageInfo.fromPlatform();
       final next = ProviderContainer(
         overrides: [
           clientInfoProvider.overrideWithValue(ClientInfo.current(package)),
+          appDatabaseProvider.overrideWithValue(localDatabase),
+          qrCameraBuilderProvider.overrideWithValue(
+            (context, onDetect) => TextButton(
+              key: const Key('fixture-scan-presented-qr'),
+              onPressed: () => onDetect(scannedCode!),
+              child: const Text('Scan fixture code'),
+            ),
+          ),
         ],
       );
       container = next;
@@ -70,6 +102,26 @@ void main() {
       await until(find.byKey(const Key('shell-create')));
       await tester.pumpAndSettle();
     }
+
+    Finder key(String name) => find.byKey(Key(name));
+    Future<void> tap(Finder finder) async {
+      await until(finder);
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openFixed() async {
+      unawaited(
+        container!.read(appRouterProvider).push('/listings/$fixedListing'),
+      );
+      await until(find.text('Integration pickup'));
+      await until(key('purchase-summary'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<String> refreshToken() async =>
+        (await storage.read(key: AuthStorage.refreshTokenKey))!;
 
     try {
       await start(ownerRefresh);
@@ -132,6 +184,7 @@ void main() {
       await until(find.text('Share: 3 units'));
       expect(find.text('Amount: ₽37.50'), findsOneWidget);
       expect(find.text('New amount: ₽37.50'), findsOneWidget);
+      participantRefresh = await refreshToken();
 
       await start(ownerRefresh);
       await until(find.text('Integration rice'));
@@ -140,10 +193,67 @@ void main() {
       await until(find.byKey(const Key('purchase-summary')));
       await scrollTo(find.byKey(const Key('purchase-composition-total')));
       expect(find.text('Total: 3 units, ₽37.50'), findsOneWidget);
+      await openFixed();
+      await scrollTo(key('purchase-edit-price'));
+      await tap(key('purchase-edit-price'));
+      await tester.enterText(key('purchase-actual-price'), '15.00');
+      await tester.enterText(
+        key('purchase-price-reason'),
+        'Supplier price changed',
+      );
+      await tap(key('purchase-save-setup'));
+      await scrollTo(key('purchase-setup-pickup'));
+      await tap(key('purchase-setup-pickup'));
+      await until(key('purchase-pickup-location'));
+      await tester.ensureVisible(key('purchase-pickup-location'));
+      await tester.enterText(
+        key('purchase-pickup-location'),
+        'Campus reception',
+      );
+      await until(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is FilledButton &&
+              widget.key == const Key('purchase-save-setup') &&
+              widget.onPressed != null,
+        ),
+      );
+      await tap(key('purchase-save-setup'));
+      await until(find.text('Campus reception'));
+      ownerRefresh = await refreshToken();
+
+      await start(participantRefresh);
+      await openFixed();
+      await scrollTo(key('purchase-payment-open'));
+      await tap(key('purchase-payment-open'));
+      await tap(key('purchase-mark-paid'));
+      await until(find.text('The organiser is checking your payment'));
+      participantRefresh = await refreshToken();
+
+      await start(ownerRefresh);
+      await openFixed();
+      await scrollTo(key('purchase-payment-open-$share'));
+      await tap(key('purchase-payment-open-$share'));
+      await tap(key('purchase-confirm-$share'));
+      await tap(key('purchase-open-qr'));
+      await tap(key('qr-show-$share'));
+      final code = key('qr-presenter-code');
+      await until(code);
+      scannedCode = tester.widget<MeetingQrCode>(code).document.encode();
+
+      await start(participantRefresh);
+      await openFixed();
+      await scrollTo(key('purchase-payment-open'));
+      await tap(key('purchase-payment-open'));
+      await tap(key('purchase-open-qr'));
+      await tap(key('qr-scan-$share'));
+      await tap(key('fixture-scan-presented-qr'));
+      await until(key('qr-scanner-success'));
     } finally {
       await tester.pumpWidget(const SizedBox());
       container?.dispose();
-      await storage.deleteAll();
+      await database?.close();
+      FlutterSecureStorage.setMockInitialValues({});
     }
   });
 }

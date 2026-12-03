@@ -761,11 +761,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           subtitle: l10n.chatListingContext,
                           onOpen: openListing,
                           group: group,
-                          icon: switch (chat?.kind) {
-                            'event' => Icons.event_outlined,
-                            'purchase' => Icons.shopping_bag_outlined,
-                            _ => Icons.article_outlined,
-                          },
+                          icon: chatContextIcon(chat?.kind),
                         )
                       : null,
                 ),

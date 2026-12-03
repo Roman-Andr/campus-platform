@@ -14,12 +14,14 @@ class OfflineQrEntry extends StatelessWidget {
     required this.listingId,
     required this.interactionId,
     this.preferredAction,
+    this.closeSheet = false,
     super.key,
   });
 
   final String listingId;
   final String interactionId;
   final QrAction? preferredAction;
+  final bool closeSheet;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +32,7 @@ class OfflineQrEntry extends StatelessWidget {
         listingId,
         interactionId,
         preferredAction: preferredAction,
+        closeSheet: closeSheet,
       ),
       icon: const Icon(Icons.wifi_off_outlined),
       label: Text(context.l10n.offlineQrEntry),

@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/api_failure_message.dart';
@@ -81,14 +82,37 @@ String outgoingFailureMessage(
 
 /// A group uses its listing title, while a personal chat uses its peer.
 String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
-  if (isGroupChat(chat)) {
+  if (chatGroupLabel(l10n, chat.kind) case final groupLabel?) {
     final title = chat.listingTitle?.trim();
     if (title != null && title.isNotEmpty) return title;
-    return chat.kind == 'event' ? l10n.chatEventGroup : l10n.chatPurchaseGroup;
+    return groupLabel;
   }
   final other = otherParticipant(chat, myId);
   final name = other == null ? null : participantName(other);
   return name == null || name.isEmpty ? l10n.chatsUnnamed : name;
+}
+
+String? chatGroupLabel(AppLocalizations l10n, String kind) => switch (kind) {
+  'event' => l10n.chatEventGroup,
+  'purchase' => l10n.chatPurchaseGroup,
+  _ => null,
+};
+
+IconData chatContextIcon(String? kind) => switch (kind) {
+  'event' => Icons.event_outlined,
+  'purchase' => Icons.shopping_bag_outlined,
+  _ => Icons.article_outlined,
+};
+
+String? chatListingContext(ChatOutput chat, String displayName) {
+  final title = chat.listingTitle?.trim();
+  if (isGroupChat(chat) ||
+      title == null ||
+      title.isEmpty ||
+      title == displayName) {
+    return null;
+  }
+  return title;
 }
 
 /// The moment of a chat message in the city zone of the user (ТЗ #44).

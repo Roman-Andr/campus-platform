@@ -87,6 +87,24 @@ void main() {
     });
   });
 
+  test('purchase pickup requires an accepted paid share', () {
+    expect(
+      qrInteractionState('purchase', interaction(stage: 'fixed')),
+      QrInteractionState.unavailable,
+    );
+    expect(
+      qrInteractionState('purchase', interaction(stage: 'paid')),
+      QrInteractionState.available,
+    );
+    expect(
+      qrInteractionState(
+        'purchase',
+        interaction(stage: 'paid', status: InteractionStatus.cancelled),
+      ),
+      QrInteractionState.notAccepted,
+    );
+  });
+
   group('the loan actions', () {
     test('the handover is offered until it is confirmed', () {
       expect(

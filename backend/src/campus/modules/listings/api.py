@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
@@ -1184,6 +1185,12 @@ def unblocked_listing(user_id: UUID) -> ColumnElement[bool]:
     )
 
 
+class ListingCatalog(StrEnum):
+    """Available groups of listing kinds in discovery."""
+
+    ITEMS = "items"
+
+
 @router.get("")
 async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     request: Request,
@@ -1192,6 +1199,10 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     page: PageQuery,
     area: Visibility = Visibility.CITY,
     kind: str | None = None,
+    catalog: Annotated[
+        ListingCatalog | None,
+        Query(description="Items groups giveaways, exchanges and loans."),
+    ] = None,
     category_id: UUID | None = None,
     dormitory_id: UUID | None = None,
     q: Annotated[
@@ -1206,6 +1217,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
 
     New records appear on refresh. Pin expiry during scrolling does not move
     records between pages; a fresh first page reflects current pin deadlines.
+    A catalog narrows the visible feed; kind can narrow it to one type.
     Dormitory filters apply in city and faculty feeds without widening access.
     A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
     With q, title and description match Russian or English morphology and
@@ -1223,6 +1235,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     )
     if area != Visibility.CITY:
         query = query.where(Listing.visibility.in_([area, Visibility.UNIVERSITY]))
+    if catalog is ListingCatalog.ITEMS:
+        query = query.where(Listing.kind.in_(("giveaway", "exchange", "loan")))
     if kind is not None:
         query = query.where(Listing.kind == kind)
     if category_id is not None:
@@ -1268,6 +1282,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
             str(dormitory_id),
             snapshot.isoformat(),
             q,
+            # Preserve existing cursor contexts when no catalog was selected.
+            *([catalog] if catalog is not None else []),
         ]
     )
     result = await paginate(

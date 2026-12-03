@@ -14,7 +14,6 @@ const discoveryAreas = [
   Visibility.faculty,
   Visibility.dormitory,
 ];
-const thingKinds = [FeedKind.giveaway, FeedKind.exchange, FeedKind.loan];
 
 String discoveryAreaLabel(AppLocalizations l, Visibility area) =>
     area == Visibility.city ? l.discoveryCampus : scopeName(l, area);
@@ -24,12 +23,14 @@ class DiscoveryFiltersSheet extends StatefulWidget {
     required this.selection,
     required this.categories,
     required this.dormitories,
+    required this.items,
     super.key,
   });
 
   final DiscoverySelection selection;
   final Map<String, String> categories;
   final Map<String, String> dormitories;
+  final bool items;
 
   @override
   State<DiscoveryFiltersSheet> createState() => _DiscoveryFiltersSheetState();
@@ -57,6 +58,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
               spacing: CampusSpace.md,
               children: [
                 SectionHeading(title: l.discoveryFilters),
+                if (widget.items) Text(l.discoveryThingsHint),
                 CampusFilterField(
                   key: const Key('feed-filter-area'),
                   label: l.discoveryArea,
@@ -77,7 +79,8 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
                   value: kind,
                   options: {
                     '': l.feedFilterAllKinds,
-                    for (final kind in FeedKind.values)
+                    for (final kind
+                        in widget.items ? itemFeedKinds : FeedKind.values)
                       kind.apiValue: listingKindName(l, kind.apiValue),
                   },
                   onChanged: (value) => setState(

@@ -31,17 +31,22 @@ Future<void> openOfflineQr(
   String interactionId, {
   QrScanDocument? initialScan,
   QrAction? preferredAction,
-}) => Navigator.of(context, rootNavigator: true).push<void>(
-  MaterialPageRoute(
-    settings: const RouteSettings(name: 'offline-qr'),
-    builder: (context) => OfflineQrScreen(
-      listingId: listingId,
-      interactionId: interactionId,
-      initialScan: initialScan,
-      preferredAction: preferredAction,
+  bool closeSheet = false,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  if (closeSheet) Navigator.of(context).pop();
+  return navigator.push<void>(
+    MaterialPageRoute(
+      settings: const RouteSettings(name: 'offline-qr'),
+      builder: (context) => OfflineQrScreen(
+        listingId: listingId,
+        interactionId: interactionId,
+        initialScan: initialScan,
+        preferredAction: preferredAction,
+      ),
     ),
-  ),
-);
+  );
+}
 
 class OfflineQrScreen extends ConsumerStatefulWidget {
   const OfflineQrScreen({

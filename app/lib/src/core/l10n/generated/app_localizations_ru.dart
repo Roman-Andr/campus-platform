@@ -5055,4 +5055,160 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disputeAttachmentUnavailable => 'Эта фотография недоступна.';
+
+  @override
+  String get purchasePaymentToOrganiser => 'Оплата организатору';
+
+  @override
+  String get purchaseVerifyReceipt =>
+      'Подтвердите получение оплаты за эту долю.';
+
+  @override
+  String get purchaseOpenPickup => 'Перейти к выдаче';
+
+  @override
+  String get purchaseOwnShareHeading => 'Моя доля';
+
+  @override
+  String get purchaseIssuedHistory => 'Запись доступна в истории.';
+
+  @override
+  String get purchaseWaitForOrganiser =>
+      'Дождитесь подтверждения от организатора.';
+
+  @override
+  String get purchasePickupAfterPayment => 'Откройте детали выдачи.';
+
+  @override
+  String get purchaseVerifyHeading => 'Что проверяем';
+
+  @override
+  String purchasePaymentUnits(int units) {
+    String _temp0 = intl.Intl.pluralLogic(
+      units,
+      locale: localeName,
+      other: '$units доли',
+      many: '$units долей',
+      few: '$units доли',
+      one: '$units доля',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get purchasePaymentTitle => 'Оплата и выдача';
+
+  @override
+  String get purchasePaymentDirect =>
+      'Способ оплаты согласуйте с организатором.';
+
+  @override
+  String get purchasePaymentUnmarked => 'Оплата ещё не отмечена';
+
+  @override
+  String get purchasePaymentWaiting => 'Организатор проверяет оплату';
+
+  @override
+  String get purchasePaymentMarked => 'Участник отметил оплату';
+
+  @override
+  String get purchasePaymentApproved => 'Оплата подтверждена';
+
+  @override
+  String get purchasePaymentDeclined =>
+      'Оплата отклонена. Её можно отметить повторно.';
+
+  @override
+  String get purchasePaymentDeclinedOwner => 'Оплата отклонена';
+
+  @override
+  String get purchasePaymentDisputed => 'Спор об оплате рассматривается';
+
+  @override
+  String get purchaseMarkPaid => 'Отметить оплату';
+
+  @override
+  String get purchaseConfirmPaid => 'Подтвердить оплату';
+
+  @override
+  String get purchaseRejectPaid => 'Отклонить оплату';
+
+  @override
+  String get purchaseDisputeAvailable => 'Можно открыть спор об оплате';
+
+  @override
+  String get purchaseShareIssued => 'Доля выдана';
+
+  @override
+  String get purchaseQrHint =>
+      'Код может показать любой из двоих. Сканирует тот, у кого есть сеть.';
+
+  @override
+  String get purchasePickupTitle => 'Выдача';
+
+  @override
+  String get purchasePickupPlace => 'Место выдачи';
+
+  @override
+  String get purchaseStartPayment => 'Начать оплату';
+
+  @override
+  String get purchaseReschedulePickup => 'Перенести выдачу';
+
+  @override
+  String get purchaseRescheduleHint =>
+      'Участники получат уведомление о переносе.';
+
+  @override
+  String get purchaseActualPrice => 'Фактическая цена за единицу';
+
+  @override
+  String get purchaseChangePrice => 'Изменить цену';
+
+  @override
+  String get purchasePriceReason => 'Причина изменения цены';
+
+  @override
+  String get purchasePriceReasonInvalid =>
+      'Укажите причину и проверьте её длину.';
+
+  @override
+  String purchasePriceChangedReason(String reason) {
+    return 'Цена изменилась: $reason';
+  }
+
+  @override
+  String purchaseWithdrawalRemaining(int hours, int minutes) {
+    return 'Выход без последствий доступен ещё $hours ч $minutes мин';
+  }
+
+  @override
+  String get purchaseWithdrawalClosed => 'Окно выхода без последствий закрыто.';
+
+  @override
+  String get purchaseLeaveWithoutPenalty => 'Выйти без последствий';
+
+  @override
+  String get purchaseWithdrawalPaymentPending =>
+      'Долю с отмеченной оплатой отменить нельзя.';
+
+  @override
+  String get purchaseRefundWarning =>
+      'Перед отменой закупки верните все отмеченные оплаты.';
+
+  @override
+  String get purchaseRefundConfirmed => 'Я вернул все отмеченные оплаты';
+
+  @override
+  String get purchaseRefreshData => 'Обновить данные';
+
+  @override
+  String get purchaseRefreshPayment => 'Обновить статус оплаты';
+
+  @override
+  String get purchasePaymentChanged =>
+      'Статус оплаты изменился. Обновите его перед повтором.';
+
+  @override
+  String get purchaseStalePayment => 'Показанный статус оплаты мог измениться.';
 }

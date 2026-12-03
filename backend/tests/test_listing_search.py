@@ -10,11 +10,13 @@ import time_machine
 from sqlalchemy import text, update
 
 from campus.core import clock
-from campus.modules.identity import Role, User
+from campus.modules.identity import Block, Role, User
 from campus.modules.listings import Listing
 from tests.affiliation_helpers import confirm_areas
 from tests.test_feed import grant, notice
+from tests.test_listing_reservation_exchange import publish_exchange
 from tests.test_listings import borrower, owner, publish, request, staff
+from tests.test_loan import publish_loan
 from tests.test_profile import Account, Places, auth, places
 
 __all__ = ["auth", "borrower", "owner", "places", "staff"]
@@ -162,3 +164,117 @@ async def test_gin_index_plan(owner: Account) -> None:
         )
     )
     assert "Bitmap Index Scan on ix_listing_search" in "\n".join(plan)
+
+
+@pytest.mark.parametrize("q", [None, "велосипеды", "bikes"])
+async def test_items_catalog_uses_one_snapshot_and_cursor(
+    owner: Account, q: str | None
+) -> None:
+    await grant(owner, Role.ADMINISTRATOR)
+    filters = {"catalog": "items", "size": 2}
+    if q is not None:
+        filters["q"] = q
+    with time_machine.travel(clock.now(), tick=False) as traveller:
+        title = "Велосипед Bike"
+        oldest = await publish(owner, title=title)
+        traveller.shift(timedelta(seconds=1))
+        loan = await publish_loan(owner, title=title)
+        assert loan.status_code == 201, loan.text
+        traveller.shift(timedelta(seconds=1))
+        exchange = await publish_exchange(owner, title=title)
+        # The first two rows tie on the timestamp and, when searching, rank.
+        newest = await publish(owner, title=title)
+        await notice(owner, title=title)
+        first_ids = sorted((exchange["id"], newest["id"]), reverse=True)
+        first = await catalog_page(owner, **filters)
+        assert [item["id"] for item in first["items"]] == first_ids
+        assert first["next_page"] is not None
+        cursor = first["next_page"]
+
+        traveller.shift(timedelta(seconds=1))
+        extra = await publish_exchange(owner, title=title)
+        second = await catalog_page(owner, **filters, cursor=cursor)
+        assert [item["id"] for item in second["items"]] == [
+            loan.json()["id"],
+            oldest["id"],
+        ]
+        assert second["next_page"] is None
+        assert await catalog_page(owner, **filters, cursor=cursor) == second
+        assert (await catalog_page(owner, **filters))["items"][0]["id"] == extra["id"]
+
+        for changed in (
+            {"catalog": None},
+            {"kind": "loan"},
+            {"area": "faculty"},
+            {"q": "other"},
+            {"cursor": cursor[1:]},
+        ):
+            params = {**filters, "cursor": cursor, **changed}
+            response = await request(
+                owner,
+                "GET",
+                "?" + urlencode({k: v for k, v in params.items() if v is not None}),
+            )
+            assert response.status_code == 400, response.text
+            assert response.json()["code"] == "invalid_cursor"
+
+        typed = await catalog_page(owner, kind="loan", catalog="items")
+        exact = await catalog_page(owner, kind="loan")
+        assert [item["id"] for item in typed["items"]] == [loan.json()["id"]]
+        assert typed == exact
+
+
+async def catalog_page(account: Account, **query: object) -> dict[str, Any]:
+    response = await request(account, "GET", "?" + urlencode(query))
+    assert response.status_code == 200, response.text
+    result: dict[str, Any] = response.json()
+    return result
+
+
+async def test_items_catalog_keeps_visibility_and_other_filters(
+    owner: Account, borrower: Account, staff: Account, places: Places
+) -> None:
+    await confirm_areas(owner)
+    await confirm_areas(borrower)
+    visible = await publish(owner, audience="community")
+    member = await publish_exchange(owner, visibility="dormitory")
+    await publish(owner, draft=True)
+    hidden = await publish(owner)
+    await owner.auth.db.execute(
+        update(Listing).where(Listing.id == UUID(hidden["id"])).values(status="hidden")
+    )
+    foreign = await publish_exchange(owner, visibility="dormitory")
+    await owner.auth.db.execute(
+        update(Listing)
+        .where(Listing.id == UUID(foreign["id"]))
+        .values(dormitory_id=places.perm_dormitory)
+    )
+    await owner.auth.db.commit()
+
+    async def ids(account: Account, **filters: object) -> set[str]:
+        return {
+            item["id"]
+            for item in (await catalog_page(account, catalog="items", **filters))[
+                "items"
+            ]
+        }
+
+    assert await ids(borrower) == {visible["id"], member["id"]}
+    assert await ids(staff) == {visible["id"]}
+    assert await ids(borrower, area="dormitory") == {member["id"]}
+    assert await ids(borrower, area="faculty") == set()
+    assert await ids(
+        borrower,
+        category_id=visible["category_id"],
+        dormitory_id=places.dubki,
+    ) == {visible["id"], member["id"]}
+    assert await ids(borrower, dormitory_id=places.perm_dormitory) == set()
+
+    owner.auth.db.add(
+        Block(
+            blocker_id=UUID(borrower.tokens["user"]["id"]),
+            blocked_id=UUID(owner.tokens["user"]["id"]),
+        )
+    )
+    await owner.auth.db.commit()
+    assert await ids(borrower) == set()
