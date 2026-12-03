@@ -50,6 +50,7 @@ from campus.modules.identity.affiliations import (
     replace_affiliation_claims,
     user_affiliations,
 )
+from campus.modules.identity.annual_status import confirmation_deadline
 from campus.modules.identity.consents import cross_border_allowed
 from campus.modules.identity.models import Block, NameChange, User
 from campus.modules.identity.privacy import serialize_contact_pair
@@ -109,6 +110,11 @@ class AreaProfileOutput(BaseModel):
     course: int | None = Field(default=None, description="Year of study.")
 
 
+class AnnualStatusConfirmation(BaseModel):
+    deadline: Instant = Field(description="Exclusive end of the confirmation window.")
+    timezone: str = Field(description="IANA zone of the confirmation window.")
+
+
 class UserOutput(BaseModel):
     """The user's account and profile."""
 
@@ -129,6 +135,9 @@ class UserOutput(BaseModel):
     course: int | None = Field(description="Year of study; employees have none.")
     dormitory_affiliation: AffiliationState | None = None
     faculty_affiliation: AffiliationState | None = None
+    annual_status_confirmation: AnnualStatusConfirmation | None = Field(
+        default=None, description="The open window if corporate email proof is due."
+    )
     profile_complete: bool = Field(
         description="Whether the profile is filled in; publishing and responding"
         " need it."
@@ -223,9 +232,9 @@ async def _check(
     if user.account_type in (AccountType.EMPLOYEE, "former_employee"):
         if data.course is not None:
             errors.append(_error(locale, "course", "not_allowed", COURSE_NOT_ALLOWED))
-    elif data.course is None:
+    elif data.course is None and user.account_type == AccountType.STUDENT:
         errors.append(_error(locale, "course", "missing", COURSE_REQUIRED))
-    elif data.course > settings.profile_max_course:
+    elif data.course is not None and data.course > settings.profile_max_course:
         errors.append(
             _error(
                 locale,
@@ -264,6 +273,8 @@ async def user_output(
     session: AsyncSession, user: User, settings: Settings
 ) -> UserOutput:
     city = await session.get(City, user.city_id) if user.city_id else None
+    timezone = city.timezone if city else settings.notification_default_timezone
+    deadline = confirmation_deadline(user, settings, timezone)
     return UserOutput.model_validate(
         {
             **{
@@ -272,6 +283,7 @@ async def user_output(
                 if name
                 not in {
                     "roles",
+                    "annual_status_confirmation",
                     "cross_border_transfer_allowed",
                     "city_timezone",
                     "name_change_available_at",
@@ -283,6 +295,11 @@ async def user_output(
                 session, user.id, settings
             ),
             "city_timezone": city.timezone if city else None,
+            "annual_status_confirmation": (
+                AnnualStatusConfirmation(deadline=deadline, timezone=timezone)
+                if deadline is not None
+                else None
+            ),
             "details_policy": user.area_privacy,
             **(await area_profile_output(session, user)).model_dump(),
             "roles": await user_roles(session, user.id),

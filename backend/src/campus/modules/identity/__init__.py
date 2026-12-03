@@ -17,6 +17,7 @@ from campus.modules.identity.affiliations import (
     revoke_user_affiliations,
     user_affiliations,
 )
+from campus.modules.identity.annual_status import register_annual_status_tasks
 from campus.modules.identity.anonymization import erase_identity
 from campus.modules.identity.api import router
 from campus.modules.identity.bootstrap import FirstAdminInput, create_first_admin
@@ -230,6 +231,7 @@ __all__ = [
     "publish_document",
     "purge_registration_guards",
     "recover_login_email",
+    "register_annual_status_tasks",
     "replay_consent_events",
     "replay_session_events",
     "require_confirmable",

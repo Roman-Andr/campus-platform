@@ -5351,5 +5351,38 @@
   "purchaseUnitHint": "Например, 1 пачка",
   "@purchaseUnitHint": {},
   "purchaseUnitValue": "Одна единица доли: {unit}",
-  "@purchaseUnitValue": {"placeholders": {"unit": {"type": "String"}}}
+  "@purchaseUnitValue": {"placeholders": {"unit": {"type": "String"}}},
+  "annualStatusTitle": "Подтвердить статус",
+  "annualStatusDeadline": "Подтвердите почту вуза до {date} включительно, чтобы сохранить доступ.",
+  "annualStatusExplanation": "Подтвердите статус кодом с почты вуза. Если срок истечёт, вы сможете завершить начатые взаимодействия и посмотреть историю. Создавать объявления и откликаться на новые смогут только пользователи с действующим статусом.",
+  "annualStatusChooseAddress": "Выберите адрес почты вуза для получения кода.",
+  "annualStatusNoAddresses": "Добавьте почту вуза в настройках аккаунта, чтобы подтвердить статус.",
+  "annualStatusConfirmed": "Статус подтверждён.",
+  "annualStatusRestricted": "Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.",
+  "@annualStatusDeadline": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    },
+    "description": "Annual status banner with the last local day to confirm."
+  },
+  "@annualStatusTitle": {
+    "description": "Button and screen title for annual status confirmation."
+  },
+  "@annualStatusExplanation": {
+    "description": "Annual status confirmation screen introduction."
+  },
+  "@annualStatusChooseAddress": {
+    "description": "Prompt above the linked university email choices."
+  },
+  "@annualStatusNoAddresses": {
+    "description": "Annual status guidance for accounts without corporate email."
+  },
+  "@annualStatusConfirmed": {
+    "description": "Success notice after status confirmation."
+  },
+  "@annualStatusRestricted": {
+    "description": "Status and next action on the profile of a lapsed account."
+  }
 }

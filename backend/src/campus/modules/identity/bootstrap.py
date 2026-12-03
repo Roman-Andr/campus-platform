@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.modules.identity.models import User, UserEmail
+from campus.modules.identity.role_management import INACTIVE_ACCOUNT_TYPES
 from campus.modules.identity.roles import Role, RoleAssignment
 from campus.modules.university import EmailDomain
 
@@ -72,6 +73,8 @@ async def create_first_admin(session: AsyncSession, data: FirstAdminInput) -> Us
                 verified_at=clock.now(),
             )
         )
+    if user.account_type in INACTIVE_ACCOUNT_TYPES:
+        raise ValueError("An inactive account cannot be the first administrator.")
     session.add(RoleAssignment(user_id=user.id, role=Role.ADMINISTRATOR))
     await session.flush()
     return user
