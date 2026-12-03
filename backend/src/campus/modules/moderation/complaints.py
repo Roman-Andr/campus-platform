@@ -332,6 +332,8 @@ async def _hide(
         return
     source = HideSource.HEADMAN if headman else HideSource.WEIGHT
     case.hidden_at = clock.now()
+    if not headman and case.auto_hidden_at is None:
+        case.auto_hidden_at = case.hidden_at
     case.hide_source = source
     case.hidden_by_id = actor_id
     case.version += 1
@@ -557,7 +559,11 @@ async def decide_case(  # noqa: PLR0913, PLR0917 - the parts of a decision
         object_id=case.id,
         reason=justification,
         participant_ids=[case.author_id, *reporters],
-        before={"status": ComplaintCaseStatus.OPEN.value, "version": version},
+        before={
+            "status": ComplaintCaseStatus.OPEN.value,
+            "version": version,
+            "hidden": case.hidden_at is not None,
+        },
         after={"status": case.status, "version": case.version, "restored": restored},
         details={
             "target_type": case.target_type,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -10,6 +11,7 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../application/notification_settings.dart';
 import '../application/push_permission.dart';
@@ -213,11 +215,6 @@ class _NotificationSettingsScreenState
         if (chatId != null)
           _chatSection(l10n, current.mutedChatIds.contains(chatId), busy)
         else ...[
-          if (pushAllowed == false)
-            InlineNotice(
-              message: l10n.notificationSettingsPushBlocked,
-              tone: NoticeTone.warning,
-            ),
           _quietSection(
             context,
             current,
@@ -228,7 +225,33 @@ class _NotificationSettingsScreenState
             end: end,
             invalid: invalid,
           ),
-          _typesSection(l10n, current.types, busy, pushAllowed),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.notifications_off_outlined),
+              title: Text(l10n.notificationSettingsMutedChats),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                if (!_dirty) unawaited(_controller.reload());
+                unawaited(context.push<void>(AppRoutes.mutedChats));
+              },
+            ),
+          ),
+          if (pushAllowed != null)
+            FormSection(
+              title: l10n.notificationSettingsThisDevice,
+              child: pushAllowed
+                  ? ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.phone_android_outlined),
+                      title: Text(l10n.notificationSettingsPushAllowed),
+                    )
+                  : InlineNotice(
+                      message: l10n.notificationSettingsPushBlocked,
+                      tone: NoticeTone.warning,
+                    ),
+            ),
+          _typesSection(l10n, current.types, busy),
         ],
       ],
       actions: [
@@ -247,7 +270,9 @@ class _NotificationSettingsScreenState
         SizedBox(
           width: CampusGeometry.readingWidth,
           child: BusyAction(
-            label: l10n.notificationSettingsSave,
+            label: error != null && _dirty
+                ? l10n.errorRetry
+                : l10n.notificationSettingsSave,
             busy: _saving,
             onPressed: busy || !_dirty || invalid
                 ? null
@@ -278,7 +303,6 @@ class _NotificationSettingsScreenState
     AppLocalizations l10n,
     Map<String, bool> confirmed,
     bool busy,
-    bool? pushAllowed,
   ) => FormSection(
     title: l10n.notificationSettingsTypes,
     description: l10n.notificationSettingsTypesDescription,
@@ -290,12 +314,14 @@ class _NotificationSettingsScreenState
           title: Text(l10n.notificationSettingsInboxChannel),
           subtitle: Text(l10n.notificationSettingsInboxChannelDescription),
         ),
-        if (pushAllowed == true)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.phone_android_outlined),
-            title: Text(l10n.notificationSettingsPushAllowed),
-          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.phone_android_outlined),
+          title: Text(l10n.notificationSettingsPushConsent),
+          subtitle: Text(l10n.notificationSettingsPushConsentDescription),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.consents),
+        ),
         const Divider(),
         for (final entry in confirmed.entries)
           SwitchListTile(
