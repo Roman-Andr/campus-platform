@@ -331,6 +331,7 @@ class ComplaintCase(Entity):
     )
     opened_at: Mapped[datetime] = mapped_column(default=clock.now)
     hidden_at: Mapped[datetime | None]
+    auto_hidden_at: Mapped[datetime | None]
     hide_source: Mapped[str | None] = mapped_column(String(16))
     hidden_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     # The head of the queue: hidden content and threshold or headman cases.

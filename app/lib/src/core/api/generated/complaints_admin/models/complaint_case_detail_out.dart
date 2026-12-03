@@ -7,6 +7,10 @@ import 'complaint_target_type.dart';
 
 class ComplaintCaseDetailOut {
   const ComplaintCaseDetailOut({
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.deadlineAt,
+    this.overdue = false,
+    this.reactionTimeSeconds,
     required this.id,
 
     /// What a complaint is about; the typed extension point of #91.
@@ -27,6 +31,9 @@ class ComplaintCaseDetailOut {
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.hiddenAt,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.autoHiddenAt,
     required this.hideSource,
     required this.hiddenById,
 
@@ -65,6 +72,15 @@ class ComplaintCaseDetailOut {
       throw ArgumentError("Missing required property: decision_reason");
     }
     return ComplaintCaseDetailOut(
+      deadlineAt: json.containsKey("deadline_at")
+          ? json["deadline_at"] == null
+                ? null
+                : DateTime.parse(json["deadline_at"] as String).toUtc()
+          : null,
+      overdue: json.containsKey("overdue") ? json["overdue"] as bool : false,
+      reactionTimeSeconds: json.containsKey("reaction_time_seconds")
+          ? json["reaction_time_seconds"] as num?
+          : null,
       id: json["id"] as String,
       targetType: ComplaintTargetType.fromJson(json["target_type"]),
       targetId: json["target_id"] as String,
@@ -78,6 +94,11 @@ class ComplaintCaseDetailOut {
       hiddenAt: json["hidden_at"] == null
           ? null
           : DateTime.parse(json["hidden_at"] as String).toUtc(),
+      autoHiddenAt: json.containsKey("auto_hidden_at")
+          ? json["auto_hidden_at"] == null
+                ? null
+                : DateTime.parse(json["auto_hidden_at"] as String).toUtc()
+          : null,
       hideSource: ComplaintCaseDetailOutHideSource.fromJson(
         json["hide_source"],
       ),
@@ -100,6 +121,13 @@ class ComplaintCaseDetailOut {
       },
     );
   }
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? deadlineAt;
+
+  final bool overdue;
+
+  final num? reactionTimeSeconds;
 
   final String id;
 
@@ -127,6 +155,9 @@ class ComplaintCaseDetailOut {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? hiddenAt;
 
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? autoHiddenAt;
+
   final ComplaintCaseDetailOutHideSource hideSource;
 
   final String? hiddenById;
@@ -146,6 +177,9 @@ class ComplaintCaseDetailOut {
   final List<AdminComplaintOut> complaints;
 
   static const _knownKeys = <String>{
+    "deadline_at",
+    "overdue",
+    "reaction_time_seconds",
     "id",
     "target_type",
     "target_id",
@@ -155,6 +189,7 @@ class ComplaintCaseDetailOut {
     "priority",
     "prioritized_at",
     "hidden_at",
+    "auto_hidden_at",
     "hide_source",
     "hidden_by_id",
     "opened_at",
@@ -170,6 +205,11 @@ class ComplaintCaseDetailOut {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.deadlineAt != null)
+      "deadline_at": this.deadlineAt?.toUtc().toIso8601String(),
+    "overdue": this.overdue,
+    if (this.reactionTimeSeconds != null)
+      "reaction_time_seconds": this.reactionTimeSeconds,
     "id": this.id,
     "target_type": this.targetType.toJson(),
     "target_id": this.targetId,
@@ -179,6 +219,8 @@ class ComplaintCaseDetailOut {
     "priority": this.priority,
     "prioritized_at": this.prioritizedAt?.toUtc().toIso8601String(),
     "hidden_at": this.hiddenAt?.toUtc().toIso8601String(),
+    if (this.autoHiddenAt != null)
+      "auto_hidden_at": this.autoHiddenAt?.toUtc().toIso8601String(),
     "hide_source": this.hideSource.toJson(),
     "hidden_by_id": this.hiddenById,
     "opened_at": this.openedAt.toUtc().toIso8601String(),

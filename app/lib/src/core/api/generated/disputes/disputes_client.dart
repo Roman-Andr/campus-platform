@@ -4,9 +4,6 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
-import '../disputes_admin/models/dispute_detail_out.dart'
-    as models
-    show DisputeDetailOut;
 import '../disputes_admin/models/dispute_kind.dart' as models show DisputeKind;
 import '../disputes_admin/models/dispute_photo_out.dart'
     as models
@@ -14,6 +11,7 @@ import '../disputes_admin/models/dispute_photo_out.dart'
 import '../disputes_admin/models/dispute_status.dart'
     as models
     show DisputeStatus;
+import 'models/dispute_detail_out.dart' as models show DisputeDetailOut;
 import 'models/dispute_open_input.dart' as models show DisputeOpenInput;
 import 'models/list_my_disputes_order_by.dart'
     as models

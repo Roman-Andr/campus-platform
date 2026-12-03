@@ -35,6 +35,7 @@ import '../../features/listings/presentation/publication_screen.dart';
 import '../../features/listings/presentation/purchase_payment.dart';
 import '../../features/listings/presentation/purchase_screen.dart';
 import '../../features/listings/presentation/skill_screen.dart';
+import '../../features/notifications/presentation/muted_chats_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/privacy/presentation/blocked_users_screen.dart';
@@ -84,6 +85,7 @@ abstract final class AppRoutes {
   static const devices = '/settings/devices';
   static const consents = '/settings/consents';
   static const notificationSettings = '/settings/notifications';
+  static const mutedChats = '$notificationSettings/muted-chats';
   static const updateRequired = '/update-required';
   static const accountBlocked = '/account-blocked';
   static const sessionLoading = '/session-loading';
@@ -580,6 +582,13 @@ GoRoute _branchRoute(
             parentNavigatorKey: rootNavigator,
             path: 'notifications',
             builder: (context, state) => const NotificationSettingsScreen(),
+            routes: [
+              GoRoute(
+                parentNavigatorKey: rootNavigator,
+                path: 'muted-chats',
+                builder: (context, state) => const MutedChatsScreen(),
+              ),
+            ],
           ),
         ],
       ),
