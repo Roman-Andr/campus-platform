@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
@@ -20,6 +21,7 @@ import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
+import 'components/service_listing_layout.dart';
 import 'listings_screens.dart';
 import 'waitlist_widgets.dart';
 
@@ -500,6 +502,7 @@ class EventSummary extends StatelessWidget {
     required this.listing,
     this.showEmptySeats = false,
     this.alwaysShowZone = false,
+    this.showIcons = false,
     super.key,
   });
 
@@ -511,6 +514,7 @@ class EventSummary extends StatelessWidget {
   /// author needs the counter to see that the last seat has been taken.
   final bool showEmptySeats;
   final bool alwaysShowZone;
+  final bool showIcons;
 
   @override
   Widget build(BuildContext context) {
@@ -527,23 +531,31 @@ class EventSummary extends StatelessWidget {
       includeDate: true,
       alwaysShowZone: alwaysShowZone,
     );
+    Widget fact(String label, IconData icon, String key) => showIcons
+        ? ScopeBadge(key: Key(key), label: label, icon: icon)
+        : Text(label, key: Key(key));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: showIcons ? CampusSpace.sm : 0,
       children: [
         if (startsAt != null && endsAt != null)
-          Text(
+          fact(
             l.eventTimeRange(time(startsAt), time(endsAt)),
-            key: const Key('event-schedule'),
+            Icons.event_outlined,
+            'event-schedule',
           ),
         if (location != null && location.isNotEmpty)
-          Text(
+          fact(
             l.eventLocationValue(location),
-            key: const Key('event-location-value'),
+            Icons.place_outlined,
+            'event-location-value',
           ),
         if (remaining != null && (remaining > 0 || showEmptySeats))
-          Text(
+          fact(
             eventSeatsText(l, remaining),
-            key: const Key('event-seats-left'),
+            Icons.groups_outlined,
+            'event-seats-left',
           ),
       ],
     );
@@ -551,33 +563,74 @@ class EventSummary extends StatelessWidget {
 }
 
 /// The own seat of an event: sign up, join the queue, or cancel.
-class EventSeatSection extends ConsumerWidget {
-  const EventSeatSection({required this.listing, super.key});
+class EventSeatSection extends ConsumerStatefulWidget {
+  const EventSeatSection({
+    required this.listing,
+    required this.fresh,
+    super.key,
+  });
 
   final ListingOutput listing;
+  final bool fresh;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventSeatSection> createState() => _EventSeatSectionState();
+}
+
+class _EventSeatSectionState extends ConsumerState<EventSeatSection> {
+  int? _fullRemaining;
+
+  Future<void> _signup(ListingOutput listing, {required bool joinQueue}) async {
+    final result = await ref
+        .read(campusApiProvider)
+        .listings
+        .signupEvent(
+          listingId: listing.id,
+          body: SignupInput(joinQueue: joinQueue),
+        );
+    if (mounted) {
+      setState(() {
+        _fullRemaining = result.result == SignupOutputResult.full
+            ? result.remainingPlaces
+            : null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = context.l10n;
-    final seat = ref.watch(eventSeatProvider(listing.id));
-    return seat.when(
+    final provider = eventSeatProvider(widget.listing.id);
+    final state = ref.watch(provider);
+    return state.when(
       loading: () => const SizedBox.shrink(),
-      error: (error, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(eventFailureMessage(l, error)),
-          TextButton(
-            onPressed: () => ref.invalidate(eventSeatProvider(listing.id)),
-            child: Text(l.errorRetry),
-          ),
-        ],
+      error: (error, _) => InlineNotice(
+        message: eventFailureMessage(l, error),
+        tone: NoticeTone.warning,
+        action: TextButton(
+          onPressed: () => ref.invalidate(provider),
+          child: Text(l.errorRetry),
+        ),
       ),
       data: (seat) {
         final open = eventSignupOpen(seat.listing, clock.now());
+        final canAct = widget.fresh && state is AsyncData;
+        final serverFull =
+            _fullRemaining != null &&
+            seat.status == EventSeatStatus.open &&
+            _fullRemaining == seat.listing.remainingPlaces;
+        final status = serverFull ? EventSeatStatus.full : seat.status;
         final widgets = <Widget>[];
-        switch (seat.status) {
+        switch (status) {
           case EventSeatStatus.registered:
-            widgets.add(Text(l.eventRegistered));
+            widgets.add(
+              StatusLabel(
+                data: StatusViewData(
+                  label: l.eventRegistered,
+                  tone: NoticeTone.success,
+                ),
+              ),
+            );
             final interaction = seat.interaction;
             if (open && interaction != null) {
               widgets.add(
@@ -585,6 +638,7 @@ class EventSeatSection extends ConsumerWidget {
                   label: l.eventCancelSignup,
                   buttonKey: const Key('event-cancel-signup'),
                   filled: false,
+                  enabled: canAct,
                   failureMessage: eventFailureMessage,
                   run: () async {
                     final reason = await participantCancellationReason(
@@ -615,65 +669,76 @@ class EventSeatSection extends ConsumerWidget {
                 ),
               );
             }
-            break;
           case EventSeatStatus.queued:
-            widgets.add(Text(l.eventQueued));
+            widgets.add(
+              StatusLabel(
+                data: StatusViewData(
+                  label: l.eventQueued,
+                  tone: NoticeTone.warning,
+                ),
+              ),
+            );
             final entry = seat.entry;
             if (entry != null) {
               if (entry.status == WaitlistStatus.offered) {
                 widgets.add(
-                  PlaceOfferCard(entry: entry, title: seat.listing.title),
+                  PlaceOfferCard(
+                    entry: entry,
+                    allowChanges: canAct && open,
+                    offerHint: l.eventQueueOffer,
+                  ),
                 );
               } else {
-                widgets.add(WaitlistQueueControls(entry: entry));
+                widgets.add(
+                  WaitlistQueueControls(
+                    entry: entry,
+                    allowChanges: canAct && open,
+                  ),
+                );
               }
             }
-            break;
           case EventSeatStatus.full:
-            widgets.add(Text(l.eventNoSeats));
             if (open) {
-              widgets.add(
+              widgets.addAll([
+                InlineNotice(
+                  message: serverFull ? l.eventSeatsReserved : l.eventNoSeats,
+                  tone: NoticeTone.warning,
+                ),
                 WaitlistAction(
                   label: l.eventJoinQueue,
                   buttonKey: const Key('event-join-queue'),
+                  enabled: canAct,
                   failureMessage: eventFailureMessage,
-                  run: () => ref
-                      .read(campusApiProvider)
-                      .listings
-                      .signupEvent(
-                        listingId: seat.listing.id,
-                        body: const SignupInput(joinQueue: true),
-                      ),
+                  run: () => _signup(seat.listing, joinQueue: true),
                 ),
-              );
+              ]);
             } else {
               widgets.add(Text(l.eventSignupClosed));
             }
-            break;
           case EventSeatStatus.open:
             if (open) {
               widgets.add(
                 WaitlistAction(
                   label: l.eventSignup,
                   buttonKey: const Key('event-signup'),
+                  enabled: canAct,
                   failureMessage: eventFailureMessage,
-                  run: () => ref
-                      .read(campusApiProvider)
-                      .listings
-                      .signupEvent(
-                        listingId: seat.listing.id,
-                        body: const SignupInput(),
-                      ),
+                  run: () => _signup(seat.listing, joinQueue: false),
                 ),
               );
             } else {
               widgets.add(Text(l.eventSignupClosed));
             }
         }
-        return Column(
-          key: Key('event-seat-${seat.status.name}'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: widgets,
+        return ListingDetailCard(
+          key: Key('event-seat-${status.name}'),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CampusSpace.sm,
+              children: widgets,
+            ),
+          ],
         );
       },
     );
@@ -716,22 +781,24 @@ class _EventParticipantsListState extends ConsumerState<EventParticipantsList> {
               for (final item in page.items)
                 if (item.status == InteractionStatus.accepted) item,
             ];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            return ListingDetailCard(
               children: [
-                Text(
-                  l.eventParticipants,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                SectionHeading(title: l.eventParticipants),
                 if (participants.isEmpty) Text(l.eventParticipantsEmpty),
                 for (final item in participants)
                   ListTile(
                     key: Key('event-participant-${item.id}'),
+                    contentPadding: EdgeInsets.zero,
                     title: Text(item.participantName),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l.eventParticipantRegistered),
+                        StatusLabel(
+                          data: StatusViewData(
+                            label: l.eventParticipantRegistered,
+                            tone: NoticeTone.success,
+                          ),
+                        ),
                         if (item.applicantTrust case final trust?)
                           ApplicantTrustSummary(trust: trust),
                       ],
@@ -764,14 +831,11 @@ class EventOwnerActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     if (!eventSignupOpen(item, clock.now())) return const SizedBox.shrink();
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        key: const Key('event-edit'),
-        onPressed: () => context.push('/event/${item.id}/edit'),
-        icon: const Icon(Icons.edit_outlined),
-        label: Text(l.eventEdit),
-      ),
+    return TextButton.icon(
+      key: const Key('event-edit'),
+      onPressed: () => context.push('/event/${item.id}/edit'),
+      icon: const Icon(Icons.edit_outlined),
+      label: Text(l.eventEdit),
     );
   }
 }

@@ -14,7 +14,6 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/time/city_time.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
@@ -29,13 +28,11 @@ import '../domain/help.dart';
 import '../domain/loan.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
-import 'attendance_screen.dart';
 import 'cancellation.dart';
+import 'collective_listing_screen.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
-import 'event_no_show_screen.dart';
-import 'event_screen.dart';
 import 'interaction_widgets.dart';
 import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
@@ -45,8 +42,7 @@ import 'meeting_screen.dart';
 import 'my_screens.dart';
 import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
-import 'publication_screen.dart';
-import 'purchase_screen.dart';
+import 'purchase_screen.dart' show purchaseFailureMessage;
 import 'service_listing_screen.dart';
 import 'status_labels.dart';
 
@@ -60,9 +56,11 @@ String interactionName(AppLocalizations l, InteractionStatus s) =>
     interactionStatusLabel(l, s);
 
 String scopeName(AppLocalizations l, Visibility scope) => switch (scope) {
+  VisibilityKnown(value: VisibilityValue.university) => l.itemScopeUniversity,
   VisibilityKnown(value: VisibilityValue.city) => l.listingsCity,
   VisibilityKnown(value: VisibilityValue.faculty) => l.profileFaculty,
-  _ => l.profileDormitory,
+  VisibilityKnown(value: VisibilityValue.dormitory) => l.profileDormitory,
+  _ => l.listingStatusUnknown,
 };
 
 /// Mutations keep the current page visible and explain Problem Details locally.
@@ -216,6 +214,13 @@ class ListingScreen extends ConsumerWidget {
         loadError: listing.error,
       );
     }
+    if (listing.value case final item?
+        when (item.kind == 'event' ||
+                item.kind == 'publication' ||
+                isPurchase(item)) &&
+            !listingAccessLost(listing.error)) {
+      return CollectiveListingScreen(key: ValueKey(item.id), listing: listing);
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(l.listingDetails),
@@ -228,154 +233,62 @@ class ListingScreen extends ConsumerWidget {
             ReportContentButton(type: ComplaintTargetType.listing, id: item.id),
         ],
       ),
-      body: ref
-          .watch(listingProvider(id))
-          .when(
-            skipError: listing.value?.kind == purchaseKind,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(listingFailureMessage(l, e)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(listingProvider(id)),
-                    child: Text(l.errorRetry),
-                  ),
-                ],
+      body: listing.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(listingFailureMessage(l, e)),
+              TextButton(
+                onPressed: () => ref.invalidate(listingProvider(id)),
+                child: Text(l.errorRetry),
               ),
-            ),
-            data: (item) {
-              final publication = item.kind == 'publication';
-              final event = item.kind == 'event';
-              final purchase = isPurchase(item);
-              final pinned = isPinnedAt(item, clock.now());
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  ListingGallery(id: id),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      FavoriteButton(listing: item),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(child: Text(l.listingAuthor(item.authorName))),
-                      if (user != null && item.authorId != user.id) ...[
-                        ListingAuthorReviewsButton(authorId: item.authorId),
-                        ListingChatButton(
-                          recipientId: item.authorId,
-                          listingId: id,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (event) ...[
-                    Text(listingKindName(l, item.kind)),
-                    EventSummary(
-                      listing: item,
-                      showEmptySeats: item.authorId == user?.id,
-                    ),
-                  ] else if (publication || purchase)
-                    Text(listingKindName(l, item.kind))
-                  else
-                    Text(listingName(l, item.status)),
-                  if (publication && pinned) ...[
-                    Text(l.feedPinned),
-                    Text(
-                      l.feedPinnedUntil(
-                        formatCityTime(
-                          item.pinnedUntil!,
-                          timezone: item.cityTimezone,
-                          city: item.cityTimezone,
-                          l10n: l,
-                          includeDate: true,
-                        ),
-                      ),
-                    ),
-                  ],
-                  Text(item.description),
-                  ListingTrustRequirements(listing: item),
-                  if (purchase) ...[
-                    PurchaseSummary(listing: item),
-                    if (listing.hasError)
-                      InlineNotice(
-                        tone: NoticeTone.warning,
-                        message: listingFailureMessage(l, listing.error!),
-                      ),
-                    if (purchaseStageOf(item) == PurchaseStage.fixed)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton(
-                          key: const Key('purchase-refresh'),
-                          onPressed: listing.isLoading
-                              ? null
-                              : () => refreshListings(ref),
-                          child: Text(l.purchaseRefreshData),
-                        ),
-                      ),
-                  ],
-                  if (user != null && (event || purchase))
-                    ListingGroupChatButton(
-                      listingId: id,
-                      kind: event
-                          ? ListChatsKind.event
-                          : ListChatsKind.purchase,
-                    ),
-                  if (item.hiddenReason != null)
-                    Text(l.listingHiddenReason(item.hiddenReason!)),
-                  if (publication && item.authorId == user?.id)
-                    PublicationActions(item: item),
-                  if (!publication &&
-                      user != null &&
-                      item.authorId == user.id &&
-                      listingCanBeCancelled(item) &&
-                      (!purchase || listing is AsyncData))
-                    CancelListingAction(
-                      item: item,
-                      after: () => ScaffoldMessenger.maybeOf(context)
-                          ?.showSnackBar(
-                            SnackBar(content: Text(l.listingCancelled)),
-                          ),
-                    ),
-                  if (!publication &&
-                      !event &&
-                      !purchase &&
-                      item.authorId == user?.id)
-                    ListingOwnerActions(item: item),
-                  if (event && item.authorId == user?.id)
-                    EventOwnerActions(item: item),
-                  if (event && item.authorId == user?.id)
-                    EventAttendanceOwnerAction(item: item),
-                  if (event && item.authorId != user?.id && user != null)
-                    EventAttendanceParticipantAction(item: item),
-                  if (event && user != null) EventNoShowAction(item: item),
-                  if (event && item.authorId == user?.id)
-                    EventParticipantsList(listingId: id),
-                  if (event && item.authorId != user?.id && user != null)
-                    EventSeatSection(listing: item),
-                  if (purchase && item.authorId == user?.id)
-                    PurchaseCompositionSection(
-                      listingId: id,
-                      listing: item,
-                      fresh: listing is AsyncData,
-                    ),
-                  if (purchase && user != null && item.authorId != user.id)
-                    PurchaseShareSection(
-                      listing: item,
-                      fresh: listing is AsyncData,
-                    ),
-                ],
-              );
-            },
+            ],
           ),
+        ),
+        data: (item) => ListView(
+          padding: CampusSpace.page,
+          children: [
+            ListingGallery(id: id),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.title,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                FavoriteButton(listing: item),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(child: Text(l.listingAuthor(item.authorName))),
+                if (user != null && item.authorId != user.id) ...[
+                  ListingAuthorReviewsButton(authorId: item.authorId),
+                  ListingChatButton(recipientId: item.authorId, listingId: id),
+                ],
+              ],
+            ),
+            Text(listingName(l, item.status)),
+            Text(item.description),
+            ListingTrustRequirements(listing: item),
+            if (item.hiddenReason case final reason?)
+              Text(l.listingHiddenReason(reason)),
+            if (user != null && item.authorId == user.id) ...[
+              if (listingCanBeCancelled(item))
+                CancelListingAction(
+                  item: item,
+                  after: () => ScaffoldMessenger.maybeOf(
+                    context,
+                  )?.showSnackBar(SnackBar(content: Text(l.listingCancelled))),
+                ),
+              ListingOwnerActions(item: item),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
