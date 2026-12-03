@@ -8,17 +8,20 @@ class BusyAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
+    this.style,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
+  final ButtonStyle? style;
 
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: busy,
     child: FilledButton(
+      style: style,
       onPressed: busy ? null : onPressed,
       child: Wrap(
         alignment: WrapAlignment.center,

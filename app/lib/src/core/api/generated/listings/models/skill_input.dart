@@ -6,6 +6,9 @@ import 'visibility.dart';
 
 class SkillInput {
   const SkillInput({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
 
@@ -21,6 +24,15 @@ class SkillInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return SkillInput(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       direction: SkillDirection.fromJson(json["direction"]),
@@ -33,6 +45,11 @@ class SkillInput {
       categoryId: json["category_id"] as String,
     );
   }
+
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
 
   final String title;
 
@@ -48,6 +65,8 @@ class SkillInput {
   final String categoryId;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "direction",
@@ -57,6 +76,10 @@ class SkillInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "direction": this.direction.toJson(),
@@ -64,4 +87,14 @@ class SkillInput {
     "audience": this.audience.toJson(),
     "category_id": this.categoryId,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

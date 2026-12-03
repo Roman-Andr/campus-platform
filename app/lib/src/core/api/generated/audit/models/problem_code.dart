@@ -213,6 +213,7 @@ enum ProblemCodeValue {
   signInCodeAttemptsExceeded("sign_in_code_attempts_exceeded"),
   signInCodeExpired("sign_in_code_expired"),
   signInCodeInvalid("sign_in_code_invalid"),
+  trustThreshold("trust_threshold"),
   unauthorized("unauthorized"),
   validationFailed("validation_failed");
 
@@ -795,6 +796,9 @@ sealed class ProblemCode {
   );
   static const signInCodeInvalid = ProblemCodeKnown(
     ProblemCodeValue.signInCodeInvalid,
+  );
+  static const trustThreshold = ProblemCodeKnown(
+    ProblemCodeValue.trustThreshold,
   );
   static const unauthorized = ProblemCodeKnown(ProblemCodeValue.unauthorized);
   static const validationFailed = ProblemCodeKnown(

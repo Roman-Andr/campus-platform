@@ -40,6 +40,8 @@ class ListingOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     this.pinnedUntil,
     required this.hiddenReason,
+    this.trustMinCompleted = 0,
+    this.trustNoUncontestedNoShows = false,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     this.eventStartsAt,
@@ -145,6 +147,13 @@ class ListingOutput {
                 : DateTime.parse(json["pinned_until"] as String).toUtc()
           : null,
       hiddenReason: json["hidden_reason"] as String?,
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? _readJsonInteger(json["trust_min_completed"])
+          : 0,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool
+          : false,
       eventStartsAt: json.containsKey("event_starts_at")
           ? json["event_starts_at"] == null
                 ? null
@@ -283,6 +292,10 @@ class ListingOutput {
 
   final String? hiddenReason;
 
+  final int trustMinCompleted;
+
+  final bool trustNoUncontestedNoShows;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? eventStartsAt;
 
@@ -357,6 +370,8 @@ class ListingOutput {
     "loan_days",
     "pinned_until",
     "hidden_reason",
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "event_starts_at",
     "event_ends_at",
     "event_location",
@@ -406,6 +421,8 @@ class ListingOutput {
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
     "hidden_reason": this.hiddenReason,
+    "trust_min_completed": this.trustMinCompleted,
+    "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     if (this.eventStartsAt != null)
       "event_starts_at": this.eventStartsAt?.toUtc().toIso8601String(),
     if (this.eventEndsAt != null)

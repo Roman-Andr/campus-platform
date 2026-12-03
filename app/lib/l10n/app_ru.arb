@@ -169,11 +169,11 @@
   "@errorRateLimited": {
     "description": "The server limited the rate of requests."
   },
-  "signInAccessTitle": "Вход по почте",
+  "signInAccessTitle": "Только для нашего вуза",
   "@signInAccessTitle": {
     "description": "Title of the access card on the e-mail sign-in step."
   },
-  "signInEmailIntro": "Войдите с почтой вуза или привязанным резервным адресом.",
+  "signInEmailIntro": "Почта вуза или привязанный резервный адрес.",
   "@signInEmailIntro": {
     "description": "Explanation on the e-mail step of sign-in; a backup personal address works too."
   },
@@ -185,7 +185,7 @@
   "@signInEmailHint": {
     "description": "Example address shown in the empty sign-in field."
   },
-  "signInEmailHelp": "Пришлём код для входа на этот адрес.",
+  "signInEmailHelp": "Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.",
   "@signInEmailHelp": {
     "description": "Explains where the sign-in code will be sent."
   },
@@ -4276,6 +4276,70 @@
   "@complaintChooseMessages": {},
   "complaintUseMessages": "Приложить выбранные",
   "@complaintUseMessages": {},
+  "listingTrustTitle": "Порог доверия",
+  "@listingTrustTitle": {
+    "description": "Trust requirements"
+  },
+  "listingTrustMinimum": "Минимум завершённых взаимодействий",
+  "@listingTrustMinimum": {
+    "description": "Minimum completed interactions"
+  },
+  "listingTrustMinimumValue": "Завершённых взаимодействий не меньше {count}",
+  "@listingTrustMinimumValue": {
+    "description": "At least {count} completed interactions",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustNoShows": "Без неоспоренных неявок",
+  "@listingTrustNoShows": {
+    "description": "No uncontested no-shows"
+  },
+  "listingTrustFewReviews": "Мало отзывов",
+  "@listingTrustFewReviews": {
+    "description": "Too few reviews"
+  },
+  "listingTrustRating": "Рейтинг: {rating}",
+  "@listingTrustRating": {
+    "description": "Rating: {rating}",
+    "placeholders": {
+      "rating": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "listingTrustCompleted": "Завершено взаимодействий: {count}",
+  "@listingTrustCompleted": {
+    "description": "Completed interactions: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustNoShowCount": "Неоспоренных неявок: {count}",
+  "@listingTrustNoShowCount": {
+    "description": "Uncontested no-shows: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustDoesNotMeet": "Не проходит порог доверия",
+  "@listingTrustDoesNotMeet": {
+    "description": "Does not meet trust requirements"
+  },
+  "listingTrustRejected": "Вы не проходите порог доверия для этого объявления.",
+  "@listingTrustRejected": {
+    "description": "You do not meet this listing’s trust requirements."
+  },
   "affiliationConfirmed": "Подтверждено",
   "@affiliationConfirmed": {
     "description": "Verified"

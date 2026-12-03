@@ -4192,6 +4192,20 @@ export interface components {
      * @enum {string}
      */
     AppealTarget: 'affiliation_revocation';
+    /** ApplicantTrust */
+    ApplicantTrust: {
+      /**
+       * Rating
+       * @description Published rating; null when there are too few reviews.
+       */
+      rating: number | null;
+      /** Completed Interactions */
+      completed_interactions: number;
+      /** Uncontested No Shows */
+      uncontested_no_shows: number;
+      /** Meets Threshold */
+      meets_threshold: boolean;
+    };
     /**
      * AreaKind
      * @enum {string}
@@ -5634,6 +5648,13 @@ export interface components {
     };
     /** EventEdit */
     EventEdit: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Version */
       version: number;
       /**
@@ -5655,6 +5676,13 @@ export interface components {
     };
     /** EventInput */
     EventInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -5894,6 +5922,13 @@ export interface components {
     };
     /** GiveawayInput */
     GiveawayInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -5927,6 +5962,13 @@ export interface components {
      * @description A help request stays relevant only until its author-set deadline.
      */
     HelpRequestInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -6025,6 +6067,11 @@ export interface components {
       listing_id: string;
       /** Participant Name */
       participant_name: string;
+      /**
+       * Applicant Trust
+       * @description Trust information available to the listing author.
+       */
+      applicant_trust?: components['schemas']['ApplicantTrust'];
       /**
        * Participant Id
        * Format: uuid
@@ -6202,6 +6249,13 @@ export interface components {
     };
     /** ListingEdit */
     ListingEdit: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -6270,6 +6324,16 @@ export interface components {
       pinned_until?: string | null;
       /** Hidden Reason */
       hidden_reason: string | null;
+      /**
+       * Trust Min Completed
+       * @default 0
+       */
+      trust_min_completed: number;
+      /**
+       * Trust No Uncontested No Shows
+       * @default false
+       */
+      trust_no_uncontested_no_shows: boolean;
       /** Event Starts At */
       event_starts_at?: string | null;
       /** Event Ends At */
@@ -6349,6 +6413,13 @@ export interface components {
      * @description An item lent for an author-set period, counted from the handover.
      */
     LoanInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -7362,6 +7433,11 @@ export interface components {
       /** Participant Name */
       participant_name: string;
       /**
+       * Applicant Trust
+       * @description Trust information available to the listing author.
+       */
+      applicant_trust?: components['schemas']['ApplicantTrust'];
+      /**
        * Participant Id
        * Format: uuid
        */
@@ -7913,6 +7989,7 @@ export interface components {
         | 'sign_in_code_attempts_exceeded'
         | 'sign_in_code_expired'
         | 'sign_in_code_invalid'
+        | 'trust_threshold'
         | 'unauthorized'
         | 'validation_failed';
       /**
@@ -8223,6 +8300,13 @@ export interface components {
      * @description Fields of a group purchase; the amount is always units x price.
      */
     PurchaseInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */
@@ -8274,6 +8358,11 @@ export interface components {
       listing_id: string;
       /** Participant Name */
       participant_name: string;
+      /**
+       * Applicant Trust
+       * @description Trust information available to the listing author.
+       */
+      applicant_trust?: components['schemas']['ApplicantTrust'];
       /**
        * Participant Id
        * Format: uuid
@@ -9019,6 +9108,13 @@ export interface components {
     SkillDirection: 'teach' | 'learn';
     /** SkillInput */
     SkillInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
       /** Title */
       title: string;
       /** Description */

@@ -73,10 +73,7 @@ void main() {
 
     expect(find.text('Кампус'), findsOneWidget);
     expect(find.text('Электронная почта'), findsOneWidget);
-    expect(
-      find.textContaining('или привязанным резервным адресом'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('резервный адрес'), findsOneWidget);
 
     final semantics = tester.ensureSemantics();
     try {

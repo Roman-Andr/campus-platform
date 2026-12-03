@@ -140,11 +140,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Wait a little and try again.';
 
   @override
-  String get signInAccessTitle => 'Sign in by e-mail';
+  String get signInAccessTitle => 'Only for our university';
 
   @override
   String get signInEmailIntro =>
-      'Use your university e-mail or a linked backup address.';
+      'University e-mail or a linked backup address.';
 
   @override
   String get signInEmailLabel => 'E-mail address';
@@ -153,7 +153,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInEmailHint => 'name@edu.ru';
 
   @override
-  String get signInEmailHelp => 'We’ll send a sign-in code to this address.';
+  String get signInEmailHelp =>
+      'Use an address you can access. We’ll send your sign-in code there.';
 
   @override
   String get signInEmailInvalid =>
@@ -4470,6 +4471,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get complaintUseMessages => 'Attach selected';
+
+  @override
+  String get listingTrustTitle => 'Trust requirements';
+
+  @override
+  String get listingTrustMinimum => 'Minimum completed interactions';
+
+  @override
+  String listingTrustMinimumValue(int count) {
+    return 'At least $count completed interactions';
+  }
+
+  @override
+  String get listingTrustNoShows => 'No uncontested no-shows';
+
+  @override
+  String get listingTrustFewReviews => 'Too few reviews';
+
+  @override
+  String listingTrustRating(double rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating: $ratingString';
+  }
+
+  @override
+  String listingTrustCompleted(int count) {
+    return 'Completed interactions: $count';
+  }
+
+  @override
+  String listingTrustNoShowCount(int count) {
+    return 'Uncontested no-shows: $count';
+  }
+
+  @override
+  String get listingTrustDoesNotMeet => 'Does not meet trust requirements';
+
+  @override
+  String get listingTrustRejected =>
+      'You do not meet this listing’s trust requirements.';
 
   @override
   String get affiliationConfirmed => 'Verified';

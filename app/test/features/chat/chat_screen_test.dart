@@ -375,7 +375,8 @@ void main() {
     await pumpChats(tester, api: api);
     await openChat(tester);
 
-    expect(find.text('Campus concert'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Campus concert'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Campus concert'), findsOneWidget);
     expect(find.text('Meet in the hall'), findsOneWidget);
     expect(find.text('Мария Петрова'), findsOneWidget);
     expect(find.byTooltip('Chat notifications'), findsOneWidget);
