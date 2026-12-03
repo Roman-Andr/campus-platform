@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/consents/application/consents.dart';
 import '../../features/settings/application/settings_controller.dart';
+import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
 import '../l10n/l10n.dart';
 import 'api_config.dart';
@@ -30,13 +31,17 @@ Dio createApiDio({
   required ApiStatusInterceptor status,
   HttpClientAdapter? adapter,
   Interceptor? auth,
+  SessionAccessInterceptor? access,
 }) {
   final dio = _createTransport(config, client, language, adapter);
   dio.interceptors.addAll([
     IdempotencyKeyInterceptor(),
     retryInterceptor(dio, config.retryDelays),
     status,
+    ?access,
     ?auth,
+    if (access != null)
+      InterceptorsWrapper(onRequest: access.verifyAuthorization),
   ]);
   return dio;
 }
@@ -112,6 +117,7 @@ Dio authRefreshDio(Ref ref) {
 Dio createAppDio(Ref ref, {Interceptor? auth}) {
   final network = ref.read(networkStatusProvider.notifier);
   final update = ref.read(clientUpdateRequiredProvider.notifier);
+  final storage = ref.watch(authStorageProvider);
   return createApiDio(
     config: ref.watch(apiConfigProvider),
     client: ref.watch(clientInfoProvider),
@@ -123,6 +129,24 @@ Dio createAppDio(Ref ref, {Interceptor? auth}) {
     ),
     adapter: ref.watch(apiHttpAdapterProvider),
     auth: auth,
+    access: SessionAccessInterceptor(
+      currentToken: () => storage.current,
+      onBlocked: (token, failure) {
+        final prior = ref.read(accountRestrictionProvider);
+        final reason = failure.problem.detail ?? prior?.reason ?? '';
+        final endsAt = failure.problem.availableAt;
+        final sameDecision = prior?.reason == reason && prior?.endsAt == endsAt;
+        return storage.rememberRestriction(
+          token,
+          AccountRestriction(
+            reason: reason,
+            endsAt: endsAt,
+            decisionId: sameDecision ? prior?.decisionId : null,
+            cityTimezone: token.cityTimezone ?? prior?.cityTimezone,
+          ),
+        );
+      },
+    ),
   );
 }
 

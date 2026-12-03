@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fresh_dio/fresh_dio.dart';
 import 'package:uuid/uuid.dart';
 
+import 'account_restriction.dart';
 import 'auth_token.dart';
 
 /// Keeps the refresh token and the device ID in the secure storage of the
@@ -11,8 +14,11 @@ import 'auth_token.dart';
 /// The access token lives only in memory: it expires in minutes and is
 /// refreshed after a restart.
 class AuthStorage implements TokenStorage<AuthToken> {
-  AuthStorage(this._storage, {String Function()? newDeviceId})
-    : _newDeviceId = newDeviceId ?? const Uuid().v7;
+  AuthStorage(
+    this._storage, {
+    String Function()? newDeviceId,
+    this.onRestrictionChanged,
+  }) : _newDeviceId = newDeviceId ?? const Uuid().v7;
 
   static const refreshTokenKey = 'auth.refresh_token';
   static const deviceIdKey = 'auth.device_id';
@@ -20,26 +26,74 @@ class AuthStorage implements TokenStorage<AuthToken> {
 
   final FlutterSecureStorage _storage;
   final String Function() _newDeviceId;
+  final void Function(AccountRestriction?)? onRestrictionChanged;
+  AuthToken? _current;
+
+  AuthToken? get current => _current;
+  Future<void> _writes = Future.value();
   Future<String>? _deviceId;
   Future<String>? _cacheNamespace;
 
   @override
   Future<AuthToken?> read() async {
-    final refresh = await _storage.read(key: refreshTokenKey);
-    return refresh == null ? null : AuthToken.restored(refresh);
+    final saved = await _storage.read(key: refreshTokenKey);
+    if (saved == null) return null;
+    // Existing sessions store the refresh token as a plain string.
+    if (!saved.startsWith('{')) return AuthToken.restored(saved);
+    try {
+      final json = jsonDecode(saved) as Map<String, dynamic>;
+      return AuthToken.restored(
+        json['refresh'] as String,
+        restriction: AccountRestriction.fromJson(
+          json['restriction'] as Map<String, dynamic>,
+        ),
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
   }
 
   @override
-  Future<void> write(AuthToken token) async {
-    await cacheNamespace();
-    await _storage.write(key: refreshTokenKey, value: token.refresh);
+  Future<void> write(AuthToken token) {
+    _current = token;
+    return rememberRestriction(token, token.restriction);
+  }
+
+  /// Updates the current token's cached restriction without rotating it.
+  Future<void> rememberRestriction(
+    AuthToken token,
+    AccountRestriction? restriction,
+  ) {
+    if (!identical(_current, token)) return Future.value();
+    onRestrictionChanged?.call(restriction);
+    return _enqueue(() async {
+      await cacheNamespace();
+      // Restriction and credential are written together to bind them to
+      // the same session and make restoration independent of network access.
+      final saved = restriction == null
+          ? token.refresh
+          : jsonEncode({'refresh': token.refresh, 'restriction': restriction});
+      await _storage.write(key: refreshTokenKey, value: saved);
+    });
   }
 
   @override
-  Future<void> delete() async {
-    await _storage.delete(key: refreshTokenKey);
-    await _storage.delete(key: cacheNamespaceKey);
-    _cacheNamespace = null;
+  Future<void> delete() {
+    _current = null;
+    onRestrictionChanged?.call(null);
+    return _enqueue(() async {
+      await _storage.delete(key: refreshTokenKey);
+      await _storage.delete(key: cacheNamespaceKey);
+      _cacheNamespace = null;
+    });
+  }
+
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final result = _writes.then((_) => operation());
+    _writes = result.onError<Object>((_, _) {});
+    return result;
   }
 
   /// Random local session identity, stable across refresh-token rotations.

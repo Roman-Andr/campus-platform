@@ -5,6 +5,7 @@ import 'package:fresh_dio/fresh_dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../api/api_client.dart';
+import 'account_restriction.dart';
 import 'auth_config.dart';
 import 'auth_storage.dart';
 import 'auth_token.dart';
@@ -20,8 +21,10 @@ const securityExtra = 'openapi.security';
 FlutterSecureStorage secureStorage(Ref ref) => const FlutterSecureStorage();
 
 @Riverpod(keepAlive: true)
-AuthStorage authStorage(Ref ref) =>
-    AuthStorage(ref.watch(secureStorageProvider));
+AuthStorage authStorage(Ref ref) => AuthStorage(
+  ref.watch(secureStorageProvider),
+  onRestrictionChanged: ref.read(accountRestrictionProvider.notifier).update,
+);
 
 /// The session of the signed-in user: adds the access token to requests
 /// that need it and refreshes it.
@@ -35,7 +38,8 @@ AuthStorage authStorage(Ref ref) =>
 Fresh<AuthToken> authSession(Ref ref) {
   final storage = ref.watch(authStorageProvider);
   final margin = ref.watch(authConfigProvider).refreshMargin;
-  final session = Fresh<AuthToken>(
+  late final Fresh<AuthToken> session;
+  session = Fresh<AuthToken>(
     tokenStorage: storage,
     httpClient: ref.watch(authRefreshDioProvider),
     tokenHeader: (token) => {'Authorization': 'Bearer ${token.accessToken}'},
@@ -44,7 +48,18 @@ Fresh<AuthToken> authSession(Ref ref) {
     isTokenRequired: (options) => options.extra.containsKey(securityExtra),
     shouldRefreshBeforeRequest: (options, token) =>
         token != null && token.needsRefresh(clock.now(), margin),
-    refreshToken: (token, client) => _refresh(token, client, storage),
+    refreshToken: (token, client) async {
+      try {
+        final refreshed = await _refresh(token, client, storage);
+        if (identical(await session.token, token)) return refreshed;
+      } on RevokeTokenException {
+        if (identical(await session.token, token)) rethrow;
+      }
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(),
+        reason: 'The session changed during refresh.',
+      );
+    },
   );
   ref.onDispose(session.close);
   return session;
@@ -63,7 +78,11 @@ Future<AuthToken> _refresh(
         deviceId: await storage.deviceId(),
       ),
     );
-    return AuthToken.issued(tokens, clock.now());
+    return AuthToken.issued(
+      tokens,
+      clock.now(),
+      sessionIdentity: token.sessionIdentity,
+    );
   } on DioException catch (error) {
     // The server no longer accepts the refresh token: the session is over.
     // Other failures (no network, server errors) keep it for a later try.

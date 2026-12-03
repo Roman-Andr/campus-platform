@@ -54,6 +54,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
   FakeHttpAdapter({
     this.me = const {...userJson, ...filledProfileJson},
     this.documents = consentDocumentsJson,
+    this.consentHistory = const {'items': <Object?>[], 'next_page': null},
     this.categories = const {
       'items': [
         {'id': 'category-items', 'code': 'items', 'name': 'Items'},
@@ -88,6 +89,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
   Map<String, Object?>? photo;
 
   List<Map<String, Object?>>? documents;
+  Map<String, Object?>? consentHistory;
 
   Map<String, Object?>? feed;
   Map<String, Object?>? categories;
@@ -175,6 +177,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
     }
     if (documents != null && options.path == '/api/v1/documents') {
       return jsonBody(200, documents);
+    }
+    if (consentHistory != null &&
+        options.path == '/api/v1/me/consents/history') {
+      return jsonBody(200, consentHistory);
     }
     final me = this.me;
     if (me != null && options.method == 'GET' && options.path == mePath) {

@@ -10,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
@@ -46,6 +47,7 @@ class AndroidPushRuntime with WidgetsBindingObserver {
   bool get _signedIn =>
       !_disposed &&
       !_signingOut &&
+      _container.read(accountRestrictionProvider) == null &&
       _container.read(authStatusProvider).value ==
           AuthenticationStatus.authenticated;
 
@@ -75,6 +77,17 @@ class AndroidPushRuntime with WidgetsBindingObserver {
           _wake();
         }
       }),
+      _container.listen<bool>(
+        accountRestrictionProvider.select((value) => value != null),
+        (_, blocked) {
+          if (blocked) {
+            _resetRequests();
+            unawaited(_clearPlatform());
+          } else {
+            _wake();
+          }
+        },
+      ),
       _container.listen(myProfileProvider, (_, _) => _wake()),
       _container.listen(
         settingsControllerProvider.select(
@@ -115,7 +128,10 @@ class AndroidPushRuntime with WidgetsBindingObserver {
     _signingOut = true;
     _resetRequests();
     await _clearPlatform();
-    if (_available != true) return;
+    if (_available != true ||
+        _container.read(accountRestrictionProvider) != null) {
+      return;
+    }
     try {
       await _unregister(_requests);
     } on DioException {

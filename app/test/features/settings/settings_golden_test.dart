@@ -148,6 +148,13 @@ void main() {
             (_) => consentDocumentsJson.map(DocumentOutput.fromJson).toList(),
           ),
           consentStatusProvider.overrideWith((_) => true),
+          consentHistoryProvider.overrideWithBuild(
+            (_, _) => (
+              page: const PageConsentHistoryEntry(items: [], nextPage: null),
+              busy: false,
+              pageError: null,
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
