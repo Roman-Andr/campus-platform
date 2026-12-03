@@ -127,9 +127,7 @@ class CreatePurchaseScreen extends ConsumerStatefulWidget {
 
 class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
     with LocalListingDraft<CreatePurchaseScreen> {
-  late final _mutation = ListingEditorMutation(
-    () => draftIdentity,
-  );
+  late final _mutation = ListingEditorMutation(() => draftIdentity);
   final _unit = TextEditingController();
   final _draftScope = ListingDraftScope();
 

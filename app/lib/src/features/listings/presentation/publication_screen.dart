@@ -33,9 +33,7 @@ class CreatePublicationScreen extends ConsumerStatefulWidget {
 class _CreatePublicationScreenState
     extends ConsumerState<CreatePublicationScreen>
     with LocalListingDraft<CreatePublicationScreen> {
-  late final _mutation = ListingEditorMutation(
-    () => draftIdentity,
-  );
+  late final _mutation = ListingEditorMutation(() => draftIdentity);
   @override
   ListingDraftKind get draftKind => ListingDraftKind.publication;
 
