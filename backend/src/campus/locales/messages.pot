@@ -59,6 +59,9 @@ msgstr ""
 msgid "A meeting time and place were proposed."
 msgstr ""
 
+msgid "A message was edited or deleted during this request. Reload the history."
+msgstr ""
+
 msgid "A moderator blocked your account."
 msgstr ""
 
@@ -199,6 +202,9 @@ msgid "Channel is not available"
 msgstr ""
 
 msgid "Chat activity is unavailable"
+msgstr ""
+
+msgid "Chat history changed"
 msgstr ""
 
 msgid "Chat not available"
@@ -922,6 +928,9 @@ msgid "The event must start in the future and end after its start."
 msgstr ""
 
 msgid "The event time or location has changed."
+msgstr ""
+
+msgid "The evidence photo could not be retrieved. Try again later."
 msgstr ""
 
 msgid ""
