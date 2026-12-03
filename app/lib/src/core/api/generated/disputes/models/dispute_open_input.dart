@@ -5,6 +5,9 @@ import '../../disputes_admin/models/dispute_kind.dart';
 /// A participant opens a case about a disputed event.
 class DisputeOpenInput {
   const DisputeOpenInput({
+    /// Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created.
+    this.attachmentFileIds,
+
     /// The disputed subject of a case.
     ///
     /// ``not_returned`` is the borrower disputing the owner's "not returned"
@@ -23,6 +26,11 @@ class DisputeOpenInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return DisputeOpenInput(
+      attachmentFileIds: json.containsKey("attachment_file_ids")
+          ? (json["attachment_file_ids"] as List<Object?>)
+                .map((item) => item as String)
+                .toList()
+          : null,
       kind: DisputeKind.fromJson(json["kind"]),
       listingId: json["listing_id"] as String,
       interactionId: json.containsKey("interaction_id")
@@ -31,6 +39,9 @@ class DisputeOpenInput {
       reason: json["reason"] as String,
     );
   }
+
+  /// Optional distinct photo IDs from POST /files/photo-uploads. Complete each upload and wait for ready status. Photos must belong to the caller and be unexpired and unattached. Attachments are saved only when a new case is created.
+  final List<String>? attachmentFileIds;
 
   /// The disputed subject of a case.
   ///
@@ -47,6 +58,7 @@ class DisputeOpenInput {
   final String reason;
 
   static const _knownKeys = <String>{
+    "attachment_file_ids",
     "kind",
     "listing_id",
     "interaction_id",
@@ -54,6 +66,10 @@ class DisputeOpenInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.attachmentFileIds != null)
+      "attachment_file_ids": this.attachmentFileIds
+          ?.map((item) => item)
+          .toList(),
     "kind": this.kind.toJson(),
     "listing_id": this.listingId,
     if (this.interactionId != null) "interaction_id": this.interactionId,

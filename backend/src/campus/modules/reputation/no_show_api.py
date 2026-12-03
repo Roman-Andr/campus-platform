@@ -11,7 +11,7 @@ from campus.core.web import DbSession, Instant, Problem, ProblemError, api_route
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import ProfiledUser
 from campus.modules.listings import Interaction, InteractionStatus, Listing
-from campus.modules.moderation import DisputeStatus
+from campus.modules.moderation import DisputeAttachmentsInput, DisputeStatus
 from campus.modules.reputation.models import NoShowKind, NoShowMark, NoShowStatus
 from campus.modules.reputation.no_show import (
     NO_SHOW_FORBIDDEN,
@@ -317,24 +317,38 @@ async def vote_event(
     return event_output(state, principal.user_id)
 
 
-@event_no_show_router.post("/dispute")
+class EventDisputeOpenInput(DisputeAttachmentsInput):
+    """Optional details of the organiser's event dispute."""
+
+    reason: str | None = Field(
+        default=None,
+        min_length=1,
+        description="The organiser's account, recorded in the case and its chronology.",
+    )
+
+
+@event_no_show_router.post("/dispute", responses={503: {"model": Problem}})
 async def dispute_event_no_show_endpoint(
     listing_id: UUID,
     request: Request,
     session: DbSession,
     principal: ProfiledUser,
+    data: EventDisputeOpenInput | None = None,
 ) -> EventNoShowOutput:
     """Dispute the organiser's no-show charged by the event vote.
 
     Only the organiser may do this, within 7 days after the charge. The
     no-show stops counting until the moderator decides (#94); repeating the
-    request returns the same open case.
+    request returns the same open case. An omitted body is accepted.
     """
+    data = data or EventDisputeOpenInput()
     state = await dispute_event_no_show(
         session,
         listing_id,
         principal.user_id,
         request.app.state.settings,
+        reason=data.reason,
+        attachment_ids=data.attachment_file_ids,
     )
     return event_output(state, principal.user_id)
 
