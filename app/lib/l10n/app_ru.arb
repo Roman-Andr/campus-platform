@@ -4950,5 +4950,130 @@
         "type": "String"
       }
     }
+  },
+  "appealsTitle": "Апелляции",
+  "@appealsTitle": {
+    "description": "Appeals"
+  },
+  "appealsEmpty": "Здесь нет решений, которые можно обжаловать.",
+  "@appealsEmpty": {
+    "description": "There are no decisions to appeal here."
+  },
+  "appealTitle": "Апелляция",
+  "@appealTitle": {
+    "description": "Appeal"
+  },
+  "appealOriginalDecision": "Исходное решение",
+  "@appealOriginalDecision": {
+    "description": "Original decision"
+  },
+  "appealOriginalReason": "Основание исходного решения",
+  "@appealOriginalReason": {
+    "description": "Reason for the original decision"
+  },
+  "appealContentHide": "Скрытие контента",
+  "@appealContentHide": {
+    "description": "Content hidden"
+  },
+  "appealHiddenTarget": "Скрытие контента: {target}",
+  "@appealHiddenTarget": {
+    "description": "Hidden content: {target}",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "appealAffiliationRevocation": "Отзыв подтверждения принадлежности",
+  "@appealAffiliationRevocation": {
+    "description": "Affiliation revoked"
+  },
+  "appealReasonUnavailable": "Основание недоступно",
+  "@appealReasonUnavailable": {
+    "description": "Reason unavailable"
+  },
+  "appealOpenDecision": "Обжаловать блокировку",
+  "@appealOpenDecision": {
+    "description": "Appeal the block"
+  },
+  "appealYourReason": "Ваше обоснование апелляции",
+  "@appealYourReason": {
+    "description": "Your reasons for appealing"
+  },
+  "appealReasonRequired": "Укажите, почему вы обжалуете решение.",
+  "@appealReasonRequired": {
+    "description": "Explain why you are appealing."
+  },
+  "appealOnce": "На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.",
+  "@appealOnce": {
+    "description": "Each decision can be appealed once. The reviewer’s decision is final."
+  },
+  "appealSubmit": "Подать апелляцию",
+  "@appealSubmit": {
+    "description": "File appeal"
+  },
+  "appealUnavailable": "Это решение или апелляция вам недоступны.",
+  "@appealUnavailable": {
+    "description": "This decision or appeal is unavailable to you."
+  },
+  "appealAlreadyFiled": "На это решение уже подана апелляция.",
+  "@appealAlreadyFiled": {
+    "description": "An appeal has already been filed for this decision."
+  },
+  "appealView": "Открыть апелляцию",
+  "@appealView": {
+    "description": "View appeal"
+  },
+  "appealPending": "На рассмотрении",
+  "@appealPending": {
+    "description": "Under review"
+  },
+  "appealUpheld": "Апелляция удовлетворена",
+  "@appealUpheld": {
+    "description": "Appeal upheld"
+  },
+  "appealDismissed": "Апелляция отклонена",
+  "@appealDismissed": {
+    "description": "Appeal dismissed"
+  },
+  "appealFinalReason": "Обоснование окончательного решения",
+  "@appealFinalReason": {
+    "description": "Reason for the final decision"
+  },
+  "appealFiledAt": "Подана {time}",
+  "@appealFiledAt": {
+    "description": "Filed {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealDecidedAt": "Решение принято {time}",
+  "@appealDecidedAt": {
+    "description": "Decided {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealDeadline": "Целевой срок рассмотрения: {time}",
+  "@appealDeadline": {
+    "description": "Target review date: {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealOverdue": "Срок рассмотрения истёк {time}",
+  "@appealOverdue": {
+    "description": "Review overdue since {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

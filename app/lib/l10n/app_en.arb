@@ -3184,5 +3184,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "appealsTitle": "Appeals",
+  "appealsEmpty": "There are no decisions to appeal here.",
+  "appealTitle": "Appeal",
+  "appealOriginalDecision": "Original decision",
+  "appealOriginalReason": "Reason for the original decision",
+  "appealContentHide": "Content hidden",
+  "appealHiddenTarget": "Hidden content: {target}",
+  "appealAffiliationRevocation": "Affiliation revoked",
+  "appealReasonUnavailable": "Reason unavailable",
+  "appealOpenDecision": "Appeal the block",
+  "appealYourReason": "Your reasons for appealing",
+  "appealReasonRequired": "Explain why you are appealing.",
+  "appealOnce": "Each decision can be appealed once. The reviewer’s decision is final.",
+  "appealSubmit": "File appeal",
+  "appealUnavailable": "This decision or appeal is unavailable to you.",
+  "appealAlreadyFiled": "An appeal has already been filed for this decision.",
+  "appealView": "View appeal",
+  "appealPending": "Under review",
+  "appealUpheld": "Appeal upheld",
+  "appealDismissed": "Appeal dismissed",
+  "appealFinalReason": "Reason for the final decision",
+  "appealFiledAt": "Filed {time}",
+  "appealDecidedAt": "Decided {time}",
+  "appealDeadline": "Target review date: {time}",
+  "appealOverdue": "Review overdue since {time}"
 }

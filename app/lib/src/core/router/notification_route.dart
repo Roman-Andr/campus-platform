@@ -1,3 +1,4 @@
+import '../api/api_client.dart' show AppealTarget;
 import 'app_router.dart';
 
 /// The screen a notification opens, or null when the client has none for it.
@@ -13,6 +14,21 @@ String? notificationRoute(String type, Map<String, Object?> data) {
       chatId,
       messageSequence: sequence is int && sequence > 0 ? sequence : null,
     );
+  }
+  if (data['appeal_id'] case final String id
+      when type == 'moderation.decided' && id.isNotEmpty) {
+    return AppRoutes.appealOf(id);
+  }
+  if (data['decision_id'] case final String id
+      when id.isNotEmpty &&
+          (type == 'moderation.decided' || type == 'moderation.hidden')) {
+    return AppRoutes.appealsDecisionOf(id);
+  }
+  if (data['case_id'] case final String id
+      when type == 'moderation.hidden' &&
+          data['hidden'] == true &&
+          id.isNotEmpty) {
+    return AppRoutes.appealsFor(AppealTarget.contentHide, caseId: id);
   }
   if (data['dispute_id'] case final String id
       when type == 'moderation.decided' && id.isNotEmpty) {

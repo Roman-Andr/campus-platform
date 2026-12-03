@@ -9241,6 +9241,156 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось проверить статус аккаунта. {message}'**
   String accountBlockCheckFailed(String message);
+
+  /// Appeals
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляции'**
+  String get appealsTitle;
+
+  /// There are no decisions to appeal here.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь нет решений, которые можно обжаловать.'**
+  String get appealsEmpty;
+
+  /// Appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция'**
+  String get appealTitle;
+
+  /// Original decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Исходное решение'**
+  String get appealOriginalDecision;
+
+  /// Reason for the original decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание исходного решения'**
+  String get appealOriginalReason;
+
+  /// Content hidden
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрытие контента'**
+  String get appealContentHide;
+
+  /// Hidden content: {target}
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрытие контента: {target}'**
+  String appealHiddenTarget(String target);
+
+  /// Affiliation revoked
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзыв подтверждения принадлежности'**
+  String get appealAffiliationRevocation;
+
+  /// Reason unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание недоступно'**
+  String get appealReasonUnavailable;
+
+  /// Appeal the block
+  ///
+  /// In ru, this message translates to:
+  /// **'Обжаловать блокировку'**
+  String get appealOpenDecision;
+
+  /// Your reasons for appealing
+  ///
+  /// In ru, this message translates to:
+  /// **'Ваше обоснование апелляции'**
+  String get appealYourReason;
+
+  /// Explain why you are appealing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите, почему вы обжалуете решение.'**
+  String get appealReasonRequired;
+
+  /// Each decision can be appealed once. The reviewer’s decision is final.
+  ///
+  /// In ru, this message translates to:
+  /// **'На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.'**
+  String get appealOnce;
+
+  /// File appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Подать апелляцию'**
+  String get appealSubmit;
+
+  /// This decision or appeal is unavailable to you.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это решение или апелляция вам недоступны.'**
+  String get appealUnavailable;
+
+  /// An appeal has already been filed for this decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'На это решение уже подана апелляция.'**
+  String get appealAlreadyFiled;
+
+  /// View appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть апелляцию'**
+  String get appealView;
+
+  /// Under review
+  ///
+  /// In ru, this message translates to:
+  /// **'На рассмотрении'**
+  String get appealPending;
+
+  /// Appeal upheld
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция удовлетворена'**
+  String get appealUpheld;
+
+  /// Appeal dismissed
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция отклонена'**
+  String get appealDismissed;
+
+  /// Reason for the final decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Обоснование окончательного решения'**
+  String get appealFinalReason;
+
+  /// Filed {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Подана {time}'**
+  String appealFiledAt(String time);
+
+  /// Decided {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Решение принято {time}'**
+  String appealDecidedAt(String time);
+
+  /// Target review date: {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Целевой срок рассмотрения: {time}'**
+  String appealDeadline(String time);
+
+  /// Review overdue since {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок рассмотрения истёк {time}'**
+  String appealOverdue(String time);
 }
 
 class _AppLocalizationsDelegate
