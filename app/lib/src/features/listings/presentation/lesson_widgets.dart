@@ -701,7 +701,7 @@ class _LessonOptionRow extends ConsumerWidget {
                       interactionId: item.id,
                       body: LessonAcceptInput(optionId: option.id),
                     );
-                if (ref.mounted) ref.invalidate(myPointsProvider);
+                if (context.mounted) ref.invalidate(myPointsProvider);
               },
             )
           : null,

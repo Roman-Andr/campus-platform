@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
-import '../../points/application/my_points.dart';
-import '../../points/presentation/points_widgets.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
@@ -19,6 +17,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
+import '../../points/application/my_points.dart';
+import '../../points/presentation/points_widgets.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
