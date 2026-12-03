@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -314,13 +315,33 @@ class ListingPublisher {
 
   final Ref _ref;
 
-  Future<void> publishSkill(SkillInput body) async {
-    await _ref.read(campusApiProvider).listings.publishSkill(body: body);
+  Future<void> publishSkill(SkillInput body, {Options? options}) async {
+    await _ref
+        .read(campusApiProvider)
+        .listings
+        .publishSkill(body: body, options: options);
     if (_ref.mounted) _refreshListingViews(_ref.invalidate);
   }
 
-  Future<void> publishHelpRequest(HelpRequestInput body) async {
-    await _ref.read(campusApiProvider).listings.publishHelpRequest(body: body);
+  Future<void> publishHelpRequest(
+    HelpRequestInput body, {
+    Options? options,
+  }) async {
+    await _ref
+        .read(campusApiProvider)
+        .listings
+        .publishHelpRequest(body: body, options: options);
     if (_ref.mounted) _refreshListingViews(_ref.invalidate);
+  }
+
+  Future<void> edit(String id, ListingEdit body) async {
+    await _ref
+        .read(campusApiProvider)
+        .listings
+        .editListing(listingId: id, body: body);
+    if (_ref.mounted) {
+      _ref.invalidate(listingProvider(id));
+      _refreshListingViews(_ref.invalidate);
+    }
   }
 }

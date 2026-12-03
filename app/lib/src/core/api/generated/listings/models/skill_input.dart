@@ -2,6 +2,7 @@
 
 import 'audience.dart';
 import 'skill_direction.dart';
+import 'skill_format.dart';
 import 'visibility.dart';
 
 class SkillInput {
@@ -17,6 +18,10 @@ class SkillInput {
     this.visibility = Visibility.city,
     this.audience = Audience.students,
     required this.categoryId,
+    this.tags,
+
+    /// The author's preference. Each lesson option specifies its own format.
+    this.preferredFormat = SkillFormat.any,
   });
 
   factory SkillInput.fromJson(Map<String, Object?> json) {
@@ -43,6 +48,14 @@ class SkillInput {
           ? Audience.fromJson(json["audience"])
           : Audience.students,
       categoryId: json["category_id"] as String,
+      tags: json.containsKey("tags")
+          ? (json["tags"] as List<Object?>)
+                .map((item) => item as String)
+                .toList()
+          : null,
+      preferredFormat: json.containsKey("preferred_format")
+          ? SkillFormat.fromJson(json["preferred_format"])
+          : SkillFormat.any,
     );
   }
 
@@ -64,6 +77,11 @@ class SkillInput {
 
   final String categoryId;
 
+  final List<String>? tags;
+
+  /// The author's preference. Each lesson option specifies its own format.
+  final SkillFormat preferredFormat;
+
   static const _knownKeys = <String>{
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
@@ -73,6 +91,8 @@ class SkillInput {
     "visibility",
     "audience",
     "category_id",
+    "tags",
+    "preferred_format",
   };
 
   Map<String, Object?> toJson() => {
@@ -86,6 +106,8 @@ class SkillInput {
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),
     "category_id": this.categoryId,
+    if (this.tags != null) "tags": this.tags?.map((item) => item).toList(),
+    "preferred_format": this.preferredFormat.toJson(),
   };
 }
 
