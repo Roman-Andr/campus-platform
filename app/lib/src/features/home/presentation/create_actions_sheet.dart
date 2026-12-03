@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/network_status.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
@@ -16,7 +18,13 @@ class CreateActionsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
-    if (!canCreateEvent(user)) {
+    final canCreate = canCreateEvent(user);
+    final offlineItems =
+        user == null &&
+        !ref.watch(networkStatusProvider) &&
+        ref.watch(authStatusProvider).value ==
+            AuthenticationStatus.authenticated;
+    if (!canCreate && !offlineItems) {
       return StatePanel(
         title: l.shellCreate,
         description: user == null
@@ -29,12 +37,22 @@ class CreateActionsSheet extends ConsumerWidget {
       (l.listingKindGiveaway, '/giveaway/new', Icons.redeem),
       (l.listingKindExchange, '/exchange/new', Icons.swap_horiz),
       (l.listingKindLoan, '/loan/new', Icons.handshake_outlined),
-      (l.listingKindSkill, '/skills/new', Icons.school_outlined),
-      (l.listingKindHelp, '/help/new', Icons.volunteer_activism_outlined),
-      (l.listingKindEvent, '/event/new', Icons.event_outlined),
-      (l.listingKindPurchase, '/purchase/new', Icons.shopping_basket_outlined),
-      if (isHeadman(user))
-        (l.listingKindPublication, '/publication/new', Icons.campaign_outlined),
+      if (canCreate) ...[
+        (l.listingKindSkill, '/skills/new', Icons.school_outlined),
+        (l.listingKindHelp, '/help/new', Icons.volunteer_activism_outlined),
+        (l.listingKindEvent, '/event/new', Icons.event_outlined),
+        (
+          l.listingKindPurchase,
+          '/purchase/new',
+          Icons.shopping_basket_outlined,
+        ),
+        if (isHeadman(user))
+          (
+            l.listingKindPublication,
+            '/publication/new',
+            Icons.campaign_outlined,
+          ),
+      ],
     ];
     return Padding(
       padding: CampusSpace.page,
