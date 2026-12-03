@@ -33,7 +33,7 @@ Future<void> submitListing(WidgetTester tester, Finder action) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   expect(tester.view.viewInsets.bottom, 0, reason: 'The IME must be hidden');
-  await tester.ensureVisible(action);
+  await Scrollable.ensureVisible(tester.element(action), alignment: 0.5);
   await tester.pumpAndSettle();
   expect(action.hitTestable(), findsOneWidget);
   await tester.tap(action);

@@ -4,6 +4,7 @@ import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/features/listings/presentation/components/service_listing_layout.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,26 +75,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> tapVisible(Finder target) async {
+      await until(target);
+      await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+      await tester.pump();
+      expect(target.hitTestable(), findsOneWidget);
+      await tester.tap(target);
+    }
+
     Future<void> respond() async {
-      await until(find.byKey(const Key('help-respond')));
-      await tester.tap(find.byKey(const Key('help-respond')));
-      await tester.pumpAndSettle();
+      await tapVisible(find.text('Respond'));
       await until(find.text('Your response is waiting for the author.'));
     }
 
     Future<void> select(String name) async {
       await until(find.text(name));
-      final column = find
-          .ancestor(of: find.text(name), matching: find.byType(Column))
-          .first;
+      final card = find.ancestor(
+        of: find.text(name),
+        matching: find.byType(ListingDetailCard),
+      );
       final button = find.descendant(
-        of: column,
+        of: card,
         matching: find.text('Choose executor'),
       );
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      await until(find.text('Executor'));
+      await tapVisible(button);
+      await until(find.descendant(of: card, matching: find.text('Executor')));
     }
 
     try {
@@ -115,7 +121,7 @@ void main() {
         find.byKey(const Key('help-description')),
         'Two floors, no elevator.',
       );
-      await submitListing(tester, find.byKey(const Key('help-publish')));
+      await submitListing(tester, find.text('Publish'));
       await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration help'));
       ownerRefresh = await savedToken();
@@ -137,10 +143,7 @@ void main() {
 
       firstRefresh = await start(firstRefresh);
       await openRequest();
-      final cancel = find.text('Cancel request or reservation');
-      await until(cancel);
-      await tester.ensureVisible(cancel);
-      await tester.tap(cancel);
+      await tapVisible(find.text('Cancel request or reservation'));
       final confirm = find.byKey(const Key('interaction-cancel-confirm'));
       await until(confirm.hitTestable());
       await tester.tap(confirm);
