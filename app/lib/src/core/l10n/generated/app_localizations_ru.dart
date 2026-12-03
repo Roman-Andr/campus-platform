@@ -5737,6 +5737,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Чтобы пользоваться ассистентом, разрешите передачу запросов поставщику ИИ.';
 
   @override
+  String get assistantReviewConsent => 'Условия согласия';
+
+  @override
   String get assistantProviderConsent => 'Передача данных поставщику ИИ';
 
   @override

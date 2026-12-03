@@ -5741,6 +5741,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'To use the assistant, allow your requests to be sent to the AI provider.';
 
   @override
+  String get assistantReviewConsent => 'Review consent';
+
+  @override
   String get assistantProviderConsent => 'AI provider data transfer';
 
   @override

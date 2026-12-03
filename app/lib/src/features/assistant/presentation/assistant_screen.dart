@@ -117,7 +117,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       final code = failure is ProblemFailure ? failure.code : null;
       clearedRemotely = code == ProblemCode.assistantCleared;
       setState(() {
-        _error = error;
+        _error = code == ProblemCode.aiConsentRequired ? null : error;
         if (code == ProblemCode.aiConsentRequired) _consentRequired = true;
       });
       if (clearedRemotely) {
@@ -136,6 +136,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
       }
     }
+  }
+
+  Future<void> _reviewConsent() async {
+    final accepted = await showCampusDialog<bool>(
+      context: context,
+      builder: (context) => Dialog(
+        child: SizedBox(
+          width: CampusGeometry.readingWidth,
+          height: MediaQuery.sizeOf(context).height * .7,
+          child: AssistantConsent(
+            onAccepted: () => Navigator.pop(context, true),
+          ),
+        ),
+      ),
+    );
+    if (accepted == true && mounted) await _load();
   }
 
   Future<void> _clear() async {
@@ -195,97 +211,96 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ],
       ),
       body: SafeArea(
-        child: _consentRequired
-            ? AssistantConsent(onAccepted: _load)
-            : Column(
-                children: [
-                  if (_busy)
-                    LinearProgressIndicator(
-                      semanticsLabel: _prompt == null
-                          ? null
-                          : l10n.assistantResponding,
-                    ),
-                  if (error != null)
-                    InlineNotice(
-                      message: _failureMessage(l10n, error),
-                      tone: NoticeTone.error,
-                      action: _limit == null
-                          ? TextButton(
-                              onPressed: _load,
-                              child: Text(l10n.errorRetry),
-                            )
-                          : null,
-                    ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        reverse: true,
-                        padding: CampusSpace.page,
-                        children: [
-                          if (_prompt case final prompt?)
-                            _ExchangeView(
-                              prompt: prompt,
-                              answer: _reply.toString(),
-                              readCalls: _readCalls,
-                              listingIds: _listingIds,
-                            ),
-                          for (final exchange in _exchanges)
-                            _ExchangeView(
-                              prompt: exchange.prompt,
-                              answer: exchange.answer,
-                              readCalls: exchange.readCalls,
-                              listingIds: exchange.listingIds,
-                            ),
-                          if (_cursor case final cursor?)
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _load(cursor: cursor),
-                              child: Text(l10n.assistantEarlier),
-                            ),
-                          if (_exchanges.isEmpty &&
-                              _prompt == null &&
-                              _limit != null)
-                            Text(l10n.assistantEmpty),
-                        ],
+        child: Column(
+          children: [
+            if (_consentRequired)
+              InlineNotice(
+                message: l10n.assistantConsentRequired,
+                action: TextButton(
+                  onPressed: _reviewConsent,
+                  child: Text(l10n.assistantReviewConsent),
+                ),
+              ),
+            if (_busy)
+              LinearProgressIndicator(
+                semanticsLabel: _prompt == null
+                    ? null
+                    : l10n.assistantResponding,
+              ),
+            if (error != null)
+              InlineNotice(
+                message: _failureMessage(l10n, error),
+                tone: NoticeTone.error,
+                action: _limit == null
+                    ? TextButton(onPressed: _load, child: Text(l10n.errorRetry))
+                    : null,
+              ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  reverse: true,
+                  padding: CampusSpace.page,
+                  children: [
+                    if (_prompt case final prompt?)
+                      _ExchangeView(
+                        prompt: prompt,
+                        answer: _reply.toString(),
+                        readCalls: _readCalls,
+                        listingIds: _listingIds,
+                      ),
+                    for (final exchange in _exchanges)
+                      _ExchangeView(
+                        prompt: exchange.prompt,
+                        answer: exchange.answer,
+                        readCalls: exchange.readCalls,
+                        listingIds: exchange.listingIds,
+                      ),
+                    if (_cursor case final cursor?)
+                      TextButton(
+                        onPressed: _busy ? null : () => _load(cursor: cursor),
+                        child: Text(l10n.assistantEarlier),
+                      ),
+                    if (_exchanges.isEmpty && _prompt == null && _limit != null)
+                      Text(l10n.assistantEmpty),
+                  ],
+                ),
+              ),
+            ),
+            if (!_consentRequired)
+              Padding(
+                padding: CampusSpace.page,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _composer,
+                        enabled: canCompose,
+                        maxLength: _limit,
+                        minLines: 1,
+                        maxLines: 4,
+                        decoration: InputDecoration(
+                          labelText: l10n.assistantPrompt,
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: CampusSpace.page,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _composer,
-                            enabled: canCompose,
-                            maxLength: _limit,
-                            minLines: 1,
-                            maxLines: 4,
-                            decoration: InputDecoration(
-                              labelText: l10n.assistantPrompt,
-                            ),
-                          ),
-                        ),
-                        ValueListenableBuilder(
-                          valueListenable: _composer,
-                          builder: (context, value, _) => IconButton.filled(
-                            onPressed:
-                                canCompose && value.text.trim().isNotEmpty
-                                ? _send
-                                : null,
-                            tooltip: l10n.assistantSend,
-                            icon: const Icon(Icons.send),
-                          ),
-                        ),
-                      ],
+                    ValueListenableBuilder(
+                      valueListenable: _composer,
+                      builder: (context, value, _) => IconButton.filled(
+                        onPressed: canCompose && value.text.trim().isNotEmpty
+                            ? _send
+                            : null,
+                        tooltip: l10n.assistantSend,
+                        icon: const Icon(Icons.send),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+          ],
+        ),
       ),
     );
   }

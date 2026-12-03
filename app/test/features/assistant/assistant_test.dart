@@ -6,12 +6,12 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
-import 'package:dio/dio.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:material_ui/material_ui.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 
@@ -90,23 +90,10 @@ void main() {
   testWidgets('renders the first delta while the stream is still open', (
     tester,
   ) async {
-    final stream = StreamController<Uint8List>();
-    var cleared = false;
-    final adapter = FakeHttpAdapter()
-      ..route((options) {
-        switch (options.method) {
-          case 'GET':
-            return jsonBody(200, _history);
-          case 'DELETE':
-            cleared = true;
-            return jsonBody(204, {});
-          default:
-            return _stream(stream.stream);
-        }
-      });
+    final api = _AssistantFixture();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [assistantApiProvider.overrideWithValue(_api(adapter))],
+        overrides: [assistantApiProvider.overrideWithValue(api)],
         child: const MaterialApp(
           localizationsDelegates: [
             AppLocalizations.delegate,
@@ -130,10 +117,10 @@ void main() {
     await tester.tap(send);
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    stream.add(_frame('delta', {'text': 'Early'}));
+    api.add(const AssistantDelta('Early'));
     await tester.pump();
     await tester.pump();
-    expect(adapter.sent.map((request) => request.method), contains('POST'));
+    expect(api.prompts, ['Hello']);
     Finder reply(String text) => find.byWidgetPredicate(
       (widget) => widget is SelectableText && widget.data == text,
     );
@@ -141,9 +128,8 @@ void main() {
     expect(reply('Early reply'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    stream.add(_frame('delta', {'text': ' reply'}));
-    stream.add(_frame('done', {'exchange': _exchange}));
-    unawaited(stream.close());
+    api.add(const AssistantDelta(' reply'));
+    api.finish(AssistantExchange.fromJson(_exchange));
     await tester.pumpAndSettle();
     expect(reply('Early reply'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -152,7 +138,35 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
     await tester.pumpAndSettle();
-    expect(cleared, isTrue);
+    expect(api.cleared, isTrue);
     expect(reply('Early reply'), findsNothing);
   });
+}
+
+class _AssistantFixture implements AssistantApi {
+  final _updates = StreamController<AssistantUpdate>();
+  final prompts = <String>[];
+  bool cleared = false;
+
+  void add(AssistantUpdate update) => _updates.add(update);
+
+  void finish(AssistantExchange exchange) {
+    _updates.add(AssistantDone(exchange));
+    unawaited(_updates.close());
+  }
+
+  @override
+  Future<AssistantHistory> history(
+    CancelToken cancel, {
+    String? cursor,
+  }) async => AssistantHistory.fromJson(_history);
+
+  @override
+  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+    prompts.add(text);
+    return _updates.stream;
+  }
+
+  @override
+  Future<void> clear(String key, CancelToken cancel) async => cleared = true;
 }

@@ -5411,6 +5411,8 @@
   "@assistantQuota": {},
   "assistantConsentRequired": "Чтобы пользоваться ассистентом, разрешите передачу запросов поставщику ИИ.",
   "@assistantConsentRequired": {},
+  "assistantReviewConsent": "Условия согласия",
+  "@assistantReviewConsent": {},
   "assistantProviderConsent": "Передача данных поставщику ИИ",
   "@assistantProviderConsent": {},
   "assistantConsentConfirm": "Разрешить передачу поставщику ИИ",

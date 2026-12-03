@@ -9992,6 +9992,12 @@ abstract class AppLocalizations {
   /// **'Чтобы пользоваться ассистентом, разрешите передачу запросов поставщику ИИ.'**
   String get assistantConsentRequired;
 
+  /// No description provided for @assistantReviewConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия согласия'**
+  String get assistantReviewConsent;
+
   /// No description provided for @assistantProviderConsent.
   ///
   /// In ru, this message translates to:

@@ -87,7 +87,7 @@ async def test_streams_while_provider_is_waiting_and_clear_wins(
     async def receive() -> Message:
         return {
             "type": "http.request",
-            "body": b'{"text":"Hello \u0418\u0432\u0430\u043d"}',
+            "body": json.dumps({"text": "Hello Иван"}).encode(),
         }
 
     async def send_wire(message: Message) -> None:
