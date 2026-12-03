@@ -5065,6 +5065,14 @@
     "description": "Why the app asks the user to verify access"
   },
   "accountBlockTitle": "Аккаунт заблокирован",
+  "accountBlockSignInBody": "Войдите снова, чтобы проверить статус блокировки, подать апелляцию, выгрузить данные или удалить аккаунт.",
+  "@accountBlockSignInBody": {
+    "description": "Explains what is available after signing in again when a block revoked the session"
+  },
+  "accountBlockSignInAction": "Войти снова",
+  "@accountBlockSignInAction": {
+    "description": "Button that opens sign-in after a block revoked the session"
+  },
   "@accountBlockTitle": {
     "description": "Title of the restricted account screen"
   },
@@ -5225,6 +5233,16 @@
       }
     }
   },
+  "eventSeatsReserved": "Свободные места удерживаются для очереди.",
+  "@eventSeatsReserved": {},
+  "eventQueueOffer": "Подтвердите предложение, чтобы записаться на мероприятие.",
+  "@eventQueueOffer": {},
+  "purchaseQueueFixed": "Состав зафиксирован. Освободившиеся единицы могут предложить участникам очереди.",
+  "@purchaseQueueFixed": {},
+  "purchaseQueueRequested": "Запрошено единиц: {units}",
+  "@purchaseQueueRequested": {"placeholders": {"units": {"type": "int"}}},
+  "purchaseQueueOffer": "Предложено единиц: {offered} из {requested} запрошенных",
+  "@purchaseQueueOffer": {"placeholders": {"offered": {"type": "int"}, "requested": {"type": "int"}}},
   "dataExportTitle": "Выгрузить мои данные",
   "@dataExportTitle": {
     "description": "Settings entry and title of the personal data export screen."

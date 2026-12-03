@@ -5401,6 +5401,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountBlockTitle => 'Account blocked';
 
   @override
+  String get accountBlockSignInBody =>
+      'Sign in again to check the block or to appeal, export your data, or delete your account.';
+
+  @override
+  String get accountBlockSignInAction => 'Sign in again';
+
+  @override
   String get accountBlockBody =>
       'Access returns after the server confirms the block has ended.';
 
@@ -5511,6 +5518,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String appealOverdue(String time) {
     return 'Review overdue since $time';
+  }
+
+  @override
+  String get eventSeatsReserved =>
+      'The available seats are held for the queue.';
+
+  @override
+  String get eventQueueOffer => 'Confirm the offer to register for the event.';
+
+  @override
+  String get purchaseQueueFixed =>
+      'The composition is fixed. The queue can receive units that become available.';
+
+  @override
+  String purchaseQueueRequested(int units) {
+    return 'Requested units: $units';
+  }
+
+  @override
+  String purchaseQueueOffer(int offered, int requested) {
+    return 'Offered units: $offered of $requested requested';
   }
 
   @override

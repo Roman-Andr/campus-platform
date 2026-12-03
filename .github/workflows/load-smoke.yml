@@ -1,0 +1,93 @@
+name: Load smoke
+
+on:
+  pull_request:
+    paths:
+      - 'infra/load/**'
+      - 'infra/monitoring/**'
+      - 'backend/src/campus/core/metrics.py'
+      - '.github/workflows/load-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  load-smoke:
+    name: load-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      COMPOSE_PROJECT_NAME: campus-load-smoke
+      COMPOSE_FILE: compose.yaml:compose.metrics.yaml:load/compose.smoke.yaml
+      CAMPUS_ENVIRONMENT: test
+      CAMPUS_RELEASE: ${{ github.sha }}
+      POSTGRES_DB: campus_test_load
+      CAMPUS_SMTP_HOST: ''
+      CAMPUS_ACCESS_TOKEN_TTL: PT1H
+      CAMPUS_CENTRIFUGO_CONNECTION_TOKEN_TTL: PT20M
+      CAMPUS_CENTRIFUGO_SUBSCRIPTION_TOKEN_TTL: PT20M
+      LOAD_API_URL: http://127.0.0.1:18000
+      LOAD_WEBSOCKET_URL: ws://127.0.0.1:18001/connection/websocket
+      LOAD_API_METRICS_URLS: http://127.0.0.1:19001/metrics
+      LOAD_PROMETHEUS_URL: http://127.0.0.1:9090
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+      - name: Start disposable stand
+        run: |
+          cp .env.example .env
+          for name in CAMPUS_AUTH_SECRET_KEY GRAFANA_ADMIN_PASSWORD; do
+            secret=$(openssl rand -hex 32)
+            echo "::add-mask::$secret"
+            echo "$name=$secret" >> "$GITHUB_ENV"
+            export "$name=$secret"
+          done
+          mkdir -p "$RUNNER_TEMP/load-report" "$RUNNER_TEMP/load-private"
+          docker compose build api
+          docker compose up -d --wait api worker scheduler
+          docker compose -f monitoring/compose.yaml up -d prometheus
+      - name: Seed and run workload
+        run: |
+          docker compose run --no-deps --rm -T migrate campus-sample --dedicated-database generate \
+            --accounts 64 --listings-per-account 1 --event-capacity 3 > "$RUNNER_TEMP/load-report/seed.json"
+          uv sync --project load --locked
+          load/resources.sh "$RUNNER_TEMP/load-report" &
+          sampling=$!
+          trap 'kill "$sampling" || true' EXIT
+          docker compose run --no-deps --rm -T --user "$(id -u):$(id -g)" \
+            -v "$PWD/load:/trial:ro" -v "$RUNNER_TEMP:/results" migrate \
+            python /trial/fixtures.py --dedicated-database prepare --config /trial/smoke.toml \
+            --commit "$CAMPUS_RELEASE" --output /results/load-report/prepared.json \
+            --tokens /results/load-private/tokens.json
+          result=0
+          uv run --project load --locked python load/run.py --dedicated-stand --smoke \
+            --manifest "$RUNNER_TEMP/load-report/prepared.json" --tokens "$RUNNER_TEMP/load-private/tokens.json" \
+            --output "$RUNNER_TEMP/load-report" || result=1
+          docker compose run --no-deps --rm -T --user "$(id -u):$(id -g)" \
+            -v "$PWD/load:/trial:ro" -v "$RUNNER_TEMP/load-report:/results" migrate \
+            python /trial/fixtures.py --dedicated-database verify --manifest /results/prepared.json \
+            --burst /results/burst.json --output /results/database.json || result=1
+          uv run --project load --locked python load/report.py --smoke "$RUNNER_TEMP/load-report" || result=1
+          exit "$result"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: load-smoke-evidence
+          path: ${{ runner.temp }}/load-report/
+          if-no-files-found: warn
+      - name: Stop disposable stand
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/load-private/tokens.json"
+          docker compose -f monitoring/compose.yaml down -v
+          docker compose down -v

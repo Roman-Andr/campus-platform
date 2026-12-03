@@ -9410,6 +9410,18 @@ abstract class AppLocalizations {
   /// **'Аккаунт заблокирован'**
   String get accountBlockTitle;
 
+  /// Explains what is available after signing in again when a block revoked the session
+  ///
+  /// In ru, this message translates to:
+  /// **'Войдите снова, чтобы проверить статус блокировки, подать апелляцию, выгрузить данные или удалить аккаунт.'**
+  String get accountBlockSignInBody;
+
+  /// Button that opens sign-in after a block revoked the session
+  ///
+  /// In ru, this message translates to:
+  /// **'Войти снова'**
+  String get accountBlockSignInAction;
+
   /// How the server confirms that access can be restored
   ///
   /// In ru, this message translates to:
@@ -9601,6 +9613,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Срок рассмотрения истёк {time}'**
   String appealOverdue(String time);
+
+  /// No description provided for @eventSeatsReserved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободные места удерживаются для очереди.'**
+  String get eventSeatsReserved;
+
+  /// No description provided for @eventQueueOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите предложение, чтобы записаться на мероприятие.'**
+  String get eventQueueOffer;
+
+  /// No description provided for @purchaseQueueFixed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Состав зафиксирован. Освободившиеся единицы могут предложить участникам очереди.'**
+  String get purchaseQueueFixed;
+
+  /// No description provided for @purchaseQueueRequested.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запрошено единиц: {units}'**
+  String purchaseQueueRequested(int units);
+
+  /// No description provided for @purchaseQueueOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложено единиц: {offered} из {requested} запрошенных'**
+  String purchaseQueueOffer(int offered, int requested);
 
   /// Settings entry and title of the personal data export screen.
   ///

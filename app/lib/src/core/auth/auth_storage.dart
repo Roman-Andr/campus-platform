@@ -44,9 +44,11 @@ class AuthStorage implements TokenStorage<AuthToken> {
       final json = jsonDecode(saved) as Map<String, dynamic>;
       return AuthToken.restored(
         json['refresh'] as String,
-        restriction: AccountRestriction.fromJson(
-          json['restriction'] as Map<String, dynamic>,
-        ),
+        restriction: switch (json['restriction']) {
+          final Map<String, dynamic> data => AccountRestriction.fromJson(data),
+          _ => null,
+        },
+        cityTimezone: json['cityTimezone'] as String?,
       );
     } on FormatException {
       return null;
@@ -70,11 +72,14 @@ class AuthStorage implements TokenStorage<AuthToken> {
     onRestrictionChanged?.call(restriction);
     return _enqueue(() async {
       await cacheNamespace();
-      // Restriction and credential are written together to bind them to
-      // the same session and make restoration independent of network access.
-      final saved = restriction == null
+      // Keep the city time zone and restriction bound to this credential.
+      final saved = restriction == null && token.cityTimezone == null
           ? token.refresh
-          : jsonEncode({'refresh': token.refresh, 'restriction': restriction});
+          : jsonEncode({
+              'refresh': token.refresh,
+              'restriction': ?restriction,
+              'cityTimezone': ?token.cityTimezone,
+            });
       await _storage.write(key: refreshTokenKey, value: saved);
     });
   }

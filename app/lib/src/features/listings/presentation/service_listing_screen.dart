@@ -124,7 +124,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             listing.status == ListingStatus.busy) &&
         (!help || listing.expiresAt?.isAfter(clock.now()) == true);
 
-    return ServiceListingLayout(
+    return ListingDetailPage(
       title: listing.title,
       onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [

@@ -88,6 +88,8 @@ export 'audit/models/problem.dart';
 export 'audit/models/problem_code.dart';
 export 'authentication/authentication_client.dart';
 export 'authentication/models/email_input.dart';
+export 'authentication/models/panel_device_input.dart';
+export 'authentication/models/panel_tokens.dart';
 export 'authentication/models/refresh_input.dart';
 export 'authentication/models/role_output.dart';
 export 'authentication/models/sign_in_input.dart';

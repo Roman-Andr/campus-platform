@@ -3250,6 +3250,14 @@
   "@accountBlockBody": {
     "description": "How the server confirms that access can be restored"
   },
+  "accountBlockSignInBody": "Sign in again to check the block or to appeal, export your data, or delete your account.",
+  "@accountBlockSignInBody": {
+    "description": "Explains what is available after signing in again when a block revoked the session"
+  },
+  "accountBlockSignInAction": "Sign in again",
+  "@accountBlockSignInAction": {
+    "description": "Button that opens sign-in after a block revoked the session"
+  },
   "accountBlockReason": "Reason",
   "@accountBlockReason": {
     "description": "Label for the moderation reason"
@@ -3303,6 +3311,16 @@
   "appealDecidedAt": "Decided {time}",
   "appealDeadline": "Target review date: {time}",
   "appealOverdue": "Review overdue since {time}",
+  "eventSeatsReserved": "The available seats are held for the queue.",
+  "@eventSeatsReserved": {},
+  "eventQueueOffer": "Confirm the offer to register for the event.",
+  "@eventQueueOffer": {},
+  "purchaseQueueFixed": "The composition is fixed. The queue can receive units that become available.",
+  "@purchaseQueueFixed": {},
+  "purchaseQueueRequested": "Requested units: {units}",
+  "@purchaseQueueRequested": {"placeholders": {"units": {"type": "int"}}},
+  "purchaseQueueOffer": "Offered units: {offered} of {requested} requested",
+  "@purchaseQueueOffer": {"placeholders": {"offered": {"type": "int"}, "requested": {"type": "int"}}},
   "dataExportTitle": "Export my data",
   "@dataExportTitle": {
     "description": "Settings entry and title of the personal data export screen."
