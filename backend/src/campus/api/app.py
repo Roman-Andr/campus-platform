@@ -24,6 +24,7 @@ from campus.core.web import (
 )
 from campus.modules import (
     ai,
+    booking,
     chat,
     data_exports,
     files,
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.second_factor_router, prefix=API_PREFIX)
     app.include_router(identity.consent_router, prefix=API_PREFIX)
     app.include_router(ai.router, prefix=API_PREFIX)
+    app.include_router(booking.router, prefix=API_PREFIX)
     app.include_router(identity.profile_router, prefix=API_PREFIX)
     app.include_router(identity.privacy_router, prefix=API_PREFIX)
     app.include_router(identity.skills_router, prefix=API_PREFIX)

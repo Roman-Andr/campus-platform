@@ -23,6 +23,9 @@ READ_LABELS = {
     "my_listings": N_("Read my listings"),
     "my_reservations": N_("Read my bookings, sign-ups and applications"),
     "my_waitlist": N_("Read my waitlist entries"),
+    "list_booking_resources": N_("Find booking resources in my areas"),
+    "get_resource_slots": N_("Read free resource slots"),
+    "my_resource_bookings": N_("Read my resource bookings"),
 }
 
 _FORWARDED_HEADERS = (
@@ -150,6 +153,8 @@ class MemberReads:
         }
 
     async def get(self, name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        if name == "get_resource_slots":
+            arguments = {**arguments, "available_only": True}
         path, query = self.catalog[name].url(arguments)
 
         async def member_app(scope: Scope, receive: Receive, send: Send) -> None:

@@ -11,10 +11,14 @@ def main() -> None:
     catalog = json.loads((design / "screen-catalog.json").read_text())
     snapshot = json.loads((design / "code-inventory.json").read_text())
     actual = set()
-    for path in (repo / "app/lib/src/features").rglob("*.dart"):
-        if not path.name.endswith(".g.dart"):
+    for path in (repo / "app/lib").rglob("*.dart"):
+        if "generated" not in path.parts and not path.name.endswith(".g.dart"):
             actual.update(
-                re.findall(r"^class ([A-Z]\w*Screen)\b", path.read_text(), re.MULTILINE)
+                re.findall(
+                    r"^(?:(?:base|final|sealed|interface) )?class ([A-Z]\w*Screen)\b",
+                    path.read_text(),
+                    re.MULTILINE,
+                )
             )
     mapped = set()
     ids = []
@@ -48,7 +52,8 @@ def main() -> None:
     if not initial <= mapped:
         raise SystemExit(f"Missing initial classes: {sorted(initial - mapped)}")
     print(
-        f"Verified {len(actual)} public screen classes across {len(ids)} design families."
+        f"Verified {len(initial)} original and {len(actual - initial)} added "
+        f"public screen classes across {len(ids)} design families."
     )
 
 

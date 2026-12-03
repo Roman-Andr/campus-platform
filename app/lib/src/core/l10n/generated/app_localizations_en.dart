@@ -5846,6 +5846,132 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get bookingResources => 'Campus resources';
+
+  @override
+  String get bookingMine => 'My resource bookings';
+
+  @override
+  String get bookingNoResources => 'No resources are available in your areas.';
+
+  @override
+  String get bookingNoSlots => 'No slots on this day.';
+
+  @override
+  String get bookingNoBookings => 'You have no resource bookings.';
+
+  @override
+  String get bookingBook => 'Book slots';
+
+  @override
+  String get bookingAvailable => 'Available';
+
+  @override
+  String get bookingUnavailable => 'Unavailable';
+
+  @override
+  String get bookingReservedByYou => 'Booked by you';
+
+  @override
+  String get bookingPreviousDay => 'Previous day';
+
+  @override
+  String get bookingNextDay => 'Next day';
+
+  @override
+  String get bookingRefresh => 'Refresh slots';
+
+  @override
+  String get bookingOneFewer => 'One fewer slot';
+
+  @override
+  String get bookingOneMore => 'One more slot';
+
+  @override
+  String get bookingBack => 'Back';
+
+  @override
+  String get bookingConfirm => 'Confirm booking';
+
+  @override
+  String get bookingJoinQueue => 'Join waitlist';
+
+  @override
+  String get bookingLeaveQueue => 'Leave waitlist';
+
+  @override
+  String get bookingDecline => 'Decline offer';
+
+  @override
+  String get bookingAccept => 'Accept offer';
+
+  @override
+  String get bookingCancel => 'Cancel booking';
+
+  @override
+  String get bookingCancelled => 'Cancelled';
+
+  @override
+  String get bookingCancelConfirm =>
+      'Cancel this booking and release all of its slots?';
+
+  @override
+  String get bookingBusy =>
+      'A slot is no longer available. Choose another slot or join its waitlist.';
+
+  @override
+  String get bookingLimit =>
+      'This booking exceeds the daily or consecutive slot limit.';
+
+  @override
+  String get bookingInvalid => 'Choose available future slots on the grid.';
+
+  @override
+  String get bookingQueueFree => 'The slot is free now. You can book it.';
+
+  @override
+  String get bookingAlreadyStarted => 'This booking has already started.';
+
+  @override
+  String get bookingOfferUnavailable =>
+      'This waitlist offer is no longer available.';
+
+  @override
+  String get bookingOfferNotification => 'Resource waitlist offers';
+
+  @override
+  String get bookingReminderNotification => 'Resource booking reminders';
+
+  @override
+  String get bookingOpenResource => 'Open resource';
+
+  @override
+  String bookingTimeRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String bookingQueuePosition(int position) {
+    return 'Waitlist position: $position';
+  }
+
+  @override
+  String bookingOfferUntil(String time) {
+    return 'Offered to you until $time';
+  }
+
+  @override
+  String bookingSlotCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots',
+      one: '$count slot',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get pointsTitle => 'Time bank';
 
   @override

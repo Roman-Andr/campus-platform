@@ -236,6 +236,13 @@ class _ProfileDetails extends ConsumerWidget {
             ),
           ],
         ),
+        if (accountType == AccountKind.student)
+          _ProfileLink(
+            key: const Key('profile-resources'),
+            icon: Icons.meeting_room_outlined,
+            label: l10n.bookingResources,
+            onTap: () => context.push(AppRoutes.resources),
+          ),
       ],
     );
   }

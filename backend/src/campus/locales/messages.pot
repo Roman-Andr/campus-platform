@@ -238,6 +238,9 @@ msgstr ""
 msgid "Book this item"
 msgstr ""
 
+msgid "Book this resource"
+msgstr ""
+
 msgid "Browse or search listings"
 msgstr ""
 
@@ -290,6 +293,9 @@ msgstr ""
 msgid "Choose a corrective dispute action only when upholding a dispute appeal."
 msgstr ""
 
+msgid "Choose a free slot or join the waitlist for an occupied slot."
+msgstr ""
+
 msgid "Choose a listing category."
 msgstr ""
 
@@ -297,6 +303,9 @@ msgid "Choose a published version of the community rules."
 msgstr ""
 
 msgid "Choose an action that applies to this kind of dispute."
+msgstr ""
+
+msgid "Choose future consecutive slots on the resource grid."
 msgstr ""
 
 msgid "Choose one of the active reasons of the community rules."
@@ -432,6 +441,9 @@ msgid "Exchange terms are too long."
 msgstr ""
 
 msgid "Fill in your profile first: campus city, faculty and course."
+msgstr ""
+
+msgid "Find booking resources in my areas"
 msgstr ""
 
 msgid "First and last names are required"
@@ -724,6 +736,9 @@ msgstr ""
 msgid "Only an event has attendance."
 msgstr ""
 
+msgid "Only an upcoming booking can be cancelled."
+msgstr ""
+
 msgid "Only the composition exchange is available at this stage."
 msgstr ""
 
@@ -837,6 +852,9 @@ msgstr ""
 msgid "Read a public profile"
 msgstr ""
 
+msgid "Read free resource slots"
+msgstr ""
+
 msgid "Read my bookings, sign-ups and applications"
 msgstr ""
 
@@ -844,6 +862,9 @@ msgid "Read my listings"
 msgstr ""
 
 msgid "Read my points balance"
+msgstr ""
+
+msgid "Read my resource bookings"
 msgstr ""
 
 msgid "Read my waitlist entries"
@@ -908,9 +929,6 @@ msgid "Request failed"
 msgstr ""
 
 msgid "Requests that change data need an Idempotency-Key header."
-msgstr ""
-
-msgid "Resource bookings are unavailable in Campus yet."
 msgstr ""
 
 msgid "Retire this entry and use a separate host for new accounts."
@@ -1406,6 +1424,12 @@ msgstr ""
 msgid "The resource does not support this method."
 msgstr ""
 
+msgid "The resource has upcoming bookings or waitlist entries."
+msgstr ""
+
+msgid "The resource was archived and the slot waitlist closed."
+msgstr ""
+
 msgid "The return deadline is still recent"
 msgstr ""
 
@@ -1450,6 +1474,9 @@ msgstr ""
 msgid "The selected campus city does not exist"
 msgstr ""
 
+msgid "The selected slots are reserved for you."
+msgstr ""
+
 msgid "The selected units are reserved for you. No payment is made here."
 msgstr ""
 
@@ -1465,6 +1492,12 @@ msgid "The six-digit confirmation code has expired; request a new one."
 msgstr ""
 
 msgid "The six-digit confirmation code is invalid."
+msgstr ""
+
+msgid "The slot is free. You can book it now."
+msgstr ""
+
+msgid "The slot is unavailable"
 msgstr ""
 
 #, python-brace-format
@@ -1488,6 +1521,9 @@ msgstr ""
 msgid "There is an update to your listing."
 msgstr ""
 
+msgid "There is no current offer for this slot."
+msgstr ""
+
 msgid "This Idempotency-Key was already used for a different request."
 msgstr ""
 
@@ -1495,6 +1531,9 @@ msgid "This action is not allowed."
 msgstr ""
 
 msgid "This appeal already has a final decision."
+msgstr ""
+
+msgid "This booking exceeds the resource's consecutive or daily slot limit."
 msgstr ""
 
 msgid "This code belongs to the other attendance mode of the event."
@@ -1546,6 +1585,9 @@ msgstr ""
 msgid ""
 "This version of the app is no longer supported. Please update to "
 "{version} or newer."
+msgstr ""
+
+msgid "This waitlist entry is no longer active."
 msgstr ""
 
 msgid "Too many attempts"
@@ -1605,6 +1647,9 @@ msgstr ""
 msgid "Wait for the offer timer to end or join the queue."
 msgstr ""
 
+msgid "Wait until current commitments end before changing the schedule or area."
+msgstr ""
+
 msgid "Web panel session expired"
 msgstr ""
 
@@ -1617,6 +1662,9 @@ msgstr ""
 msgid "You already asked to leave the purchase."
 msgstr ""
 
+msgid "You already have a booking for this slot."
+msgstr ""
+
 msgid "You already joined the purchase."
 msgstr ""
 
@@ -1627,6 +1675,9 @@ msgid "You already participate in this listing."
 msgstr ""
 
 msgid "You are already in the queue."
+msgstr ""
+
+msgid "You are already in this slot's waitlist."
 msgstr ""
 
 msgid "You are not a member of this channel."
@@ -1704,6 +1755,9 @@ msgid "Your participation is cancelled. The other party may be notified."
 msgstr ""
 
 msgid "Your place offer has expired."
+msgstr ""
+
+msgid "Your resource booking starts soon."
 msgstr ""
 
 #, python-brace-format

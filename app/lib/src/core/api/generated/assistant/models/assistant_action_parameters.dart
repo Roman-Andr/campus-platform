@@ -4,6 +4,7 @@ class AssistantActionParameters {
   const AssistantActionParameters({
     this.text,
     this.units,
+    this.slotCount,
     this.joinQueue,
     this.startsAt,
     this.timezone,
@@ -18,6 +19,11 @@ class AssistantActionParameters {
             ? json["units"] == null
                   ? null
                   : _readJsonInteger(json["units"])
+            : null,
+        slotCount: json.containsKey("slot_count")
+            ? json["slot_count"] == null
+                  ? null
+                  : _readJsonInteger(json["slot_count"])
             : null,
         joinQueue: json.containsKey("join_queue")
             ? json["join_queue"] as bool?
@@ -41,6 +47,8 @@ class AssistantActionParameters {
 
   final int? units;
 
+  final int? slotCount;
+
   final bool? joinQueue;
 
   final String? startsAt;
@@ -52,6 +60,7 @@ class AssistantActionParameters {
   static const _knownKeys = <String>{
     "text",
     "units",
+    "slot_count",
     "join_queue",
     "starts_at",
     "timezone",
@@ -65,6 +74,7 @@ class AssistantActionParameters {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.text != null) "text": this.text,
     if (this.units != null) "units": this.units,
+    if (this.slotCount != null) "slot_count": this.slotCount,
     if (this.joinQueue != null) "join_queue": this.joinQueue,
     if (this.startsAt != null) "starts_at": this.startsAt,
     if (this.timezone != null) "timezone": this.timezone,

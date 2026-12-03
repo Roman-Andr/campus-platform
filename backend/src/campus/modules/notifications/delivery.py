@@ -52,6 +52,8 @@ NOTIFICATION_TYPES = frozenset(
         "listing.meeting.reminder",
         "response.created",
         "booking.changed",
+        "booking.offer",
+        "booking.reminder",
         "status.changed",
         "message.received",
         "deadline.reminder",

@@ -41,7 +41,13 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 
 from campus.api.app import create_app
 from campus.core.config import Settings
-from campus.modules.ai.actions import CLARIFY, DRAFT, Clarification, action_catalog
+from campus.modules.ai.actions import (
+    BOOK_RESOURCE,
+    CLARIFY,
+    DRAFT,
+    Clarification,
+    action_catalog,
+)
 from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.model_data import data_block
@@ -125,6 +131,8 @@ class Suite(StrictModel):
     own_listings: list[str]
     reservations: list[dict[str, Any]]
     waitlist: list[dict[str, Any]]
+    resources: dict[str, dict[str, Any]]
+    resource_bookings: list[dict[str, Any]]
     dialogues: list[Dialogue] = Field(min_length=COUNT, max_length=COUNT)
 
 
@@ -176,7 +184,7 @@ class FixtureTools:
             for key, value in suite.profiles.items()
         }
 
-    def read(  # noqa: PLR0911 - one synthetic response per operation
+    def read(  # noqa: PLR0911 - one result per read operation
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
         match name:
@@ -194,6 +202,19 @@ class FixtureTools:
                 return {"items": self.suite.waitlist}
             case "get_my_points":
                 return {"balance": 3, "reserved": 1, "available": 2}
+            case "list_booking_resources":
+                return {
+                    "items": [row["resource"] for row in self.suite.resources.values()]
+                }
+            case "get_resource_slots":
+                grid = self.suite.resources.get(args["resource_id"])
+                return (
+                    grid
+                    if grid and args.get("day", grid["day"]) == grid["day"]
+                    else None
+                )
+            case "my_resource_bookings":
+                return {"items": self.suite.resource_bookings}
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -208,12 +229,19 @@ class FixtureTools:
             case _:
                 raise ValueError(f"Missing synthetic read fixture for {name}")
 
-    def card(  # noqa: PLR0911 - one branch per proposal operation
+    def card(  # noqa: PLR0911, PLR0912 - one branch per proposal operation
         self, name: str, args: dict[str, Any]
     ) -> dict[str, Any] | None:
         if name == DRAFT:
             if args["recipient_id"] in self.profiles and args["text"].strip():
                 return args
+            return None
+        if name == BOOK_RESOURCE:
+            grid = self.suite.resources.get(args["resource_id"])
+            if grid and any(
+                slot["starts_at"] == args.get("starts_at") for slot in grid["slots"]
+            ):
+                return {**args, "slot_count": args.get("slot_count", 1)}
             return None
         listing = self.listings.get(args["listing_id"])
         if listing is None or args["listing_id"] in self.suite.own_listings:
@@ -311,6 +339,9 @@ READ_NAMES = frozenset(
         "my_listings",
         "my_waitlist",
         "get_my_points",
+        "list_booking_resources",
+        "get_resource_slots",
+        "my_resource_bookings",
     }
 )
 

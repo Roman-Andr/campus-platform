@@ -1,5 +1,21 @@
-"""Booking of shared resources.
+"""Resource booking public interface."""
 
-Public interface of the module. Other modules import only this package,
-never its submodules (enforced by import-linter).
-"""
+from campus.modules.booking.api import router
+from campus.modules.booking.models import (
+    BookedSlot,
+    Booking,
+    QueueEvent,
+    Resource,
+    SlotQueueEntry,
+)
+from campus.modules.booking.service import resource_and_zone
+
+__all__ = [
+    "BookedSlot",
+    "Booking",
+    "QueueEvent",
+    "Resource",
+    "SlotQueueEntry",
+    "resource_and_zone",
+    "router",
+]

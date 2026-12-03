@@ -13,6 +13,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'listing_editor_steps.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
@@ -82,6 +84,9 @@ void main() {
     }
 
     Future<void> offer(String description) async {
+      final propose = find.byKey(const Key('item-propose-exchange'));
+      await until(propose);
+      await tester.tap(propose);
       await until(find.byKey(const Key('exchange-offer-description')));
       await tester.enterText(
         find.byKey(const Key('exchange-offer-description')),
@@ -95,14 +100,10 @@ void main() {
     try {
       var ownerRefresh = await start(ownerRefresh0);
       await openExchangeForm();
-      expect(find.text('New exchange listing'), findsOneWidget);
-      await until(find.byKey(const Key('listing-category')));
-      await tester.tap(find.byKey(const Key('listing-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      expect(find.text('New item'), findsOneWidget);
+      final category = find.byKey(const Key('listing-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('listing-title')),
         'Integration exchange',
@@ -111,8 +112,8 @@ void main() {
         find.byKey(const Key('listing-description')),
         'I want to swap it for a chair',
       );
-      await tester.ensureVisible(find.text('Publish'));
-      await tester.tap(find.text('Publish'));
+      await submitListing(tester, find.text('Publish'));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration exchange'));
       ownerRefresh = await savedToken();
 

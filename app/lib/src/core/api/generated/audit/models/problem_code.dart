@@ -27,6 +27,16 @@ enum ProblemCodeValue {
   assistantEventFull("assistant-event-full"),
   badRequest("bad_request"),
   blockSelf("block_self"),
+  bookingInvalidSlot("booking_invalid_slot"),
+  bookingOfferMissing("booking_offer_missing"),
+  bookingQueueDuplicate("booking_queue_duplicate"),
+  bookingQueueFree("booking_queue_free"),
+  bookingQueueMissing("booking_queue_missing"),
+  bookingQueueOwnSlot("booking_queue_own_slot"),
+  bookingResourceInUse("booking_resource_in_use"),
+  bookingSlotBusy("booking_slot_busy"),
+  bookingSlotLimit("booking_slot_limit"),
+  bookingStarted("booking_started"),
   chatForbidden("chat_forbidden"),
   chatGroupManaged("chat_group_managed"),
   chatLinkInvalid("chat_link_invalid"),
@@ -327,6 +337,36 @@ sealed class ProblemCode {
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
+  static const bookingInvalidSlot = ProblemCodeKnown(
+    ProblemCodeValue.bookingInvalidSlot,
+  );
+  static const bookingOfferMissing = ProblemCodeKnown(
+    ProblemCodeValue.bookingOfferMissing,
+  );
+  static const bookingQueueDuplicate = ProblemCodeKnown(
+    ProblemCodeValue.bookingQueueDuplicate,
+  );
+  static const bookingQueueFree = ProblemCodeKnown(
+    ProblemCodeValue.bookingQueueFree,
+  );
+  static const bookingQueueMissing = ProblemCodeKnown(
+    ProblemCodeValue.bookingQueueMissing,
+  );
+  static const bookingQueueOwnSlot = ProblemCodeKnown(
+    ProblemCodeValue.bookingQueueOwnSlot,
+  );
+  static const bookingResourceInUse = ProblemCodeKnown(
+    ProblemCodeValue.bookingResourceInUse,
+  );
+  static const bookingSlotBusy = ProblemCodeKnown(
+    ProblemCodeValue.bookingSlotBusy,
+  );
+  static const bookingSlotLimit = ProblemCodeKnown(
+    ProblemCodeValue.bookingSlotLimit,
+  );
+  static const bookingStarted = ProblemCodeKnown(
+    ProblemCodeValue.bookingStarted,
+  );
   static const chatForbidden = ProblemCodeKnown(ProblemCodeValue.chatForbidden);
   static const chatGroupManaged = ProblemCodeKnown(
     ProblemCodeValue.chatGroupManaged,
