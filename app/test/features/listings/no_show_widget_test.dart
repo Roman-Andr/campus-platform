@@ -4,17 +4,21 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/realtime/fake_centrifuge.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
+import '../disputes/fixtures.dart' as cases;
 import 'fixtures.dart';
+import 'photo_fixtures.dart';
 
 const authorId = '01890a5d-ac96-774b-bcce-b302099a8058';
 const participantId = '01890a5d-ac96-774b-bcce-b302099a8060';
@@ -317,6 +321,7 @@ class FakeEventNoShowBackend {
   int stateRequests = 0;
   int voteRequests = 0;
   int disputeRequests = 0;
+  List<String>? disputeAttachments;
 
   /// A problem the next vote answers instead of voting.
   String? voteProblem;
@@ -411,8 +416,22 @@ class FakeEventNoShowBackend {
       }
       return jsonBody(200, state());
     }
+    if (method == 'GET' && path == '/api/v1/disputes/dispute-1') {
+      return jsonBody(
+        200,
+        cases.disputeJson(
+          listingId: listingId,
+          kind: 'no_show',
+          interactionId: null,
+          statement: 'The event took place as planned.',
+          attachmentFileIds: disputeAttachments,
+        ),
+      );
+    }
     if (method == 'POST' && path == '$statePath/dispute') {
       disputeRequests++;
+      final files = SentRequest(options).json['attachment_file_ids'] as List?;
+      disputeAttachments = files?.cast<String>();
       dispute = disputeJson();
       canDispute = false;
       organizerMark = {...?organizerMark, 'status': 'disputed'};
@@ -436,6 +455,7 @@ Future<(FakeCentrifugeClient, FakeHttpAdapter)> open(
   ResponseBody Function(RequestOptions options) reply,
   String path, {
   required String viewer,
+  List<Override> overrides = const [],
 }) async {
   tester.platformDispatcher.localesTestValue = const [Locale('en')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -448,7 +468,7 @@ Future<(FakeCentrifugeClient, FakeHttpAdapter)> open(
   final container = await tester.pumpCampusApp(
     InMemorySettingsRepository(),
     adapter: server,
-    overrides: [realtimeClientProvider.overrideWithValue(client)],
+    overrides: [realtimeClientProvider.overrideWithValue(client), ...overrides],
   );
   unawaited(container.read(appRouterProvider).push(path));
   await settle(tester);
@@ -632,7 +652,7 @@ void main() {
       expect(backend.marks, hasLength(1));
     });
 
-    testWidgets('an answer stays possible after the mark window closed', (
+    testWidgets('a dispute stays possible after the first mark window closed', (
       tester,
     ) async {
       final backend =
@@ -649,34 +669,41 @@ void main() {
                 .subtract(const Duration(hours: 2))
                 .toIso8601String()
             ..marks = [markJson()];
+      var opened = false;
       final (_, server) = await open(
         tester,
-        backend.reply,
+        (options) {
+          if (options.path == '/api/v1/disputes' && options.method == 'POST') {
+            opened = true;
+            return jsonBody(201, cases.disputeJson(kind: 'no_show'));
+          }
+          if (options.path == '/api/v1/disputes/dispute-1' && opened) {
+            return jsonBody(200, cases.disputeJson(kind: 'no_show'));
+          }
+          return backend.reply(options);
+        },
         '/listings/listing-1/interactions/request-1/no-show',
         viewer: participantId,
       );
 
-      // The other participant marked it; the answer window runs from the mark
-      // and outlives the mark window itself.
-      expect(find.byKey(const Key('no-show-answer-hint')), findsOneWidget);
       expect(find.byKey(const Key('no-show-phase-closed')), findsNothing);
-      expect(find.byKey(const Key('no-show-submit')), findsOneWidget);
+      expect(find.byKey(const Key('no-show-submit')), findsNothing);
+      final action = find.byKey(const Key('no-show-open-dispute'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('dispute-reason')), 'We met');
+      await tester.tap(find.byKey(const Key('dispute-submit')));
+      await settle(tester);
 
-      await submitReason(tester, 'We met');
-
-      expect(
-        sentTo(server, 'POST', backend.statePath).single.json['reason'],
-        'We met',
-      );
-      expect(find.byKey(const Key('no-show-dispute-open')), findsOneWidget);
-      expect(find.text('Mutual marks: under dispute'), findsOneWidget);
-      expect(find.textContaining('suspended by a dispute'), findsNWidgets(2));
-      expect(
-        find.text(
-          'Your answer was recorded; a moderator will decide the case.',
-        ),
-        findsOneWidget,
-      );
+      expect(sentTo(server, 'POST', '/api/v1/disputes').single.json, {
+        'kind': 'no_show',
+        'listing_id': 'listing-1',
+        'interaction_id': 'request-1',
+        'reason': 'We met',
+      });
+      expect(sentTo(server, 'POST', backend.statePath), isEmpty);
+      expect(find.text('Under review'), findsOneWidget);
     });
 
     testWidgets('a mutual allegation is shown as an open dispute', (
@@ -713,7 +740,7 @@ void main() {
       );
 
       expect(find.byKey(const Key('no-show-dispute-open')), findsOneWidget);
-      expect(find.text('Mutual marks: under dispute'), findsOneWidget);
+      expect(find.text('No-show under dispute'), findsOneWidget);
       expect(find.textContaining('suspended by a dispute'), findsNWidgets(2));
       expect(find.byKey(const Key('no-show-submit')), findsNothing);
     });
@@ -833,11 +860,18 @@ void main() {
           subject: authorId,
           reason: null,
         );
+      final photos = PhotoServer();
       final (_, server) = await open(
         tester,
-        backend.reply,
+        (options) => photos.handle(options) ?? backend.reply(options),
         '/event/event-1/no-show',
         viewer: authorId,
+        overrides: [
+          photoConfigProvider.overrideWithValue(testPhotoConfig),
+          photoPickerProvider.overrideWithValue(
+            FakePhotoPicker(files: [photoFile('organizer.png')]),
+          ),
+        ],
       );
 
       expect(
@@ -846,7 +880,20 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('event-no-show-dispute')));
       await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('dispute-reason')),
+        'The event took place as planned.',
+      );
+      await tester.tap(find.byKey(const Key('photo-gallery')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('dispute-submit')));
+      await settle(tester);
 
+      expect(find.text('Under review'), findsOneWidget);
+      expect(find.text('The event took place as planned.'), findsOneWidget);
+      expect(find.byKey(const Key('dispute-attachment-0')), findsOneWidget);
+      await tester.pageBack();
+      await settle(tester);
       final post = sentTo(
         server,
         'POST',
@@ -858,7 +905,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('event-no-show-dispute')), findsNothing);
-      expect(find.text('The dispute was opened.'), findsOneWidget);
+      expect(post.json, {
+        'reason': 'The event took place as planned.',
+        'attachment_file_ids': ['file-1'],
+      });
+      expect(find.text('View dispute'), findsOneWidget);
     });
 
     testWidgets(

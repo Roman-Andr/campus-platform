@@ -9,6 +9,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../application/listings.dart';
 import '../application/no_meeting.dart';
+import '../application/no_show.dart';
+import '../domain/no_show.dart';
 import 'interaction_timeline_screen.dart';
 import 'status_labels.dart';
 
@@ -23,6 +25,37 @@ class ListingAuthorReviewsButton extends StatelessWidget {
     tooltip: context.l10n.profileReputationAndReviews,
     onPressed: () => context.push(AppRoutes.userReviewsOf(authorId)),
   );
+}
+
+/// The interaction can end as 'did not take place' even when there is no
+/// counted no-show. The marks endpoint determines the current charge.
+String currentInteractionStatusLabel(
+  AppLocalizations l,
+  WidgetRef ref,
+  InteractionOutput item,
+) {
+  if (item.status != InteractionStatus.noShow) {
+    return interactionStatusLabel(l, item.status);
+  }
+  final state = ref
+      .watch(interactionNoShowProvider((item.listingId, item.id)))
+      .value;
+  return noShowInteractionLabel(l, state);
+}
+
+String noShowInteractionLabel(AppLocalizations l, NoShowOutput? state) {
+  if (state == null) return l.disputeInteractionNotHeld;
+  if (noShowDisputeOpen(state) ||
+      state.marks.any((mark) => mark.status == NoShowStatus.disputed)) {
+    return l.disputeNoShowUnderReview;
+  }
+  if (state.marks.any((mark) => mark.status == NoShowStatus.counted)) {
+    return l.reservationNoShow;
+  }
+  if (state.marks.any((mark) => mark.status == NoShowStatus.removed)) {
+    return l.disputeDecisionLift;
+  }
+  return l.disputeInteractionNotHeld;
 }
 
 /// The status of an interaction and, once it is rejected or cancelled, the
@@ -49,21 +82,25 @@ class InteractionStatusText extends ConsumerWidget {
         key: Key('interaction-without-meeting-${item.id}'),
       );
     }
-    final label = interactionStatusLabel(l, item.status);
-    final status = asLabel
-        ? StatusLabel(
-            data: StatusViewData(
-              label: label,
-              tone: switch (item.status) {
-                InteractionStatus.completed ||
-                InteractionStatus.accepted => NoticeTone.success,
-                InteractionStatus.rejected ||
-                InteractionStatus.noShow => NoticeTone.warning,
-                _ => NoticeTone.information,
-              },
-            ),
-          )
-        : Text(label);
+    final label = showStatus
+        ? currentInteractionStatusLabel(l, ref, item)
+        : null;
+    final status = switch (label) {
+      null => null,
+      _ when asLabel => StatusLabel(
+        data: StatusViewData(
+          label: label,
+          tone: switch (item.status) {
+            InteractionStatus.completed ||
+            InteractionStatus.accepted => NoticeTone.success,
+            InteractionStatus.rejected ||
+            InteractionStatus.noShow => NoticeTone.warning,
+            _ => NoticeTone.information,
+          },
+        ),
+      ),
+      _ => Text(label),
+    };
     final authorReason =
         item.status == InteractionStatus.cancelled &&
             item.cancelledBy?.toJson() == 'author'
@@ -73,7 +110,7 @@ class InteractionStatusText extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showStatus) status,
+          ?status,
           Text(
             l.listingCancelledByAuthor(authorReason),
             key: Key('author-cancellation-${item.id}'),
@@ -83,14 +120,14 @@ class InteractionStatusText extends ConsumerWidget {
     }
     if (item.status != InteractionStatus.rejected &&
         item.status != InteractionStatus.cancelled) {
-      return showStatus ? status : const SizedBox.shrink();
+      return status ?? const SizedBox.shrink();
     }
     final provider = interactionReasonProvider((item.listingId, item.id));
     final rejected = item.status == InteractionStatus.rejected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showStatus) status,
+        ?status,
         ref
             .watch(provider)
             .when(

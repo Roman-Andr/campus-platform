@@ -4897,4 +4897,132 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reviewTextPlaceholder => 'Расскажите, как всё прошло';
+
+  @override
+  String get disputeTitle => 'Спор';
+
+  @override
+  String get disputeOpen => 'Открыть спор';
+
+  @override
+  String get disputeView => 'Открыть карточку спора';
+
+  @override
+  String get disputeReason => 'Суть спора';
+
+  @override
+  String get disputeReasonHint =>
+      'Опишите, что произошло и почему вы оспариваете отметку.';
+
+  @override
+  String get disputeReasonRequired => 'Опишите причину спора.';
+
+  @override
+  String get disputeReasonInvalid => 'Укажите причину спора допустимой длины.';
+
+  @override
+  String get disputeSubmit => 'Отправить спор';
+
+  @override
+  String get disputeUnderReview => 'На рассмотрении';
+
+  @override
+  String get disputeUnderReviewDetail =>
+      'Модераторы изучают ситуацию и примут решение.';
+
+  @override
+  String get disputeDecided => 'Принято решение';
+
+  @override
+  String get disputeDecidedDetail =>
+      'Результат и обоснование указаны в хронологии.';
+
+  @override
+  String get disputeDecisionTitle => 'Решение по спору';
+
+  @override
+  String get disputeDecisionPending => 'Ожидается';
+
+  @override
+  String get disputeTimeline => 'Хронология';
+
+  @override
+  String get disputeEarlierEvents => 'Предыдущие события';
+
+  @override
+  String get disputeOpened => 'Спор открыт';
+
+  @override
+  String get disputeNoShow => 'Неявка';
+
+  @override
+  String get disputeNoShowUnderReview => 'Неявка оспорена';
+
+  @override
+  String get disputeNotReturned => 'Невозврат вещи';
+
+  @override
+  String get disputeInteractionNotHeld => 'Взаимодействие не состоялось';
+
+  @override
+  String get disputeWrongSubject =>
+      'Тип спора больше не соответствует отметке. Откройте актуальное событие.';
+
+  @override
+  String get disputeRequestChanged =>
+      'Сервер уже получил запрос с другими данными. Откройте карточку события повторно.';
+
+  @override
+  String get disputePayment => 'Отметка об оплате доли';
+
+  @override
+  String get disputeOpenPayment => 'Оспорить отметку об оплате';
+
+  @override
+  String get disputeDecisionKeep => 'Отметка оставлена в силе';
+
+  @override
+  String get disputeDecisionLift => 'Неявка снята';
+
+  @override
+  String get disputeDecisionConfirmPayment => 'Оплата подтверждена';
+
+  @override
+  String get disputeDecisionRejectPayment => 'Отметка об оплате отклонена';
+
+  @override
+  String get disputeForbidden => 'У вас нет доступа к этому спору.';
+
+  @override
+  String get disputeUnavailable =>
+      'По этому событию сейчас нельзя открыть спор.';
+
+  @override
+  String get disputeWindowClosed => 'Срок подачи спора истёк.';
+
+  @override
+  String get disputeTooEarly => 'Спор пока нельзя открыть.';
+
+  @override
+  String disputeAvailableAt(String time) {
+    return 'Спор можно открыть с $time.';
+  }
+
+  @override
+  String get disputeListingUnavailable =>
+      'Объявление недоступно. Время указано по UTC.';
+
+  @override
+  String get disputeAttachments => 'Фотографии к спору';
+
+  @override
+  String get disputeAttachmentsWait =>
+      'Дождитесь загрузки фотографий или удалите те, которые не удалось загрузить.';
+
+  @override
+  String get disputeAttachmentsInvalid =>
+      'Удалите недоступные фотографии и загрузите их заново перед отправкой.';
+
+  @override
+  String get disputeAttachmentUnavailable => 'Эта фотография недоступна.';
 }

@@ -9,6 +9,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/application/chats.dart';
+import '../../disputes/presentation/interaction_disputes.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
 import '../application/listing_editor_mutation.dart';
@@ -642,6 +643,11 @@ class _PurchaseOwnShare extends ConsumerWidget {
             ),
         ],
         if (stage == PurchaseStage.fixed) ...[
+          InteractionDisputes(
+            listing: listing,
+            interactionId: share.id,
+            isPurchaseParticipant: true,
+          ),
           Text(
             l.purchaseLeaveApprovalRequired,
             key: const Key('purchase-leave-approval-required'),

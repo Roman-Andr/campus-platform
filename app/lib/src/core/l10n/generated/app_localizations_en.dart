@@ -4900,4 +4900,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewTextPlaceholder => 'Tell us how it went';
+
+  @override
+  String get disputeTitle => 'Dispute';
+
+  @override
+  String get disputeOpen => 'Open a dispute';
+
+  @override
+  String get disputeView => 'View dispute';
+
+  @override
+  String get disputeReason => 'What happened';
+
+  @override
+  String get disputeReasonHint =>
+      'Describe what happened and why you dispute the mark.';
+
+  @override
+  String get disputeReasonRequired => 'Describe why you are opening a dispute.';
+
+  @override
+  String get disputeReasonInvalid =>
+      'Enter a reason within the allowed length.';
+
+  @override
+  String get disputeSubmit => 'Submit dispute';
+
+  @override
+  String get disputeUnderReview => 'Under review';
+
+  @override
+  String get disputeUnderReviewDetail =>
+      'Moderators are reviewing the case and will make a decision.';
+
+  @override
+  String get disputeDecided => 'Decision made';
+
+  @override
+  String get disputeDecidedDetail =>
+      'The timeline shows the outcome and the reason.';
+
+  @override
+  String get disputeDecisionTitle => 'Dispute decision';
+
+  @override
+  String get disputeDecisionPending => 'Pending';
+
+  @override
+  String get disputeTimeline => 'Timeline';
+
+  @override
+  String get disputeEarlierEvents => 'Earlier events';
+
+  @override
+  String get disputeOpened => 'Dispute opened';
+
+  @override
+  String get disputeNoShow => 'No-show';
+
+  @override
+  String get disputeNoShowUnderReview => 'No-show under dispute';
+
+  @override
+  String get disputeNotReturned => 'Item not returned';
+
+  @override
+  String get disputeInteractionNotHeld => 'Interaction did not take place';
+
+  @override
+  String get disputeWrongSubject =>
+      'This dispute type no longer matches the mark. Open the current event.';
+
+  @override
+  String get disputeRequestChanged =>
+      'The server already received a request with different details. Reopen the event.';
+
+  @override
+  String get disputePayment => 'Share payment mark';
+
+  @override
+  String get disputeOpenPayment => 'Dispute the payment mark';
+
+  @override
+  String get disputeDecisionKeep => 'Mark upheld';
+
+  @override
+  String get disputeDecisionLift => 'No-show removed';
+
+  @override
+  String get disputeDecisionConfirmPayment => 'Payment confirmed';
+
+  @override
+  String get disputeDecisionRejectPayment => 'Payment mark rejected';
+
+  @override
+  String get disputeForbidden => 'You do not have access to this dispute.';
+
+  @override
+  String get disputeUnavailable =>
+      'You cannot open a dispute about this event now.';
+
+  @override
+  String get disputeWindowClosed => 'The dispute window has closed.';
+
+  @override
+  String get disputeTooEarly => 'The dispute window has not opened yet.';
+
+  @override
+  String disputeAvailableAt(String time) {
+    return 'You can open a dispute from $time.';
+  }
+
+  @override
+  String get disputeListingUnavailable =>
+      'The listing is unavailable. Times are shown in UTC.';
+
+  @override
+  String get disputeAttachments => 'Photo attachments';
+
+  @override
+  String get disputeAttachmentsWait =>
+      'Wait for photos to finish uploading, or remove failed photos.';
+
+  @override
+  String get disputeAttachmentsInvalid =>
+      'Remove any unavailable photos and upload them again before submitting.';
+
+  @override
+  String get disputeAttachmentUnavailable => 'This photo is unavailable.';
 }

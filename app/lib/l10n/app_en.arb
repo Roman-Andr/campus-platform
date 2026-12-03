@@ -2942,5 +2942,56 @@
   "@reviewExchangeScenario": {"description": "The exchange scenario on a review."},
   "@reviewLoanScenario": {"description": "The loan scenario on a review."},
   "@reviewGiveawayScenario": {"description": "The giveaway scenario on a review."},
-  "@reviewTextPlaceholder": {"description": "Prompt for the optional review comment."}
+  "@reviewTextPlaceholder": {"description": "Prompt for the optional review comment."},
+  "disputeTitle": "Dispute",
+  "disputeOpen": "Open a dispute",
+  "disputeView": "View dispute",
+  "disputeReason": "What happened",
+  "disputeReasonHint": "Describe what happened and why you dispute the mark.",
+  "disputeReasonRequired": "Describe why you are opening a dispute.",
+  "disputeReasonInvalid": "Enter a reason within the allowed length.",
+  "disputeSubmit": "Submit dispute",
+  "disputeUnderReview": "Under review",
+  "disputeUnderReviewDetail": "Moderators are reviewing the case and will make a decision.",
+  "disputeDecided": "Decision made",
+  "disputeDecidedDetail": "The timeline shows the outcome and the reason.",
+  "disputeDecisionTitle": "Dispute decision",
+  "disputeDecisionPending": "Pending",
+  "disputeTimeline": "Timeline",
+  "disputeEarlierEvents": "Earlier events",
+  "disputeOpened": "Dispute opened",
+  "disputeNoShow": "No-show",
+  "disputeNoShowUnderReview": "No-show under dispute",
+  "disputeNotReturned": "Item not returned",
+  "disputeInteractionNotHeld": "Interaction did not take place",
+  "disputeWrongSubject": "This dispute type no longer matches the mark. Open the current event.",
+  "disputeRequestChanged": "The server already received a request with different details. Reopen the event.",
+  "disputePayment": "Share payment mark",
+  "disputeOpenPayment": "Dispute the payment mark",
+  "disputeDecisionKeep": "Mark upheld",
+  "disputeDecisionLift": "No-show removed",
+  "disputeDecisionConfirmPayment": "Payment confirmed",
+  "disputeDecisionRejectPayment": "Payment mark rejected",
+  "disputeForbidden": "You do not have access to this dispute.",
+  "disputeUnavailable": "You cannot open a dispute about this event now.",
+  "disputeWindowClosed": "The dispute window has closed.",
+  "disputeTooEarly": "The dispute window has not opened yet.",
+  "disputeAvailableAt": "You can open a dispute from {time}.",
+  "disputeListingUnavailable": "The listing is unavailable. Times are shown in UTC.",
+  "disputeAttachments": "Photo attachments",
+  "@disputeAttachments": {
+    "description": "Photo attachments on a participant dispute."
+  },
+  "disputeAttachmentsWait": "Wait for photos to finish uploading, or remove failed photos.",
+  "@disputeAttachmentsWait": {
+    "description": "Photo attachments on a participant dispute."
+  },
+  "disputeAttachmentsInvalid": "Remove any unavailable photos and upload them again before submitting.",
+  "@disputeAttachmentsInvalid": {
+    "description": "Photo attachments on a participant dispute."
+  },
+  "disputeAttachmentUnavailable": "This photo is unavailable.",
+  "@disputeAttachmentUnavailable": {
+    "description": "Photo attachments on a participant dispute."
+  }
 }

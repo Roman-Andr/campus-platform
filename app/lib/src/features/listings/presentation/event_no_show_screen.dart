@@ -13,6 +13,8 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
+import '../../../core/router/app_router.dart';
+import '../../disputes/presentation/dispute_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/events.dart' show eventSeatProvider;
 import '../application/listings.dart';
@@ -145,32 +147,6 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
     }
   }
 
-  Future<void> _dispute() async {
-    final l = context.l10n;
-    if (_busy) return;
-    const intent = 'event-no-show-dispute';
-    setState(() {
-      _busy = true;
-      _error = null;
-      _message = null;
-    });
-    try {
-      await ref
-          .read(_provider.notifier)
-          .dispute(idempotencyKey: _keys.of(intent));
-      _keys.done(intent);
-      if (!mounted) return;
-      setState(() => _message = l.eventNoShowDisputeDone);
-    } on Object catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = eventNoShowFailureMessage(l, error, cityTime: _cityTime(l));
-      });
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -288,9 +264,26 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
             key: const Key('event-no-show-error'),
           ),
         if (organizer)
-          _organizer(state, cityTime, organizerMark, dispute, openDispute)
+          _organizer(state, listing, cityTime, organizerMark)
         else
           _participant(state, phase),
+        if (openDispute)
+          InlineNotice(
+            message: l.eventNoShowDisputeOpen,
+            tone: NoticeTone.warning,
+            key: const Key('event-no-show-dispute-open'),
+          )
+        else if (dispute != null)
+          Text(
+            l.eventNoShowDisputeResolved,
+            key: const Key('event-no-show-dispute-closed'),
+          ),
+        if (dispute != null)
+          TextButton.icon(
+            onPressed: () => context.push(AppRoutes.disputeOf(dispute.id)),
+            icon: const Icon(Icons.history),
+            label: Text(l.disputeView),
+          ),
         SectionHeading(title: l.eventNoShowParticipantMarksTitle),
         if (state.participantMarks.isEmpty)
           Text(l.eventNoShowParticipantMarksEmpty)
@@ -323,10 +316,9 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
   /// The organiser: the charged no-show, its deadline and the dispute.
   Widget _organizer(
     EventNoShowOutput state,
+    ListingOutput listing,
     String Function(DateTime instant) cityTime,
     NoShowMarkOutput? organizerMark,
-    NoShowDisputeOutput? dispute,
-    bool openDispute,
   ) {
     final l = context.l10n;
     return Column(
@@ -352,22 +344,17 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
             Text(l.eventNoShowDisputeUntil(cityTime(deadline))),
           BusyAction(
             key: const Key('event-no-show-dispute'),
-            onPressed: _dispute,
+            onPressed: () => openDisputeForm(
+              context,
+              listing: listing,
+              kind: DisputeKind.noShow,
+              deadline: state.disputeDeadline,
+              reloadSubject: _refresh,
+            ),
             busy: _busy,
             label: l.eventNoShowDisputeAction,
           ),
         ],
-        if (openDispute)
-          InlineNotice(
-            message: l.eventNoShowDisputeOpen,
-            tone: NoticeTone.warning,
-            key: const Key('event-no-show-dispute-open'),
-          )
-        else if (dispute != null)
-          Text(
-            l.eventNoShowDisputeResolved,
-            key: const Key('event-no-show-dispute-closed'),
-          ),
       ],
     );
   }
