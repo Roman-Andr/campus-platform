@@ -161,7 +161,9 @@ async def list_faculties(
 @router.get("/email-domains")
 async def list_email_domains(session: DbSession) -> EmailDomainList:
     """E-mail domains whose addresses may register, by domain."""
-    domains = await session.scalars(select(EmailDomain).order_by(EmailDomain.domain))
+    domains = await session.scalars(
+        select(EmailDomain).where(EmailDomain.active).order_by(EmailDomain.domain)
+    )
     return EmailDomainList(
         items=[
             EmailDomainOut(domain=domain.domain, account_type=domain.account_type)
