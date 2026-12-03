@@ -7,6 +7,9 @@ import 'visibility.dart';
 /// Fields of a group purchase; the amount is always units x price.
 class PurchaseInput {
   const PurchaseInput({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
     this.visibility = Visibility.city,
@@ -28,6 +31,15 @@ class PurchaseInput {
       throw ArgumentError("Missing required property: price_per_unit");
     }
     return PurchaseInput(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       visibility: json.containsKey("visibility")
@@ -46,6 +58,11 @@ class PurchaseInput {
           .toUtc(),
     );
   }
+
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
 
   final String title;
 
@@ -67,6 +84,8 @@ class PurchaseInput {
   final DateTime collectionDeadline;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "visibility",
@@ -79,6 +98,10 @@ class PurchaseInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "visibility": this.visibility.toJson(),

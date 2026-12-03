@@ -7,6 +7,7 @@ import '../../qr/presentation/qr_summary.dart';
 import '../application/exchange.dart';
 import '../application/listings.dart';
 import 'cancellation.dart';
+import 'components/listing_trust.dart';
 import 'interaction_widgets.dart';
 import 'meeting_screen.dart';
 
@@ -200,6 +201,8 @@ class _ExchangeOfferCard extends StatelessWidget {
               text,
               key: mine ? Key('exchange-offer-mine-${offer.id}') : null,
             ),
+            if (offer.applicantTrust case final trust?)
+              ApplicantTrustSummary(trust: trust),
             InteractionStatusText(item: offer),
             MeetingSummary(item: offer, timezone: timezone, city: city),
             QrConfirmationSummary(item: offer, kind: 'exchange'),

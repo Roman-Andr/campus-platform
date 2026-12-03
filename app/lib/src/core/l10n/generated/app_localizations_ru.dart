@@ -4469,6 +4469,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String get complaintUseMessages => 'Приложить выбранные';
 
   @override
+  String get listingTrustTitle => 'Порог доверия';
+
+  @override
+  String get listingTrustMinimum => 'Минимум завершённых взаимодействий';
+
+  @override
+  String listingTrustMinimumValue(int count) {
+    return 'Завершённых взаимодействий не меньше $count';
+  }
+
+  @override
+  String get listingTrustNoShows => 'Без неоспоренных неявок';
+
+  @override
+  String get listingTrustFewReviews => 'Мало отзывов';
+
+  @override
+  String listingTrustRating(double rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Рейтинг: $ratingString';
+  }
+
+  @override
+  String listingTrustCompleted(int count) {
+    return 'Завершено взаимодействий: $count';
+  }
+
+  @override
+  String listingTrustNoShowCount(int count) {
+    return 'Неоспоренных неявок: $count';
+  }
+
+  @override
+  String get listingTrustDoesNotMeet => 'Не проходит порог доверия';
+
+  @override
+  String get listingTrustRejected =>
+      'Вы не проходите порог доверия для этого объявления.';
+
+  @override
   String get affiliationConfirmed => 'Подтверждено';
 
   @override

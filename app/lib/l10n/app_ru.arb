@@ -4276,6 +4276,70 @@
   "@complaintChooseMessages": {},
   "complaintUseMessages": "Приложить выбранные",
   "@complaintUseMessages": {},
+  "listingTrustTitle": "Порог доверия",
+  "@listingTrustTitle": {
+    "description": "Trust requirements"
+  },
+  "listingTrustMinimum": "Минимум завершённых взаимодействий",
+  "@listingTrustMinimum": {
+    "description": "Minimum completed interactions"
+  },
+  "listingTrustMinimumValue": "Завершённых взаимодействий не меньше {count}",
+  "@listingTrustMinimumValue": {
+    "description": "At least {count} completed interactions",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustNoShows": "Без неоспоренных неявок",
+  "@listingTrustNoShows": {
+    "description": "No uncontested no-shows"
+  },
+  "listingTrustFewReviews": "Мало отзывов",
+  "@listingTrustFewReviews": {
+    "description": "Too few reviews"
+  },
+  "listingTrustRating": "Рейтинг: {rating}",
+  "@listingTrustRating": {
+    "description": "Rating: {rating}",
+    "placeholders": {
+      "rating": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "listingTrustCompleted": "Завершено взаимодействий: {count}",
+  "@listingTrustCompleted": {
+    "description": "Completed interactions: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustNoShowCount": "Неоспоренных неявок: {count}",
+  "@listingTrustNoShowCount": {
+    "description": "Uncontested no-shows: {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingTrustDoesNotMeet": "Не проходит порог доверия",
+  "@listingTrustDoesNotMeet": {
+    "description": "Does not meet trust requirements"
+  },
+  "listingTrustRejected": "Вы не проходите порог доверия для этого объявления.",
+  "@listingTrustRejected": {
+    "description": "You do not meet this listing’s trust requirements."
+  },
   "affiliationConfirmed": "Подтверждено",
   "@affiliationConfirmed": {
     "description": "Verified"

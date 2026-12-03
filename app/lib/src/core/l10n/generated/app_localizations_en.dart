@@ -4473,6 +4473,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get complaintUseMessages => 'Attach selected';
 
   @override
+  String get listingTrustTitle => 'Trust requirements';
+
+  @override
+  String get listingTrustMinimum => 'Minimum completed interactions';
+
+  @override
+  String listingTrustMinimumValue(int count) {
+    return 'At least $count completed interactions';
+  }
+
+  @override
+  String get listingTrustNoShows => 'No uncontested no-shows';
+
+  @override
+  String get listingTrustFewReviews => 'Too few reviews';
+
+  @override
+  String listingTrustRating(double rating) {
+    final intl.NumberFormat ratingNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String ratingString = ratingNumberFormat.format(rating);
+
+    return 'Rating: $ratingString';
+  }
+
+  @override
+  String listingTrustCompleted(int count) {
+    return 'Completed interactions: $count';
+  }
+
+  @override
+  String listingTrustNoShowCount(int count) {
+    return 'Uncontested no-shows: $count';
+  }
+
+  @override
+  String get listingTrustDoesNotMeet => 'Does not meet trust requirements';
+
+  @override
+  String get listingTrustRejected =>
+      'You do not meet this listing’s trust requirements.';
+
+  @override
   String get affiliationConfirmed => 'Verified';
 
   @override

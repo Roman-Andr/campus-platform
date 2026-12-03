@@ -2,6 +2,9 @@
 
 class ListingEdit {
   const ListingEdit({
+    /// Minimum completed interactions, or zero for no minimum.
+    this.trustMinCompleted,
+    this.trustNoUncontestedNoShows,
     required this.title,
     required this.description,
     required this.version,
@@ -16,6 +19,15 @@ class ListingEdit {
       throw ArgumentError('Unexpected JSON property.');
     }
     return ListingEdit(
+      trustMinCompleted: json.containsKey("trust_min_completed")
+          ? json["trust_min_completed"] == null
+                ? null
+                : _readJsonInteger(json["trust_min_completed"])
+          : null,
+      trustNoUncontestedNoShows:
+          json.containsKey("trust_no_uncontested_no_shows")
+          ? json["trust_no_uncontested_no_shows"] as bool?
+          : null,
       title: json["title"] as String,
       description: json["description"] as String,
       version: _readJsonInteger(json["version"]),
@@ -30,6 +42,11 @@ class ListingEdit {
     );
   }
 
+  /// Minimum completed interactions, or zero for no minimum.
+  final int? trustMinCompleted;
+
+  final bool? trustNoUncontestedNoShows;
+
   final String title;
 
   final String description;
@@ -42,6 +59,8 @@ class ListingEdit {
   final String? categoryId;
 
   static const _knownKeys = <String>{
+    "trust_min_completed",
+    "trust_no_uncontested_no_shows",
     "title",
     "description",
     "version",
@@ -50,6 +69,10 @@ class ListingEdit {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.trustMinCompleted != null)
+      "trust_min_completed": this.trustMinCompleted,
+    if (this.trustNoUncontestedNoShows != null)
+      "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "title": this.title,
     "description": this.description,
     "version": this.version,
