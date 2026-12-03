@@ -279,8 +279,8 @@ class ListingsClient {
   /// A catalog narrows the visible feed; kind can narrow it to one type.
   /// Dormitory filters apply in city and faculty feeds without widening access.
   /// A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
-  /// With q, title, description and skill tags match Russian or English morphology and
-  /// relevance replaces pin ordering. Blank searches return an empty page.
+  /// With q, relevance replaces pin ordering. Search combines RU/EN full-text
+  /// matches and listing embeddings when available. Blank searches return an empty page.
   Future<models.PageListingOutput> listingFeed({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -300,7 +300,7 @@ class ListingsClient {
     String? categoryId,
     String? dormitoryId,
 
-    /// RU/EN full-text search; blank returns no matches.
+    /// RU/EN hybrid search with full-text fallback. Blank returns no matches.
     String? q,
 
     /// Number of items; the default (20) and the maximum (100) are set in the server configuration.

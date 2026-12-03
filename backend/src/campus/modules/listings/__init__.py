@@ -15,6 +15,7 @@ from campus.modules.listings.api import (
     user_for,
 )
 from campus.modules.listings.event_api import router
+from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
     PURCHASE_PAID,
@@ -223,6 +224,7 @@ __all__ = [
     "readable",
     "record",
     "register_archive_purger",
+    "register_listing_index_schedule",
     "register_preview_loader",
     "related_between",
     "release",

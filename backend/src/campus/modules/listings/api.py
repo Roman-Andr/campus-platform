@@ -28,8 +28,6 @@ from sqlalchemy import (
     and_,
     case,
     delete,
-    func,
-    literal_column,
     or_,
     select,
 )
@@ -77,6 +75,7 @@ from campus.modules.identity import (
     lock_affiliation_user,
     require_roles,
 )
+from campus.modules.listings.embedding_models import open_listing
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
     AttendanceMode,
@@ -104,6 +103,7 @@ from campus.modules.listings.models import (
     WaitlistEntry,
     WaitlistStatus,
 )
+from campus.modules.listings.search import encode_search_cursor, search_query
 from campus.modules.listings.service import (
     AREA_KINDS,
     CONFLICT,
@@ -1340,16 +1340,6 @@ async def publish_skill(
     return ListingOutput.model_validate(listing)
 
 
-def open_listing(at: datetime) -> ColumnElement[bool]:
-    return and_(
-        Listing.status.in_([ListingStatus.ACTIVE, ListingStatus.BUSY]),
-        or_(
-            Listing.expires_at > at,
-            and_(Listing.kind.in_(PERMANENT_KINDS), Listing.expires_at.is_(None)),
-        ),
-    )
-
-
 def unblocked_listing(user_id: UUID) -> ColumnElement[bool]:
     return and_(
         Listing.author_id.not_in(
@@ -1385,7 +1375,9 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
         str | None,
         Query(
             max_length=500,
-            description="RU/EN full-text search; blank returns no matches.",
+            description=(
+                "RU/EN hybrid search with full-text fallback. Blank returns no matches."
+            ),
         ),
     ] = None,
 ) -> Page[ListingOutput]:
@@ -1396,8 +1388,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     A catalog narrows the visible feed; kind can narrow it to one type.
     Dormitory filters apply in city and faculty feeds without widening access.
     A cursor expires after CAMPUS_FEED_SNAPSHOT_TTL.
-    With q, title, description and skill tags match Russian or English morphology and
-    relevance replaces pin ordering. Blank searches return an empty page.
+    With q, relevance replaces pin ordering. Search combines RU/EN full-text
+    matches and listing embeddings when available. Blank searches return an empty page.
     """
     if q is not None:
         request.state.metrics_operation = "search"
@@ -1430,30 +1422,21 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
                 ),
             )
         )
-    pinned = case((Listing.pinned_until > snapshot, 1), else_=0)
+    promoted: list[UUID] = []
     if q is not None:
         q = q.strip()
-        terms = func.plainto_tsquery("russian", q).op("||")(
-            func.plainto_tsquery("english", q)
-        )
-        query = query.outerjoin(Skill, Skill.listing_id == Listing.id).options(
-            contains_eager(Listing.skill)
-        )
-        search_vector = Listing.search_vector.op("||")(
-            func.coalesce(Skill.tags_search_vector, literal_column("''::tsvector"))
-        )
-        query = query.where(
-            or_(
-                Listing.search_vector.op("@@")(terms),
-                and_(Skill.tags != [], search_vector.op("@@")(terms)),
-            )
-        )
-        query = query.order_by(
-            func.ts_rank_cd(search_vector, terms).desc(),
-            Listing.created_at.desc(),
-            Listing.id.desc(),
+        query, params, promoted = await search_query(
+            session,
+            request.app.state.session_factory,
+            query,
+            settings,
+            user.id,
+            q,
+            params,
+            snapshot,
         )
     else:
+        pinned = case((Listing.pinned_until > snapshot, 1), else_=0)
         query = query.order_by(
             pinned.desc(), Listing.created_at.desc(), Listing.id.desc()
         )
@@ -1480,7 +1463,9 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     )
     await attach_previews(session, settings, result.items)
     if result.next_page:
-        result.next_page = feed_cursor(settings, snapshot, result.next_page)
+        result.next_page = feed_cursor(
+            settings, snapshot, encode_search_cursor(promoted, result.next_page)
+        )
     await mark_favorites(session, user.id, result.items)
     return result
 

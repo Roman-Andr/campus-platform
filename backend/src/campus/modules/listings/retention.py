@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.tasks import register_cleanup
+from campus.modules.listings.indexing import delete_embeddings
 from campus.modules.listings.models import (
     Interaction,
     InteractionStatus,
@@ -100,6 +101,7 @@ async def purge_listing(
         name: await purger(session, listing, settings)
         for name, purger in archive_purgers.items()
     }
+    await delete_embeddings(session, listing.id)
     listing.description = ""
     listing.clear_service_details()
     listing.exchange_terms = None
