@@ -884,7 +884,7 @@ async def event_no_show_state(
             EventNoShowVote.listing_id == listing.id
         )
     )
-    votes_by_voter = dict(vote_rows.tuples().all())
+    votes_by_voter = dict(vote_rows.all())
     registered_ids = set(
         await session.scalars(
             select(Interaction.participant_id).where(
