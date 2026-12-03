@@ -34,7 +34,7 @@ from campus.modules.ai import gateway as provider
 from campus.modules.ai.actions import ACTION_LABELS, CLARIFY, DRAFT, action_catalog
 from campus.modules.ai.assistant import purge_assistant_history
 from campus.modules.ai.models import ActionState, AiPolicyRow, AssistantAction
-from campus.modules.ai.read_tools import read_catalog
+from campus.modules.ai.read_tools import READ_LABELS, read_catalog
 from campus.modules.chat import ChatMessage
 from campus.modules.identity import Role, RoleAssignment
 from campus.modules.listings import Interaction, ListingEvent
@@ -286,6 +286,9 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "my_listings": "/listings/mine",
         "my_reservations": "/listings/reservations/mine",
         "my_waitlist": "/listings/waitlist/mine",
+        "list_booking_resources": "/resources",
+        "get_resource_slots": "/resources/{resource_id}/slots",
+        "my_resource_bookings": "/me/resource-bookings",
     }
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
@@ -308,7 +311,15 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         assert get["operationId"] == name
         tool = catalog[name]
         assert tool.path == path
-        assert tool.description == (get.get("description") or get["summary"])
+        description = get.get("description") or get["summary"]
+        if name == "get_listing":
+            assert tool.description.startswith(f"{description} ")
+            assert "single matching feed result" in tool.description
+        elif name == "get_public_profile":
+            assert tool.description.startswith(f"{description} ")
+            assert "privacy settings request" in tool.description
+        else:
+            assert tool.description == description
         parameters = [
             param for param in get["parameters"] if param["in"] in ("path", "query")
         ]
@@ -397,12 +408,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
         returned = _returns(messages)
         if not returned:
             assert {tool.name for tool in info.function_tools} == {
-                "listing_feed",
-                "get_listing",
-                "get_public_profile",
-                "my_listings",
-                "my_reservations",
-                "my_waitlist",
+                *READ_LABELS,
                 *ACTION_LABELS,
                 CLARIFY,
             }

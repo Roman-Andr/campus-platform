@@ -22,6 +22,21 @@ READ_LABELS = {
     "my_listings": N_("Read my listings"),
     "my_reservations": N_("Read my bookings, sign-ups and applications"),
     "my_waitlist": N_("Read my waitlist entries"),
+    "list_booking_resources": N_("Find booking resources in my areas"),
+    "get_resource_slots": N_("Read free resource slots"),
+    "my_resource_bookings": N_("Read my resource bookings"),
+}
+
+_READ_GUIDANCE = {
+    "get_listing": (
+        "Skip this lookup when proposing an action with a known listing ID "
+        "from the request or a single matching feed result."
+    ),
+    "get_public_profile": (
+        "Use a known user UUID for an allowed public profile lookup. "
+        "Never use it for a privacy settings request "
+        "or substitute a placeholder UUID for the current user."
+    ),
 }
 
 _FORWARDED_HEADERS = (
@@ -119,9 +134,12 @@ def read_catalog(document: dict[str, Any]) -> dict[str, ReadOperation]:
             properties[parameter["name"]] = schema
             if parameter["in"] == "path" and schema.get("format") != "uuid":
                 raise RuntimeError(f"Invalid assistant path parameter: {name}")
+        description = operation.get("description") or operation["summary"]
+        if guidance := _READ_GUIDANCE.get(name):
+            description = f"{description} {guidance}"
         catalog[name] = ReadOperation(
             path,
-            operation.get("description") or operation["summary"],
+            description,
             {
                 "type": "object",
                 "properties": properties,
@@ -149,6 +167,8 @@ class MemberReads:
         }
 
     async def get(self, name: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        if name == "get_resource_slots":
+            arguments = {**arguments, "available_only": True}
         path, query = self.catalog[name].url(arguments)
 
         async def member_app(scope: Scope, receive: Receive, send: Send) -> None:

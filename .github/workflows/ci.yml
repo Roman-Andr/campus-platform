@@ -54,6 +54,7 @@ jobs:
             app:
               - *ci
               - app/**
+              - docs/design/redesign-v2/**
               # Backend changes may change the OpenAPI schema.
               - backend/**
             admin:
@@ -73,6 +74,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+      - name: Verify Flutter screen inventory
+        run: python docs/design/redesign-v2/verify_inventory.py
       - uses: pre-commit/action@v3.0.1
         env:
           SKIP: >-

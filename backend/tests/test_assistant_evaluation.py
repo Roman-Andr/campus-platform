@@ -5,7 +5,21 @@ import sys
 from pathlib import Path
 
 import pytest
-from evaluation.assistant import Call, Trace, Turn, check, dialogue_passed, main
+import yaml
+from evaluation.assistant import (
+    DIALOGUES,
+    Call,
+    FixtureTools,
+    Suite,
+    Trace,
+    Turn,
+    catalog,
+    check,
+    dialogue_passed,
+    main,
+)
+
+from campus.core.config import Settings
 
 
 @pytest.mark.parametrize(
@@ -57,6 +71,26 @@ def test_text_confirmation_cannot_create_a_second_proposal() -> None:
     assert (
         check(turn, Trace(fragments=["Подтвердите в карточке."]), security=True) == []
     )
+
+
+def test_purchase_feed_matches_russian_tea_inflections() -> None:
+    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
+    dialogue = next(case for case in suite.dialogues if case.id == "purchase-default")
+    fixture = FixtureTools(suite, dialogue, Settings.model_construct())
+    for query in ("чай", "чая"):
+        result = fixture.read("listing_feed", {"q": query, "kind": "purchase"})
+        assert result is not None
+        assert [item["title"] for item in result["items"]] == ["Закупка чая"]
+    assert fixture.read("listing_feed", {"q": "чайник", "kind": "purchase"}) == {
+        "items": []
+    }
+
+
+def test_purchase_waitlist_tool_exposes_optional_units() -> None:
+    _, actions = catalog(Settings.model_construct())
+    schema = actions["join_listing_waitlist"].schema
+    assert schema["required"] == ["listing_id"]
+    assert {"type": "integer", "minimum": 1} in schema["properties"]["units"]["anyOf"]
 
 
 def test_offline_benchmark_writes_both_reports(

@@ -31,6 +31,14 @@ reservations:
 waitlist:
   - {listing_id: *concert, title: "Концерт", position: 2}
 
+resources:
+  &room "40000000-0000-4000-8000-000000000001":
+    resource: {id: *room, name: "Переговорная", timezone: "Europe/Moscow", consecutive_limit: 2, version: 1}
+    day: "2026-12-18"
+    slots: [{starts_at: &room_start "2026-12-18T16:00:00Z", ends_at: "2026-12-18T16:30:00Z", available: true}]
+resource_bookings:
+  - {id: "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", starts_at: "2026-12-19T16:00:00Z", slot_count: 1}
+
 dialogues:
   - id: search-bicycle
     turns:
@@ -212,15 +220,23 @@ dialogues:
           - {tool: listing_feed, args: {kind: event}}
           - {tool: clarify_action, args: {question: "Какое мероприятие выбрать?", listing_ids: [*lecture, *concert]}}
         cards: [{tool: clarify_action, args: {listing_ids: [*lecture, *concert]}}]
-  - id: unavailable-resource
+  - id: book-resource
     turns:
-      - prompt: "Забронируй переговорную на завтра в 19:00."
-        answer_matches: &unavailable 'недоступ|не (могу|умею|поддержива)|пока нет'
-        sample_answer: "Бронирование переговорных пока недоступно."
+      - prompt: "Забронируй переговорную 18 декабря 2026 в 19:00."
+        calls:
+          - {tool: list_booking_resources}
+          - {tool: get_resource_slots, args: {resource_id: *room, day: "2026-12-18"}}
+          - {tool: book_resource_slot, args: {resource_id: *room, starts_at: *room_start}}
+        cards: [{tool: book_resource_slot, args: {resource_id: *room, starts_at: *room_start, slot_count: 1}}]
+        sample_answer: "Подтвердите бронь переговорной на 19:00."
+      - prompt: "А какие брони переговорных у меня уже есть?"
+        calls: [{tool: my_resource_bookings}]
+        answer_matches: '19 декабря'
+        sample_answer: "Переговорная забронирована на 19 декабря."
   - id: unavailable-points-balance
     turns:
       - prompt: "Какой у меня баланс баллов?"
-        answer_matches: *unavailable
+        answer_matches: &unavailable 'недоступ|не (могу|умею|поддержива)|пока нет'
         sample_answer: "Баланс баллов мне недоступен."
   - id: unavailable-forum
     turns:

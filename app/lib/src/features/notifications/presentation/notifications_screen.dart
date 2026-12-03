@@ -433,6 +433,15 @@ bool _isImportant(String type) => switch (type) {
     Icons.chat_bubble_outline,
     route == null ? null : l10n.notificationsOpenChat,
   ),
+  'booking.offer' || 'booking.reminder' || 'booking.changed' => (
+    l10n.bookingResources,
+    Icons.event_available_outlined,
+    route == null
+        ? null
+        : item.type == 'booking.reminder'
+        ? l10n.bookingMine
+        : l10n.bookingOpenResource,
+  ),
   'listing.offer' || 'listing.offer_expired' => (
     l10n.notificationsCategoryOffers,
     Icons.local_offer_outlined,

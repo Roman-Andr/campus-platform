@@ -5472,5 +5472,172 @@
   "assistantActionChange": "Измени предложение «{action}» для {target}. Что изменить: ",
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "Выбираю {target}. Продолжи с этим объявлением.",
-  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}}
+  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "bookingResources": "Ресурсы кампуса",
+  "@bookingResources": {
+    "description": "bookingResources"
+  },
+  "bookingMine": "Мои брони ресурсов",
+  "@bookingMine": {
+    "description": "bookingMine"
+  },
+  "bookingNoResources": "В ваших областях пока нет доступных ресурсов.",
+  "@bookingNoResources": {
+    "description": "bookingNoResources"
+  },
+  "bookingNoSlots": "В этот день нет слотов.",
+  "@bookingNoSlots": {
+    "description": "bookingNoSlots"
+  },
+  "bookingNoBookings": "У вас пока нет броней ресурсов.",
+  "@bookingNoBookings": {
+    "description": "bookingNoBookings"
+  },
+  "bookingBook": "Забронировать слоты",
+  "@bookingBook": {
+    "description": "bookingBook"
+  },
+  "bookingAvailable": "Свободно",
+  "@bookingAvailable": {
+    "description": "bookingAvailable"
+  },
+  "bookingUnavailable": "Недоступно",
+  "@bookingUnavailable": {
+    "description": "bookingUnavailable"
+  },
+  "bookingReservedByYou": "Забронировано вами",
+  "@bookingReservedByYou": {
+    "description": "bookingReservedByYou"
+  },
+  "bookingPreviousDay": "Предыдущий день",
+  "@bookingPreviousDay": {
+    "description": "bookingPreviousDay"
+  },
+  "bookingNextDay": "Следующий день",
+  "@bookingNextDay": {
+    "description": "bookingNextDay"
+  },
+  "bookingRefresh": "Обновить слоты",
+  "@bookingRefresh": {
+    "description": "bookingRefresh"
+  },
+  "bookingOneFewer": "На один слот меньше",
+  "@bookingOneFewer": {
+    "description": "bookingOneFewer"
+  },
+  "bookingOneMore": "На один слот больше",
+  "@bookingOneMore": {
+    "description": "bookingOneMore"
+  },
+  "bookingBack": "Назад",
+  "@bookingBack": {
+    "description": "bookingBack"
+  },
+  "bookingConfirm": "Подтвердить бронь",
+  "@bookingConfirm": {
+    "description": "bookingConfirm"
+  },
+  "bookingJoinQueue": "Встать в очередь",
+  "@bookingJoinQueue": {
+    "description": "bookingJoinQueue"
+  },
+  "bookingLeaveQueue": "Выйти из очереди",
+  "@bookingLeaveQueue": {
+    "description": "bookingLeaveQueue"
+  },
+  "bookingDecline": "Отклонить предложение",
+  "@bookingDecline": {
+    "description": "bookingDecline"
+  },
+  "bookingAccept": "Принять предложение",
+  "@bookingAccept": {
+    "description": "bookingAccept"
+  },
+  "bookingCancel": "Отменить бронь",
+  "@bookingCancel": {
+    "description": "bookingCancel"
+  },
+  "bookingCancelled": "Отменена",
+  "@bookingCancelled": {
+    "description": "bookingCancelled"
+  },
+  "bookingCancelConfirm": "Отменить бронь и освободить все её слоты?",
+  "@bookingCancelConfirm": {
+    "description": "bookingCancelConfirm"
+  },
+  "bookingBusy": "Один из слотов уже недоступен. Выберите другой слот или встаньте на него в очередь.",
+  "@bookingBusy": {
+    "description": "bookingBusy"
+  },
+  "bookingLimit": "Бронь превышает дневной лимит или лимит слотов подряд.",
+  "@bookingLimit": {
+    "description": "bookingLimit"
+  },
+  "bookingInvalid": "Выберите свободные будущие слоты по сетке.",
+  "@bookingInvalid": {
+    "description": "bookingInvalid"
+  },
+  "bookingQueueFree": "Слот освободился. Его можно забронировать.",
+  "@bookingQueueFree": {
+    "description": "bookingQueueFree"
+  },
+  "bookingAlreadyStarted": "Эта бронь уже началась.",
+  "@bookingAlreadyStarted": {
+    "description": "bookingAlreadyStarted"
+  },
+  "bookingOfferUnavailable": "Это предложение из очереди уже недоступно.",
+  "@bookingOfferUnavailable": {
+    "description": "bookingOfferUnavailable"
+  },
+  "bookingOfferNotification": "Предложения из очереди на ресурс",
+  "@bookingOfferNotification": {
+    "description": "bookingOfferNotification"
+  },
+  "bookingReminderNotification": "Напоминания о брони ресурсов",
+  "@bookingReminderNotification": {
+    "description": "bookingReminderNotification"
+  },
+  "bookingOpenResource": "Открыть ресурс",
+  "@bookingOpenResource": {
+    "description": "bookingOpenResource"
+  },
+  "bookingTimeRange": "{start} – {end}",
+  "@bookingTimeRange": {
+    "description": "bookingTimeRange",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingQueuePosition": "Место в очереди: {position}",
+  "@bookingQueuePosition": {
+    "description": "bookingQueuePosition",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingOfferUntil": "Предложено вам до {time}",
+  "@bookingOfferUntil": {
+    "description": "bookingOfferUntil",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSlotCount": "{count, plural, one{{count} слот} few{{count} слота} many{{count} слотов} other{{count} слота}}",
+  "@bookingSlotCount": {
+    "description": "bookingSlotCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
