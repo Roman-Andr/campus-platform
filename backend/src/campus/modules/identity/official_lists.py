@@ -420,7 +420,9 @@ async def _import(
     if not data or len(data) > settings.affiliation_list_max_bytes:
         upload.status, upload.failure = ListStatus.REJECTED, ListFailure.INVALID_SIZE
         return
-    domains = set(await session.scalars(select(EmailDomain.domain)))
+    domains = set(
+        await session.scalars(select(EmailDomain.domain).where(EmailDomain.active))
+    )
     try:
         parsed = await storage_io(
             parse_list,

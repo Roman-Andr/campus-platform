@@ -115,7 +115,9 @@ async def check_address(
     domain = await session.scalar(
         select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
     )
-    if (domain is not None) != (data.kind == "corporate"):
+    if (domain is not None) != (data.kind == "corporate") or (
+        domain is not None and not domain.active
+    ):
         raise ProblemError(EMAIL_KIND_INVALID)
     owner = await session.scalar(
         select(UserEmail.user_id).where(UserEmail.email == data.email)

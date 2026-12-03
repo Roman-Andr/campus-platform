@@ -80,7 +80,9 @@ from campus.modules.identity.restrictions import (
     BLOCK_ACTION,
     AccountBlock,
     AccountBlockInfo,
+    AdminUserBlock,
     active_block,
+    admin_user_blocks,
     check_account_access,
     live_session,
     lock_account_access,
@@ -121,6 +123,13 @@ from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
 from campus.modules.identity.skills import SkillsOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
+from campus.modules.identity.user_directory import (
+    AdminIdentityProfile,
+    AdminUserFilters,
+    AdminUserSummary,
+    admin_identity_profile,
+    search_admin_users,
+)
 
 __all__ = [
     "AFFILIATION_CHANGED",
@@ -136,6 +145,10 @@ __all__ = [
     "AccountBlock",
     "AccountBlockInfo",
     "AccountKind",
+    "AdminIdentityProfile",
+    "AdminUserBlock",
+    "AdminUserFilters",
+    "AdminUserSummary",
     "Affiliation",
     "AffiliationState",
     "AreaKind",
@@ -171,7 +184,9 @@ __all__ = [
     "UserEmail",
     "UserSkill",
     "active_block",
+    "admin_identity_profile",
     "admin_router",
+    "admin_user_blocks",
     "area_profile_output",
     "assign_role",
     "audit_official_list",
@@ -209,6 +224,7 @@ __all__ = [
     "revoke_user_roles",
     "revoke_user_sessions",
     "router",
+    "search_admin_users",
     "second_factor_admin_router",
     "second_factor_router",
     "seed_documents",

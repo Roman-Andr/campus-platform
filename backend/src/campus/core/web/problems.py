@@ -130,16 +130,17 @@ class ProblemError(Exception):
     """Raise to answer with a problem of ``problem_type``.
 
     ``params`` fill the ``{name}`` placeholders of the type's detail;
-    ``min_version``, ``available_at`` and ``errors`` become members of the
-    problem, ``headers`` are added to the response.
+    Version fields, ``available_at`` and ``errors`` become members of the
+    problem. ``headers`` are added to the response.
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - optional Problem Details members
         self,
         problem_type: ProblemType,
         *,
         errors: Sequence[FieldError] = (),
         min_version: str | None = None,
+        current_version: int | None = None,
         available_at: datetime | None = None,
         headers: Mapping[str, str] | None = None,
         **params: object,
@@ -148,6 +149,7 @@ class ProblemError(Exception):
         self.problem_type = problem_type
         self.errors = list(errors)
         self.min_version = min_version
+        self.current_version = current_version
         self.available_at = available_at
         self.headers = dict(headers or {})
         self.params = params
@@ -225,6 +227,7 @@ def problem_from_error(
         exc.problem_type,
         errors=exc.errors,
         min_version=exc.min_version,
+        current_version=exc.current_version,
         available_at=exc.available_at,
         headers=exc.headers,
         params=exc.params,
@@ -259,6 +262,8 @@ VALIDATION_MESSAGES = {
     "enum": N_("Must be one of: {expected}."),
     "literal_error": N_("Must be one of: {expected}."),
     "datetime_offset": N_("Use RFC 3339 with an explicit UTC offset."),
+    "reference_timezone": N_("Use a valid IANA time zone."),
+    "reference_domain_label": N_("DNS labels can contain at most 63 characters."),
     "timezone_aware": N_("Use RFC 3339 with an explicit UTC offset."),
     "quiet_hours_offset": N_("Use a wall time without a UTC offset."),
     "notification_version_required": N_(
