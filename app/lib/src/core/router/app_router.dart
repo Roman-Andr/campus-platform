@@ -773,8 +773,9 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
       if (restricted || verifying) {
         final destination = deferred.take();
         if (restricted && !verifying) {
-          if (state.error == null && _isRestrictedAccountRoute(location))
+          if (state.error == null && _isRestrictedAccountRoute(location)) {
             return null;
+          }
           if (destination != null &&
               _isRestrictedAccountRoute(Uri.parse(destination).path)) {
             return destination;
