@@ -335,13 +335,13 @@ abstract class AppLocalizations {
   /// Title of the access card on the e-mail sign-in step.
   ///
   /// In ru, this message translates to:
-  /// **'Вход по почте'**
+  /// **'Только для нашего вуза'**
   String get signInAccessTitle;
 
   /// Explanation on the e-mail step of sign-in; a backup personal address works too.
   ///
   /// In ru, this message translates to:
-  /// **'Войдите с почтой вуза или привязанным резервным адресом.'**
+  /// **'Почта вуза или привязанный резервный адрес.'**
   String get signInEmailIntro;
 
   /// Label of the e-mail field on the sign-in screen; a backup personal address works too.
@@ -359,7 +359,7 @@ abstract class AppLocalizations {
   /// Explains where the sign-in code will be sent.
   ///
   /// In ru, this message translates to:
-  /// **'Пришлём код для входа на этот адрес.'**
+  /// **'Укажите адрес, к которому у вас есть доступ. Мы пришлём на него код для входа.'**
   String get signInEmailHelp;
 
   /// The entered e-mail address is malformed.
@@ -7813,6 +7813,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Приложить выбранные'**
   String get complaintUseMessages;
+
+  /// Trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Порог доверия'**
+  String get listingTrustTitle;
+
+  /// Minimum completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Минимум завершённых взаимодействий'**
+  String get listingTrustMinimum;
+
+  /// At least {count} completed interactions
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённых взаимодействий не меньше {count}'**
+  String listingTrustMinimumValue(int count);
+
+  /// No uncontested no-shows
+  ///
+  /// In ru, this message translates to:
+  /// **'Без неоспоренных неявок'**
+  String get listingTrustNoShows;
+
+  /// Too few reviews
+  ///
+  /// In ru, this message translates to:
+  /// **'Мало отзывов'**
+  String get listingTrustFewReviews;
+
+  /// Rating: {rating}
+  ///
+  /// In ru, this message translates to:
+  /// **'Рейтинг: {rating}'**
+  String listingTrustRating(double rating);
+
+  /// Completed interactions: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершено взаимодействий: {count}'**
+  String listingTrustCompleted(int count);
+
+  /// Uncontested no-shows: {count}
+  ///
+  /// In ru, this message translates to:
+  /// **'Неоспоренных неявок: {count}'**
+  String listingTrustNoShowCount(int count);
+
+  /// Does not meet trust requirements
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проходит порог доверия'**
+  String get listingTrustDoesNotMeet;
+
+  /// You do not meet this listing’s trust requirements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы не проходите порог доверия для этого объявления.'**
+  String get listingTrustRejected;
 
   /// Verified
   ///

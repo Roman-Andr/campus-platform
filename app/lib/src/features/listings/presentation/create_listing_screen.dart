@@ -22,6 +22,7 @@ import '../domain/event.dart';
 import '../domain/loan.dart';
 import 'components/item_editor_fields.dart';
 import 'components/listing_editor_binding.dart';
+import 'components/listing_trust.dart';
 import 'listing_photos.dart';
 
 class CreateListingScreen extends StatelessWidget {
@@ -81,6 +82,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       _title.text != (widget.initial?.title ?? '') ||
       _description.text != (widget.initial?.description ?? '') ||
       _loanDays.text != _initialDays ||
+      _trust.minimumCompleted != (widget.initial?.trustMinCompleted ?? 0) ||
+      _trust.noUncontestedNoShows !=
+          (widget.initial?.trustNoUncontestedNoShows ?? false) ||
       _kind != (widget.initial?.kind ?? widget.initialKind) ||
       _scope != (widget.initial?.visibility ?? Visibility.city) ||
       _audience != (widget.initial?.audience ?? Audience.students) ||
@@ -101,11 +105,14 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     _originalPhotoIds = slots.map((slot) => slot.fileId!).toList();
   }
 
+  late final _trust = ListingTrustDraft(widget.initial);
+
   @override
   void dispose() {
     _title.dispose();
     _description.dispose();
     _loanDays.dispose();
+    _trust.dispose();
     super.dispose();
   }
 
@@ -153,6 +160,8 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
         api: ref.read(campusApiProvider),
         kind: _kind,
         fields: GiveawayInput(
+          trustMinCompleted: _trust.minimumForCreation,
+          trustNoUncontestedNoShows: _trust.noShowsForCreation,
           title: _title.text.trim(),
           description: _description.text.trim(),
           visibility: _scope,
@@ -494,6 +503,11 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                   ),
                 ],
               ),
+            ),
+            ListingTrustFields(
+              draft: _trust,
+              enabled: !_locked,
+              onChanged: () => setState(() {}),
             ),
           ],
           actions: [

@@ -15,6 +15,7 @@ import '../application/listings.dart';
 import '../domain/help.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
+import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
@@ -146,6 +147,8 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             )
           : null,
       details: [
+        if (listing.trustMinCompleted > 0 || listing.trustNoUncontestedNoShows)
+          ListingTrustRequirements(listing: listing),
         if (widget.loadError case final error?)
           InlineNotice(
             message: listingFailureMessage(l, error),

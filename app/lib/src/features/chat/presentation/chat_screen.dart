@@ -667,6 +667,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final listingId = chat?.listingId;
     final listingTitle = chat?.listingTitle?.trim();
+    final hasListingCard =
+        listingId != null && listingTitle != null && listingTitle.isNotEmpty;
+    // The Scaffold body gets the resized bounds with its bottom inset removed.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     void openListing() =>
         context.push('/listings/${Uri.encodeComponent(listingId!)}');
 
@@ -682,7 +686,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? l10n.chatEventGroup
                   : l10n.chatPurchaseGroup
             : null,
-        onOpenContext: group && listingId != null ? openListing : null,
+        onOpenContext:
+            (group && listingId != null) || (hasListingCard && keyboardOpen)
+            ? openListing
+            : null,
         onMembers: !group
             ? null
             : () => showCampusSheet<void>(
@@ -748,15 +755,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   lastReadSequence: user == null
                       ? null
                       : chat?.readState?.lastReadSequence,
-                  contextCard:
-                      !group &&
-                          listingId != null &&
-                          listingTitle != null &&
-                          listingTitle.isNotEmpty
+                  contextCard: hasListingCard && !keyboardOpen
                       ? ConversationContextCard(
                           title: listingTitle,
                           subtitle: l10n.chatListingContext,
                           onOpen: openListing,
+                          group: group,
+                          icon: switch (chat?.kind) {
+                            'event' => Icons.event_outlined,
+                            'purchase' => Icons.shopping_bag_outlined,
+                            _ => Icons.article_outlined,
+                          },
                         )
                       : null,
                 ),
@@ -895,6 +904,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             final bubble = MessageBubble(
               id: item.clientId,
               mine: mine,
+              group: groupNames != null,
               sender: groupNames != null && !mine
                   ? senderName(item.senderId)
                   : null,
