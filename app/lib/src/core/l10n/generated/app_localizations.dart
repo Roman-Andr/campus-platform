@@ -10160,6 +10160,222 @@ abstract class AppLocalizations {
   /// **'Выбираю {target}. Продолжи с этим объявлением.'**
   String assistantActionChoice(String target);
 
+  /// bookingResources
+  ///
+  /// In ru, this message translates to:
+  /// **'Ресурсы кампуса'**
+  String get bookingResources;
+
+  /// bookingMine
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои брони ресурсов'**
+  String get bookingMine;
+
+  /// bookingNoResources
+  ///
+  /// In ru, this message translates to:
+  /// **'В ваших областях пока нет доступных ресурсов.'**
+  String get bookingNoResources;
+
+  /// bookingNoSlots
+  ///
+  /// In ru, this message translates to:
+  /// **'В этот день нет слотов.'**
+  String get bookingNoSlots;
+
+  /// bookingNoBookings
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас пока нет броней ресурсов.'**
+  String get bookingNoBookings;
+
+  /// bookingBook
+  ///
+  /// In ru, this message translates to:
+  /// **'Забронировать слоты'**
+  String get bookingBook;
+
+  /// bookingAvailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободно'**
+  String get bookingAvailable;
+
+  /// bookingUnavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Недоступно'**
+  String get bookingUnavailable;
+
+  /// bookingReservedByYou
+  ///
+  /// In ru, this message translates to:
+  /// **'Забронировано вами'**
+  String get bookingReservedByYou;
+
+  /// bookingPreviousDay
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущий день'**
+  String get bookingPreviousDay;
+
+  /// bookingNextDay
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующий день'**
+  String get bookingNextDay;
+
+  /// bookingRefresh
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить слоты'**
+  String get bookingRefresh;
+
+  /// bookingOneFewer
+  ///
+  /// In ru, this message translates to:
+  /// **'На один слот меньше'**
+  String get bookingOneFewer;
+
+  /// bookingOneMore
+  ///
+  /// In ru, this message translates to:
+  /// **'На один слот больше'**
+  String get bookingOneMore;
+
+  /// bookingBack
+  ///
+  /// In ru, this message translates to:
+  /// **'Назад'**
+  String get bookingBack;
+
+  /// bookingConfirm
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить бронь'**
+  String get bookingConfirm;
+
+  /// bookingJoinQueue
+  ///
+  /// In ru, this message translates to:
+  /// **'Встать в очередь'**
+  String get bookingJoinQueue;
+
+  /// bookingLeaveQueue
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти из очереди'**
+  String get bookingLeaveQueue;
+
+  /// bookingDecline
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонить предложение'**
+  String get bookingDecline;
+
+  /// bookingAccept
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять предложение'**
+  String get bookingAccept;
+
+  /// bookingCancel
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить бронь'**
+  String get bookingCancel;
+
+  /// bookingCancelled
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменена'**
+  String get bookingCancelled;
+
+  /// bookingCancelConfirm
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить бронь и освободить все её слоты?'**
+  String get bookingCancelConfirm;
+
+  /// bookingBusy
+  ///
+  /// In ru, this message translates to:
+  /// **'Один из слотов уже недоступен. Выберите другой слот или встаньте на него в очередь.'**
+  String get bookingBusy;
+
+  /// bookingLimit
+  ///
+  /// In ru, this message translates to:
+  /// **'Бронь превышает дневной лимит или лимит слотов подряд.'**
+  String get bookingLimit;
+
+  /// bookingInvalid
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите свободные будущие слоты по сетке.'**
+  String get bookingInvalid;
+
+  /// bookingQueueFree
+  ///
+  /// In ru, this message translates to:
+  /// **'Слот освободился. Его можно забронировать.'**
+  String get bookingQueueFree;
+
+  /// bookingAlreadyStarted
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта бронь уже началась.'**
+  String get bookingAlreadyStarted;
+
+  /// bookingOfferUnavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Это предложение из очереди уже недоступно.'**
+  String get bookingOfferUnavailable;
+
+  /// bookingOfferNotification
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложения из очереди на ресурс'**
+  String get bookingOfferNotification;
+
+  /// bookingReminderNotification
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о брони ресурсов'**
+  String get bookingReminderNotification;
+
+  /// bookingOpenResource
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть ресурс'**
+  String get bookingOpenResource;
+
+  /// bookingTimeRange
+  ///
+  /// In ru, this message translates to:
+  /// **'{start} – {end}'**
+  String bookingTimeRange(String start, String end);
+
+  /// bookingQueuePosition
+  ///
+  /// In ru, this message translates to:
+  /// **'Место в очереди: {position}'**
+  String bookingQueuePosition(int position);
+
+  /// bookingOfferUntil
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложено вам до {time}'**
+  String bookingOfferUntil(String time);
+
+  /// bookingSlotCount
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} слот} few{{count} слота} many{{count} слотов} other{{count} слота}}'**
+  String bookingSlotCount(int count);
+
   /// Заголовок настроек подписки на календарь.
   ///
   /// In ru, this message translates to:
