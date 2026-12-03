@@ -196,6 +196,8 @@ async def record_conversation_access(  # noqa: PLR0913 - the fields of an access
     first_message_id: UUID | None,
     last_message_id: UUID | None,
     message_count: int,
+    access: str | None = None,
+    file_id: UUID | None = None,
 ) -> AuditRecord:
     """Record a moderator's view of messages before loading them.
 
@@ -219,6 +221,8 @@ async def record_conversation_access(  # noqa: PLR0913 - the fields of an access
             "first_message_id": first_message_id,
             "last_message_id": last_message_id,
             "message_count": message_count,
+            **({"access": access} if access is not None else {}),
+            **({"file_id": file_id} if file_id is not None else {}),
         },
     )
 

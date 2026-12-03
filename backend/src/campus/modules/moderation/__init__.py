@@ -17,6 +17,9 @@ from campus.modules.moderation.complaints_api import (
     complaints_admin_router,
     complaints_router,
 )
+from campus.modules.moderation.conversation_api import (
+    router as conversation_admin_router,
+)
 from campus.modules.moderation.dispute_attachments import (
     DisputeAttachmentsInput,
     attach_dispute_photos,
@@ -81,6 +84,7 @@ __all__ = [
     "attach_dispute_photos",
     "complaints_admin_router",
     "complaints_router",
+    "conversation_admin_router",
     "decide_case",
     "disputes_admin_router",
     "disputes_router",
