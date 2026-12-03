@@ -61,6 +61,11 @@ class User(Entity):
         ),
     )
 
+    deletion_due_at: Mapped[datetime | None] = mapped_column(index=True)
+    deletion_retry_at: Mapped[datetime | None]
+    anonymized_at: Mapped[datetime | None]
+    last_sign_in_at: Mapped[datetime | None]
+
     email: Mapped[str] = mapped_column(String(320), unique=True)
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))

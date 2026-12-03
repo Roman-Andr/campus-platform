@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -8,7 +9,9 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
+import '../../account_deletion/presentation/account_deletion_screen.dart';
 import '../application/account_restriction_check.dart';
 
 class BlockedAccountScreen extends ConsumerStatefulWidget {
@@ -56,6 +59,13 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
                 ? null
                 : ref.read(accountRestrictionCheckProvider.notifier).check,
           ),
+          if (restriction != null)
+            OutlinedButton(
+              onPressed: _signingOut || check.checking
+                  ? null
+                  : () => context.push(AppRoutes.blockedAccountDeletion),
+              child: Text(l.accountDeletionTitle),
+            ),
           OutlinedButton(
             onPressed: _signingOut ? null : _signOut,
             child: Text(l.signOut),
@@ -78,6 +88,7 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
               child: Text(_end(l, restriction)),
             ),
             Text(l.accountBlockBody),
+            const AccountDeletionBanner(),
           ],
           if (check.failure case final failure?)
             InlineNotice(

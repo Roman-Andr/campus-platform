@@ -111,6 +111,11 @@ class SettingsScreen extends ConsumerWidget {
             icon: const Icon(Icons.logout),
             label: Text(l10n.signOut),
           ),
+          OutlinedButton.icon(
+            onPressed: () => context.push(AppRoutes.accountDeletion),
+            icon: const Icon(Icons.person_remove_outlined),
+            label: Text(l10n.accountDeletionTitle),
+          ),
         ],
       ],
     );

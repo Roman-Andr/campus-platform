@@ -1527,3 +1527,18 @@ msgstr "Срок вашего предложения места истёк."
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
+
+msgid "Deleted user"
+msgstr "Удалённый пользователь"
+
+msgid "Account deletion pending"
+msgstr "Аккаунт ожидает удаления"
+
+msgid "Outstanding obligations prevent account deletion"
+msgstr "Невыполненные обязательства препятствуют удалению аккаунта"
+
+msgid "Account deletion postponed"
+msgstr "Удаление аккаунта отложено"
+
+msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
+msgstr "Аккаунт не удалён из-за невыполненных обязательств. Удаление продолжится автоматически после их выполнения."

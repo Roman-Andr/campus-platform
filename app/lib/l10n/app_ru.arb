@@ -317,6 +317,19 @@
       }
     }
   },
+  "accountDeletionTitle": "Удалить аккаунт",
+  "accountDeletionBody": "После отсрочки профиль, фотографии и объявления будут удалены. Ваши сообщения и отзывы останутся под именем «Удалённый пользователь». Пока аккаунт не удалён, запрос можно отменить.",
+  "accountDeletionConfirmBody": "Запланировать удаление аккаунта? Пока запрос действует, вы не сможете публиковать объявления и откликаться на них.",
+  "accountDeletionKeep": "Сохранить аккаунт",
+  "accountDeletionConfirm": "Запланировать удаление",
+  "accountDeletionScheduled": "Удаление аккаунта запланировано на {date}, {time}.",
+  "accountDeletionDeferred": "Удаление, запланированное на {date}, {time}, отложено до выполнения обязательств.",
+  "accountDeletionCancel": "Отменить удаление",
+  "accountDeletionObligations": "Выполните эти обязательства перед удалением аккаунта",
+  "accountDeletionLoan": "Вещь не возвращена · {title}",
+  "accountDeletionPurchase": "Оплаченный заказ не выдан · {title}",
+  "accountDeletionDispute": "Открытый спор · {title}",
+  "accountDeletionPendingError": "Отмените удаление аккаунта, чтобы снова публиковать объявления и откликаться.",
   "settingsAccount": "Аккаунт",
   "@settingsAccount": {
     "description": "Header of the account section in settings."

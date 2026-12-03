@@ -45,6 +45,7 @@ logger = structlog.get_logger(__name__)
 task = async_shared_broker.task
 
 DEADLINES_TASK = "campus.deadlines.process_due"
+ACCOUNT_DELETION_TASK = "campus.accounts.anonymize_due"
 CLEANUP_TASK = "campus.cleanup.delete_expired"
 
 # Approximate number of entries kept in the stream; delivered entries stay
@@ -141,6 +142,13 @@ def configure_broker(broker: AsyncBroker, settings: Settings) -> None:
         schedule=[{"cron": settings.deadlines_cron, "schedule_id": "deadlines"}],
     )
     broker.register_task(
+        _anonymize_due_accounts,
+        ACCOUNT_DELETION_TASK,
+        schedule=[
+            {"cron": settings.account_deletion_cron, "schedule_id": "account-deletion"}
+        ],
+    )
+    broker.register_task(
         _delete_expired,
         CLEANUP_TASK,
         schedule=[{"cron": settings.cleanup_cron, "schedule_id": "cleanup"}],
@@ -182,3 +190,10 @@ async def _delete_expired(context: Annotated[Context, TaskiqDepends()]) -> None:
         for kind, deleted in (await cleanup(sessions, settings)).items():
             counts[f"{name}_{kind}"] = deleted
     logger.info("expired_records_deleted", **counts)
+
+
+async def _anonymize_due_accounts(context: Annotated[Context, TaskiqDepends()]) -> int:
+    from campus.modules.account_deletion.service import anonymize_due_accounts
+
+    resources: WorkerResources = context.state.resources
+    return await anonymize_due_accounts(resources.sessions, resources.settings)

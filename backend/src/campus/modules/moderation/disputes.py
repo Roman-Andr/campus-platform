@@ -38,6 +38,7 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import add_message, outbox_handlers
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.identity.models import User
 from campus.modules.listings import (
     CompletionMethod,
     Interaction,
@@ -514,6 +515,16 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
         raise ProblemError(NOT_FOUND)
     if actor_id not in (listing.author_id, interaction.participant_id):
         raise ProblemError(DISPUTE_FORBIDDEN)
+    if (
+        await session.scalar(
+            select(User.id).where(
+                User.id.in_((listing.author_id, interaction.participant_id)),
+                User.anonymized_at.is_not(None),
+            )
+        )
+        is not None
+    ):
+        raise ProblemError(DISPUTE_UNAVAILABLE)
     statement = normalize_reason(reason, settings)
     if kind == DisputeKind.PAYMENT:
         opened = await _open_payment_case(

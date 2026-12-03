@@ -1,6 +1,7 @@
 """Public listing API and aggregate persistence."""
 
 from campus.modules.listings import payment_api, purchase_api  # noqa: F401
+from campus.modules.listings.anonymization import retire_listings
 from campus.modules.listings.api import (
     Preview,
     attach_previews,
@@ -214,6 +215,7 @@ __all__ = [
     "require_no_meeting",
     "resolve_payment_claim",
     "respond_payment",
+    "retire_listings",
     "return_reminder_key",
     "router",
     "schedule_return_reminder",
