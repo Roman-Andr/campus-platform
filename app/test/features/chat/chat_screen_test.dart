@@ -107,12 +107,16 @@ void main() {
       messageJson(chatId: testChatId, sequence: 2, senderId: otherId),
       messageJson(chatId: testChatId, sequence: 3),
     ];
-    final chat = chatJson(
+    ChatOutput snapshot([int? peerReadThrough]) => chatJson(
       id: testChatId,
       lastMessage: messages.last,
       readState: const ChatReadOutput(lastReadSequence: 3, unreadCount: 0),
+      peerReadThroughSequence: peerReadThrough,
     );
-    final api = FakeChatApi(chats: [chat], messages: {testChatId: messages});
+    final api = FakeChatApi(
+      chats: [snapshot()],
+      messages: {testChatId: messages},
+    );
     final socket = FakeCentrifugeClient();
     final network = StreamController<bool>();
     addTearDown(network.close);
@@ -142,10 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(receipt, findsNothing);
 
-    api.chats[0] = ChatOutput.fromJson({
-      ...chat.toJson(),
-      'peer_read_through_sequence': 2,
-    });
+    api.chats[0] = snapshot(2);
     wake(2);
     await tester.pumpAndSettle();
     expect(find.text('Read by recipient'), findsOneWidget);
@@ -162,10 +163,17 @@ void main() {
     network.add(false);
     await tester.pumpAndSettle();
     expect(receipt, findsOneWidget);
-    api.chats[0] = chat;
+    api.chats[0] = snapshot();
     network.add(true);
     await tester.pumpAndSettle();
     expect(receipt, findsOneWidget);
+
+    network.add(false);
+    await tester.pumpAndSettle();
+    api.chats[0] = snapshot(3);
+    network.add(true);
+    await tester.pumpAndSettle();
+    expect(receipt, findsNWidgets(2));
   });
 
   for (final kind in ['event', 'purchase']) {
@@ -174,14 +182,10 @@ void main() {
         id: testChatId,
         kind: kind,
         readState: const ChatReadOutput(lastReadSequence: 2, unreadCount: 0),
+        peerReadThroughSequence: 2,
       );
       final api = FakeChatApi(
-        chats: [
-          ChatOutput.fromJson({
-            ...chat.toJson(),
-            'peer_read_through_sequence': 2,
-          }),
-        ],
+        chats: [chat],
         messages: {
           testChatId: [
             messageJson(chatId: testChatId, sequence: 1),
@@ -192,6 +196,7 @@ void main() {
       await pumpChats(tester, api: api);
       await openChat(tester);
       expect(find.text('Read by recipient'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsNothing);
       expect(find.text('Read by you'), findsOneWidget);
     });
   }
@@ -975,7 +980,7 @@ void main() {
   ) async {
     final privacy = FakePrivacyApi();
     final api = FakeChatApi(
-      chats: [chatJson(id: testChatId)],
+      chats: [chatJson(id: testChatId, peerReadThroughSequence: 1)],
       messages: {
         testChatId: [
           messageJson(chatId: testChatId, sequence: 1, text: 'Before block'),
@@ -985,6 +990,7 @@ void main() {
     await pumpChats(tester, api: api, privacyApi: privacy);
     await openChat(tester);
     expect(find.text('Before block'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('chat-menu')));
     await tester.pumpAndSettle();
@@ -999,6 +1005,7 @@ void main() {
     expect(find.byKey(const Key('chat-blocked-banner')), findsOneWidget);
     expect(find.byKey(const Key('chat-input')), findsNothing);
     expect(find.text('Before block'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Read by recipient')), findsNothing);
     expect(find.text('The user is blocked.'), findsOneWidget);
   });
 

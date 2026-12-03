@@ -25,16 +25,18 @@ void main() {
 
   test('a cached peer receipt survives older or missing snapshots', () async {
     final chat = chatJson(id: chatId);
-    ChatOutput snapshot(Object? sequence) => ChatOutput.fromJson({
-      ...chat.toJson(),
-      'peer_read_through_sequence': sequence,
-    });
+    ChatOutput snapshot(int sequence) =>
+        chatJson(id: chatId, peerReadThroughSequence: sequence);
 
-    for (final invalid in [null, -1, '5', 5.5]) {
-      expect(snapshot(invalid).peerReadThrough, isNull);
-    }
+    expect(chat.peerReadThrough, isNull);
+    expect(snapshot(-1).peerReadThrough, isNull);
     final staleRequest = store.beginDialogRequest();
-    await store.upsertDialogs(owner, [snapshot(5)]);
+    final wireSnapshot = ChatOutput.fromJson({
+      ...chat.toJson(),
+      'peer_read_through_sequence': 5,
+    });
+    expect(wireSnapshot.peerReadThroughSequence, 5);
+    await store.upsertDialogs(owner, [wireSnapshot]);
     final delayed = await store.upsertDialogs(owner, [
       snapshot(3),
     ], revision: staleRequest);
@@ -44,6 +46,16 @@ void main() {
     expect(
       (await store.loadDialogs('account-b')).single.peerReadThrough,
       isNull,
+    );
+    expect((await store.loadDialogs(owner)).single.peerReadThrough, 5);
+    await store.applyReadReceipt(
+      owner,
+      const ReadReceiptOutput(
+        chatId: chatId,
+        lastReadSequence: 6,
+        unreadCount: 0,
+      ),
+      revision: store.beginDialogRequest(),
     );
     expect((await store.loadDialogs(owner)).single.peerReadThrough, 5);
     await store.revokeAccess(owner, chatId);

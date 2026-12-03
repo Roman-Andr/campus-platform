@@ -71,6 +71,7 @@ ChatOutput chatJson({
   String? listingTitle,
   DateTime? updatedAt,
   ChatReadOutput? readState,
+  int? peerReadThroughSequence,
 }) => ChatOutput(
   id: id,
   kind: kind,
@@ -91,6 +92,7 @@ ChatOutput chatJson({
       ],
   lastMessage: lastMessage,
   readState: readState,
+  peerReadThroughSequence: peerReadThroughSequence,
 );
 
 /// An in-memory server of chat operations with controllable failures.
