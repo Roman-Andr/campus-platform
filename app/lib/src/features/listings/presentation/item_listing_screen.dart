@@ -322,7 +322,11 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
           if (canChange && me != null && !owner && !privateStatus)
             FavoriteButton(listing: item, bookmark: true),
           if (canChange && me != null && !owner && !privateStatus)
-            ReportContentButton(type: ComplaintTargetType.listing, id: item.id),
+            ReportContentButton(
+              type: ComplaintTargetType.listing,
+              id: item.id,
+              subject: item.title,
+            ),
         ],
       ),
       content: Column(

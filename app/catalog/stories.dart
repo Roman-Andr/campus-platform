@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 import 'conversation_stories.dart';
+import 'moderation_stories.dart';
 import 'motion_stories.dart';
 import 'pattern_stories.dart';
 import 'story_support.dart';
@@ -13,6 +14,7 @@ final catalogStories = <WidgetbookNode>[
   patternStories,
   motionStories,
   conversationStories,
+  moderationStories,
   WidgetbookComponent(
     name: 'Controls',
     useCases: [

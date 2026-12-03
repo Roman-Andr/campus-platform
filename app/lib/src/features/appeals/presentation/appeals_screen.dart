@@ -15,6 +15,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../application/appeals.dart';
 import 'appeal_labels.dart';
+import 'appeal_status.dart';
 
 class AppealsScreen extends ConsumerStatefulWidget {
   const AppealsScreen({required this.filter, super.key});
@@ -56,17 +57,30 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CampusSpace.sm,
             children: [
-              if (page.items.isEmpty) Text(l.appealsEmpty),
+              if (page.items.isEmpty)
+                if (widget.filter.target == null)
+                  StatePanel(
+                    title: l.appealsTitle,
+                    description: l.appealsEmpty,
+                    icon: Icons.gavel_outlined,
+                  )
+                else
+                  AppealUnavailableNotice(message: l.appealUnavailable),
               for (final source in page.items)
                 Card(
                   margin: EdgeInsets.zero,
                   child: ListTile(
                     title: Text(appealSourceTitle(l, source)),
-                    subtitle: Text(
-                      [
-                        time(source.occurredAt),
-                        if (source.hasAppeal) l.appealAlreadyFiled,
-                      ].join('\n'),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: CampusSpace.xs,
+                      children: [
+                        Text(time(source.occurredAt)),
+                        if (source.hasAppeal)
+                          StatusLabel(
+                            data: StatusViewData(label: l.appealAlreadyFiled),
+                          ),
+                      ],
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push(
@@ -142,7 +156,7 @@ class AppealSourceScreen extends ConsumerWidget {
                   child: Text(l.appealView),
                 )
               else if (source.hasAppeal)
-                InlineNotice(message: l.appealAlreadyFiled)
+                AppealUnavailableNotice(message: l.appealAlreadyFiled)
               else
                 _AppealForm(key: ValueKey(id), decisionId: id),
             ],
@@ -227,15 +241,19 @@ class _AppealFormState extends ConsumerState<_AppealForm> {
         spacing: CampusSpace.md,
         children: [
           if (!unavailable) ...[
-            Text(l.appealOnce),
-            TextFormField(
-              controller: _reason,
-              enabled: !_sending && !_filed,
-              decoration: InputDecoration(labelText: l.appealYourReason),
-              minLines: 3,
-              maxLines: 6,
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? l.appealReasonRequired : null,
+            InlineNotice(message: l.appealOnce, liveRegion: false),
+            FormSection(
+              title: l.appealTitle,
+              child: TextFormField(
+                controller: _reason,
+                enabled: !_sending && !_filed,
+                decoration: InputDecoration(labelText: l.appealYourReason),
+                minLines: 3,
+                maxLines: 6,
+                validator: (value) => (value ?? '').trim().isEmpty
+                    ? l.appealReasonRequired
+                    : null,
+              ),
             ),
             BusyAction(
               label: l.appealSubmit,
@@ -244,10 +262,13 @@ class _AppealFormState extends ConsumerState<_AppealForm> {
             ),
           ],
           if (_error case final error?)
-            InlineNotice(
-              message: appealFailureMessage(l, error),
-              tone: NoticeTone.error,
-            ),
+            if (unavailable)
+              AppealUnavailableNotice(message: appealFailureMessage(l, error))
+            else
+              InlineNotice(
+                message: appealFailureMessage(l, error),
+                tone: NoticeTone.error,
+              ),
         ],
       ),
     );
@@ -275,23 +296,20 @@ class AppealScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CampusSpace.md,
             children: [
-              FormSection(
+              AppealStatusCard(
                 title: appealTargetLabel(l, appeal.target),
-                child: StatusLabel(
-                  data: StatusViewData(
-                    label: switch (appeal.outcome.toJson()) {
-                      'upheld' => l.appealUpheld,
-                      'dismissed' => l.appealDismissed,
-                      _ => l.appealPending,
-                    },
-                  ),
-                ),
+                outcome: appeal.outcome.toJson() as String?,
+                filed: l.appealFiledAt(time(appeal.createdAt)),
+                reviewDeadline:
+                    appeal.decidedAt == null && appeal.deadlineAt != null
+                    ? time(appeal.deadlineAt!)
+                    : null,
+                overdue: appeal.overdue,
               ),
               FormSection(
                 title: l.appealYourReason,
                 child: Text(appeal.reason),
               ),
-              Text(l.appealFiledAt(time(appeal.createdAt))),
               if (appeal.decidedAt case final decided?)
                 FormSection(
                   title: l.appealFinalReason,
@@ -303,15 +321,6 @@ class AppealScreen extends ConsumerWidget {
                       Text(l.appealDecidedAt(time(decided))),
                     ],
                   ),
-                )
-              else if (appeal.deadlineAt case final deadline?)
-                InlineNotice(
-                  message: appeal.overdue
-                      ? l.appealOverdue(time(deadline))
-                      : l.appealDeadline(time(deadline)),
-                  tone: appeal.overdue
-                      ? NoticeTone.warning
-                      : NoticeTone.information,
                 ),
             ],
           ),

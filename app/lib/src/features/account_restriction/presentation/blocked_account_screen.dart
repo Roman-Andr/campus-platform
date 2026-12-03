@@ -9,6 +9,7 @@ import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
@@ -62,6 +63,7 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
             ? l.accountAccessCheckTitle
             : l.accountBlockTitle,
         icon: Icons.lock_outline,
+        contentPadding: CampusSpace.page,
         automaticallyImplyLeading: false,
         footer: revoked != null
             ? [
@@ -115,22 +117,21 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
               ],
         children: [
           if (restriction == null)
-            Text(l.accountAccessCheckBody)
+            InlineNotice(
+              message: l.accountAccessCheckBody,
+              leadingIcon: Icons.lock_outline,
+            )
           else ...[
-            FormSection(
-              title: l.accountBlockReason,
-              child: Text(
-                restriction.reason.isEmpty
-                    ? l.accountBlockReasonUnavailable
-                    : restriction.reason,
-              ),
+            BlockedAccountFacts(
+              reason: restriction.reason,
+              end: _end(l, restriction),
             ),
-            FormSection(
-              title: l.accountBlockEnd,
-              child: Text(_end(l, restriction)),
-            ),
-            Text(
-              revoked == null ? l.accountBlockBody : l.accountBlockSignInBody,
+            InlineNotice(
+              message: revoked == null
+                  ? l.accountBlockBody
+                  : l.accountBlockSignInBody,
+              leadingIcon: revoked == null ? Icons.schedule : Icons.login,
+              tone: NoticeTone.warning,
             ),
             if (actionsAllowed) ...[
               OutlinedButton.icon(
@@ -169,6 +170,40 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
       l10n: l,
       includeDate: true,
       alwaysShowZone: true,
+    );
+  }
+}
+
+class BlockedAccountFacts extends StatelessWidget {
+  const BlockedAccountFacts({
+    required this.reason,
+    required this.end,
+    super.key,
+  });
+
+  final String reason;
+  final String end;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return FormSection(
+      title: l.appealOriginalDecision,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TimelineEntry(
+            title: l.accountBlockReason,
+            detail: reason.isEmpty ? l.accountBlockReasonUnavailable : reason,
+            icon: Icons.info_outline,
+          ),
+          TimelineEntry(
+            title: l.accountBlockEnd,
+            detail: end,
+            icon: Icons.schedule,
+          ),
+        ],
+      ),
     );
   }
 }

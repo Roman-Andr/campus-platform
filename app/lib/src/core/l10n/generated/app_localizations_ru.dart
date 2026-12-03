@@ -4695,6 +4695,22 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выберите другие загруженные сообщения, которые хотите приложить. Модератору будут доступны только приложенные сообщения.';
 
   @override
+  String complaintEvidenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Приложено $count сообщения',
+      many: 'Приложено $count сообщений',
+      few: 'Приложено $count сообщения',
+      one: 'Приложено $count сообщение',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moderationViewDecision => 'Посмотреть решение';
+
+  @override
   String get complaintReportedMessage =>
       'Сообщение, на которое вы жалуетесь · прикладывается всегда';
 
@@ -5138,11 +5154,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get disputeDecided => 'Принято решение';
 
   @override
-  String get disputeDecidedDetail =>
-      'Результат и обоснование указаны в хронологии.';
+  String get disputeDecidedDetail => 'Решение и его обоснование указаны ниже.';
 
   @override
   String get disputeDecisionTitle => 'Решение по спору';
+
+  @override
+  String get disputeDecisionOutcome => 'Итог';
 
   @override
   String get disputeDecisionPending => 'Ожидается';

@@ -2737,6 +2737,16 @@
   "@complaintAttachments": {},
   "complaintAttachmentsHint": "Select any other loaded messages to include. Moderators can only see the messages attached to this report.",
   "@complaintAttachmentsHint": {},
+  "complaintEvidenceCount": "{count, plural, one{{count} message attached} other{{count} messages attached}}",
+  "@complaintEvidenceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moderationViewDecision": "View decision",
+  "@moderationViewDecision": {},
   "complaintReportedMessage": "Reported message · always attached",
   "@complaintReportedMessage": {},
   "complaintPhotoCount": "{count, plural, one{{count} photo} other{{count} photos}}",
@@ -3091,8 +3101,10 @@
   "disputeUnderReview": "Under review",
   "disputeUnderReviewDetail": "Moderators are reviewing the case and will make a decision.",
   "disputeDecided": "Decision made",
-  "disputeDecidedDetail": "The timeline shows the outcome and the reason.",
+  "disputeDecidedDetail": "The decision and its reason are shown below.",
   "disputeDecisionTitle": "Dispute decision",
+  "disputeDecisionOutcome": "Outcome",
+  "@disputeDecisionOutcome": {},
   "disputeDecisionPending": "Pending",
   "disputeTimeline": "Timeline",
   "disputeEarlierEvents": "Earlier events",

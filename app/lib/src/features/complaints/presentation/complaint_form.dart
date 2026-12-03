@@ -10,20 +10,16 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../application/complaints.dart';
+import 'complaint_evidence.dart';
 import 'complaint_labels.dart';
 
-/// The visible text and metadata at the time the report was opened.
-typedef ComplaintMessagePreview = ({
-  String id,
-  String text,
-  String sentAt,
-  int photoCount,
-});
+export 'complaint_evidence.dart' show ComplaintMessagePreview;
 
 Future<void> openComplaintForm(
   BuildContext context, {
   required ComplaintTargetType type,
   required String id,
+  String? subject,
   ComplaintMessagePreview? message,
   List<ComplaintMessagePreview> otherMessages = const [],
 }) async {
@@ -33,6 +29,7 @@ Future<void> openComplaintForm(
           builder: (_) => ComplaintForm(
             type: type,
             id: id,
+            subject: subject,
             message: message,
             otherMessages: List.unmodifiable(otherMessages),
           ),
@@ -48,16 +45,24 @@ Future<void> openComplaintForm(
 }
 
 class ReportContentButton extends StatelessWidget {
-  const ReportContentButton({required this.type, required this.id, super.key});
+  const ReportContentButton({
+    required this.type,
+    required this.id,
+    this.subject,
+    super.key,
+  });
 
   final ComplaintTargetType type;
   final String id;
+  final String? subject;
 
   @override
   Widget build(BuildContext context) => IconButton(
     icon: const Icon(Icons.flag_outlined),
     tooltip: context.l10n.complaintAction,
-    onPressed: () => unawaited(openComplaintForm(context, type: type, id: id)),
+    onPressed: () => unawaited(
+      openComplaintForm(context, type: type, id: id, subject: subject),
+    ),
   );
 }
 
@@ -65,6 +70,7 @@ class ComplaintForm extends ConsumerStatefulWidget {
   const ComplaintForm({
     required this.type,
     required this.id,
+    this.subject,
     this.message,
     this.otherMessages = const [],
     super.key,
@@ -72,6 +78,7 @@ class ComplaintForm extends ConsumerStatefulWidget {
 
   final ComplaintTargetType type;
   final String id;
+  final String? subject;
   final ComplaintMessagePreview? message;
   final List<ComplaintMessagePreview> otherMessages;
 
@@ -146,7 +153,7 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
   Future<void> _chooseMessages() async {
     final l = context.l10n;
     final selected = {..._selected};
-    final result = await showDialog<Set<String>>(
+    final result = await showCampusDialog<Set<String>>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
@@ -159,7 +166,7 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
               itemBuilder: (context, index) {
                 final message = widget.otherMessages[index];
                 return CheckboxListTile(
-                  title: _MessagePreview(message),
+                  title: ComplaintMessageExcerpt(message),
                   value: selected.contains(message.id),
                   onChanged: (checked) => update(() {
                     if (checked == true) {
@@ -196,21 +203,39 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
     final reasons = ref.watch(provider);
     final items = reasons.asData?.value ?? const <PublicComplaintReasonOut>[];
     final available = items.where((reason) => reason.id.isNotEmpty).toList();
-    final canSend = available.any((reason) => reason.id == _reason);
+    final canSend =
+        reasons.hasValue &&
+        !reasons.hasError &&
+        available.any((reason) => reason.id == _reason);
+    final target = complaintTargetLabel(l, widget.type);
     return PopScope(
       canPop: !_sending,
       child: FlowScaffold(
         title: l.complaintAction,
+        titleInAppBar: true,
+        pinFooter: true,
+        contentPadding: CampusSpace.page,
         footer: [
-          FilledButton(
-            onPressed: canSend && !_sending
+          BusyAction(
+            busy: _sending,
+            label: _sending ? l.complaintSending : l.complaintSend,
+            onPressed: canSend
                 ? () => unawaited(_send(available, language))
                 : null,
-            child: Text(_sending ? l.complaintSending : l.complaintSend),
           ),
         ],
         children: [
-          Text(complaintTargetLabel(l, widget.type)),
+          AccentSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CampusSpace.xs,
+              children: [
+                StatusLabel(data: StatusViewData(label: target)),
+                if (widget.subject case final subject?)
+                  Text(subject, style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ),
+          ),
           switch (reasons) {
             AsyncError(:final error) => ApiErrorView(
               error: error,
@@ -230,14 +255,24 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
                 groupValue: _reason,
                 onChanged: (value) => setState(() => _reason = value),
                 child: Column(
+                  spacing: CampusSpace.xs,
                   children: [
                     for (final reason in available)
-                      RadioListTile<String>(
-                        value: reason.id,
-                        enabled: !_sending,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(reason.name),
-                        subtitle: Text(l.complaintRule(reason.rulesClause)),
+                      Material(
+                        color: reason.id == _reason
+                            ? Theme.of(context).colorScheme.secondaryContainer
+                            : Theme.of(context).colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(
+                          CampusGeometry.controlRadius,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: RadioListTile<String>(
+                          value: reason.id,
+                          enabled: !_sending,
+                          selected: reason.id == _reason,
+                          title: Text(reason.name),
+                          subtitle: Text(l.complaintRule(reason.rulesClause)),
+                        ),
                       ),
                   ],
                 ),
@@ -245,31 +280,18 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
             ),
           },
           if (widget.message case final message?)
-            FormSection(
-              title: l.complaintAttachments,
-              description: l.complaintAttachmentsHint,
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.attach_file),
-                    title: _MessagePreview(message),
-                    subtitle: Text(l.complaintReportedMessage),
-                  ),
-                  for (final candidate in widget.otherMessages)
-                    if (_selected.contains(candidate.id))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.attach_file),
-                        title: _MessagePreview(candidate),
-                      ),
-                  if (widget.otherMessages.isNotEmpty)
-                    TextButton(
+            ComplaintEvidence(
+              reported: message,
+              selected: [
+                for (final candidate in widget.otherMessages)
+                  if (_selected.contains(candidate.id)) candidate,
+              ],
+              action: widget.otherMessages.isEmpty
+                  ? null
+                  : OutlinedButton(
                       onPressed: _sending ? null : _chooseMessages,
                       child: Text(l.complaintChooseMessages),
                     ),
-                ],
-              ),
             ),
           TextField(
             controller: _comment,
@@ -287,25 +309,4 @@ class _ComplaintFormState extends ConsumerState<ComplaintForm> {
       ),
     );
   }
-}
-
-class _MessagePreview extends StatelessWidget {
-  const _MessagePreview(this.message);
-
-  final ComplaintMessagePreview message;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(message.sentAt, style: Theme.of(context).textTheme.bodySmall),
-      if (message.text.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: CampusSpace.xs),
-          child: Text(message.text),
-        ),
-      if (message.photoCount > 0)
-        Text(context.l10n.complaintPhotoCount(message.photoCount)),
-    ],
-  );
 }

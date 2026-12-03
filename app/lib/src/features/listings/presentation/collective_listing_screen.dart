@@ -55,7 +55,11 @@ class CollectiveListingScreen extends ConsumerWidget {
             fresh &&
             item.status != ListingStatus.hidden &&
             item.status != ListingStatus.draft)
-          ReportContentButton(type: ComplaintTargetType.listing, id: item.id),
+          ReportContentButton(
+            type: ComplaintTargetType.listing,
+            id: item.id,
+            subject: item.title,
+          ),
       ],
       labels: [
         StatusLabel(data: StatusViewData(label: listingKindName(l, item.kind))),

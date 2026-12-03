@@ -4703,6 +4703,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select any other loaded messages to include. Moderators can only see the messages attached to this report.';
 
   @override
+  String complaintEvidenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages attached',
+      one: '$count message attached',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moderationViewDecision => 'View decision';
+
+  @override
   String get complaintReportedMessage => 'Reported message · always attached';
 
   @override
@@ -5142,10 +5156,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disputeDecidedDetail =>
-      'The timeline shows the outcome and the reason.';
+      'The decision and its reason are shown below.';
 
   @override
   String get disputeDecisionTitle => 'Dispute decision';
+
+  @override
+  String get disputeDecisionOutcome => 'Outcome';
 
   @override
   String get disputeDecisionPending => 'Pending';

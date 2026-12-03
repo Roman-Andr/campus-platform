@@ -155,7 +155,6 @@ class _DisputeFormState extends ConsumerState<_DisputeForm> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cityTime = noShowCityTime(widget.listing, l);
-    final colors = Theme.of(context).colorScheme;
     final photos = ref.watch(listingPhotoDraftProvider);
     final unfinished = photos.any((slot) => slot.phase != PhotoSlotPhase.ready);
     return PopScope(
@@ -170,15 +169,6 @@ class _DisputeFormState extends ConsumerState<_DisputeForm> {
             key: const Key('dispute-submit'),
             onPressed: _picking || unfinished ? null : _submit,
             busy: _sending,
-            backgroundGradient: LinearGradient(
-              colors: [
-                Color.alphaBlend(
-                  colors.onPrimary.withValues(alpha: 0.10),
-                  colors.primary,
-                ),
-                colors.primary,
-              ],
-            ),
             label: l.disputeSubmit,
           ),
         ],
@@ -188,29 +178,28 @@ class _DisputeFormState extends ConsumerState<_DisputeForm> {
             subject: disputeKindLabel(l, widget.kind),
           ),
           if (widget.deadline case final deadline?)
-            Text(l.eventNoShowDisputeUntil(cityTime(deadline))),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SectionHeading(title: l.disputeReason),
-              Form(
-                key: _form,
-                child: Semantics(
-                  label: l.disputeReason,
-                  child: TextFormField(
-                    key: const Key('dispute-reason'),
-                    controller: _reason,
-                    readOnly: _sending,
-                    minLines: 4,
-                    maxLines: 8,
-                    decoration: InputDecoration(hintText: l.disputeReasonHint),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? l.disputeReasonRequired
-                        : null,
-                  ),
+            DeadlineBanner(
+              message: l.eventNoShowDisputeUntil(cityTime(deadline)),
+            ),
+          FormSection(
+            title: l.disputeReason,
+            child: Form(
+              key: _form,
+              child: Semantics(
+                label: l.disputeReason,
+                child: TextFormField(
+                  key: const Key('dispute-reason'),
+                  controller: _reason,
+                  readOnly: _sending,
+                  minLines: 4,
+                  maxLines: 8,
+                  decoration: InputDecoration(hintText: l.disputeReasonHint),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? l.disputeReasonRequired
+                      : null,
                 ),
               ),
-            ],
+            ),
           ),
           FormSection(
             title: l.disputeAttachments,

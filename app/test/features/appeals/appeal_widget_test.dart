@@ -272,4 +272,32 @@ void main() {
       [null, 'older'],
     );
   });
+
+  testWidgets(
+    'a resolved object without an authorized decision cannot be appealed',
+    (tester) async {
+      final server = _AppealServer();
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server.adapter,
+      );
+      container
+          .read(appRouterProvider)
+          .go(
+            AppRoutes.appealsFor(
+              AppealTarget.disputeResolution,
+              objectId: 'absent',
+            ),
+          );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This decision or appeal is unavailable to you.'),
+        findsOneWidget,
+      );
+      expect(find.text('File appeal'), findsNothing);
+      expect(find.text('View appeal'), findsNothing);
+      expect(find.byType(TextFormField), findsNothing);
+    },
+  );
 }
