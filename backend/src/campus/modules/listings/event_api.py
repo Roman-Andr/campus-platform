@@ -207,7 +207,7 @@ async def signup_event(
     entry = await active_waitlist(session, listing.id, user.id)
     offers = await event_offers(session, listing)
     if entry is not None and entry.status == WaitlistStatus.OFFERED:
-        interaction = await claim_offer(session, listing, user, settings)
+        interaction = await claim_offer(session, listing, user, settings, entry=entry)
     elif (listing.remaining_places or 0) > len(offers):
         interaction = await register_event(session, listing, user, settings)
         if entry is not None:

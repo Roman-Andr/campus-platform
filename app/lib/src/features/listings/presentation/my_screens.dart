@@ -392,7 +392,11 @@ class _FeaturedOffer extends ConsumerWidget {
       ),
       leading: const Icon(Icons.local_offer_outlined),
       onOpen: () => context.push(
-        AppRoutes.placeOfferOf(entry.listingId, entryId: entry.id),
+        AppRoutes.placeOfferOf(
+          entry.listingId,
+          entryId: entry.id,
+          revision: entry.offerRevision,
+        ),
       ),
     );
   }

@@ -82,6 +82,7 @@ void main() {
         case '/api/v1/listings/listing-1':
           return listingResponse();
         case '/api/v1/listings/listing-1/waitlist/me':
+        case '/api/v1/listings/listing-1/waitlist/entries/entry-1':
           return jsonBody(
             200,
             waitlistJson(

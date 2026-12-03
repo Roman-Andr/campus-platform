@@ -47,7 +47,8 @@ class AgreementTimeField extends StatelessWidget {
 class InteractionReasonField extends StatelessWidget {
   const InteractionReasonField({
     required this.fieldKey,
-    required this.controller,
+    this.controller,
+    this.onChanged,
     required this.label,
     required this.maxLength,
     this.hint,
@@ -57,7 +58,8 @@ class InteractionReasonField extends StatelessWidget {
   });
 
   final Key fieldKey;
-  final TextEditingController controller;
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
   final String label;
   final int maxLength;
   final String? hint;
@@ -68,6 +70,7 @@ class InteractionReasonField extends StatelessWidget {
   Widget build(BuildContext context) => TextFormField(
     key: fieldKey,
     controller: controller,
+    onChanged: onChanged,
     enabled: enabled,
     minLines: 2,
     maxLines: 4,

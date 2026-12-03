@@ -105,7 +105,18 @@ FakeHttpAdapter _server({bool queueFails = false}) =>
           ]),
         );
       }
-      if (path.endsWith('/waitlist/me')) {
+      if (path.endsWith('/waitlist/entries/entry-old')) {
+        return jsonBody(
+          200,
+          waitlistJson(
+            id: 'entry-old',
+            listingId: _offerListing,
+            status: 'expired',
+          ),
+        );
+      }
+      if (path.endsWith('/waitlist/me') ||
+          path.endsWith('/waitlist/entries/entry-offer')) {
         return jsonBody(
           200,
           waitlistJson(
@@ -284,9 +295,7 @@ void main() {
     expect(find.byKey(const Key('my-offline')), findsOneWidget);
   });
 
-  testWidgets('an old offer link cannot show actions for a different entry', (
-    tester,
-  ) async {
+  testWidgets('an old offer link shows its expired entry', (tester) async {
     await withClock(Clock.fixed(_now), () async {
       final container = await tester.pumpCampusApp(
         InMemorySettingsRepository(
@@ -302,7 +311,7 @@ void main() {
       expect(Uri.parse(location).queryParameters['entry'], 'entry-old');
       unawaited(router.push<void>(location));
       await tester.pumpAndSettle();
-      expect(find.text('This offer is no longer available.'), findsOneWidget);
+      expect(find.text('The offer has expired.'), findsOneWidget);
       expect(find.byKey(const Key('offer-accept-listing-offer')), findsNothing);
       router.pop();
       router.go(AppRoutes.tasks);

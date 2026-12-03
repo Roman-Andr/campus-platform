@@ -451,6 +451,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('event-cancel-signup')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('interaction-cancel-confirm')));
+    await tester.pumpAndSettle();
     expect(
       server.sent.where(
         (request) =>
