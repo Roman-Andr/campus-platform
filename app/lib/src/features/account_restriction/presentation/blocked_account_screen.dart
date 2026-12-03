@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/api/api_client.dart' show AppealTarget;
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_service.dart';
@@ -51,6 +52,16 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
         icon: Icons.lock_outline,
         automaticallyImplyLeading: false,
         footer: [
+          if (restriction != null && !check.requiresVerification)
+            FilledButton(
+              onPressed: _signingOut
+                  ? null
+                  : () => context.go(switch (restriction.decisionId) {
+                      final id? => AppRoutes.appealsDecisionOf(id),
+                      null => AppRoutes.appealsFor(AppealTarget.accountBlock),
+                    }),
+              child: Text(l.appealOpenDecision),
+            ),
           BusyAction(
             label: l.accountBlockCheck,
             busy: check.checking,

@@ -1,3 +1,5 @@
+import PolicyIcon from '@mui/icons-material/Policy';
+import FlagIcon from '@mui/icons-material/Flag';
 import { ClientUpdateNotice } from './ClientUpdateNotice';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -25,6 +27,16 @@ const Menu = () => {
             to="/affiliation-cards"
             primaryText="app.affiliations.title"
             leftIcon={<FactCheckIcon />}
+          />
+          <RaMenu.Item
+            to="/documents"
+            primaryText="app.documents.title"
+            leftIcon={<PolicyIcon />}
+          />
+          <RaMenu.Item
+            to="/complaint-reasons"
+            primaryText="app.reasons.title"
+            leftIcon={<FlagIcon />}
           />
         </>
       )}
