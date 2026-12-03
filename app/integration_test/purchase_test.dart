@@ -219,7 +219,12 @@ void main() {
         ),
       );
       await submitListing(tester, key('purchase-save-setup'));
-      await until(find.text('Campus reception'));
+      // The form also displays the entered address while the API is saving.
+      await until(
+        find.byWidgetPredicate(
+          (widget) => widget is Text && widget.data == 'Campus reception',
+        ),
+      );
       ownerRefresh = await refreshToken();
 
       await start(participantRefresh);
