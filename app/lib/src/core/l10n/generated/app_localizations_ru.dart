@@ -5294,4 +5294,91 @@ class AppLocalizationsRu extends AppLocalizations {
   String accountBlockCheckFailed(String message) {
     return 'Не удалось проверить статус аккаунта. $message';
   }
+
+  @override
+  String get appealsTitle => 'Апелляции';
+
+  @override
+  String get appealsEmpty => 'Здесь нет решений, которые можно обжаловать.';
+
+  @override
+  String get appealTitle => 'Апелляция';
+
+  @override
+  String get appealOriginalDecision => 'Исходное решение';
+
+  @override
+  String get appealOriginalReason => 'Основание исходного решения';
+
+  @override
+  String get appealContentHide => 'Скрытие контента';
+
+  @override
+  String appealHiddenTarget(String target) {
+    return 'Скрытие контента: $target';
+  }
+
+  @override
+  String get appealAffiliationRevocation =>
+      'Отзыв подтверждения принадлежности';
+
+  @override
+  String get appealReasonUnavailable => 'Основание недоступно';
+
+  @override
+  String get appealOpenDecision => 'Обжаловать блокировку';
+
+  @override
+  String get appealYourReason => 'Ваше обоснование апелляции';
+
+  @override
+  String get appealReasonRequired => 'Укажите, почему вы обжалуете решение.';
+
+  @override
+  String get appealOnce =>
+      'На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.';
+
+  @override
+  String get appealSubmit => 'Подать апелляцию';
+
+  @override
+  String get appealUnavailable => 'Это решение или апелляция вам недоступны.';
+
+  @override
+  String get appealAlreadyFiled => 'На это решение уже подана апелляция.';
+
+  @override
+  String get appealView => 'Открыть апелляцию';
+
+  @override
+  String get appealPending => 'На рассмотрении';
+
+  @override
+  String get appealUpheld => 'Апелляция удовлетворена';
+
+  @override
+  String get appealDismissed => 'Апелляция отклонена';
+
+  @override
+  String get appealFinalReason => 'Обоснование окончательного решения';
+
+  @override
+  String appealFiledAt(String time) {
+    return 'Подана $time';
+  }
+
+  @override
+  String appealDecidedAt(String time) {
+    return 'Решение принято $time';
+  }
+
+  @override
+  String appealDeadline(String time) {
+    return 'Целевой срок рассмотрения: $time';
+  }
+
+  @override
+  String appealOverdue(String time) {
+    return 'Срок рассмотрения истёк $time';
+  }
 }

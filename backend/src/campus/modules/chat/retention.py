@@ -38,6 +38,7 @@ from campus.core import clock
 from campus.core.config import Settings
 from campus.core.storage import Storage, storage_io
 from campus.core.tasks import register_cleanup
+from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     Chat,
     ChatMember,
@@ -45,7 +46,6 @@ from campus.modules.chat.models import (
     ChatMessageSnapshotPhoto,
 )
 from campus.modules.files import File
-from campus.modules.realtime import revoke_chat_access
 
 logger = structlog.get_logger(__name__)
 
@@ -172,7 +172,7 @@ async def _purge_chat(
         chat.empty_since = None
         return None
     for member in members:
-        await revoke_chat_access(session, chat.id, member.user_id)
+        await revoke_membership_access(session, chat.id, member.user_id)
     files = list(
         await session.scalars(
             select(File)

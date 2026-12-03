@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import String, cast, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -24,7 +24,7 @@ from campus.modules.notifications.models import (
     Notification,
     NotificationSettings,
 )
-from campus.modules.realtime import can_access, chat_channel
+from campus.modules.realtime import ChannelGrant, can_access, chat_channel
 from campus.modules.university import City
 
 
@@ -56,22 +56,59 @@ async def effective_settings(
     session: AsyncSession, user_id: UUID, settings: Settings
 ) -> EffectiveSettings:
     """The stored settings of ``user_id`` or the configured defaults."""
-    row = await session.get(NotificationSettings, user_id)
-    if row is None:
-        return default_settings(settings)
-    muted = frozenset(
-        await session.scalars(
-            select(MutedChat.chat_id).where(MutedChat.user_id == user_id)
+    muted_chats = (
+        select(func.array_agg(MutedChat.chat_id))
+        .join(
+            ChannelGrant,
+            (ChannelGrant.user_id == MutedChat.user_id)
+            & (ChannelGrant.channel == "chat:" + cast(MutedChat.chat_id, String)),
         )
+        .where(MutedChat.user_id == user_id, ChannelGrant.revoked_at.is_(None))
+        .scalar_subquery()
     )
+    # Read the version and visible mutes from the same database snapshot.
+    stored = (
+        await session.execute(
+            select(NotificationSettings, muted_chats).where(
+                NotificationSettings.user_id == user_id
+            )
+        )
+    ).one_or_none()
+    if stored is None:
+        return default_settings(settings)
+    row, muted = stored
     return EffectiveSettings(
         version=row.version,
         disabled_types=frozenset(row.disabled_types),
         quiet_hours_enabled=row.quiet_hours_enabled,
         quiet_hours_start=row.quiet_hours_start,
         quiet_hours_end=row.quiet_hours_end,
-        muted_chats=muted,
+        muted_chats=frozenset(muted or ()),
     )
+
+
+async def lock_notification_settings(session: AsyncSession, user_id: UUID) -> None:
+    """Serialize settings edits with chat access revocation, even at version zero."""
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"notification-settings:{user_id}"},
+    )
+
+
+async def drop_chat_mute(session: AsyncSession, chat_id: UUID, user_id: UUID) -> None:
+    """Remove a mute and advance its version in the transaction revoking access."""
+    await lock_notification_settings(session, user_id)
+    deleted = await session.scalar(
+        delete(MutedChat)
+        .where(MutedChat.user_id == user_id, MutedChat.chat_id == chat_id)
+        .returning(MutedChat.chat_id)
+    )
+    if deleted is not None:
+        await session.execute(
+            update(NotificationSettings)
+            .where(NotificationSettings.user_id == user_id)
+            .values(version=NotificationSettings.version + 1)
+        )
 
 
 async def user_timezone(
