@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/foundations/tokens.dart';
@@ -104,5 +105,17 @@ class PanePrompt extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A detail opened from another section can be the first page of its pane.
+Widget? paneBackButton(BuildContext context, String listLocation) {
+  final router = GoRouter.maybeOf(context);
+  if (router == null ||
+      (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)) {
+    return null;
+  }
+  return BackButton(
+    onPressed: () => router.canPop() ? router.pop() : router.go(listLocation),
   );
 }

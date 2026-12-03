@@ -648,6 +648,24 @@ void main() {
     );
   });
 
+  testWidgets('chat Back returns to the section that opened it', (
+    tester,
+  ) async {
+    _setViewWidth(tester, 1440);
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      overrides: _chatOverrides(),
+    );
+    final router = container.read(appRouterProvider);
+    unawaited(router.push<void>(AppRoutes.chatOf('example')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsNothing);
+    expect(find.byKey(const Key('feed-search')).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('restores a cold chat anchor after sign-in', (tester) async {
     _coldLink(tester, '/chats/example?message=42');
     final container = await tester.pumpCampusApp(
