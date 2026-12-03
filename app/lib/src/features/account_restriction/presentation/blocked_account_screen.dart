@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -8,6 +9,7 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../application/account_restriction_check.dart';
 
@@ -78,6 +80,12 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
               child: Text(_end(l, restriction)),
             ),
             Text(l.accountBlockBody),
+            if (!check.requiresVerification)
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.blockedDataExports),
+                icon: const Icon(Icons.archive_outlined),
+                label: Text(l.dataExportTitle),
+              ),
           ],
           if (check.failure case final failure?)
             InlineNotice(

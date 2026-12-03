@@ -1,5 +1,6 @@
 """Public listing API and aggregate persistence."""
 
+from campus.modules.listings import export as _export  # noqa: F401
 from campus.modules.listings import payment_api, purchase_api  # noqa: F401
 from campus.modules.listings.api import (
     Preview,

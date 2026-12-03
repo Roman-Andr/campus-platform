@@ -1,0 +1,28 @@
+name: Refresh export settings goldens
+on:
+  pull_request:
+    paths: [.github/workflows/export-goldens.yml]
+permissions:
+  contents: read
+jobs:
+  goldens:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub --update-goldens test/features/settings/settings_golden_test.dart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: export-settings-goldens
+          path: |
+            app/test/features/settings/goldens/hub.png
+            app/test/features/settings/goldens/hub_large_text_dark.png

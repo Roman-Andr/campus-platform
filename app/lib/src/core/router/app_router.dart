@@ -18,6 +18,7 @@ import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
+import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
@@ -78,6 +79,8 @@ abstract final class AppRoutes {
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
   static const settings = '/settings';
+  static const dataExports = '/settings/data-exports';
+  static const blockedDataExports = '/account-blocked/data-exports';
   static const complaints = '/profile/complaints';
   static const appearance = '/settings/appearance';
   static const settingsLanguage = '/settings/language';
@@ -460,6 +463,12 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.accountBlocked,
         builder: (context, state) => const BlockedAccountScreen(),
+        routes: [
+          GoRoute(
+            path: 'data-exports',
+            builder: (context, state) => const DataExportsScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.sessionLoading,
@@ -578,6 +587,11 @@ GoRoute _branchRoute(
           ),
           GoRoute(
             parentNavigatorKey: rootNavigator,
+            path: 'data-exports',
+            builder: (context, state) => const DataExportsScreen(),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
             path: 'notifications',
             builder: (context, state) => const NotificationSettingsScreen(),
           ),
@@ -672,6 +686,7 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         !onboarding &&
         location != AppRoutes.updateRequired &&
         location != AppRoutes.accountBlocked &&
+        location != AppRoutes.blockedDataExports &&
         location != AppRoutes.sessionLoading &&
         location != AppRoutes.home) {
       deferred.remember(state.uri);
@@ -694,11 +709,19 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
       if (ref.read(accountRestrictionProvider) != null ||
           ref.read(accountRestrictionCheckProvider).requiresVerification) {
         deferred.take();
-        return location == AppRoutes.accountBlocked
-            ? null
-            : AppRoutes.accountBlocked;
+        if (location == AppRoutes.accountBlocked ||
+            (location == AppRoutes.blockedDataExports &&
+                ref.read(accountRestrictionProvider) != null &&
+                !ref
+                    .read(accountRestrictionCheckProvider)
+                    .requiresVerification)) {
+          return null;
+        }
+        return AppRoutes.accountBlocked;
       }
       if (location == AppRoutes.accountBlocked) return AppRoutes.home;
+      if (location == AppRoutes.blockedDataExports)
+        return AppRoutes.dataExports;
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {
         rememberDestination();

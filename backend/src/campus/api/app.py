@@ -23,6 +23,7 @@ from campus.core.web import (
 )
 from campus.modules import (
     chat,
+    data_exports,
     files,
     identity,
     listings,
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(university.router, prefix=API_PREFIX)
     app.include_router(identity.router, prefix=API_PREFIX)
+    app.include_router(data_exports.router, prefix=API_PREFIX)
     app.include_router(identity.second_factor_router, prefix=API_PREFIX)
     app.include_router(identity.consent_router, prefix=API_PREFIX)
     app.include_router(identity.profile_router, prefix=API_PREFIX)

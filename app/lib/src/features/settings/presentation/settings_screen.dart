@@ -103,6 +103,11 @@ class SettingsScreen extends ConsumerWidget {
                 path: AppRoutes.consents,
                 accent: true,
               ),
+              _SettingsLink(
+                title: l10n.dataExportTitle,
+                icon: Icons.archive_outlined,
+                path: AppRoutes.dataExports,
+              ),
             ],
           ),
           OutlinedButton.icon(

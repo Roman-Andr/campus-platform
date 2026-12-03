@@ -37,6 +37,7 @@ from campus.modules.identity.consents import (
 from campus.modules.identity.consents import router as consent_router
 from campus.modules.identity.emails import notify_account_security
 from campus.modules.identity.emails import router as email_router
+from campus.modules.identity.export import export_addresses
 from campus.modules.identity.models import (
     Block,
     NameChange,
@@ -187,6 +188,7 @@ __all__ = [
     "current_affiliation",
     "delete_expired_credentials",
     "email_router",
+    "export_addresses",
     "live_session",
     "lock_account_access",
     "lock_affiliation_user",

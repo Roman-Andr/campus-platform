@@ -372,6 +372,15 @@ class Settings(BaseSettings):
     deadlines_cron: str = Field(
         default="* * * * *", description="When due deadlines are processed (UTC)."
     )
+    data_export_cron: str = Field(
+        default="* * * * *", description="When user exports are processed (UTC)."
+    )
+    data_export_ttl: timedelta = Field(
+        default=timedelta(days=7),
+        ge=timedelta(seconds=1),
+        le=timedelta(days=7),
+        description="Lifetime of a ready export, capped by the S3 signing limit.",
+    )
     cleanup_cron: str = Field(
         default="30 3 * * *", description="When expired records are deleted (UTC)."
     )

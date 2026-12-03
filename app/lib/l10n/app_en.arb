@@ -3175,5 +3175,66 @@
         "type": "String"
       }
     }
+  },
+  "dataExportTitle": "Export my data",
+  "@dataExportTitle": {
+    "description": "Settings entry and title of the personal data export screen."
+  },
+  "dataExportDescription": "Request a JSON archive of your Campus data. We’ll email you when it’s ready.",
+  "@dataExportDescription": {
+    "description": "Explains the archive format and readiness email."
+  },
+  "dataExportRequest": "Request export",
+  "@dataExportRequest": {
+    "description": "Button to start generating a personal data export."
+  },
+  "dataExportRefresh": "Refresh status",
+  "@dataExportRefresh": {
+    "description": "Button to check export status again."
+  },
+  "dataExportEmpty": "You have no export requests yet.",
+  "@dataExportEmpty": {
+    "description": "Empty state when the account has never requested an export."
+  },
+  "dataExportPending": "Preparing your archive",
+  "@dataExportPending": {
+    "description": "Status of an export that the worker is preparing."
+  },
+  "dataExportReady": "Ready to download",
+  "@dataExportReady": {
+    "description": "Status of an export available for download."
+  },
+  "dataExportFailed": "Export failed. You can request a new archive.",
+  "@dataExportFailed": {
+    "description": "Status of an export that failed permanently."
+  },
+  "dataExportExpired": "Archive expired",
+  "@dataExportExpired": {
+    "description": "Status of an export past its retention period."
+  },
+  "dataExportUnknown": "Status unavailable",
+  "@dataExportUnknown": {
+    "description": "Fallback for an export status the client does not recognize."
+  },
+  "dataExportAvailableUntil": "Available until {date}",
+  "@dataExportAvailableUntil": {
+    "description": "The local date and time when the archive expires.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dataExportDownload": "Download JSON",
+  "@dataExportDownload": {
+    "description": "Button to download the JSON archive."
+  },
+  "dataExportDownloadFailed": "Could not open the download link. Try again.",
+  "@dataExportDownloadFailed": {
+    "description": "Error when the platform could not open the download URL."
+  },
+  "dataExportLoadMore": "Show earlier exports",
+  "@dataExportLoadMore": {
+    "description": "Button to load another page of export history."
   }
 }
