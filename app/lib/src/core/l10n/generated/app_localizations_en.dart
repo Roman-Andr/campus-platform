@@ -5844,4 +5844,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String assistantActionChoice(String target) {
     return 'I choose $target. Continue with this listing.';
   }
+
+  @override
+  String get calendarSubscriptionTitle => 'Calendar subscription';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Add the link to your calendar to receive schedule changes and cancellations. Anyone with the link can see your schedule. Replacing the link disables the previous one.';
+
+  @override
+  String get calendarSubscriptionActive => 'Subscription active';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Subscription off';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Replace the link to make it available on this device.';
+
+  @override
+  String get calendarCreateLink => 'Create link';
+
+  @override
+  String get calendarReplaceLink => 'Replace link';
+
+  @override
+  String get calendarCopyLink => 'Copy link';
+
+  @override
+  String get calendarDisableLink => 'Disable subscription';
+
+  @override
+  String get calendarLinkCopied => 'Calendar link copied';
+
+  @override
+  String get calendarAdd => 'Add to calendar';
 }

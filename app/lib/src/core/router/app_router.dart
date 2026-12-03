@@ -16,6 +16,7 @@ import '../../features/auth/application/sign_in_flow.dart';
 import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
 import '../../features/auth/presentation/sign_in_name_screen.dart';
+import '../../features/calendar/presentation/calendar_subscription_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
@@ -90,6 +91,7 @@ abstract final class AppRoutes {
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
   static const settings = '/settings';
+  static const calendarSubscription = '/settings/calendar';
   static const dataExports = '/settings/data-exports';
   static const blockedDataExports = '/account-blocked/data-exports';
   static const complaints = '/profile/complaints';
@@ -711,6 +713,11 @@ GoRoute _branchRoute(
             parentNavigatorKey: rootNavigator,
             path: 'data-exports',
             builder: (context, state) => const DataExportsScreen(),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'calendar',
+            builder: (context, state) => const CalendarSubscriptionScreen(),
           ),
           GoRoute(
             parentNavigatorKey: rootNavigator,

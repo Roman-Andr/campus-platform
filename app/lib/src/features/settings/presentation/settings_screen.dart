@@ -104,6 +104,11 @@ class SettingsScreen extends ConsumerWidget {
                 accent: true,
               ),
               _SettingsLink(
+                title: l10n.calendarSubscriptionTitle,
+                icon: Icons.calendar_month_outlined,
+                path: AppRoutes.calendarSubscription,
+              ),
+              _SettingsLink(
                 title: l10n.dataExportTitle,
                 icon: Icons.archive_outlined,
                 path: AppRoutes.dataExports,

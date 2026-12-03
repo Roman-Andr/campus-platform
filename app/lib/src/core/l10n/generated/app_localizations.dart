@@ -10159,6 +10159,72 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Выбираю {target}. Продолжи с этим объявлением.'**
   String assistantActionChoice(String target);
+
+  /// Заголовок настроек подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка на календарь'**
+  String get calendarSubscriptionTitle;
+
+  /// Инструкция по подписке на календарь и сведения о доступе по ссылке.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.'**
+  String get calendarSubscriptionHelp;
+
+  /// Статус активной подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка включена'**
+  String get calendarSubscriptionActive;
+
+  /// Статус отключённой подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка отключена'**
+  String get calendarSubscriptionDisabled;
+
+  /// Подсказка, если ссылки на активную подписку нет на устройстве.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевыпустите ссылку, чтобы она была доступна на этом устройстве.'**
+  String get calendarLinkUnavailable;
+
+  /// Кнопка создания ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ссылку'**
+  String get calendarCreateLink;
+
+  /// Кнопка перевыпуска ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевыпустить ссылку'**
+  String get calendarReplaceLink;
+
+  /// Кнопка копирования ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать ссылку'**
+  String get calendarCopyLink;
+
+  /// Кнопка отключения календарной подписки.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить подписку'**
+  String get calendarDisableLink;
+
+  /// Подтверждение копирования ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ссылка на календарь скопирована'**
+  String get calendarLinkCopied;
+
+  /// Кнопка скачивания мероприятия или занятия в формате iCalendar.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в календарь'**
+  String get calendarAdd;
 }
 
 class _AppLocalizationsDelegate

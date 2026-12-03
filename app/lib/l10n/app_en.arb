@@ -3556,5 +3556,16 @@
   "assistantActionChange": "Revise the proposal “{action}” for {target}. Changes: ",
   "@assistantActionChange": {"placeholders": {"action": {"type": "String"}, "target": {"type": "String"}}},
   "assistantActionChoice": "I choose {target}. Continue with this listing.",
-  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}}
+  "@assistantActionChoice": {"placeholders": {"target": {"type": "String"}}},
+  "calendarSubscriptionTitle": "Calendar subscription",
+  "calendarSubscriptionHelp": "Add the link to your calendar to receive schedule changes and cancellations. Anyone with the link can see your schedule. Replacing the link disables the previous one.",
+  "calendarSubscriptionActive": "Subscription active",
+  "calendarSubscriptionDisabled": "Subscription off",
+  "calendarLinkUnavailable": "Replace the link to make it available on this device.",
+  "calendarCreateLink": "Create link",
+  "calendarReplaceLink": "Replace link",
+  "calendarCopyLink": "Copy link",
+  "calendarDisableLink": "Disable subscription",
+  "calendarLinkCopied": "Calendar link copied",
+  "calendarAdd": "Add to calendar"
 }

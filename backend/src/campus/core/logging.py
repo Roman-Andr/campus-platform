@@ -40,6 +40,7 @@ SENSITIVE_KEYS = frozenset(
     }
 )
 
+_CALENDAR_FEED_RE = re.compile(r"(/api/v1/calendar/)[^/?#\s]+")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 # Loggers of libraries that would otherwise write plain-text records.
@@ -62,7 +63,7 @@ def redact(value: Any) -> Any:
     detected in text, so they must be passed as structured fields.
     """
     if isinstance(value, str):
-        return _EMAIL_RE.sub(REDACTED, value)
+        return _EMAIL_RE.sub(REDACTED, _CALENDAR_FEED_RE.sub(r"\1" + REDACTED, value))
     if isinstance(value, Mapping):
         return {
             key: REDACTED if _is_sensitive(key) else redact(item)

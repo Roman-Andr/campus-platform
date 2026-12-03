@@ -273,6 +273,14 @@ jobs:
             git diff --stat -- .
             exit 1
           fi
+      - name: Refresh calendar settings snapshots
+        run: >-
+          flutter test --no-pub --update-goldens
+          test/features/settings/settings_golden_test.dart --name 'hub.* uses the settings design'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calendar-settings-snapshots
+          path: app/test/features/settings/goldens/hub*.png
       - name: Tests
         run: flutter test --no-pub
       # Without --no-pub: resolving packages regenerates the plugin

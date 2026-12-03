@@ -14,6 +14,7 @@ from campus.modules.listings.api import (
     register_preview_loader,
     user_for,
 )
+from campus.modules.listings.calendar_api import calendar_router, subscription_router
 from campus.modules.listings.event_api import router
 from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
@@ -187,6 +188,7 @@ __all__ = [
     "append_event",
     "apply_listing_sanction",
     "attach_previews",
+    "calendar_router",
     "can_contact",
     "cancel_purchase",
     "cancel_return_reminder",
@@ -237,6 +239,7 @@ __all__ = [
     "router",
     "schedule_return_reminder",
     "shared_interaction",
+    "subscription_router",
     "suspend_payment_claim",
     "transition",
     "user_for",
