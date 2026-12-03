@@ -1,14 +1,14 @@
 """Add live AI settings and daily service usage.
 
 Revision ID: 117a00000001
-Revises: 111a00000001
+Revises: 073a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "117a00000001"
-down_revision = "111a00000001"
+down_revision = "073a00000001"
 branch_labels = None
 depends_on = None
 

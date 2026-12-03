@@ -2,6 +2,7 @@
 
 import 'role_output.dart';
 import 'user_output_account_type.dart';
+import 'user_output_annual_status_confirmation.dart';
 import 'user_output_details_policy.dart';
 import 'user_output_dormitory_affiliation.dart';
 import 'user_output_faculty_affiliation.dart';
@@ -30,6 +31,9 @@ class UserOutput {
     required this.course,
     this.dormitoryAffiliation,
     this.facultyAffiliation,
+
+    /// The open window if corporate email proof is due.
+    this.annualStatusConfirmation,
 
     /// Whether the profile is filled in; publishing and responding need it.
     required this.profileComplete,
@@ -98,6 +102,13 @@ class UserOutput {
                     json["faculty_affiliation"],
                   )
           : null,
+      annualStatusConfirmation: json.containsKey("annual_status_confirmation")
+          ? json["annual_status_confirmation"] == null
+                ? null
+                : UserOutputAnnualStatusConfirmation.fromJson(
+                    json["annual_status_confirmation"],
+                  )
+          : null,
       profileComplete: json["profile_complete"] as bool,
       nameChangeAvailableAt: json["name_change_available_at"] == null
           ? null
@@ -146,6 +157,9 @@ class UserOutput {
 
   final UserOutputFacultyAffiliation? facultyAffiliation;
 
+  /// The open window if corporate email proof is due.
+  final UserOutputAnnualStatusConfirmation? annualStatusConfirmation;
+
   /// Whether the profile is filled in; publishing and responding need it.
   final bool profileComplete;
 
@@ -173,6 +187,7 @@ class UserOutput {
     "course",
     "dormitory_affiliation",
     "faculty_affiliation",
+    "annual_status_confirmation",
     "profile_complete",
     "name_change_available_at",
     "message_policy",
@@ -200,6 +215,8 @@ class UserOutput {
       "dormitory_affiliation": this.dormitoryAffiliation?.toJson(),
     if (this.facultyAffiliation != null)
       "faculty_affiliation": this.facultyAffiliation?.toJson(),
+    if (this.annualStatusConfirmation != null)
+      "annual_status_confirmation": this.annualStatusConfirmation?.toJson(),
     "profile_complete": this.profileComplete,
     "name_change_available_at": this.nameChangeAvailableAt
         ?.toUtc()

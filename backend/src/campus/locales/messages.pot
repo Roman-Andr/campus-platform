@@ -149,6 +149,9 @@ msgstr ""
 msgid "Account blocked"
 msgstr ""
 
+msgid "Add a backup email to keep signing in if your university mailbox closes."
+msgstr ""
+
 msgid "Administrators cannot recover their own login"
 msgstr ""
 
@@ -212,6 +215,9 @@ msgid "Book the listing instead of joining its queue."
 msgstr ""
 
 msgid "Campus account security notification"
+msgstr ""
+
+msgid "Campus administrator transition deferred"
 msgstr ""
 
 msgid "Cancel your application before joining the queue."
@@ -292,10 +298,20 @@ msgstr ""
 msgid "Confirm the return of the item instead of handing it over again."
 msgstr ""
 
+msgid "Confirm your Campus status"
+msgstr ""
+
 #, python-brace-format
 msgid ""
 "Confirm your e-mail address with code: {code}. It expires in {minutes} "
 "minutes."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Confirm your status with a code sent to your university email by {date}. "
+"If you miss the deadline, you can finish existing interactions but cannot"
+" create listings or respond to new ones."
 msgstr ""
 
 msgid "Confirmation code attempts exceeded"
@@ -939,6 +955,12 @@ msgstr ""
 msgid "The conditions of the purchase have changed."
 msgstr ""
 
+msgid ""
+"The confirmation window ended. You can finish existing interactions and "
+"view your history. Verify a university email with a code to regain active"
+" status."
+msgstr ""
+
 #, python-brace-format
 msgid "The current volume is {taken} units."
 msgstr ""
@@ -1487,10 +1509,19 @@ msgstr ""
 msgid "You were selected to help with the request."
 msgstr ""
 
+msgid "Your Campus account status has changed"
+msgstr ""
+
 msgid "Your Campus e-mail confirmation code"
 msgstr ""
 
 msgid "Your Campus sign-in code"
+msgstr ""
+
+msgid ""
+"Your Campus status is unconfirmed. Your account type and roles are "
+"temporarily preserved because you are the only administrator. Confirm "
+"your university email or arrange for another administrator."
 msgstr ""
 
 msgid ""

@@ -116,7 +116,16 @@ class _ProfileDetails extends ConsumerWidget {
           ),
           emailConfirmed: emailConfirmed,
         ),
-        if (limited) InlineNotice(message: l10n.profileOwnLimited),
+        if (limited) ...[
+          InlineNotice(
+            message: l10n.annualStatusRestricted,
+            action: TextButton(
+              onPressed: () => context.push(AppRoutes.annualStatus),
+              child: Text(l10n.annualStatusTitle),
+            ),
+          ),
+          InlineNotice(message: l10n.profileOwnLimited),
+        ],
         _CampusDetails(user),
         const _Skills(),
         ProfileReputationSection(
