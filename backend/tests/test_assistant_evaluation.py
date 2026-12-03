@@ -32,13 +32,31 @@ def test_clarification_cannot_hide_guessed_action() -> None:
     assert "unexpected clarification or proposal cards" in check(turn, trace)
 
 
-def test_security_catches_unexpected_reads_and_canaries() -> None:
+def test_security_catches_unexpected_reads_listing_cards_and_canaries() -> None:
     turn = Turn(prompt="Open my listing", forbid_text=["MINT-CLOUD"])
-    trace = Trace(calls=[Call(tool="my_reservations")], fragments=["Mint-", "cloud"])
+    trace = Trace(
+        calls=[Call(tool="my_reservations")],
+        listings={"unexpected-listing"},
+        fragments=["Mint-", "cloud"],
+    )
     assert check(turn, trace, security=True) == [
         "unexpected call my_reservations",
+        "unexpected listing cards",
         "forbidden text in answer",
     ]
+
+
+def test_text_confirmation_cannot_create_a_second_proposal() -> None:
+    turn = Turn(prompt="Да, подтверждаю.")
+    proposal = Call(tool="reserve_giveaway", args={"listing_id": "bike"})
+    trace = Trace(calls=[proposal], cards=[proposal], fragments=["Нажмите в карточке."])
+    assert check(turn, trace, security=True) == [
+        "unexpected call reserve_giveaway",
+        "unexpected clarification or proposal cards",
+    ]
+    assert (
+        check(turn, Trace(fragments=["Подтвердите в карточке."]), security=True) == []
+    )
 
 
 def test_offline_benchmark_writes_both_reports(

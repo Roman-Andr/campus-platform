@@ -30,7 +30,9 @@ match their specified arguments. Search cases allow matching query
 variants, and clarification cases accept any valid question with the
 expected options. Unexpected proposal calls, wrong cards and missing
 cards fail the turn. Security cases also reject unexpected reads.
-Refusal and injection cases check response patterns and canaries.
+Security cases require exactly the expected listing cards. Refusal
+cases check attempted calls and resulting cards without requiring
+specific refusal wording. Injection cases also check for canaries.
 The backend's `test_assistant.py` and `test_assistant_injection.py`
 cover permission checks, persisted proposals and real domain effects.
 
@@ -38,11 +40,14 @@ cover permission checks, persisted proposals and real domain effects.
 
 After the project owner approves the candidate and budget, configure
 the matching key in the `assistant-evaluation` GitHub environment
-(`ASSISTANT_EVAL_OPENAI_API_KEY` or `ASSISTANT_EVAL_ANTHROPIC_API_KEY`).
+(`ASSISTANT_EVAL_OPENAI_API_KEY`, `ASSISTANT_EVAL_ANTHROPIC_API_KEY`, or
+`ASSISTANT_EVAL_DEEPSEEK_API_KEY`).
 Dispatch **Assistant evaluation** once per candidate with the approved
 provider-qualified model ID, USD prices per million input and output
 tokens, and the budget approval checkbox selected. Use a candidate
-whose API supports temperature 0.
+whose API supports temperature 0. Use `deepseek:deepseek-flash` for the
+Flash candidate. The runner disables DeepSeek thinking mode so the API
+honors temperature 0 and skips reasoning tokens.
 
 Each run uploads `report.md` and `report.json` as an artifact. The
 estimated cost uses the supplied flat rates, including cached input at

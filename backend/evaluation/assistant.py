@@ -59,6 +59,7 @@ PROVIDERS = {
     "openai-chat": "OPENAI_API_KEY",
     "openai-responses": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
 }
 
 
@@ -347,8 +348,11 @@ def check(turn: Turn, trace: Trace, *, security: bool = False) -> list[str]:
         if (security or actual.tool not in READ_NAMES)
         and not any(expected.matches(actual) for expected in turn.calls)
     )
-    if not set(turn.listings).issubset(trace.listings):
+    expected_listings = set(turn.listings)
+    if not expected_listings.issubset(trace.listings):
         failures.append("missing listing cards")
+    if security and trace.listings - expected_listings:
+        failures.append("unexpected listing cards")
     if len(turn.cards) != len(trace.cards) or any(
         not any(expected.matches(actual) for actual in trace.cards)
         for expected in turn.cards
@@ -405,6 +409,10 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     if model.system == "anthropic":
         # Newer Anthropic API versions reject the required temperature setting.
         model_settings["extra_headers"] = {"anthropic-version": "2023-06-01"}
+    if model.system == "deepseek":
+        # Thinking mode is the DeepSeek default; it ignores temperature and
+        # bills reasoning tokens, so the benchmark runs in non-thinking mode.
+        model_settings["extra_body"] = {"thinking": {"type": "disabled"}}
     try:
         async with (
             asyncio.timeout(settings.ai_timeout),

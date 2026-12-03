@@ -312,21 +312,44 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             raise RuntimeError(f"Invalid assistant action: {name}")
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
+        description = op.description
         if name == "join_listing_purchase":
             properties["units"] = {**properties["units"], "default": 1}
             required.remove("units")
+            description = (
+                "Propose joining a group purchase. Omit units if the user "
+                "gave no quantity to show the default of one on the card."
+            )
         if name == "signup_event":
-            properties["when"] = RelativeTime.model_json_schema()
+            description = (
+                "Propose signing up at the event's scheduled time. Use "
+                "join_queue only if the user accepts the queue if full."
+            )
+            properties["when"] = {
+                **RelativeTime.model_json_schema(),
+                "description": (
+                    "Optional check against the scheduled time. Supply only "
+                    "when the user specifies a relative day and local time."
+                ),
+            }
+        if name == "join_listing_waitlist":
+            description = (
+                "Propose joining the waitlist for a full listing when the user "
+                "asks for the queue. For purchases, pass the requested quantity "
+                "or omit units to use one."
+            )
         catalog[name] = Operation(
             op.method,
             op.path,
-            op.description,
+            description,
             {**op.schema, "properties": properties, "required": required},
         )
     catalog[DRAFT] = Operation(
         "",
         "",
-        "Prepare a private message draft. This does not send a message.",
+        "Prepare a private message draft without sending it. If the user gives "
+        "a recipient UUID, pass it directly as recipient_id. Preserve quoted "
+        "message text exactly.",
         {
             "type": "object",
             "properties": {
@@ -342,7 +365,8 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     catalog[CLARIFY] = Operation(
         "",
         "",
-        "Ask for a missing or unclear parameter. Supply visible listing IDs.",
+        "Show a clarification question when a required parameter is missing "
+        "or ambiguous. Include matching visible listing IDs as choices.",
         Clarification.model_json_schema(),
     )
     return catalog
