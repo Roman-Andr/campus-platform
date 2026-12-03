@@ -710,7 +710,7 @@ GoRouter appRouter(Ref ref) {
   return router;
 }
 
-RouteBase _branchRoute(
+GoRoute _branchRoute(
   CampusDestination destination,
   GlobalKey<NavigatorState> rootNavigator,
 ) => switch (destination) {
@@ -783,33 +783,43 @@ RouteBase _branchRoute(
     builder: (context, state) =>
         MyListingsScreen(showOwn: state.uri.queryParameters['tab'] == 'own'),
   ),
-  CampusDestination.chats => ShellRoute(
-    builder: (context, state, detail) {
-      final path = state.uri.path;
-      final searching = path == AppRoutes.chatSearch;
-      final panes = AdaptivePanes(
-        hasDetail: path != AppRoutes.chats && path != AppRoutes.assistant,
-        list: const ChatsScreen(),
-        detail: detail,
-      );
-      return SearchShortcuts(
-        onSearch: searching ? null : () => context.push(AppRoutes.chatSearch),
-        child: panes,
-      );
-    },
+  CampusDestination.chats => GoRoute(
+    path: destination.location,
+    builder: (context, state) => AdaptivePanes(
+      hasDetail: false,
+      list: const ChatsScreen(),
+      detail: PanePrompt(context.l10n.chatPanePrompt),
+    ),
     routes: [
       GoRoute(
-        path: destination.location,
-        builder: (context, state) => PanePrompt(context.l10n.chatPanePrompt),
+        parentNavigatorKey: rootNavigator,
+        path: 'assistant',
+        builder: (context, state) => const AssistantScreen(),
+      ),
+      ShellRoute(
+        parentNavigatorKey: rootNavigator,
+        builder: (context, state, detail) => CallbackShortcuts(
+          bindings: {createListingShortcut: () => showCreateActions(context)},
+          child: SearchShortcuts(
+            onSearch: state.uri.path == AppRoutes.chatSearch
+                ? null
+                : () => context.push(AppRoutes.chatSearch),
+            child: AdaptivePanes(
+              hasDetail: true,
+              list: ChatsScreen(
+                initialScrollOffset: switch (state.extra) {
+                  final double offset => offset,
+                  _ => 0,
+                },
+              ),
+              detail: detail,
+            ),
+          ),
+        ),
         routes: [
           GoRoute(
             path: 'search',
             builder: (context, state) => const ChatSearchScreen(),
-          ),
-          GoRoute(
-            parentNavigatorKey: rootNavigator,
-            path: 'assistant',
-            builder: (context, state) => const AssistantScreen(),
           ),
           GoRoute(
             path: ':chatId',
