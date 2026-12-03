@@ -62,14 +62,21 @@ async def student_fixtures(session, load):
     ):
         left, right = dialog.user_low_id, dialog.user_high_id
         if (
-            left in accounts
-            and right in accounts
-            and not matched.intersection((left, right))
+            left not in accounts
+            or right not in accounts
+            or matched.intersection((left, right))
         ):
-            pairs.append((left, right, dialog.id))
-            matched.update((left, right))
-            if len(pairs) * 2 == load.connections:
-                break
+            continue
+        linked = dialog.listing_id is not None or dialog.interaction_id is not None
+        if not await listings.can_contact(session, left, right, linked=linked):
+            if not await listings.can_contact(session, right, left, linked=linked):
+                continue
+            left, right = right, left
+        # The write plan sends from the first account to its online peer.
+        pairs.append((left, right, dialog.id))
+        matched.update((left, right))
+        if len(pairs) * 2 == load.connections:
+            break
     if len(pairs) * 2 != load.connections:
         raise SampleError("too few separate student dialogs for the socket target")
     return accounts, pairs
