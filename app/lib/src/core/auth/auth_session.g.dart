@@ -103,8 +103,7 @@ String _$authStorageHash() => r'1ae8881cfded987f8562ca967cdbfa0a2eb376a0';
 /// [Fresh] queues requests while a refresh is in flight, so any number of
 /// concurrent requests with an expired token cause one refresh. A rejected
 /// refresh token (the session was revoked or its chain was reused) signs
-/// the user out: [authStatusProvider] becomes unauthenticated and the app
-/// returns to the sign-in screen.
+/// the user out. A confirmed block can still be shown before the next sign-in.
 
 @ProviderFor(authSession)
 final authSessionProvider = AuthSessionProvider._();
@@ -115,8 +114,7 @@ final authSessionProvider = AuthSessionProvider._();
 /// [Fresh] queues requests while a refresh is in flight, so any number of
 /// concurrent requests with an expired token cause one refresh. A rejected
 /// refresh token (the session was revoked or its chain was reused) signs
-/// the user out: [authStatusProvider] becomes unauthenticated and the app
-/// returns to the sign-in screen.
+/// the user out. A confirmed block can still be shown before the next sign-in.
 
 final class AuthSessionProvider
     extends
@@ -132,8 +130,7 @@ final class AuthSessionProvider
   /// [Fresh] queues requests while a refresh is in flight, so any number of
   /// concurrent requests with an expired token cause one refresh. A rejected
   /// refresh token (the session was revoked or its chain was reused) signs
-  /// the user out: [authStatusProvider] becomes unauthenticated and the app
-  /// returns to the sign-in screen.
+  /// the user out. A confirmed block can still be shown before the next sign-in.
   AuthSessionProvider._()
     : super(
         from: null,
