@@ -89,8 +89,9 @@ Future<String?> showInteractionCancellationDialog(
           keepKey: const Key('interaction-cancel-keep'),
           confirmKey: const Key('interaction-cancel-confirm'),
           onConfirm: () {
-            if (form.currentState!.validate())
+            if (form.currentState!.validate()) {
               Navigator.of(context).pop(reason);
+            }
           },
         ),
       );
