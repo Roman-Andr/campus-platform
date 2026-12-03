@@ -22,6 +22,8 @@ String apiFailureMessage(
           ProblemCodeValue.consentInvalid,
     ) =>
       l10n.consentUpdateIntro,
+    ProblemCodeKnown(value: ProblemCodeValue.accountDeletionPending) =>
+      l10n.accountDeletionPendingError,
     ProblemCodeKnown(value: ProblemCodeValue.notFound) => l10n.errorNotFound,
     ProblemCodeKnown(value: ProblemCodeValue.forbidden) => l10n.errorForbidden,
     ProblemCodeKnown(value: ProblemCodeValue.validationFailed) =>

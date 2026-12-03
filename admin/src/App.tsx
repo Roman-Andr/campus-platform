@@ -7,11 +7,13 @@ import { AffiliationCardPage } from './pages/AffiliationCardPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
+import { AnnouncementsPage } from './pages/announcements/AnnouncementsPage';
 import { Dashboard } from './pages/Dashboard';
 import { ComplaintReasonsPage } from './pages/moderation/ComplaintReasonsPage';
 import { DocumentsPage } from './pages/moderation/DocumentsPage';
 import { AdministratorOnly } from './pages/moderation/shared';
 import { UsersPage } from './pages/users/UsersPage';
+import { ReferenceDataPage } from './pages/reference-data/ReferenceDataPage';
 import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
@@ -37,6 +39,7 @@ const Panel = () => {
         <Route path="/users/:userId?" element={<UsersPage />} />
         <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
         <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
+        <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
         <Route path="/audit" element={<AuditLogPage />} />
         <Route
           path="/documents/:documentId?"
@@ -51,6 +54,14 @@ const Panel = () => {
           element={
             <AdministratorOnly>
               <ComplaintReasonsPage />
+            </AdministratorOnly>
+          }
+        />
+        <Route
+          path="/reference-data/:kind?/:entryId?"
+          element={
+            <AdministratorOnly>
+              <ReferenceDataPage />
             </AdministratorOnly>
           }
         />

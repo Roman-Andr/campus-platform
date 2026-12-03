@@ -5,6 +5,11 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/admin_affiliation_card.dart' as models show AdminAffiliationCard;
+import 'models/admin_publication_edit.dart' as models show AdminPublicationEdit;
+import 'models/admin_publication_input.dart'
+    as models
+    show AdminPublicationInput;
+import 'models/admin_publication_out.dart' as models show AdminPublicationOut;
 import 'models/affiliation_document_input.dart'
     as models
     show AffiliationDocumentInput;
@@ -19,6 +24,9 @@ import 'models/login_recovery_input.dart' as models show LoginRecoveryInput;
 import 'models/official_list_form.dart' as models show OfficialListForm;
 import 'models/official_list_input.dart' as models show OfficialListInput;
 import 'models/official_list_report.dart' as models show OfficialListReport;
+import 'models/page_admin_publication_out.dart'
+    as models
+    show PageAdminPublicationOut;
 import 'models/role_assignment_input.dart' as models show RoleAssignmentInput;
 import 'models/role_assignment_list.dart' as models show RoleAssignmentList;
 import 'models/role_assignment_out.dart' as models show RoleAssignmentOut;
@@ -522,6 +530,168 @@ class AdministrationClient {
       cancelToken: cancelToken,
     );
     return models.OfficialListReport.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Admin List Publications
+  ///
+  /// Current university and city announcements across all campuses.
+  Future<models.PageAdminPublicationOut> adminListPublications({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/publications",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAdminPublicationOut.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Admin Publish Publication
+  ///
+  /// Publish an informational announcement from a verified panel session.
+  Future<models.AdminPublicationOut> adminPublishPublication({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AdminPublicationInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/publications",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AdminPublicationOut.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Admin Get Publication
+  ///
+  /// Read a current administrative announcement and its edit version.
+  Future<models.AdminPublicationOut> adminGetPublication({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/publications/" + Uri.encodeComponent(listingId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AdminPublicationOut.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Admin Edit Publication
+  ///
+  /// Edit a current administrative announcement with its observed version.
+  Future<models.AdminPublicationOut> adminEditPublication({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.AdminPublicationEdit body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/publications/" + Uri.encodeComponent(listingId),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AdminPublicationOut.fromJson(
       response.data as Map<String, Object?>,
     );
   }

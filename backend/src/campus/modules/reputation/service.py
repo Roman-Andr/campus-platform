@@ -16,11 +16,12 @@ from uuid import UUID
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.config import Settings
 from campus.core.i18n import N_
 from campus.core.web import Instant, ProblemError, ProblemType
@@ -1452,4 +1453,17 @@ async def confirm_with_offline_qr(  # noqa: PLR0913, PLR0917 - request
         digest,
         settings,
         no_show_at=late_mark,
+    )
+
+
+@on_account_anonymized
+async def erase_device_history(session: AsyncSession, event: AccountAnonymized) -> None:
+    # Attendance and completed interactions keep their own receipts. A scan
+    # carries a device fingerprint and would prevent deleting the device key.
+    await session.execute(
+        delete(QrScan).where(
+            or_(
+                QrScan.presenter_id == event.user_id, QrScan.scanner_id == event.user_id
+            )
+        )
     )
