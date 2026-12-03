@@ -87,6 +87,10 @@ async def sync_group_chat(session: AsyncSession, listing: Listing) -> None:
     """
     if listing.kind not in GROUP_CHAT_KINDS:
         return
+    # Deleting the organizer's account cancels participation. Existing group
+    # members retain the conversation that was built around the listing.
+    if listing.status == ListingStatus.HIDDEN and listing.purged_at is not None:
+        return
     from campus.modules.chat import sync_group_chat as project  # noqa: PLC0415
 
     await project(session, listing)
@@ -157,6 +161,9 @@ INVALID_EXCHANGE_OFFER = ProblemType(
     422,
     N_("Invalid offer"),
     N_("Describe the item you offer."),
+)
+INVALID_EXCHANGE_TERMS = ProblemType(
+    "exchange_terms_invalid", 422, N_("Exchange terms are too long.")
 )
 EXCHANGE_OFFER_DUPLICATE = ProblemType(
     "exchange_offer_duplicate",
@@ -694,9 +701,13 @@ async def can_contact(
     if await blocked_between(session, sender_id, recipient_id):
         return False
     policy = await session.scalar(
-        select(User.message_policy).where(User.id == recipient_id)
+        select(User.message_policy).where(
+            User.id == recipient_id, User.anonymized_at.is_(None)
+        )
     )
-    if policy is None or policy == "all":
+    if policy is None:
+        return False
+    if policy == "all":
         return True
     if linked:
         return True
@@ -1568,7 +1579,11 @@ def purchase_price_withdrawal_open(
 
 
 async def purchase_has_marked_payment(
-    session: AsyncSession, listing_id: UUID, *, interaction_id: UUID | None = None
+    session: AsyncSession,
+    listing_id: UUID,
+    *,
+    interaction_id: UUID | None = None,
+    outstanding_only: bool = False,
 ) -> bool:
     query = select(PaymentClaim.id).where(
         PaymentClaim.listing_id == listing_id,
@@ -1580,6 +1595,14 @@ async def purchase_has_marked_payment(
             )
         ),
     )
+    if outstanding_only:
+        query = query.join(
+            Interaction, Interaction.id == PaymentClaim.interaction_id
+        ).where(
+            Interaction.status.not_in(
+                (InteractionStatus.COMPLETED, InteractionStatus.CANCELLED)
+            )
+        )
     if interaction_id is not None:
         query = query.where(PaymentClaim.interaction_id == interaction_id)
     return await session.scalar(query.limit(1)) is not None
@@ -1992,13 +2015,14 @@ async def fix_purchase_composition(session: AsyncSession, listing: Listing) -> N
     await cancel_purchase_deadlines(session, listing.id)
 
 
-async def cancel_purchase(
+async def cancel_purchase(  # noqa: PLR0913 - cancellation context
     session: AsyncSession,
     listing: Listing,
     reason: str | None,
     *,
     actor_id: UUID | None = None,
     refunds_confirmed: bool = False,
+    account_deletion: bool = False,
 ) -> None:
     """Cancel a purchase and its accepted shares.
 
@@ -2007,7 +2031,9 @@ async def cancel_purchase(
     """
     if listing.purchase_stage not in (PurchaseStage.COLLECTING, PurchaseStage.FIXED):
         raise ProblemError(PURCHASE_CLOSED)
-    refund_required = await purchase_has_marked_payment(session, listing.id)
+    refund_required = await purchase_has_marked_payment(
+        session, listing.id, outstanding_only=account_deletion
+    )
     if refund_required and not refunds_confirmed:
         raise ProblemError(PURCHASE_REFUND_REQUIRED)
     if refund_required:
@@ -2049,7 +2075,9 @@ async def cancel_purchase(
     listing.purchase_stage = PurchaseStage.CANCELLED
     listing.version += 1
     await clear_waitlist(session, listing, reason or "listing_cancelled")
-    if listing.status == ListingStatus.HIDDEN and listing.held_status is not None:
+    if account_deletion:
+        append_event(session, listing, None, "cancelled", listing.status, reason=reason)
+    elif listing.status == ListingStatus.HIDDEN and listing.held_status is not None:
         previous = listing.held_status
         listing.held_status = ListingStatus.CANCELLED
         append_event(session, listing, actor_id, "cancelled", previous, reason=reason)

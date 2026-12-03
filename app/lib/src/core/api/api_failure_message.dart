@@ -22,6 +22,8 @@ String apiFailureMessage(
           ProblemCodeValue.consentInvalid,
     ) =>
       l10n.consentUpdateIntro,
+    ProblemCodeKnown(value: ProblemCodeValue.accountDeletionPending) =>
+      l10n.accountDeletionPendingError,
     ProblemCodeKnown(value: ProblemCodeValue.notFound) => l10n.errorNotFound,
     ProblemCodeKnown(value: ProblemCodeValue.forbidden) => l10n.errorForbidden,
     ProblemCodeKnown(value: ProblemCodeValue.validationFailed) =>
@@ -35,6 +37,8 @@ String apiFailureMessage(
       l10n.errorRateLimited,
     ProblemCodeKnown(value: ProblemCodeValue.listingVersionConflict) =>
       l10n.listingVersionConflict,
+    ProblemCodeKnown(value: ProblemCodeValue.exchangeTermsInvalid) =>
+      l10n.itemExchangeTermsTooLong,
     ProblemCodeKnown(
       value: ProblemCodeValue.listingCategoryInvalid ||
           ProblemCodeValue.listingContentInvalid,

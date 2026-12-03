@@ -94,6 +94,68 @@
   "authErrorRateLimitedFor": "Too many attempts. Try again in {wait}.",
   "waitSeconds": "{count} s",
   "waitMinutes": "{count} min",
+  "accountDeletionTitle": "Delete account",
+  "@accountDeletionTitle": {"description": "Account deletion interface."},
+  "accountDeletionBody": "Your profile, photos and listings will be removed after a grace period. Your messages and reviews will stay visible under “Deleted user”. You can cancel while deletion is pending.",
+  "@accountDeletionBody": {"description": "Account deletion interface."},
+  "accountDeletionConfirmBody": "Schedule deletion of your account? Until you cancel, you cannot publish listings or respond to them.",
+  "@accountDeletionConfirmBody": {"description": "Account deletion interface."},
+  "accountDeletionKeep": "Keep account",
+  "@accountDeletionKeep": {"description": "Account deletion interface."},
+  "accountDeletionConfirm": "Schedule deletion",
+  "@accountDeletionConfirm": {"description": "Account deletion interface."},
+  "accountDeletionScheduled": "Account deletion is scheduled for {date}, {time}.",
+  "@accountDeletionScheduled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionDeferred": "Deletion scheduled for {date}, {time} is postponed until your obligations are resolved.",
+  "@accountDeletionDeferred": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionCancel": "Cancel deletion",
+  "@accountDeletionCancel": {"description": "Account deletion interface."},
+  "accountDeletionObligations": "Resolve these obligations before deleting your account",
+  "@accountDeletionObligations": {"description": "Account deletion interface."},
+  "accountDeletionLoan": "Item to return · {title}",
+  "@accountDeletionLoan": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionPurchase": "Paid order awaiting pickup · {title}",
+  "@accountDeletionPurchase": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionDispute": "Open dispute · {title}",
+  "@accountDeletionDispute": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeletionPendingError": "Cancel account deletion to publish or respond again.",
+  "@accountDeletionPendingError": {"description": "Account deletion interface."},
   "settingsAccount": "Account",
   "signOut": "Sign out",
   "profileTitle": "Profile",
@@ -419,7 +481,10 @@
   "itemEditorExchange": "Exchange",
   "itemEditorLoan": "Lend",
   "itemEditorDetails": "About the item",
-  "itemEditorExchangeHint": "Include what you would like in return.",
+  "itemEditorEdit": "Edit listing",
+  "itemExchangeTerms": "What you want in return",
+  "itemExchangeTermsOptional": "Optional",
+  "itemExchangeTermsTooLong": "Shorten what you want in return.",
   "itemEditorLoanTerms": "Return terms",
   "itemEditorArea": "Area",
   "itemEditorUnavailableScope": "This area is unavailable. Choose another one.",

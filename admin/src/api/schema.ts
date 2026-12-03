@@ -1034,6 +1034,25 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/account-deletion': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get My Account Deletion */
+    get: operations['get_my_account_deletion'];
+    put?: never;
+    /** Delete My Account */
+    post: operations['delete_my_account'];
+    /** Cancel My Account Deletion */
+    delete: operations['cancel_my_account_deletion'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/auth/second-factor': {
     parameters: {
       query?: never;
@@ -4345,6 +4364,19 @@ export interface components {
       /** Ends At */
       ends_at?: string | null;
     };
+    /** AccountDeletionStatus */
+    AccountDeletionStatus: {
+      /**
+       * Scheduled At
+       * @description Earliest time of anonymization.
+       */
+      scheduled_at: string | null;
+      /**
+       * Postponed
+       * @description An outstanding obligation postponed deletion.
+       */
+      postponed: boolean;
+    };
     /**
      * AccountType
      * @description Account type given by the e-mail domain an address belongs to.
@@ -7024,6 +7056,36 @@ export interface components {
        */
       created_at: string;
     };
+    /** ExchangeInput */
+    ExchangeInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** @default city */
+      visibility: components['schemas']['Visibility'];
+      /** @default students */
+      audience: components['schemas']['Audience'];
+      /** Category Id */
+      category_id?: string | null;
+      /**
+       * Draft
+       * @default false
+       */
+      draft: boolean;
+      /**
+       * Exchange Terms
+       * @description What the author wants in return. Blank means no preference.
+       */
+      exchange_terms?: string | null;
+    };
     /**
      * ExchangeOfferInput
      * @description What a participant offers in exchange for the author's item.
@@ -7517,6 +7579,11 @@ export interface components {
       pinned_until?: string | null;
       /** Category Id */
       category_id?: string | null;
+      /**
+       * Exchange Terms
+       * @description Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
+       */
+      exchange_terms?: string | null;
     };
     /** ListingOutput */
     ListingOutput: {
@@ -7538,6 +7605,11 @@ export interface components {
       title: string;
       /** Description */
       description: string;
+      /**
+       * Exchange Terms
+       * @description What the author wants in return, if specified.
+       */
+      exchange_terms?: string | null;
       visibility: components['schemas']['Visibility'];
       audience: components['schemas']['Audience'];
       /**
@@ -9206,6 +9278,8 @@ export interface components {
         | 'account_already_blocked'
         | 'account_block_end_invalid'
         | 'account_blocked'
+        | 'account_deletion_obligations'
+        | 'account_deletion_pending'
         | 'affiliation_changed'
         | 'affiliation_headman_available'
         | 'affiliation_required'
@@ -9288,6 +9362,7 @@ export interface components {
         | 'event_time_invalid'
         | 'exchange_offer_duplicate'
         | 'exchange_offer_invalid'
+        | 'exchange_terms_invalid'
         | 'forbidden'
         | 'help_deadline_invalid'
         | 'http_error'
@@ -16477,6 +16552,256 @@ export interface operations {
       };
     };
   };
+  get_my_account_deletion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountDeletionStatus'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  delete_my_account: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountDeletionStatus'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Outstanding obligations. Each entry in errors carries the obligation code, the listing title and a pointer identifying the interaction or dispute. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  cancel_my_account_deletion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountDeletionStatus'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   second_factor_status: {
     parameters: {
       query?: never;
@@ -21068,7 +21393,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['GiveawayInput'];
+        'application/json': components['schemas']['ExchangeInput'];
       };
     };
     responses: {

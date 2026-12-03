@@ -512,6 +512,84 @@ abstract class AppLocalizations {
   /// **'{count} мин'**
   String waitMinutes(int count);
 
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить аккаунт'**
+  String get accountDeletionTitle;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'После отсрочки профиль, фотографии и объявления будут удалены. Ваши сообщения и отзывы останутся под именем «Удалённый пользователь». Пока аккаунт не удалён, запрос можно отменить.'**
+  String get accountDeletionBody;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запланировать удаление аккаунта? Пока запрос действует, вы не сможете публиковать объявления и откликаться на них.'**
+  String get accountDeletionConfirmBody;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить аккаунт'**
+  String get accountDeletionKeep;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запланировать удаление'**
+  String get accountDeletionConfirm;
+
+  /// No description provided for @accountDeletionScheduled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление аккаунта запланировано на {date}, {time}.'**
+  String accountDeletionScheduled(String date, String time);
+
+  /// No description provided for @accountDeletionDeferred.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление, запланированное на {date}, {time}, отложено до выполнения обязательств.'**
+  String accountDeletionDeferred(String date, String time);
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить удаление'**
+  String get accountDeletionCancel;
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполните эти обязательства перед удалением аккаунта'**
+  String get accountDeletionObligations;
+
+  /// No description provided for @accountDeletionLoan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь не возвращена · {title}'**
+  String accountDeletionLoan(String title);
+
+  /// No description provided for @accountDeletionPurchase.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплаченный заказ не выдан · {title}'**
+  String accountDeletionPurchase(String title);
+
+  /// No description provided for @accountDeletionDispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытый спор · {title}'**
+  String accountDeletionDispute(String title);
+
+  /// Account deletion interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмените удаление аккаунта, чтобы снова публиковать объявления и откликаться.'**
+  String get accountDeletionPendingError;
+
   /// Header of the account section in settings.
   ///
   /// In ru, this message translates to:
@@ -1532,11 +1610,29 @@ abstract class AppLocalizations {
   /// **'О вещи'**
   String get itemEditorDetails;
 
-  /// Item editor: ExchangeHint.
+  /// Action and screen title for editing a published item.
   ///
   /// In ru, this message translates to:
-  /// **'Укажите в описании, что хотите взамен.'**
-  String get itemEditorExchangeHint;
+  /// **'Редактировать объявление'**
+  String get itemEditorEdit;
+
+  /// Label for the exchange author's preferences.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что хотите взамен'**
+  String get itemExchangeTerms;
+
+  /// Hint for the optional exchange terms field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Необязательно'**
+  String get itemExchangeTermsOptional;
+
+  /// Error when exchange terms exceed the server limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сократите текст в поле «Что хотите взамен».'**
+  String get itemExchangeTermsTooLong;
 
   /// Item editor: LoanTerms.
   ///

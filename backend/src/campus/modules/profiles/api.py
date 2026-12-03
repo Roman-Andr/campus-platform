@@ -155,17 +155,20 @@ async def public_profile(
     reader = await session.get(User, reader_id)
     if user is None or reader is None:
         raise ProblemError(NOT_FOUND)
-    limited = user.account_type in INACTIVE_ACCOUNT_TYPES
+    limited = (
+        user.anonymized_at is not None or user.account_type in INACTIVE_ACCOUNT_TYPES
+    )
     show_details = not limited and await details_visible(session, user, reader)
     areas = (
         await area_profile_output(session, user)
         if show_details
         else AreaProfileOutput()
     )
+    first_name, last_name = user.display_names(locale)
     return PublicProfileOutput(
         id=user.id,
-        first_name=user.first_name,
-        last_name=user.last_name,
+        first_name=first_name,
+        last_name=last_name,
         account_type=cast(AccountKind, user.account_type),
         limited=limited,
         photo=None if limited else await profile_photo(session, settings, user.id),

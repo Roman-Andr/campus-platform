@@ -1,3 +1,5 @@
+import PeopleIcon from '@mui/icons-material/People';
+import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import PolicyIcon from '@mui/icons-material/Policy';
 import FlagIcon from '@mui/icons-material/Flag';
 import CampaignIcon from '@mui/icons-material/Campaign';
@@ -20,6 +22,7 @@ const Menu = () => {
       <RaMenu.ResourceItems />
       {permissions?.includes('administrator') && (
         <>
+          <RaMenu.Item to="/users" primaryText="app.users.title" leftIcon={<PeopleIcon />} />
           <RaMenu.Item
             to="/official-affiliation-lists"
             primaryText="app.officialLists.title"
@@ -29,6 +32,11 @@ const Menu = () => {
             to="/affiliation-cards"
             primaryText="app.affiliations.title"
             leftIcon={<FactCheckIcon />}
+          />
+          <RaMenu.Item
+            to="/reference-data"
+            primaryText="app.referenceData.title"
+            leftIcon={<LibraryBooksIcon />}
           />
           <RaMenu.Item to="/audit" primaryText="app.audit.title" leftIcon={<HistoryIcon />} />
           <RaMenu.Item
