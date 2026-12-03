@@ -1,3 +1,4 @@
+import PeopleIcon from '@mui/icons-material/People';
 import PolicyIcon from '@mui/icons-material/Policy';
 import FlagIcon from '@mui/icons-material/Flag';
 import { ClientUpdateNotice } from './ClientUpdateNotice';
@@ -19,6 +20,7 @@ const Menu = () => {
       <RaMenu.ResourceItems />
       {permissions?.includes('administrator') && (
         <>
+          <RaMenu.Item to="/users" primaryText="app.users.title" leftIcon={<PeopleIcon />} />
           <RaMenu.Item
             to="/official-affiliation-lists"
             primaryText="app.officialLists.title"
