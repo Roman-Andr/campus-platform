@@ -6,6 +6,7 @@ from typing import Any
 
 from asgi_correlation_id import CorrelationIdMiddleware
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
@@ -142,6 +143,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(HttpMetricsMiddleware, metrics=metrics)
     app.add_middleware(CorrelationIdMiddleware)
+    if settings.panel_allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.panel_allowed_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["*"],
+        )
     # Outermost: everything below sees the client address and scheme from
     # X-Forwarded-* of a trusted reverse proxy, e.g. the sign-in IP limit.
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)

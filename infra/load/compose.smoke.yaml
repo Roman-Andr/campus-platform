@@ -1,0 +1,6 @@
+# Loopback-only ports on the disposable Actions runner.
+services:
+  api:
+    ports: ["127.0.0.1:18000:8000"]
+  centrifugo:
+    ports: ["127.0.0.1:18001:8000"]

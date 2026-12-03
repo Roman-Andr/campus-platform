@@ -23,14 +23,17 @@ import '../application/listing_editor_mutation.dart';
 import '../application/listings.dart';
 import '../application/meeting.dart' show meetingOf;
 import '../application/purchase.dart';
+import '../application/waitlist.dart';
 import '../domain/purchase.dart';
 import 'cancellation.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
+import 'components/service_listing_layout.dart';
 import 'listings_screens.dart';
 import 'purchase_payment.dart';
 import 'purchase_setup.dart';
+import 'waitlist_widgets.dart';
 
 /// Explains the purchase conflicts of the server (Problem Details).
 String purchaseFailureMessage(AppLocalizations l, Object error) =>
@@ -439,32 +442,67 @@ class PurchaseSummary extends StatelessWidget {
             l10n: l,
             includeDate: true,
           );
-    return Column(
+    final limit = purchaseLimit(listing);
+    return ListingDetailCard(
       key: const Key('purchase-summary'),
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(purchaseStageLabel(l, stage), key: const Key('purchase-stage')),
-        if (price != null)
-          Text(
-            l.purchaseUnitPriceValue(formatPurchaseMoney(l, price)),
-            key: const Key('purchase-unit-price'),
-          ),
-        Text(
-          purchaseCollectedLabel(l, listing),
-          key: const Key('purchase-collected'),
+        Column(
+          spacing: CampusSpace.sm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusLabel(
+                key: const Key('purchase-stage'),
+                data: StatusViewData(
+                  label: purchaseStageLabel(l, stage),
+                  tone: stage == PurchaseStage.cancelled
+                      ? NoticeTone.warning
+                      : NoticeTone.information,
+                ),
+              ),
+            ),
+            if (price != null)
+              ScopeBadge(
+                key: const Key('purchase-unit-price'),
+                icon: Icons.receipt_long_outlined,
+                label: l.purchaseUnitPriceValue(formatPurchaseMoney(l, price)),
+              ),
+            Text(
+              purchaseCollectedLabel(l, listing),
+              key: const Key('purchase-collected'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (limit != null && limit > 0 && stage != PurchaseStage.cancelled)
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: (listing.purchaseTakenUnits / limit).clamp(0.0, 1.0),
+                  borderRadius: BorderRadius.circular(
+                    CampusGeometry.controlRadius,
+                  ),
+                ),
+              ),
+            if (min != null)
+              Text(
+                l.purchaseMinimumValue(min),
+                key: const Key('purchase-minimum'),
+              ),
+            if (stage == PurchaseStage.fixed &&
+                listing.purchaseFixedUnits != null)
+              Text(
+                l.purchaseFixedUnitsValue(listing.purchaseFixedUnits!),
+                key: const Key('purchase-fixed-units'),
+              ),
+            if (time != null)
+              ScopeBadge(
+                key: const Key('purchase-deadline'),
+                icon: Icons.event_outlined,
+                label: l.purchaseCollectionDeadlineValue(time),
+              ),
+            if (stage != PurchaseStage.cancelled)
+              InlineNotice(message: l.purchasePaymentDirect, liveRegion: false),
+          ],
         ),
-        if (min != null)
-          Text(l.purchaseMinimumValue(min), key: const Key('purchase-minimum')),
-        if (stage == PurchaseStage.fixed && listing.purchaseFixedUnits != null)
-          Text(
-            l.purchaseFixedUnitsValue(listing.purchaseFixedUnits!),
-            key: const Key('purchase-fixed-units'),
-          ),
-        if (time != null)
-          Text(
-            l.purchaseCollectionDeadlineValue(time),
-            key: const Key('purchase-deadline'),
-          ),
       ],
     );
   }
@@ -487,38 +525,111 @@ class PurchaseShareSection extends ConsumerWidget {
     final l = context.l10n;
     final shareState = ref.watch(myPurchaseShareProvider(listing.id));
     final canAct = fresh && shareState is AsyncData;
-    return shareState.when(
-      loading: () => const SizedBox.shrink(),
-      error: (error, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(purchaseFailureMessage(l, error)),
-          TextButton(
-            onPressed: () =>
-                ref.invalidate(myPurchaseShareProvider(listing.id)),
-            child: Text(l.errorRetry),
-          ),
-        ],
-      ),
-      data: (share) => share == null
-          ? (listing.purchasePaymentStarted
-                ? PurchasePaymentLink(listingId: listing.id, enabled: canAct)
-                : _PurchaseJoinForm(listing: listing, enabled: canAct))
-          : _PurchaseOwnShare(
-              key: ValueKey('purchase-share-${share.id}-${share.units}'),
-              listing: listing,
-              share: share,
-              fresh: canAct,
+    return ListingDetailCard(
+      children: [
+        shareState.when(
+          loading: () => const SizedBox.shrink(),
+          error: (error, _) => InlineNotice(
+            message: purchaseFailureMessage(l, error),
+            tone: NoticeTone.warning,
+            action: TextButton(
+              onPressed: () =>
+                  ref.invalidate(myPurchaseShareProvider(listing.id)),
+              child: Text(l.errorRetry),
             ),
+          ),
+          data: (share) => share == null
+              ? _PurchaseParticipation(listing: listing, fresh: canAct)
+              : _PurchaseOwnShare(
+                  key: ValueKey('purchase-share-${share.id}-${share.units}'),
+                  listing: listing,
+                  share: share,
+                  fresh: canAct,
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PurchaseParticipation extends ConsumerWidget {
+  const _PurchaseParticipation({required this.listing, required this.fresh});
+
+  final ListingOutput listing;
+  final bool fresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final provider = myWaitlistEntryProvider(listing.id);
+    final state = ref.watch(provider);
+    final entry = state.value;
+    final live =
+        listing.status == ListingStatus.active ||
+        listing.status == ListingStatus.busy;
+    final canAct = fresh && state is AsyncData && live;
+    if (entry != null && waitlistIsActive(entry.status)) {
+      return Column(
+        spacing: CampusSpace.sm,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (entry.status == WaitlistStatus.offered)
+            PlaceOfferCard(entry: entry, allowChanges: canAct)
+          else ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusLabel(
+                data: StatusViewData(
+                  label: l.waitlistWaiting,
+                  tone: NoticeTone.warning,
+                ),
+              ),
+            ),
+            if (entry.units case final units?)
+              Text(l.purchaseQueueRequested(units)),
+            WaitlistQueueControls(entry: entry, allowChanges: canAct),
+          ],
+        ],
+      );
+    }
+    final collecting = purchaseCollectionOpen(listing, clock.now());
+    final fixed = live && purchaseStageOf(listing) == PurchaseStage.fixed;
+    return Column(
+      spacing: CampusSpace.sm,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (state.error case final error?)
+          InlineNotice(
+            message: waitlistFailureMessage(l, error),
+            tone: NoticeTone.warning,
+            action: TextButton(
+              onPressed: () => ref.invalidate(provider),
+              child: Text(l.errorRetry),
+            ),
+          ),
+        if (listing.purchasePaymentStarted)
+          PurchasePaymentLink(listingId: listing.id, enabled: fresh),
+        if (collecting || fixed)
+          _PurchaseJoinForm(listing: listing, enabled: canAct, fixed: fixed)
+        else if (!listing.purchasePaymentStarted)
+          Text(
+            l.purchaseCollectionClosed,
+            key: const Key('purchase-collection-closed'),
+          ),
+      ],
     );
   }
 }
 
 class _PurchaseJoinForm extends ConsumerStatefulWidget {
-  const _PurchaseJoinForm({required this.listing, required this.enabled});
+  const _PurchaseJoinForm({
+    required this.listing,
+    required this.enabled,
+    required this.fixed,
+  });
 
   final bool enabled;
-
+  final bool fixed;
   final ListingOutput listing;
 
   @override
@@ -528,6 +639,7 @@ class _PurchaseJoinForm extends ConsumerStatefulWidget {
 class _PurchaseJoinFormState extends ConsumerState<_PurchaseJoinForm> {
   final _form = GlobalKey<FormState>();
   final _units = TextEditingController(text: '1');
+  int? _unavailableAtVersion;
 
   @override
   void dispose() {
@@ -539,41 +651,42 @@ class _PurchaseJoinFormState extends ConsumerState<_PurchaseJoinForm> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final listing = widget.listing;
-    if (!purchaseCollectionOpen(listing, clock.now())) {
-      return Text(
-        l.purchaseCollectionClosed,
-        key: const Key('purchase-collection-closed'),
-      );
-    }
-    final available = purchaseAvailableUnits(listing);
+    final available = _unavailableAtVersion == listing.version
+        ? 0
+        : purchaseAvailableUnits(listing);
+    final joiningQueue = widget.fixed || available == 0;
     return Form(
       key: _form,
       child: Column(
         key: const Key('purchase-join'),
-        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CampusSpace.sm,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l.purchaseShareTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Text(
-            l.purchaseShareAvailable(available),
-            key: const Key('purchase-share-available'),
-          ),
-          if (available > 0)
-            TextFormField(
-              key: const Key('purchase-share-units'),
-              controller: _units,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.purchaseShareInput),
-              onChanged: (_) => setState(() {}),
-              validator: (_) => purchaseUnitsError(
-                l,
-                listing,
-                int.tryParse(_units.text.trim()),
-              ),
+          SectionHeading(title: l.purchaseShareTitle),
+          if (joiningQueue)
+            Text(widget.fixed ? l.purchaseQueueFixed : l.purchaseShareNoUnits)
+          else
+            Text(
+              l.purchaseShareAvailable(available),
+              key: const Key('purchase-share-available'),
             ),
-          if (available > 0)
+          TextFormField(
+            key: const Key('purchase-share-units'),
+            controller: _units,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: l.purchaseShareInput),
+            onChanged: (_) => setState(() {}),
+            validator: (_) {
+              final units = int.tryParse(_units.text.trim());
+              if (joiningQueue) {
+                return units == null || units < 1
+                    ? l.purchaseUnitsPositive
+                    : null;
+              }
+              return purchaseUnitsError(l, listing, units);
+            },
+          ),
+          if (!joiningQueue)
             Text(
               l.purchaseShareAmount(
                 formatPurchaseMoney(
@@ -587,26 +700,63 @@ class _PurchaseJoinFormState extends ConsumerState<_PurchaseJoinForm> {
               key: const Key('purchase-amount-preview'),
             ),
           ListingAction(
-            label: l.purchaseShareJoin,
-            buttonKey: const Key('purchase-share-join'),
-            failureMessage: purchaseFailureMessage,
-            enabled: available > 0 && widget.enabled,
+            label: joiningQueue ? l.waitlistJoin : l.purchaseShareJoin,
+            buttonKey: Key(
+              joiningQueue ? 'purchase-queue-join' : 'purchase-share-join',
+            ),
+            failureMessage: joiningQueue
+                ? waitlistFailureMessage
+                : purchaseFailureMessage,
+            enabled: widget.enabled,
             run: () async {
               if (!(_form.currentState?.validate() ?? false)) {
                 throw const InvalidListingForm();
               }
               final units = int.parse(_units.text.trim());
-              await ref
-                  .read(campusApiProvider)
-                  .listings
-                  .joinListingPurchase(
-                    listingId: listing.id,
-                    body: ShareInput(units: units),
-                  );
+              final api = ref.read(campusApiProvider).listings;
+              if (joiningQueue) {
+                await api.joinListingWaitlist(
+                  listingId: listing.id,
+                  body: WaitlistJoinInput(units: units),
+                );
+                return;
+              }
+              try {
+                await api.joinListingPurchase(
+                  listingId: listing.id,
+                  body: ShareInput(units: units),
+                );
+              } on Object catch (error) {
+                if (ApiFailure.from(error)
+                    case ProblemFailure(
+                      code: ProblemCodeKnown(
+                        value: ProblemCodeValue.listingPurchaseUnitsUnavailable,
+                      ),
+                      :final problem,
+                    )
+                    when mounted &&
+                        problem.additionalProperties['available'] == 0) {
+                  setState(() => _unavailableAtVersion = listing.version);
+                }
+                rethrow;
+              }
             },
-            after: () => ScaffoldMessenger.maybeOf(context)
-                ?.showSnackBar(SnackBar(content: Text(l.purchaseShareJoined))),
+            after: joiningQueue
+                ? null
+                : () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(content: Text(l.purchaseShareJoined)),
+                  ),
           ),
+          if (joiningQueue && !widget.fixed)
+            TextButton(
+              onPressed: !widget.enabled
+                  ? null
+                  : () {
+                      setState(() => _unavailableAtVersion = null);
+                      refreshListings(ref);
+                    },
+              child: Text(l.waitlistRefresh),
+            ),
         ],
       ),
     );
@@ -647,10 +797,7 @@ class _PurchaseOwnShare extends ConsumerWidget {
       key: const Key('purchase-own-share'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.purchaseShareTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        SectionHeading(title: l.purchaseShareTitle),
         Text(
           l.purchaseShareUnits(units),
           key: const Key('purchase-share-units-value'),
@@ -1038,12 +1185,21 @@ class PurchaseCompositionSection extends ConsumerWidget {
               composition: composition,
               fresh: fresh && compositionState is AsyncData,
             ),
-          Text(
-            l.purchaseCompositionTitle,
-            style: Theme.of(context).textTheme.titleMedium,
+          ListingDetailCard(
+            children: [
+              SectionHeading(title: l.purchaseCompositionTitle),
+              Text(
+                l.purchaseCompositionTotal(
+                  composition.totalUnits,
+                  formatPurchaseMoney(l, composition.totalAmount),
+                ),
+                key: const Key('purchase-composition-total'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (composition.items?.isEmpty ?? true)
+                Text(l.purchaseCompositionEmpty),
+            ],
           ),
-          if (composition.items?.isEmpty ?? true)
-            Text(l.purchaseCompositionEmpty),
           for (final item in composition.items ?? const <PurchaseShareOutput>[])
             _CompositionTile(
               key: ValueKey(item.id),
@@ -1052,13 +1208,6 @@ class PurchaseCompositionSection extends ConsumerWidget {
               item: item,
               fresh: fresh && compositionState is AsyncData,
             ),
-          Text(
-            l.purchaseCompositionTotal(
-              composition.totalUnits,
-              formatPurchaseMoney(l, composition.totalAmount),
-            ),
-            key: const Key('purchase-composition-total'),
-          ),
         ],
       ),
     );
@@ -1083,9 +1232,8 @@ class _CompositionTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final pending = item.leaveRequestedAt != null;
-    return Column(
+    return ListingDetailCard(
       key: Key('purchase-composition-item-${item.id}'),
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,

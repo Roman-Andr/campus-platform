@@ -47,7 +47,7 @@ class Metrics:
         self.http = Histogram(
             "campus_http_request_duration_seconds",
             "HTTP duration including response streaming; count includes errors.",
-            ["method", "route", "status"],
+            ["method", "route", "status", "operation"],
             buckets=settings.metrics_http_buckets,
             registry=self.registry,
         )
@@ -119,7 +119,8 @@ class HttpMetricsMiddleware:
             }:
                 method = "OTHER"
             route = getattr(scope.get("route"), "path", "unmatched")
-            self.metrics.http.labels(method, route, str(status)).observe(
+            operation = scope.get("state", {}).get("metrics_operation", "default")
+            self.metrics.http.labels(method, route, str(status), operation).observe(
                 time.perf_counter() - started
             )
 

@@ -152,6 +152,7 @@ test('outdated panel shows the localized reload notice', async ({ page, locale }
   } = await seed('moderator');
   await page.route('**/api/v1/health', async (route) => {
     expect(route.request().headers()['x-client-platform']).toBe('admin');
+    expect(route.request().headers()['x-client-version']).toMatch(/^\d+\.\d+\.\d+/);
     await route.fulfill({
       status: 426,
       contentType: 'application/problem+json',
@@ -169,4 +170,13 @@ test('outdated panel shows the localized reload notice', async ({ page, locale }
   await page.getByRole('menuitem', { name: apiStatus.menu }).click();
   await expect(page.getByRole('button', { name: clientUpdate.reload })).toBeVisible();
   await expect(page.getByText(clientUpdate.minimum.replace('%{version}', '1.2.0'))).toBeVisible();
+
+  const switched = lang === 'en' ? 'ru' : 'en';
+  const shownLocale = lang === 'en' ? 'English' : 'Русский';
+  const otherLocale = lang === 'en' ? 'Русский' : 'English';
+  await page.getByRole('button', { name: shownLocale }).click();
+  await page.getByRole('menuitem', { name: otherLocale }).click();
+  await expect(
+    page.getByRole('button', { name: strings(switched).clientUpdate.reload }),
+  ).toBeVisible();
 });

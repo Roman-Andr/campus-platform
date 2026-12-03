@@ -24,7 +24,7 @@ uvicorn workers в одном контейнере и не используйт�
 | Имя | Тип / единица | Метки / смысл |
 | --- | --- | --- |
 | `campus_process_uptime_seconds` | gauge / s | `process`: api, worker, scheduler |
-| `campus_http_request_duration_seconds` | histogram / s | `method`, `route` (шаблон), `status` (HTTP-код); только API |
+| `campus_http_request_duration_seconds` | histogram / s | `method`, `route` (шаблон), `operation` (search/default), `status` (HTTP-код); только API |
 | `campus_task_enqueued_total` | counter / сообщения | `task`: зарегистрированное имя или unknown; отправленные Taskiq сообщения |
 | `campus_task_executions_total` | counter / попытки | `task`, `status`: success/error; только исполнение Taskiq |
 | `campus_jobs` | gauge / строки | `queue`: outbox/deadlines; `state`: pending/processed/failed |
@@ -56,9 +56,10 @@ Redis: размер — lag группы campus-worker + PEL, **не XLEN** (о�
 значения. Сбор ограничен `CAMPUS_METRICS_SCRAPE_TIMEOUT` (3 s).
 
 Гистограмма экспортирует `_bucket`, `_sum`, `_count`. Buckets в секундах:
-`0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 1, 2.5, 5, +Inf`.
+`0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8, 1, 2.5, 5, +Inf`.
 Настройка: `CAMPUS_METRICS_HTTP_BUCKETS` (JSON-массив строго возрастающих
-положительных чисел). Границы 0.15 и 0.3 проверяют цели чтения/записи ТЗ.
+положительных чисел). Границы 0.15, 0.3 и 0.8 проверяют цели чтения, записи и поиска в ТЗ.
+`operation=search` выделяет поиск по объявлениям в том же маршруте ленты.
 Длительность включает streaming; исключения дают status=500. Неизвестные
 пути сводятся в `unmatched`, произвольные методы — в `OTHER`.
 Ни ID, ни query, ни payload, email, токены, тексты исключений не становятся
@@ -67,7 +68,7 @@ Redis: размер — lag группы campus-worker + PEL, **не XLEN** (о�
 ```promql
 # p95 чтения по маршруту
 histogram_quantile(0.95, sum by (le, route) (
-  rate(campus_http_request_duration_seconds_bucket{method="GET"}[5m])
+  rate(campus_http_request_duration_seconds_bucket{method="GET",operation="default"}[5m])
 ))
 # p95 записи: сравнить с 0.3 s
 histogram_quantile(0.95, sum by (le, route) (

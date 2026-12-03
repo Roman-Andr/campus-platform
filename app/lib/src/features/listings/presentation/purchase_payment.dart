@@ -479,17 +479,19 @@ class PurchasePaymentLink extends ConsumerWidget {
     final query = shareId == null
         ? ''
         : '?share=${Uri.encodeQueryComponent(shareId!)}';
+    final payment = status.value;
+    final (label, tone) = _paymentStatus(
+      l,
+      payment?.status.toJson(),
+      organiser: shareId != null,
+      canClaim: payment?.canClaim ?? false,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (status.value case final payment?)
-          Text(
-            _paymentStatus(
-              l,
-              payment.status.toJson(),
-              organiser: shareId != null,
-              canClaim: payment.canClaim,
-            ).$1,
+        if (payment != null)
+          StatusLabel(
+            data: StatusViewData(label: label, tone: tone),
           ),
         TextButton.icon(
           key: Key(

@@ -70,12 +70,15 @@ class FakePurchaseBackend {
   String stage;
   int taken;
   int? fixedUnits;
+  int? queuedUnits;
+  int? offeredUnits;
+  int reserved = 0;
   final shares = <String, _Share>{};
   late final DateTime deadline = DateTime.now().toUtc().add(
     const Duration(days: 3),
   );
 
-  int get available => maxUnits - taken;
+  int get available => maxUnits - taken - reserved;
 
   void seedShare(String participant, {required String id, required int units}) {
     shares[participant] = _Share(id, units);
@@ -128,6 +131,19 @@ class FakePurchaseBackend {
     };
   }
 
+  Map<String, Object?> queueEntry() => {
+    ...waitlistJson(
+      listingId: id,
+      position: 1,
+      status: offeredUnits == null ? 'waiting' : 'offered',
+      expires: offeredUnits == null
+          ? null
+          : DateTime.now().toUtc().add(const Duration(hours: 1)),
+    ),
+    'units': queuedUnits,
+    'offer_units': offeredUnits,
+  };
+
   ResponseBody reply(RequestOptions options) {
     final path = options.path;
     final method = options.method;
@@ -163,6 +179,22 @@ class FakePurchaseBackend {
           requiresApproval: stage == 'fixed',
         ),
       );
+    }
+    if (path == '/api/v1/listings/$id/waitlist/me') {
+      return queuedUnits == null
+          ? problemBody(404, 'not_found')
+          : jsonBody(200, queueEntry());
+    }
+    if (method == 'POST' && path == '/api/v1/listings/$id/waitlist') {
+      final body = SentRequest(options).json;
+      queuedUnits = body['units']! as int;
+      return jsonBody(201, queueEntry());
+    }
+    if (method == 'POST' &&
+        path == '/api/v1/listings/$id/waitlist/offer/accept') {
+      seedShare(viewer, id: 'share-$viewer', units: offeredUnits!);
+      queuedUnits = offeredUnits = null;
+      return jsonBody(201, share(viewer));
     }
     if (method == 'GET' && path == '/api/v1/listings/$id/shares/me') {
       return me == null
@@ -414,6 +446,43 @@ void main() {
     expect(find.text('Only 2 units are available.'), findsOneWidget);
     expect(find.byKey(const Key('purchase-join')), findsOneWidget);
     expect(backend.shares, isEmpty);
+  });
+
+  testWidgets('a last-share conflict can lead to a partial queue offer', (
+    tester,
+  ) async {
+    english(tester);
+    wide(tester);
+    final backend = FakePurchaseBackend(maxUnits: 3, taken: 1);
+    final server = serverFor(backend, participantId);
+    await openPurchase(tester, server);
+
+    await tester.enterText(find.byKey(const Key('purchase-share-units')), '2');
+    backend.reserved = 2;
+    await tester.tap(find.byKey(const Key('purchase-share-join')));
+    await tester.pumpAndSettle();
+
+    final joinQueue = find.byKey(const Key('purchase-queue-join'));
+    expect(joinQueue, findsOneWidget);
+    expect(backend.queuedUnits, isNull);
+
+    await tester.tap(joinQueue);
+    await tester.pumpAndSettle();
+    expect(backend.queuedUnits, 2);
+    expect(find.text('Requested units: 2'), findsOneWidget);
+
+    backend.offeredUnits = 1;
+    await tester.tap(find.byKey(const Key('waitlist-refresh-purchase-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Offered units: 1 of 2 requested'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('offer-accept-purchase-1')));
+    await tester.pumpAndSettle();
+    expect(backend.shares[participantId]?.units, 1);
+    expect(find.byKey(const Key('purchase-own-share')), findsOneWidget);
+    final claim = server.sent.singleWhere(
+      (request) => request.path.endsWith('/waitlist/offer/accept'),
+    );
+    expect(claim.json['offer_revision'], 'revision-1');
   });
 
   testWidgets('changing and leaving a share updates the amount', (

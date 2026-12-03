@@ -15,6 +15,7 @@ import time_machine
 from pydantic import SecretStr
 from sqlalchemy import func, select
 
+from campus.api.app import create_app
 from campus.core import clock
 from campus.core.audit import AuditRecord
 from campus.core.config import Settings
@@ -29,6 +30,7 @@ from campus.modules.identity import (
     Session,
     admin_router,
 )
+from campus.modules.identity.api import PANEL_COOKIE
 from campus.modules.identity.second_factor import match_totp
 from tests import test_profile
 from tests.panel import session_id
@@ -38,7 +40,8 @@ from tests.test_profile import Places
 auth = test_profile.auth
 places = test_profile.places
 
-PANEL_HEADERS = {"X-Client-Platform": "admin", "X-Client-Version": "1.0.0"}
+ORIGIN = "http://test"
+PANEL_AUTH = "/api/v1/auth/panel"
 FACTOR = "/api/v1/auth/second-factor"
 PROBE = "/api/v1/admin/second-factor-probe"
 START = datetime(2027, 1, 11, 9, 0, 7, tzinfo=UTC)
@@ -54,6 +57,7 @@ class Panel:
     tokens: dict[str, Any]
     device_id: str
     platform: str = "admin"
+    cookie: str | None = None
 
     @property
     def headers(self) -> dict[str, str]:
@@ -86,20 +90,27 @@ class Panel:
         )
 
     async def refresh(self) -> httpx2.Response:
+        panel = self.platform == "admin"
+        data = {"device_id": self.device_id}
+        headers = {
+            "X-Client-Platform": self.platform,
+            "X-Client-Version": "1.2.0",
+            "Idempotency-Key": str(uuid4()),
+        }
+        if panel:
+            headers.update(
+                {"Origin": ORIGIN, "Cookie": f"{PANEL_COOKIE}={self.cookie}"}
+            )
+        else:
+            data["refresh_token"] = self.tokens["refresh_token"]
         response = await self.auth.client.post(
-            "/api/v1/auth/token/refresh",
-            json={
-                "refresh_token": self.tokens["refresh_token"],
-                "device_id": self.device_id,
-            },
-            headers={
-                "X-Client-Platform": self.platform,
-                "X-Client-Version": "1.2.0",
-                "Idempotency-Key": str(uuid4()),
-            },
+            f"{PANEL_AUTH}/refresh" if panel else "/api/v1/auth/token/refresh",
+            json=data,
+            headers=headers,
         )
         if response.status_code == 200:
             self.tokens = response.json()
+            self.cookie = response.cookies.get(PANEL_COOKIE)
         return response
 
 
@@ -109,7 +120,7 @@ async def sign_in(auth: Auth, email: str, *, platform: str = "admin") -> Panel:
     code = await auth.code(email)
     device_id = str(uuid4())
     response = await auth.client.post(
-        "/api/v1/auth/sign-in",
+        f"{PANEL_AUTH}/sign-in" if platform == "admin" else "/api/v1/auth/sign-in",
         json={
             "email": email,
             "code": code,
@@ -122,10 +133,18 @@ async def sign_in(auth: Auth, email: str, *, platform: str = "admin") -> Panel:
             "Idempotency-Key": str(uuid4()),
             "X-Client-Platform": platform,
             "X-Client-Version": "1.2.0",
+            "Origin": ORIGIN,
         },
     )
     assert response.status_code == 200, response.text
-    return Panel(auth, email, response.json(), device_id, platform)
+    return Panel(
+        auth,
+        email,
+        response.json(),
+        device_id,
+        platform,
+        response.cookies.get(PANEL_COOKIE),
+    )
 
 
 async def staff(auth: Auth, email: str, role: Role | None) -> Panel:
@@ -489,6 +508,153 @@ async def test_parallel_wrong_codes_do_not_exceed_the_limit(auth: Auth) -> None:
 
 
 # Session lifetime
+
+
+async def test_panel_cookie_lifecycle_and_origin(auth: Auth) -> None:
+    email = "moderator@staff.example"
+    data = {
+        "email": email,
+        "code": await auth.code(email),
+        "device_id": str(uuid4()),
+        "first_name": "Анна",
+        "last_name": "Петрова",
+        "accepted_document_ids": await auth.documents(),
+    }
+    origin = "https://test"
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=auth.app),
+        base_url=origin,
+        headers={"X-Client-Platform": "admin", "X-Client-Version": "1.2.0"},
+    ) as browser:
+        key = str(uuid4())
+        headers = {"Origin": origin, "Idempotency-Key": key}
+        sign_in_url = f"{PANEL_AUTH}/sign-in"
+        problem(
+            await browser.post(
+                sign_in_url, json=data, headers={"Idempotency-Key": key}
+            ),
+            403,
+            "forbidden",
+        )
+        problem(
+            await browser.post("/api/v1/auth/sign-in", json=data, headers=headers),
+            403,
+            "panel_session_required",
+        )
+        login = await browser.post(sign_in_url, json=data, headers=headers)
+        assert login.status_code == 200, login.text
+        assert "refresh_token" not in login.json()
+        assert login.headers["Cache-Control"] == "no-store"
+        attributes = login.headers["Set-Cookie"].lower().split("; ")[1:]
+        assert {"secure", "httponly", "samesite=strict", f"path={PANEL_AUTH}"} <= set(
+            attributes
+        )
+        first = browser.cookies[PANEL_COOKIE]
+        assert (await browser.post(sign_in_url, json=data, headers=headers)).headers[
+            "Idempotent-Replayed"
+        ] == "true"
+
+        refresh_url = f"{PANEL_AUTH}/refresh"
+        body = {"device_id": data["device_id"]}
+        headers["Idempotency-Key"] = str(uuid4())
+        problem(
+            await auth.post("/token/refresh", {**body, "refresh_token": first}),
+            401,
+            "refresh_token_invalid",
+        )
+        problem(
+            await browser.post(
+                refresh_url,
+                json={**body, "refresh_token": "unexpected"},
+                headers=headers,
+            ),
+            422,
+            "validation_failed",
+        )
+        problem(
+            await browser.post(
+                refresh_url, json={"device_id": str(uuid4())}, headers=headers
+            ),
+            401,
+            "refresh_token_invalid",
+        )
+        rotated = await browser.post(refresh_url, json=body, headers=headers)
+        assert rotated.status_code == 200, rotated.text
+        assert "refresh_token" not in rotated.json()
+        assert browser.cookies[PANEL_COOKIE] != first
+        for foreign in ("null", "https://other.test", "https://test.other.example"):
+            rejected = await browser.post(
+                refresh_url, json=body, headers={**headers, "Origin": foreign}
+            )
+            problem(rejected, 403, "forbidden")
+            assert "Set-Cookie" not in rejected.headers
+        for cookie in (first, browser.cookies[PANEL_COOKIE]):
+            replay = await browser.post(
+                refresh_url,
+                json=body,
+                headers={**headers, "Cookie": f"{PANEL_COOKIE}={cookie}"},
+            )
+            assert replay.status_code == 200, replay.text
+            assert replay.headers["Idempotent-Replayed"] == "true"
+            assert replay.json() == rotated.json()
+
+        headers["Idempotency-Key"] = str(uuid4())
+        tab_logout = await browser.post(
+            f"{PANEL_AUTH}/sign-out",
+            json=body,
+            headers={
+                **headers,
+                "Cookie": "",
+                "Authorization": f"Bearer {rotated.json()['access_token']}",
+            },
+        )
+        assert tab_logout.status_code == 204, tab_logout.text
+        assert "Set-Cookie" not in tab_logout.headers
+        assert PANEL_COOKIE in browser.cookies
+        headers["Idempotency-Key"] = str(uuid4())
+        logout = await browser.post(
+            f"{PANEL_AUTH}/sign-out", json=body, headers=headers
+        )
+        assert logout.status_code == 204, logout.text
+        assert "Max-Age=0" in logout.headers["Set-Cookie"]
+        assert PANEL_COOKIE not in browser.cookies
+        headers["Idempotency-Key"] = str(uuid4())
+        problem(
+            await browser.post(refresh_url, json=body, headers=headers),
+            401,
+            "refresh_token_invalid",
+        )
+        problem(
+            await browser.get(
+                "/api/v1/me",
+                headers={"Authorization": f"Bearer {rotated.json()['access_token']}"},
+            ),
+            401,
+            "unauthorized",
+        )
+
+
+async def test_panel_cors_allows_credentials_only_for_configured_origins() -> None:
+    origin = "https://panel.example.test"
+    app = create_app(Settings(_env_file=None, panel_allowed_origins=[origin]))
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="https://api.example.test"
+    ) as browser:
+        for value, status in ((origin, 200), ("https://other.example.test", 400)):
+            response = await browser.options(
+                f"{PANEL_AUTH}/refresh",
+                headers={
+                    "Origin": value,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "content-type,idempotency-key",
+                },
+            )
+            assert response.status_code == status, response.text
+            if value == origin:
+                assert response.headers["Access-Control-Allow-Origin"] == origin
+                assert response.headers["Access-Control-Allow-Credentials"] == "true"
+            else:
+                assert "Access-Control-Allow-Origin" not in response.headers
 
 
 @pytest.mark.usefixtures("probe")
