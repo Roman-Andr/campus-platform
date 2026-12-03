@@ -42,6 +42,7 @@ import '../../features/profile/presentation/profile_steps.dart';
 import '../../features/public_profile/presentation/details_policy_screen.dart';
 import '../../features/public_profile/presentation/public_profile_screen.dart';
 import '../../features/qr/domain/qr_availability.dart';
+import '../../features/qr/presentation/confirmation_code_screen.dart';
 import '../../features/qr/presentation/qr_presenter_screen.dart';
 import '../../features/qr/presentation/qr_scanner_screen.dart';
 import '../../features/reviews/presentation/profile_reviews_screen.dart';
@@ -261,6 +262,26 @@ GoRouter appRouter(Ref ref) {
                   interactionId: state.pathParameters['interactionId']!,
                 ),
               ),
+              for (final (step, action) in [
+                ('meeting', QrAction.completion),
+                ('handover', QrAction.loanHandover),
+                ('return', QrAction.loanReturn),
+              ])
+                for (final (mode, presenting) in [
+                  ('show', true),
+                  ('enter', false),
+                ])
+                  GoRoute(
+                    path: 'code/$step/$mode',
+                    builder: (context, state) => ConfirmationCodeScreen(
+                      flow: (
+                        listingId: state.pathParameters['id']!,
+                        interactionId: state.pathParameters['interactionId']!,
+                        action: action,
+                        presenting: presenting,
+                      ),
+                    ),
+                  ),
               GoRoute(
                 path: 'qr',
                 builder: (context, state) => QrPresenterScreen(

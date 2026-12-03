@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 import '../domain/qr_availability.dart';
+import 'confirmation_code_screen.dart';
 import 'qr_presenter_screen.dart';
 import 'qr_scanner_screen.dart';
 
@@ -77,9 +78,48 @@ class QrConfirmationSummary extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            ConfirmationCodeActions(item: item),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Camera-free entry points for either participant of the current step.
+class ConfirmationCodeActions extends StatelessWidget {
+  const ConfirmationCodeActions({
+    required this.item,
+    this.action = QrAction.completion,
+    super.key,
+  });
+
+  final InteractionOutput item;
+  final QrAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final presenting in [true, false])
+          OutlinedButton(
+            onPressed: () => context.push(
+              confirmationCodePath(
+                item.listingId,
+                item.id,
+                presenting: presenting,
+                action: action,
+              ),
+            ),
+            child: Text(
+              presenting ? l.confirmationCodeShow : l.confirmationCodeEnter,
+            ),
+          ),
+      ],
     );
   }
 }
