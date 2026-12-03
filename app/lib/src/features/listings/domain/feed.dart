@@ -11,7 +11,8 @@ enum FeedKind {
   publication('publication'),
   event('event'),
   help('help'),
-  purchase('purchase');
+  purchase('purchase'),
+  lostAndFound('lost_and_found');
 
   const FeedKind(this.apiValue);
 
