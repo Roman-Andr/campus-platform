@@ -1684,6 +1684,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Push notifications are blocked by Android. Allow Campus notifications in your device settings.';
 
   @override
+  String get notificationSettingsThisDevice => 'This device';
+
+  @override
+  String get notificationSettingsPushConsent => 'Push notification content';
+
+  @override
+  String get notificationSettingsPushConsentDescription =>
+      'Without consent to transfer notification text, Android push omits names and message text.';
+
+  @override
+  String get notificationSettingsMutedChats => 'Muted chats';
+
+  @override
+  String get notificationSettingsMutedChatsEmpty => 'No muted chats';
+
+  @override
+  String get notificationSettingsMutedChatsDescription =>
+      'Chats appear here when you mute them.';
+
+  @override
+  String get notificationSettingsMutedChatsFailed =>
+      'Could not load muted chats';
+
+  @override
   String get notificationSettingsTitle => 'Notification settings';
 
   @override
@@ -1704,7 +1728,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsQuietDescription =>
-      'During quiet hours, only important notifications are delivered outside the app.';
+      'Important notifications from enabled types can still arrive during quiet hours.';
 
   @override
   String get notificationSettingsQuietEnabled => 'Enable quiet hours';
@@ -1730,11 +1754,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose different start and end times.';
 
   @override
-  String get notificationSettingsTypes => 'Notification types';
+  String get notificationSettingsTypes => 'Delivery channels';
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Choose what to receive outside the app. The in-app inbox still shows all notifications.';
+      'Choose which types can send Android push. These preferences apply across your account.';
 
   @override
   String get notificationSettingsSave => 'Save changes';
@@ -4311,6 +4335,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentCurrentDocuments => 'Current documents';
 
   @override
+  String get consentHistory => 'Consent history';
+
+  @override
+  String get consentHistoryLoading => 'Loading consent history';
+
+  @override
+  String get consentHistoryEmpty => 'No consent decisions yet';
+
+  @override
+  String get consentHistoryAccepted => 'Accepted';
+
+  @override
+  String get consentHistoryRevoked => 'Revoked';
+
+  @override
   String consentDocumentVersion(int version) {
     return 'Version $version';
   }
@@ -5254,5 +5293,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String accountBlockCheckFailed(String message) {
     return 'Could not check account status. $message';
+  }
+
+  @override
+  String get appealsTitle => 'Appeals';
+
+  @override
+  String get appealsEmpty => 'There are no decisions to appeal here.';
+
+  @override
+  String get appealTitle => 'Appeal';
+
+  @override
+  String get appealOriginalDecision => 'Original decision';
+
+  @override
+  String get appealOriginalReason => 'Reason for the original decision';
+
+  @override
+  String get appealContentHide => 'Content hidden';
+
+  @override
+  String appealHiddenTarget(String target) {
+    return 'Hidden content: $target';
+  }
+
+  @override
+  String get appealAffiliationRevocation => 'Affiliation revoked';
+
+  @override
+  String get appealReasonUnavailable => 'Reason unavailable';
+
+  @override
+  String get appealOpenDecision => 'Appeal the block';
+
+  @override
+  String get appealYourReason => 'Your reasons for appealing';
+
+  @override
+  String get appealReasonRequired => 'Explain why you are appealing.';
+
+  @override
+  String get appealOnce =>
+      'Each decision can be appealed once. The reviewer’s decision is final.';
+
+  @override
+  String get appealSubmit => 'File appeal';
+
+  @override
+  String get appealUnavailable =>
+      'This decision or appeal is unavailable to you.';
+
+  @override
+  String get appealAlreadyFiled =>
+      'An appeal has already been filed for this decision.';
+
+  @override
+  String get appealView => 'View appeal';
+
+  @override
+  String get appealPending => 'Under review';
+
+  @override
+  String get appealUpheld => 'Appeal upheld';
+
+  @override
+  String get appealDismissed => 'Appeal dismissed';
+
+  @override
+  String get appealFinalReason => 'Reason for the final decision';
+
+  @override
+  String appealFiledAt(String time) {
+    return 'Filed $time';
+  }
+
+  @override
+  String appealDecidedAt(String time) {
+    return 'Decided $time';
+  }
+
+  @override
+  String appealDeadline(String time) {
+    return 'Target review date: $time';
+  }
+
+  @override
+  String appealOverdue(String time) {
+    return 'Review overdue since $time';
   }
 }

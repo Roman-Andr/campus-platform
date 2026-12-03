@@ -21,7 +21,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core import clock
 from campus.core.db import Base, Entity, LocalizedName
-from campus.modules.university import CODE_MAX_LENGTH, CODE_PATTERN, AccountType
+from campus.modules.university import (
+    CODE_MAX_LENGTH,
+    CODE_PATTERN,
+    AccountType,
+    ReferenceVersion,
+)
 
 
 class User(Entity):
@@ -143,6 +148,9 @@ class Session(Entity):
     device_name: Mapped[str | None] = mapped_column(String(100))
     platform: Mapped[str] = mapped_column(String(16))
     revoked_at: Mapped[datetime | None]
+    revoked_by_block_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("moderation_account_block.id", ondelete="SET NULL")
+    )
     # When a web panel session passed the second factor; empty otherwise.
     second_factor_at: Mapped[datetime | None]
 
@@ -198,7 +206,7 @@ class RecoveryCode(Entity):
     used_at: Mapped[datetime | None]
 
 
-class SkillTag(LocalizedName, Entity):
+class SkillTag(ReferenceVersion, LocalizedName, Entity):
     """A skill of the common tag reference (specification, 5.1.1, module 10,
     item 2): what a user can do or wants to learn."""
 

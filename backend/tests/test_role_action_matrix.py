@@ -4,10 +4,11 @@ from uuid import UUID, uuid4
 
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from campus.core.audit import record_action
 from campus.modules.identity import (
+    BLOCK_ACTION,
     DocumentKind,
     DocumentVersion,
     Role,
@@ -29,9 +30,11 @@ from tests.role_action_matrix import (
     Grant,
     cases,
 )
+from tests.test_chat import create_chat, send_message
 from tests.test_confirmation_code import confirm, issue
 from tests.test_identity import Auth
 from tests.test_listings import move, owner, publish, request, reserve
+from tests.test_moderation_admin import call
 from tests.test_profile import Account, Places, auth, moscow_profile, places
 
 __all__ = ["auth", "owner", "places"]
@@ -87,48 +90,6 @@ def test_matrix_is_complete() -> None:
                 c.action == action and c.actor == actor and c.column == column
                 for c in inventory
             )
-
-
-@pytest.mark.parametrize(
-    ("probe", "resources"),
-    [
-        (
-            "reference_data",
-            {
-                "cities",
-                "dormitories",
-                "faculties",
-                "categories",
-                "skills",
-                "skill-tags",
-                "reference-data",
-            },
-        ),
-        ("domains", {"domains", "email-domains"}),
-    ],
-)
-def test_pending_reference_admin_api_is_absent(
-    client: TestClient, probe: str, resources: set[str]
-) -> None:
-    if PENDING.get("administrate", {}).get(probe) != 99:
-        return
-    response = client.get("/api/v1/openapi.json")
-    assert response.status_code == 200
-    # Reference-data administration lives only under the protected
-    # /api/v1/admin/ router. User-facing routes that mention the same word
-    # (POST /api/v1/listings/skills, the user's own /me/skills) do not
-    # implement it, so they must not fire the probe. Once an administrative
-    # read or write exists, the skip is replaced by API assertions.
-    implemented = {
-        f"{method.upper()} {path}"
-        for path, operations in response.json()["paths"].items()
-        if path.startswith("/api/v1/admin/") and resources.intersection(path.split("/"))
-        for method in operations
-        if method in {"get", "post", "put", "patch", "delete"}
-    }
-    assert not implemented, (
-        f"Replace the #99 {probe} skips with API assertions: {sorted(implemented)}"
-    )
 
 
 @pytest.fixture
@@ -408,6 +369,71 @@ async def complain(case: Case, actor: Account, owner: Account) -> None:
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
+async def read_attached_chat(case: Case, actor: Account, owner: Account) -> None:
+    created = await create_chat(owner, actor)
+    assert_status(created, 201)
+    chat_id = created.json()["id"]
+    sent = await send_message(actor, chat_id, "Only in the complaint")
+    assert_status(sent, 201)
+    filed = await file_complaint(
+        owner, "message", sent.json()["id"], await complaint_reason(owner)
+    )
+    assert_status(filed, 201)
+    complaint = filed.json()
+    path = f"/api/v1/admin/complaint-cases/{complaint['case_id']}"
+    path += f"/complaints/{complaint['id']}/messages"
+    response = await actor.auth.client.get(path, headers=actor.headers)
+    allowed = case.grant in {Grant.YES, Grant.COMPLAINT}
+    assert_status(response, 200 if allowed else 403)
+    if allowed:
+        assert [item["text"] for item in response.json()["items"]] == [
+            "Only in the complaint"
+        ]
+
+
+async def file_appeal(appellant: Account, original_actor: Account) -> httpx2.Response:
+    db = appellant.auth.db
+    original = await record_action(
+        db,
+        actor_id=UUID(original_actor.tokens["user"]["id"]),
+        action=BLOCK_ACTION,
+        object_type="account_block",
+        object_id=uuid4(),
+        participant_ids=[UUID(appellant.tokens["user"]["id"])],
+        reason="Matrix",
+    )
+    decision_id = str(original.id)
+    await db.commit()
+    return await call(
+        appellant, "POST", "/appeals", {"decision_id": decision_id, "reason": "Matrix"}
+    )
+
+
+async def appeal(case: Case, actor: Account, owner: Account) -> None:
+    response = await file_appeal(actor, owner)
+    assert_status(response, 201 if case.grant == Grant.YES else 403)
+
+
+async def review_appeal(case: Case, actor: Account, owner: Account) -> None:
+    own_decision = case.probe == "own_decision"
+    if own_decision:
+        original_actor = actor
+    else:
+        original_actor = Account(
+            actor.auth, await actor.auth.login(email="review-source@university.example")
+        )
+    filed = await file_appeal(owner, original_actor)
+    assert_status(filed, 201)
+    response = await call(
+        actor,
+        "POST",
+        f"/admin/appeals/{filed.json()['id']}/decision",
+        {"outcome": "dismissed", "reason": "Matrix"},
+    )
+    allowed = case.grant in (Grant.YES, Grant.OTHER_DECISION) and not own_decision
+    assert_status(response, 200 if allowed else 403)
+
+
 async def hide_content(case: Case, actor: Account, owner: Account) -> None:
     """Headmen hide only in their scope; panel roles can hide in either scope."""
     own_scope = case.probe == "own_scope"
@@ -458,11 +484,31 @@ async def moderate_complaint(case: Case, actor: Account, owner: Account) -> None
 
 
 async def administrate(case: Case, actor: Account, owner: Account) -> None:
-    response = await actor.auth.client.post(
-        f"/api/v1/admin/users/{owner.tokens['user']['id']}/roles",
-        json={"role": "moderator"},
-        headers={"Idempotency-Key": str(uuid4()), **actor.headers},
-    )
+    data: dict[str, str | bool]
+    match case.probe:
+        case "reference_data":
+            path = "/admin/reference-data/cities"
+            data = {
+                "kind": "cities",
+                "code": "minsk",
+                "name_ru": "Минск",
+                "name_en": "Minsk",
+                "timezone": "Europe/Minsk",
+            }
+        case "domains":
+            path = "/admin/reference-data/email-domains"
+            data = {
+                "kind": "email-domains",
+                "domain": "campus.example",
+                "account_type": "employee",
+                "active": True,
+            }
+        case "assign_role":
+            path = f"/admin/users/{owner.tokens['user']['id']}/roles"
+            data = {"role": "moderator"}
+        case _:
+            raise AssertionError(case.probe)
+    response = await call(actor, "POST", path, data)
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
@@ -496,15 +542,19 @@ async def audit_journal(case: Case, actor: Account, owner: Account) -> None:
     ],
 )
 async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
+    if case.probe in {"attached_chat", "attached_complaint"}:
+        await read_attached_chat(case, actor, owner)
+        return
     probes = {
         "publish_respond": publish_respond,
         "student_feed": student_feed,
         "finish_review": finish_review,
         "message": messaging,
         "administrate": administrate,
-        "complain_dispute_appeal": complain,
+        "complain_dispute_appeal": appeal if case.probe == "appeal" else complain,
         "hide": hide_content,
         "moderate": block_account if case.probe == "block" else moderate_complaint,
+        "review_appeal": review_appeal,
         "audit_dashboard_export": audit_journal,
     }
     await probes[case.action](case, actor, owner)

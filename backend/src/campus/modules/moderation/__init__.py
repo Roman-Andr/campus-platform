@@ -17,6 +17,9 @@ from campus.modules.moderation.complaints_api import (
     complaints_admin_router,
     complaints_router,
 )
+from campus.modules.moderation.conversation_api import (
+    router as conversation_admin_router,
+)
 from campus.modules.moderation.dispute_attachments import (
     DisputeAttachmentsInput,
     attach_dispute_photos,
@@ -50,9 +53,14 @@ from campus.modules.moderation.targets import (
     TargetInfo,
     register_target,
 )
+from campus.modules.moderation.user_history import (
+    AdminUserComplaintCase,
+    admin_user_complaint_cases,
+)
 
 __all__ = [
     "DISPUTE_ACTIONS_BY_KIND",
+    "AdminUserComplaintCase",
     "CaseDecision",
     "Complaint",
     "ComplaintCase",
@@ -70,11 +78,13 @@ __all__ = [
     "ReporterStanding",
     "TargetInfo",
     "admin_router",
+    "admin_user_complaint_cases",
     "appeals_admin_router",
     "appeals_router",
     "attach_dispute_photos",
     "complaints_admin_router",
     "complaints_router",
+    "conversation_admin_router",
     "decide_case",
     "disputes_admin_router",
     "disputes_router",

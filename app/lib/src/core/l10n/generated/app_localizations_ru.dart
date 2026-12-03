@@ -1678,6 +1678,30 @@ class AppLocalizationsRu extends AppLocalizations {
       'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.';
 
   @override
+  String get notificationSettingsThisDevice => 'На этом устройстве';
+
+  @override
+  String get notificationSettingsPushConsent => 'Содержимое push-уведомлений';
+
+  @override
+  String get notificationSettingsPushConsentDescription =>
+      'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.';
+
+  @override
+  String get notificationSettingsMutedChats => 'Отключённые чаты';
+
+  @override
+  String get notificationSettingsMutedChatsEmpty => 'Нет отключённых чатов';
+
+  @override
+  String get notificationSettingsMutedChatsDescription =>
+      'Здесь появятся чаты, для которых вы отключите уведомления.';
+
+  @override
+  String get notificationSettingsMutedChatsFailed =>
+      'Не удалось загрузить отключённые чаты';
+
+  @override
   String get notificationSettingsTitle => 'Настройки уведомлений';
 
   @override
@@ -1698,7 +1722,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get notificationSettingsQuietDescription =>
-      'В тихие часы вне приложения приходят только важные уведомления.';
+      'Важные уведомления включённых типов могут приходить и в тихие часы.';
 
   @override
   String get notificationSettingsQuietEnabled => 'Включить тихие часы';
@@ -1724,11 +1748,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Укажите разное время начала и окончания.';
 
   @override
-  String get notificationSettingsTypes => 'Типы уведомлений';
+  String get notificationSettingsTypes => 'Каналы доставки';
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.';
+      'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.';
 
   @override
   String get notificationSettingsSave => 'Сохранить изменения';
@@ -4301,6 +4325,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentCurrentDocuments => 'Действующие документы';
 
   @override
+  String get consentHistory => 'История согласий';
+
+  @override
+  String get consentHistoryLoading => 'Загрузка истории согласий';
+
+  @override
+  String get consentHistoryEmpty => 'Записей о согласиях пока нет';
+
+  @override
+  String get consentHistoryAccepted => 'Принято';
+
+  @override
+  String get consentHistoryRevoked => 'Отозвано';
+
+  @override
   String consentDocumentVersion(int version) {
     return 'Версия $version';
   }
@@ -5247,5 +5286,92 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String accountBlockCheckFailed(String message) {
     return 'Не удалось проверить статус аккаунта. $message';
+  }
+
+  @override
+  String get appealsTitle => 'Апелляции';
+
+  @override
+  String get appealsEmpty => 'Здесь нет решений, которые можно обжаловать.';
+
+  @override
+  String get appealTitle => 'Апелляция';
+
+  @override
+  String get appealOriginalDecision => 'Исходное решение';
+
+  @override
+  String get appealOriginalReason => 'Основание исходного решения';
+
+  @override
+  String get appealContentHide => 'Скрытие контента';
+
+  @override
+  String appealHiddenTarget(String target) {
+    return 'Скрытие контента: $target';
+  }
+
+  @override
+  String get appealAffiliationRevocation =>
+      'Отзыв подтверждения принадлежности';
+
+  @override
+  String get appealReasonUnavailable => 'Основание недоступно';
+
+  @override
+  String get appealOpenDecision => 'Обжаловать блокировку';
+
+  @override
+  String get appealYourReason => 'Ваше обоснование апелляции';
+
+  @override
+  String get appealReasonRequired => 'Укажите, почему вы обжалуете решение.';
+
+  @override
+  String get appealOnce =>
+      'На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.';
+
+  @override
+  String get appealSubmit => 'Подать апелляцию';
+
+  @override
+  String get appealUnavailable => 'Это решение или апелляция вам недоступны.';
+
+  @override
+  String get appealAlreadyFiled => 'На это решение уже подана апелляция.';
+
+  @override
+  String get appealView => 'Открыть апелляцию';
+
+  @override
+  String get appealPending => 'На рассмотрении';
+
+  @override
+  String get appealUpheld => 'Апелляция удовлетворена';
+
+  @override
+  String get appealDismissed => 'Апелляция отклонена';
+
+  @override
+  String get appealFinalReason => 'Обоснование окончательного решения';
+
+  @override
+  String appealFiledAt(String time) {
+    return 'Подана $time';
+  }
+
+  @override
+  String appealDecidedAt(String time) {
+    return 'Решение принято $time';
+  }
+
+  @override
+  String appealDeadline(String time) {
+    return 'Целевой срок рассмотрения: $time';
+  }
+
+  @override
+  String appealOverdue(String time) {
+    return 'Срок рассмотрения истёк $time';
   }
 }

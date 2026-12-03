@@ -4,11 +4,13 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/admin_dispute_detail_out.dart'
+    as models
+    show AdminDisputeDetailOut;
 import 'models/admin_list_disputes_order_by.dart'
     as models
     show AdminListDisputesOrderBy;
 import 'models/dispute_decision_input.dart' as models show DisputeDecisionInput;
-import 'models/dispute_detail_out.dart' as models show DisputeDetailOut;
 import 'models/dispute_kind.dart' as models show DisputeKind;
 import 'models/dispute_photo_out.dart' as models show DisputePhotoOut;
 import 'models/dispute_status.dart' as models show DisputeStatus;
@@ -74,7 +76,7 @@ class DisputesAdminClient {
   /// Admin Get Dispute
   ///
   /// One case with its parties, subject, chronology and resolution.
-  Future<models.DisputeDetailOut> adminGetDispute({
+  Future<models.AdminDisputeDetailOut> adminGetDispute({
     Map<String, Object?> extra = const {
       "openapi.security": [
         {"HTTPBearer": []},
@@ -102,7 +104,7 @@ class DisputesAdminClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return models.DisputeDetailOut.fromJson(
+    return models.AdminDisputeDetailOut.fromJson(
       response.data as Map<String, Object?>,
     );
   }
@@ -156,7 +158,7 @@ class DisputesAdminClient {
   ///
   /// The own-case mark of the audit journal is derived from the parties of
   /// the case, so a moderator deciding their own case is recorded as such.
-  Future<models.DisputeDetailOut> adminDecideDispute({
+  Future<models.AdminDisputeDetailOut> adminDecideDispute({
     Map<String, Object?> extra = const {
       "openapi.security": [
         {"HTTPBearer": []},
@@ -192,7 +194,7 @@ class DisputesAdminClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.DisputeDetailOut.fromJson(
+    return models.AdminDisputeDetailOut.fromJson(
       response.data as Map<String, Object?>,
     );
   }

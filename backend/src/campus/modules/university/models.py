@@ -12,7 +12,7 @@ from functools import cache
 from uuid import UUID
 from zoneinfo import available_timezones
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from campus.core.db import Entity, LocalizedName
@@ -57,7 +57,13 @@ class AccountType(StrEnum):
     EMPLOYEE = "employee"
 
 
-class City(LocalizedName, Entity):
+class ReferenceVersion:
+    """Revision checked by administrative writes while holding the row lock."""
+
+    version: Mapped[int] = mapped_column(server_default=text("1"))
+
+
+class City(ReferenceVersion, LocalizedName, Entity):
     """A campus city; times of its events are shown in its time zone."""
 
     __tablename__ = "university_city"
@@ -71,7 +77,7 @@ class City(LocalizedName, Entity):
         return check_timezone(timezone)
 
 
-class Dormitory(LocalizedName, Entity):
+class Dormitory(ReferenceVersion, LocalizedName, Entity):
     """A dormitory in a campus city."""
 
     __tablename__ = "university_dormitory"
@@ -89,7 +95,7 @@ class Dormitory(LocalizedName, Entity):
     code: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
 
 
-class Faculty(LocalizedName, Entity):
+class Faculty(ReferenceVersion, LocalizedName, Entity):
     """A faculty (or school) of the university in a campus city."""
 
     __tablename__ = "university_faculty"
@@ -107,7 +113,7 @@ class Faculty(LocalizedName, Entity):
     code: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
 
 
-class EmailDomain(Entity):
+class EmailDomain(ReferenceVersion, Entity):
     """An e-mail domain allowed to register; it sets the account type."""
 
     __tablename__ = "university_email_domain"
@@ -115,6 +121,7 @@ class EmailDomain(Entity):
         CheckConstraint(f"domain ~ '{DOMAIN_PATTERN}'", name="domain_format"),
     )
 
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
     domain: Mapped[str] = mapped_column(String(DOMAIN_MAX_LENGTH), unique=True)
     account_type: Mapped[AccountType] = mapped_column(
         Enum(

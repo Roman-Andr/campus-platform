@@ -3056,6 +3056,48 @@ abstract class AppLocalizations {
   /// **'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.'**
   String get notificationSettingsPushBlocked;
 
+  /// No description provided for @notificationSettingsThisDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве'**
+  String get notificationSettingsThisDevice;
+
+  /// No description provided for @notificationSettingsPushConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Содержимое push-уведомлений'**
+  String get notificationSettingsPushConsent;
+
+  /// No description provided for @notificationSettingsPushConsentDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.'**
+  String get notificationSettingsPushConsentDescription;
+
+  /// No description provided for @notificationSettingsMutedChats.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключённые чаты'**
+  String get notificationSettingsMutedChats;
+
+  /// No description provided for @notificationSettingsMutedChatsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет отключённых чатов'**
+  String get notificationSettingsMutedChatsEmpty;
+
+  /// No description provided for @notificationSettingsMutedChatsDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь появятся чаты, для которых вы отключите уведомления.'**
+  String get notificationSettingsMutedChatsDescription;
+
+  /// No description provided for @notificationSettingsMutedChatsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить отключённые чаты'**
+  String get notificationSettingsMutedChatsFailed;
+
   /// No description provided for @notificationSettingsTitle.
   ///
   /// In ru, this message translates to:
@@ -3095,7 +3137,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsQuietDescription.
   ///
   /// In ru, this message translates to:
-  /// **'В тихие часы вне приложения приходят только важные уведомления.'**
+  /// **'Важные уведомления включённых типов могут приходить и в тихие часы.'**
   String get notificationSettingsQuietDescription;
 
   /// No description provided for @notificationSettingsQuietEnabled.
@@ -3137,13 +3179,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsTypes.
   ///
   /// In ru, this message translates to:
-  /// **'Типы уведомлений'**
+  /// **'Каналы доставки'**
   String get notificationSettingsTypes;
 
   /// No description provided for @notificationSettingsTypesDescription.
   ///
   /// In ru, this message translates to:
-  /// **'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.'**
+  /// **'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.'**
   String get notificationSettingsTypesDescription;
 
   /// No description provided for @notificationSettingsSave.
@@ -7556,6 +7598,36 @@ abstract class AppLocalizations {
   /// **'Действующие документы'**
   String get consentCurrentDocuments;
 
+  /// Heading for the user's recorded consent decisions.
+  ///
+  /// In ru, this message translates to:
+  /// **'История согласий'**
+  String get consentHistory;
+
+  /// Accessibility label while consent history is loading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка истории согласий'**
+  String get consentHistoryLoading;
+
+  /// Shown when the account has no recorded consent decisions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записей о согласиях пока нет'**
+  String get consentHistoryEmpty;
+
+  /// Action on an accepted consent or legal document.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято'**
+  String get consentHistoryAccepted;
+
+  /// Action on a revoked consent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отозвано'**
+  String get consentHistoryRevoked;
+
   /// Version of an individual legal document.
   ///
   /// In ru, this message translates to:
@@ -9169,6 +9241,156 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось проверить статус аккаунта. {message}'**
   String accountBlockCheckFailed(String message);
+
+  /// Appeals
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляции'**
+  String get appealsTitle;
+
+  /// There are no decisions to appeal here.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь нет решений, которые можно обжаловать.'**
+  String get appealsEmpty;
+
+  /// Appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция'**
+  String get appealTitle;
+
+  /// Original decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Исходное решение'**
+  String get appealOriginalDecision;
+
+  /// Reason for the original decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание исходного решения'**
+  String get appealOriginalReason;
+
+  /// Content hidden
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрытие контента'**
+  String get appealContentHide;
+
+  /// Hidden content: {target}
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрытие контента: {target}'**
+  String appealHiddenTarget(String target);
+
+  /// Affiliation revoked
+  ///
+  /// In ru, this message translates to:
+  /// **'Отзыв подтверждения принадлежности'**
+  String get appealAffiliationRevocation;
+
+  /// Reason unavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание недоступно'**
+  String get appealReasonUnavailable;
+
+  /// Appeal the block
+  ///
+  /// In ru, this message translates to:
+  /// **'Обжаловать блокировку'**
+  String get appealOpenDecision;
+
+  /// Your reasons for appealing
+  ///
+  /// In ru, this message translates to:
+  /// **'Ваше обоснование апелляции'**
+  String get appealYourReason;
+
+  /// Explain why you are appealing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите, почему вы обжалуете решение.'**
+  String get appealReasonRequired;
+
+  /// Each decision can be appealed once. The reviewer’s decision is final.
+  ///
+  /// In ru, this message translates to:
+  /// **'На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.'**
+  String get appealOnce;
+
+  /// File appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Подать апелляцию'**
+  String get appealSubmit;
+
+  /// This decision or appeal is unavailable to you.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это решение или апелляция вам недоступны.'**
+  String get appealUnavailable;
+
+  /// An appeal has already been filed for this decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'На это решение уже подана апелляция.'**
+  String get appealAlreadyFiled;
+
+  /// View appeal
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть апелляцию'**
+  String get appealView;
+
+  /// Under review
+  ///
+  /// In ru, this message translates to:
+  /// **'На рассмотрении'**
+  String get appealPending;
+
+  /// Appeal upheld
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция удовлетворена'**
+  String get appealUpheld;
+
+  /// Appeal dismissed
+  ///
+  /// In ru, this message translates to:
+  /// **'Апелляция отклонена'**
+  String get appealDismissed;
+
+  /// Reason for the final decision
+  ///
+  /// In ru, this message translates to:
+  /// **'Обоснование окончательного решения'**
+  String get appealFinalReason;
+
+  /// Filed {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Подана {time}'**
+  String appealFiledAt(String time);
+
+  /// Decided {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Решение принято {time}'**
+  String appealDecidedAt(String time);
+
+  /// Target review date: {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Целевой срок рассмотрения: {time}'**
+  String appealDeadline(String time);
+
+  /// Review overdue since {time}
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок рассмотрения истёк {time}'**
+  String appealOverdue(String time);
 }
 
 class _AppLocalizationsDelegate

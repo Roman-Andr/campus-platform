@@ -2021,6 +2021,20 @@
   "@notificationSettingsPushAllowed": {},
   "notificationSettingsPushBlocked": "Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.",
   "@notificationSettingsPushBlocked": {},
+  "notificationSettingsThisDevice": "На этом устройстве",
+  "@notificationSettingsThisDevice": {},
+  "notificationSettingsPushConsent": "Содержимое push-уведомлений",
+  "@notificationSettingsPushConsent": {},
+  "notificationSettingsPushConsentDescription": "Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.",
+  "@notificationSettingsPushConsentDescription": {},
+  "notificationSettingsMutedChats": "Отключённые чаты",
+  "@notificationSettingsMutedChats": {},
+  "notificationSettingsMutedChatsEmpty": "Нет отключённых чатов",
+  "@notificationSettingsMutedChatsEmpty": {},
+  "notificationSettingsMutedChatsDescription": "Здесь появятся чаты, для которых вы отключите уведомления.",
+  "@notificationSettingsMutedChatsDescription": {},
+  "notificationSettingsMutedChatsFailed": "Не удалось загрузить отключённые чаты",
+  "@notificationSettingsMutedChatsFailed": {},
   "notificationSettingsTitle": "Настройки уведомлений",
   "@notificationSettingsTitle": {},
   "notificationSettingsChatTitle": "Уведомления чата",
@@ -2033,7 +2047,7 @@
   "@notificationSettingsMute": {},
   "notificationSettingsQuiet": "Тихие часы",
   "@notificationSettingsQuiet": {},
-  "notificationSettingsQuietDescription": "В тихие часы вне приложения приходят только важные уведомления.",
+  "notificationSettingsQuietDescription": "Важные уведомления включённых типов могут приходить и в тихие часы.",
   "@notificationSettingsQuietDescription": {},
   "notificationSettingsQuietEnabled": "Включить тихие часы",
   "@notificationSettingsQuietEnabled": {},
@@ -2059,9 +2073,9 @@
   },
   "notificationSettingsEqualTimes": "Укажите разное время начала и окончания.",
   "@notificationSettingsEqualTimes": {},
-  "notificationSettingsTypes": "Типы уведомлений",
+  "notificationSettingsTypes": "Каналы доставки",
   "@notificationSettingsTypes": {},
-  "notificationSettingsTypesDescription": "Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.",
+  "notificationSettingsTypesDescription": "Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.",
   "@notificationSettingsTypesDescription": {},
   "notificationSettingsSave": "Сохранить изменения",
   "@notificationSettingsSave": {},
@@ -4058,6 +4072,26 @@
   "@consentCurrentDocuments": {
     "description": "Heading for the current versions of legal documents."
   },
+  "consentHistory": "История согласий",
+  "@consentHistory": {
+    "description": "Heading for the user's recorded consent decisions."
+  },
+  "consentHistoryLoading": "Загрузка истории согласий",
+  "@consentHistoryLoading": {
+    "description": "Accessibility label while consent history is loading."
+  },
+  "consentHistoryEmpty": "Записей о согласиях пока нет",
+  "@consentHistoryEmpty": {
+    "description": "Shown when the account has no recorded consent decisions."
+  },
+  "consentHistoryAccepted": "Принято",
+  "@consentHistoryAccepted": {
+    "description": "Action on an accepted consent or legal document."
+  },
+  "consentHistoryRevoked": "Отозвано",
+  "@consentHistoryRevoked": {
+    "description": "Action on a revoked consent."
+  },
   "consentDocumentVersion": "Версия {version}",
   "@consentDocumentVersion": {
     "description": "Version of an individual legal document.",
@@ -4913,6 +4947,131 @@
   "@accountBlockCheckFailed": {
     "placeholders": {
       "message": {
+        "type": "String"
+      }
+    }
+  },
+  "appealsTitle": "Апелляции",
+  "@appealsTitle": {
+    "description": "Appeals"
+  },
+  "appealsEmpty": "Здесь нет решений, которые можно обжаловать.",
+  "@appealsEmpty": {
+    "description": "There are no decisions to appeal here."
+  },
+  "appealTitle": "Апелляция",
+  "@appealTitle": {
+    "description": "Appeal"
+  },
+  "appealOriginalDecision": "Исходное решение",
+  "@appealOriginalDecision": {
+    "description": "Original decision"
+  },
+  "appealOriginalReason": "Основание исходного решения",
+  "@appealOriginalReason": {
+    "description": "Reason for the original decision"
+  },
+  "appealContentHide": "Скрытие контента",
+  "@appealContentHide": {
+    "description": "Content hidden"
+  },
+  "appealHiddenTarget": "Скрытие контента: {target}",
+  "@appealHiddenTarget": {
+    "description": "Hidden content: {target}",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "appealAffiliationRevocation": "Отзыв подтверждения принадлежности",
+  "@appealAffiliationRevocation": {
+    "description": "Affiliation revoked"
+  },
+  "appealReasonUnavailable": "Основание недоступно",
+  "@appealReasonUnavailable": {
+    "description": "Reason unavailable"
+  },
+  "appealOpenDecision": "Обжаловать блокировку",
+  "@appealOpenDecision": {
+    "description": "Appeal the block"
+  },
+  "appealYourReason": "Ваше обоснование апелляции",
+  "@appealYourReason": {
+    "description": "Your reasons for appealing"
+  },
+  "appealReasonRequired": "Укажите, почему вы обжалуете решение.",
+  "@appealReasonRequired": {
+    "description": "Explain why you are appealing."
+  },
+  "appealOnce": "На каждое решение можно подать одну апелляцию. Решение по апелляции окончательное.",
+  "@appealOnce": {
+    "description": "Each decision can be appealed once. The reviewer’s decision is final."
+  },
+  "appealSubmit": "Подать апелляцию",
+  "@appealSubmit": {
+    "description": "File appeal"
+  },
+  "appealUnavailable": "Это решение или апелляция вам недоступны.",
+  "@appealUnavailable": {
+    "description": "This decision or appeal is unavailable to you."
+  },
+  "appealAlreadyFiled": "На это решение уже подана апелляция.",
+  "@appealAlreadyFiled": {
+    "description": "An appeal has already been filed for this decision."
+  },
+  "appealView": "Открыть апелляцию",
+  "@appealView": {
+    "description": "View appeal"
+  },
+  "appealPending": "На рассмотрении",
+  "@appealPending": {
+    "description": "Under review"
+  },
+  "appealUpheld": "Апелляция удовлетворена",
+  "@appealUpheld": {
+    "description": "Appeal upheld"
+  },
+  "appealDismissed": "Апелляция отклонена",
+  "@appealDismissed": {
+    "description": "Appeal dismissed"
+  },
+  "appealFinalReason": "Обоснование окончательного решения",
+  "@appealFinalReason": {
+    "description": "Reason for the final decision"
+  },
+  "appealFiledAt": "Подана {time}",
+  "@appealFiledAt": {
+    "description": "Filed {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealDecidedAt": "Решение принято {time}",
+  "@appealDecidedAt": {
+    "description": "Decided {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealDeadline": "Целевой срок рассмотрения: {time}",
+  "@appealDeadline": {
+    "description": "Target review date: {time}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appealOverdue": "Срок рассмотрения истёк {time}",
+  "@appealOverdue": {
+    "description": "Review overdue since {time}",
+    "placeholders": {
+      "time": {
         "type": "String"
       }
     }

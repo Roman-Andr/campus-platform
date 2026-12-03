@@ -181,7 +181,7 @@ async def block_account(  # noqa: PLR0913 - sanction context
     # Disconnect before committing while the exclusive access lock fences
     # the connect proxy. Ordinary session events also retry the disconnect.
     await disconnect_user(settings, user_id)
-    await revoke_user_sessions(request, session, user_id)
+    await revoke_user_sessions(request, session, user_id, block_id=block.id)
     return block
 
 
@@ -267,18 +267,46 @@ async def lift_block(session: AsyncSession, decision_id: UUID) -> None:
 async def restore_hidden_content(
     session: AsyncSession, decision: AuditRecord, reviewer_id: UUID
 ) -> None:
-    adapter = target_adapter(decision.object_type)
-    assert decision.object_id is not None  # noqa: S101 - required for a hide decision
-    case_id = (decision.details or {}).get("case_id")
+    complaint_decision = decision.object_type == "complaint_case"
+    case_id = (
+        decision.object_id
+        if complaint_decision
+        else (decision.details or {}).get("case_id")
+    )
     if case_id is None:
-        await adapter.restore_sanction(
-            session, decision.object_id, reviewer_id, decision.id
-        )
+        adapter = target_adapter(decision.object_type)
+        if decision.object_id is not None:
+            await adapter.restore_sanction(
+                session, decision.object_id, reviewer_id, decision.id
+            )
         return
-    case = await session.get(ComplaintCase, UUID(case_id), with_for_update=True)
-    if case is not None and case.status == ComplaintCaseStatus.OPEN:
-        await adapter.restore(session, decision.object_id, reviewer_id)
-        case.hidden_at = None
-        case.hide_source = None
-        case.hidden_by_id = None
-        case.version += 1
+    case = await session.get(ComplaintCase, UUID(str(case_id)))
+    if case is None:
+        return
+    await _advisory_lock(
+        session, f"complaint-target:{case.target_type}:{case.target_id}"
+    )
+    case = await session.get(
+        ComplaintCase, case.id, with_for_update=True, populate_existing=True
+    )
+    status = (
+        ComplaintCaseStatus.UPHELD if complaint_decision else ComplaintCaseStatus.OPEN
+    )
+    if (
+        case is None
+        or case.status != status
+        or case.hidden_at is None
+        or case.hidden_at > decision.occurred_at
+    ):
+        return
+    newer = await _open_case(session, case.target_type, case.target_id)
+    if newer is not None and newer.id != case.id and newer.hidden_at is not None:
+        return
+    if not await target_adapter(case.target_type).restore(
+        session, case.target_id, reviewer_id
+    ):
+        return
+    case.hidden_at = None
+    case.hide_source = None
+    case.hidden_by_id = None
+    case.version += 1

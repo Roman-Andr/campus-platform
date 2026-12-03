@@ -8,6 +8,7 @@ enum ProblemCodeValue {
   affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
   affiliationStateConflict("affiliation_state_conflict"),
+  appealActionInvalid("appeal_action_invalid"),
   appealDecided("appeal_decided"),
   appealExists("appeal_exists"),
   badRequest("bad_request"),
@@ -139,6 +140,8 @@ enum ProblemCodeValue {
   meetingTimeInvalid("meeting_time_invalid"),
   methodNotAllowed("method_not_allowed"),
   moderationHideUnavailable("moderation_hide_unavailable"),
+  moderationHistoryChanged("moderation_history_changed"),
+  moderationPhotoUnavailable("moderation_photo_unavailable"),
   nameChangeTooSoon("name_change_too_soon"),
   noShowClosed("no_show_closed"),
   noShowForbidden("no_show_forbidden"),
@@ -192,6 +195,13 @@ enum ProblemCodeValue {
   realtimeDisconnectUnavailable("realtime_disconnect_unavailable"),
   realtimeHistoryLost("realtime_history_lost"),
   realtimeUnavailable("realtime_unavailable"),
+  referenceCityFixed("reference_city_fixed"),
+  referenceCityUnknown("reference_city_unknown"),
+  referenceDomainFixed("reference_domain_fixed"),
+  referenceDuplicate("reference_duplicate"),
+  referenceInUse("reference_in_use"),
+  referenceKindMismatch("reference_kind_mismatch"),
+  referenceStale("reference_stale"),
   refreshTokenInvalid("refresh_token_invalid"),
   registrationRequired("registration_required"),
   reviewExists("review_exists"),
@@ -250,6 +260,9 @@ sealed class ProblemCode {
   );
   static const affiliationStateConflict = ProblemCodeKnown(
     ProblemCodeValue.affiliationStateConflict,
+  );
+  static const appealActionInvalid = ProblemCodeKnown(
+    ProblemCodeValue.appealActionInvalid,
   );
   static const appealDecided = ProblemCodeKnown(ProblemCodeValue.appealDecided);
   static const appealExists = ProblemCodeKnown(ProblemCodeValue.appealExists);
@@ -608,6 +621,12 @@ sealed class ProblemCode {
   static const moderationHideUnavailable = ProblemCodeKnown(
     ProblemCodeValue.moderationHideUnavailable,
   );
+  static const moderationHistoryChanged = ProblemCodeKnown(
+    ProblemCodeValue.moderationHistoryChanged,
+  );
+  static const moderationPhotoUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.moderationPhotoUnavailable,
+  );
   static const nameChangeTooSoon = ProblemCodeKnown(
     ProblemCodeValue.nameChangeTooSoon,
   );
@@ -746,6 +765,27 @@ sealed class ProblemCode {
   );
   static const realtimeUnavailable = ProblemCodeKnown(
     ProblemCodeValue.realtimeUnavailable,
+  );
+  static const referenceCityFixed = ProblemCodeKnown(
+    ProblemCodeValue.referenceCityFixed,
+  );
+  static const referenceCityUnknown = ProblemCodeKnown(
+    ProblemCodeValue.referenceCityUnknown,
+  );
+  static const referenceDomainFixed = ProblemCodeKnown(
+    ProblemCodeValue.referenceDomainFixed,
+  );
+  static const referenceDuplicate = ProblemCodeKnown(
+    ProblemCodeValue.referenceDuplicate,
+  );
+  static const referenceInUse = ProblemCodeKnown(
+    ProblemCodeValue.referenceInUse,
+  );
+  static const referenceKindMismatch = ProblemCodeKnown(
+    ProblemCodeValue.referenceKindMismatch,
+  );
+  static const referenceStale = ProblemCodeKnown(
+    ProblemCodeValue.referenceStale,
   );
   static const refreshTokenInvalid = ProblemCodeKnown(
     ProblemCodeValue.refreshTokenInvalid,

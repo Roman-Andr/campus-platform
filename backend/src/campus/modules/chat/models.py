@@ -162,6 +162,9 @@ class ChatReadState(Base):
         CheckConstraint(
             "last_read_sequence >= 0", name="last_read_sequence_non_negative"
         ),
+        CheckConstraint(
+            "confirmed_read_sequence >= 0", name="confirmed_read_sequence_non_negative"
+        ),
         Index("ix_chat_read_state_user_id", "user_id"),
     )
 
@@ -172,6 +175,8 @@ class ChatReadState(Base):
         ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
     )
     last_read_sequence: Mapped[int] = mapped_column(BigInteger, default=0)
+    # Explicit personal receipt. Legacy unread cursors are not evidence.
+    confirmed_read_sequence: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(default=clock.now)
 
 

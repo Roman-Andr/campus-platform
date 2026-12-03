@@ -48,6 +48,7 @@ from campus.modules.identity.official_lists import (
 from campus.modules.identity.panel import panel_session_expired
 from campus.modules.identity.profile import UserOutput, check_name, user_output
 from campus.modules.identity.restrictions import (
+    ACCOUNT_BLOCKED,
     AccountBlockInfo,
     active_block,
 )
@@ -175,7 +176,9 @@ async def request_sign_in_code(
 ) -> None:
     await rate_limit(request, data.email)
     domain = await session.scalar(
-        select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
+        select(EmailDomain).where(
+            EmailDomain.domain == data.email.rpartition("@")[2], EmailDomain.active
+        )
     )
     user = await lock_sign_in_account(session, data.email)
     if domain is None and user is None:
@@ -318,7 +321,9 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     settings: Settings = request.app.state.settings
     await rate_limit(request)
     domain = await session.scalar(
-        select(EmailDomain).where(EmailDomain.domain == data.email.rpartition("@")[2])
+        select(EmailDomain).where(
+            EmailDomain.domain == data.email.rpartition("@")[2], EmailDomain.active
+        )
     )
     if settings.affiliation_list_secret is not None:
         await lock_official_lists(session)
@@ -407,7 +412,19 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
     return await issue_tokens(session, device, user, settings)
 
 
-@router.post("/token/refresh", dependencies=[Depends(check_token_replay)])
+@router.post(
+    "/token/refresh",
+    dependencies=[Depends(check_token_replay)],
+    responses={
+        403: {
+            "model": Problem,
+            "description": "account_blocked: the current block revoked this session. "
+            "An unused, unexpired refresh token and its device ID confirm ownership. "
+            "detail is the reason and available_at is the end (omitted if indefinite). "
+            "This response issues no credentials.",
+        },
+    },
+)
 async def refresh_tokens(
     data: RefreshInput, request: Request, session: DbSession
 ) -> Tokens:
@@ -424,10 +441,10 @@ async def refresh_tokens(
         select(Session).where(Session.id == token.session_id).with_for_update()
     )
     await session.refresh(token)
-    if device is None or device.revoked_at:
+    if device is None:
         raise ProblemError(REFRESH_INVALID)
     # A web panel session also ends by its short lifetime and idle limit.
-    if (
+    invalid = (
         token.used_at is not None
         or token.expires_at <= clock.now()
         or device.device_id != data.device_id
@@ -435,7 +452,19 @@ async def refresh_tokens(
             device.platform == ClientPlatform.ADMIN
             and panel_session_expired(device, request.app.state.settings, clock.now())
         )
-    ):
+    )
+    if device.revoked_at is not None:
+        if not invalid and device.revoked_by_block_id is not None:
+            block = await active_block(session, device.user_id)
+            if block is not None and block.id == device.revoked_by_block_id:
+                raise ProblemError(
+                    ACCOUNT_BLOCKED,
+                    reason=block.reason,
+                    available_at=block.ends_at,
+                    headers={"Cache-Control": "no-store"},
+                )
+        raise ProblemError(REFRESH_INVALID)
+    if invalid:
         session_id = device.id
         # Release the row lock and the failed idempotency claim first.
         # Revocation must survive the error response's transaction rollback.

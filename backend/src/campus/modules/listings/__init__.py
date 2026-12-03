@@ -46,6 +46,7 @@ from campus.modules.listings.payments import (
     payment_state,
     resolve_payment_claim,
     respond_payment,
+    revise_payment_claim,
     suspend_payment_claim,
 )
 from campus.modules.listings.retention import (
@@ -116,6 +117,10 @@ from campus.modules.listings.service import (
     validate_lesson_slot,
     waitlist_position,
 )
+from campus.modules.listings.user_history import (
+    AdminUserInteraction,
+    admin_user_interactions,
+)
 
 __all__ = [
     "ARCHIVED",
@@ -133,6 +138,7 @@ __all__ = [
     "RESERVATION_KINDS",
     "TRANSITIONS",
     "TYPE_POLICIES",
+    "AdminUserInteraction",
     "ArchivePurger",
     "AttendanceMode",
     "Audience",
@@ -170,6 +176,7 @@ __all__ = [
     "accepted_between",
     "active_offer",
     "active_waitlist",
+    "admin_user_interactions",
     "append_event",
     "apply_listing_sanction",
     "attach_previews",
@@ -215,6 +222,7 @@ __all__ = [
     "resolve_payment_claim",
     "respond_payment",
     "return_reminder_key",
+    "revise_payment_claim",
     "router",
     "schedule_return_reminder",
     "shared_interaction",

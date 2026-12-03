@@ -7,15 +7,34 @@ from uuid import UUID
 
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func, or_, select
+from sqlalchemy import (
+    CheckConstraint,
+    ColumnElement,
+    ForeignKey,
+    Index,
+    String,
+    and_,
+    func,
+    or_,
+    select,
+)
+from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Bundle, Mapped, mapped_column
 
 from campus.core import clock
 from campus.core.audit import REASON_MAX_LENGTH
+from campus.core.config import Settings
 from campus.core.db import Entity
 from campus.core.i18n import N_
-from campus.core.web import Instant, ProblemError, ProblemType
+from campus.core.web import (
+    Instant,
+    Page,
+    PageParams,
+    ProblemError,
+    ProblemType,
+    paginate,
+)
 from campus.core.web.auth import UNAUTHORIZED, Principal
 from campus.modules.identity.models import Session
 
@@ -24,6 +43,8 @@ BLOCK_ACTION = "moderation.account.block"
 ALLOWED_WHILE_BLOCKED = frozenset(
     {
         "get_my_appeal",
+        "list_my_appeal_sources",
+        "get_my_appeal_source",
         "submit_appeal",
         "export_my_data",
         "delete_my_account",
@@ -57,13 +78,54 @@ class AccountBlockInfo(BaseModel):
     ends_at: Instant | None
 
 
+def _block_is_active(at: datetime) -> ColumnElement[bool]:
+    return and_(
+        AccountBlock.lifted_at.is_(None),
+        or_(AccountBlock.ends_at.is_(None), AccountBlock.ends_at > at),
+    )
+
+
+class AdminUserBlock(BaseModel):
+    decision_id: UUID
+    created_at: Instant
+    ends_at: Instant | None
+    lifted_at: Instant | None
+    active: bool
+
+
+async def admin_user_blocks(
+    session: AsyncSession, user_id: UUID, page: PageParams, settings: Settings
+) -> Page[AdminUserBlock]:
+    summary: Bundle[Row[object]] = Bundle(
+        "block_summary",
+        AccountBlock.decision_id,
+        AccountBlock.created_at,
+        AccountBlock.ends_at,
+        AccountBlock.lifted_at,
+        _block_is_active(clock.now()).label("active"),
+    )
+    query = (
+        select(summary)
+        .select_from(AccountBlock)
+        .where(AccountBlock.user_id == user_id)
+        .order_by(AccountBlock.created_at.desc(), AccountBlock.id.desc())
+    )
+    return await paginate(
+        session,
+        query,
+        page,
+        AdminUserBlock,
+        settings=settings,
+        context=f"admin-user-blocks:{user_id}",
+    )
+
+
 async def active_block(session: AsyncSession, user_id: UUID) -> AccountBlock | None:
     return await session.scalar(
         select(AccountBlock)
         .where(
             AccountBlock.user_id == user_id,
-            AccountBlock.lifted_at.is_(None),
-            or_(AccountBlock.ends_at.is_(None), AccountBlock.ends_at > clock.now()),
+            _block_is_active(clock.now()),
         )
         .order_by(AccountBlock.created_at.desc(), AccountBlock.id.desc())
         .limit(1)

@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AccountEmailsClient,
+        AdminUsersClient,
         AffiliationsClient,
         AppealsClient,
         AuthenticationClient,
@@ -21,6 +22,7 @@ import 'exports.dart'
         EventNoShowsClient,
         ListingsClient,
         LoansClient,
+        ModerationCorrespondenceClient,
         NoShowsClient,
         NotificationsClient,
         PhotosClient,
@@ -38,6 +40,7 @@ import 'exports.dart'
         ModerationClient,
         ModerationAdminClient,
         ModerationSanctionsClient,
+        ReferenceDataAdminClient,
         SystemClient,
         UniversityClient;
 
@@ -58,6 +61,9 @@ final class CampusApi {
 
   late final clients.AccountEmailsClient accountEmails =
       clients.AccountEmailsClient(_client);
+  late final clients.AdminUsersClient adminUsers = clients.AdminUsersClient(
+    _client,
+  );
   late final clients.AffiliationsClient affiliations =
       clients.AffiliationsClient(_client);
   late final clients.AppealsClient appeals = clients.AppealsClient(_client);
@@ -84,6 +90,8 @@ final class CampusApi {
       clients.EventNoShowsClient(_client);
   late final clients.ListingsClient listings = clients.ListingsClient(_client);
   late final clients.LoansClient loans = clients.LoansClient(_client);
+  late final clients.ModerationCorrespondenceClient moderationCorrespondence =
+      clients.ModerationCorrespondenceClient(_client);
   late final clients.NoShowsClient noShows = clients.NoShowsClient(_client);
   late final clients.NotificationsClient notifications =
       clients.NotificationsClient(_client);
@@ -112,6 +120,8 @@ final class CampusApi {
       clients.ModerationAdminClient(_client);
   late final clients.ModerationSanctionsClient moderationSanctions =
       clients.ModerationSanctionsClient(_client);
+  late final clients.ReferenceDataAdminClient referenceDataAdmin =
+      clients.ReferenceDataAdminClient(_client);
   late final clients.SystemClient system = clients.SystemClient(_client);
   late final clients.UniversityClient university = clients.UniversityClient(
     _client,

@@ -7,7 +7,11 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 import 'models/appeal_decision_input.dart' as models show AppealDecisionInput;
 import 'models/appeal_input.dart' as models show AppealInput;
 import 'models/appeal_output.dart' as models show AppealOutput;
+import 'models/appeal_source_output.dart' as models show AppealSourceOutput;
 import 'models/page_appeal_output.dart' as models show PageAppealOutput;
+import 'models/page_appeal_source_output.dart'
+    as models
+    show PageAppealSourceOutput;
 import 'models/panel_appeal_output.dart' as models show PanelAppealOutput;
 
 class AppealsClient {
@@ -133,6 +137,84 @@ class AppealsClient {
       cancelToken: cancelToken,
     );
     return models.AppealOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// List My Appeal Sources
+  ///
+  /// Discover only the original appealable decisions affecting the caller.
+  Future<models.PageAppealSourceOutput> listMyAppealSources({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/appeals/decisions",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAppealSourceOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Get My Appeal Source
+  ///
+  /// Read an eligible decision without exposing reporters or private evidence.
+  Future<models.AppealSourceOutput> getMyAppealSource({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String decisionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(decisionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/appeals/decisions/" + Uri.encodeComponent(decisionId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AppealSourceOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Submit Appeal
