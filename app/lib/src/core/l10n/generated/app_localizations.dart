@@ -7550,6 +7550,36 @@ abstract class AppLocalizations {
   /// **'Действующие документы'**
   String get consentCurrentDocuments;
 
+  /// Heading for the user's recorded consent decisions.
+  ///
+  /// In ru, this message translates to:
+  /// **'История согласий'**
+  String get consentHistory;
+
+  /// Accessibility label while consent history is loading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка истории согласий'**
+  String get consentHistoryLoading;
+
+  /// Shown when the account has no recorded consent decisions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записей о согласиях пока нет'**
+  String get consentHistoryEmpty;
+
+  /// Action on an accepted consent or legal document.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято'**
+  String get consentHistoryAccepted;
+
+  /// Action on a revoked consent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отозвано'**
+  String get consentHistoryRevoked;
+
   /// Version of an individual legal document.
   ///
   /// In ru, this message translates to:
