@@ -5507,4 +5507,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Review overdue since $time';
   }
+
+  @override
+  String get dataExportTitle => 'Export my data';
+
+  @override
+  String get dataExportDescription =>
+      'Request a JSON archive of your Campus data. We’ll email you when it’s ready.';
+
+  @override
+  String get dataExportRequest => 'Request export';
+
+  @override
+  String get dataExportRefresh => 'Refresh status';
+
+  @override
+  String get dataExportEmpty => 'You have no export requests yet.';
+
+  @override
+  String get dataExportPending => 'Preparing your archive';
+
+  @override
+  String get dataExportReady => 'Ready to download';
+
+  @override
+  String get dataExportFailed =>
+      'Export failed. You can request a new archive.';
+
+  @override
+  String get dataExportExpired => 'Archive expired';
+
+  @override
+  String get dataExportUnknown => 'Status unavailable';
+
+  @override
+  String dataExportAvailableUntil(String date) {
+    return 'Available until $date';
+  }
+
+  @override
+  String get dataExportDownload => 'Download JSON';
+
+  @override
+  String get dataExportDownloadFailed =>
+      'Could not open the download link. Try again.';
+
+  @override
+  String get dataExportLoadMore => 'Show earlier exports';
 }

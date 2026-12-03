@@ -16,6 +16,7 @@ import 'exports.dart'
         ComplaintsAdminClient,
         ConfirmationCodeClient,
         ConsentsClient,
+        DataExportsClient,
         DeviceKeysClient,
         DisputesClient,
         DisputesAdminClient,
@@ -81,6 +82,9 @@ final class CampusApi {
   late final clients.ConfirmationCodeClient confirmationCode =
       clients.ConfirmationCodeClient(_client);
   late final clients.ConsentsClient consents = clients.ConsentsClient(_client);
+  late final clients.DataExportsClient dataExports = clients.DataExportsClient(
+    _client,
+  );
   late final clients.DeviceKeysClient deviceKeys = clients.DeviceKeysClient(
     _client,
   );
