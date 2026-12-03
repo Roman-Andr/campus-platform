@@ -7,6 +7,7 @@ import '../../features/home/presentation/create_actions_sheet.dart';
 import '../design_system/components/components.dart';
 import '../design_system/foundations/tokens.dart';
 import '../l10n/l10n.dart';
+import 'compact_navigation_bar.dart';
 import 'destinations.dart';
 
 /// Presentation container; go_router owns the independent branch navigators.
@@ -34,33 +35,6 @@ class AppShell extends StatelessWidget {
     final l10n = context.l10n;
     const destinations = CampusDestination.values;
     final index = navigationShell.currentIndex;
-    final colors = Theme.of(context).colorScheme;
-    Widget destination(CampusDestination item) => Expanded(
-      child: Semantics(
-        key: ValueKey('shell-${item.name}'),
-        selected: index == item.index,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
-            minimumSize: const Size(0, CampusGeometry.target),
-            foregroundColor: index == item.index
-                ? colors.onSecondaryContainer
-                : null,
-            backgroundColor: index == item.index
-                ? colors.secondaryContainer
-                : null,
-          ),
-          onPressed: () => navigationShell.goBranch(item.index),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(index == item.index ? item.selectedIcon : item.icon),
-              Text(item.label(l10n), textAlign: TextAlign.center),
-            ],
-          ),
-        ),
-      ),
-    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= CampusGeometry.railBreakpoint;
@@ -119,80 +93,13 @@ class AppShell extends StatelessWidget {
           ),
           bottomNavigationBar: wide
               ? null
-              : Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.all(CampusSpace.xs),
-                      child: Row(
-                        children: [
-                          destination(destinations[0]),
-                          destination(destinations[1]),
-                          Expanded(
-                            child: _CompactCreateButton(
-                              label: l10n.shellCreate,
-                              onPressed: () => _create(context),
-                            ),
-                          ),
-                          destination(destinations[2]),
-                          destination(destinations[3]),
-                        ],
-                      ),
-                    ),
-                  ),
+              : CompactNavigationBar(
+                  selectedIndex: index,
+                  onSelect: navigationShell.goBranch,
+                  onCreate: () => _create(context),
                 ),
         );
       },
-    );
-  }
-}
-
-class _CompactCreateButton extends StatelessWidget {
-  const _CompactCreateButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: TextButton(
-        key: const Key('shell-create'),
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
-          minimumSize: const Size(0, CampusGeometry.target),
-          foregroundColor: colors.onSurface,
-        ),
-        onPressed: onPressed,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DecoratedBox(
-              decoration: ShapeDecoration(
-                color: colors.primary,
-                shape: const StadiumBorder(),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.sm),
-                child: Icon(Icons.add, color: colors.onPrimary),
-              ),
-            ),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
