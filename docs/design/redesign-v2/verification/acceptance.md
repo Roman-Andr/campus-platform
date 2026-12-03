@@ -70,7 +70,10 @@ picker. It covers listing photos. Chat photos have separate fixture coverage.
 ## Physical Android acceptance
 
 - [ ] Install the candidate APK configured for the test stand. Use
-  synthetic accounts and a second client for two-party workflows. Log
+  synthetic accounts and a second client for two-party workflows. The
+  API URL is compiled into the APK. Use a build with the stand URL set
+  through `CAMPUS_API_URL` or forward the API over USB for a build
+  using `localhost:8000`. Log
   device model, Android release and SDK, APK build/SHA, locale, system
   font scale, viewport, palette, brightness and reduced-motion setting.
 - [ ] Start with sign-in and an incorrect code, onboarding, the consent
