@@ -720,7 +720,7 @@ def interaction_start(listing: Listing, interaction: Interaction) -> datetime | 
 def normalized_cancellation_reason(
     reason: str | None, settings: Settings, *, required: bool
 ) -> str | None:
-    """Strip an author's reason; require it for a listing with accepted people."""
+    """Normalize a cancellation reason using the configured length limit."""
     text = (reason or "").strip()
     if not text:
         if required:
@@ -3045,6 +3045,9 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     if target == InteractionStatus.CANCELLED:
         event_details["late"] = late
         event_details["after_acceptance"] = previous == InteractionStatus.ACCEPTED
+    event_reason = reason if target == InteractionStatus.NO_SHOW else None
+    if target == InteractionStatus.CANCELLED:
+        event_reason = interaction.cancellation_reason
     record(
         session,
         listing,
@@ -3052,9 +3055,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         action,
         previous,
         interaction,
-        # A no-show journal keeps the participant's reason; the other
-        # transitions store their explanations in the details.
-        reason=reason if target == InteractionStatus.NO_SHOW else sanction_reason,
+        reason=event_reason,
         details=event_details or None,
         offline_qr=offline_qr,
     )

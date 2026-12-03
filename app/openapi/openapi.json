@@ -34074,6 +34074,23 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Data",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EventNoShowVoteInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -42275,6 +42292,19 @@
             "title": "Voted",
             "description": "Whether the requester has already voted."
           },
+          "own_vote_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Own Vote Reason",
+            "description": "Only the requesting voter's explanation."
+          },
+          "vote_reason_max_length": {
+            "type": "integer",
+            "title": "Vote Reason Max Length",
+            "description": "Maximum reason length."
+          },
           "server_time": {
             "type": "string",
             "format": "date-time",
@@ -42299,9 +42329,25 @@
           "can_vote",
           "can_dispute",
           "voted",
+          "vote_reason_max_length",
           "server_time"
         ],
         "title": "EventNoShowOutput"
+      },
+      "EventNoShowVoteInput": {
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Reason",
+            "description": "An optional explanation visible only to the voter."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EventNoShowVoteInput"
       },
       "EventOutput": {
         "properties": {
@@ -42862,6 +42908,10 @@
             "type": "boolean",
             "title": "Late"
           },
+          "reason_max_length": {
+            "type": "integer",
+            "title": "Reason Max Length"
+          },
           "requires_approval": {
             "type": "boolean",
             "title": "Requires Approval",
@@ -42881,7 +42931,8 @@
         "type": "object",
         "required": [
           "allowed",
-          "late"
+          "late",
+          "reason_max_length"
         ],
         "title": "InteractionCancellationPreview",
         "description": "What a participant sees before cancelling an accepted interaction."
@@ -50075,7 +50126,6 @@
               "string",
               "null"
             ],
-            "maxLength": 500,
             "title": "Reason"
           }
         },

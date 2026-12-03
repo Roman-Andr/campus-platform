@@ -210,6 +210,10 @@ String eventNoShowFailureMessage(
   String Function(DateTime instant)? cityTime,
 }) => switch (ApiFailure.from(error)) {
   ProblemFailure(
+    code: ProblemCodeKnown(value: ProblemCodeValue.noShowReasonInvalid),
+  ) =>
+    l.noShowReasonInvalid,
+  ProblemFailure(
     code: ProblemCodeKnown(value: ProblemCodeValue.eventNoShowNotRegistered),
   ) =>
     l.eventNoShowNotRegistered,
