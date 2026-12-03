@@ -141,7 +141,7 @@ async def test_documents_are_public_localized_and_seed_is_repeatable(
     en = (
         await auth.client.get("/api/v1/documents", headers={"Accept-Language": "en"})
     ).json()
-    assert len(ru) == len(en) == 4
+    assert len(ru) == len(en) == 5
     assert {d["kind"] for d in ru} == set(DocumentKind)
     assert all(
         r["id"] == e["id"] and r["text"] != e["text"] and r["published_at"]
@@ -150,7 +150,7 @@ async def test_documents_are_public_localized_and_seed_is_repeatable(
     await changed_rules(auth)
     await seed_documents(auth.db)
     await auth.db.commit()
-    assert await auth.db.scalar(select(func.count()).select_from(DocumentVersion)) == 5
+    assert await auth.db.scalar(select(func.count()).select_from(DocumentVersion)) == 6
     assert "Новые правила" in [d["text"] for d in await documents(auth)]
 
 
@@ -258,7 +258,9 @@ async def test_history_pages_retain_old_versions_and_tied_decisions(auth: Auth) 
         assert third["next_page"] is None
         registration = second["items"] + third["items"]
         assert len(registration) == 4
-        assert {entry["kind"] for entry in registration} == set(DocumentKind)
+        assert {entry["kind"] for entry in registration} == set(DocumentKind) - {
+            DocumentKind.AI_PROVIDER
+        }
         assert all(
             entry["version"] == 1
             and entry["accepted"]

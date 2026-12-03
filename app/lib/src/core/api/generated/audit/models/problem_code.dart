@@ -10,6 +10,9 @@ enum ProblemCodeValue {
   affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
   affiliationStateConflict("affiliation_state_conflict"),
+  aiConsentRequired("ai-consent-required"),
+  aiQuotaExceeded("ai-quota-exceeded"),
+  aiUnavailable("ai-unavailable"),
   appealActionInvalid("appeal_action_invalid"),
   appealDecided("appeal_decided"),
   appealExists("appeal_exists"),
@@ -272,6 +275,13 @@ sealed class ProblemCode {
   static const affiliationStateConflict = ProblemCodeKnown(
     ProblemCodeValue.affiliationStateConflict,
   );
+  static const aiConsentRequired = ProblemCodeKnown(
+    ProblemCodeValue.aiConsentRequired,
+  );
+  static const aiQuotaExceeded = ProblemCodeKnown(
+    ProblemCodeValue.aiQuotaExceeded,
+  );
+  static const aiUnavailable = ProblemCodeKnown(ProblemCodeValue.aiUnavailable);
   static const appealActionInvalid = ProblemCodeKnown(
     ProblemCodeValue.appealActionInvalid,
   );

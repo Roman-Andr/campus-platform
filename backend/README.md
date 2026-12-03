@@ -1292,3 +1292,19 @@ report indicates how many details were omitted by the configured limit.
 The worker deletes the source after processing and the scheduler also cleans
 up at expiry. PostgreSQL retains HMACs for the current list and report metadata.
 Replacing a list does not revoke existing confirmations.
+
+### ИИ-шлюз
+
+Вызовы выполняются через `campus.modules.ai.AiGateway`. Модель для текста
+настраивается через `CAMPUS_AI_MODEL` (`openai:…` или `anthropic:…`), для
+эмбеддингов — через `CAMPUS_AI_EMBEDDING_MODEL` (`openai:…`). Пустой
+`CAMPUS_AI_MODEL` отключает шлюз целиком. Ключи передаются процессу из
+секретов `OPENAI_API_KEY` и `ANTHROPIC_API_KEY` для выбранных провайдеров.
+
+Текущая версия согласия `ai_provider_transfer` доступна в `GET /documents`.
+`PUT /me/consents/ai-provider` принимает `document_id` и `accepted`;
+для внешних провайдеров дополнительно требуется согласие на
+трансграничную передачу. Демо-версию документа добавляет `campus-seed`,
+для пилота оператор публикует свою версию. `GET /me/ai/usage` показывает
+остатки с учётом выполняющихся запросов. День определяется по часовому
+поясу города пользователя, месяц — по UTC.
