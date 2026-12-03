@@ -409,6 +409,21 @@ void main() {
     },
   );
 
+  testWidgets('a fixed share keeps payment and dispute actions together', (
+    tester,
+  ) async {
+    wide(tester);
+    english(tester);
+    final backend = PaymentBackend(status: 'claimed');
+    backend.now = backend.disputeAt;
+    final server = serverFor(backend, participantId);
+    await openPurchase(tester, server);
+
+    expect(byKey('purchase-payment-open'), findsOneWidget);
+    expect(byKey('payment-open-dispute'), findsOneWidget);
+    expect(byKey('purchase-leave-approval-required'), findsNothing);
+  });
+
   testWidgets(
     'organiser handles stale claims and keeps all three pickup confirmation modes',
     (tester) async {

@@ -16,6 +16,7 @@ import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
+import '../../features/disputes/presentation/dispute_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
 import '../../features/listings/presentation/event_no_show_screen.dart';
@@ -52,7 +53,7 @@ import '../../features/sessions/presentation/devices_screen.dart';
 import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
-import '../api/api_client.dart' show AreaKind;
+import '../api/api_client.dart' show AreaKind, DisputeDetailOut;
 import '../api/client_update.dart';
 import '../auth/auth_session.dart';
 import '../design_system/motion/campus_motion.dart';
@@ -123,6 +124,8 @@ abstract final class AppRoutes {
   static const userReviewsPath = '/users/:userId/reviews';
 
   /// The published reviews about [userId].
+  static String disputeOf(String id) => '/disputes/${Uri.encodeComponent(id)}';
+
   static String userReviewsOf(String userId) =>
       '/users/${Uri.encodeComponent(userId)}/reviews';
 
@@ -398,6 +401,15 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.affiliationRoster,
         builder: (context, state) => const HeadmanRosterScreen(),
+      ),
+      GoRoute(
+        path: '/disputes/:id',
+        builder: (context, state) => DisputeScreen(
+          id: state.pathParameters['id']!,
+          opened: state.extra is DisputeDetailOut
+              ? state.extra as DisputeDetailOut
+              : null,
+        ),
       ),
       GoRoute(
         path: AppRoutes.complaints,

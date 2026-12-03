@@ -13,7 +13,9 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/realtime/realtime_status_view.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
+import '../../disputes/presentation/dispute_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listings.dart';
 import '../application/no_show.dart';
@@ -202,7 +204,7 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
   }
 
   Future<void> _refresh() async {
-    await ref.read(_provider.notifier).sync();
+    if (mounted) await ref.read(_provider.notifier).sync();
   }
 
   Future<void> _submit(NoShowOutput state) async {
@@ -216,7 +218,7 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     // The same reason keeps the same key while the user repeats the attempt,
     // so a repeat after a dropped connection is applied once by the server.
     final intent = 'no-show:${state.interactionId}:$reason';
-    final answer = state.status == InteractionStatus.noShow;
+
     setState(() {
       _busy = true;
       _error = null;
@@ -231,7 +233,7 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
       _reasonController.clear();
       refreshInteractionLists(ref);
       setState(() {
-        _message = answer ? l.noShowAnswerDone : l.noShowMarkedDone;
+        _message = l.noShowMarkedDone;
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -297,12 +299,9 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     final cityTime = noShowCityTime(listing, l);
     final phase = noShowPhase(state);
     final accepted = state.status == InteractionStatus.accepted;
-    final marked = state.status == InteractionStatus.noShow;
+    final kind = interactionDisputeKind(state, me);
     final mine = state.marks.any((mark) => mark.reporterId == me);
-    // The answer window of a mark runs from the moment it was made, which can
-    // be after `auto_after`; only the first mark depends on the mark window.
-    final canSubmit =
-        state.canMark && (accepted ? phase == NoShowPhase.open : marked);
+    final canSubmit = state.canMark && accepted && phase == NoShowPhase.open;
     final dispute = switch (state.dispute) {
       final NoShowDisputeOutput value => value,
       _ => null,
@@ -387,8 +386,26 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
             ),
           },
         ],
+        if (dispute != null)
+          TextButton.icon(
+            onPressed: () => context.push(AppRoutes.disputeOf(dispute.id)),
+            icon: const Icon(Icons.history),
+            label: Text(l.disputeView),
+          ),
         if (canSubmit)
-          _form(state, config, l, answer: marked)
+          _form(state, config, l)
+        else if (kind != null)
+          OutlinedButton(
+            key: const Key('no-show-open-dispute'),
+            onPressed: () => openDisputeForm(
+              context,
+              listing: listing,
+              interactionId: state.interactionId,
+              kind: kind,
+              reloadSubject: _refresh,
+            ),
+            child: Text(l.disputeOpen),
+          )
         else if (mine)
           Text(l.noShowAlreadyMarked, key: const Key('no-show-already-marked'))
         else if (accepted && phase == NoShowPhase.open)
@@ -408,38 +425,31 @@ class _NoShowScreenState extends ConsumerState<NoShowScreen>
     );
   }
 
-  /// The required reason of a mark or of an answer to one.
-  Widget _form(
-    NoShowOutput state,
-    NoShowConfig config,
-    AppLocalizations l, {
-    required bool answer,
-  }) => FormSection(
-    title: answer ? l.noShowAnswerLabel : l.noShowReasonLabel,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CampusSpace.sm,
-      children: [
-        Text(
-          answer ? l.noShowAnswerHint : l.noShowReasonHint,
-          key: answer ? const Key('no-show-answer-hint') : null,
+  /// The required reason of a first mark.
+  Widget _form(NoShowOutput state, NoShowConfig config, AppLocalizations l) =>
+      FormSection(
+        title: l.noShowReasonLabel,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CampusSpace.sm,
+          children: [
+            Text(l.noShowReasonHint),
+            InteractionReasonField(
+              fieldKey: const Key('no-show-reason'),
+              controller: _reasonController,
+              maxLength: config.reasonMaxLength,
+              label: l.interactionReasonLabel,
+              enabled: !_busy,
+            ),
+            BusyAction(
+              key: const Key('no-show-submit'),
+              onPressed: () => unawaited(_submit(state)),
+              busy: _busy,
+              label: l.noShowMarkAction,
+            ),
+          ],
         ),
-        InteractionReasonField(
-          fieldKey: const Key('no-show-reason'),
-          controller: _reasonController,
-          maxLength: config.reasonMaxLength,
-          label: l.interactionReasonLabel,
-          enabled: !_busy,
-        ),
-        BusyAction(
-          key: const Key('no-show-submit'),
-          onPressed: () => unawaited(_submit(state)),
-          busy: _busy,
-          label: answer ? l.noShowAnswerAction : l.noShowMarkAction,
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 /// One mark of the interaction: who made it, whom it is charged to, whether

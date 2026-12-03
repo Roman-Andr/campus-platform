@@ -76,6 +76,15 @@ from campus.modules.identity.profile import (
 )
 from campus.modules.identity.profile import router as profile_router
 from campus.modules.identity.recovery import recover_login_email
+from campus.modules.identity.restrictions import (
+    BLOCK_ACTION,
+    AccountBlock,
+    AccountBlockInfo,
+    active_block,
+    check_account_access,
+    live_session,
+    lock_account_access,
+)
 from campus.modules.identity.retention import delete_expired_credentials
 from campus.modules.identity.role_management import (
     INACTIVE_ACCOUNT_TYPES,
@@ -115,6 +124,7 @@ from campus.modules.identity.skills import router as skills_router
 
 __all__ = [
     "AFFILIATION_CHANGED",
+    "BLOCK_ACTION",
     "EXPIRE_OFFICIAL_LIST",
     "FORBIDDEN",
     "INACTIVE_ACCOUNT_TYPES",
@@ -123,6 +133,8 @@ __all__ = [
     "PROCESS_OFFICIAL_LIST",
     "ROLE_ALREADY_ASSIGNED",
     "ROLE_ASSIGNMENT_NOT_FOUND",
+    "AccountBlock",
+    "AccountBlockInfo",
     "AccountKind",
     "Affiliation",
     "AffiliationState",
@@ -158,11 +170,13 @@ __all__ = [
     "User",
     "UserEmail",
     "UserSkill",
+    "active_block",
     "admin_router",
     "area_profile_output",
     "assign_role",
     "audit_official_list",
     "blocked_between",
+    "check_account_access",
     "check_consents",
     "confirm_affiliation",
     "confirmed_areas",
@@ -173,6 +187,8 @@ __all__ = [
     "current_affiliation",
     "delete_expired_credentials",
     "email_router",
+    "live_session",
+    "lock_account_access",
     "lock_affiliation_user",
     "lock_consent_state",
     "lock_official_lists",

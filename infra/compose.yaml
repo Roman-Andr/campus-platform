@@ -195,7 +195,15 @@ services:
   centrifugo:
     image: docker.io/centrifugo/centrifugo:v6.10.3
     environment:
-      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_HMAC_SECRET:?set in .env}
+      CENTRIFUGO_CLIENT_PROXY_CONNECT_ENABLED: "true"
+      CENTRIFUGO_CLIENT_PROXY_CONNECT_ENDPOINT: http://api:8000/_internal/realtime/connect
+      # Use a nonzero close delay: zero selects Centrifugo's 25s default.
+      # Reconnects recheck the session via the connect proxy. The refresh
+      # proxy would extend sockets on transport errors.
+      CENTRIFUGO_CLIENT_EXPIRED_CLOSE_DELAY: "1ms"
+      CENTRIFUGO_CLIENT_PROXY_REFRESH_ENABLED: "false"
+      CENTRIFUGO_CLIENT_SUBSCRIPTION_TOKEN_ENABLED: "true"
+      CENTRIFUGO_CLIENT_SUBSCRIPTION_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_HMAC_SECRET:?set in .env}
       CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_HTTP_API_KEY:?set in .env}
       CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: https://${CAMPUS_DOMAIN:?set in .env}
       CENTRIFUGO_HEALTH_ENABLED: "true"

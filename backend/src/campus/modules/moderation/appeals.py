@@ -16,7 +16,17 @@ from campus.core.db import Entity
 from campus.core.i18n import N_
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.identity import FORBIDDEN, MANUAL_REVOCATION, restore_affiliation
+from campus.modules.identity import (
+    BLOCK_ACTION,
+    FORBIDDEN,
+    MANUAL_REVOCATION,
+    restore_affiliation,
+)
+from campus.modules.moderation.sanctions import (
+    CONTENT_HIDE_ACTION,
+    lift_block,
+    restore_hidden_content,
+)
 from campus.modules.notifications import notify
 
 APPEAL_EXISTS = ProblemType(
@@ -30,6 +40,8 @@ APPEAL_RESULT = N_("A reviewer decided your appeal.")
 
 class AppealTarget(StrEnum):
     AFFILIATION_REVOCATION = "affiliation_revocation"
+    ACCOUNT_BLOCK = "account_block"
+    CONTENT_HIDE = "content_hide"
 
 
 class AppealOutcome(StrEnum):
@@ -68,12 +80,14 @@ async def appeal_source_decision(
     session: AsyncSession, decision_id: UUID, appellant_id: UUID
 ) -> AuditRecord:
     decision = await session.get(AuditRecord, decision_id)
+    if decision is None or decision.participant_ids != [appellant_id]:
+        raise ProblemError(NOT_FOUND)
+    if decision.action in (BLOCK_ACTION, CONTENT_HIDE_ACTION):
+        return decision
     if (
-        decision is None
-        or decision.object_type != "affiliation"
+        decision.object_type != "affiliation"
         or decision.action != MANUAL_REVOCATION
         or (decision.details or {}).get("channel") not in ("headman", "administrator")
-        or decision.participant_ids != [appellant_id]
     ):
         raise ProblemError(NOT_FOUND)
     return decision
@@ -83,11 +97,16 @@ async def file_appeal(
     session: AsyncSession, decision_id: UUID, appellant_id: UUID, reason: str
 ) -> Appeal:
     decision = await appeal_source_decision(session, decision_id, appellant_id)
+    target = {
+        BLOCK_ACTION: AppealTarget.ACCOUNT_BLOCK,
+        CONTENT_HIDE_ACTION: AppealTarget.CONTENT_HIDE,
+        MANUAL_REVOCATION: AppealTarget.AFFILIATION_REVOCATION,
+    }[decision.action]
     appeal: Appeal | None = await session.scalar(
         insert(Appeal)
         .values(
             decision_id=decision.id,
-            target=AppealTarget.AFFILIATION_REVOCATION,
+            target=target,
             appellant_id=appellant_id,
             reason=reason,
         )
@@ -121,7 +140,13 @@ async def decide_appeal(  # noqa: PLR0913 - appeal, reviewer, decision and conte
     if appeal.outcome is not None:
         raise ProblemError(APPEAL_DECIDED)
     if outcome == AppealOutcome.UPHELD:
-        await restore_affiliation(session, decision, reviewer_id, settings)
+        match appeal.target:
+            case AppealTarget.ACCOUNT_BLOCK:
+                await lift_block(session, decision.id)
+            case AppealTarget.CONTENT_HIDE:
+                await restore_hidden_content(session, decision, reviewer_id)
+            case AppealTarget.AFFILIATION_REVOCATION:
+                await restore_affiliation(session, decision, reviewer_id, settings)
     appeal.outcome = outcome
     appeal.reviewer_id = reviewer_id
     appeal.decided_at = clock.now()

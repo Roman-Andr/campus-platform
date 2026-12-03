@@ -59,6 +59,9 @@ msgstr ""
 msgid "A meeting time and place were proposed."
 msgstr ""
 
+msgid "A moderator blocked your account."
+msgstr ""
+
 msgid "A moderator or an administrator has no scope."
 msgstr ""
 
@@ -116,6 +119,9 @@ msgid "A share with a recorded payment cannot be withdrawn."
 msgstr ""
 
 msgid "Accepted interactions can only be cancelled with a reason."
+msgstr ""
+
+msgid "Account blocked"
 msgstr ""
 
 msgid "Administrators cannot recover their own login"
@@ -277,6 +283,9 @@ msgid "Confirmed area affiliation is required."
 msgstr ""
 
 msgid "Connect the second factor first."
+msgstr ""
+
+msgid "Could not revoke realtime access."
 msgstr ""
 
 msgid "Current documents must be accepted"
@@ -800,6 +809,9 @@ msgstr ""
 msgid "The X-Client-Platform and X-Client-Version headers are required."
 msgstr ""
 
+msgid "The account already has an active block."
+msgstr ""
+
 msgid "The action does not fit the subject"
 msgstr ""
 
@@ -814,6 +826,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "The author cancelled the listing: {reason}"
+msgstr ""
+
+msgid "The block must end in the future."
 msgstr ""
 
 msgid "The capacity cannot be less than the number registered."
@@ -1248,6 +1263,9 @@ msgstr ""
 msgid "This code belongs to the other attendance mode of the event."
 msgstr ""
 
+msgid "This content cannot be hidden."
+msgstr ""
+
 msgid "This decision already has an appeal."
 msgstr ""
 
@@ -1372,6 +1390,9 @@ msgstr ""
 msgid "You cannot complain about yourself"
 msgstr ""
 
+msgid "You do not meet this listing's trust requirements."
+msgstr ""
+
 msgid "You have a new chat message."
 msgstr ""
 
@@ -1412,7 +1433,4 @@ msgstr ""
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
-msgstr ""
-
-msgid "You do not meet this listing's trust requirements."
 msgstr ""

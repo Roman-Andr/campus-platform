@@ -41,6 +41,10 @@ from campus.modules.moderation.models import (
     HideSource,
     ReporterStanding,
 )
+from campus.modules.moderation.sanctions_api import (
+    admin_router as sanctions_admin_router,
+)
+from campus.modules.moderation.sanctions_api import router as sanctions_router
 from campus.modules.moderation.targets import (
     ComplaintTarget,
     TargetInfo,
@@ -79,4 +83,6 @@ __all__ = [
     "register_target",
     "reporter_weight",
     "router",
+    "sanctions_admin_router",
+    "sanctions_router",
 ]

@@ -29,7 +29,10 @@ void main() {
           (c.surfaceContainerLow, c.onSurfaceVariant),
           (status.success, status.onSuccess),
           (status.warning, status.onWarning),
-          for (final color in status.canvasGradient.colors) (color, status.ink),
+          for (final color in status.canvasGradient.colors) ...[
+            (color, status.ink),
+            (color, status.brandAccent),
+          ],
           for (final color in status.actionGradient.colors)
             (color, c.onPrimary),
           (status.tintedSurface, c.onSurface),

@@ -44,10 +44,11 @@ void main() {
     server = RealtimeTestServer();
     client = FakeCentrifugeClient();
     container = ProviderContainer(
-      overrides: [
-        ...apiOverrides(adapter: server.adapter, secure: signedInStorage),
-        realtimeClientProvider.overrideWithValue(client),
-      ],
+      overrides: apiOverrides(
+        adapter: server.adapter,
+        secure: signedInStorage,
+        overrides: [realtimeClientProvider.overrideWithValue(client)],
+      ),
     );
     addTearDown(container.dispose);
     await container.read(authStatusProvider.future);

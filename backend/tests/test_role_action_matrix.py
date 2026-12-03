@@ -408,6 +408,32 @@ async def complain(case: Case, actor: Account, owner: Account) -> None:
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
+async def hide_content(case: Case, actor: Account, owner: Account) -> None:
+    """Headmen hide only in their scope; panel roles can hide in either scope."""
+    own_scope = case.probe == "own_scope"
+    if own_scope:
+        await confirm_areas(owner)
+    listing = await publish(owner, visibility="dormitory" if own_scope else "city")
+    headman = case.actor == "headman"
+    base = "/moderation" if headman else "/admin/sanctions"
+    response = await actor.auth.client.post(
+        f"/api/v1{base}/content/listing/{listing['id']}/hide",
+        json={"reason": "Matrix"},
+        headers={"Idempotency-Key": str(uuid4()), **actor.headers},
+    )
+    allowed = case.grant == Grant.YES or (case.grant == Grant.SCOPE and own_scope)
+    assert_status(response, 201 if allowed else 403)
+
+
+async def block_account(case: Case, actor: Account, owner: Account) -> None:
+    response = await actor.auth.client.post(
+        f"/api/v1/admin/sanctions/accounts/{owner.tokens['user']['id']}",
+        json={"reason": "Matrix"},
+        headers={"Idempotency-Key": str(uuid4()), **actor.headers},
+    )
+    assert_status(response, 201 if case.grant == Grant.YES else 403)
+
+
 async def moderate_complaint(case: Case, actor: Account, owner: Account) -> None:
     """Only moderators and administrators decide a complaint case (#91)."""
     assert case.probe == "complaint"
@@ -477,7 +503,8 @@ async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
         "message": messaging,
         "administrate": administrate,
         "complain_dispute_appeal": complain,
-        "moderate": moderate_complaint,
+        "hide": hide_content,
+        "moderate": block_account if case.probe == "block" else moderate_complaint,
         "audit_dashboard_export": audit_journal,
     }
     await probes[case.action](case, actor, owner)

@@ -961,9 +961,8 @@ class Settings(BaseSettings):
         default=timedelta(minutes=5),
         gt=timedelta(0),
         description=(
-            "Lifetime of a connection token; a client refreshes it before"
-            " expiry. Short enough to stop a revoked session from reconnecting"
-            " soon after a forced disconnect."
+            "Lifetime of a connection token and the socket it authorizes."
+            " After expiry the client reconnects through the connect proxy."
         ),
     )
     centrifugo_subscription_token_ttl: timedelta = Field(

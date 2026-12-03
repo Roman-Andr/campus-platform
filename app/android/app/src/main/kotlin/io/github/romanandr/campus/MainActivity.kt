@@ -1,8 +1,14 @@
 package io.github.romanandr.campus
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PersistableBundle
+import android.provider.Settings
+import android.view.WindowManager
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import io.flutter.embedding.android.FlutterActivity
@@ -11,6 +17,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var confirmationChannel: MethodChannel? = null
     private var pushChannel: MethodChannel? = null
     private var permissionResult: MethodChannel.Result? = null
     private val sendPushEvent: (String) -> Unit = { event ->
@@ -22,12 +29,51 @@ class MainActivity : FlutterActivity() {
         pushChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "campus/android_push",
         ).also { it.setMethodCallHandler(::handlePushCall) }
+        confirmationChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, "campus/confirmation_privacy",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "protect" -> {
+                        val flag = WindowManager.LayoutParams.FLAG_SECURE
+                        if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                        result.success(true)
+                    }
+                    "cameraSettings" -> {
+                        startActivity(Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null),
+                        ))
+                        result.success(null)
+                    }
+                    "copy" -> {
+                        val value = call.arguments as? String
+                        if (value == null) {
+                            result.error("argument", null, null)
+                        } else {
+                            val clip = ClipData.newPlainText("", value)
+                            if (Build.VERSION.SDK_INT >= 24) {
+                                clip.description.extras = PersistableBundle().apply {
+                                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                                }
+                            }
+                            (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+                            result.success(null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         AndroidPushNotifications.onChange = sendPushEvent
         intent?.let { AndroidPushNotifications.acceptOpen(this, it) }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         if (AndroidPushNotifications.onChange === sendPushEvent) AndroidPushNotifications.onChange = null
+        confirmationChannel?.setMethodCallHandler(null)
+        confirmationChannel = null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         pushChannel?.setMethodCallHandler(null)
         pushChannel = null
         permissionResult?.success(false)
