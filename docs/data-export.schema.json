@@ -1,0 +1,818 @@
+{
+  "$defs": {
+    "AccountReview": {
+      "properties": {
+        "created_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "written",
+            "received"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "interaction_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Interaction Id"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "listing_id": {
+          "format": "uuid",
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "own_reply": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Own Reply"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "rating": {
+          "title": "Rating",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        }
+      },
+      "required": [
+        "id",
+        "listing_id",
+        "interaction_id",
+        "kind",
+        "rating",
+        "text",
+        "created_at",
+        "published_at",
+        "direction",
+        "tags",
+        "own_reply"
+      ],
+      "title": "AccountReview",
+      "type": "object"
+    },
+    "AddressRecord": {
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verified At"
+        }
+      },
+      "required": [
+        "email",
+        "kind",
+        "verified_at"
+      ],
+      "title": "AddressRecord",
+      "type": "object"
+    },
+    "ConsentRecord": {
+      "properties": {
+        "accepted": {
+          "title": "Accepted",
+          "type": "boolean"
+        },
+        "decided_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "document_id": {
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "kind",
+        "version",
+        "accepted",
+        "decided_at"
+      ],
+      "title": "ConsentRecord",
+      "type": "object"
+    },
+    "EventRecord": {
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "actor_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor Id"
+        },
+        "at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "offline_qr": {
+          "title": "Offline Qr",
+          "type": "boolean"
+        },
+        "previous_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Status"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stage"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "via_assistant": {
+          "title": "Via Assistant",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action",
+        "actor_id",
+        "at",
+        "previous_status",
+        "status",
+        "stage",
+        "reason",
+        "via_assistant",
+        "offline_qr"
+      ],
+      "title": "EventRecord",
+      "type": "object"
+    },
+    "InteractionWithHistory": {
+      "properties": {
+        "chronology": {
+          "items": {
+            "$ref": "#/$defs/EventRecord"
+          },
+          "title": "Chronology",
+          "type": "array"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "created_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "listing_id": {
+          "format": "uuid",
+          "title": "Listing Id",
+          "type": "string"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stage"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Units"
+        },
+        "updated_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "listing_id",
+        "status",
+        "stage",
+        "units",
+        "created_at",
+        "updated_at",
+        "completed_at",
+        "chronology"
+      ],
+      "title": "InteractionWithHistory",
+      "type": "object"
+    },
+    "ListingRecord": {
+      "properties": {
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "category_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Category Id"
+        },
+        "city_id": {
+          "format": "uuid",
+          "title": "City Id",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "dormitory_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dormitory Id"
+        },
+        "event_capacity": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Capacity"
+        },
+        "event_ends_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Ends At"
+        },
+        "event_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Location"
+        },
+        "event_starts_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Starts At"
+        },
+        "exchange_terms": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exchange Terms"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires At"
+        },
+        "faculty_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Faculty Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "purchase_max_units": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purchase Max Units"
+        },
+        "purchase_min_units": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purchase Min Units"
+        },
+        "purchase_unit_price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Purchase Unit Price"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "visibility": {
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "description",
+        "exchange_terms",
+        "status",
+        "visibility",
+        "audience",
+        "category_id",
+        "city_id",
+        "faculty_id",
+        "dormitory_id",
+        "event_starts_at",
+        "event_ends_at",
+        "event_location",
+        "event_capacity",
+        "purchase_unit_price",
+        "purchase_min_units",
+        "purchase_max_units",
+        "created_at",
+        "updated_at",
+        "expires_at"
+      ],
+      "title": "ListingRecord",
+      "type": "object"
+    },
+    "MessageRecord": {
+      "properties": {
+        "chat_id": {
+          "format": "uuid",
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "created_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reply_to_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reply To Id"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "chat_id",
+        "sequence",
+        "text",
+        "reply_to_id",
+        "version",
+        "created_at"
+      ],
+      "title": "MessageRecord",
+      "type": "object"
+    },
+    "ProfileSection": {
+      "properties": {
+        "account_type": {
+          "title": "Account Type",
+          "type": "string"
+        },
+        "addresses": {
+          "items": {
+            "$ref": "#/$defs/AddressRecord"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "area_privacy": {
+          "title": "Area Privacy",
+          "type": "string"
+        },
+        "city_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "City Id"
+        },
+        "course": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Course"
+        },
+        "created_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "dormitory_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dormitory Id"
+        },
+        "faculty_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Faculty Id"
+        },
+        "first_name": {
+          "title": "First Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_name": {
+          "title": "Last Name",
+          "type": "string"
+        },
+        "message_policy": {
+          "title": "Message Policy",
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/SkillRecord"
+          },
+          "title": "Skills",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "first_name",
+        "last_name",
+        "account_type",
+        "city_id",
+        "dormitory_id",
+        "faculty_id",
+        "course",
+        "message_policy",
+        "area_privacy",
+        "created_at",
+        "addresses",
+        "skills"
+      ],
+      "title": "ProfileSection",
+      "type": "object"
+    },
+    "SkillRecord": {
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "tag_id": {
+          "format": "uuid",
+          "title": "Tag Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "tag_id"
+      ],
+      "title": "SkillRecord",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "consents": {
+      "items": {
+        "$ref": "#/$defs/ConsentRecord"
+      },
+      "title": "Consents",
+      "type": "array"
+    },
+    "generated_at": {
+      "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "interactions": {
+      "items": {
+        "$ref": "#/$defs/InteractionWithHistory"
+      },
+      "title": "Interactions",
+      "type": "array"
+    },
+    "listings": {
+      "items": {
+        "$ref": "#/$defs/ListingRecord"
+      },
+      "title": "Listings",
+      "type": "array"
+    },
+    "messages": {
+      "items": {
+        "$ref": "#/$defs/MessageRecord"
+      },
+      "title": "Messages",
+      "type": "array"
+    },
+    "profile": {
+      "$ref": "#/$defs/ProfileSection"
+    },
+    "reviews": {
+      "items": {
+        "$ref": "#/$defs/AccountReview"
+      },
+      "title": "Reviews",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "consents",
+    "interactions",
+    "listings",
+    "messages",
+    "profile",
+    "reviews"
+  ],
+  "title": "UserDataArchive",
+  "type": "object"
+}

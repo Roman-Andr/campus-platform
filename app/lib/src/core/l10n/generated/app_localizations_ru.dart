@@ -878,7 +878,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemEditorDetails => 'О вещи';
 
   @override
-  String get itemEditorExchangeHint => 'Укажите в описании, что хотите взамен.';
+  String get itemEditorEdit => 'Редактировать объявление';
+
+  @override
+  String get itemExchangeTerms => 'Что хотите взамен';
+
+  @override
+  String get itemExchangeTermsOptional => 'Необязательно';
+
+  @override
+  String get itemExchangeTermsTooLong =>
+      'Сократите текст в поле «Что хотите взамен».';
 
   @override
   String get itemEditorLoanTerms => 'Условия возврата';
@@ -2362,6 +2372,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get helpExecutorFound => 'Исполнитель выбран';
+
+  @override
+  String helpSelectedExecutor(String name) {
+    return 'Исполнитель: $name';
+  }
 
   @override
   String get helpResponsesClosed =>
@@ -5451,4 +5466,51 @@ class AppLocalizationsRu extends AppLocalizations {
   String appealOverdue(String time) {
     return 'Срок рассмотрения истёк $time';
   }
+
+  @override
+  String get dataExportTitle => 'Выгрузить мои данные';
+
+  @override
+  String get dataExportDescription =>
+      'Запросите архив своих данных Кампуса в формате JSON. Когда он будет готов, мы пришлём письмо.';
+
+  @override
+  String get dataExportRequest => 'Запросить выгрузку';
+
+  @override
+  String get dataExportRefresh => 'Обновить статус';
+
+  @override
+  String get dataExportEmpty => 'Вы ещё не запрашивали выгрузку.';
+
+  @override
+  String get dataExportPending => 'Готовим архив';
+
+  @override
+  String get dataExportReady => 'Готов к скачиванию';
+
+  @override
+  String get dataExportFailed =>
+      'Не удалось подготовить выгрузку. Можно запросить новый архив.';
+
+  @override
+  String get dataExportExpired => 'Срок хранения архива истёк';
+
+  @override
+  String get dataExportUnknown => 'Статус недоступен';
+
+  @override
+  String dataExportAvailableUntil(String date) {
+    return 'Доступен до $date';
+  }
+
+  @override
+  String get dataExportDownload => 'Скачать JSON';
+
+  @override
+  String get dataExportDownloadFailed =>
+      'Не удалось открыть ссылку для скачивания. Попробуйте ещё раз.';
+
+  @override
+  String get dataExportLoadMore => 'Показать предыдущие выгрузки';
 }

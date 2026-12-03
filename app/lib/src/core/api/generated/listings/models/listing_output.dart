@@ -15,6 +15,9 @@ class ListingOutput {
     required this.kind,
     required this.title,
     required this.description,
+
+    /// What the author wants in return, if specified.
+    this.exchangeTerms,
     required this.visibility,
     required this.audience,
     required this.cityId,
@@ -69,6 +72,9 @@ class ListingOutput {
     /// Whether the organiser opened payment and set pickup.
     this.purchasePaymentStarted = false,
 
+    /// Current help executor's name, returned on listing detail only to the author and the selected executor.
+    this.helpExecutorName,
+
     /// Whether the current user bookmarked it.
     this.favorite = false,
 
@@ -118,6 +124,9 @@ class ListingOutput {
       kind: json["kind"] as String,
       title: json["title"] as String,
       description: json["description"] as String,
+      exchangeTerms: json.containsKey("exchange_terms")
+          ? json["exchange_terms"] as String?
+          : null,
       visibility: Visibility.fromJson(json["visibility"]),
       audience: Audience.fromJson(json["audience"]),
       cityId: json["city_id"] as String,
@@ -220,6 +229,9 @@ class ListingOutput {
       purchasePaymentStarted: json.containsKey("purchase_payment_started")
           ? json["purchase_payment_started"] as bool
           : false,
+      helpExecutorName: json.containsKey("help_executor_name")
+          ? json["help_executor_name"] as String?
+          : null,
       favorite: json.containsKey("favorite") ? json["favorite"] as bool : false,
       archivedAt: json["archived_at"] == null
           ? null
@@ -256,6 +268,9 @@ class ListingOutput {
   final String title;
 
   final String description;
+
+  /// What the author wants in return, if specified.
+  final String? exchangeTerms;
 
   final Visibility visibility;
 
@@ -330,6 +345,9 @@ class ListingOutput {
   /// Whether the organiser opened payment and set pickup.
   final bool purchasePaymentStarted;
 
+  /// Current help executor's name, returned on listing detail only to the author and the selected executor.
+  final String? helpExecutorName;
+
   /// Whether the current user bookmarked it.
   final bool favorite;
 
@@ -355,6 +373,7 @@ class ListingOutput {
     "kind",
     "title",
     "description",
+    "exchange_terms",
     "visibility",
     "audience",
     "city_id",
@@ -386,6 +405,7 @@ class ListingOutput {
     "purchase_collection_deadline",
     "purchase_stage",
     "purchase_payment_started",
+    "help_executor_name",
     "favorite",
     "archived_at",
     "purged_at",
@@ -405,6 +425,7 @@ class ListingOutput {
     "kind": this.kind,
     "title": this.title,
     "description": this.description,
+    if (this.exchangeTerms != null) "exchange_terms": this.exchangeTerms,
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),
     "city_id": this.cityId,
@@ -448,6 +469,8 @@ class ListingOutput {
     if (this.purchaseStage != null)
       "purchase_stage": this.purchaseStage?.toJson(),
     "purchase_payment_started": this.purchasePaymentStarted,
+    if (this.helpExecutorName != null)
+      "help_executor_name": this.helpExecutorName,
     "favorite": this.favorite,
     "archived_at": this.archivedAt?.toUtc().toIso8601String(),
     "purged_at": this.purgedAt?.toUtc().toIso8601String(),

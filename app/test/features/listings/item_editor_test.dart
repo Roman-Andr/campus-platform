@@ -15,6 +15,7 @@ import 'photo_fixtures.dart';
 
 const _title = Key('listing-title');
 const _description = Key('listing-description');
+const _exchangeTerms = Key('listing-exchange-terms');
 const _category = Key('listing-category');
 const _exchangePath = '/api/v1/listings/exchanges';
 
@@ -41,9 +42,12 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _fill(WidgetTester tester) async {
+Future<void> _fill(
+  WidgetTester tester, {
+  String description = 'Looking for a floor lamp',
+}) async {
   await tester.enterText(find.byKey(_title), 'Desk lamp');
-  await tester.enterText(find.byKey(_description), 'Looking for a floor lamp');
+  await tester.enterText(find.byKey(_description), description);
 }
 
 Future<void> _chooseCategory(WidgetTester tester) async {
@@ -77,15 +81,19 @@ void main() {
       adapter: server,
     );
     await _open(tester, container);
-    await _fill(tester);
+    await _fill(tester, description: 'In good condition');
     await _tap(tester, find.widgetWithText(ChoiceChip, 'Lend'));
     expect(find.byKey(const Key('loan-days')), findsOneWidget);
+    expect(find.byKey(_exchangeTerms), findsNothing);
     await _tap(tester, find.widgetWithText(ChoiceChip, 'Exchange'));
     expect(find.byKey(const Key('loan-days')), findsNothing);
-    expect(find.text('Include what you would like in return.'), findsOneWidget);
+    final terms = find.byKey(_exchangeTerms);
+    await tester.ensureVisible(terms);
+    await tester.enterText(terms, 'A floor lamp');
     await _chooseCategory(tester);
     await _tap(tester, find.widgetWithText(TextButton, 'Preview'));
-    expect(find.text('Looking for a floor lamp'), findsWidgets);
+    expect(find.text('In good condition'), findsWidgets);
+    expect(find.text('A floor lamp'), findsWidgets);
     expect(
       server.sent.where((request) => request.path == _exchangePath),
       isEmpty,
@@ -100,7 +108,8 @@ void main() {
     expect(sent.headers[idempotencyKeyHeader], isNotEmpty);
     expect(sent.json, {
       'title': 'Desk lamp',
-      'description': 'Looking for a floor lamp',
+      'description': 'In good condition',
+      'exchange_terms': 'A floor lamp',
       'visibility': 'city',
       'audience': 'students',
       'category_id': 'category-items',

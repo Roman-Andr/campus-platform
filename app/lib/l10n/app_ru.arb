@@ -1151,10 +1151,14 @@
   "@itemEditorDetails": {
     "description": "Item editor: Details."
   },
-  "itemEditorExchangeHint": "Укажите в описании, что хотите взамен.",
-  "@itemEditorExchangeHint": {
-    "description": "Item editor: ExchangeHint."
-  },
+  "itemEditorEdit": "Редактировать объявление",
+  "@itemEditorEdit": {"description": "Action and screen title for editing a published item."},
+  "itemExchangeTerms": "Что хотите взамен",
+  "@itemExchangeTerms": {"description": "Label for the exchange author's preferences."},
+  "itemExchangeTermsOptional": "Необязательно",
+  "@itemExchangeTermsOptional": {"description": "Hint for the optional exchange terms field."},
+  "itemExchangeTermsTooLong": "Сократите текст в поле «Что хотите взамен».",
+  "@itemExchangeTermsTooLong": {"description": "Error when exchange terms exceed the server limit."},
   "itemEditorLoanTerms": "Условия возврата",
   "@itemEditorLoanTerms": {
     "description": "Item editor: LoanTerms."
@@ -2644,6 +2648,11 @@
   "@helpSelectionConflict": {"description": "Explains a concurrent change when the author acts on a response."},
   "helpExecutorFound": "Исполнитель выбран",
   "@helpExecutorFound": {"description": "Status of a help request with a selected executor."},
+  "helpSelectedExecutor": "Исполнитель: {name}",
+  "@helpSelectedExecutor": {
+    "description": "Name of the executor on a help request.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "helpResponsesClosed": "Исполнитель уже выбран. Новые отклики закрыты.",
   "@helpResponsesClosed": {"description": "Explains why a busy help request does not accept new responses."},
   "helpRefreshRequest": "Обновить запрос",
@@ -5171,5 +5180,66 @@
         "type": "String"
       }
     }
+  },
+  "dataExportTitle": "Выгрузить мои данные",
+  "@dataExportTitle": {
+    "description": "Settings entry and title of the personal data export screen."
+  },
+  "dataExportDescription": "Запросите архив своих данных Кампуса в формате JSON. Когда он будет готов, мы пришлём письмо.",
+  "@dataExportDescription": {
+    "description": "Explains the archive format and readiness email."
+  },
+  "dataExportRequest": "Запросить выгрузку",
+  "@dataExportRequest": {
+    "description": "Button to start generating a personal data export."
+  },
+  "dataExportRefresh": "Обновить статус",
+  "@dataExportRefresh": {
+    "description": "Button to check export status again."
+  },
+  "dataExportEmpty": "Вы ещё не запрашивали выгрузку.",
+  "@dataExportEmpty": {
+    "description": "Empty state when the account has never requested an export."
+  },
+  "dataExportPending": "Готовим архив",
+  "@dataExportPending": {
+    "description": "Status of an export that the worker is preparing."
+  },
+  "dataExportReady": "Готов к скачиванию",
+  "@dataExportReady": {
+    "description": "Status of an export available for download."
+  },
+  "dataExportFailed": "Не удалось подготовить выгрузку. Можно запросить новый архив.",
+  "@dataExportFailed": {
+    "description": "Status of an export that failed permanently."
+  },
+  "dataExportExpired": "Срок хранения архива истёк",
+  "@dataExportExpired": {
+    "description": "Status of an export past its retention period."
+  },
+  "dataExportUnknown": "Статус недоступен",
+  "@dataExportUnknown": {
+    "description": "Fallback for an export status the client does not recognize."
+  },
+  "dataExportAvailableUntil": "Доступен до {date}",
+  "@dataExportAvailableUntil": {
+    "description": "The local date and time when the archive expires.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dataExportDownload": "Скачать JSON",
+  "@dataExportDownload": {
+    "description": "Button to download the JSON archive."
+  },
+  "dataExportDownloadFailed": "Не удалось открыть ссылку для скачивания. Попробуйте ещё раз.",
+  "@dataExportDownloadFailed": {
+    "description": "Error when the platform could not open the download URL."
+  },
+  "dataExportLoadMore": "Показать предыдущие выгрузки",
+  "@dataExportLoadMore": {
+    "description": "Button to load another page of export history."
   }
 }

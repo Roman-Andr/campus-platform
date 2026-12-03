@@ -1,4 +1,6 @@
+import PeopleIcon from '@mui/icons-material/People';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
+import GavelIcon from '@mui/icons-material/Gavel';
 import PolicyIcon from '@mui/icons-material/Policy';
 import FlagIcon from '@mui/icons-material/Flag';
 import CampaignIcon from '@mui/icons-material/Campaign';
@@ -19,8 +21,16 @@ const Menu = () => {
     <RaMenu>
       <RaMenu.DashboardItem />
       <RaMenu.ResourceItems />
+      {permissions?.some((role) => role === 'moderator' || role === 'administrator') && (
+        <RaMenu.Item
+          to="/moderation-queue"
+          primaryText="app.queue.title"
+          leftIcon={<GavelIcon />}
+        />
+      )}
       {permissions?.includes('administrator') && (
         <>
+          <RaMenu.Item to="/users" primaryText="app.users.title" leftIcon={<PeopleIcon />} />
           <RaMenu.Item
             to="/official-affiliation-lists"
             primaryText="app.officialLists.title"

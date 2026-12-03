@@ -104,6 +104,89 @@ async def offer(
     )
 
 
+async def test_exchange_terms_are_separate_and_patchable(
+    owner: Account, borrower: Account
+) -> None:
+    listing = await publish_exchange(owner)
+    path = f"/{listing['id']}"
+    read = await request(borrower, "GET", path)
+    assert read.status_code == 200
+    assert read.json()["exchange_terms"] is None
+    assert read.json()["description"] == listing["description"]
+
+    edit = {
+        "title": listing["title"],
+        "description": listing["description"],
+        "version": listing["version"],
+    }
+    with_terms = {**edit, "exchange_terms": "  A wooden chair  "}
+    assert (await request(borrower, "PATCH", path, with_terms)).status_code == 403
+    changed = await request(owner, "PATCH", path, with_terms)
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["exchange_terms"] == "A wooden chair"
+    assert (await request(borrower, "GET", path)).json()["exchange_terms"] == (
+        "A wooden chair"
+    )
+
+    edit["version"] = changed.json()["version"]
+    kept = await request(owner, "PATCH", path, edit)
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["exchange_terms"] == "A wooden chair"
+
+    cleared = await request(
+        owner,
+        "PATCH",
+        path,
+        {**edit, "version": kept.json()["version"], "exchange_terms": None},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["exchange_terms"] is None
+    assert cleared.json()["description"] == listing["description"]
+
+
+async def test_exchange_draft_keeps_terms_on_publication(owner: Account) -> None:
+    listing = await publish_exchange(owner, draft=True, exchange_terms="  A chair  ")
+    assert listing["exchange_terms"] == "A chair"
+    published = await request(owner, "POST", f"/{listing['id']}/publish")
+    assert published.status_code == 200, published.text
+    assert published.json()["exchange_terms"] == "A chair"
+
+
+async def test_exchange_terms_follow_configured_length_and_kind(owner: Account) -> None:
+    category = (await request(owner, "GET", "/categories")).json()["items"][0]["id"]
+    settings(owner, listing_description_max_length=5)
+    data = {"title": "Lamp", "description": "Used", "category_id": category}
+    invalid = await request(
+        owner, "POST", "/exchanges", {**data, "exchange_terms": "Longer"}
+    )
+    assert invalid.status_code == 422
+    assert invalid.headers["content-type"].startswith("application/problem+json")
+    assert invalid.json()["code"] == "exchange_terms_invalid"
+    assert (
+        await request(owner, "POST", "/giveaways", {**data, "exchange_terms": "Chair"})
+    ).status_code == 422
+
+    listing = await publish_exchange(owner, **data, exchange_terms=" Chair ")
+    assert listing["exchange_terms"] == "Chair"
+    path = f"/{listing['id']}"
+    edit = {"title": "Lamp", "description": "Used", "version": listing["version"]}
+    invalid = await request(owner, "PATCH", path, {**edit, "exchange_terms": "Longer"})
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "exchange_terms_invalid"
+    cleared = await request(owner, "PATCH", path, {**edit, "exchange_terms": "  "})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["exchange_terms"] is None
+
+    giveaway = await publish(owner, **data)
+    wrong_kind = await request(
+        owner,
+        "PATCH",
+        f"/{giveaway['id']}",
+        {**edit, "version": giveaway["version"], "exchange_terms": "Chair"},
+    )
+    assert wrong_kind.status_code == 422
+
+
 async def offers(account: Account, listing: dict[str, Any]) -> list[dict[str, Any]]:
     response = await request(account, "GET", f"/{listing['id']}/exchange-offers")
     assert response.status_code == 200, response.text

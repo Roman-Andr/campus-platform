@@ -56,6 +56,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   late final _description = TextEditingController(
     text: widget.initial?.description ?? '',
   );
+  late final _exchangeTerms = TextEditingController(
+    text: widget.initial?.exchangeTerms ?? '',
+  );
   late final _initialDays =
       '${widget.initial?.loanDays ?? defaultLoanPeriodDays}';
   late final _loanDays = TextEditingController(text: _initialDays);
@@ -81,6 +84,8 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       _picking ||
       _title.text != (widget.initial?.title ?? '') ||
       _description.text != (widget.initial?.description ?? '') ||
+      (_kind == 'exchange' &&
+          _exchangeTerms.text != (widget.initial?.exchangeTerms ?? '')) ||
       _loanDays.text != _initialDays ||
       _trust.minimumCompleted != (widget.initial?.trustMinCompleted ?? 0) ||
       _trust.noUncontestedNoShows !=
@@ -111,6 +116,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _exchangeTerms.dispose();
     _loanDays.dispose();
     _trust.dispose();
     super.dispose();
@@ -169,6 +175,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
           categoryId: _categoryId,
           draft: draft,
         ),
+        exchangeTerms: _kind == 'exchange' ? _exchangeTerms.text.trim() : null,
         loanDays: int.tryParse(_loanDays.text.trim()) ?? defaultLoanPeriodDays,
         initial: widget.initial,
         photoIds: photoIds,
@@ -316,6 +323,12 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                       preview: listingPhotoPreview(cover),
                     ),
                   Text(_description.text.trim()),
+                  if (_kind == 'exchange' &&
+                      _exchangeTerms.text.trim().isNotEmpty) ...[
+                    const SizedBox(height: CampusSpace.md),
+                    SectionHeading(title: l.itemExchangeTerms),
+                    Text(_exchangeTerms.text.trim()),
+                  ],
                   const SizedBox(height: CampusSpace.md),
                   ScopeBadge(label: itemKindLabel(l, _kind)),
                   if (category != null) Text(category),
@@ -387,7 +400,12 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
         key: _form,
         onChanged: () => setState(() {}),
         child: EditorScaffold(
-          title: initial != null ? l.listingEditDraft : l.itemEditorNew,
+          title: switch (initial?.status) {
+            null => l.itemEditorNew,
+            ListingStatusKnown(value: ListingStatusValue.draft) =>
+              l.listingEditDraft,
+            _ => l.itemEditorEdit,
+          },
           leading: BackButton(onPressed: _leave),
           sections: [
             if (error != null)
@@ -432,15 +450,25 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                     enabled: !_locked,
                     decoration: InputDecoration(
                       labelText: l.listingDescription,
-                      helperText: _kind == 'exchange'
-                          ? l.itemEditorExchangeHint
-                          : null,
-                      helperMaxLines: 4,
                     ),
                     minLines: 3,
                     maxLines: null,
                     validator: _requiredText,
                   ),
+                  if (_kind == 'exchange') ...[
+                    const SizedBox(height: CampusSpace.md),
+                    TextFormField(
+                      key: const Key('listing-exchange-terms'),
+                      controller: _exchangeTerms,
+                      enabled: !_locked,
+                      decoration: InputDecoration(
+                        labelText: l.itemExchangeTerms,
+                        helperText: l.itemExchangeTermsOptional,
+                      ),
+                      minLines: 2,
+                      maxLines: 5,
+                    ),
+                  ],
                   const SizedBox(height: CampusSpace.md),
                   _categoryField(categories),
                 ],

@@ -357,6 +357,9 @@ msgstr ""
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr ""
 
+msgid "Exchange terms are too long."
+msgstr ""
+
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr ""
 
@@ -1505,4 +1508,10 @@ msgid "Account deletion postponed"
 msgstr ""
 
 msgid "Your account could not be deleted while there are outstanding obligations. Deletion will continue automatically once they have been resolved."
+msgstr ""
+
+msgid "Open Campus to download your data before the export expires."
+msgstr ""
+
+msgid "Your Campus data export is ready"
 msgstr ""
