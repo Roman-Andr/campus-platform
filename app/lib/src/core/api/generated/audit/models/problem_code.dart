@@ -140,6 +140,8 @@ enum ProblemCodeValue {
   meetingTimeInvalid("meeting_time_invalid"),
   methodNotAllowed("method_not_allowed"),
   moderationHideUnavailable("moderation_hide_unavailable"),
+  moderationHistoryChanged("moderation_history_changed"),
+  moderationPhotoUnavailable("moderation_photo_unavailable"),
   nameChangeTooSoon("name_change_too_soon"),
   noShowClosed("no_show_closed"),
   noShowForbidden("no_show_forbidden"),
@@ -618,6 +620,12 @@ sealed class ProblemCode {
   );
   static const moderationHideUnavailable = ProblemCodeKnown(
     ProblemCodeValue.moderationHideUnavailable,
+  );
+  static const moderationHistoryChanged = ProblemCodeKnown(
+    ProblemCodeValue.moderationHistoryChanged,
+  );
+  static const moderationPhotoUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.moderationPhotoUnavailable,
   );
   static const nameChangeTooSoon = ProblemCodeKnown(
     ProblemCodeValue.nameChangeTooSoon,

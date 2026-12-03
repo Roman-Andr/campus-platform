@@ -1,14 +1,14 @@
 """Version administrative reference records and support domain retirement.
 
 Revision ID: 99a000000001
-Revises: 096a00000001
+Revises: 92a000000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "99a000000001"
-down_revision = "096a00000001"
+down_revision = "92a000000001"
 branch_labels = None
 depends_on = None
 
