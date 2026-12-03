@@ -95,6 +95,7 @@ async def test_streams_while_provider_is_waiting_and_clear_wins(
         assert isinstance(request, ModelRequest)
         part = request.parts[-1]
         assert isinstance(part, UserPromptPart)
+        assert isinstance(part.content, str)
         assert json.loads(part.content) == {"campus_user_request": "Hello [P1]"}
         yield "Hi [P"
         await finish.wait()
