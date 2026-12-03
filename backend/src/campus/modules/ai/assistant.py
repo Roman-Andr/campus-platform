@@ -92,7 +92,7 @@ INSTRUCTIONS = (
     "Filter listing_feed by kind event or purchase for events or group purchases. "
     "Use kind lost_and_found for lost and found notices. "
     "Use my_reservations for the user's bookings, sign-ups and applications. "
-    "Resource slot availability and points balances are unavailable. "
+    "Use list_booking_resources and get_resource_slots to check resource availability. "
     "If a read is unavailable, say so without inventing results."
 )
 READ_LIMIT = N_(

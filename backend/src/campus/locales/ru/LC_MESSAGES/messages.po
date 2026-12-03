@@ -286,6 +286,9 @@ msgstr "Забронируйте объявление вместо того, ч�
 msgid "Book this item"
 msgstr "Забронировать вещь"
 
+msgid "Book this resource"
+msgstr "Забронировать ресурс"
+
 msgid "Browse or search listings"
 msgstr "Поиск и просмотр объявлений"
 
@@ -343,6 +346,9 @@ msgstr ""
 "Выберите действие по спору только при удовлетворении апелляции на его "
 "решение."
 
+msgid "Choose a free slot or join the waitlist for an occupied slot."
+msgstr "Выберите свободный слот или встаньте в очередь на занятый."
+
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
 
@@ -351,6 +357,9 @@ msgstr "Выберите опубликованную версию правил 
 
 msgid "Choose an action that applies to this kind of dispute."
 msgstr "Выберите действие, подходящее для этого вида спора."
+
+msgid "Choose future consecutive slots on the resource grid."
+msgstr "Выберите будущие слоты подряд по сетке ресурса."
 
 msgid "Choose one of the active reasons of the community rules."
 msgstr "Выберите одну из действующих причин по правилам сообщества."
@@ -508,6 +517,9 @@ msgstr "Условия обмена слишком длинные."
 
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr "Сначала заполните профиль: город-кампус, факультет и курс."
+
+msgid "Find booking resources in my areas"
+msgstr "Найти ресурсы в моих областях"
 
 msgid "First and last names are required"
 msgstr "Укажите имя и фамилию"
@@ -813,6 +825,9 @@ msgstr ""
 msgid "Only an event has attendance."
 msgstr "Отметка есть только у мероприятия."
 
+msgid "Only an upcoming booking can be cancelled."
+msgstr "Отменить можно только предстоящую бронь."
+
 msgid "Only the composition exchange is available at this stage."
 msgstr "На этом этапе доступны только действия с составом закупки."
 
@@ -935,11 +950,17 @@ msgstr "Просмотр объявления"
 msgid "Read a public profile"
 msgstr "Просмотр публичного профиля"
 
+msgid "Read free resource slots"
+msgstr "Посмотреть свободные слоты ресурсов"
+
 msgid "Read my bookings, sign-ups and applications"
 msgstr "Просмотр моих броней, записей и откликов"
 
 msgid "Read my listings"
 msgstr "Просмотр моих объявлений"
+
+msgid "Read my resource bookings"
+msgstr "Посмотреть мои брони ресурсов"
 
 msgid "Read my waitlist entries"
 msgstr "Просмотр моих мест в очередях"
@@ -1004,9 +1025,6 @@ msgstr "Запрос не выполнен"
 
 msgid "Requests that change data need an Idempotency-Key header."
 msgstr "Изменяющему запросу нужен заголовок Idempotency-Key."
-
-msgid "Resource bookings are unavailable in Campus yet."
-msgstr "Бронирование ресурсов пока недоступно в Кампусе."
 
 msgid "Retire this entry and use a separate host for new accounts."
 msgstr "Деактивируйте запись и укажите другой домен для новых аккаунтов."
@@ -1529,6 +1547,12 @@ msgstr "Запрошенный ресурс не существует."
 msgid "The resource does not support this method."
 msgstr "Ресурс не поддерживает этот метод."
 
+msgid "The resource has upcoming bookings or waitlist entries."
+msgstr "У ресурса есть предстоящие брони или очередь."
+
+msgid "The resource was archived and the slot waitlist closed."
+msgstr "Ресурс перенесён в архив, очередь на слот закрыта."
+
 msgid "The return deadline is still recent"
 msgstr "Срок возврата наступил недавно"
 
@@ -1573,6 +1597,9 @@ msgstr "Второй фактор уже подключён."
 msgid "The selected campus city does not exist"
 msgstr "Выбранного города-кампуса нет в справочнике"
 
+msgid "The selected slots are reserved for you."
+msgstr "Выбранные слоты будут забронированы для вас."
+
 msgid "The selected units are reserved for you. No payment is made here."
 msgstr "Выбранное количество будет закреплено за вами. Оплата проводится отдельно."
 
@@ -1591,6 +1618,12 @@ msgstr "Срок шестизначного кода подтверждения 
 
 msgid "The six-digit confirmation code is invalid."
 msgstr "Шестизначный код подтверждения неверен."
+
+msgid "The slot is free. You can book it now."
+msgstr "Слот свободен. Его можно забронировать."
+
+msgid "The slot is unavailable"
+msgstr "Слот недоступен"
 
 #, python-brace-format
 msgid ""
@@ -1615,6 +1648,9 @@ msgstr "Сессия веб-панели закончилась, войдите 
 msgid "There is an update to your listing."
 msgstr "Появилось обновление вашего объявления."
 
+msgid "There is no current offer for this slot."
+msgstr "Для этого слота нет действующего предложения."
+
 msgid "This Idempotency-Key was already used for a different request."
 msgstr "Этот Idempotency-Key уже использован для другого запроса."
 
@@ -1623,6 +1659,9 @@ msgstr "Это действие запрещено."
 
 msgid "This appeal already has a final decision."
 msgstr "По этой апелляции уже принято окончательное решение."
+
+msgid "This booking exceeds the resource's consecutive or daily slot limit."
+msgstr "Бронь превышает лимит слотов подряд или в сутки."
 
 msgid "This code belongs to the other attendance mode of the event."
 msgstr "Код относится к другому режиму отметки мероприятия."
@@ -1678,6 +1717,9 @@ msgid ""
 msgstr ""
 "Эта версия приложения больше не поддерживается. Обновите его до версии "
 "{version} или новее."
+
+msgid "This waitlist entry is no longer active."
+msgstr "Вы больше не стоите в этой очереди."
 
 msgid "Too many attempts"
 msgstr "Слишком много попыток"
@@ -1740,6 +1782,11 @@ msgstr "Дождитесь решения автора."
 msgid "Wait for the offer timer to end or join the queue."
 msgstr "Дождитесь окончания таймера предложения или встаньте в очередь."
 
+msgid "Wait until current commitments end before changing the schedule or area."
+msgstr ""
+"Дождитесь завершения броней и очереди перед изменением расписания или "
+"области."
+
 msgid "Web panel session expired"
 msgstr "Сессия веб-панели истекла"
 
@@ -1752,6 +1799,9 @@ msgstr "Неверный режим отметки"
 msgid "You already asked to leave the purchase."
 msgstr "Вы уже попросили выйти из закупки."
 
+msgid "You already have a booking for this slot."
+msgstr "У вас уже есть бронь на этот слот."
+
 msgid "You already joined the purchase."
 msgstr "Вы уже участвуете в закупке."
 
@@ -1763,6 +1813,9 @@ msgstr "Вы уже участвуете в этом объявлении."
 
 msgid "You are already in the queue."
 msgstr "Вы уже стоите в очереди."
+
+msgid "You are already in this slot's waitlist."
+msgstr "Вы уже стоите в очереди на этот слот."
 
 msgid "You are not a member of this channel."
 msgstr "Вы не участник этого канала."
@@ -1847,6 +1900,9 @@ msgstr "Ваше участие будет отменено. Другая сто
 
 msgid "Your place offer has expired."
 msgstr "Срок вашего предложения места истёк."
+
+msgid "Your resource booking starts soon."
+msgstr "Ваша бронь ресурса скоро начнётся."
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."

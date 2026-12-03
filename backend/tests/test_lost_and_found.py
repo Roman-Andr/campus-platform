@@ -239,7 +239,11 @@ async def test_claim_description_is_required_private_and_idempotent(
     interaction = sent.json()
     assert replay.json()["id"] == interaction["id"]
     assert interaction["claim_description"] == "A stitched blue label"
-    problem(await respond(borrower, listing, "Different claim", key), 409)
+    problem(
+        await respond(borrower, listing, "Different claim", key),
+        422,
+        "idempotency_key_reused",
+    )
     problem(await respond(borrower, listing, "Duplicate"), 409)
 
     path = f"/{listing['id']}/interactions"

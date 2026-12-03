@@ -34,6 +34,16 @@ String? notificationRoute(String type, Map<String, Object?> data) {
       when type == 'moderation.decided' && id.isNotEmpty) {
     return AppRoutes.disputeOf(id);
   }
+  if (type == 'booking.reminder') return AppRoutes.myResourceBookings;
+  if (type == 'booking.offer' || type == 'booking.changed') {
+    if (data['resource_id'] case final String id when id.isNotEmpty) {
+      final time = data['time'];
+      return AppRoutes.resourceOf(
+        id,
+        at: time is String ? DateTime.tryParse(time) : null,
+      );
+    }
+  }
   final listingId = data['listing_id'];
   if (listingId is! String || listingId.isEmpty) return null;
   final listing = '/listings/${Uri.encodeComponent(listingId)}';

@@ -266,6 +266,18 @@
           "title": "Chronology",
           "type": "array"
         },
+        "claim_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Claim Description"
+        },
         "completed_at": {
           "anyOf": [
             {
@@ -480,6 +492,17 @@
           "title": "Kind",
           "type": "string"
         },
+        "lost_and_found_details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LostAndFoundOutput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "purchase_max_units": {
           "anyOf": [
             {
@@ -560,6 +583,71 @@
         "expires_at"
       ],
       "title": "ListingRecord",
+      "type": "object"
+    },
+    "LostAndFoundCategory": {
+      "enum": [
+        "item",
+        "document"
+      ],
+      "title": "LostAndFoundCategory",
+      "type": "string"
+    },
+    "LostAndFoundDirection": {
+      "enum": [
+        "lost",
+        "found"
+      ],
+      "title": "LostAndFoundDirection",
+      "type": "string"
+    },
+    "LostAndFoundDocument": {
+      "enum": [
+        "student_id",
+        "pass",
+        "passport",
+        "other"
+      ],
+      "title": "LostAndFoundDocument",
+      "type": "string"
+    },
+    "LostAndFoundOutput": {
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/LostAndFoundCategory"
+        },
+        "direction": {
+          "$ref": "#/$defs/LostAndFoundDirection"
+        },
+        "document_type": {
+          "$ref": "#/$defs/LostAndFoundDocument",
+          "default": null,
+          "title": "Document Type"
+        },
+        "occurred_on": {
+          "format": "date",
+          "title": "Occurred On",
+          "type": "string"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Place"
+        }
+      },
+      "required": [
+        "direction",
+        "category",
+        "place",
+        "occurred_on"
+      ],
+      "title": "LostAndFoundOutput",
       "type": "object"
     },
     "MessageRecord": {
