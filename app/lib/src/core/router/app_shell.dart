@@ -87,6 +87,7 @@ class AppShell extends StatelessWidget {
                       maxWidth: CampusGeometry.readingWidth,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ?banner,
                         Expanded(child: navigationShell),

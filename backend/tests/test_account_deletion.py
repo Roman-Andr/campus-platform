@@ -38,7 +38,7 @@ from tests.test_listings import (
 )
 from tests.test_loan import loan
 from tests.test_moderation_admin import assert_problem, call, sign_in
-from tests.test_photos import rustfs, storage
+from tests.test_photos import at, rustfs, storage
 from tests.test_profile import Account, Places
 from tests.test_sanctions import block_account, moderator, uid
 
@@ -253,13 +253,13 @@ async def test_due_task_erases_private_data_and_keeps_history(  # noqa: PLR0915 
     for suffix in ("/source", "/photo", "/preview"):
         await storage_io(storage.write, photo_key + suffix, b"personal photo")
 
-    with time_machine.travel(clock.now(), tick=False) as travel:
+    with at(clock.now()):
         response = await call(owner, "POST", PATH)
         assert response.status_code == 200, response.text
         due = clock.now() + timedelta(days=30)
-        travel.move_to(due - timedelta(microseconds=1))
+    with at(due - timedelta(microseconds=1)):
         assert await run_deletion(auth) == 0
-        travel.move_to(due)
+    with at(due):
         broker = InMemoryBroker()
         configure_broker(broker, auth.settings)
         register_deletion_task(broker, auth.settings)

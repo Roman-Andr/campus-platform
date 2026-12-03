@@ -1,0 +1,24 @@
+name: Account deletion integration tests
+
+on:
+  push:
+    branches: [feat/76-account-deletion]
+
+permissions:
+  contents: read
+
+jobs:
+  deletion:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run --frozen pytest tests/test_account_deletion.py --no-cov --tb=short

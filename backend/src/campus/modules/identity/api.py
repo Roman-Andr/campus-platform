@@ -377,6 +377,8 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
         await confirm_from_address(session, user, data.email, settings)
     challenge.consumed_at = clock.now()
     user.last_sign_in_at = clock.now()
+    if user.deletion_due_at is None:
+        user.deletion_retry_at = None
     old_devices = (
         await session.scalars(
             select(Session)
