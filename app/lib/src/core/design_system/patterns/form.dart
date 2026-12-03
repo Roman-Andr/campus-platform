@@ -155,19 +155,39 @@ class TimelineEntry extends StatelessWidget {
     required this.detail,
     required this.icon,
     this.trailing,
+    this.accentIcon = false,
     super.key,
   });
   final String title;
   final String detail;
   final IconData icon;
   final Widget? trailing;
+  final bool accentIcon;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(child: Icon(icon)),
+        ExcludeSemantics(
+          child: accentIcon
+              ? SizedBox.square(
+                  dimension: CampusGeometry.target,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(
+                        CampusGeometry.controlRadius,
+                      ),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                )
+              : Icon(icon),
+        ),
         const SizedBox(width: CampusSpace.sm),
         Expanded(
           child: Column(

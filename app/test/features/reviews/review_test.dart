@@ -144,6 +144,7 @@ void main() {
           id: 'review-theirs',
           author: reviewParticipantId,
           authorName: 'Petr Petrov',
+          publishedAt: '2026-11-21T12:00:00Z',
           reply: reviewReplyJson(),
         ),
       );

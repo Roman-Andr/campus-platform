@@ -17,6 +17,20 @@ class CampusColors extends ThemeExtension<CampusColors> {
   final Color onWarning;
   final Color highlightSurface;
 
+  /// A palette-aware accent for identity and context cards.
+  static LinearGradient accentGradient(ColorScheme scheme) => LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [
+      Color.lerp(
+        scheme.secondaryContainer,
+        scheme.primary,
+        scheme.brightness == Brightness.dark ? 0.16 : 0.06,
+      )!,
+      scheme.surfaceContainer,
+    ],
+  );
+
   static CampusColors of(BuildContext context) =>
       Theme.of(context).extension<CampusColors>()!;
 

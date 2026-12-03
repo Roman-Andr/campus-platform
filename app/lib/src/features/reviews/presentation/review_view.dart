@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/design_system/components/components.dart';
+import '../../../core/design_system/foundations/tokens.dart';
+import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../domain/review.dart';
+import 'review_interaction_header.dart';
 
-/// A review as it is shown: its own title, the author when known, the stars,
-/// the ready-made tags, the text, the time and the answer when there is one.
+/// A review returned to its author or already published for this viewer.
 class ReviewView extends StatelessWidget {
   const ReviewView({
     required this.review,
@@ -14,77 +17,108 @@ class ReviewView extends StatelessWidget {
     this.title,
     this.showOwner = false,
     this.reportable = false,
+    this.ownDraft = false,
     super.key,
   });
 
   final ReviewOutput review;
-
-  /// Formats an instant in the city of the listing (#44).
   final String Function(DateTime instant) cityTime;
-
-  /// Heading above the review; none when the screen already names it.
   final String? title;
-
-  /// Whether the name of the author is shown: the review about the viewer
-  /// comes from the other side, whose name is not always known locally.
   final bool showOwner;
   final bool reportable;
+  final bool ownDraft;
 
   @override
   Widget build(BuildContext context) {
+    final published = reviewIsPublic(review);
+    if (review.hidden || (!published && !ownDraft)) {
+      return const SizedBox.shrink();
+    }
+
     final l = context.l10n;
-    final reply = reviewReplyOf(review);
+    final theme = Theme.of(context);
+    final typography = theme.textTheme;
+    final colors = theme.colorScheme;
+    final reply = published ? reviewReplyOf(review) : null;
     return Card(
       margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: CampusSpace.page,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CampusSpace.sm,
           children: [
-            if (title case final title?)
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-            if (showOwner) Text(review.authorName),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var star = 1; star <= 5; star++)
-                  Icon(
-                    star <= review.rating ? Icons.star : Icons.star_border,
-                    size: 18,
-                    color: Theme.of(context).colorScheme.primary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: CampusSpace.xs,
+                    children: [
+                      if (title case final heading?)
+                        Text(heading, style: typography.titleMedium),
+                      if (showOwner)
+                        Text(review.authorName, style: typography.titleMedium),
+                      ScopeBadge(
+                        label: reviewScenarioName(l, review.kind),
+                        icon: reviewScenarioIcon(review.kind),
+                      ),
+                      ScopeBadge(
+                        label: cityTime(review.createdAt),
+                        icon: Icons.event_outlined,
+                      ),
+                    ],
                   ),
-                const SizedBox(width: 8),
-                Flexible(child: Text(l.reviewRatingOf(review.rating))),
-                if (reportable && !review.hidden && review.publishedAt != null)
+                ),
+                if (reportable && published)
                   ReportContentButton(
                     type: ComplaintTargetType.review,
                     id: review.id,
                   ),
               ],
             ),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: CampusSpace.sm,
+              runSpacing: CampusSpace.xs,
+              children: [
+                ExcludeSemantics(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var star = 1; star <= 5; star++)
+                        Icon(
+                          star <= review.rating
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          size: CampusSpace.lg,
+                          color: colors.primary,
+                        ),
+                    ],
+                  ),
+                ),
+                Text(
+                  l.reviewRatingOf(review.rating),
+                  style: typography.labelLarge,
+                ),
+                if (published)
+                  StatusLabel(
+                    data: StatusViewData(label: l.reviewPublishedLabel),
+                  ),
+              ],
+            ),
+            if (review.text case final text?) Text(text),
             if (review.tags.isNotEmpty)
               Wrap(
-                spacing: 8,
-                runSpacing: 4,
+                spacing: CampusSpace.sm,
+                runSpacing: CampusSpace.xs,
                 children: [
                   for (final name in reviewTagNames(l, review.tags))
-                    Chip(
-                      label: Text(name),
-                      visualDensity: VisualDensity.compact,
-                    ),
+                    StatusLabel(data: StatusViewData(label: name)),
                 ],
-              )
-            else
-              Text(l.reviewTagsNone),
-            if (review.text case final text?) Text(text),
-            if (review.hidden)
-              Text(
-                l.reviewHiddenByModerator,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(cityTime(review.createdAt)),
-            ),
             if (reply != null) ReviewReplyView(reply: reply),
           ],
         ),
@@ -101,20 +135,12 @@ class ReviewReplyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Padding(
+    return InlineNotice(
       key: const Key('review-reply'),
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l.reviewReplyBy(reply.authorName),
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          Text(reply.text),
-        ],
-      ),
+      title: context.l10n.reviewReplyBy(reply.authorName),
+      message: reply.text,
+      icon: Icons.reply_outlined,
+      liveRegion: false,
     );
   }
 }

@@ -1980,7 +1980,7 @@
   "@reviewSummaryAction": {"description": "Кнопка карточки отзыва."},
   "reviewTitle": "Review",
   "@reviewTitle": {"description": "Заголовок экрана отзыва."},
-  "reviewIntro": "A rating, ready-made tags and optional text. The review of the other side stays hidden until the mutual reveal.",
+  "reviewIntro": "Mutual reviews are revealed after both sides write a review or the review window closes.",
   "@reviewIntro": {"description": "Пояснение к форме отзыва во взаимном сценарии."},
   "reviewIntroOneWay": "Participants of the event review the organiser; the organiser answers the reviews and writes none.",
   "@reviewIntroOneWay": {"description": "Пояснение к отзыву мероприятия: сценарий односторонний."},
@@ -1992,13 +1992,13 @@
   "@reviewTagsNone": {"description": "Отзыв без готовых тегов."},
   "reviewRatingOf": "{rating} of 5",
   "@reviewRatingOf": {"description": "Оценка в звёздах.", "placeholders": {"rating": {"type": "int"}}},
-  "reviewTextLabel": "Review text",
+  "reviewTextLabel": "Comment (optional)",
   "@reviewTextLabel": {"description": "Подпись поля текста отзыва."},
   "reviewTextHint": "Optional",
   "@reviewTextHint": {"description": "Подсказка необязательного текста отзыва."},
-  "reviewTagsLabel": "What stood out",
+  "reviewTagsLabel": "What stood out?",
   "@reviewTagsLabel": {"description": "Подпись выбора готовых тегов."},
-  "reviewRatingLabel": "Rating",
+  "reviewRatingLabel": "How did it go?",
   "@reviewRatingLabel": {"description": "Подпись выбора оценки звёздами."},
   "reviewRatingRequired": "Choose a rating from 1 to 5.",
   "@reviewRatingRequired": {"description": "Оценка не выбрана перед отправкой."},
@@ -2148,7 +2148,7 @@
   "@profileReputationFewRatings": {
     "description": "Label for the server state few_reviews."
   },
-  "profileReputationRating": "Rating {rating}",
+  "profileReputationRating": "Rating {rating} out of 5",
   "@profileReputationRating": {
     "description": "Server-computed rating out of five.",
     "placeholders": {
@@ -2729,5 +2729,90 @@
   "affiliationRosterEmpty": "There are no verified members in this area.",
   "@affiliationRosterEmpty": {
     "description": "Empty state of the verified area roster."
-  }
+  },
+  "reviewComposeTitle": "Leave a review",
+  "@reviewComposeTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewPublishedLabel": "Published",
+  "@reviewPublishedLabel": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewSending": "Sending…",
+  "@reviewSending": {
+    "description": "Reviews and reputation presentation."
+  },
+  "reviewEventPublication": "Participants review the organiser. Event reviews are published immediately.",
+  "@reviewEventPublication": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileParticipantReviewsTitle": "Member reviews",
+  "@profileParticipantReviewsTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedTitle": "Interaction reviews",
+  "@profileReviewsPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReviewsPublishedSubtitle": "Published reviews and replies",
+  "@profileReviewsPublishedSubtitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustTitle": "Trust in the community",
+  "@profileReputationTrustTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationTrustBody": "Reviews help you understand how interactions go in Campus.",
+  "@profileReputationTrustBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationHow": "How ratings work",
+  "@profileReputationHow": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedTitle": "Completed interactions",
+  "@profileReputationPublishedTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationPublishedBody": "Published ratings from completed interactions count toward the rating. A monthly limit applies to ratings between each pair of people.",
+  "@profileReputationPublishedBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingTitle": "Confirmed meeting",
+  "@profileReputationMeetingTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationMeetingBody": "The way the interaction was confirmed affects the weight of its rating.",
+  "@profileReputationMeetingBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteTitle": "Interaction without an in-person meeting",
+  "@profileReputationRemoteTitle": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRemoteBody": "Some interactions without an in-person meeting can also count if their completion is confirmed.",
+  "@profileReputationRemoteBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationEligibilityBody": "A rating appears once there are enough eligible ratings. Their number can differ from the number of published reviews.",
+  "@profileReputationEligibilityBody": {
+    "description": "Reviews and reputation presentation."
+  },
+  "profileReputationRatingCount": "{count, plural, one{{count} eligible rating} other{{count} eligible ratings}}",
+  "@profileReputationRatingCount": {
+    "description": "Reviews and reputation presentation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewExchangeScenario": "Item exchange",
+  "reviewLoanScenario": "Item loan",
+  "reviewGiveawayScenario": "Item giveaway",
+  "reviewTextPlaceholder": "Tell us how it went",
+  "@reviewExchangeScenario": {"description": "The exchange scenario on a review."},
+  "@reviewLoanScenario": {"description": "The loan scenario on a review."},
+  "@reviewGiveawayScenario": {"description": "The giveaway scenario on a review."},
+  "@reviewTextPlaceholder": {"description": "Prompt for the optional review comment."}
 }

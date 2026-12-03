@@ -21,6 +21,8 @@ class FlowScaffold extends StatelessWidget {
     this.onRefresh,
     this.wrapBody,
     this.pinFooter = false,
+    this.titleInAppBar = false,
+    this.contentPadding = CampusSpace.section,
     super.key,
   });
 
@@ -36,13 +38,25 @@ class FlowScaffold extends StatelessWidget {
   final RefreshCallback? onRefresh;
   final Widget Function(Widget body)? wrapBody;
   final bool pinFooter;
+  final bool titleInAppBar;
+  final EdgeInsets contentPadding;
 
   @override
   Widget build(BuildContext context) {
-    final body = SafeArea(child: LayoutBuilder(builder: _layout));
+    final appBarTitle =
+        titleInAppBar &&
+        MediaQuery.textScalerOf(context).scale(CampusSpace.md) <=
+            CampusSpace.lg;
+    final body = SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) =>
+            _layout(context, constraints, titleInBody: !appBarTitle),
+      ),
+    );
     return Scaffold(
       appBar:
-          leading != null ||
+          titleInAppBar ||
+              leading != null ||
               appBarActions.isNotEmpty ||
               (automaticallyImplyLeading &&
                   (ModalRoute.of(context)?.impliesAppBarDismissal ?? false))
@@ -50,13 +64,30 @@ class FlowScaffold extends StatelessWidget {
               leading: leading,
               automaticallyImplyLeading: automaticallyImplyLeading,
               actions: appBarActions,
+              centerTitle: appBarTitle ? true : null,
+              backgroundColor: titleInAppBar
+                  ? Theme.of(context).colorScheme.surface
+                  : null,
+              title: appBarTitle
+                  ? Text(
+                      title,
+                      style:
+                          titleStyle ??
+                          Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                    )
+                  : null,
             )
           : null,
       body: wrapBody?.call(body) ?? body,
     );
   }
 
-  Widget _layout(BuildContext context, BoxConstraints constraints) {
+  Widget _layout(
+    BuildContext context,
+    BoxConstraints constraints, {
+    required bool titleInBody,
+  }) {
     // On short viewports or with very large text, the actions stay reachable
     // by scrolling with the rest of the step.
     final canPin =
@@ -65,7 +96,11 @@ class FlowScaffold extends StatelessWidget {
         constraints.maxHeight >= CampusGeometry.target * 8 &&
         MediaQuery.textScalerOf(context).scale(CampusSpace.md) <=
             CampusSpace.lg;
-    final content = _scroll(context, constraints, inlineFooter: !canPin);
+    final content = _scroll(
+      constraints,
+      inlineFooter: !canPin,
+      titleInBody: titleInBody,
+    );
     final refreshed = onRefresh == null
         ? content
         : RefreshIndicator(onRefresh: onRefresh!, child: content);
@@ -75,14 +110,14 @@ class FlowScaffold extends StatelessWidget {
         Expanded(child: refreshed),
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: CampusGeometry.readingWidth + CampusSpace.lg * 2,
+            constraints: BoxConstraints(
+              maxWidth: CampusGeometry.readingWidth + contentPadding.horizontal,
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                CampusSpace.lg,
+              padding: EdgeInsets.fromLTRB(
+                contentPadding.left,
                 CampusSpace.sm,
-                CampusSpace.lg,
+                contentPadding.right,
                 CampusSpace.md,
               ),
               child: _actions(),
@@ -94,22 +129,19 @@ class FlowScaffold extends StatelessWidget {
   }
 
   Widget _scroll(
-    BuildContext context,
     BoxConstraints constraints, {
     required bool inlineFooter,
+    required bool titleInBody,
   }) => SingleChildScrollView(
     key: scrollKey,
     physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-    padding: CampusSpace.section,
+    padding: contentPadding,
     child: Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: CampusGeometry.readingWidth,
           minHeight: inlineFooter
-              ? math.max(
-                  0,
-                  constraints.maxHeight - CampusSpace.section.vertical,
-                )
+              ? math.max(0, constraints.maxHeight - contentPadding.vertical)
               : 0,
         ),
         child: Column(
@@ -131,17 +163,10 @@ class FlowScaffold extends StatelessWidget {
                   ),
                   const SizedBox(height: CampusSpace.md),
                 ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style:
-                        titleStyle ??
-                        Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-                for (final child in children) ...[
-                  const SizedBox(height: CampusSpace.md),
+                if (titleInBody) _FlowTitle(title: title, style: titleStyle),
+                for (final (index, child) in children.indexed) ...[
+                  if (titleInBody || index > 0)
+                    const SizedBox(height: CampusSpace.md),
                   child,
                 ],
               ],
@@ -159,4 +184,20 @@ class FlowScaffold extends StatelessWidget {
 
   Widget _actions() =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: footer);
+}
+
+class _FlowTitle extends StatelessWidget {
+  const _FlowTitle({required this.title, this.style});
+
+  final String title;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      title,
+      style: style ?? Theme.of(context).textTheme.headlineMedium,
+    ),
+  );
 }

@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations.dart';
+import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/reviews/presentation/review_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,18 +90,23 @@ Future<(FakeCentrifugeClient, FakeHttpAdapter)> open(
   ResponseBody Function(RequestOptions options) reply,
   String path, {
   required String viewer,
+  Size size = const Size(1200, 2800),
+  InMemorySettingsRepository? settings,
+  List<Override> overrides = const [],
+  PhotoImageFactory? photoImageFactory,
 }) async {
   tester.platformDispatcher.localesTestValue = const [Locale('en')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  tester.view.physicalSize = const Size(1200, 2800);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final client = FakeCentrifugeClient();
   final server = FakeHttpAdapter(me: account(viewer))..route(reply);
   final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
+    settings ?? InMemorySettingsRepository(),
     adapter: server,
-    overrides: [realtimeClientProvider.overrideWithValue(client)],
+    photoImageFactory: photoImageFactory,
+    overrides: [realtimeClientProvider.overrideWithValue(client), ...overrides],
   );
   unawaited(container.read(appRouterProvider).push(path));
   await settle(tester);
@@ -175,6 +184,7 @@ Future<void> pumpCard(
       child: MaterialApp.router(
         routerConfig: router,
         locale: const Locale('en'),
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),

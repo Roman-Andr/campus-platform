@@ -20,15 +20,22 @@ class AuthorViewData {
 }
 
 class AuthorRow extends StatelessWidget {
-  const AuthorRow({required this.data, this.trailing, super.key});
+  const AuthorRow({
+    required this.data,
+    this.trailing,
+    this.avatarRadius,
+    super.key,
+  });
   final AuthorViewData data;
   final Widget? trailing;
+  final double? avatarRadius;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       CampusAvatar(
         label: data.name ?? data.redactedLabel,
         image: data.name == null ? null : data.image,
+        radius: avatarRadius,
       ),
       const SizedBox(width: CampusSpace.sm),
       Expanded(

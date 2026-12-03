@@ -11,11 +11,17 @@ class InlineNotice extends StatelessWidget {
     required this.message,
     this.tone = NoticeTone.information,
     this.action,
+    this.title,
+    this.icon,
+    this.liveRegion = true,
     super.key,
   });
   final String message;
   final NoticeTone tone;
   final Widget? action;
+  final String? title;
+  final IconData? icon;
+  final bool liveRegion;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +50,7 @@ class InlineNotice extends StatelessWidget {
       ),
     };
     return Semantics(
-      liveRegion: true,
+      liveRegion: liveRegion,
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(CampusGeometry.controlRadius),
@@ -53,12 +59,20 @@ class InlineNotice extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ExcludeSemantics(child: Icon(icon, color: foreground)),
+              ExcludeSemantics(
+                child: Icon(this.icon ?? icon, color: foreground),
+              ),
               const SizedBox(width: CampusSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (title case final title?)
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(color: foreground),
+                      ),
                     Text(message, style: TextStyle(color: foreground)),
                     ?action,
                   ],
