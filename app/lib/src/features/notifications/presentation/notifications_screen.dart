@@ -460,6 +460,15 @@ bool _isImportant(String type) => switch (type) {
         ? l10n.notificationsOpenInteraction
         : l10n.offerOpenListing,
   ),
+  'moderation.decided' || 'moderation.hidden'
+      when route != null && route.startsWith(AppRoutes.appeals) =>
+    (
+      l10n.notificationTypeModeration,
+      Icons.gavel_outlined,
+      item.params['appeal_id'] == null
+          ? l10n.appealOriginalDecision
+          : l10n.appealView,
+    ),
   _ => (l10n.notificationsCategoryOther, Icons.notifications_outlined, null),
 };
 
