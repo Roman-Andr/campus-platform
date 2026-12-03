@@ -7,6 +7,7 @@ import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/client_info.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/design_system/patterns/patterns.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
@@ -17,6 +18,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
+import 'listing_editor_steps.dart';
 
 /// A 2×2 PNG the server can transcode.
 final _png = base64Decode(
@@ -88,14 +91,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('create-/giveaway/new')));
       await tester.pumpAndSettle();
-      await until(find.byKey(const Key('listing-category')));
-      await tester.ensureVisible(find.byKey(const Key('listing-category')));
-      await tester.tap(find.byKey(const Key('listing-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      final category = find.byKey(const Key('listing-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('listing-title')),
         'Photo desk',
@@ -107,14 +105,15 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('photo-gallery')));
       await tester.tap(find.byKey(const Key('photo-gallery')));
       await until(find.text('Photos: 1 of 10'));
-      // Uploaded to storage and processed by the worker: no status left.
-      for (var i = 0; i < 300; i++) {
-        if (find.byKey(const Key('photo-status-0')).evaluate().isEmpty) break;
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byKey(const Key('photo-status-0')), findsNothing);
-      await tester.ensureVisible(find.text('Publish'));
-      await tester.tap(find.text('Publish'));
+      // The worker must have processed the uploaded object.
+      final ready = find.byWidgetPredicate(
+        (widget) =>
+            widget is PhotoTile &&
+            widget.key == const Key('photo-slot-0') &&
+            widget.stage == PhotoStage.ready,
+      );
+      await until(ready);
+      await submitListing(tester, find.text('Publish'));
       await until(find.byKey(const Key('shell-create')));
       await until(find.text('Photo desk'));
 
