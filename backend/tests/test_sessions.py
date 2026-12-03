@@ -14,7 +14,7 @@ from sqlalchemy import func, select, update
 from campus.core import clock
 from campus.core.outbox import OutboxMessage
 from campus.core.web import routing
-from campus.core.web.auth import Principal
+from campus.core.web.auth import Principal, authenticate
 from campus.modules.identity import (
     DocumentKind,
     RefreshToken,
@@ -237,7 +237,6 @@ async def test_parallel_end_other_sessions_keeps_one_session(
     first = await auth.login()
     second = await auth.login(device_id=str(uuid4()))
     authenticated = asyncio.Barrier(2)
-    authenticate = routing.authenticate
 
     async def authenticate_together(request: Request) -> Principal | None:
         principal = await authenticate(request)
