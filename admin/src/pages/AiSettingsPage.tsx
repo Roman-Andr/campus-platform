@@ -84,7 +84,12 @@ function SettingsForm({ version, policy }: Pick<AiSettingsReport, 'version' | 'p
           }
           label={t('app.aiSettings.enabled')}
         />
-        <Stack direction={{ xs: 'column', sm: 'row' }} useFlexGap flexWrap="wrap" spacing={2}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          useFlexGap
+          sx={{ flexWrap: 'wrap' }}
+          spacing={2}
+        >
           {quotaFields.map(([name, label, min]) => (
             <TextField
               key={name}
