@@ -851,8 +851,16 @@
   "devicesTitle": "Устройства",
   "devicesCurrent": "Текущее устройство",
   "devicesUnknown": "Устройство без названия",
-  "devicesSignOutAll": "Выйти со всех устройств",
+  "devicesSignOutAll": "Выйти на всех устройствах",
   "devicesConfirmAll": "Выйти со всех устройств, включая текущее?",
+  "devicesEndOthers": "Завершить другие сеансы",
+  "@devicesEndOthers": {
+    "description": "Button and confirmation title for ending sessions on other devices"
+  },
+  "devicesConfirmOthers": "На других устройствах потребуется войти заново. На этом устройстве вы останетесь в аккаунте.",
+  "@devicesConfirmOthers": {
+    "description": "Consequences of ending sessions on other devices"
+  },
   "devicesConfirmOne": "Выйти с устройства «{device}»?",
   "@devicesConfirmOne": {
     "placeholders": {

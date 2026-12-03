@@ -258,6 +258,7 @@ async def check_consents(
         "list_sessions",
         "revoke_session",
         "revoke_all_sessions",
+        "revoke_other_sessions",
         "export_my_data",
         "delete_my_account",
     }:

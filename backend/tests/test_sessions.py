@@ -23,6 +23,9 @@ from campus.modules.identity.sessions import revoke_sessions
 from tests.test_identity import DEVICE, SECRET, Auth
 from tests.test_identity import auth as auth  # noqa: PLC0414 - pytest fixture
 
+SESSIONS = "/api/v1/me/sessions"
+OTHER_SESSIONS = SESSIONS + "/others"
+
 
 def headers(tokens: dict[str, Any]) -> dict[str, str]:
     return {"Authorization": "Bearer " + tokens["access_token"]}
@@ -70,22 +73,24 @@ async def test_session_inventory_and_activity(auth: Auth) -> None:
         ).json() == []
 
 
-@pytest.mark.parametrize("all_devices", [False, True])
-async def test_revoke_tokens_and_transactional_event(
-    auth: Auth, all_devices: bool
-) -> None:
+@pytest.mark.parametrize("mode", ["single", "others", "all"])
+async def test_revoke_tokens_and_transactional_event(auth: Auth, mode: str) -> None:
     first = await auth.login()
     device_id = str(uuid4())
     second = await auth.login(device_id=device_id)
     other = await auth.login(email="other@university.example", device_id=str(uuid4()))
-    path = "/api/v1/me/sessions" + ("" if all_devices else "/" + sid(second))
+    path = {
+        "single": f"{SESSIONS}/{sid(second)}",
+        "others": OTHER_SESSIONS,
+        "all": SESSIONS,
+    }[mode]
     key = str(uuid4())
     response = await auth.client.delete(
         path, headers={**headers(first), "Idempotency-Key": key}
     )
     assert response.status_code == 204
     for tokens, device in ((first, DEVICE), (second, device_id)):
-        revoked = all_devices or tokens is second
+        revoked = mode == "all" or tokens is second
         assert (
             await auth.client.get("/api/v1/private", headers=headers(tokens))
         ).status_code == (401 if revoked else 200)
@@ -98,24 +103,34 @@ async def test_revoke_tokens_and_transactional_event(
     assert (
         await auth.client.get("/api/v1/private", headers=headers(other))
     ).status_code == 200
+    if mode == "others":
+        inventory = await auth.client.get(SESSIONS, headers=headers(first))
+        assert [(d["id"], d["current"]) for d in inventory.json()] == [
+            (sid(first), True)
+        ]
+        assert not await auth.redis.exists(f"auth:revoked:{sid(first)}")
     event = await auth.db.scalar(
         select(OutboxMessage).where(OutboxMessage.topic == "identity.sessions_revoked")
     )
     assert event is not None
     assert event.payload["user_id"] == first["user"]["id"]
-    expected = {sid(first), sid(second)} if all_devices else {sid(second)}
+    expected = {sid(first), sid(second)} if mode == "all" else {sid(second)}
     assert set(event.payload["session_ids"]) == expected
     for session_id in expected:
         assert await auth.redis.exists(f"auth:revoked:{session_id}")
         device_row = await auth.db.get(Session, UUID(session_id))
         assert device_row is not None
         assert device_row.revoked_at is not None
-    if not all_devices:
+    if mode != "all":
+        new_device = await auth.login(device_id=str(uuid4()))
         replay = await auth.client.delete(
             path, headers={**headers(first), "Idempotency-Key": key}
         )
         assert replay.status_code == 204
         assert replay.headers["Idempotent-Replayed"] == "true"
+        assert (
+            await auth.client.get("/api/v1/private", headers=headers(new_device))
+        ).status_code == 200
         assert (
             await auth.db.scalar(
                 select(func.count())
@@ -124,6 +139,33 @@ async def test_revoke_tokens_and_transactional_event(
             )
             == 1
         )
+        if mode == "others":
+            conflict = await auth.client.delete(
+                SESSIONS, headers={**headers(first), "Idempotency-Key": key}
+            )
+            assert conflict.status_code == 409
+            assert conflict.headers["content-type"] == "application/problem+json"
+            assert conflict.json()["code"] == "idempotency_key_reused"
+
+
+async def test_end_other_sessions_with_only_current_session(auth: Auth) -> None:
+    tokens = await auth.login()
+    response = await auth.client.delete(
+        OTHER_SESSIONS,
+        headers={**headers(tokens), "Idempotency-Key": str(uuid4())},
+    )
+    assert response.status_code == 204
+    assert (
+        await auth.client.get("/api/v1/private", headers=headers(tokens))
+    ).status_code == 200
+    assert (
+        await auth.db.scalar(
+            select(OutboxMessage).where(
+                OutboxMessage.topic == "identity.sessions_revoked"
+            )
+        )
+        is None
+    )
 
 
 async def test_session_authorization_and_idempotency_header(auth: Auth) -> None:
@@ -135,26 +177,32 @@ async def test_session_authorization_and_idempotency_header(auth: Auth) -> None:
             headers={**headers(first), "Idempotency-Key": str(uuid4())},
         )
         assert response.status_code == 404
-    assert (
-        await auth.client.delete("/api/v1/me/sessions", headers=headers(first))
-    ).status_code == 400
-    assert (await auth.client.get("/api/v1/me/sessions")).status_code == 401
-    assert (
-        await auth.client.delete(
-            "/api/v1/me/sessions", headers={"Idempotency-Key": str(uuid4())}
+    for path in (SESSIONS, OTHER_SESSIONS):
+        missing_key = await auth.client.delete(path, headers=headers(first))
+        assert missing_key.status_code == 400
+        assert missing_key.headers["content-type"] == "application/problem+json"
+        assert missing_key.json()["code"] == "idempotency_key_missing"
+        unauthorized = await auth.client.delete(
+            path, headers={"Idempotency-Key": str(uuid4())}
         )
-    ).status_code == 401
+        assert unauthorized.status_code == 401
+        assert unauthorized.headers["content-type"] == "application/problem+json"
+    assert (await auth.client.get("/api/v1/me/sessions")).status_code == 401
     assert (
         await auth.client.get("/api/v1/private", headers=headers(other))
     ).status_code == 200
 
 
-@pytest.mark.parametrize("all_devices", [False, True])
-async def test_parallel_revoke_and_refresh(auth: Auth, all_devices: bool) -> None:
+@pytest.mark.parametrize("mode", ["single", "others", "all"])
+async def test_parallel_revoke_and_refresh(auth: Auth, mode: str) -> None:
     first = await auth.login()
     device_id = str(uuid4())
     target = await auth.login(device_id=device_id)
-    path = "/api/v1/me/sessions" + ("" if all_devices else "/" + sid(target))
+    path = {
+        "single": f"{SESSIONS}/{sid(target)}",
+        "others": OTHER_SESSIONS,
+        "all": SESSIONS,
+    }[mode]
     revoked, refreshed = await asyncio.gather(
         auth.client.delete(
             path, headers={**headers(first), "Idempotency-Key": str(uuid4())}
@@ -215,6 +263,7 @@ async def test_outbox_and_revocation_roll_back_together(auth: Auth) -> None:
 async def test_pending_consents_do_not_block_session_management(auth: Auth) -> None:
     first = await auth.login()
     second = await auth.login(device_id=str(uuid4()))
+    await auth.login(device_id=str(uuid4()))
     await publish_document(
         auth.db, DocumentKind.RULES, text_ru="Новые правила", text_en="New rules"
     )
@@ -228,6 +277,12 @@ async def test_pending_consents_do_not_block_session_management(auth: Auth) -> N
     assert (
         await auth.client.delete(
             "/api/v1/me/sessions/" + sid(second),
+            headers={**headers(first), "Idempotency-Key": str(uuid4())},
+        )
+    ).status_code == 204
+    assert (
+        await auth.client.delete(
+            OTHER_SESSIONS,
             headers={**headers(first), "Idempotency-Key": str(uuid4())},
         )
     ).status_code == 204

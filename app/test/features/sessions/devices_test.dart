@@ -1,5 +1,10 @@
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/sessions/application/device_sessions.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +21,8 @@ Map<String, Object?> device(String id, {bool current = false}) => {
 };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late FakeHttpAdapter server;
   late List<Map<String, Object?>> sessions;
   late bool failDelete;
@@ -32,7 +39,13 @@ void main() {
       }
       if (options.method == 'DELETE') {
         if (failDelete) return problemBody(503, 'internal_error');
-        sessions.removeWhere((d) => options.path.endsWith('/${d['id']}'));
+        if (options.path == '/api/v1/me/sessions/others') {
+          sessions.removeWhere((d) => d['current'] != true);
+        } else if (options.path == '/api/v1/me/sessions') {
+          sessions.clear();
+        } else {
+          sessions.removeWhere((d) => options.path.endsWith('/${d['id']}'));
+        }
         return jsonBody(204, null);
       }
       if (failList) return problemBody(503, 'internal_error');
@@ -58,6 +71,23 @@ void main() {
 
   Finder signOut(String name) =>
       find.descendant(of: deviceTile(name), matching: find.byType(IconButton));
+
+  final revokeOthers = find.byKey(const Key('revoke-others'));
+  final revokeAll = find.byKey(const Key('revoke-all'));
+
+  test('only global sign-out clears this device credentials', () async {
+    final container = ProviderContainer.test(
+      overrides: apiOverrides(adapter: server, secure: signedInStorage),
+    );
+    await container.read(authStatusProvider.future);
+    const storage = FlutterSecureStorage();
+
+    await container.read(endDeviceSessionsProvider)(othersOnly: true);
+    expect(await storage.read(key: AuthStorage.refreshTokenKey), 'refresh-1');
+
+    await container.read(endDeviceSessionsProvider)();
+    expect(await storage.read(key: AuthStorage.refreshTokenKey), isNull);
+  });
 
   testWidgets('settings links to consents and devices', (tester) async {
     final container = await tester.pumpCampusApp(
@@ -121,14 +151,45 @@ void main() {
     expect(sent.headers['Idempotency-Key'], isNotEmpty);
   });
 
+  testWidgets('end other sessions refreshes the list and keeps sign-in', (
+    tester,
+  ) async {
+    sessions.add(device('tablet'));
+    await open(tester);
+    await tester.ensureVisible(revokeOthers);
+    await tester.tap(revokeOthers);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'You will be signed out on your other devices. '
+        'You will stay signed in on this device.',
+      ),
+      findsOneWidget,
+    );
+    expect(server.sent.where((r) => r.method == 'DELETE'), isEmpty);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unnamed device'), findsNWidgets(2));
+    await tester.tap(revokeOthers);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-revoke')));
+    await tester.pumpAndSettle();
+    expect(find.text('Unnamed device'), findsNothing);
+    expect(find.text('My phone'), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-email')), findsNothing);
+    expect(tester.widget<FilledButton>(revokeOthers).onPressed, isNull);
+    expect(tester.widget<FilledButton>(revokeAll).onPressed, isNotNull);
+    final sent = server.sent.singleWhere((r) => r.method == 'DELETE');
+    expect(sent.path, '/api/v1/me/sessions/others');
+    expect(sent.headers['Idempotency-Key'], isNotEmpty);
+  });
+
   for (final all in [true, false]) {
     testWidgets('confirmed ${all ? 'all' : 'current'} sign-out opens sign-in', (
       tester,
     ) async {
       await open(tester);
-      await tester.tap(
-        all ? find.byKey(const Key('revoke-all')) : signOut('My phone'),
-      );
+      await tester.tap(all ? revokeAll : signOut('My phone'));
       await tester.pumpAndSettle();
       if (all) {
         expect(
@@ -145,10 +206,13 @@ void main() {
       await tester.tap(find.byKey(const Key('confirm-revoke')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sign-in-email')), findsOneWidget);
+      final sent = server.sent.singleWhere((r) => r.method == 'DELETE');
       expect(
-        server.sent.singleWhere((r) => r.method == 'DELETE').path,
+        sent.path,
         all ? '/api/v1/me/sessions' : '/api/v1/me/sessions/phone',
       );
+      expect(sent.query, isEmpty);
+      expect(sent.headers['Idempotency-Key'], isNotEmpty);
     });
   }
 
@@ -170,7 +234,20 @@ void main() {
     await open(tester, russian: true);
     expect(find.text('Устройства'), findsOneWidget);
     expect(find.textContaining('Текущее устройство'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('revoke-all')));
+    expect(find.text('Завершить другие сеансы'), findsOneWidget);
+    expect(find.text('Выйти на всех устройствах'), findsOneWidget);
+    await tester.tap(revokeOthers);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'На других устройствах потребуется войти заново. '
+        'На этом устройстве вы останетесь в аккаунте.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+    await tester.tap(revokeAll);
     await tester.pumpAndSettle();
     expect(
       find.text('Выйти со всех устройств, включая текущее?'),

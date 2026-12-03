@@ -62,11 +62,14 @@ final endDeviceSessionsProvider = EndDeviceSessionsProvider._();
 final class EndDeviceSessionsProvider
     extends
         $FunctionalProvider<
-          Future<void> Function(SessionOutput?),
-          Future<void> Function(SessionOutput?),
-          Future<void> Function(SessionOutput?)
+          Future<void> Function({SessionOutput? device, bool othersOnly}),
+          Future<void> Function({SessionOutput? device, bool othersOnly}),
+          Future<void> Function({SessionOutput? device, bool othersOnly})
         >
-    with $Provider<Future<void> Function(SessionOutput?)> {
+    with
+        $Provider<
+          Future<void> Function({SessionOutput? device, bool othersOnly})
+        > {
   /// Clear local credentials only after the server confirms revocation.
   /// A network failure must leave the user able to retry the operation.
   EndDeviceSessionsProvider._()
@@ -85,23 +88,30 @@ final class EndDeviceSessionsProvider
 
   @$internal
   @override
-  $ProviderElement<Future<void> Function(SessionOutput?)> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<
+    Future<void> Function({SessionOutput? device, bool othersOnly})
+  >
+  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
-  Future<void> Function(SessionOutput?) create(Ref ref) {
+  Future<void> Function({SessionOutput? device, bool othersOnly}) create(
+    Ref ref,
+  ) {
     return endDeviceSessions(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Future<void> Function(SessionOutput?) value) {
+  Override overrideWithValue(
+    Future<void> Function({SessionOutput? device, bool othersOnly}) value,
+  ) {
     return $ProviderOverride(
       origin: this,
       providerOverride:
-          $SyncValueProvider<Future<void> Function(SessionOutput?)>(value),
+          $SyncValueProvider<
+            Future<void> Function({SessionOutput? device, bool othersOnly})
+          >(value),
     );
   }
 }
 
-String _$endDeviceSessionsHash() => r'e086f789c30f58a464badd5297ea5920bcbe0a0b';
+String _$endDeviceSessionsHash() => r'747a5f22b8d801706b1113a8dd1a3f6e4dd2be02';
