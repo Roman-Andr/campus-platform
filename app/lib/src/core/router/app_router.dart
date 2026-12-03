@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/account_emails/presentation/account_emails_screen.dart';
+import '../../features/account_restriction/application/account_restriction_check.dart';
+import '../../features/account_restriction/presentation/blocked_account_screen.dart';
 import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
@@ -54,6 +56,7 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/api_client.dart' show AreaKind, DisputeDetailOut;
 import '../api/client_update.dart';
+import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
 import '../design_system/motion/campus_motion.dart';
 import 'app_shell.dart';
@@ -76,6 +79,8 @@ abstract final class AppRoutes {
   static const consents = '/settings/consents';
   static const notificationSettings = '/settings/notifications';
   static const updateRequired = '/update-required';
+  static const accountBlocked = '/account-blocked';
+  static const sessionLoading = '/session-loading';
   static const signIn = '/sign-in';
   static const signInCode = '/sign-in/code';
   static const signInName = '/sign-in/name';
@@ -440,6 +445,14 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.accountBlocked,
+        builder: (context, state) => const BlockedAccountScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.sessionLoading,
+        builder: (context, state) => const AccountAccessLoadingScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.updateRequired,
         builder: (context, state) => const UpdateRequiredScreen(),
       ),
@@ -450,7 +463,43 @@ GoRouter appRouter(Ref ref) {
       clientUpdateRequiredProvider.select((update) => update != null),
       (_, _) => router.refresh(),
     )
-    ..listen(authStatusProvider, (_, _) => router.refresh())
+    ..listen(authStatusProvider, (previous, next) {
+      if (previous?.value == AuthenticationStatus.authenticated &&
+          next.value == AuthenticationStatus.unauthenticated) {
+        deferred.take();
+        router.go(AppRoutes.signIn);
+      } else {
+        router.refresh();
+      }
+    })
+    ..listen(accountRestrictionProvider.select((value) => value != null), (
+      _,
+      restricted,
+    ) {
+      if (restricted &&
+          ref.read(authStatusProvider).value ==
+              AuthenticationStatus.authenticated) {
+        deferred.take();
+        router.go(AppRoutes.accountBlocked);
+      } else {
+        router.refresh();
+      }
+    })
+    ..listen(
+      accountRestrictionCheckProvider.select(
+        (check) => check.requiresVerification,
+      ),
+      (_, requiresVerification) {
+        if (requiresVerification &&
+            ref.read(authStatusProvider).value ==
+                AuthenticationStatus.authenticated) {
+          deferred.take();
+          router.go(AppRoutes.accountBlocked);
+        } else {
+          router.refresh();
+        }
+      },
+    )
     // Only whether the profile is filled in matters to the routes; a
     // refresh on every change would undo a pop after saving an edit.
     ..listen(
@@ -593,12 +642,15 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         !signingIn &&
         !onboarding &&
         location != AppRoutes.updateRequired &&
+        location != AppRoutes.accountBlocked &&
+        location != AppRoutes.sessionLoading &&
         location != AppRoutes.home) {
       deferred.remember(state.uri);
     }
   }
 
-  switch (ref.read(authStatusProvider).value) {
+  final auth = ref.read(authStatusProvider);
+  switch (auth.value) {
     case AuthenticationStatus.unauthenticated:
       if (!signingIn) {
         rememberDestination();
@@ -610,21 +662,36 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         return AppRoutes.signIn;
       }
     case AuthenticationStatus.authenticated:
+      if (ref.read(accountRestrictionProvider) != null ||
+          ref.read(accountRestrictionCheckProvider).requiresVerification) {
+        deferred.take();
+        return location == AppRoutes.accountBlocked
+            ? null
+            : AppRoutes.accountBlocked;
+      }
+      if (location == AppRoutes.accountBlocked) return AppRoutes.home;
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {
         rememberDestination();
         if (location != AppRoutes.profileSetup) return AppRoutes.profileSetup;
       } else if (location == AppRoutes.profileSetup) {
         return AppRoutes.profileSetupPhoto;
-      } else if (signingIn || location == AppRoutes.home) {
+      } else if (signingIn ||
+          location == AppRoutes.home ||
+          location == AppRoutes.sessionLoading) {
         // While the profile is loading, Home keeps the existing loading and
         // error behavior. Reevaluate the pending destination after it loads.
         final destination = user?.profileComplete == true
             ? deferred.take()
             : null;
-        return destination ?? (signingIn ? AppRoutes.home : null);
+        return destination ??
+            (location == AppRoutes.home ? null : AppRoutes.home);
       }
     case AuthenticationStatus.initial || null:
+      if (auth.hasError) return signingIn ? null : AppRoutes.signIn;
+      if (signingIn || location == AppRoutes.sessionLoading) return null;
+      rememberDestination();
+      return AppRoutes.sessionLoading;
   }
   return null;
 }

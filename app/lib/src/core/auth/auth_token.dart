@@ -1,6 +1,7 @@
 import 'package:fresh_dio/fresh_dio.dart';
 
 import '../api/generated/campus_api.dart';
+import 'account_restriction.dart';
 
 /// Credentials of the signed-in user on this device.
 ///
@@ -12,22 +13,46 @@ class AuthToken extends Token {
     required super.accessToken,
     required String super.refreshToken,
     this.expiresAt,
+    this.restriction,
+    this.cityTimezone,
+    this.sessionIdentity = const Object(),
   });
 
   /// Credentials issued by sign-in or refresh at [now].
-  factory AuthToken.issued(Tokens tokens, DateTime now) => AuthToken(
+  factory AuthToken.issued(
+    Tokens tokens,
+    DateTime now, {
+    Object? sessionIdentity,
+  }) => AuthToken(
     accessToken: tokens.accessToken,
     refreshToken: tokens.refreshToken,
     expiresAt: now.add(Duration(seconds: tokens.expiresIn)),
+    cityTimezone: tokens.user.cityTimezone,
+    sessionIdentity: sessionIdentity ?? Object(),
+    restriction: switch (tokens.accountBlock) {
+      final AccountBlockInfo block => AccountRestriction.issued(
+        block,
+        tokens.user,
+      ),
+      _ => null,
+    },
   );
 
   /// Credentials restored from storage: no access token yet.
-  const AuthToken.restored(String refreshToken)
-    : this(accessToken: '', refreshToken: refreshToken);
+  AuthToken.restored(String refreshToken, {AccountRestriction? restriction})
+    : this(
+        accessToken: '',
+        refreshToken: refreshToken,
+        restriction: restriction,
+        sessionIdentity: Object(),
+      );
 
   /// When the access token stops working; `null` when there is none.
   @override
   final DateTime? expiresAt;
+  final String? cityTimezone;
+  final AccountRestriction? restriction;
+  final Object sessionIdentity;
 
   String get refresh => refreshToken!;
 

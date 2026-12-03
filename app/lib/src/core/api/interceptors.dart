@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:dio_smart_retry/dio_smart_retry.dart';
 import 'package:uuid/uuid.dart';
 
+import '../auth/auth_session.dart' show securityExtra;
+import '../auth/auth_token.dart';
 import 'api_failure.dart';
 import 'client_info.dart';
 import 'generated/campus_api.dart' show ProblemCode;
@@ -132,6 +134,90 @@ class ApiStatusInterceptor extends Interceptor {
       type == DioExceptionType.connectionTimeout;
 }
 
+/// Keeps a retry bound to the original login and observes blocked responses.
+class SessionAccessInterceptor extends Interceptor {
+  SessionAccessInterceptor({
+    required this.currentToken,
+    required this.onBlocked,
+  });
+
+  static const _session = 'campus.session';
+  final AuthToken? Function() currentToken;
+  final Future<void> Function(AuthToken, ProblemFailure) onBlocked;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (!options.extra.containsKey(securityExtra)) {
+      handler.next(options);
+      return;
+    }
+    final token = currentToken();
+    final original = options.extra[_session];
+    if (original != null && !identical(original, token?.sessionIdentity)) {
+      _cancel(options, handler);
+      return;
+    }
+    options.extra[_session] = token?.sessionIdentity;
+    handler.next(options);
+  }
+
+  /// Fresh may have awaited another request or rotated the credentials.
+  void verifyAuthorization(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) {
+    final authorization = options.headers['Authorization'];
+    if (options.extra.containsKey(securityExtra) && authorization != null) {
+      final token = currentToken();
+      final original = options.extra[_session];
+      if ((original != null && !identical(original, token?.sessionIdentity)) ||
+          authorization != 'Bearer ${token?.accessToken}') {
+        _cancel(options, handler);
+        return;
+      }
+      options.extra[_session] = token?.sessionIdentity;
+    }
+    handler.next(options);
+  }
+
+  void _cancel(RequestOptions options, RequestInterceptorHandler handler) =>
+      handler.reject(
+        DioException.requestCancelled(
+          requestOptions: options,
+          reason: 'The session changed before the request was sent.',
+        ),
+      );
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    if (ApiFailure.from(err) case final ProblemFailure failure
+        when failure.status == 403 &&
+            failure.code == ProblemCode.accountBlocked) {
+      final token = currentToken();
+      if (token != null &&
+          identical(
+            err.requestOptions.extra[_session],
+            token.sessionIdentity,
+          ) &&
+          err.requestOptions.headers['Authorization'] ==
+              'Bearer ${token.accessToken}') {
+        try {
+          await onBlocked(token, failure);
+        } on Exception {
+          // The in-memory restriction still applies if secure storage fails.
+        }
+      }
+    }
+    handler.next(err);
+  }
+}
+
+/// The authorization probe handles consent without opening the consent UI.
+const skipConsentGateExtra = 'campus.skipConsentGate';
+
 /// Holds authenticated operations until the current documents are accepted.
 /// Registration has no session yet and handles stale documents in its form.
 class ConsentInterceptor extends Interceptor {
@@ -149,7 +235,8 @@ class ConsentInterceptor extends Interceptor {
     if (err.response?.statusCode != 403 ||
         failure is! ProblemFailure ||
         failure.code != ProblemCode.consentRequired ||
-        !err.requestOptions.extra.containsKey('openapi.security')) {
+        !err.requestOptions.extra.containsKey(securityExtra) ||
+        err.requestOptions.extra[skipConsentGateExtra] == true) {
       handler.next(err);
       return;
     }

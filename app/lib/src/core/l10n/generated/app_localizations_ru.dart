@@ -5055,4 +5055,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disputeAttachmentUnavailable => 'Эта фотография недоступна.';
+
+  @override
+  String get accountAccessCheckTitle => 'Проверка доступа к аккаунту';
+
+  @override
+  String get accountAccessCheckBody =>
+      'Проверьте доступ на сервере, чтобы продолжить работу с аккаунтом.';
+
+  @override
+  String get accountBlockTitle => 'Аккаунт заблокирован';
+
+  @override
+  String get accountBlockBody =>
+      'Доступ восстановится после того, как сервер подтвердит снятие блокировки.';
+
+  @override
+  String get accountBlockReason => 'Причина';
+
+  @override
+  String get accountBlockReasonUnavailable => 'Сервер не сообщил причину.';
+
+  @override
+  String get accountBlockEnd => 'Срок блокировки';
+
+  @override
+  String get accountBlockIndefinite => 'Бессрочно';
+
+  @override
+  String get accountBlockCheck => 'Проверить статус';
+
+  @override
+  String accountBlockCheckFailed(String message) {
+    return 'Не удалось проверить статус аккаунта. $message';
+  }
 }

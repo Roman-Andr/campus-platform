@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/client_update.dart';
+import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
@@ -11,6 +12,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../account_restriction/application/account_restriction_check.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/consents.dart';
 import 'consent_documents.dart';
@@ -217,8 +219,26 @@ class ConsentGuard extends ConsumerWidget {
         ref.read(consentGateProvider.notifier).finish(accepted: false);
       }
     });
+    ref.listen(accountRestrictionProvider.select((value) => value != null), (
+      _,
+      blocked,
+    ) {
+      if (blocked) {
+        ref.read(consentGateProvider.notifier).finish(accepted: false);
+      }
+    });
+    final verification = accountRestrictionCheckProvider.select(
+      (status) => status.requiresVerification,
+    );
+    ref.listen(verification, (_, checking) {
+      if (checking) {
+        ref.read(consentGateProvider.notifier).finish(accepted: false);
+      }
+    });
     final required =
         ref.watch(consentGateProvider) &&
+        !ref.watch(verification) &&
+        ref.watch(accountRestrictionProvider) == null &&
         ref.watch(clientUpdateRequiredProvider) == null;
     return Stack(
       fit: StackFit.expand,

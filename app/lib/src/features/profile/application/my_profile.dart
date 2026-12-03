@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_session.dart';
 
 part 'my_profile.g.dart';
@@ -17,7 +18,12 @@ class MyProfile extends _$MyProfile {
   @override
   Future<UserOutput?> build() async {
     final status = ref.watch(authStatusProvider.select((value) => value.value));
-    if (status != AuthenticationStatus.authenticated) return null;
+    if (status != AuthenticationStatus.authenticated ||
+        ref.watch(
+          accountRestrictionProvider.select((value) => value != null),
+        )) {
+      return null;
+    }
     final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
     ref.onDispose(lifecycle.dispose);
     return ref.read(campusApiProvider).profile.getMe();

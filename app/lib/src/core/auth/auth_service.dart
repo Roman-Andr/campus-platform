@@ -48,6 +48,7 @@ class AuthService {
         crossBorderDocumentId: crossBorderDocumentId,
       ),
     );
+    if (await _session.token != null) await _session.clearToken();
     await _session.setToken(AuthToken.issued(tokens, clock.now()));
     return tokens.user;
   }

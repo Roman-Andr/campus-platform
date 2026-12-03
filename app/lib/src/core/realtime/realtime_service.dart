@@ -384,7 +384,10 @@ class RealtimeService extends _$RealtimeService {
   void _onDisconnected(DisconnectedEvent event) {
     if (_endingSession) return;
     final failure = switch (event.code) {
-      1 || 103 => const RealtimeFailure(RealtimeFailureKind.unauthorized),
+      // The server's disconnect API uses 3503 when revoking access.
+      1 ||
+      103 ||
+      3503 => const RealtimeFailure(RealtimeFailureKind.unauthorized),
       0 when _connectionFailure?.isTerminal == true => _connectionFailure,
       0 => null,
       _ => const RealtimeFailure(RealtimeFailureKind.unexpected),
