@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AccountEmailsClient,
+        AdminUsersClient,
         AffiliationsClient,
         AppealsClient,
         AuthenticationClient,
@@ -40,6 +41,7 @@ import 'exports.dart'
         ModerationClient,
         ModerationAdminClient,
         ModerationSanctionsClient,
+        ReferenceDataAdminClient,
         SystemClient,
         UniversityClient;
 
@@ -60,6 +62,9 @@ final class CampusApi {
 
   late final clients.AccountEmailsClient accountEmails =
       clients.AccountEmailsClient(_client);
+  late final clients.AdminUsersClient adminUsers = clients.AdminUsersClient(
+    _client,
+  );
   late final clients.AffiliationsClient affiliations =
       clients.AffiliationsClient(_client);
   late final clients.AppealsClient appeals = clients.AppealsClient(_client);
@@ -119,6 +124,8 @@ final class CampusApi {
       clients.ModerationAdminClient(_client);
   late final clients.ModerationSanctionsClient moderationSanctions =
       clients.ModerationSanctionsClient(_client);
+  late final clients.ReferenceDataAdminClient referenceDataAdmin =
+      clients.ReferenceDataAdminClient(_client);
   late final clients.SystemClient system = clients.SystemClient(_client);
   late final clients.UniversityClient university = clients.UniversityClient(
     _client,

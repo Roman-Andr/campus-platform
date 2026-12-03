@@ -118,6 +118,10 @@ from campus.modules.listings.service import (
     validate_lesson_slot,
     waitlist_position,
 )
+from campus.modules.listings.user_history import (
+    AdminUserInteraction,
+    admin_user_interactions,
+)
 
 __all__ = [
     "ARCHIVED",
@@ -135,6 +139,7 @@ __all__ = [
     "RESERVATION_KINDS",
     "TRANSITIONS",
     "TYPE_POLICIES",
+    "AdminUserInteraction",
     "ArchivePurger",
     "AttendanceMode",
     "Audience",
@@ -172,6 +177,7 @@ __all__ = [
     "accepted_between",
     "active_offer",
     "active_waitlist",
+    "admin_user_interactions",
     "append_event",
     "apply_listing_sanction",
     "attach_previews",

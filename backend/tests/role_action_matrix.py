@@ -129,15 +129,13 @@ PENDING = {
     "manage_resources": {"own_scope": 135, "other_scope": 135},
     "moderate": {"dispute": 94},
     "administrate": {
-        "reference_data": 99,
-        "domains": 99,
         "ai_settings": 117,
         "place_pages": 141,
     },
     "audit_dashboard_export": {"dashboard": 139, "export": 140},
 }
 LIVE = {
-    "administrate": ("assign_role",),
+    "administrate": ("assign_role", "reference_data", "domains"),
     "publish_respond": (
         "publish_community",
         "publish_students",
