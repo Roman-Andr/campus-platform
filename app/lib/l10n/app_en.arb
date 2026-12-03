@@ -1246,6 +1246,11 @@
   "@helpSelectionConflict": {"description": "Explains a concurrent change when the author acts on a response."},
   "helpExecutorFound": "Executor selected",
   "@helpExecutorFound": {"description": "Status of a help request with a selected executor."},
+  "helpSelectedExecutor": "Executor: {name}",
+  "@helpSelectedExecutor": {
+    "description": "Name of the executor on a help request.",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "helpResponsesClosed": "An executor has been selected. New responses are closed.",
   "@helpResponsesClosed": {"description": "Explains why a busy help request does not accept new responses."},
   "helpRefreshRequest": "Refresh request",

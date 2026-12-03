@@ -43717,6 +43717,14 @@
             "description": "Whether the organiser opened payment and set pickup.",
             "default": false
           },
+          "help_executor_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Help Executor Name",
+            "description": "Current help executor's name, returned on listing detail only to the author and the selected executor."
+          },
           "favorite": {
             "type": "boolean",
             "title": "Favorite",

@@ -4148,6 +4148,12 @@ abstract class AppLocalizations {
   /// **'Исполнитель выбран'**
   String get helpExecutorFound;
 
+  /// Name of the executor on a help request.
+  ///
+  /// In ru, this message translates to:
+  /// **'Исполнитель: {name}'**
+  String helpSelectedExecutor(String name);
+
   /// Explains why a busy help request does not accept new responses.
   ///
   /// In ru, this message translates to:

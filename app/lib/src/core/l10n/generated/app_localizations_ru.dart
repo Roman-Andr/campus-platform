@@ -2304,6 +2304,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get helpExecutorFound => 'Исполнитель выбран';
 
   @override
+  String helpSelectedExecutor(String name) {
+    return 'Исполнитель: $name';
+  }
+
+  @override
   String get helpResponsesClosed =>
       'Исполнитель уже выбран. Новые отклики закрыты.';
 
