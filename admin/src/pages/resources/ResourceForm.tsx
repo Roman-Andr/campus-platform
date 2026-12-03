@@ -328,7 +328,7 @@ export function ResourceForm({
                     <TextField
                       key={field}
                       label={label(field)}
-                      placeholder="HH:mm"
+                      placeholder={label('timeFormat')}
                       value={row[field]}
                       onChange={(event) => {
                         change(`hours.${String(index)}.${field}`, () => {

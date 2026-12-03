@@ -31,6 +31,7 @@ export const ru: AppMessages = {
       closes: 'Закрытие',
       addHours: 'Добавить период работы',
       removeHours: 'Удалить период работы',
+      timeFormat: 'ЧЧ:ММ',
       time: 'Введите время в формате ЧЧ:ММ. Конец дня — 24:00.',
       required: 'Обязательное поле',
       integer: 'Введите целое число',

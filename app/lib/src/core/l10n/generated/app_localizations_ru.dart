@@ -6143,6 +6143,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resourceManagementCloses => 'Закрытие';
 
   @override
+  String get resourceManagementTimeFormat => 'ЧЧ:ММ';
+
+  @override
   String get resourceManagementTime =>
       'Введите время в формате ЧЧ:ММ. Конец дня — 24:00.';
 

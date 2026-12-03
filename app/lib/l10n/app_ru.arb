@@ -5768,6 +5768,8 @@
   "@resourceManagementOpens": {},
   "resourceManagementCloses": "Закрытие",
   "@resourceManagementCloses": {},
+  "resourceManagementTimeFormat": "ЧЧ:ММ",
+  "@resourceManagementTimeFormat": {},
   "resourceManagementTime": "Введите время в формате ЧЧ:ММ. Конец дня — 24:00.",
   "@resourceManagementTime": {},
   "resourceManagementRequired": "Обязательное поле",

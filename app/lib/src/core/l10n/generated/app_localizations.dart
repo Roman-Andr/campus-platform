@@ -10706,6 +10706,12 @@ abstract class AppLocalizations {
   /// **'Закрытие'**
   String get resourceManagementCloses;
 
+  /// No description provided for @resourceManagementTimeFormat.
+  ///
+  /// In ru, this message translates to:
+  /// **'ЧЧ:ММ'**
+  String get resourceManagementTimeFormat;
+
   /// No description provided for @resourceManagementTime.
   ///
   /// In ru, this message translates to:

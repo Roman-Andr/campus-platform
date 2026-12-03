@@ -30,6 +30,7 @@ export const en = {
       closes: 'Closes',
       addHours: 'Add opening window',
       removeHours: 'Remove opening window',
+      timeFormat: 'HH:mm',
       time: 'Use HH:mm. End of day is 24:00.',
       required: 'Required',
       integer: 'Enter a whole number',

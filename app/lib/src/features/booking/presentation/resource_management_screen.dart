@@ -354,7 +354,7 @@ class _ResourceEditorState extends ConsumerState<ResourceEditor> {
         labelText: opening
             ? l10n.resourceManagementOpens
             : l10n.resourceManagementCloses,
-        hintText: 'HH:mm',
+        hintText: l10n.resourceManagementTimeFormat,
         errorText: _errors[name],
       ),
       validator: (value) {

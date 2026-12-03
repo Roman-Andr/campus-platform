@@ -6142,6 +6142,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resourceManagementCloses => 'Closes';
 
   @override
+  String get resourceManagementTimeFormat => 'HH:mm';
+
+  @override
   String get resourceManagementTime => 'Use HH:mm. End of day is 24:00.';
 
   @override
