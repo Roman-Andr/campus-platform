@@ -135,11 +135,11 @@ async def test_local_windows_and_one_reminder_per_phase(
             "timezone": "Europe/Moscow",
         }
 
-        time.move_to("2026-10-24T19:00:00Z")
+        time.move_to("2026-10-23T19:00:00Z")
         await run_jobs(auth, reminders=True)
         assert len((await mail(auth, REMINDER_SUBJECT))[STAFF]) == 2
         assert len((await mail(auth, REMINDER_SUBJECT))[EMAIL]) == 1
-        time.move_to("2026-10-24T21:00:00Z")
+        time.move_to("2026-10-23T21:00:00Z")
         await run_jobs(auth, reminders=True)
         await run_jobs(auth, reminders=True)
         assert len((await mail(auth, REMINDER_SUBJECT))[EMAIL]) == 2
