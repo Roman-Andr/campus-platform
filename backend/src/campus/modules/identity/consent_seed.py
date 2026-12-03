@@ -60,6 +60,14 @@ TEXTS = {
         "Campus features. Test data only; before a pilot the operator must "
         "specify recipients and destination countries.",
     ),
+    DocumentKind.AI_PROVIDER: (
+        "Необязательное демонстрационное согласие на передачу запросов к "
+        "ИИ-провайдеру после замены имён и контактов метками. Используйте "
+        "только тестовые данные. Согласие можно отозвать в любой момент.",
+        "Optional demonstration consent to send requests to the AI provider "
+        "after replacing names and contact details with placeholders. Use only "
+        "test data. You may withdraw this consent at any time.",
+    ),
 }
 
 

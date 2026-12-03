@@ -43,7 +43,13 @@ npm run dev                  # http://localhost:5173, /api проксирует�
 | `npm run build`         | Проверка типов и сборка в `dist/`               |
 | `npm run e2e`           | Playwright по собранной панели                  |
 
-Перед первым `npm run e2e`: `npx playwright install --with-deps chromium`.
+Playwright запускается в GitHub Actions в задаче `Admin panel`. Compose
+применяет миграции и поднимает панель и API на одном HTTPS-origin.
+Проекты `live-ru` и `live-en` используют настоящие API и отдельные
+учётные записи и данные для каждого теста. `mocked-affiliations`
+проверяет существующий сценарий загрузки списков на контролируемых
+ответах. При сбое CI сохраняет маскированные снимки экрана и
+временную шкалу действий Playwright без содержимого запросов.
 
 ## Типы API
 

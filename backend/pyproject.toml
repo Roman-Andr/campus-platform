@@ -20,6 +20,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pillow-heif>=1.8.1",
     "prometheus-client>=0.26.0",
+    "pydantic-ai-slim[anthropic,openai]>=2.78.0",
     "pydantic-settings>=2.16.3",
     "pyjwt>=2.15.1",
     "pyotp>=2.12.2",
@@ -161,6 +162,20 @@ exclude_also = [
 # internal. Run with `uv run lint-imports`.
 [tool.importlinter]
 root_package = "campus"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "AI provider libraries are private to the AI gateway"
+type = "forbidden"
+source_modules = ["campus"]
+forbidden_modules = ["pydantic_ai", "openai", "anthropic"]
+ignore_imports = [
+    "campus.modules.ai.** -> pydantic_ai",
+    "campus.modules.ai.** -> pydantic_ai.**",
+    "campus.modules.ai.** -> openai",
+    "campus.modules.ai.** -> anthropic",
+]
+unmatched_ignore_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
 name = "Processes depend on domain modules, modules on the shared kernel"

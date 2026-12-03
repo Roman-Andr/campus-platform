@@ -4,7 +4,8 @@ enum DocumentKindValue {
   communityRules("community_rules"),
   privacyPolicy("privacy_policy"),
   personalDataProcessing("personal_data_processing"),
-  crossBorderTransfer("cross_border_transfer");
+  crossBorderTransfer("cross_border_transfer"),
+  aiProviderTransfer("ai_provider_transfer");
 
   const DocumentKindValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class DocumentKind {
   );
   static const crossBorderTransfer = DocumentKindKnown(
     DocumentKindValue.crossBorderTransfer,
+  );
+  static const aiProviderTransfer = DocumentKindKnown(
+    DocumentKindValue.aiProviderTransfer,
   );
   factory DocumentKind.fromJson(Object? json) {
     if (!(json is String)) {

@@ -50,9 +50,10 @@ class DocumentKind(StrEnum):
     POLICY = "privacy_policy"
     PROCESSING = "personal_data_processing"
     CROSS_BORDER = "cross_border_transfer"
+    AI_PROVIDER = "ai_provider_transfer"
 
 
-REQUIRED = frozenset(DocumentKind) - {DocumentKind.CROSS_BORDER}
+REQUIRED = frozenset({DocumentKind.RULES, DocumentKind.POLICY, DocumentKind.PROCESSING})
 CONSENT_REQUIRED = ProblemType(
     "consent_required", 403, N_("Current documents must be accepted")
 )
@@ -68,7 +69,8 @@ class DocumentVersion(Entity):
         CheckConstraint("version > 0", name="version_positive"),
         CheckConstraint(
             "kind IN ('community_rules', 'privacy_policy', "
-            "'personal_data_processing', 'cross_border_transfer')",
+            "'personal_data_processing', 'cross_border_transfer', "
+            "'ai_provider_transfer')",
             name="kind_valid",
         ),
         CheckConstraint(
@@ -171,9 +173,22 @@ async def latest_decision(
 
 async def cross_border_allowed(session: AsyncSession, user_id: UUID) -> bool:
     """Only an explicit acceptance of the current version permits transfer."""
+    return await _current_grant(session, user_id, DocumentKind.CROSS_BORDER)
+
+
+async def ai_provider_allowed(session: AsyncSession, user_id: UUID) -> bool:
+    """Hosted AI requires its own grant and permission for cross-border transfer."""
+    return await _current_grant(
+        session, user_id, DocumentKind.AI_PROVIDER
+    ) and await cross_border_allowed(session, user_id)
+
+
+async def _current_grant(
+    session: AsyncSession, user_id: UUID, kind: DocumentKind
+) -> bool:
     document = await session.scalar(
         select(DocumentVersion)
-        .where(DocumentVersion.kind == DocumentKind.CROSS_BORDER)
+        .where(DocumentVersion.kind == kind)
         .order_by(DocumentVersion.version.desc())
         .limit(1)
     )
@@ -189,7 +204,9 @@ async def require_registration_consents(
     await publication_lock(session)
     documents = await current_documents(session)
     missing = [d for d in documents if d.kind in REQUIRED and d.id not in accepted]
-    if missing or {d.kind for d in documents} != set(DocumentKind):
+    if missing or not (REQUIRED | {DocumentKind.CROSS_BORDER}) <= {
+        d.kind for d in documents
+    }:
         raise ProblemError(
             CONSENT_REQUIRED,
             errors=[
@@ -255,6 +272,7 @@ async def check_consents(
         "get_documents",
         "accept_documents",
         "change_cross_border_consent",
+        "change_ai_provider_consent",
         "sign_out",
         "list_sessions",
         "revoke_session",
@@ -298,10 +316,18 @@ class AcceptanceInput(BaseModel):
     document_ids: list[UUID] = Field(min_length=1)
 
 
-class CrossBorderInput(BaseModel):
+class _OptionalConsentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     document_id: UUID
     accepted: bool
+
+
+class CrossBorderInput(_OptionalConsentInput):
+    pass
+
+
+class AiProviderConsentInput(_OptionalConsentInput):
+    pass
 
 
 router = api_router(tags=["Consents"])
@@ -365,11 +391,14 @@ async def lock_decisions(session: AsyncSession, principal: Principal) -> None:
     await lock_consent_state(session, principal.user_id)
 
 
-async def lock_consent_state(session: AsyncSession, user_id: UUID) -> None:
+async def lock_consent_state(
+    session: AsyncSession, user_id: UUID, *, shared: bool = False
+) -> None:
     """Keep current permission stable through a decision or external transfer."""
     await publication_lock(session)
+    function = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
     await session.execute(
-        text("SELECT pg_advisory_xact_lock(hashtextextended(:user_id, 0))"),
+        text(f"SELECT {function}(hashtextextended(:user_id, 0))"),
         {"user_id": str(user_id)},
     )
 
@@ -396,14 +425,29 @@ async def accept_documents(
 async def change_cross_border_consent(
     data: CrossBorderInput, session: DbSession, principal: CurrentUser
 ) -> Response:
+    return await _change_optional_consent(
+        data, session, principal, DocumentKind.CROSS_BORDER
+    )
+
+
+@router.put("/me/consents/ai-provider", status_code=204)
+async def change_ai_provider_consent(
+    data: AiProviderConsentInput, session: DbSession, principal: CurrentUser
+) -> Response:
+    return await _change_optional_consent(
+        data, session, principal, DocumentKind.AI_PROVIDER
+    )
+
+
+async def _change_optional_consent(
+    data: _OptionalConsentInput,
+    session: AsyncSession,
+    principal: Principal,
+    kind: DocumentKind,
+) -> Response:
     await lock_decisions(session, principal)
     document = next(
-        (
-            d
-            for d in await current_documents(session)
-            if d.kind == DocumentKind.CROSS_BORDER
-        ),
-        None,
+        (d for d in await current_documents(session) if d.kind == kind), None
     )
     if document is None or document.id != data.document_id:
         raise ProblemError(CONSENT_INVALID)
