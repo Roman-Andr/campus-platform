@@ -1,14 +1,14 @@
 """Persist the first auto-hide timestamp and the appeal's corrective action.
 
 Revision ID: 096a00000001
-Revises: 968f6567e7d5
+Revises: 535a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "096a00000001"
-down_revision = "968f6567e7d5"
+down_revision = "535a00000001"
 branch_labels = None
 depends_on = None
 
