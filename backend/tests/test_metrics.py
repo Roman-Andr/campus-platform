@@ -93,6 +93,7 @@ async def test_http_metrics_use_templates(method: str, expected: int) -> None:
             method=method,
             route="/objects/{object_id}",
             status=str(expected),
+            operation="default",
         )
         == 2
     )
@@ -101,6 +102,7 @@ async def test_http_metrics_use_templates(method: str, expected: int) -> None:
     assert "ARBITRARY" not in body.decode()
     assert 'le="0.15"' in body.decode()
     assert 'le="0.3"' in body.decode()
+    assert 'le="0.8"' in body.decode()
 
 
 async def test_unhandled_error_is_counted() -> None:
