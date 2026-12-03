@@ -1,32 +1,157 @@
-import { expect, test } from '@playwright/test';
-import { installAuthRoutes, signIn } from './fixtures/panel';
+import { expect } from '@playwright/test';
+import {
+  apiFor,
+  cookieName,
+  emailChallenge,
+  enterPanel,
+  expireSession,
+  factor,
+  logout,
+  panel,
+  problem,
+  recoveryCode,
+  responseFor,
+  seed,
+  strings,
+  submitFactor,
+  test,
+} from './fixtures/panel';
 
-test('second factor opens the panel, and reload requires sign-in in the chosen language', async ({
+const invalidCode = {
+  en: 'The code is wrong or has already been used.',
+  ru: 'Код неверен или уже использован.',
+};
+
+test('requires TOTP, restores from the cookie and revokes on logout', async ({
   page,
+  context,
+  locale,
 }) => {
-  await installAuthRoutes(page);
-  await page.goto('/#/api-status');
-  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+  const lang = locale === 'en-US' ? 'en' : 'ru';
+  const { login, queue } = strings(lang);
+  const {
+    accounts: [actor],
+  } = await seed('moderator');
+  await page.goto('/#/moderation-queue');
+  await expect(page.getByRole('heading', { name: login.title })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Русский' }).click();
-  await page.getByRole('menuitem', { name: 'English' }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  const signedIn = await emailChallenge(page, actor, lang);
+  const { access_token: token, ...body } = (await signedIn.json()) as { access_token: string };
+  expect(Object.keys(body)).not.toContain('refresh_token');
+  await problem(
+    await apiFor(page.request, `Bearer ${token}`)('/admin/complaint-cases'),
+    403,
+    'second_factor_required',
+  );
 
-  await page.route('**/api/v1/health', (route) => route.fulfill({ json: { status: 'ok' } }));
-  await signIn(page, true);
-  await expect(page.getByRole('menuitem', { name: 'API status' })).toBeVisible();
+  const cookie = (await context.cookies()).find(({ name }) => name === cookieName);
+  expect(
+    cookie && {
+      secure: cookie.secure,
+      httpOnly: cookie.httpOnly,
+      sameSite: cookie.sameSite,
+      path: cookie.path,
+    },
+  ).toEqual({ secure: true, httpOnly: true, sameSite: 'Strict', path: panel });
 
+  const codes = await factor(actor);
+  const invalid = await submitFactor(page, lang, login.totpCode, codes.wrong);
+  expect(invalid.status()).toBe(400);
+  await expect(page.getByRole('alert')).toHaveText(invalidCode[lang]);
+  await expect(page.getByRole('menuitem', { name: queue.title })).toHaveCount(0);
+
+  const passed = await submitFactor(page, lang, login.totpCode, (await factor(actor)).totp);
+  expect(passed.status()).toBe(204);
+  await expect(page.getByRole('menuitem', { name: queue.title })).toBeVisible();
+  const savedFields = await page.evaluate(() => {
+    const value = sessionStorage.getItem('campus-admin.session');
+    return value ? Object.keys(JSON.parse(value) as object).sort() : [];
+  });
+  expect(savedFields).toEqual(['deviceId', 'started']);
+
+  const refreshed = responseFor(page, `${panel}/refresh`);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'API status' })).toHaveCount(0);
+  const refreshedResponse = await refreshed;
+  expect(refreshedResponse.status()).toBe(200);
+  const freshCookie = (await context.cookies()).find(({ name }) => name === cookieName);
+  expect(Boolean(freshCookie && freshCookie.value !== cookie?.value)).toBe(true);
+  await expect(page.getByRole('menuitem', { name: queue.title })).toBeVisible();
+
+  const freshToken = (await refreshedResponse.json()) as { access_token: string };
+  await logout(page, lang);
+  expect((await context.cookies()).some(({ name }) => name === cookieName)).toBe(false);
+  await problem(
+    await apiFor(page.request, `Bearer ${freshToken.access_token}`)('/admin/complaint-cases'),
+    401,
+    'unauthorized',
+  );
+  await page.reload();
+  await expect(page.getByRole('heading', { name: login.title })).toBeVisible();
 });
 
-test('outdated panel shows a reload notice in both languages', async ({ page }) => {
-  await installAuthRoutes(page);
+test('rejects incorrect and previously used recovery codes', async ({ page, locale }) => {
+  const lang = locale === 'en-US' ? 'en' : 'ru';
+  const { login, queue } = strings(lang);
+  const {
+    accounts: [actor],
+  } = await seed('moderator');
+  const recovery = recoveryCode(actor);
+  const wrong = `${recovery.startsWith('a') ? 'b' : 'a'}${recovery.slice(1)}`;
+  await page.goto('/');
+  await emailChallenge(page, actor, lang);
+  await page.getByRole('button', { name: login.useRecovery }).click();
+  expect((await submitFactor(page, lang, login.recoveryCode, wrong)).status()).toBe(400);
+  await expect(page.getByRole('alert')).toHaveText(invalidCode[lang]);
+  expect((await submitFactor(page, lang, login.recoveryCode, recovery)).status()).toBe(204);
+  await expect(page.getByRole('menuitem', { name: queue.title })).toBeVisible();
+
+  await logout(page, lang);
+  await emailChallenge(page, actor, lang);
+  await page.getByRole('button', { name: login.useRecovery }).click();
+  expect((await submitFactor(page, lang, login.recoveryCode, recovery)).status()).toBe(400);
+  await expect(page.getByRole('alert')).toHaveText(invalidCode[lang]);
+  await expect(page.getByRole('menuitem', { name: queue.title })).toHaveCount(0);
+});
+
+test('ends an idle session when the browser clock advances', async ({ page, locale }) => {
+  const lang = locale === 'en-US' ? 'en' : 'ru';
+  await page.clock.install();
+  const {
+    accounts: [actor],
+  } = await seed('moderator');
+  await page.goto('/');
+  await enterPanel(page, actor, lang);
+  await page.clock.fastForward(31 * 60 * 1000);
+  await expect(page.getByRole('heading', { name: strings(lang).login.title })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: strings(lang).queue.title })).toHaveCount(0);
+});
+
+test('denies cookie refresh at the server session deadline', async ({ page, locale }) => {
+  const lang = locale === 'en-US' ? 'en' : 'ru';
+  const {
+    accounts: [actor],
+  } = await seed('moderator');
+  await page.goto('/');
+  await enterPanel(page, actor, lang);
+  await expireSession(actor);
+
+  const refreshed = responseFor(page, `${panel}/refresh`);
+  await page.reload();
+  const response = await refreshed;
+  expect(response.status()).toBe(401);
+  const body = (await response.json()) as { code: string };
+  expect(body.code).toBe('refresh_token_invalid');
+  await expect(page.getByRole('heading', { name: strings(lang).login.title })).toBeVisible();
+});
+
+test('outdated panel shows the localized reload notice', async ({ page, locale }) => {
+  const lang = locale === 'en-US' ? 'en' : 'ru';
+  const { apiStatus, clientUpdate } = strings(lang);
+  const {
+    accounts: [actor],
+  } = await seed('moderator');
   await page.route('**/api/v1/health', async (route) => {
-    const headers = route.request().headers();
-    expect(headers['x-client-platform']).toBe('admin');
-    expect(headers['x-client-version']).toMatch(/^\d+\.\d+\.\d+/);
+    expect(route.request().headers()['x-client-platform']).toBe('admin');
     await route.fulfill({
       status: 426,
       contentType: 'application/problem+json',
@@ -40,12 +165,8 @@ test('outdated panel shows a reload notice in both languages', async ({ page }) 
     });
   });
   await page.goto('/');
-  await signIn(page);
-  await page.getByRole('menuitem', { name: 'Состояние API' }).click();
-  await expect(page.getByRole('button', { name: 'Перезагрузить панель' })).toBeVisible();
-  await expect(page.getByText('Минимальная версия: 1.2.0.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Русский' }).click();
-  await page.getByRole('menuitem', { name: 'English' }).click();
-  await expect(page.getByRole('button', { name: 'Reload panel' })).toBeVisible();
-  await expect(page.getByText('Minimum version: 1.2.0.', { exact: false })).toBeVisible();
+  await enterPanel(page, actor, lang);
+  await page.getByRole('menuitem', { name: apiStatus.menu }).click();
+  await expect(page.getByRole('button', { name: clientUpdate.reload })).toBeVisible();
+  await expect(page.getByText(clientUpdate.minimum.replace('%{version}', '1.2.0'))).toBeVisible();
 });

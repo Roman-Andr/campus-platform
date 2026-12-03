@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { installAuthRoutes, signIn } from './fixtures/panel';
+import { expect } from '@playwright/test';
+import { test } from './fixtures/panel';
+import { installAuthRoutes, signIn } from './fixtures/mock-panel';
 
 const city = '018d0b6e-7f00-7000-8000-000000000001';
 const area = '018d0b6e-7f00-7000-8000-000000000002';

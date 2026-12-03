@@ -312,14 +312,29 @@ jobs:
         run: npm run build
       - name: Playwright browsers
         run: npx playwright install --with-deps chromium
+      - name: Configure isolated panel credentials
+        run: |
+          for key in AUTH CURSOR RESPONSE FACTOR; do
+            value="$(openssl rand -base64 32)"
+            echo "::add-mask::$value"
+            echo "E2E_${key}_KEY=$value" >> "$GITHUB_ENV"
+          done
+      - name: Start the panel, API, and migrated database
+        run: docker compose -f e2e/compose.yaml up --build --wait --wait-timeout 120 panel
       - name: End-to-end tests
         run: npm run e2e
+      - name: Export safe browser diagnostics
+        if: failure()
+        run: python3 e2e/support/export_artifacts.py
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: admin-playwright-report
-          path: admin/playwright-report
+          name: admin-playwright-diagnostics
+          path: admin/e2e-artifacts
           if-no-files-found: ignore
+      - name: Stop the isolated panel
+        if: always()
+        run: docker compose -f e2e/compose.yaml down --volumes
 
   infra:
     name: Infrastructure
