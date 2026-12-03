@@ -3,7 +3,7 @@
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid5
@@ -720,7 +720,7 @@ def interaction_start(listing: Listing, interaction: Interaction) -> datetime | 
 def normalized_cancellation_reason(
     reason: str | None, settings: Settings, *, required: bool
 ) -> str | None:
-    """Strip an author's reason; require it for a listing with accepted people."""
+    """Normalize a cancellation reason using the configured length limit."""
     text = (reason or "").strip()
     if not text:
         if required:
@@ -815,6 +815,32 @@ async def active_waitlist(
     )
 
 
+def offer_revision(entry: WaitlistEntry) -> str | None:
+    """Opaque identity of an offer within a queue entry that can be reoffered."""
+    if entry.offered_at is None:
+        return None
+    return entry.offered_at.astimezone(UTC).isoformat()
+
+
+async def require_current_offer(
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    entry_id: UUID,
+    revision: str,
+) -> WaitlistEntry:
+    """Resolve a reply while the caller holds the listing row lock."""
+    entry = await active_waitlist(session, listing.id, user.id)
+    if (
+        entry is None
+        or entry.id != entry_id
+        or entry.status != WaitlistStatus.OFFERED
+        or offer_revision(entry) != revision
+    ):
+        raise ProblemError(OFFER_MISSING)
+    return entry
+
+
 async def active_offer(session: AsyncSession, listing_id: UUID) -> WaitlistEntry | None:
     return await session.scalar(
         select(WaitlistEntry).where(
@@ -867,7 +893,7 @@ async def waitlist_position(session: AsyncSession, entry: WaitlistEntry) -> int 
             .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
         )
     )
-    return ids.index(entry.id) + 1
+    return ids.index(entry.id) + 1 if entry.id in ids else None
 
 
 def record_waitlist(  # noqa: PLR0913, PLR0917 - event fields
@@ -1127,6 +1153,7 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
         {
             "listing_id": str(listing.id),
             "entry_id": str(entry.id),
+            "offer_revision": offer_revision(entry),
             "offer_expires_at": expires_at.isoformat(),
         },
         message=LISTING_OFFER,
@@ -1169,6 +1196,8 @@ async def claim_offer(
     listing: Listing,
     user: User,
     settings: Settings,
+    *,
+    entry: WaitlistEntry,
 ) -> Interaction:
     """Turn the caller's offer into an application, occupying the slot.
 
@@ -1176,15 +1205,12 @@ async def claim_offer(
     the same item either happens before (and this offer is gone) or after
     (and is rejected because the listing is busy).
     """
-    if listing.kind == "event":
-        return await accept_event_offer(session, listing, user, settings)
-    if listing.kind == "purchase":
-        return await claim_purchase_offer(session, listing, user, settings)
-    entry = await active_waitlist(session, listing.id, user.id)
-    if entry is None or entry.status != WaitlistStatus.OFFERED:
-        raise ProblemError(OFFER_MISSING)
     if entry.offer_expires_at is None or entry.offer_expires_at <= clock.now():
         raise ProblemError(OFFER_EXPIRED)
+    if listing.kind == "event":
+        return await accept_event_offer(session, listing, user, settings, entry)
+    if listing.kind == "purchase":
+        return await claim_purchase_offer(session, listing, user, settings, entry)
     require_live(listing)
     if listing.status != ListingStatus.ACTIVE or not await has_free_slot(
         session, listing
@@ -1227,27 +1253,25 @@ async def claim_offer(
 async def decline_offer(
     session: AsyncSession,
     listing: Listing,
-    user: User,
+    entry: WaitlistEntry,
     *,
     offer_timeout: timedelta,
     open_all_before: timedelta,
-) -> WaitlistEntry:
+) -> None:
     """Give up an offer; the place is offered to the next member at once."""
-    entry = await active_waitlist(session, listing.id, user.id)
-    if entry is None or entry.status != WaitlistStatus.OFFERED:
-        raise ProblemError(OFFER_MISSING)
     previous = entry.status
     entry.status = WaitlistStatus.DECLINED
     await cancel_deadline(session, offer_key(entry.id))
     listing.version += 1
-    record_waitlist(session, listing, user.id, "offer_declined", entry, previous)
+    record_waitlist(
+        session, listing, entry.participant_id, "offer_declined", entry, previous
+    )
     await offer_next(
         session,
         listing,
         offer_timeout=offer_timeout,
         open_all_before=open_all_before,
     )
-    return entry
 
 
 async def leave_waitlist(
@@ -2197,6 +2221,7 @@ async def offer_purchase_units(
             {
                 "listing_id": str(listing.id),
                 "entry_id": str(entry.id),
+                "offer_revision": offer_revision(entry),
                 "units": offered,
                 "offer_expires_at": entry.offer_expires_at.isoformat(),
             },
@@ -2217,14 +2242,13 @@ async def offer_purchase_units(
 
 
 async def claim_purchase_offer(
-    session: AsyncSession, listing: Listing, user: User, settings: Settings
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    settings: Settings,
+    entry: WaitlistEntry,
 ) -> Interaction:
     """Turn an offered volume into an accepted share."""
-    entry = await active_waitlist(session, listing.id, user.id)
-    if entry is None or entry.status != WaitlistStatus.OFFERED:
-        raise ProblemError(OFFER_MISSING)
-    if entry.offer_expires_at is None or entry.offer_expires_at <= clock.now():
-        raise ProblemError(OFFER_EXPIRED)
     require_live(listing)
     if purchase_collection_ended(listing):
         raise ProblemError(PURCHASE_CLOSED)
@@ -3021,6 +3045,9 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     if target == InteractionStatus.CANCELLED:
         event_details["late"] = late
         event_details["after_acceptance"] = previous == InteractionStatus.ACCEPTED
+    event_reason = reason if target == InteractionStatus.NO_SHOW else None
+    if target == InteractionStatus.CANCELLED:
+        event_reason = interaction.cancellation_reason
     record(
         session,
         listing,
@@ -3028,9 +3055,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         action,
         previous,
         interaction,
-        # A no-show journal keeps the participant's reason; the other
-        # transitions store their explanations in the details.
-        reason=reason if target == InteractionStatus.NO_SHOW else sanction_reason,
+        reason=event_reason,
         details=event_details or None,
         offline_qr=offline_qr,
     )
@@ -3706,9 +3731,14 @@ async def offer_event_places(
     for entry in entries:
         entry.status = WaitlistStatus.OFFERED
         entry.offer_slot = None
-        entry.offered_at = clock.now()
+        now = clock.now()
+        # Event edits can release and reissue a place on the same queue entry.
+        if entry.offered_at is not None and now <= entry.offered_at:
+            entry.offered_at += timedelta(microseconds=1)
+        else:
+            entry.offered_at = now
         entry.offer_expires_at = min(
-            clock.now() + offer_timeout, listing.event_starts_at - open_all_before
+            now + offer_timeout, listing.event_starts_at - open_all_before
         )
         listing.version += 1
         record_waitlist(session, listing, None, "offered", entry, "waiting")
@@ -3719,6 +3749,7 @@ async def offer_event_places(
             {
                 "listing_id": str(listing.id),
                 "entry_id": str(entry.id),
+                "offer_revision": offer_revision(entry),
                 "offer_expires_at": entry.offer_expires_at.isoformat(),
             },
             message=LISTING_OFFER,
@@ -3781,13 +3812,12 @@ async def register_event(
 
 
 async def accept_event_offer(
-    session: AsyncSession, listing: Listing, user: User, settings: Settings
+    session: AsyncSession,
+    listing: Listing,
+    user: User,
+    settings: Settings,
+    entry: WaitlistEntry,
 ) -> Interaction:
-    entry = await active_waitlist(session, listing.id, user.id)
-    if entry is None or entry.status != WaitlistStatus.OFFERED:
-        raise ProblemError(OFFER_MISSING)
-    if entry.offer_expires_at is None or entry.offer_expires_at <= clock.now():
-        raise ProblemError(OFFER_EXPIRED)
     interaction = await register_event(session, listing, user, settings)
     entry.status = WaitlistStatus.CLAIMED
     entry.interaction_id = interaction.id

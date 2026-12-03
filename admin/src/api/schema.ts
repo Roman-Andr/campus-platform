@@ -2531,6 +2531,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/{listing_id}/waitlist/entries/{entry_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My Waitlist Entry By Id
+     * @description Read the caller's own queue entry, including its final state.
+     */
+    get: operations['my_waitlist_entry_by_id'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/waitlist/mine': {
     parameters: {
       query?: never;
@@ -6845,11 +6865,29 @@ export interface components {
        */
       voted: boolean;
       /**
+       * Own Vote Reason
+       * @description Only the requesting voter's explanation.
+       */
+      own_vote_reason?: string | null;
+      /**
+       * Vote Reason Max Length
+       * @description Maximum reason length.
+       */
+      vote_reason_max_length: number;
+      /**
        * Server Time
        * Format: date-time
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /** EventNoShowVoteInput */
+    EventNoShowVoteInput: {
+      /**
+       * Reason
+       * @description An optional explanation visible only to the voter.
+       */
+      reason?: string | null;
     };
     /** EventOutput */
     EventOutput: {
@@ -7134,6 +7172,8 @@ export interface components {
       allowed: boolean;
       /** Late */
       late: boolean;
+      /** Reason Max Length */
+      reason_max_length: number;
       /**
        * Requires Approval
        * @description A fixed purchase share needs the organiser's approval.
@@ -10731,6 +10771,8 @@ export interface components {
       position?: number | null;
       /** Offered At */
       offered_at: string | null;
+      /** Offer Revision */
+      offer_revision?: string | null;
       /** Offer Expires At */
       offer_expires_at: string | null;
       /** Interaction Id */
@@ -10759,6 +10801,16 @@ export interface components {
     WaitlistJoinInput: {
       /** Units */
       units?: number | null;
+    };
+    /** WaitlistOfferReply */
+    WaitlistOfferReply: {
+      /**
+       * Entry Id
+       * Format: uuid
+       */
+      entry_id: string;
+      /** Offer Revision */
+      offer_revision: string;
     };
     /** WaitlistQueue */
     WaitlistQueue: {
@@ -25043,6 +25095,115 @@ export interface operations {
       };
     };
   };
+  my_waitlist_entry_by_id: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        listing_id: string;
+        entry_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WaitlistEntryOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   my_waitlist: {
     parameters: {
       query?: {
@@ -25170,7 +25331,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WaitlistOfferReply'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       201: {
@@ -25280,7 +25445,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WaitlistOfferReply'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -33120,7 +33289,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['EventNoShowVoteInput'] | null;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

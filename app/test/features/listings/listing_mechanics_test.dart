@@ -335,6 +335,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel request or reservation'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('interaction-cancel-confirm')));
+      await tester.pumpAndSettle();
       expect(find.text('Cancelled'), findsOneWidget);
       expect(find.text('Cancel request or reservation'), findsNothing);
       final request = server.sent.singleWhere(

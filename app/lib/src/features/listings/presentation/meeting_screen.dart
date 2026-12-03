@@ -408,7 +408,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         setState(() => _error = l.listingTransitionConflict);
         return;
       }
-      final confirmed = await showInteractionCancellationDialog(
+      final reason = await showInteractionCancellationDialog(
         context,
         preview: preview,
         title: l.meetingCancelTitle,
@@ -417,14 +417,17 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         keepLabel: l.meetingCancelKeep,
         confirmLabel: l.meetingCancelConfirm,
       );
-      if (confirmed != true || !mounted) return;
+      if (reason == null || !mounted) return;
       await ref
           .read(campusApiProvider)
           .listings
           .transitionInteraction(
             listingId: widget.listingId,
             interactionId: widget.interactionId,
-            body: const TransitionInput(status: InteractionStatus.cancelled),
+            body: TransitionInput(
+              status: InteractionStatus.cancelled,
+              reason: reason.isEmpty ? null : reason,
+            ),
           );
       if (!mounted) return;
       refreshListings(ref);

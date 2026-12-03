@@ -3,7 +3,7 @@
 import asyncio
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -69,9 +69,30 @@ async def leave(account: Account, listing: dict[str, Any]) -> httpx2.Response:
 
 
 async def offer(
-    account: Account, listing: dict[str, Any], action: str
+    account: Account,
+    listing: dict[str, Any],
+    action: str,
+    entry: dict[str, Any] | None = None,
+    *,
+    key: str | None = None,
 ) -> httpx2.Response:
-    return await request(account, "POST", f"/{listing['id']}/waitlist/offer/{action}")
+    if entry is None:
+        entry = (await my_entry(account, listing)).json()
+    return await request(
+        account,
+        "POST",
+        f"/{listing['id']}/waitlist/offer/{action}",
+        {"entry_id": entry["id"], "offer_revision": entry["offer_revision"]},
+        key=key,
+    )
+
+
+async def entry_by_id(
+    account: Account, listing: dict[str, Any], entry_id: str
+) -> httpx2.Response:
+    return await request(
+        account, "GET", f"/{listing['id']}/waitlist/entries/{entry_id}"
+    )
 
 
 async def my_entry(account: Account, listing: dict[str, Any]) -> httpx2.Response:
@@ -177,6 +198,9 @@ async def test_rejection_offers_the_place_with_a_timer(
     assert offer_message.payload["important"] is True
     assert offer_message.payload["recipients"] == [first.tokens["user"]["id"]]
     assert offer_message.payload["params"]["entry_id"] == offered["id"]
+    assert (
+        offer_message.payload["params"]["offer_revision"] == offered["offer_revision"]
+    )
     history = (await request(owner, "GET", f"/{listing['id']}/events")).json()["items"]
     assert any(
         event["action"] == "offered"
@@ -208,8 +232,9 @@ async def test_unconfirmed_offer_expires_and_moves_on(
     with time_machine.travel(now + timedelta(minutes=30, seconds=1), tick=False):
         assert await deadlines(owner) == 1
         assert await deadlines(owner) == 0
-        expired = (await request(first, "GET", "/waitlist/mine")).json()["items"]
-        assert expired[0]["status"] == "expired"
+        expired = (await request(first, "GET", "/waitlist/mine")).json()["items"][0]
+        assert expired["status"] == "expired"
+        assert (await entry_by_id(first, listing, expired["id"])).json() == expired
         assert (await my_entry(first, listing)).status_code == 404
         moved = (await my_entry(second, listing)).json()
         assert moved["status"] == "offered"
@@ -245,13 +270,19 @@ async def test_decline_passes_the_offer_at_once(
     assert (await join(first, listing)).status_code == 201
     assert (await join(second, listing)).status_code == 201
     assert (await move(owner, listing, interaction, "rejected")).status_code == 200
-    declined = await offer(first, listing, "decline")
+    entry = (await my_entry(first, listing)).json()
+    key = str(uuid4())
+    declined = await offer(first, listing, "decline", entry, key=key)
     assert declined.status_code == 200, declined.text
     assert declined.json()["status"] == "declined"
     moved = (await my_entry(second, listing)).json()
     assert moved["status"] == "offered"
     assert moved["position"] == 1
-    assert (await offer(first, listing, "decline")).status_code == 409
+    assert (await entry_by_id(first, listing, entry["id"])).json() == declined.json()
+    replay = await offer(first, listing, "decline", entry, key=key)
+    assert replay.json() == declined.json()
+    assert replay.headers["Idempotent-Replayed"] == "true"
+    assert (await offer(first, listing, "decline", entry)).status_code == 409
     history = (await request(owner, "GET", f"/{listing['id']}/events")).json()["items"]
     assert any(
         event["action"] == "offer_declined"
@@ -269,7 +300,9 @@ async def test_confirmed_offer_becomes_an_application(
     assert (await join(first, listing)).status_code == 201
     assert (await join(second, listing)).status_code == 201
     assert (await move(owner, listing, interaction, "rejected")).status_code == 200
-    accepted = await offer(first, listing, "accept")
+    entry = (await my_entry(first, listing)).json()
+    key = str(uuid4())
+    accepted = await offer(first, listing, "accept", entry, key=key)
     assert accepted.status_code == 201, accepted.text
     application = accepted.json()
     assert application["status"] == "pending"
@@ -280,6 +313,10 @@ async def test_confirmed_offer_becomes_an_application(
     assert mine[0]["status"] == "claimed"
     assert mine[0]["interaction_id"] == application["id"]
     assert mine[0]["position"] is None
+    assert (await entry_by_id(first, listing, entry["id"])).json() == mine[0]
+    replay = await offer(first, listing, "accept", entry, key=key)
+    assert replay.json() == application
+    assert replay.headers["Idempotent-Replayed"] == "true"
     assert (await my_entry(second, listing)).json()["position"] == 1
     assert (await move(owner, listing, application, "accepted")).status_code == 200
     assert (await move(first, listing, application, "cancelled")).status_code == 200
@@ -288,6 +325,48 @@ async def test_confirmed_offer_becomes_an_application(
     ] == "active"
     assert (await my_entry(second, listing)).json()["status"] == "offered"
     assert await count_entries(owner) == 2
+
+
+async def test_stale_and_foreign_replies_leave_the_new_offer_intact(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    listing, interaction = await busy(owner, borrower)
+    member = await queuer(owner.auth, places, 1)
+    assert (await join(member, listing)).status_code == 201
+    assert (await move(owner, listing, interaction, "rejected")).status_code == 200
+    old = (await my_entry(member, listing)).json()
+    key = str(uuid4())
+    assert (await offer(member, listing, "decline", old, key=key)).status_code == 200
+
+    interaction = (await reserve(borrower, listing)).json()
+    assert (await join(member, listing)).status_code == 201
+    assert (await move(owner, listing, interaction, "rejected")).status_code == 200
+    new = (await my_entry(member, listing)).json()
+    assert old["id"] != new["id"]
+    assert (await entry_by_id(member, listing, old["id"])).json()[
+        "status"
+    ] == "declined"
+    for account in (owner, borrower):
+        response = await entry_by_id(account, listing, new["id"])
+        assert response.status_code == 404
+        assert response.json()["code"] == "not_found"
+    other = await publish(owner)
+    assert (await entry_by_id(member, other, new["id"])).status_code == 404
+
+    replies = await asyncio.gather(
+        offer(member, listing, "accept", old),
+        offer(member, listing, "decline", old),
+        offer(borrower, listing, "accept", new),
+        offer(borrower, listing, "decline", new),
+    )
+    for response in replies:
+        assert response.status_code == 409
+        assert response.headers["content-type"] == "application/problem+json"
+        assert response.json()["code"] == "listing_offer_missing"
+    reused = await offer(member, listing, "decline", new, key=key)
+    assert reused.status_code == 422
+    assert reused.json()["code"] == "idempotency_key_reused"
+    assert (await my_entry(member, listing)).json() == new
 
 
 async def test_accepting_race_with_a_direct_reservation(
@@ -323,7 +402,11 @@ async def test_cancel_clears_the_queue_and_notifies(
     assert (await join(first, listing)).status_code == 201
     assert (await join(second, listing)).status_code == 201
     assert (await move(owner, listing, interaction, "rejected")).status_code == 200
+    offered = (await my_entry(first, listing)).json()
     assert (await request(owner, "POST", f"/{listing['id']}/cancel")).status_code == 200
+    removed = await entry_by_id(first, listing, offered["id"])
+    assert removed.json()["status"] == "removed"
+    assert removed.json()["offer_revision"] == offered["offer_revision"]
     assert (await count_entries(owner)) == 2
     assert {
         entry.status for entry in await owner.auth.db.scalars(select(WaitlistEntry))
