@@ -9823,6 +9823,54 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».'**
   String get serviceDraftRetryExpired;
+
+  /// No description provided for @listingLocalDraftSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик сохранён на устройстве.'**
+  String get listingLocalDraftSaved;
+
+  /// No description provided for @listingLocalDraftSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить черновик на устройстве.'**
+  String get listingLocalDraftSaveFailed;
+
+  /// No description provided for @listingLocalDraftDeleteFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление сохранено. Не удалось удалить локальный черновик.'**
+  String get listingLocalDraftDeleteFailed;
+
+  /// No description provided for @listingLocalPhotoRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузите это фото снова перед публикацией.'**
+  String get listingLocalPhotoRetry;
+
+  /// No description provided for @listingLocalEventPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фотографии события'**
+  String get listingLocalEventPhotos;
+
+  /// No description provided for @purchaseUnitLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Единица доли'**
+  String get purchaseUnitLabel;
+
+  /// No description provided for @purchaseUnitHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например, 1 пачка'**
+  String get purchaseUnitHint;
+
+  /// No description provided for @purchaseUnitValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Одна единица доли: {unit}'**
+  String purchaseUnitValue(String unit);
 }
 
 class _AppLocalizationsDelegate

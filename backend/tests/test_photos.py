@@ -735,3 +735,48 @@ async def test_preview_follows_listing_visibility(
     assert (await request(borrower, "GET")).json()["items"] == []
     assert (await request(borrower, "GET", f"/{home['id']}")).status_code == 404
     assert (await request(borrower, "GET", f"/{home['id']}/photos")).status_code == 404
+
+
+@pytest.mark.usefixtures("storage")
+async def test_event_publishes_with_its_own_ready_photos_atomically(
+    owner: Account, borrower: Account
+) -> None:
+    own = await ready(owner)
+    foreign = await ready(borrower)
+    categories = await request(owner, "GET", "/categories")
+    body = {
+        "title": "Campus concert",
+        "description": "Meet in the hall",
+        "category_id": categories.json()["items"][0]["id"],
+        "starts_at": (clock.now() + timedelta(days=1)).isoformat(),
+        "ends_at": (clock.now() + timedelta(days=1, hours=2)).isoformat(),
+        "location": "Hall A",
+        "capacity": 12,
+    }
+    moved = await request(
+        owner,
+        "POST",
+        "/events",
+        {**body, "photo_ids": [own], "expected_area_id": str(uuid4())},
+    )
+    assert moved.status_code == 403, moved.text
+
+    invalid = await request(
+        owner,
+        "POST",
+        "/events",
+        {
+            **body,
+            "photo_ids": [own, foreign],
+        },
+    )
+    assert invalid.status_code == 409, invalid.text
+    mine = (await request(owner, "GET", "/mine")).json()
+    assert not any(item["title"] == body["title"] for item in mine["items"])
+
+    response = await request(owner, "POST", "/events", {**body, "photo_ids": [own]})
+    assert response.status_code == 201, response.text
+    listing = response.json()
+    photos = await request(borrower, "GET", f"/{listing['id']}/photos")
+    assert photos.status_code == 200, photos.text
+    assert [photo["id"] for photo in photos.json()["items"]] == [own]

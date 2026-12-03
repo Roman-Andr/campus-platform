@@ -21,6 +21,8 @@ class ListingEditorFrame extends StatefulWidget {
     this.preview,
     this.isVersionConflict,
     this.reviewVersion,
+    this.saveDraft,
+    this.loadingDraft = false,
     super.key,
   });
 
@@ -28,8 +30,10 @@ class ListingEditorFrame extends StatefulWidget {
   final String submitLabel;
   final List<Widget> sections;
   final Future<void> Function() save;
+  final Future<void> Function()? saveDraft;
   final String Function(AppLocalizations, Object) failureMessage;
   final bool enabled;
+  final bool loadingDraft;
   final Key? submitKey;
   final List<Widget> Function()? preview;
   final bool Function(Object)? isVersionConflict;
@@ -43,6 +47,7 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
   final _form = GlobalKey<FormState>();
   final _notice = GlobalKey();
   bool _saving = false;
+  bool _savingDraft = false;
   bool _reviewing = false;
   bool _stale = false;
   Object? _error;
@@ -86,8 +91,26 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
     });
   }
 
+  Future<void> _saveDraft() async {
+    if (_savingDraft || _saving || _reviewing) return;
+    setState(() => _savingDraft = true);
+    final l = context.l10n;
+    var message = l.listingLocalDraftSaved;
+    try {
+      await widget.saveDraft!();
+    } catch (_) {
+      message = l.listingLocalDraftSaveFailed;
+    } finally {
+      if (mounted) {
+        setState(() => _savingDraft = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
   Future<void> _submit() async {
-    if (_saving || _stale || !_validate()) return;
+    if (_saving || _savingDraft || _stale || !_validate()) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
@@ -137,7 +160,12 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final enabled = widget.enabled && !_saving && !_stale;
+    final enabled =
+        widget.enabled &&
+        !widget.loadingDraft &&
+        !_saving &&
+        !_savingDraft &&
+        !_stale;
     return Form(
       key: _form,
       child: EditorScaffold(
@@ -171,9 +199,9 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
                   : null,
             ),
           ExcludeFocus(
-            excluding: _saving || _reviewing,
+            excluding: _saving || _reviewing || widget.loadingDraft,
             child: IgnorePointer(
-              ignoring: _saving || _reviewing,
+              ignoring: _saving || _reviewing || widget.loadingDraft,
               child: EditorFieldGroup(
                 spacing: CampusSpace.md,
                 children: widget.sections,
@@ -195,6 +223,18 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
                     busy: _saving,
                     onPressed: enabled ? _submit : null,
                   ),
+                  if (widget.saveDraft != null)
+                    TextButton(
+                      key: const Key('listing-local-draft-save'),
+                      onPressed:
+                          _saving ||
+                              _savingDraft ||
+                              _reviewing ||
+                              widget.loadingDraft
+                          ? null
+                          : _saveDraft,
+                      child: Text(l.listingSaveDraft),
+                    ),
                   if (widget.preview case final preview?)
                     TextButton(
                       onPressed: enabled

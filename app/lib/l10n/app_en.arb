@@ -3413,5 +3413,27 @@
   "serviceDraftRetryPending": "Campus has not confirmed the publication. Retry when connected.",
   "@serviceDraftRetryPending": {"description": "Notice for a local draft with a pending publication attempt."},
   "serviceDraftRetryExpired": "The publication could not be confirmed in time. Check My listings.",
-  "@serviceDraftRetryExpired": {"description": "Notice after the publication retry window has expired."}
+  "@serviceDraftRetryExpired": {"description": "Notice after the publication retry window has expired."},
+  "listingLocalDraftSaved": "Draft saved on this device.",
+  "@listingLocalDraftSaved": {},
+  "listingLocalDraftSaveFailed": "Could not save the draft on this device.",
+  "@listingLocalDraftSaveFailed": {},
+  "listingLocalDraftDeleteFailed": "Published. The local draft could not be removed.",
+  "@listingLocalDraftDeleteFailed": {},
+  "listingLocalPhotoRetry": "Upload this photo again before publishing.",
+  "@listingLocalPhotoRetry": {},
+  "listingLocalEventPhotos": "Event photos",
+  "@listingLocalEventPhotos": {},
+  "purchaseUnitLabel": "Share unit",
+  "@purchaseUnitLabel": {},
+  "purchaseUnitHint": "For example, 1 pack",
+  "@purchaseUnitHint": {},
+  "purchaseUnitValue": "One share unit: {unit}",
+  "@purchaseUnitValue": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  }
 }
