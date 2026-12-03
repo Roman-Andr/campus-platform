@@ -95,6 +95,7 @@ from campus.modules.listings.service import (
     INVALID_CATEGORY,
     INVALID_CONTENT,
     INVALID_EXCHANGE_OFFER,
+    INVALID_EXCHANGE_TERMS,
     INVALID_LESSON_OPTIONS,
     ITEM_KINDS,
     LOAN_PERIOD_INVALID,
@@ -189,6 +190,13 @@ class GiveawayInput(TrustThresholdInput):
     draft: bool = False
 
 
+class ExchangeInput(GiveawayInput):
+    exchange_terms: str | None = Field(
+        default=None,
+        description="What the author wants in return. Blank means no preference.",
+    )
+
+
 class LoanInput(GiveawayInput):
     """An item lent for an author-set period, counted from the handover."""
 
@@ -264,6 +272,13 @@ class ListingEdit(TrustThresholdInput):
     version: int = Field(ge=1)
     pinned_until: Instant | None = None
     category_id: UUID | None = None
+    exchange_terms: str | None = Field(
+        default=None,
+        description=(
+            "Exchange only. Omit to keep the existing terms. Send null or blank"
+            " to clear them."
+        ),
+    )
 
 
 class ListingOutput(BaseModel):
@@ -274,6 +289,9 @@ class ListingOutput(BaseModel):
     kind: str
     title: str
     description: str
+    exchange_terms: str | None = Field(
+        default=None, description="What the author wants in return, if specified."
+    )
     visibility: Visibility
     audience: Audience
     city_id: UUID
@@ -724,6 +742,13 @@ def check_text(title: str, description: str, settings: Settings) -> None:
         raise ProblemError(INVALID_CONTENT)
 
 
+def normalize_exchange_terms(value: str | None, settings: Settings) -> str | None:
+    terms = value.strip() if value is not None else ""
+    if len(terms) > settings.listing_description_max_length:
+        raise ProblemError(INVALID_EXCHANGE_TERMS)
+    return terms or None
+
+
 def lesson_slots(
     data: LessonInput, settings: Settings
 ) -> list[tuple[datetime, str | None, bool]]:
@@ -1035,7 +1060,7 @@ async def publish_help_request(
 
 @router.post("/exchanges", status_code=201)
 async def publish_exchange(
-    data: GiveawayInput,
+    data: ExchangeInput,
     request: Request,
     session: DbSession,
     principal: ProfiledUser,
@@ -1044,6 +1069,7 @@ async def publish_exchange(
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
     check_text(data.title, data.description, settings)
+    terms = normalize_exchange_terms(data.exchange_terms, settings)
     await check_publish_access(
         session, user, data.visibility, data.audience, draft=data.draft
     )
@@ -1059,6 +1085,7 @@ async def publish_exchange(
         kind="exchange",
         title=data.title,
         description=data.description,
+        exchange_terms=terms,
         visibility=data.visibility,
         audience=data.audience,
         city_id=user.city_id,
@@ -1691,7 +1718,12 @@ async def edit_listing(  # noqa: PLR0913, PLR0917 - request dependencies
         ):
             raise ProblemError(INVALID_CONTENT)
         listing.pinned_until = data.pinned_until
-    check_text(data.title, data.description, request.app.state.settings)
+    settings: Settings = request.app.state.settings
+    check_text(data.title, data.description, settings)
+    if "exchange_terms" in data.model_fields_set:
+        if listing.kind != "exchange":
+            raise ProblemError(INVALID_CONTENT)
+        listing.exchange_terms = normalize_exchange_terms(data.exchange_terms, settings)
     if listing.kind != "publication":
         data.apply_trust_threshold(listing)
     elif (

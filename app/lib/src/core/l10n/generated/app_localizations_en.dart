@@ -818,7 +818,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemEditorDetails => 'About the item';
 
   @override
-  String get itemEditorExchangeHint => 'Include what you would like in return.';
+  String get itemEditorEdit => 'Edit listing';
+
+  @override
+  String get itemExchangeTerms => 'What you want in return';
+
+  @override
+  String get itemExchangeTermsOptional => 'Optional';
+
+  @override
+  String get itemExchangeTermsTooLong => 'Shorten what you want in return.';
 
   @override
   String get itemEditorLoanTerms => 'Return terms';

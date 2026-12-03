@@ -10,6 +10,7 @@ import 'models/cancel_listing_request.dart' as models show CancelListingRequest;
 import 'models/category_list.dart' as models show CategoryList;
 import 'models/event_edit.dart' as models show EventEdit;
 import 'models/event_input.dart' as models show EventInput;
+import 'models/exchange_input.dart' as models show ExchangeInput;
 import 'models/exchange_offer_input.dart' as models show ExchangeOfferInput;
 import 'models/exchange_offer_list.dart' as models show ExchangeOfferList;
 import 'models/giveaway_input.dart' as models show GiveawayInput;
@@ -206,7 +207,7 @@ class ListingsClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.GiveawayInput body,
+    required models.ExchangeInput body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",

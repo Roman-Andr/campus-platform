@@ -35,6 +35,8 @@ String apiFailureMessage(
       l10n.errorRateLimited,
     ProblemCodeKnown(value: ProblemCodeValue.listingVersionConflict) =>
       l10n.listingVersionConflict,
+    ProblemCodeKnown(value: ProblemCodeValue.exchangeTermsInvalid) =>
+      l10n.itemExchangeTermsTooLong,
     ProblemCodeKnown(
       value: ProblemCodeValue.listingCategoryInvalid ||
           ProblemCodeValue.listingContentInvalid,

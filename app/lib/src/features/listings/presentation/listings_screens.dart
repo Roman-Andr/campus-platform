@@ -869,11 +869,17 @@ class ListingOwnerActions extends ConsumerWidget {
                 (user?.accountType == UserOutputAccountType.student ||
                     (user?.accountType == UserOutputAccountType.employee &&
                         item.audience == Audience.community))));
+    final draft = item.status == ListingStatus.draft;
+    final editExchange =
+        item.kind == 'exchange' &&
+        (item.status == ListingStatus.active ||
+            item.status == ListingStatus.busy) &&
+        item.expiresAt?.isAfter(clock.now()) == true;
 
     return Wrap(
       spacing: 8,
       children: [
-        if (item.status == ListingStatus.draft)
+        if (draft || editExchange)
           TextButton(
             onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
@@ -881,7 +887,7 @@ class ListingOwnerActions extends ConsumerWidget {
                     CreateListingScreen(initial: item, kind: item.kind),
               ),
             ),
-            child: Text(l.listingEditDraft),
+            child: Text(draft ? l.listingEditDraft : l.itemEditorEdit),
           ),
         if ((item.status == ListingStatus.draft ||
                 item.status == ListingStatus.expired) &&

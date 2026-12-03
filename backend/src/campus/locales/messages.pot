@@ -339,6 +339,9 @@ msgstr ""
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr ""
 
+msgid "Exchange terms are too long."
+msgstr ""
+
 msgid "Fill in your profile first: campus city, faculty and course."
 msgstr ""
 

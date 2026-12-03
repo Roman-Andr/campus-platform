@@ -1520,11 +1520,29 @@ abstract class AppLocalizations {
   /// **'О вещи'**
   String get itemEditorDetails;
 
-  /// Item editor: ExchangeHint.
+  /// Action and screen title for editing a published item.
   ///
   /// In ru, this message translates to:
-  /// **'Укажите в описании, что хотите взамен.'**
-  String get itemEditorExchangeHint;
+  /// **'Редактировать объявление'**
+  String get itemEditorEdit;
+
+  /// Label for the exchange author's preferences.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что хотите взамен'**
+  String get itemExchangeTerms;
+
+  /// Hint for the optional exchange terms field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Необязательно'**
+  String get itemExchangeTermsOptional;
+
+  /// Error when exchange terms exceed the server limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сократите текст в поле «Что хотите взамен».'**
+  String get itemExchangeTermsTooLong;
 
   /// Item editor: LoanTerms.
   ///

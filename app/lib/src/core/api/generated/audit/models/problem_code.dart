@@ -86,6 +86,7 @@ enum ProblemCodeValue {
   eventTimeInvalid("event_time_invalid"),
   exchangeOfferDuplicate("exchange_offer_duplicate"),
   exchangeOfferInvalid("exchange_offer_invalid"),
+  exchangeTermsInvalid("exchange_terms_invalid"),
   forbidden("forbidden"),
   helpDeadlineInvalid("help_deadline_invalid"),
   httpError("http_error"),
@@ -467,6 +468,9 @@ sealed class ProblemCode {
   );
   static const exchangeOfferInvalid = ProblemCodeKnown(
     ProblemCodeValue.exchangeOfferInvalid,
+  );
+  static const exchangeTermsInvalid = ProblemCodeKnown(
+    ProblemCodeValue.exchangeTermsInvalid,
   );
   static const forbidden = ProblemCodeKnown(ProblemCodeValue.forbidden);
   static const helpDeadlineInvalid = ProblemCodeKnown(

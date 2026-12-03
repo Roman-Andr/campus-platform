@@ -333,6 +333,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
             gallery: ListingGallery(id: item.id, immersive: true),
             title: item.title,
             description: item.description,
+            exchangeTerms: item.exchangeTerms,
             kindLabel: listingKindName(l, item.kind),
             status: item.status == ListingStatus.active && unexpired
                 ? null
@@ -490,6 +491,7 @@ class _ItemHeader extends StatelessWidget {
     required this.gallery,
     required this.title,
     required this.description,
+    required this.exchangeTerms,
     required this.kindLabel,
     required this.status,
     required this.author,
@@ -501,6 +503,7 @@ class _ItemHeader extends StatelessWidget {
   final Widget gallery;
   final String title;
   final String description;
+  final String? exchangeTerms;
   final String kindLabel;
   final StatusViewData? status;
   final AuthorViewData author;
@@ -532,6 +535,11 @@ class _ItemHeader extends StatelessWidget {
           ),
         ),
         Text(description, style: text.bodyMedium),
+        if (exchangeTerms case final terms? when terms.isNotEmpty) ...[
+          const SizedBox(height: CampusSpace.sm),
+          SectionHeading(title: context.l10n.itemExchangeTerms),
+          Text(terms, style: text.bodyMedium),
+        ],
         const SizedBox(height: CampusSpace.sm),
         ListingDetailCard(
           margin: EdgeInsets.zero,
