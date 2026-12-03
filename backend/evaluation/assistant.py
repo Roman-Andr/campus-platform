@@ -176,7 +176,9 @@ class FixtureTools:
             for key, value in suite.profiles.items()
         }
 
-    def read(self, name: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    def read(  # noqa: PLR0911 - one synthetic response per operation
+        self, name: str, args: dict[str, Any]
+    ) -> dict[str, Any] | None:
         match name:
             case "get_listing":
                 return self.listings.get(args["listing_id"])
@@ -190,6 +192,8 @@ class FixtureTools:
                 return {"items": self.suite.reservations}
             case "my_waitlist":
                 return {"items": self.suite.waitlist}
+            case "get_my_points":
+                return {"balance": 3, "reserved": 1, "available": 2}
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -306,6 +310,7 @@ READ_NAMES = frozenset(
         "my_reservations",
         "my_listings",
         "my_waitlist",
+        "get_my_points",
     }
 )
 
