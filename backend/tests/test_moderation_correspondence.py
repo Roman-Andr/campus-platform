@@ -13,7 +13,11 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus.core import clock
-from campus.core.audit import CONVERSATION_ACCESS, AuditRecord
+from campus.core.audit import (
+    CONVERSATION_ACCESS,
+    AuditRecord,
+    record_conversation_access,
+)
 from campus.core.config import Settings
 from campus.core.db import create_session_factory
 from campus.modules.chat import ChatMessageSnapshot, purge_message_versions, retention
@@ -286,10 +290,9 @@ async def test_dispute_reads_exact_interaction_chat(  # noqa: PLR0915 - full cas
         accesses = await records(auth)
         assert len(accesses) == 4
         assert all(entry.reason == f"dispute:{dispute_id}" for entry in accesses)
-        audit = conversation_api.record_conversation_access
 
         async def audit_during_edit(*args: Any, **kwargs: Any) -> AuditRecord:
-            recorded = await audit(*args, **kwargs)
+            recorded = await record_conversation_access(*args, **kwargs)
             changed = await edit(owner, chat_id, UUID(first_id), "edited concurrently")
             assert changed.status_code == 200, changed.text
             return recorded

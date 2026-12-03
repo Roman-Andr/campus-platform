@@ -194,7 +194,7 @@ async def dispute_basis(
 
 def snapshot_filter(
     complaint_id: UUID, chat_id: UUID, message_id: UUID
-) -> Select[tuple[ChatMessageSnapshot]]:
+) -> Select[ChatMessageSnapshot]:
     return select(ChatMessageSnapshot).where(
         ChatMessageSnapshot.complaint_id == complaint_id,
         ChatMessageSnapshot.chat_id == chat_id,
@@ -202,7 +202,7 @@ def snapshot_filter(
     )
 
 
-def history_query(chat_id: UUID) -> Select[tuple[ChatMessageHistory]]:
+def history_query(chat_id: UUID) -> Select[ChatMessageHistory]:
     return select(ChatMessageHistory).where(
         ChatMessageHistory.chat_id == chat_id,
         ChatMessageHistory.deleted_at.is_(None),
