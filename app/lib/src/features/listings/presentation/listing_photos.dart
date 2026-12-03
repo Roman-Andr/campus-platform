@@ -36,11 +36,13 @@ class ListingPhotosField extends ConsumerStatefulWidget {
     required this.enabled,
     required this.onPickingChanged,
     this.showListingActions = true,
+    this.deferUpload = false,
     super.key,
   });
   final bool enabled;
   final ValueChanged<bool> onPickingChanged;
   final bool showListingActions;
+  final bool deferUpload;
 
   @override
   ConsumerState<ListingPhotosField> createState() => _ListingPhotosFieldState();
@@ -60,7 +62,7 @@ class _ListingPhotosFieldState extends ConsumerState<ListingPhotosField> {
     try {
       final files = await pick(draft.room);
       if (files.isEmpty || !mounted) return;
-      final result = await draft.add(files);
+      final result = await draft.add(files, deferUpload: widget.deferUpload);
       if (!mounted) return;
       setState(
         () => _notices = [
@@ -142,7 +144,9 @@ class _ListingPhotosFieldState extends ConsumerState<ListingPhotosField> {
                           index < slots.length - 1
                       ? () => draft.move(index, index + 1)
                       : null,
-                  onRetry: enabled ? () => draft.retry(slot.key) : null,
+                  onRetry: enabled && !widget.deferUpload
+                      ? () => draft.retry(slot.key)
+                      : null,
                 ),
             ],
           ),
@@ -193,6 +197,7 @@ class _SlotTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final (stage, label) = switch (slot.phase) {
+      PhotoSlotPhase.local => (PhotoStage.local, l.itemDraftLocalPhoto),
       PhotoSlotPhase.uploading => (
         PhotoStage.uploading,
         l.photoUploading((slot.progress * 100).round()),

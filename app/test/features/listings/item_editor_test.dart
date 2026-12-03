@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/interceptors.dart';
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +149,151 @@ void main() {
     expect(sent.json['draft'], isTrue);
     expect(sent.json['category_id'], isNull);
   });
+
+  testWidgets('offline save restores fields and photos after restart', (
+    tester,
+  ) async {
+    final store = InMemoryItemDraftStore();
+    final onlinePhotos = PhotoServer();
+    var online = false;
+    final network = StreamController<bool>.broadcast();
+    addTearDown(network.close);
+    final server =
+        FakeHttpAdapter(
+          me: null,
+          feed: null,
+          notifications: null,
+          documents: null,
+          categories: null,
+        )..route((request) {
+          if (!online) {
+            throw DioException.connectionError(
+              requestOptions: request,
+              reason: 'Offline',
+            );
+          }
+          return switch (request.path) {
+            '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+            mePath => jsonBody(200, {...userJson, ...filledProfileJson}),
+            '/api/v1/listings/categories' => jsonBody(
+              200,
+              pageJson([
+                {'id': 'category-items', 'code': 'items', 'name': 'Items'},
+              ]),
+            ),
+            _exchangePath => jsonBody(
+              201,
+              listingJson(kind: 'exchange', status: 'draft'),
+            ),
+            _ => onlinePhotos.handle(request) ?? jsonBody(200, pageJson([])),
+          };
+        });
+    final overrides = [
+      itemDraftStoreProvider.overrideWithValue(store),
+      photoPickerProvider.overrideWithValue(
+        FakePhotoPicker(files: [photoFile('front.png'), photoFile('back.png')]),
+      ),
+      photoConfigProvider.overrideWithValue(testPhotoConfig),
+    ];
+
+    Future<ProviderContainer> launch() async {
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        network: network.stream,
+        overrides: overrides,
+      );
+      network.add(false);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const Key('shell-create')));
+      await _tap(tester, find.byKey(const Key('create-/exchange/new')));
+      return container;
+    }
+
+    final first = await launch();
+    await _fill(tester);
+    await _tap(tester, find.byKey(const Key('photo-gallery')));
+    await _tap(tester, find.byKey(const Key('photo-earlier-1')));
+    await _tap(tester, find.text('Save on this device'));
+    expect(find.byKey(_title), findsNothing);
+    expect(
+      server.sent.where(
+        (request) =>
+            request.method == 'POST' &&
+            (request.path == _exchangePath || request.path.contains('/files')),
+      ),
+      isEmpty,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    // Retaining the store models an app restart with the same database.
+    final second = await launch();
+    expect(second, isNot(same(first)));
+    expect(find.text('Desk lamp'), findsOneWidget);
+    expect(find.text('Looking for a floor lamp'), findsOneWidget);
+    expect(find.text('On this device'), findsNWidgets(2));
+    expect(find.textContaining('Draft stored on this device'), findsOneWidget);
+    final saved = await store.load('test-session-cache', 'exchange');
+    expect(saved!.photos.map((photo) => photo.name), ['back.png', 'front.png']);
+
+    online = true;
+    network.add(true);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Save draft'));
+    expect(find.byKey(_title), findsNothing);
+    expect(
+      server.sent.singleWhere((r) => r.path == _exchangePath).json['draft'],
+      true,
+    );
+    expect(onlinePhotos.attached, [
+      ['file-1', 'file-2'],
+    ]);
+    expect(await store.load('test-session-cache', 'exchange'), isNull);
+  });
+
+  testWidgets(
+    'a lost create response is retried with the same key after restart',
+    (tester) async {
+      final store = InMemoryItemDraftStore();
+      var sendResponse = false;
+      final server = _server((request) {
+        if (request.path != _exchangePath) return null;
+        if (!sendResponse) {
+          throw DioException.connectionError(
+            requestOptions: request,
+            reason: 'Response lost after commit',
+          );
+        }
+        return jsonBody(201, listingJson(kind: 'exchange', status: 'draft'));
+      });
+      Future<ProviderContainer> launch() => tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+      );
+
+      await _open(tester, await launch(), '/exchange/new');
+      await _fill(tester);
+      await _tap(tester, find.text('Save draft'));
+      expect(find.text('Desk lamp'), findsOneWidget);
+
+      sendResponse = true;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(tester, await launch(), '/exchange/new');
+      await _tap(tester, find.text('Retry saving to Campus'));
+      expect(find.byKey(_title), findsNothing);
+      final requests = server.sent
+          .where((r) => r.path == _exchangePath)
+          .toList();
+      expect(requests.length, greaterThanOrEqualTo(2));
+      expect(
+        requests.map((r) => r.headers[idempotencyKeyHeader]).toSet(),
+        hasLength(1),
+      );
+      expect(requests.every((r) => r.json['draft'] == true), isTrue);
+      expect(await store.load('test-session-cache', 'exchange'), isNull);
+    },
+  );
 
   testWidgets('discard exits without a write or stale form state', (
     tester,
@@ -297,6 +444,8 @@ void main() {
         if (removePhoto) {
           await _tap(tester, find.byKey(const Key('photo-remove-0')));
         }
+        container.read(networkStatusProvider.notifier).reachable();
+        await tester.pumpAndSettle();
         await _tap(tester, find.text('Save photos'));
         expect(photos.attached, [
           ['file-1'],

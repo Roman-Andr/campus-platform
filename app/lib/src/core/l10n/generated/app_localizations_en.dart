@@ -864,6 +864,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemEditorLoadingCategories => 'Loading categories…';
 
   @override
+  String get itemDraftSaveLocal => 'Save on this device';
+
+  @override
+  String get itemDraftOnDevice =>
+      'Draft stored on this device. You can reopen it from the same item format in Create.';
+
+  @override
+  String get itemDraftOffline =>
+      'You can save on this device. Saving to Campus, uploading photos and publishing require a connection.';
+
+  @override
+  String get itemDraftLocalPhoto => 'On this device';
+
+  @override
+  String get itemDraftReadFailed =>
+      'Could not open the draft stored on this device.';
+
+  @override
+  String get itemDraftWriteFailed => 'Could not save the draft on this device.';
+
+  @override
+  String get itemDraftRetryServer => 'Retry saving to Campus';
+
+  @override
+  String get itemDraftRetryPending =>
+      'Campus has not confirmed the last save. Retry to check the result and finish saving.';
+
+  @override
+  String get itemDraftRetryExpired =>
+      'The last save could not be confirmed in time. Check My listings for the item.';
+
+  @override
   String get itemEditorOffline =>
       'You can keep editing offline. Connect to save or publish.';
 

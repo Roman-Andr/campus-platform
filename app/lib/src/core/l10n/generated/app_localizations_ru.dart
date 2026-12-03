@@ -864,6 +864,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemEditorLoadingCategories => 'Загружаем категории…';
 
   @override
+  String get itemDraftSaveLocal => 'Сохранить на устройстве';
+
+  @override
+  String get itemDraftOnDevice =>
+      'Черновик хранится на этом устройстве. Чтобы вернуться к нему, выберите тот же формат вещи в меню «Создать».';
+
+  @override
+  String get itemDraftOffline =>
+      'Черновик можно сохранить на устройстве. Для сохранения в Кампусе, загрузки фото и публикации нужна сеть.';
+
+  @override
+  String get itemDraftLocalPhoto => 'На устройстве';
+
+  @override
+  String get itemDraftReadFailed =>
+      'Не удалось открыть черновик на этом устройстве.';
+
+  @override
+  String get itemDraftWriteFailed =>
+      'Не удалось сохранить черновик на этом устройстве.';
+
+  @override
+  String get itemDraftRetryServer => 'Повторить сохранение в Кампусе';
+
+  @override
+  String get itemDraftRetryPending =>
+      'Кампус пока не подтвердил последнее сохранение. Повторите запрос, чтобы узнать результат и завершить сохранение.';
+
+  @override
+  String get itemDraftRetryExpired =>
+      'Не удалось вовремя подтвердить последнее сохранение. Проверьте наличие вещи в «Моих объявлениях».';
+
+  @override
   String get itemEditorOffline =>
       'Нет сети. Продолжайте редактирование. Для сохранения и публикации понадобится подключение.';
 
