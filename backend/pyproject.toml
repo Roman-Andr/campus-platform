@@ -17,6 +17,7 @@ dependencies = [
     "httpx2>=2.16.0",
     "limits[async-redis]>=5",
     "packaging>=25,<26",
+    "pgvector>=0.5.1",
     "pillow>=13.0.0",
     "pillow-heif>=1.8.1",
     "prometheus-client>=0.26.0",

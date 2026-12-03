@@ -27,6 +27,7 @@ from campus.modules.identity import (
     confirmed_areas,
     serialize_contact_pair,
 )
+from campus.modules.listings.indexing import queue_embedding
 from campus.modules.listings.models import (
     PERMANENT_KINDS,
     Audience,
@@ -2418,6 +2419,7 @@ def record(  # noqa: PLR0913, PLR0917 - event fields
         via_assistant=via_assistant,
         offline_qr=offline_qr,
     )
+    queue_embedding(session, listing, action)
     params = {
         "listing_id": str(listing.id),
         "interaction_id": str(interaction.id) if interaction else None,
