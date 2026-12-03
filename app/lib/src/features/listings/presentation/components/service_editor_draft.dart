@@ -79,7 +79,7 @@ class ServiceDraftNotice extends StatelessWidget {
     final local = draft;
     if (local?.expired == true) {
       return InlineNotice(
-        message: l.itemDraftRetryExpired,
+        message: l.serviceDraftRetryExpired,
         tone: NoticeTone.warning,
         action: TextButton(
           onPressed: busy ? null : onDiscard,
@@ -88,18 +88,22 @@ class ServiceDraftNotice extends StatelessWidget {
       );
     }
     if (local?.pending != null) {
-      return InlineNotice(message: l.itemDraftRetryPending);
+      return InlineNotice(message: l.serviceDraftRetryPending);
     }
     if (local?.saved == true) {
       return InlineNotice(
-        message: l.itemDraftOnDevice,
+        message: l.serviceDraftOnDevice,
         action: TextButton(
           onPressed: busy ? null : onDiscard,
           child: Text(l.itemDraftDiscard),
         ),
       );
     }
-    if (!online) return InlineNotice(message: l.itemDraftOffline);
+    if (!online) {
+      return InlineNotice(
+        message: local == null ? l.serviceEditOffline : l.serviceDraftOffline,
+      );
+    }
     return const SizedBox.shrink();
   }
 }
@@ -110,7 +114,7 @@ Future<bool> confirmDiscardServiceDraft(BuildContext context) async {
         context: context,
         builder: (dialog) => AlertDialog(
           title: Text(l.itemDraftDiscard),
-          content: Text(l.itemDraftDiscardBody),
+          content: Text(l.serviceDraftDiscardBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialog).pop(false),

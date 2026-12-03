@@ -150,6 +150,70 @@ void main() {
     },
   );
 
+  testWidgets('retrying after restart reuses the exact skill publication', (
+    tester,
+  ) async {
+    english(tester);
+    tallScreen(tester);
+    final store = InMemoryItemDraftStore();
+    var responseLost = true;
+    final server = skillServer(
+      onPublish: (_) => responseLost
+          ? problemBody(503, 'unavailable')
+          : jsonBody(201, skillListingJson()),
+    );
+
+    Future<void> openEditor() async {
+      await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+        overrides: [itemDraftStoreProvider.overrideWithValue(store)],
+      );
+      await tapVisible(tester, find.byKey(const Key('shell-create')));
+      await tapVisible(tester, find.byKey(const Key('create-/skills/new')));
+    }
+
+    await openEditor();
+    await tester.enterText(find.byKey(const Key('skill-title')), 'Guitar');
+    await tester.enterText(
+      find.byKey(const Key('skill-description')),
+      'Learn chords',
+    );
+    await tester.enterText(find.byKey(const Key('skill-tag')), 'chords');
+    await tapVisible(tester, find.byKey(const Key('skill-category')));
+    await tester.tap(find.text('Items').last);
+    await tester.pumpAndSettle();
+    final publish = find.byKey(const Key('skill-publish'));
+    await tapVisible(tester, publish);
+    expect(find.byKey(const Key('skill-error')), findsOneWidget);
+
+    final firstAttempts = server.sent
+        .where((request) => request.path.endsWith('/listings/skills'))
+        .length;
+    expect(firstAttempts, greaterThan(0));
+    responseLost = false;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openEditor();
+    expect(
+      find.text(
+        'Campus has not confirmed the publication. Retry when connected.',
+      ),
+      findsOneWidget,
+    );
+    await tapVisible(tester, publish);
+    final publications = server.sent
+        .where((request) => request.path.endsWith('/listings/skills'))
+        .toList();
+    expect(publications, hasLength(firstAttempts + 1));
+    expect(publications.last.json, publications.first.json);
+    expect(
+      publications.last.headers['Idempotency-Key'],
+      publications.first.headers['Idempotency-Key'],
+    );
+    expect(find.byType(CreateSkillScreen), findsNothing);
+    expect(await store.load('test-session-cache', 'skill'), isNull);
+  });
+
   testWidgets('a skill listing is published with the chosen direction', (
     tester,
   ) async {

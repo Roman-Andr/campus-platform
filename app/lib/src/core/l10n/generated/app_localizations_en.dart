@@ -5590,4 +5590,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serviceListingSave => 'Save changes';
+
+  @override
+  String get serviceDraftDiscardBody => 'Remove this draft from this device?';
+
+  @override
+  String get serviceDraftOnDevice =>
+      'Draft saved on this device. Reopen the same editor from Create.';
+
+  @override
+  String get serviceDraftOffline =>
+      'You can save the draft on this device. Publishing requires a connection.';
+
+  @override
+  String get serviceEditOffline => 'Connect to save changes.';
+
+  @override
+  String get serviceDraftRetryPending =>
+      'Campus has not confirmed the publication. Retry when connected.';
+
+  @override
+  String get serviceDraftRetryExpired =>
+      'The publication could not be confirmed in time. Check My listings.';
 }

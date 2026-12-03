@@ -207,6 +207,10 @@ void main() {
       find.byKey(const Key('help-description')),
       'Two floors, no elevator.',
     );
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'Main library',
+    );
     final renderedDeadline = tester
         .widget<Text>(
           find.descendant(of: deadline, matching: find.byType(Text)).first,
@@ -216,6 +220,10 @@ void main() {
     final preview = find.byType(AlertDialog);
     expect(
       find.descendant(of: preview, matching: find.text(renderedDeadline)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: preview, matching: find.text('Main library')),
       findsOneWidget,
     );
     expect(attempts, 0);
@@ -239,6 +247,7 @@ void main() {
     expect(sent.json['category_id'], 'category-items');
     expect(sent.json['visibility'], 'city');
     expect(sent.json['audience'], 'students');
+    expect(sent.json['help_location'], 'Main library');
     expect(
       DateTime.parse(sent.json['actual_until']! as String)
           .isAtSameMomentAs(picker.value),
@@ -247,6 +256,29 @@ void main() {
     expect(sent.headers['Idempotency-Key'], isNotEmpty);
     expect(find.byType(CreateHelpScreen), findsNothing);
     expect(find.text('The help request has been published.'), findsOneWidget);
+  });
+
+  testWidgets('the author edits an uncategorized help listing', (tester) async {
+    english(tester);
+    tallScreen(tester);
+    final item = helpListingJson()..['category_id'] = null;
+    final server = helpServer(listing: item);
+    await tester.pumpCampusApp(InMemorySettingsRepository(), adapter: server);
+    await tapVisible(tester, find.text(item['title']! as String));
+    await tapVisible(tester, find.byKey(const Key('service-listing-edit')));
+    expect(find.byKey(const Key('help-deadline')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('help-location')),
+      'West entrance',
+    );
+    await tapVisible(tester, find.byKey(const Key('help-publish')));
+    final edit = server.sent.singleWhere(
+      (request) => request.method == 'PATCH',
+    );
+    expect(edit.json['help_location'], 'West entrance');
+    expect(edit.json, isNot(contains('actual_until')));
+    expect(edit.json, isNot(contains('category_id')));
+    expect(find.text('Changes saved'), findsOneWidget);
   });
 
   testWidgets('the author selects an executor and keeps the reserve', (

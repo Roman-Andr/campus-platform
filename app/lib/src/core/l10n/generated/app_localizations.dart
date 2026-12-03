@@ -9745,6 +9745,42 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сохранить изменения'**
   String get serviceListingSave;
+
+  /// Confirmation before deleting the local draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик с этого устройства?'**
+  String get serviceDraftDiscardBody;
+
+  /// Location of a saved local draft and how to reopen it.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик сохранён на этом устройстве. Чтобы открыть его снова, выберите тот же тип объявления в меню «Создать».'**
+  String get serviceDraftOnDevice;
+
+  /// Offline actions in a skill or help creation editor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик можно сохранить на этом устройстве. Для публикации нужно подключение к сети.'**
+  String get serviceDraftOffline;
+
+  /// Offline notice when editing a published listing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключитесь к сети, чтобы сохранить изменения.'**
+  String get serviceEditOffline;
+
+  /// Notice for a local draft with a pending publication attempt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кампус пока не подтвердил публикацию. Повторите попытку, когда появится сеть.'**
+  String get serviceDraftRetryPending;
+
+  /// Notice after the publication retry window has expired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось вовремя подтвердить публикацию. Проверьте раздел «Мои объявления».'**
+  String get serviceDraftRetryExpired;
 }
 
 class _AppLocalizationsDelegate
