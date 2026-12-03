@@ -13,6 +13,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../account_restriction/application/account_restriction_check.dart';
+import '../../data_exports/presentation/data_exports_screen.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/consents.dart';
 import 'consent_documents.dart';
@@ -153,7 +154,18 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
         ],
       ],
       children: [
-        if (widget.requiredAcceptance) Text(l10n.consentUpdateIntro),
+        if (widget.requiredAcceptance) ...[
+          Text(l10n.consentUpdateIntro),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DataExportsScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.archive_outlined),
+            label: Text(l10n.dataExportTitle),
+          ),
+        ],
         FormSection(
           title: l10n.consentCurrentDocuments,
           child: const ConsentDocuments(),
