@@ -143,36 +143,91 @@ void main() {
   }
 
   for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('chats list golden in ${themeMode.name} mode', (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 780);
-      addTearDown(tester.view.reset);
-      await openChats(
-        tester,
-        FakeChatApi(chats: [unread, read, unknown]),
-        themeMode: themeMode,
-      );
+    for (final (width, scale, suffix) in [
+      (390.0, 1.0, ''),
+      (320.0, 2.0, '_large_text'),
+    ]) {
+      testWidgets(
+        'chats list golden in ${themeMode.name}, ${width.toInt()} dp',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 780);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await openChats(
+            tester,
+            FakeChatApi(chats: [unread, read, unknown]),
+            themeMode: themeMode,
+          );
 
-      expect(find.text('Настольная лампа'), findsOneWidget);
-      expect(find.text('Подготовка к фестивалю'), findsOneWidget);
-      expect(find.text('Фото'), findsOneWidget);
-      expect(find.text('Закупка канцтоваров'), findsOneWidget);
-      expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
-      await expectLater(
-        find.byType(CampusApp),
-        matchesGoldenFile('goldens/chats_${themeMode.name}.png'),
+          final title = find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Чаты'),
+          );
+          final toolbar = tester.getRect(find.byType(AppBar));
+          final titleBounds = tester.getRect(title);
+          expect(titleBounds.top, greaterThanOrEqualTo(toolbar.top));
+          expect(titleBounds.bottom, lessThanOrEqualTo(toolbar.bottom));
+          expect(find.text('Настольная лампа').hitTestable(), findsOneWidget);
+          expect(
+            find.text('Подготовка к фестивалю').hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.text('Фото'), findsOneWidget);
+          expect(find.byIcon(Icons.event_outlined), findsOneWidget);
+          expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byType(CampusApp),
+            matchesGoldenFile('goldens/chats_${themeMode.name}$suffix.png'),
+          );
+          final purchase = find.byKey(const ValueKey('chat-tile-$unknownId'));
+          await tester.scrollUntilVisible(
+            purchase,
+            100,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('chats-list')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Закупка канцтоваров').hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
+        },
       );
-    });
+    }
   }
 
-  for (final (language, unreadLabel, readLabel) in [
-    (
-      AppLanguage.russian,
-      '2 непрочитанных сообщения',
-      'Нет непрочитанных сообщений',
-    ),
-    (AppLanguage.english, '2 unread messages', 'No unread messages'),
-  ]) {
+  for (final (
+        language,
+        unreadLabel,
+        readLabel,
+        eventLabel,
+        purchaseLabel,
+        contextLabel,
+      )
+      in [
+        (
+          AppLanguage.russian,
+          '2 непрочитанных сообщения',
+          'Нет непрочитанных сообщений',
+          'Чат мероприятия',
+          'Чат закупки',
+          'Связанное объявление',
+        ),
+        (
+          AppLanguage.english,
+          '2 unread messages',
+          'No unread messages',
+          'Event group chat',
+          'Purchase group chat',
+          'Linked listing',
+        ),
+      ]) {
     testWidgets('announces confirmed read state in ${language.name}', (
       tester,
     ) async {
@@ -197,6 +252,15 @@ void main() {
 
       expect(announcement(unreadLabel), findsOneWidget);
       expect(announcement(readLabel), findsOneWidget);
+      expect(
+        announcement('$eventLabel, Подготовка к фестивалю'),
+        findsOneWidget,
+      );
+      expect(
+        announcement('$purchaseLabel, Закупка канцтоваров'),
+        findsOneWidget,
+      );
+      expect(announcement('$contextLabel: Настольная лампа'), findsOneWidget);
       expect(find.bySemanticsLabel('2'), findsNothing);
       expect(find.byKey(const Key('chat-unread-count')), findsOneWidget);
       expect(card(testChatId).color, isNotNull);
@@ -260,101 +324,115 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Purchase group chat'), findsOneWidget);
-    expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
     expect(find.text(' '), findsNothing);
   });
 
-  for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('opens both chats and searches at 200% in ${themeMode.name}', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 780);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final container = await openChats(
-        tester,
-        FakeChatApi(
-          chats: [longName, read],
-          searchResults: [
-            ChatSearchResult(
-              chat: longName,
-              message: reply,
-              snippet: reply.text,
-            ),
-          ],
-        ),
-        themeMode: themeMode,
-      );
-
-      final router = container.read(appRouterProvider);
-      final list = find.byKey(const Key('chats-list'));
-      final scrollable = find.descendant(
-        of: list,
-        matching: find.byType(Scrollable),
-      );
-      for (final (id, title, preview, time, label) in [
-        (
-          testChatId,
-          '$firstName $lastName',
-          reply.text,
-          '15:18',
-          '2 непрочитанных сообщения',
-        ),
-        (
-          groupId,
-          'Подготовка к фестивалю',
-          'Фото',
-          '15:10',
-          'Нет непрочитанных сообщений',
-        ),
-      ]) {
-        final row = find.byKey(ValueKey('chat-tile-$id'));
-        await tester.scrollUntilVisible(row, 100, scrollable: scrollable);
-        await tester.pumpAndSettle();
-        final viewport = tester.getRect(list);
-        for (final text in [title, preview, time]) {
-          final bounds = tester.getRect(find.text(text));
-          expect(viewport.contains(bounds.topLeft), isTrue, reason: text);
-          expect(viewport.contains(bounds.bottomRight), isTrue, reason: text);
-        }
-        expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
-        expect(
-          find.descendant(
-            of: row,
-            matching: find.byKey(const Key('chat-unread-count')),
+  for (final (themeMode, language) in [
+    for (final mode in [ThemeMode.light, ThemeMode.dark])
+      for (final language in [AppLanguage.russian, AppLanguage.english])
+        (mode, language),
+  ]) {
+    testWidgets(
+      'opens both chats and searches at 200% in ${themeMode.name}, ${language.name}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 780);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final container = await openChats(
+          tester,
+          FakeChatApi(
+            chats: [longName, read],
+            searchResults: [
+              ChatSearchResult(
+                chat: longName,
+                message: reply,
+                snippet: reply.text,
+              ),
+            ],
           ),
-          id == testChatId ? findsOneWidget : findsNothing,
+          themeMode: themeMode,
+          language: language,
         );
-        await tester.tap(row);
-        await tester.pumpAndSettle();
-        expect(tester.widget<ChatScreen>(find.byType(ChatScreen)).id, id);
-        router.pop();
-        await tester.pumpAndSettle();
-        expect(list, findsOneWidget);
-      }
 
-      final search = find.byKey(const Key('chats-search'));
-      await tester.scrollUntilVisible(search, -100, scrollable: scrollable);
-      await tester.pumpAndSettle();
-      await tester.tap(search);
-      await tester.pumpAndSettle();
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
-      await tester.enterText(
-        find.byKey(const Key('chat-search-input')),
-        'лампу',
-      );
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
+        final router = container.read(appRouterProvider);
+        final list = find.byKey(const Key('chats-list'));
+        final l10n = tester.element(list).l10n;
+        final scrollable = find.descendant(
+          of: list,
+          matching: find.byType(Scrollable),
+        );
+        for (final (id, title, preview, time, label) in [
+          (
+            testChatId,
+            '$firstName $lastName',
+            reply.text,
+            '15:18',
+            l10n.chatsUnreadCount(2),
+          ),
+          (
+            groupId,
+            'Подготовка к фестивалю',
+            l10n.chatsPhotoPreview,
+            '15:10',
+            l10n.chatsNoUnreadMessages,
+          ),
+        ]) {
+          final row = find.byKey(ValueKey('chat-tile-$id'));
+          await tester.scrollUntilVisible(row, 100, scrollable: scrollable);
+          await tester.pumpAndSettle();
+          final viewport = tester.getRect(list);
+          for (final text in [title, preview, time]) {
+            final bounds = tester.getRect(find.text(text));
+            expect(viewport.contains(bounds.topLeft), isTrue, reason: text);
+            expect(viewport.contains(bounds.bottomRight), isTrue, reason: text);
+          }
+          expect(
+            tester.getRect(find.text(time)).left,
+            greaterThan(tester.getRect(find.text(title)).right),
+          );
+          expect(find.bySemanticsLabel(RegExp(label)), findsOneWidget);
+          expect(
+            find.descendant(
+              of: row,
+              matching: find.byKey(const Key('chat-unread-count')),
+            ),
+            id == testChatId ? findsOneWidget : findsNothing,
+          );
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(tester.widget<ChatScreen>(find.byType(ChatScreen)).id, id);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(list, findsOneWidget);
+        }
 
-      expect(find.byKey(const Key('chat-search-results')), findsOneWidget);
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      expect(find.text(reply.text), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        final search = find.byKey(const Key('chats-search'));
+        await tester.scrollUntilVisible(search, -100, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        final searchAction = find.semantics.byLabel(l10n.chatSearchTitle);
+        expect(searchAction, findsOne);
+        tester.semantics.tap(searchAction);
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+        await tester.enterText(
+          find.byKey(const Key('chat-search-input')),
+          'лампу',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('chat-search-results')), findsOneWidget);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(find.text(reply.text), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final (id, kind, theme) in [

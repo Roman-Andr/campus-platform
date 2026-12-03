@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import 'chat_labels.dart';
 
 @immutable
 class ChatRowData {
@@ -10,7 +11,7 @@ class ChatRowData {
     required this.id,
     required this.title,
     required this.preview,
-    this.isGroup = false,
+    required this.kind,
     this.listing,
     this.time,
     this.unreadCount,
@@ -19,7 +20,7 @@ class ChatRowData {
   final String id;
   final String title;
   final String preview;
-  final bool isGroup;
+  final String kind;
   final String? listing;
   final String? time;
 
@@ -43,6 +44,8 @@ class ChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
+    final groupLabel = chatGroupLabel(l10n, data.kind);
     final supporting = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
@@ -67,8 +70,8 @@ class ChatRow extends StatelessWidget {
           child: Row(
             children: [
               ExcludeSemantics(
-                child: data.isGroup
-                    ? const CircleAvatar(child: Icon(Icons.groups_outlined))
+                child: groupLabel != null
+                    ? CircleAvatar(child: Icon(chatContextIcon(data.kind)))
                     : CampusAvatar(label: data.title),
               ),
               const SizedBox(width: CampusSpace.sm + CampusSpace.xs),
@@ -76,8 +79,8 @@ class ChatRow extends StatelessWidget {
                 child: Semantics(
                   label: switch (unread) {
                     null => null,
-                    0 => context.l10n.chatsNoUnreadMessages,
-                    final count => context.l10n.chatsUnreadCount(count),
+                    0 => l10n.chatsNoUnreadMessages,
+                    final count => l10n.chatsUnreadCount(count),
                   },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,18 +90,28 @@ class ChatRow extends StatelessWidget {
                           fontWeight: hasUnread ? FontWeight.bold : null,
                         ),
                         supporting,
+                        groupLabel,
                       ),
                       if (data.listing case final listing?)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.article_outlined,
-                              size: CampusSpace.md,
-                              color: colors.onSurfaceVariant,
+                            ExcludeSemantics(
+                              child: Icon(
+                                chatContextIcon(data.kind),
+                                size: CampusSpace.md,
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(width: CampusSpace.xs),
-                            Expanded(child: Text(listing, style: supporting)),
+                            Expanded(
+                              child: Text(
+                                listing,
+                                style: supporting,
+                                semanticsLabel:
+                                    '${l10n.chatListingContext}: $listing',
+                              ),
+                            ),
                           ],
                         ),
                       Row(
@@ -139,8 +152,18 @@ class ChatRow extends StatelessWidget {
     );
   }
 
-  Widget _heading(TextStyle? titleStyle, TextStyle? timeStyle) {
-    final title = Text(data.title, style: titleStyle);
+  Widget _heading(
+    TextStyle? titleStyle,
+    TextStyle? timeStyle,
+    String? groupLabel,
+  ) {
+    final title = Text(
+      data.title,
+      style: titleStyle,
+      semanticsLabel: groupLabel == null || groupLabel == data.title
+          ? null
+          : '$groupLabel, ${data.title}',
+    );
     final time = data.time;
     if (time == null) return title;
     return LayoutBuilder(
