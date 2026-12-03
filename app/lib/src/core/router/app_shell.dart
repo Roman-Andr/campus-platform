@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/foundations/tokens.dart';
@@ -9,17 +8,28 @@ import 'campus_shortcuts.dart';
 import 'compact_navigation_bar.dart';
 import 'destinations.dart';
 
-/// Presentation container; go_router owns the independent branch navigators.
+/// Shared navigation chrome for the section and catalog navigators.
 class AppShell extends StatelessWidget {
-  const AppShell({required this.navigationShell, this.banner, super.key});
+  const AppShell({
+    required this.content,
+    required this.destination,
+    required this.onSelect,
+    this.banner,
+    this.catalog = false,
+    super.key,
+  });
+
+  final Widget content;
+  final CampusDestination destination;
+  final ValueChanged<int> onSelect;
   final Widget? banner;
-  final StatefulNavigationShell navigationShell;
+  final bool catalog;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     const destinations = CampusDestination.values;
-    final index = navigationShell.currentIndex;
+    final index = destination.index;
     return LayoutBuilder(
       builder: (context, constraints) {
         final rail = constraints.maxWidth >= CampusGeometry.railBreakpoint;
@@ -38,7 +48,7 @@ class AppShell extends StatelessWidget {
                     minExtendedWidth: CampusGeometry.wideRailWidth,
                     scrollable: true,
                     selectedIndex: index,
-                    onDestinationSelected: navigationShell.goBranch,
+                    onDestinationSelected: onSelect,
                     labelType:
                         wide || MediaQuery.textScalerOf(context).scale(14) > 20
                         ? NavigationRailLabelType.none
@@ -84,7 +94,10 @@ class AppShell extends StatelessWidget {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        maxWidth: wide && index == CampusDestination.chats.index
+                        maxWidth:
+                            wide &&
+                                (catalog ||
+                                    destination == CampusDestination.chats)
                             ? double.infinity
                             : CampusGeometry.readingWidth,
                       ),
@@ -92,7 +105,7 @@ class AppShell extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           ?banner,
-                          Expanded(child: navigationShell),
+                          Expanded(child: content),
                         ],
                       ),
                     ),
@@ -100,11 +113,11 @@ class AppShell extends StatelessWidget {
                 ),
               ],
             ),
-            bottomNavigationBar: rail || keyboardVisible
+            bottomNavigationBar: rail || catalog || keyboardVisible
                 ? null
                 : CompactNavigationBar(
                     selectedIndex: index,
-                    onSelect: navigationShell.goBranch,
+                    onSelect: onSelect,
                     onCreate: () => showCreateActions(context),
                   ),
           ),

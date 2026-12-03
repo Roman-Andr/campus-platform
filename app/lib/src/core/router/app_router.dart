@@ -223,53 +223,7 @@ GoRouter appRouter(Ref ref) {
     initialLocation: AppRoutes.home,
     redirect: (context, state) => _redirect(ref, state, deferred),
     routes: [
-      StatefulShellRoute(
-        branches: [
-          for (final destination in CampusDestination.values)
-            StatefulShellBranch(
-              routes: [_branchRoute(destination, rootNavigator)],
-            ),
-        ],
-        builder: (context, state, shell) => Consumer(
-          builder: (context, ref, _) {
-            final confirmation = ref.watch(
-              myProfileProvider.select(
-                (profile) => profile.value?.annualStatusConfirmation,
-              ),
-            );
-            return AppShell(
-              navigationShell: shell,
-              banner: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const AccountDeletionBanner(),
-                  if (confirmation is AnnualStatusConfirmation)
-                    SafeArea(
-                      bottom: false,
-                      child: AnnualStatusBanner(confirmation: confirmation),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
-        navigatorContainerBuilder: (context, shell, children) => Stack(
-          fit: StackFit.expand,
-          children: [
-            for (var index = 0; index < children.length; index++)
-              Offstage(
-                offstage: index != shell.currentIndex,
-                child: ExcludeFocus(
-                  excluding: index != shell.currentIndex,
-                  child: CampusMotionVisibility(
-                    active: index == shell.currentIndex,
-                    child: children[index],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      _campusShell(rootNavigator),
       GoRoute(
         path: '/giveaway/new',
         builder: (context, state) => const CreateListingScreen(),
@@ -334,189 +288,6 @@ GoRouter appRouter(Ref ref) {
           ),
         ),
       ),
-      ShellRoute(
-        builder: (context, state, detail) {
-          final inCatalog = state.uri.path == AppRoutes.things;
-          final area = switch (state.uri.queryParameters['area']) {
-            'faculty' => Visibility.faculty,
-            'dormitory' => Visibility.dormitory,
-            _ => Visibility.city,
-          };
-          return CallbackShortcuts(
-            bindings: {createListingShortcut: () => showCreateActions(context)},
-            child: AdaptivePanes(
-              hasDetail: !inCatalog,
-              list: HomeScreen(
-                items: true,
-                initialArea: inCatalog ? area : null,
-                leading: inCatalog
-                    ? BackButton(
-                        onPressed: () => context.canPop()
-                            ? context.pop()
-                            : context.go(AppRoutes.home),
-                      )
-                    : null,
-              ),
-              detail: detail,
-            ),
-          );
-        },
-        routes: [
-          GoRoute(
-            path: AppRoutes.things,
-            builder: (context, state) =>
-                PanePrompt(context.l10n.listingPanePrompt),
-          ),
-          GoRoute(
-            path: AppRoutes._listingPath,
-            builder: (context, state) => ListingScreen(
-              key: ValueKey(state.pathParameters['id']),
-              id: state.pathParameters['id']!,
-            ),
-            routes: [
-              GoRoute(
-                parentNavigatorKey: rootNavigator,
-                path: 'purchase-payment',
-                builder: (context, state) => PurchasePaymentScreen(
-                  listingId: state.pathParameters['id']!,
-                  shareId: state.uri.queryParameters['share'],
-                ),
-              ),
-              GoRoute(
-                parentNavigatorKey: rootNavigator,
-                path: 'interactions/:interactionId',
-                builder: (context, state) => InteractionTimelineScreen(
-                  listingId: state.pathParameters['id']!,
-                  interactionId: state.pathParameters['interactionId']!,
-                  participantName: state.extra is String
-                      ? state.extra! as String
-                      : null,
-                ),
-                routes: [
-                  GoRoute(
-                    parentNavigatorKey: rootNavigator,
-                    path: 'meeting',
-                    builder: (context, state) => MeetingScreen(
-                      listingId: state.pathParameters['id']!,
-                      interactionId: state.pathParameters['interactionId']!,
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: rootNavigator,
-                    path: 'no-meeting',
-                    builder: (context, state) => NoMeetingScreen(
-                      listingId: state.pathParameters['id']!,
-                      interactionId: state.pathParameters['interactionId']!,
-                    ),
-                  ),
-                  for (final (step, action) in [
-                    ('meeting', QrAction.completion),
-                    ('handover', QrAction.loanHandover),
-                    ('return', QrAction.loanReturn),
-                  ])
-                    for (final (mode, presenting) in [
-                      ('show', true),
-                      ('enter', false),
-                    ])
-                      GoRoute(
-                        parentNavigatorKey: rootNavigator,
-                        path: 'code/$step/$mode',
-                        builder: (context, state) => ConfirmationCodeScreen(
-                          flow: (
-                            listingId: state.pathParameters['id']!,
-                            interactionId:
-                                state.pathParameters['interactionId']!,
-                            action: action,
-                            presenting: presenting,
-                          ),
-                        ),
-                      ),
-                  GoRoute(
-                    parentNavigatorKey: rootNavigator,
-                    path: 'qr',
-                    builder: (context, state) => QrPresenterScreen(
-                      listingId: state.pathParameters['id']!,
-                      interactionId: state.pathParameters['interactionId']!,
-                    ),
-                    routes: [
-                      GoRoute(
-                        parentNavigatorKey: rootNavigator,
-                        path: 'scan',
-                        builder: (context, state) => QrScannerScreen(
-                          listingId: state.pathParameters['id']!,
-                          interactionId: state.pathParameters['interactionId']!,
-                        ),
-                      ),
-                      GoRoute(
-                        parentNavigatorKey: rootNavigator,
-                        path: 'handover',
-                        builder: (context, state) => QrPresenterScreen(
-                          listingId: state.pathParameters['id']!,
-                          interactionId: state.pathParameters['interactionId']!,
-                          action: QrAction.loanHandover,
-                        ),
-                        routes: [
-                          GoRoute(
-                            parentNavigatorKey: rootNavigator,
-                            path: 'scan',
-                            builder: (context, state) => QrScannerScreen(
-                              listingId: state.pathParameters['id']!,
-                              interactionId:
-                                  state.pathParameters['interactionId']!,
-                              action: QrAction.loanHandover,
-                            ),
-                          ),
-                        ],
-                      ),
-                      GoRoute(
-                        parentNavigatorKey: rootNavigator,
-                        path: 'return',
-                        builder: (context, state) => QrPresenterScreen(
-                          listingId: state.pathParameters['id']!,
-                          interactionId: state.pathParameters['interactionId']!,
-                          action: QrAction.loanReturn,
-                        ),
-                        routes: [
-                          GoRoute(
-                            parentNavigatorKey: rootNavigator,
-                            path: 'scan',
-                            builder: (context, state) => QrScannerScreen(
-                              listingId: state.pathParameters['id']!,
-                              interactionId:
-                                  state.pathParameters['interactionId']!,
-                              action: QrAction.loanReturn,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: rootNavigator,
-                    path: 'no-show',
-                    builder: (context, state) => NoShowScreen(
-                      listingId: state.pathParameters['id']!,
-                      interactionId: state.pathParameters['interactionId']!,
-                      otherName: state.extra is String
-                          ? state.extra! as String
-                          : null,
-                    ),
-                  ),
-                  GoRoute(
-                    parentNavigatorKey: rootNavigator,
-                    path: 'review',
-                    builder: (context, state) => ReviewScreen(
-                      listingId: state.pathParameters['id']!,
-                      interactionId: state.pathParameters['interactionId']!,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-
       GoRoute(
         path: AppRoutes.profileSetup,
         builder: (context, state) => const ProfileFormScreen(onboarding: true),
@@ -708,6 +479,262 @@ GoRouter appRouter(Ref ref) {
     )
     ..onDispose(router.dispose);
   return router;
+}
+
+ShellRoute _campusShell(GlobalKey<NavigatorState> rootNavigator) {
+  final branchShell = GlobalKey<StatefulNavigationShellState>();
+  return ShellRoute(
+    builder: (context, state, child) {
+      final path = state.uri.path;
+      final catalog = path == AppRoutes.things || path.startsWith('/listings/');
+      final destination = CampusDestination.values.firstWhere(
+        (item) => path == item.location || path.startsWith('${item.location}/'),
+        orElse: () => CampusDestination.home,
+      );
+      return Consumer(
+        builder: (context, ref, _) {
+          final confirmation = ref.watch(
+            myProfileProvider.select(
+              (profile) => profile.value?.annualStatusConfirmation,
+            ),
+          );
+          return AppShell(
+            content: child,
+            destination: destination,
+            catalog: catalog,
+            onSelect: (index) {
+              final selected = CampusDestination.values[index];
+              final shell = branchShell.currentState;
+              if (shell == null ||
+                  (catalog && selected == CampusDestination.home)) {
+                context.go(selected.location);
+              } else {
+                shell.goBranch(index);
+              }
+            },
+            banner: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AccountDeletionBanner(),
+                if (confirmation is AnnualStatusConfirmation)
+                  SafeArea(
+                    bottom: false,
+                    child: AnnualStatusBanner(confirmation: confirmation),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+    routes: [
+      StatefulShellRoute(
+        key: branchShell,
+        branches: [
+          for (final destination in CampusDestination.values)
+            StatefulShellBranch(
+              routes: [_branchRoute(destination, rootNavigator)],
+            ),
+        ],
+        builder: (context, state, shell) => shell,
+        navigatorContainerBuilder: (context, shell, children) => Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var index = 0; index < children.length; index++)
+              Offstage(
+                offstage: index != shell.currentIndex,
+                child: ExcludeFocus(
+                  excluding: index != shell.currentIndex,
+                  child: CampusMotionVisibility(
+                    active: index == shell.currentIndex,
+                    child: children[index],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      ShellRoute(
+        builder: (context, state, detail) {
+          final inCatalog = state.uri.path == AppRoutes.things;
+          final area = switch (state.uri.queryParameters['area']) {
+            'faculty' => Visibility.faculty,
+            'dormitory' => Visibility.dormitory,
+            _ => Visibility.city,
+          };
+          return AdaptivePanes(
+            hasDetail: !inCatalog,
+            list: HomeScreen(
+              items: true,
+              initialArea: inCatalog ? area : null,
+              leading: inCatalog
+                  ? BackButton(
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.home),
+                    )
+                  : null,
+            ),
+            detail: detail,
+          );
+        },
+        routes: [
+          GoRoute(
+            path: AppRoutes.things,
+            builder: (context, state) =>
+                PanePrompt(context.l10n.listingPanePrompt),
+          ),
+          GoRoute(
+            path: AppRoutes._listingPath,
+            builder: (context, state) => ListingScreen(
+              key: ValueKey(state.pathParameters['id']),
+              id: state.pathParameters['id']!,
+            ),
+            routes: [
+              GoRoute(
+                parentNavigatorKey: rootNavigator,
+                path: 'purchase-payment',
+                builder: (context, state) => PurchasePaymentScreen(
+                  listingId: state.pathParameters['id']!,
+                  shareId: state.uri.queryParameters['share'],
+                ),
+              ),
+              GoRoute(
+                parentNavigatorKey: rootNavigator,
+                path: 'interactions/:interactionId',
+                builder: (context, state) => InteractionTimelineScreen(
+                  listingId: state.pathParameters['id']!,
+                  interactionId: state.pathParameters['interactionId']!,
+                  participantName: state.extra is String
+                      ? state.extra! as String
+                      : null,
+                ),
+                routes: [
+                  GoRoute(
+                    parentNavigatorKey: rootNavigator,
+                    path: 'meeting',
+                    builder: (context, state) => MeetingScreen(
+                      listingId: state.pathParameters['id']!,
+                      interactionId: state.pathParameters['interactionId']!,
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: rootNavigator,
+                    path: 'no-meeting',
+                    builder: (context, state) => NoMeetingScreen(
+                      listingId: state.pathParameters['id']!,
+                      interactionId: state.pathParameters['interactionId']!,
+                    ),
+                  ),
+                  for (final (step, action) in [
+                    ('meeting', QrAction.completion),
+                    ('handover', QrAction.loanHandover),
+                    ('return', QrAction.loanReturn),
+                  ])
+                    for (final (mode, presenting) in [
+                      ('show', true),
+                      ('enter', false),
+                    ])
+                      GoRoute(
+                        parentNavigatorKey: rootNavigator,
+                        path: 'code/$step/$mode',
+                        builder: (context, state) => ConfirmationCodeScreen(
+                          flow: (
+                            listingId: state.pathParameters['id']!,
+                            interactionId:
+                                state.pathParameters['interactionId']!,
+                            action: action,
+                            presenting: presenting,
+                          ),
+                        ),
+                      ),
+                  GoRoute(
+                    parentNavigatorKey: rootNavigator,
+                    path: 'qr',
+                    builder: (context, state) => QrPresenterScreen(
+                      listingId: state.pathParameters['id']!,
+                      interactionId: state.pathParameters['interactionId']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        parentNavigatorKey: rootNavigator,
+                        path: 'scan',
+                        builder: (context, state) => QrScannerScreen(
+                          listingId: state.pathParameters['id']!,
+                          interactionId: state.pathParameters['interactionId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        parentNavigatorKey: rootNavigator,
+                        path: 'handover',
+                        builder: (context, state) => QrPresenterScreen(
+                          listingId: state.pathParameters['id']!,
+                          interactionId: state.pathParameters['interactionId']!,
+                          action: QrAction.loanHandover,
+                        ),
+                        routes: [
+                          GoRoute(
+                            parentNavigatorKey: rootNavigator,
+                            path: 'scan',
+                            builder: (context, state) => QrScannerScreen(
+                              listingId: state.pathParameters['id']!,
+                              interactionId:
+                                  state.pathParameters['interactionId']!,
+                              action: QrAction.loanHandover,
+                            ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        parentNavigatorKey: rootNavigator,
+                        path: 'return',
+                        builder: (context, state) => QrPresenterScreen(
+                          listingId: state.pathParameters['id']!,
+                          interactionId: state.pathParameters['interactionId']!,
+                          action: QrAction.loanReturn,
+                        ),
+                        routes: [
+                          GoRoute(
+                            parentNavigatorKey: rootNavigator,
+                            path: 'scan',
+                            builder: (context, state) => QrScannerScreen(
+                              listingId: state.pathParameters['id']!,
+                              interactionId:
+                                  state.pathParameters['interactionId']!,
+                              action: QrAction.loanReturn,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: rootNavigator,
+                    path: 'no-show',
+                    builder: (context, state) => NoShowScreen(
+                      listingId: state.pathParameters['id']!,
+                      interactionId: state.pathParameters['interactionId']!,
+                      otherName: state.extra is String
+                          ? state.extra! as String
+                          : null,
+                    ),
+                  ),
+                  GoRoute(
+                    parentNavigatorKey: rootNavigator,
+                    path: 'review',
+                    builder: (context, state) => ReviewScreen(
+                      listingId: state.pathParameters['id']!,
+                      interactionId: state.pathParameters['interactionId']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 GoRoute _branchRoute(

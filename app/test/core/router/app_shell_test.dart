@@ -38,6 +38,7 @@ import '../../features/listings/fixtures.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../realtime/fake_centrifuge.dart';
+import '../realtime/realtime_test_server.dart';
 
 Widget fixtureApp(
   GoRouter router, {
@@ -62,7 +63,11 @@ Widget fixtureApp(
 GoRouter fixtureRouter() => GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => AppShell(navigationShell: shell),
+      builder: (context, state, shell) => AppShell(
+        content: shell,
+        destination: CampusDestination.values[shell.currentIndex],
+        onSelect: shell.goBranch,
+      ),
       branches: [
         for (final destination in CampusDestination.values)
           StatefulShellBranch(
@@ -436,28 +441,22 @@ void main() {
         const frame = Key('adaptive-route-golden');
         final wide = width >= CampusGeometry.wideBreakpoint;
         final listing = {...listingJson(id: 'example'), 'title': 'Desk lamp'};
-        final adapter =
-            FakeHttpAdapter(
-              feed: {
-                'items': [listing],
-                'next_page': null,
-              },
-            )..route(
-              (options) => switch (options.path) {
-                '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
-                '/api/v1/listings/example' => jsonBody(200, listing),
-                '/api/v1/listings/example/interactions' => jsonBody(
-                  200,
-                  pageJson([]),
-                ),
-                _ => problemBody(404, 'not_found'),
-              },
-            );
+        final server = RealtimeTestServer(
+          fallback: (options) => switch (options.path) {
+            '/api/v1/listings/example' => jsonBody(200, listing),
+            '/api/v1/listings/example/interactions' => jsonBody(
+              200,
+              pageJson([]),
+            ),
+            _ => problemBody(404, 'not_found'),
+          },
+        );
+        server.adapter.feed = pageJson([listing]);
         final realtime = FakeCentrifugeClient();
         addTearDown(realtime.close);
         final container = await tester.pumpCampusApp(
           InMemorySettingsRepository(),
-          adapter: adapter,
+          adapter: server.adapter,
           overrides: [
             ..._chatOverrides(),
             realtimeClientProvider.overrideWithValue(realtime),
@@ -483,6 +482,7 @@ void main() {
           expect(tester.widget<NavigationRail>(rail).extended, wide);
         }
 
+        expect(server.subscriptionTokenRequests, greaterThan(0));
         router.go('/chats/example?message=42');
         await tester.pumpAndSettle();
         expect(
@@ -497,6 +497,7 @@ void main() {
           find.byKey(const Key('chat-tile-example')).hitTestable(),
           wide ? findsOneWidget : findsNothing,
         );
+        expect(container.read(realtimeServiceProvider).isDegraded, isFalse);
         await expectLater(
           find.byKey(frame),
           matchesGoldenFile('goldens/chats_${width.toInt()}.png'),
@@ -508,15 +509,34 @@ void main() {
           tester.widget<ListingScreen>(find.byType(ListingScreen)).id,
           'example',
         );
+        if (width >= CampusGeometry.railBreakpoint) {
+          expect(rail.hitTestable(), findsOneWidget);
+          expect(tester.widget<NavigationRail>(rail).extended, wide);
+        }
         expect(find.text('Desk lamp').hitTestable(), findsWidgets);
         expect(
           find.byKey(const Key('feed-search')).hitTestable(),
           wide ? findsOneWidget : findsNothing,
         );
+        expect(container.read(realtimeServiceProvider).isDegraded, isFalse);
         await expectLater(
           find.byKey(frame),
           matchesGoldenFile('goldens/listing_${width.toInt()}.png'),
         );
+        if (width >= CampusGeometry.railBreakpoint) {
+          for (final destination in CampusDestination.values) {
+            final button = find.byKey(ValueKey('shell-${destination.name}'));
+            expect(button.hitTestable(), findsOneWidget);
+            await tester.tap(button);
+            await tester.pumpAndSettle();
+            expect(
+              router.routeInformationProvider.value.uri.path,
+              destination.location,
+            );
+            router.go('/listings/example');
+            await tester.pumpAndSettle();
+          }
+        }
         expect(tester.takeException(), isNull);
       });
     }
