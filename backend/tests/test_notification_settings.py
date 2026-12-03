@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import time_machine
+from httpx2 import Response
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -26,6 +27,8 @@ from campus.modules.notifications import (
 )
 from campus.modules.notifications.delivery import NOTIFICATION_TYPES
 from campus.modules.realtime import grant_chat_access, revoke_chat_access
+from tests.test_chat import ROOT as CHAT_ROOT
+from tests.test_chat import create_chat
 from tests.test_identity import EMAIL, Auth
 from tests.test_listings import auth, borrower, owner, places
 from tests.test_notifications import drain, feed, realtime
@@ -52,11 +55,18 @@ async def get_settings(account: Account) -> Any:
 
 async def patch_settings(
     account: Account, body: dict[str, Any], key: str | None = None
-) -> Any:
+) -> Response:
     return await account.auth.client.patch(
         ROOT,
         json=body,
         headers={"Idempotency-Key": key or str(uuid4()), **account.headers},
+    )
+
+
+async def leave_chat(account: Account, chat_id: str, key: str) -> Response:
+    return await account.auth.client.delete(
+        f"{CHAT_ROOT}/{chat_id}/membership",
+        headers={"Idempotency-Key": key, **account.headers},
     )
 
 
@@ -276,6 +286,115 @@ async def test_mute_replacement_requires_current_version(
     )
     assert muted.status_code == 200, muted.text
     assert muted.json()["muted_chat_ids"] == [str(chat_id)]
+
+
+async def test_leaving_muted_chat_keeps_other_mutes_editable(
+    auth: Auth, owner: Account, borrower: Account
+) -> None:
+    chat = await create_chat(owner, borrower)
+    assert chat.status_code == 201, chat.text
+    leaving = chat.json()["id"]
+    other = uuid4()
+    await grant_chat_access(auth.db, other, UUID(owner.tokens["user"]["id"]))
+    await auth.db.commit()
+    muted = await patch_settings(
+        owner, {"version": 0, "muted_chat_ids": [leaving, str(other)]}
+    )
+    assert muted.status_code == 200, muted.text
+
+    assert (await leave_chat(owner, leaving, str(uuid4()))).status_code == 204
+    current = await get_settings(owner)
+    assert current["version"] == 2
+    assert current["muted_chat_ids"] == [str(other)]
+    assert list(await auth.db.scalars(select(MutedChat.chat_id))) == [other]
+
+    saved = await patch_settings(owner, {"version": 2, "muted_chat_ids": []})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["muted_chat_ids"] == []
+    assert saved.json()["version"] == 3
+    denied = await patch_settings(owner, {"version": 3, "muted_chat_ids": [leaving]})
+    assert denied.status_code == 403
+    assert denied.json()["code"] == "notification_chat_forbidden"
+
+
+@pytest.mark.parametrize("has_revoked_grant", [False, True])
+async def test_legacy_mute_is_hidden_and_pruned_on_save(
+    auth: Auth, owner: Account, *, has_revoked_grant: bool
+) -> None:
+    user_id = UUID(owner.tokens["user"]["id"])
+    stale, active = uuid4(), uuid4()
+    await grant_chat_access(auth.db, active, user_id)
+    if has_revoked_grant:
+        await grant_chat_access(auth.db, stale, user_id)
+        await revoke_chat_access(auth.db, stale, user_id)
+    await auth.db.commit()
+    muted = await patch_settings(owner, {"version": 0, "muted_chat_ids": [str(active)]})
+    assert muted.status_code == 200, muted.text
+    auth.db.add(MutedChat(user_id=user_id, chat_id=stale))
+    await auth.db.commit()
+
+    current = await get_settings(owner)
+    assert current["version"] == 1
+    assert current["muted_chat_ids"] == [str(active)]
+    # A client that cached the old list can still unmute the active chat.
+    saved = await patch_settings(owner, {"version": 1, "muted_chat_ids": [str(stale)]})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["muted_chat_ids"] == []
+    assert saved.json()["version"] == 2
+    assert await auth.db.scalar(select(func.count()).select_from(MutedChat)) == 0
+
+
+@pytest.mark.parametrize("already_muted", [False, True])
+async def test_concurrent_leave_and_settings_save_preserve_version_and_replay(
+    auth: Auth, owner: Account, borrower: Account, *, already_muted: bool
+) -> None:
+    chat = await create_chat(owner, borrower)
+    assert chat.status_code == 201, chat.text
+    chat_id = chat.json()["id"]
+    if already_muted:
+        initial = await patch_settings(
+            owner, {"version": 0, "muted_chat_ids": [chat_id]}
+        )
+        assert initial.status_code == 200, initial.text
+    version = int(already_muted)
+    payload = {
+        "version": version,
+        "types": {"status.changed": False},
+        "muted_chat_ids": [chat_id],
+    }
+    leave_key, patch_key = str(uuid4()), str(uuid4())
+
+    async with asyncio.timeout(10):
+        left, saved = await asyncio.gather(
+            leave_chat(owner, chat_id, leave_key),
+            patch_settings(owner, payload, key=patch_key),
+        )
+    assert left.status_code == 204, left.text
+    current = await get_settings(owner)
+    assert current["muted_chat_ids"] == []
+    assert await auth.db.scalar(select(func.count()).select_from(MutedChat)) == 0
+
+    if saved.status_code == 200:
+        assert saved.json()["version"] == version + 1
+        assert current["version"] == version + 2
+    elif already_muted:
+        assert saved.status_code == 409, saved.text
+        assert saved.json()["current_version"] == current["version"] == 2
+    else:
+        assert saved.status_code == 403, saved.text
+        assert saved.json()["code"] == "notification_chat_forbidden"
+        assert current["version"] == 0
+
+    replay_leave = await leave_chat(owner, chat_id, leave_key)
+    assert replay_leave.headers["Idempotent-Replayed"] == "true"
+    replay_save = await patch_settings(owner, payload, key=patch_key)
+    assert replay_save.status_code == saved.status_code
+    if saved.status_code == 200:
+        assert replay_save.headers["Idempotent-Replayed"] == "true"
+        assert replay_save.json() == saved.json()
+    else:
+        assert replay_save.json()["code"] == saved.json()["code"]
+    assert await get_settings(owner) == current
 
 
 async def test_unknown_type_and_invalid_quiet_hours(

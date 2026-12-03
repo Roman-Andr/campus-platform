@@ -8,6 +8,9 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
 import { Dashboard } from './pages/Dashboard';
+import { ComplaintReasonsPage } from './pages/moderation/ComplaintReasonsPage';
+import { DocumentsPage } from './pages/moderation/DocumentsPage';
+import { AdministratorOnly } from './pages/moderation/shared';
 import { LoginPage } from './pages/LoginPage';
 import { authProvider, dataProvider, httpClient, panelAuth } from './providers';
 
@@ -33,6 +36,22 @@ const Panel = () => {
         <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
         <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
         <Route path="/audit" element={<AuditLogPage />} />
+        <Route
+          path="/documents/:documentId?"
+          element={
+            <AdministratorOnly>
+              <DocumentsPage />
+            </AdministratorOnly>
+          }
+        />
+        <Route
+          path="/complaint-reasons/:reasonId?"
+          element={
+            <AdministratorOnly>
+              <ComplaintReasonsPage />
+            </AdministratorOnly>
+          }
+        />
         <Route path="/api-status" element={<ApiStatusPage httpClient={httpClient} />} />
       </CustomRoutes>
     </Admin>

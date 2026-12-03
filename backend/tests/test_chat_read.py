@@ -34,6 +34,8 @@ from tests.test_profile import Account
 __all__ = ["chat_auth", "sessions"]
 
 CHATS = "/api/v1/chats"
+PEER_FIELD = "peer_read_through_sequence"
+PEER_TOPIC = "chat.peer_read"
 
 
 async def mark_read(
@@ -50,12 +52,16 @@ async def mark_read(
     )
 
 
-async def chat_state(account_: Account, chat_id: str) -> dict[str, Any]:
+async def chat_details(account_: Account, chat_id: str) -> dict[str, Any]:
     response = await account_.auth.client.get(
         f"{CHATS}/{chat_id}", headers=bearer(account_)
     )
     assert response.status_code == 200, response.text
-    return dict(response.json()["read_state"])
+    return dict(response.json())
+
+
+async def chat_state(account_: Account, chat_id: str) -> dict[str, Any]:
+    return dict((await chat_details(account_, chat_id))["read_state"])
 
 
 async def listed_state(account_: Account, chat_id: str) -> dict[str, Any]:
@@ -100,6 +106,7 @@ async def test_read_receipt_is_member_scoped_and_counts_unread(
         "last_read_sequence": 0,
         "unread_count": 0,
     }
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
     assert await listed_state(bob, chat_id) == {
         "last_read_sequence": 0,
         "unread_count": 3,
@@ -121,6 +128,9 @@ async def test_read_receipt_is_member_scoped_and_counts_unread(
         "last_read_sequence": 0,
         "unread_count": 0,
     }
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 2
+    assert PEER_FIELD not in await chat_details(bob, chat_id)
+    assert PEER_FIELD not in await chat_details(bob, bob_carol_chat)
 
     # Only a member reads or moves a cursor.
     outsider = await mark_read(mallory, chat_id, sent[0])
@@ -153,6 +163,7 @@ async def test_read_receipt_is_member_scoped_and_counts_unread(
     left = await mark_read(bob, chat_id, sent[2])
     assert left.status_code == 404
     assert left.json()["code"] == "chat_not_found"
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
 
     # Nothing above stored a message or moved another cursor.
     assert len(await messages_of(chat_auth.db, UUID(chat_id))) == 3
@@ -212,6 +223,8 @@ async def test_delayed_and_parallel_marks_converge_on_the_maximum(
     )
     assert stored is not None
     assert stored.last_read_sequence == 5
+    assert stored.confirmed_read_sequence == 5
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 5
 
 
 async def test_read_receipt_idempotency(chat_auth: Auth) -> None:
@@ -263,16 +276,22 @@ async def test_read_event_reaches_all_devices_after_commit(
     )
     marked = await mark_read(bob, chat_id, message.json()["id"])
     assert marked.status_code == 200, marked.text
-    assert await process_outbox(sessions, chat_auth.settings) == 1
+    assert await process_outbox(sessions, chat_auth.settings) == 2
 
-    assert len(published) == 1
-    user_id, payload, delivery_id = published[0]
-    assert user_id == UUID(bob.tokens["user"]["id"])
+    assert len(published) == 2
+    by_recipient = {
+        user_id: (payload, delivery_id) for user_id, payload, delivery_id in published
+    }
+    user_id = UUID(bob.tokens["user"]["id"])
+    payload, delivery_id = by_recipient[user_id]
     assert payload["chat_id"] == chat_id
     assert payload["last_read_sequence"] == 1
     assert payload["unread_count"] == 0
     assert payload["user_id"] == str(user_id)
     assert "text" not in payload
+    assert delivery_id
+    payload, delivery_id = by_recipient[UUID(alice.tokens["user"]["id"])]
+    assert payload == {"type": PEER_TOPIC, "chat_id": chat_id}
     assert delivery_id
 
     # The publication is a wakeup: the state itself is recovered from the API
@@ -281,6 +300,111 @@ async def test_read_event_reaches_all_devices_after_commit(
     assert await chat_state(bob, chat_id) == expected
     device = await second_device(chat_auth, bob)
     assert await chat_state(device, chat_id) == expected
+    author_device = await second_device(chat_auth, alice)
+    assert (await chat_details(author_device, chat_id))[PEER_FIELD] == 1
+
+
+async def test_peer_receipt_uses_the_explicit_mark_below_a_seeded_cursor(
+    chat_auth: Auth,
+) -> None:
+    alice = await account(chat_auth, "alice@university.example")
+    bob = await account(chat_auth, "bob@university.example")
+    chat_id = (await create_chat(alice, bob)).json()["id"]
+    own_first = (await send_message(bob, chat_id, "my first")).json()["id"]
+    first = (await send_message(alice, chat_id, "one")).json()["id"]
+    own_later = (await send_message(bob, chat_id, "my next")).json()["id"]
+    second = (await send_message(alice, chat_id, "two")).json()["id"]
+    chat_auth.db.add(
+        ChatReadState(
+            chat_id=UUID(chat_id),
+            user_id=UUID(bob.tokens["user"]["id"]),
+            last_read_sequence=4,
+        )
+    )
+    await chat_auth.db.commit()
+
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
+    marked = await mark_read(bob, chat_id, own_first)
+    assert marked.status_code == 200
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
+
+    key = str(uuid4())
+    marked = await mark_read(bob, chat_id, first, key=key)
+    assert marked.status_code == 200
+    assert marked.json()["last_read_sequence"] == 4
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 2
+    replayed = await mark_read(bob, chat_id, first, key=key)
+    assert replayed.headers["Idempotent-Replayed"] == "true"
+    assert (await mark_read(bob, chat_id, own_later)).status_code == 200
+    assert (await mark_read(bob, chat_id, own_first)).status_code == 200
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 2
+    listed = await alice.auth.client.get(CHATS, headers=bearer(alice))
+    assert listed.status_code == 200
+    assert all(PEER_FIELD not in item for item in listed.json()["items"])
+
+    assert (await mark_read(bob, chat_id, second)).status_code == 200
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 4
+    jobs = await chat_auth.db.scalars(
+        select(OutboxMessage).where(OutboxMessage.topic == PEER_TOPIC)
+    )
+    assert len(jobs.all()) == 2
+
+
+@pytest.mark.parametrize("restriction", ["author_blocks", "reader_blocks", "left"])
+async def test_peer_receipt_wakeup_checks_access_again_at_delivery(
+    chat_auth: Auth,
+    sessions: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
+    restriction: str,
+) -> None:
+    alice = await account(chat_auth, "alice@university.example")
+    bob = await account(chat_auth, "bob@university.example")
+    chat_id = (await create_chat(alice, bob)).json()["id"]
+    first = (await send_message(alice, chat_id, "already read")).json()["id"]
+    second = (await send_message(alice, chat_id, "later")).json()["id"]
+    await chat_auth.db.execute(delete(OutboxMessage))
+    await chat_auth.db.commit()
+    published: list[tuple[UUID, dict[str, Any]]] = []
+
+    async def fake_publish_personal(
+        user_id: UUID, data: dict[str, Any], _delivery_id: UUID
+    ) -> None:
+        published.append((user_id, data))
+
+    monkeypatch.setattr(
+        "campus.modules.chat.consumers.publish_personal", fake_publish_personal
+    )
+    assert (await mark_read(bob, chat_id, first)).status_code == 200
+    assert (await chat_details(alice, chat_id))[PEER_FIELD] == 1
+    if restriction == "left":
+        response = await bob.auth.client.delete(
+            f"{CHATS}/{chat_id}/membership",
+            headers={"Idempotency-Key": str(uuid4()), **bearer(bob)},
+        )
+        assert response.status_code == 204
+        assert (await mark_read(bob, chat_id, second)).status_code == 404
+    else:
+        blocker, blocked = (
+            (alice, bob) if restriction == "author_blocks" else (bob, alice)
+        )
+        response = await blocker.auth.client.post(
+            "/api/v1/me/blocks",
+            json={"user_id": blocked.tokens["user"]["id"]},
+            headers={"Idempotency-Key": str(uuid4()), **bearer(blocker)},
+        )
+        assert response.status_code == 201
+        marked = await mark_read(bob, chat_id, second)
+        assert marked.status_code == 200
+        assert marked.json()["last_read_sequence"] == 2
+    assert PEER_FIELD not in await chat_details(alice, chat_id)
+    await process_outbox(sessions, chat_auth.settings)
+    assert published
+    assert {recipient for recipient, _ in published} == {UUID(bob.tokens["user"]["id"])}
+    assert all(payload.get("type") != PEER_TOPIC for _, payload in published)
+    jobs = await chat_auth.db.scalars(
+        select(OutboxMessage).where(OutboxMessage.topic == PEER_TOPIC)
+    )
+    assert len(jobs.all()) == 1
 
 
 async def test_unread_ignores_deleted_messages_and_survives_reconnect(

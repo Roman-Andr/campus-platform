@@ -14,7 +14,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
-from campus.modules.chat.service import MESSAGE_TOPIC, PRESENCE_TOPIC, READ_TOPIC
+from campus.modules.chat.models import Chat
+from campus.modules.chat.service import (
+    MESSAGE_TOPIC,
+    PEER_READ_TOPIC,
+    PRESENCE_TOPIC,
+    READ_TOPIC,
+    personal_peer,
+    receipt_allowed,
+)
+from campus.modules.identity import lock_account_access, serialize_contact_pair
 from campus.modules.realtime import (
     chat_channel,
     publish_channel,
@@ -41,12 +50,30 @@ async def _publish_message(session: AsyncSession, job: JobInfo) -> None:
 async def _publish_read(_session: AsyncSession, job: JobInfo) -> None:
     """Announce a committed read position to every device of the member.
 
-    The personal channel is user-limited, so the marker reaches all active
-    sessions of one user and never another member: who has read the chat is
-    not the other participant's event yet.
+    The personal channel is user-limited: the marker reaches all active
+    sessions of the member who owns the cursor.
     """
     user_id = UUID(str(job.payload["user_id"]))
     await publish_personal(user_id, dict(job.payload), job.id)
+
+
+@outbox_handlers.register(PEER_READ_TOPIC)
+async def _publish_peer_read(session: AsyncSession, job: JobInfo) -> None:
+    """Recheck access at delivery because a queued wakeup can be retried."""
+    chat_id = UUID(str(job.payload["chat_id"]))
+    author_id = UUID(str(job.payload["author_id"]))
+    chat = await session.get(Chat, chat_id)
+    reader_id = personal_peer(chat, author_id) if chat is not None else None
+    if reader_id is None:
+        return
+    for user_id in sorted((reader_id, author_id)):
+        await lock_account_access(session, user_id)
+    await serialize_contact_pair(session, reader_id, author_id)
+    chat = await session.get(Chat, chat_id, with_for_update=True)
+    if chat is not None and await receipt_allowed(session, chat, reader_id, author_id):
+        await publish_personal(
+            author_id, {"type": PEER_READ_TOPIC, "chat_id": str(chat_id)}, job.id
+        )
 
 
 @outbox_handlers.register(PRESENCE_TOPIC)

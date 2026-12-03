@@ -5291,4 +5291,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String accountBlockCheckFailed(String message) {
     return 'Could not check account status. $message';
   }
+
+  @override
+  String get appealsTitle => 'Appeals';
+
+  @override
+  String get appealsEmpty => 'There are no decisions to appeal here.';
+
+  @override
+  String get appealTitle => 'Appeal';
+
+  @override
+  String get appealOriginalDecision => 'Original decision';
+
+  @override
+  String get appealOriginalReason => 'Reason for the original decision';
+
+  @override
+  String get appealContentHide => 'Content hidden';
+
+  @override
+  String appealHiddenTarget(String target) {
+    return 'Hidden content: $target';
+  }
+
+  @override
+  String get appealAffiliationRevocation => 'Affiliation revoked';
+
+  @override
+  String get appealReasonUnavailable => 'Reason unavailable';
+
+  @override
+  String get appealOpenDecision => 'Appeal the block';
+
+  @override
+  String get appealYourReason => 'Your reasons for appealing';
+
+  @override
+  String get appealReasonRequired => 'Explain why you are appealing.';
+
+  @override
+  String get appealOnce =>
+      'Each decision can be appealed once. The reviewer’s decision is final.';
+
+  @override
+  String get appealSubmit => 'File appeal';
+
+  @override
+  String get appealUnavailable =>
+      'This decision or appeal is unavailable to you.';
+
+  @override
+  String get appealAlreadyFiled =>
+      'An appeal has already been filed for this decision.';
+
+  @override
+  String get appealView => 'View appeal';
+
+  @override
+  String get appealPending => 'Under review';
+
+  @override
+  String get appealUpheld => 'Appeal upheld';
+
+  @override
+  String get appealDismissed => 'Appeal dismissed';
+
+  @override
+  String get appealFinalReason => 'Reason for the final decision';
+
+  @override
+  String appealFiledAt(String time) {
+    return 'Filed $time';
+  }
+
+  @override
+  String appealDecidedAt(String time) {
+    return 'Decided $time';
+  }
+
+  @override
+  String appealDeadline(String time) {
+    return 'Target review date: $time';
+  }
+
+  @override
+  String appealOverdue(String time) {
+    return 'Review overdue since $time';
+  }
 }

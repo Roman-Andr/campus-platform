@@ -44,6 +44,7 @@ from campus.modules.notifications.preferences import (
     EffectiveSettings,
     effective_settings,
     is_chat_member,
+    lock_notification_settings,
     user_timezone,
 )
 
@@ -371,16 +372,9 @@ async def apply_patch(  # noqa: PLR0912 - independent optional fields
         unknown = sorted(set(data.types) - NOTIFICATION_TYPES)
         if unknown:
             raise ProblemError(UNKNOWN_NOTIFICATION_TYPE, type=unknown[0])
-    muted = frozenset(
-        await session.scalars(
-            select(MutedChat.chat_id).where(MutedChat.user_id == user_id)
-        )
-    )
-    if data.muted_chat_ids is not None:
-        for chat_id in dict.fromkeys(data.muted_chat_ids):
-            if not await is_chat_member(session, user_id, chat_id):
-                raise ProblemError(CHAT_NOT_MEMBER)
     changed = False
+    if data.muted_chat_ids is not None:
+        changed = await replace_mutes(session, user_id, data.muted_chat_ids)
     if data.types is not None:
         disabled = set(row.disabled_types)
         for kind, enabled in data.types.items():
@@ -404,15 +398,29 @@ async def apply_patch(  # noqa: PLR0912 - independent optional fields
             changed = True
     if row.quiet_hours_start == row.quiet_hours_end:
         raise ProblemError(QUIET_HOURS_INVALID)
-    if data.muted_chat_ids is not None:
-        desired = frozenset(data.muted_chat_ids)
-        if desired != muted:
-            await session.execute(delete(MutedChat).where(MutedChat.user_id == user_id))
-            session.add_all(
-                MutedChat(user_id=user_id, chat_id=chat_id) for chat_id in desired
-            )
-            changed = True
     return changed
+
+
+async def replace_mutes(
+    session: DbSession, user_id: UUID, chat_ids: list[UUID]
+) -> bool:
+    muted = set(
+        await session.scalars(
+            select(MutedChat.chat_id).where(MutedChat.user_id == user_id)
+        )
+    )
+    desired: set[UUID] = set()
+    for chat_id in dict.fromkeys(chat_ids):
+        if await is_chat_member(session, user_id, chat_id):
+            desired.add(chat_id)
+        elif chat_id not in muted:
+            raise ProblemError(CHAT_NOT_MEMBER)
+        # Accept a legacy inaccessible mute echoed by a client and drop its row.
+    if desired == muted:
+        return False
+    await session.execute(delete(MutedChat).where(MutedChat.user_id == user_id))
+    session.add_all(MutedChat(user_id=user_id, chat_id=chat_id) for chat_id in desired)
+    return True
 
 
 @router.patch(
@@ -434,6 +442,7 @@ async def update_settings(
 ) -> NotificationSettingsOutput | ProblemResponse:
     """Change only the given fields; a stale ``version`` is rejected."""
     settings = request.app.state.settings
+    await lock_notification_settings(session, principal.user_id)
     defaults = {
         "user_id": principal.user_id,
         "version": 1,
