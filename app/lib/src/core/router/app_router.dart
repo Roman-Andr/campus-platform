@@ -59,7 +59,12 @@ import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/api_client.dart'
-    show AppealTarget, AreaKind, DisputeDetailOut, Visibility;
+    show
+        AnnualStatusConfirmation,
+        AppealTarget,
+        AreaKind,
+        DisputeDetailOut,
+        Visibility;
 import '../api/client_update.dart';
 import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
@@ -209,7 +214,21 @@ GoRouter appRouter(Ref ref) {
               routes: [_branchRoute(destination, rootNavigator)],
             ),
         ],
-        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        builder: (context, state, shell) => Consumer(
+          builder: (context, ref, _) {
+            final confirmation = ref.watch(
+              myProfileProvider.select(
+                (profile) => profile.value?.annualStatusConfirmation,
+              ),
+            );
+            return AppShell(
+              navigationShell: shell,
+              statusBanner: confirmation is AnnualStatusConfirmation
+                  ? AnnualStatusBanner(confirmation: confirmation)
+                  : null,
+            );
+          },
+        ),
         navigatorContainerBuilder: (context, shell, children) => Stack(
           fit: StackFit.expand,
           children: [
