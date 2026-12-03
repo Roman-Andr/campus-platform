@@ -6834,11 +6834,29 @@ export interface components {
        */
       voted: boolean;
       /**
+       * Own Vote Reason
+       * @description Only the requesting voter's explanation.
+       */
+      own_vote_reason?: string | null;
+      /**
+       * Vote Reason Max Length
+       * @description Maximum reason length.
+       */
+      vote_reason_max_length: number;
+      /**
        * Server Time
        * Format: date-time
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /** EventNoShowVoteInput */
+    EventNoShowVoteInput: {
+      /**
+       * Reason
+       * @description An optional explanation visible only to the voter.
+       */
+      reason?: string | null;
     };
     /** EventOutput */
     EventOutput: {
@@ -7123,6 +7141,8 @@ export interface components {
       allowed: boolean;
       /** Late */
       late: boolean;
+      /** Reason Max Length */
+      reason_max_length: number;
       /**
        * Requires Approval
        * @description A fixed purchase share needs the organiser's approval.
@@ -33156,7 +33176,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['EventNoShowVoteInput'] | null;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

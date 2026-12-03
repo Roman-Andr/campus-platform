@@ -1040,6 +1040,14 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get interactionCancelOptionalReason =>
+      'Причина отмены (необязательно)';
+
+  @override
+  String get interactionCancelReasonVisibility =>
+      'Другая сторона увидит причину в хронологии.';
+
+  @override
   String get interactionCancelTitle => 'Отменить взаимодействие?';
 
   @override
@@ -3609,6 +3617,12 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get eventNoShowVoteWindowClosed =>
       'Голосование закрыто: прошло больше недели после мероприятия.';
+
+  @override
+  String get eventNoShowOptionalReason => 'Причина (необязательно)';
+
+  @override
+  String get eventNoShowReasonVisibility => 'Эту причину видите только вы.';
 
   @override
   String get eventNoShowVoteAction => 'Голосовать: не состоялось';
