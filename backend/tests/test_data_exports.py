@@ -9,7 +9,6 @@ from uuid import UUID, uuid4
 
 import httpx2
 import pytest
-import time_machine
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -146,7 +145,7 @@ async def _seed_sections(owner: Account, borrower: Account) -> tuple[str, str]:
 
 
 async def test_sections_and_expiry(
-    owner: Account, borrower: Account, storage: Storage
+    owner: Account, borrower: Account, storage: Storage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     listing_id, interaction_id = await _seed_sections(owner, borrower)
     auth = owner.auth
@@ -157,62 +156,65 @@ async def test_sections_and_expiry(
     assert created.status_code == 202, created.text
     path = f"{ROOT}/{created.json()['id']}/download"
 
-    with time_machine.travel(clock.now(), tick=False) as time:
-        await process(auth)
-        response = await call(owner, "GET", ROOT)
-        item = response.json()["items"][0]
-        assert datetime.fromisoformat(item["expires_at"]) == clock.now() + timedelta(
-            days=7
+    # RustFS validates S3 signatures against real time. Control Campus time only.
+    current_time = clock.now()
+    monkeypatch.setattr(clock, "now", lambda: current_time)
+    await process(auth)
+    response = await call(owner, "GET", ROOT)
+    item = response.json()["items"][0]
+    assert datetime.fromisoformat(item["expires_at"]) == current_time + timedelta(
+        days=7
+    )
+    signed = await call(owner, "GET", path)
+    assert signed.status_code == 200, signed.text
+    assert signed.headers["Cache-Control"] == "private, no-store"
+    url = signed.json()["url"]
+    query = parse_qs(urlsplit(url).query)
+    assert int(query["X-Amz-Expires"][0]) == 7 * 24 * 60 * 60
+
+    async with httpx2.AsyncClient() as client:
+        result = await client.get(url)
+        assert result.status_code == 200, result.text
+        assert (
+            result.headers["content-disposition"]
+            == 'attachment; filename="campus-data.json"'
         )
-        signed = await call(owner, "GET", path)
-        assert signed.status_code == 200, signed.text
-        assert signed.headers["Cache-Control"] == "private, no-store"
-        url = signed.json()["url"]
-        query = parse_qs(urlsplit(url).query)
-        assert int(query["X-Amz-Expires"][0]) == 7 * 24 * 60 * 60
+        archive_model().model_validate(result.json())
+        archive = result.json()
+        assert archive["schema_version"] == 1
+        assert archive["profile"]["id"] == str(uid(owner))
+        assert {address["email"] for address in archive["profile"]["addresses"]} == {
+            EMAIL,
+            "private@personal.example",
+        }
+        assert len(archive["consents"]) >= 3
+        assert {row["id"] for row in archive["listings"]} == {listing_id}
+        assert archive["interactions"][0]["id"] == interaction_id
+        assert archive["interactions"][0]["chronology"]
+        assert {row["direction"] for row in archive["reviews"]} == {
+            "written",
+            "received",
+        }
+        assert [row["text"] for row in archive["messages"]] == [
+            f"My own message to [redacted] from {EMAIL}"
+        ]
+        assert OTHER_EMAIL not in result.text
+        assert "Other participant private message" not in result.text
 
-        async with httpx2.AsyncClient() as client:
-            result = await client.get(url)
-            assert result.status_code == 200, result.text
-            assert (
-                result.headers["content-disposition"]
-                == 'attachment; filename="campus-data.json"'
-            )
-            archive_model().model_validate(result.json())
-            archive = result.json()
-            assert archive["schema_version"] == 1
-            assert archive["profile"]["id"] == str(uid(owner))
-            assert {
-                address["email"] for address in archive["profile"]["addresses"]
-            } == {EMAIL, "private@personal.example"}
-            assert len(archive["consents"]) >= 3
-            assert {row["id"] for row in archive["listings"]} == {listing_id}
-            assert archive["interactions"][0]["id"] == interaction_id
-            assert archive["interactions"][0]["chronology"]
-            assert {row["direction"] for row in archive["reviews"]} == {
-                "written",
-                "received",
-            }
-            assert [row["text"] for row in archive["messages"]] == [
-                f"My own message to [redacted] from {EMAIL}"
-            ]
-            assert OTHER_EMAIL not in result.text
-            assert "Other participant private message" not in result.text
+        replay = await call(owner, "POST", ROOT, key=key)
+        assert replay.json() == created.json()
+        assert replay.headers["Idempotent-Replayed"] == "true"
 
-            replay = await call(owner, "POST", ROOT, key=key)
-            assert replay.json() == created.json()
-            assert replay.headers["Idempotent-Replayed"] == "true"
-
-            time.shift(timedelta(days=7))
-            fresh = await refresh(auth, owner.tokens["refresh_token"])
-            assert fresh.status_code == 200, fresh.text
-            owner = Account(auth, fresh.json())
-            assert_problem(await call(owner, "GET", path), 404, "not_found")
-            await process(auth)
-            assert (await call(owner, "GET", ROOT)).json()["items"][0][
-                "status"
-            ] == "expired"
-            assert (await client.get(url)).status_code == 404
+        current_time += timedelta(days=7)
+        fresh = await refresh(auth, owner.tokens["refresh_token"])
+        assert fresh.status_code == 200, fresh.text
+        owner = Account(auth, fresh.json())
+        assert_problem(await call(owner, "GET", path), 404, "not_found")
+        await process(auth)
+        assert (await call(owner, "GET", ROOT)).json()["items"][0][
+            "status"
+        ] == "expired"
+        assert (await client.get(url)).status_code == 404
 
     archives = storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)
     assert archives["KeyCount"] == 0
