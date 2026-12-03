@@ -14,6 +14,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'listing_editor_steps.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
@@ -69,14 +71,9 @@ void main() {
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      await until(find.byKey(const Key('event-category')));
-      await tester.ensureVisible(find.byKey(const Key('event-category')));
-      await tester.tap(find.byKey(const Key('event-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      final category = find.byKey(const Key('event-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('event-title')),
         'Integration concert',
@@ -88,8 +85,8 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('event-location')));
       await tester.enterText(find.byKey(const Key('event-location')), 'Hall A');
       await tester.enterText(find.byKey(const Key('event-capacity')), '1');
-      await tester.ensureVisible(find.byKey(const Key('event-submit')));
-      await tester.tap(find.byKey(const Key('event-submit')));
+      await submitListing(tester, find.byKey(const Key('event-submit')));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration concert'));
 
       await start(participantRefresh);

@@ -13,6 +13,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'listing_editor_steps.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
@@ -102,14 +104,9 @@ void main() {
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      await until(find.byKey(const Key('help-category')));
-      await tester.ensureVisible(find.byKey(const Key('help-category')));
-      await tester.tap(find.byKey(const Key('help-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      final category = find.byKey(const Key('help-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('help-title')),
         'Integration help',
@@ -118,8 +115,8 @@ void main() {
         find.byKey(const Key('help-description')),
         'Two floors, no elevator.',
       );
-      await tester.ensureVisible(find.byKey(const Key('help-publish')));
-      await tester.tap(find.byKey(const Key('help-publish')));
+      await submitListing(tester, find.byKey(const Key('help-publish')));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration help'));
       ownerRefresh = await savedToken();
 

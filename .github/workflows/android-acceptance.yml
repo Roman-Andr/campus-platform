@@ -24,7 +24,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [sign-in, listings]
+        include:
+          - suite: sign-in
+          - suite: event and exchange
+            tests: tests/test_event_client.py tests/test_exchange_client.py
+          - suite: giveaway and help
+            tests: tests/test_giveaway_client.py tests/test_help_client.py
+          - suite: photo and purchase
+            tests: tests/test_photo_client.py tests/test_purchase_client.py
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -47,7 +54,7 @@ jobs:
           cache: true
           pub-cache: true
       - run: uv sync --project backend --locked
-        if: matrix.suite == 'listings'
+        if: matrix.suite != 'sign-in'
       - run: flutter pub get --enforce-lockfile
         working-directory: app
       # Install the Android build dependencies and warm Gradle before the
@@ -62,7 +69,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run Android journeys on a disposable API stand
-        if: matrix.suite == 'listings'
+        if: matrix.suite != 'sign-in'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           CAMPUS_RUN_EVENT_CLIENT: "1"
@@ -72,6 +79,7 @@ jobs:
           CAMPUS_RUN_PHOTO_CLIENT: "1"
           CAMPUS_RUN_PURCHASE_CLIENT: "1"
           CAMPUS_PURCHASE_TEST_DEVICE_SERIAL: emulator-5554
+          LISTING_TESTS: ${{ matrix.tests }}
         with:
           api-level: 34
           target: google_apis
@@ -85,7 +93,7 @@ jobs:
             adb shell getprop ro.build.version.sdk
             adb shell getprop ro.build.fingerprint
             git rev-parse HEAD
-            uv run --directory backend --frozen pytest --no-cov -v -s tests/test_event_client.py tests/test_exchange_client.py tests/test_giveaway_client.py tests/test_help_client.py tests/test_photo_client.py tests/test_purchase_client.py
+            uv run --directory backend --frozen pytest --no-cov -v -s $LISTING_TESTS
       - name: Start the sign-in API, worker and Mailpit
         if: matrix.suite == 'sign-in'
         working-directory: infra

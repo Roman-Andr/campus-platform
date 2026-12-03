@@ -22,6 +22,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'listing_editor_steps.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const storage = FlutterSecureStorage();
@@ -131,13 +133,9 @@ void main() {
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      await until(find.byKey(const Key('purchase-category')));
-      await tester.tap(find.byKey(const Key('purchase-category')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byType(DropdownMenuItem<String>).hitTestable().first,
-      );
-      await tester.pumpAndSettle();
+      final category = find.byKey(const Key('purchase-category'));
+      await until(category);
+      await chooseListingCategory(tester, category);
       await tester.enterText(
         find.byKey(const Key('purchase-title')),
         'Integration rice',
@@ -146,14 +144,17 @@ void main() {
         find.byKey(const Key('purchase-description')),
         'Bulk order from the market',
       );
+      final unit = find.byKey(const Key('purchase-unit'));
+      await scrollTo(unit);
+      await tester.enterText(unit, 'kg');
       await scrollTo(find.byKey(const Key('purchase-price')));
       await tester.enterText(find.byKey(const Key('purchase-price')), '12.50');
       await scrollTo(find.byKey(const Key('purchase-min-units')));
       await tester.enterText(find.byKey(const Key('purchase-min-units')), '2');
       await scrollTo(find.byKey(const Key('purchase-max-units')));
       await tester.enterText(find.byKey(const Key('purchase-max-units')), '10');
-      await scrollTo(find.byKey(const Key('purchase-submit')));
-      await tester.tap(find.byKey(const Key('purchase-submit')));
+      await submitListing(tester, find.byKey(const Key('purchase-submit')));
+      await until(find.byKey(const Key('shell-create')));
       await until(find.text('Integration rice'));
       ownerRefresh = (await storage.read(key: AuthStorage.refreshTokenKey))!;
 
