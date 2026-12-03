@@ -21,7 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Bundle, Mapped, mapped_column
 
 from campus.core import clock
 from campus.core.db import Entity
@@ -30,11 +30,15 @@ from campus.core.outbox import add_message
 from campus.core.web import (
     DbSession,
     FieldError,
+    Page,
+    PageQuery,
     Principal,
     ProblemError,
     ProblemType,
     api_router,
+    paginate,
     request_locale,
+    sort_by,
 )
 from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
@@ -278,6 +282,13 @@ class DocumentOutput(BaseModel):
     required: bool
 
 
+class ConsentHistoryEntry(BaseModel):
+    kind: DocumentKind
+    version: int
+    accepted: bool
+    decided_at: Instant
+
+
 class AcceptanceInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     document_ids: list[UUID] = Field(min_length=1)
@@ -306,6 +317,44 @@ async def get_documents(request: Request, session: DbSession) -> list[DocumentOu
         )
         for d in await current_documents(session)
     ]
+
+
+@router.get("/me/consents/history")
+async def get_consent_history(
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    page: PageQuery,
+) -> Page[ConsentHistoryEntry]:
+    """List the caller's recorded decisions, most recent first."""
+    response.headers["Cache-Control"] = "private, no-store"
+    entry: Bundle[object] = Bundle(
+        "entry",
+        DocumentVersion.kind,
+        DocumentVersion.version,
+        ConsentDecision.accepted,
+        ConsentDecision.decided_at,
+    )
+    query = (
+        select(entry)
+        .select_from(ConsentDecision)
+        .join(DocumentVersion, DocumentVersion.id == ConsentDecision.document_id)
+        .where(ConsentDecision.user_id == principal.user_id)
+    )
+    return await paginate(
+        session,
+        sort_by(
+            query,
+            "-decided_at",
+            {"decided_at": ConsentDecision.decided_at},
+            ConsentDecision.id,
+        ),
+        page,
+        ConsentHistoryEntry,
+        settings=request.app.state.settings,
+        context=f"consent-history:{principal.user_id}",
+    )
 
 
 async def lock_decisions(session: AsyncSession, principal: Principal) -> None:

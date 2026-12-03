@@ -181,7 +181,7 @@ async def block_account(  # noqa: PLR0913 - sanction context
     # Disconnect before committing while the exclusive access lock fences
     # the connect proxy. Ordinary session events also retry the disconnect.
     await disconnect_user(settings, user_id)
-    await revoke_user_sessions(request, session, user_id)
+    await revoke_user_sessions(request, session, user_id, block_id=block.id)
     return block
 
 
