@@ -11,6 +11,8 @@ import '../../../core/api/mutation_keys.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../listings/application/listings.dart';
+import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
 import 'assistant_consent.dart';
 
@@ -348,14 +350,30 @@ class _ExchangeView extends StatelessWidget {
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) SelectableText(answer),
-            for (final id in listingIds)
-              OutlinedButton(
-                onPressed: () =>
-                    context.push('/listings/${Uri.encodeComponent(id)}'),
-                child: Text(l10n.assistantListing),
-              ),
+            for (final id in listingIds) _AssistantListingCard(id: id),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _AssistantListingCard extends ConsumerWidget {
+  const _AssistantListingCard({required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final listing = ref.watch(listingProvider(id)).value;
+    if (listing == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Card(
+      child: ListTile(
+        title: Text(listing.title),
+        subtitle: Text(listingKindName(l10n, listing.kind)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/listings/${Uri.encodeComponent(id)}'),
       ),
     );
   }

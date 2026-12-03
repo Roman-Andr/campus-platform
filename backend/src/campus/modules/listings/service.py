@@ -478,8 +478,10 @@ class ListingAccess:
         return or_(*scopes)
 
 
-async def listing_access(session: AsyncSession, user: User) -> ListingAccess:
-    administrator = await session.scalar(
+async def listing_access(
+    session: AsyncSession, user: User, *, member_only: bool = False
+) -> ListingAccess:
+    administrator = not member_only and await session.scalar(
         select(RoleAssignment.id).where(
             RoleAssignment.user_id == user.id, RoleAssignment.role == Role.ADMINISTRATOR
         )
@@ -488,7 +490,7 @@ async def listing_access(session: AsyncSession, user: User) -> ListingAccess:
         await confirmed_areas(session, user)
         if user.account_type == AccountType.STUDENT
         else {},
-        administrator is not None,
+        bool(administrator),
     )
 
 

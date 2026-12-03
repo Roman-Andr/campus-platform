@@ -154,7 +154,9 @@ async def permission_context(
     if user is None:
         raise ProblemError(FORBIDDEN)
     return PermissionContext(
-        user.id, user.account_type, await user_roles(session, user.id)
+        user.id,
+        user.account_type,
+        () if principal.member_only else await user_roles(session, user.id),
     )
 
 

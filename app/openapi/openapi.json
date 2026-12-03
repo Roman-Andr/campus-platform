@@ -40097,7 +40097,7 @@
           "Assistant"
         ],
         "summary": "Send Assistant Message",
-        "description": "Stream JSON in delta, read_call, listing, done, and error events.\n\nEach JSON payload repeats the SSE name in its event field. A delta carries\ntext, a read_call carries function, and a listing carries listing_id.\nThe terminal done event carries the saved AssistantExchange in exchange.\nA terminal error carries RFC 9457 Problem Details in problem.\nOnly delta, done, and error are emitted until reading tools are enabled.",
+        "description": "Stream JSON in delta, read_call, listing, done, and error events.\n\nEach JSON payload repeats the SSE name in its event field. A delta carries\ntext, a read_call carries function, and a listing carries listing_id.\nThe terminal done event carries the saved AssistantExchange in exchange.\nA terminal error carries RFC 9457 Problem Details in problem.",
         "operationId": "send_assistant_message",
         "security": [
           {

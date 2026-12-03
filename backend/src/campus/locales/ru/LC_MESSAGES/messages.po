@@ -1684,3 +1684,28 @@ msgstr "Ассистент уже отвечает"
 
 msgid "The assistant history was cleared"
 msgstr "История ассистента была очищена"
+
+msgid "Browse or search listings"
+msgstr "Поиск и просмотр объявлений"
+
+msgid ""
+"I reached the limit for Campus lookups. Ask a more specific question to "
+"continue."
+msgstr ""
+"Достигнут лимит поиска в Кампусе. Уточните вопрос, чтобы продолжить."
+
+msgid "Read a listing"
+msgstr "Просмотр объявления"
+
+msgid "Read a public profile"
+msgstr "Просмотр публичного профиля"
+
+msgid "Read my bookings, sign-ups and applications"
+msgstr "Просмотр моих броней, записей и откликов"
+
+msgid "Read my listings"
+msgstr "Просмотр моих объявлений"
+
+msgid "Read my waitlist entries"
+msgstr "Просмотр моих мест в очередях"
+

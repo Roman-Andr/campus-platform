@@ -6,6 +6,7 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
+import 'package:campus/src/features/listings/application/listings.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../listings/fixtures.dart';
 
 const _history = {
   'items': <Object?>[],
@@ -28,8 +30,8 @@ const _exchange = {
   'prompt': 'Hello',
   'answer': 'Early reply',
   'tokens': 32,
-  'listing_ids': <Object?>[],
-  'read_calls': <Object?>[],
+  'listing_ids': ['listing-1'],
+  'read_calls': ['Read a listing'],
 };
 
 Uint8List _frame(String name, Map<String, Object?> data) =>
@@ -59,6 +61,8 @@ void main() {
         Stream.fromIterable([
           bytes.sublist(0, split),
           bytes.sublist(split),
+          _frame('read_call', {'function': 'Read a listing'}),
+          _frame('listing', {'listing_id': 'listing-1'}),
           _frame('error', {
             'problem': {
               'type': 'urn:problem:campus:ai-quota-exceeded',
@@ -74,6 +78,16 @@ void main() {
       _api(adapter).send('Hello', 'send-key', CancelToken()),
       emitsInOrder([
         isA<AssistantDelta>().having((delta) => delta.text, 'text', 'Ответ'),
+        isA<AssistantReadCall>().having(
+          (call) => call.name,
+          'name',
+          'Read a listing',
+        ),
+        isA<AssistantListing>().having(
+          (listing) => listing.id,
+          'id',
+          'listing-1',
+        ),
         emitsError(
           isA<ProblemFailure>().having(
             (error) => error.code,
@@ -93,7 +107,15 @@ void main() {
     final api = _AssistantFixture();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [assistantApiProvider.overrideWithValue(api)],
+        overrides: [
+          assistantApiProvider.overrideWithValue(api),
+          listingProvider('listing-1').overrideWith(
+            (ref) async => ListingOutput.fromJson({
+              ...listingJson(id: 'listing-1'),
+              'title': 'Campus bicycle',
+            }),
+          ),
+        ],
         child: const MaterialApp(
           localizationsDelegates: [
             AppLocalizations.delegate,
@@ -118,6 +140,8 @@ void main() {
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     api.add(const AssistantDelta('Early'));
+    api.add(const AssistantReadCall('Read a listing'));
+    api.add(const AssistantListing('listing-1'));
     await tester.pump();
     await tester.pump();
     expect(api.prompts, ['Hello']);
@@ -125,6 +149,8 @@ void main() {
       (widget) => widget is SelectableText && widget.data == text,
     );
     expect(reply('Early'), findsOneWidget);
+    expect(find.textContaining('Read a listing'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Campus bicycle'), findsOneWidget);
     expect(reply('Early reply'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
@@ -132,6 +158,7 @@ void main() {
     api.finish(AssistantExchange.fromJson(_exchange));
     await tester.pumpAndSettle();
     expect(reply('Early reply'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Campus bicycle'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
     await tester.tap(find.byTooltip('Clear history'));
