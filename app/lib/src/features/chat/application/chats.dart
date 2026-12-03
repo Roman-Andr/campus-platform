@@ -401,12 +401,14 @@ final chatReadWakeupsProvider = Provider.autoDispose<void>((ref) {
       },
       onEvent: (event) {
         final data = event.data;
-        if (data is! Map<String, Object?> ||
-            data['last_read_sequence'] is! num ||
-            data['chat_id'] is! String) {
+        if (data is! Map<String, Object?>) return;
+        final chatId = data['chat_id'];
+        if (chatId is! String) return;
+        if (data['type'] == 'chat.peer_read') {
+          ref.invalidate(chatProvider(chatId));
           return;
         }
-        final chatId = data['chat_id']! as String;
+        if (data['last_read_sequence'] is! num) return;
         ref.invalidate(chatProvider(chatId));
         if (ref.read(chatDialogsProvider.exists)) {
           unawaited(

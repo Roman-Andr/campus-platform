@@ -4286,6 +4286,12 @@ abstract class AppLocalizations {
   /// **'Прочитано вами'**
   String get chatIncomingRead;
 
+  /// Status of an outgoing direct message the peer has read.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитано собеседником'**
+  String get chatOutgoingRead;
+
   /// Placeholder for the group conversation composer.
   ///
   /// In ru, this message translates to:
