@@ -163,6 +163,9 @@ class Listing(Entity):
     __tablename__ = "listing"
     __table_args__ = (
         CheckConstraint(
+            "kind = 'exchange' OR exchange_terms IS NULL", name="exchange_terms_kind"
+        ),
+        CheckConstraint(
             "event_registered >= 0 AND (event_capacity IS NULL OR "
             "event_registered <= event_capacity)",
             name="event_count",
@@ -297,6 +300,7 @@ class Listing(Entity):
     kind: Mapped[str] = mapped_column(String(32))
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
+    exchange_terms: Mapped[str | None] = mapped_column(Text)
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR,
         Computed(

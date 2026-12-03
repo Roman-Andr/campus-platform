@@ -15,6 +15,9 @@ class ListingOutput {
     required this.kind,
     required this.title,
     required this.description,
+
+    /// What the author wants in return, if specified.
+    this.exchangeTerms,
     required this.visibility,
     required this.audience,
     required this.cityId,
@@ -119,6 +122,9 @@ class ListingOutput {
       kind: json["kind"] as String,
       title: json["title"] as String,
       description: json["description"] as String,
+      exchangeTerms: json.containsKey("exchange_terms")
+          ? json["exchange_terms"] as String?
+          : null,
       visibility: Visibility.fromJson(json["visibility"]),
       audience: Audience.fromJson(json["audience"]),
       cityId: json["city_id"] as String,
@@ -261,6 +267,9 @@ class ListingOutput {
 
   final String description;
 
+  /// What the author wants in return, if specified.
+  final String? exchangeTerms;
+
   final Visibility visibility;
 
   final Audience audience;
@@ -361,6 +370,7 @@ class ListingOutput {
     "kind",
     "title",
     "description",
+    "exchange_terms",
     "visibility",
     "audience",
     "city_id",
@@ -412,6 +422,7 @@ class ListingOutput {
     "kind": this.kind,
     "title": this.title,
     "description": this.description,
+    if (this.exchangeTerms != null) "exchange_terms": this.exchangeTerms,
     "visibility": this.visibility.toJson(),
     "audience": this.audience.toJson(),
     "city_id": this.cityId,
