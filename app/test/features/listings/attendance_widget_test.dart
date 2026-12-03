@@ -6,11 +6,15 @@ import 'dart:convert';
 
 import 'package:campus/src/core/realtime/realtime_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/qr/presentation/meeting_qr_code.dart';
+import 'package:campus/src/features/qr/presentation/qr_camera.dart';
+import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/realtime/fake_centrifuge.dart';
+import '../../helpers/confirmation_privacy.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
@@ -72,6 +76,7 @@ class FakeAttendanceBackend {
   final DateTime endsAt;
   String mode;
   bool open;
+  String listingStatus = 'active';
   String viewer = organizerId;
   bool registered = true;
   bool historyLost = false;
@@ -90,6 +95,7 @@ class FakeAttendanceBackend {
   Map<String, Object?> listing() => eventListingJson(
     id: listingId,
     author: organizerId,
+    status: listingStatus,
     startsAt: startsAt.toIso8601String(),
     endsAt: endsAt.toIso8601String(),
     attendanceMode: mode,
@@ -277,10 +283,13 @@ Future<(FakeCentrifugeClient, FakeHttpAdapter)> open(
   FakeAttendanceBackend backend,
   String path, {
   String viewer = organizerId,
+  QrCameraBuilder? camera,
+  Size size = const Size(1200, 2600),
+  AppLanguage language = AppLanguage.english,
 }) async {
   tester.platformDispatcher.localesTestValue = const [Locale('en')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  tester.view.physicalSize = const Size(1200, 2600);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   backend.viewer = viewer;
@@ -290,9 +299,12 @@ Future<(FakeCentrifugeClient, FakeHttpAdapter)> open(
     feed: pageJson([backend.listing()]),
   )..route(backend.reply);
   final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
+    InMemorySettingsRepository(AppSettings(language: language)),
     adapter: server,
-    overrides: [realtimeClientProvider.overrideWithValue(client)],
+    overrides: [
+      realtimeClientProvider.overrideWithValue(client),
+      if (camera != null) qrCameraBuilderProvider.overrideWithValue(camera),
+    ],
   );
   unawaited(container.read(appRouterProvider).push(path));
   await settle(tester);
@@ -317,8 +329,8 @@ Future<void> wakeup(
 }
 
 String? codeOf(WidgetTester tester) => tester
-    .widget<SelectableText>(find.byKey(const Key('attendance-code')))
-    .data;
+    .widget<ConfirmationQrSurface>(find.byKey(const Key('attendance-code')))
+    .value;
 
 void main() {
   testWidgets('the organizer switches the mode and the rotating code follows', (
@@ -333,7 +345,7 @@ void main() {
 
     expect(find.byKey(const Key('attendance-mode-self')), findsOneWidget);
     expect(find.byKey(const Key('attendance-mode-scan')), findsOneWidget);
-    expect(codeOf(tester), 'organizer-code-1');
+    expect(codeOf(tester) == 'organizer-code-1', isTrue);
     expect(backend.qrRequests, 1);
     expect(subscription(client).channel, personalChannel);
 
@@ -350,7 +362,7 @@ void main() {
     await settle(tester);
 
     expect(backend.mode, 'self');
-    expect(codeOf(tester), 'organizer-code-2');
+    expect(codeOf(tester) == 'organizer-code-2', isTrue);
     expect(backend.qrRequests, 2);
   });
 
@@ -491,6 +503,132 @@ void main() {
     expect(find.text('Marked: 1'), findsOneWidget);
   });
 
+  for (final (viewer, mode, endpoint, otherEndpoint, result) in [
+    (organizerId, 'scan', 'scan', 'self', 'Petr Petrov is marked present.'),
+    (participantId, 'self', 'self', 'scan', 'You are marked at the event.'),
+  ]) {
+    testWidgets('attendance $endpoint protects the native manual input', (
+      tester,
+    ) async {
+      final acknowledgement = Completer<bool>();
+      final commands = mockConfirmationPrivacy(tester, acknowledgement);
+      final input = find.byKey(Key('attendance-$endpoint-code'));
+      final submit = find.byKey(Key('attendance-$endpoint-submit'));
+      final backend = FakeAttendanceBackend(mode: mode);
+      final (_, server) = await open(
+        tester,
+        backend,
+        '/event/event-1/attendance',
+        viewer: viewer,
+      );
+      expect(commands, [true]);
+      expect(input, findsNothing);
+
+      acknowledgement.complete(true);
+      await settle(tester);
+      const code = 'attendance-fixture';
+      await tester.ensureVisible(input);
+      await tester.enterText(input, code);
+      await settle(tester);
+      final editable = find.descendant(
+        of: input,
+        matching: find.byType(EditableText),
+      );
+      final state = tester.state<EditableTextState>(editable);
+      final field = tester.widget<TextField>(input);
+      expect(field.focusNode!.hasFocus, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settle(tester);
+      expect(input, findsNothing);
+      expect(field.focusNode!.hasFocus, isFalse);
+      expect(commands, [true]);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(tester.state<EditableTextState>(editable), same(state));
+      expect(field.focusNode!.hasFocus, isTrue);
+      expect(field.controller!.text == code, isTrue);
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await settle(tester);
+      expect(
+        sentTo(
+              server,
+              'POST',
+              '$attendancePath/$endpoint',
+            ).single.json['code'] ==
+            code,
+        isTrue,
+      );
+      expect(sentTo(server, 'POST', '$attendancePath/$otherEndpoint'), isEmpty);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(commands, [true, false]);
+    });
+
+    testWidgets('attendance camera uses the $endpoint endpoint for its role', (
+      tester,
+    ) async {
+      final backend = FakeAttendanceBackend(mode: mode);
+      final (_, server) = await open(
+        tester,
+        backend,
+        '/event/event-1/attendance',
+        viewer: viewer,
+        camera: (_, onDetect) => TextButton(
+          key: const Key('test-attendance-camera'),
+          onPressed: () => onDetect('camera-fixture'),
+          child: const Text('Camera fixture'),
+        ),
+      );
+      final toggle = find.byKey(const Key('attendance-camera-toggle'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await settle(tester);
+      final camera = find.byKey(const Key('test-attendance-camera'));
+      await tester.ensureVisible(camera);
+      await tester.tap(camera);
+      await settle(tester);
+      expect(sentTo(server, 'POST', '$attendancePath/$endpoint'), hasLength(1));
+      expect(sentTo(server, 'POST', '$attendancePath/$otherEndpoint'), isEmpty);
+      expect(find.text(result), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'resuming a cancelled event removes participant actions in RU at 200%',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final backend = FakeAttendanceBackend();
+      final (_, server) = await open(
+        tester,
+        backend,
+        '/event/event-1/attendance',
+        viewer: participantId,
+        size: const Size(320, 640),
+        language: AppLanguage.russian,
+      );
+      final scan = find.text('Сканировать QR-код');
+      await tester.ensureVisible(scan);
+      expect(scan.hitTestable(), findsOneWidget);
+      backend.listingStatus = 'cancelled';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.byKey(const Key('attendance-camera-toggle')), findsNothing);
+      expect(find.byKey(const Key('attendance-self-code')), findsNothing);
+      expect(find.byKey(const Key('attendance-code')), findsNothing);
+      expect(sentTo(server, 'GET', attendancePath), isEmpty);
+      expect(tester.takeException(), isNull);
+      final refresh = find.byKey(const Key('attendance-reload'));
+      await tester.ensureVisible(refresh);
+      expect(refresh.hitTestable(), findsOneWidget);
+    },
+  );
+
   testWidgets('a registered participant marks themselves', (tester) async {
     final backend = FakeAttendanceBackend();
     final (_, server) = await open(
@@ -607,7 +745,7 @@ void main() {
       viewer: participantId,
     );
 
-    expect(codeOf(tester), 'personal-code-1');
+    expect(codeOf(tester) == 'personal-code-1', isTrue);
     expect(backend.codeRequests, 1);
     expect(find.textContaining('The code refreshes in'), findsOneWidget);
 
@@ -615,7 +753,7 @@ void main() {
     await settle(tester);
 
     expect(backend.codeRequests, 2);
-    expect(codeOf(tester), 'personal-code-2');
+    expect(codeOf(tester) == 'personal-code-2', isTrue);
   });
 
   testWidgets('before and after the window the screens show the window state', (

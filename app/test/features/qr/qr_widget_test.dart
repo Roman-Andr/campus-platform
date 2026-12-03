@@ -110,6 +110,36 @@ MeetingQrCode shownCode(WidgetTester tester) =>
 
 void main() {
   group('presenter', () {
+    testWidgets('refresh is reachable without scrolling at 390dp', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.utc(2027, 1, 15, 12);
+      var samples = 0;
+      await withClock(Clock.fixed(now), () async {
+        await openQr(
+          tester,
+          qrServer(
+            serverNow: () {
+              samples++;
+              return now;
+            },
+            participation: qrParticipationJson,
+          ),
+          qrShowPath(qrListingId, qrInteractionId),
+        );
+        final refresh = find.byKey(const Key('qr-presenter-refresh'));
+        expect(refresh.hitTestable(), findsOneWidget);
+        expect(samples, 1);
+        await tester.tap(refresh);
+        await tester.pumpAndSettle();
+        expect(samples, 2);
+      });
+    });
+
     testWidgets('signs a code with the server clock and refreshes it', (
       tester,
     ) async {

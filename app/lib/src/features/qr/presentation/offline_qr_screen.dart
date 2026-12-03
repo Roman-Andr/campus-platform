@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +10,6 @@ import '../../../core/api/network_status.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/design_system/components/feedback_panel.dart';
 import '../../../core/design_system/foundations/tokens.dart';
-import '../../../core/design_system/patterns/flow_scaffold.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/meeting.dart';
@@ -23,6 +21,7 @@ import '../application/qr_messages.dart';
 import '../data/offline_qr_store.dart';
 import '../domain/qr_availability.dart';
 import '../domain/qr_document.dart';
+import 'confirmation_surface.dart';
 import 'meeting_qr_code.dart';
 import 'qr_camera.dart';
 
@@ -208,7 +207,7 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     if (!supportsOfflineQr) {
-      return FlowScaffold(
+      return ConfirmationFlowScaffold(
         title: l.offlineQrTitle,
         children: [InlineNotice(message: l.offlineQrAndroidOnly)],
       );
@@ -253,11 +252,8 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
         scans.value?.where((row) => row.owner == owner).toList() ?? const [];
     final showResults = candidate == null && !_cameraOpen && shown == null;
     final offerCodes = _anotherCode || rows.isEmpty;
-    return FlowScaffold(
+    return ConfirmationFlowScaffold(
       title: l.offlineQrTitle,
-      titleStyle: Theme.of(context).textTheme.headlineSmall
-          ?.copyWith(fontWeight: FontWeight.w700),
-      pinFooter: true,
       footer: [
         if (candidate != null) ...[
           FilledButton(
@@ -355,10 +351,7 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
           for (final scan in rows)
             _OfflineQrResult(scan: scan, meeting: meeting),
         if (meeting != null && offerCodes)
-          Card(
-            margin: EdgeInsets.zero,
-            child: ListTile(title: Text(meeting.title)),
-          ),
+          ConfirmationContextCard(title: meeting.title),
         if (candidate != null) ...[
           InlineNotice(
             title: _actionLabel(l, candidate.$2.action),
@@ -368,25 +361,16 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
             Text(_localTime(context, candidate.$2.meeting.issuedAt, meeting)),
         ] else if (_cameraOpen)
           Column(
+            spacing: CampusSpace.md,
             children: [
-              Text(l.offlineQrScanHint),
-              const SizedBox(height: CampusSpace.md),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      CampusGeometry.cardRadius,
-                    ),
-                    child: ref.watch(qrCameraBuilderProvider)(context, (raw) {
-                      if (_cameraOpen) {
-                        _readScan(QrScanDocument.fromEncoded(raw), meeting);
-                      }
-                    }),
-                  ),
-                ),
+              ConfirmationCameraFrame(
+                child: ref.watch(qrCameraBuilderProvider)(context, (raw) {
+                  if (_cameraOpen) {
+                    _readScan(QrScanDocument.fromEncoded(raw), meeting);
+                  }
+                }),
               ),
+              Text(l.offlineQrScanHint, textAlign: TextAlign.center),
             ],
           )
         else if (shown != null &&
@@ -396,15 +380,20 @@ class _OfflineQrScreenState extends ConsumerState<OfflineQrScreen> {
             title: _actionLabel(l, action!),
             message: l.offlineQrShowHint,
           ),
-          LayoutBuilder(
-            builder: (context, constraints) => MeetingQrCode(
-              document: shown.$1,
-              size: math.min(300, constraints.maxWidth - CampusSpace.md * 2),
-              semanticsLabel: l.offlineQrTitle,
-            ),
+          ConfirmationSurface(
+            children: [
+              MeetingQrCode(
+                document: shown.$1,
+                semanticsLabel: l.offlineQrTitle,
+              ),
+            ],
           ),
           if (meeting != null)
-            Text(l.offlineQrExpires(_localTime(context, shown.$3, meeting))),
+            ConfirmationTimeNotice(
+              message: l.offlineQrExpires(
+                _localTime(context, shown.$3, meeting),
+              ),
+            ),
         ] else if (offerCodes && actions.isNotEmpty && needsPreparation)
           InlineNotice(
             title: l.offlineQrPrepareTitle,
@@ -481,18 +470,12 @@ class _OfflineQrResult extends StatelessWidget {
           titleWeight: FontWeight.w700,
         ),
         const SizedBox(height: CampusSpace.sm),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const ExcludeSemantics(child: Icon(Icons.layers_outlined)),
-            title: Text(target?.title ?? action),
-            subtitle: Text(
-              [
-                if (target != null) action,
-                if (target != null) _localTime(context, scan.issuedAt, target),
-              ].join('\n'),
-            ),
-          ),
+        ConfirmationContextCard(
+          title: target?.title ?? action,
+          step: target == null ? null : action,
+          details: target == null
+              ? null
+              : Text(_localTime(context, scan.issuedAt, target)),
         ),
       ],
     );

@@ -5150,6 +5150,66 @@ abstract class AppLocalizations {
   /// **'Вы'**
   String get chatYou;
 
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор'**
+  String get attendanceOrganizerRole;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участник'**
+  String get attendanceParticipantRole;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чтобы отметить посещение, нужно подключение к сети.'**
+  String get attendanceOnlineRequired;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найти участника'**
+  String get attendanceFindParticipant;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет подходящих отметок.'**
+  String get attendanceNoMatches;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать QR-код'**
+  String get attendanceScanCamera;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ввести код вручную'**
+  String get attendanceManualCode;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Присутствие подтверждено'**
+  String get attendancePresent;
+
+  /// Event attendance interface.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать QR-код события'**
+  String get attendanceShowQr;
+
+  /// Refresh the event and its attendance window.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить событие'**
+  String get attendanceReloadEvent;
+
   /// Заголовок экрана отметки на мероприятии.
   ///
   /// In ru, this message translates to:
@@ -5297,7 +5357,7 @@ abstract class AppLocalizations {
   /// Пояснение самоотметки участнику.
   ///
   /// In ru, this message translates to:
-  /// **'Введите код, который показывает организатор.'**
+  /// **'Отсканируйте или введите код организатора.'**
   String get attendanceSelfHint;
 
   /// Пояснение отметки организатором.
