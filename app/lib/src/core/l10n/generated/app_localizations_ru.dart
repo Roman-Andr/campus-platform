@@ -4298,6 +4298,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get consentCurrentDocuments => 'Действующие документы';
 
   @override
+  String get consentHistory => 'История согласий';
+
+  @override
+  String get consentHistoryLoading => 'Загрузка истории согласий';
+
+  @override
+  String get consentHistoryEmpty => 'Записей о согласиях пока нет';
+
+  @override
+  String get consentHistoryAccepted => 'Принято';
+
+  @override
+  String get consentHistoryRevoked => 'Отозвано';
+
+  @override
   String consentDocumentVersion(int version) {
     return 'Версия $version';
   }
@@ -5211,4 +5226,38 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get purchaseStalePayment => 'Показанный статус оплаты мог измениться.';
+
+  @override
+  String get accountAccessCheckTitle => 'Проверка доступа к аккаунту';
+
+  @override
+  String get accountAccessCheckBody =>
+      'Проверьте доступ на сервере, чтобы продолжить работу с аккаунтом.';
+
+  @override
+  String get accountBlockTitle => 'Аккаунт заблокирован';
+
+  @override
+  String get accountBlockBody =>
+      'Доступ восстановится после того, как сервер подтвердит снятие блокировки.';
+
+  @override
+  String get accountBlockReason => 'Причина';
+
+  @override
+  String get accountBlockReasonUnavailable => 'Сервер не сообщил причину.';
+
+  @override
+  String get accountBlockEnd => 'Срок блокировки';
+
+  @override
+  String get accountBlockIndefinite => 'Бессрочно';
+
+  @override
+  String get accountBlockCheck => 'Проверить статус';
+
+  @override
+  String accountBlockCheckFailed(String message) {
+    return 'Не удалось проверить статус аккаунта. $message';
+  }
 }

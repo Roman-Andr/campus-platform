@@ -7,6 +7,9 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 import 'models/acceptance_input.dart' as models show AcceptanceInput;
 import 'models/cross_border_input.dart' as models show CrossBorderInput;
 import 'models/document_output.dart' as models show DocumentOutput;
+import 'models/page_consent_history_entry.dart'
+    as models
+    show PageConsentHistoryEntry;
 
 class ConsentsClient {
   ConsentsClient(this._transport);
@@ -37,6 +40,48 @@ class ConsentsClient {
               models.DocumentOutput.fromJson(item as Map<String, Object?>),
         )
         .toList();
+  }
+
+  /// Get Consent History
+  ///
+  /// List the caller's recorded decisions, most recent first.
+  Future<models.PageConsentHistoryEntry> getConsentHistory({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/consents/history",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageConsentHistoryEntry.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Accept Documents

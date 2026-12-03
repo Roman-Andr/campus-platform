@@ -30,6 +30,8 @@ from campus.modules.university import City, Faculty
 from tests.test_identity import DEVICE, EMAIL, Auth
 from tests.test_identity import auth as auth  # noqa: PLC0414 - pytest fixture
 
+HISTORY = "/api/v1/me/consents/history"
+
 
 async def documents(auth: Auth) -> list[dict[str, Any]]:
     response = await auth.client.get("/api/v1/documents")
@@ -152,6 +154,119 @@ async def test_documents_are_public_localized_and_seed_is_repeatable(
     assert "Новые правила" in [d["text"] for d in await documents(auth)]
 
 
+async def test_history_is_private_and_its_cursor_cannot_follow_another_user(
+    auth: Auth,
+) -> None:
+    assert (await auth.client.get(HISTORY)).status_code == 401
+    cross_border = next(
+        d for d in await documents(auth) if d["kind"] == DocumentKind.CROSS_BORDER
+    )
+    first = await auth.login(cross_border_document_id=cross_border["id"])
+    second = await auth.login(email="teacher@staff.example", device_id=str(uuid4()))
+    first_headers = {"Authorization": "Bearer " + first["access_token"]}
+    second_headers = {"Authorization": "Bearer " + second["access_token"]}
+    page = await auth.client.get(HISTORY, params={"size": 1}, headers=first_headers)
+    assert page.status_code == 200, page.text
+    assert page.headers["Cache-Control"] == "private, no-store"
+    cursor = page.json()["next_page"]
+    assert cursor is not None
+
+    # A supplied identity is ignored. The authenticated employee sees only
+    # their own required decisions, never the first account's optional grant.
+    ours = await auth.client.get(
+        HISTORY, params={"user_id": first["user"]["id"]}, headers=second_headers
+    )
+    assert ours.status_code == 200, ours.text
+    assert len(ours.json()["items"]) == 3
+    assert {entry["kind"] for entry in ours.json()["items"]} == {
+        "community_rules",
+        "privacy_policy",
+        "personal_data_processing",
+    }
+    assert all(
+        set(entry) == {"kind", "version", "accepted", "decided_at"}
+        for entry in ours.json()["items"]
+    )
+    forbidden_cursor = await auth.client.get(
+        HISTORY, params={"cursor": cursor}, headers=second_headers
+    )
+    assert forbidden_cursor.status_code == 400
+    assert forbidden_cursor.json()["code"] == "invalid_cursor"
+    assert (await auth.post("/sign-out", **first_headers)).status_code == 204
+    assert (await auth.client.get(HISTORY, headers=first_headers)).status_code == 401
+
+
+async def test_history_pages_retain_old_versions_and_tied_decisions(auth: Auth) -> None:
+    docs = await documents(auth)
+    cross = next(d for d in docs if d["kind"] == DocumentKind.CROSS_BORDER)
+    with time_machine.travel(clock.now(), tick=False) as traveller:
+        registered_at = clock.now()
+        tokens = await auth.login(cross_border_document_id=cross["id"])
+        headers = {"Authorization": "Bearer " + tokens["access_token"]}
+
+        async def change(document_id: str, *, accepted: bool) -> None:
+            result = await mutate(
+                auth,
+                "/me/consents/cross-border",
+                {"document_id": document_id, "accepted": accepted},
+                headers,
+                method="PUT",
+            )
+            assert result.status_code == 204, result.text
+
+        traveller.shift(timedelta(seconds=1))
+        revoked_at = clock.now()
+        await change(cross["id"], accepted=False)
+        current = await publish_document(
+            auth.db,
+            DocumentKind.CROSS_BORDER,
+            text_ru="Новая версия",
+            text_en="New version",
+        )
+        current_id = str(current.id)
+        await auth.db.commit()
+        traveller.shift(timedelta(seconds=1))
+        granted_at = clock.now()
+        await change(current_id, accepted=True)
+
+        async def page(**params: str | int) -> dict[str, Any]:
+            result = await auth.client.get(
+                HISTORY, params={"size": 2, **params}, headers=headers
+            )
+            assert result.status_code == 200, result.text
+            data: dict[str, Any] = result.json()
+            return data
+
+        first = await page()
+        assert first["items"] == [
+            {
+                "kind": "cross_border_transfer",
+                "version": 2,
+                "accepted": True,
+                "decided_at": granted_at.isoformat().replace("+00:00", "Z"),
+            },
+            {
+                "kind": "cross_border_transfer",
+                "version": 1,
+                "accepted": False,
+                "decided_at": revoked_at.isoformat().replace("+00:00", "Z"),
+            },
+        ]
+        second = await page(cursor=first["next_page"])
+        assert await page(cursor=first["next_page"]) == second
+        third = await page(cursor=second["next_page"])
+        assert third["next_page"] is None
+        registration = second["items"] + third["items"]
+        assert len(registration) == 4
+        assert {entry["kind"] for entry in registration} == set(DocumentKind)
+        assert all(
+            entry["version"] == 1
+            and entry["accepted"]
+            and entry["decided_at"] == registered_at.isoformat().replace("+00:00", "Z")
+            for entry in registration
+        )
+
+
 async def test_new_required_version_gates_all_requests_and_replays(auth: Auth) -> None:
     tokens = await auth.login()
     headers = {"Authorization": "Bearer " + tokens["access_token"]}
@@ -182,6 +297,9 @@ async def test_new_required_version_gates_all_requests_and_replays(auth: Auth) -
         assert response.json()["errors"] == [
             {"code": "community_rules", "detail": str(current)}
         ]
+    history = await auth.client.get(HISTORY, headers=headers)
+    assert history.status_code == 403
+    assert history.json()["code"] == "consent_required"
     assert (await mutate(auth, "/ordinary", {}, headers, key=key)).status_code == 403
     assert (
         await auth.client.get("/api/v1/documents", headers=headers)

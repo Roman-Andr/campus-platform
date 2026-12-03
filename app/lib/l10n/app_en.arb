@@ -2386,6 +2386,26 @@
   "@consentCurrentDocuments": {
     "description": "Heading for the current versions of legal documents."
   },
+  "consentHistory": "Consent history",
+  "@consentHistory": {
+    "description": "Heading for the user's recorded consent decisions."
+  },
+  "consentHistoryLoading": "Loading consent history",
+  "@consentHistoryLoading": {
+    "description": "Accessibility label while consent history is loading."
+  },
+  "consentHistoryEmpty": "No consent decisions yet",
+  "@consentHistoryEmpty": {
+    "description": "Shown when the account has no recorded consent decisions."
+  },
+  "consentHistoryAccepted": "Accepted",
+  "@consentHistoryAccepted": {
+    "description": "Action on an accepted consent or legal document."
+  },
+  "consentHistoryRevoked": "Revoked",
+  "@consentHistoryRevoked": {
+    "description": "Action on a revoked consent."
+  },
   "consentDocumentVersion": "Version {version}",
   "@consentDocumentVersion": {
     "description": "Version of an individual legal document.",
@@ -3111,5 +3131,49 @@
   "purchasePaymentChanged": "Payment status changed. Refresh it before trying again.",
   "@purchasePaymentChanged": {},
   "purchaseStalePayment": "The displayed payment status may be out of date.",
-  "@purchaseStalePayment": {}
+  "@purchaseStalePayment": {},
+  "accountAccessCheckTitle": "Verify account access",
+  "@accountAccessCheckTitle": {
+    "description": "Title while verifying a possibly revoked session"
+  },
+  "accountAccessCheckBody": "Check with the server to continue using your account.",
+  "@accountAccessCheckBody": {
+    "description": "Why the app asks the user to verify access"
+  },
+  "accountBlockTitle": "Account blocked",
+  "@accountBlockTitle": {
+    "description": "Title of the restricted account screen"
+  },
+  "accountBlockBody": "Access returns after the server confirms the block has ended.",
+  "@accountBlockBody": {
+    "description": "How the server confirms that access can be restored"
+  },
+  "accountBlockReason": "Reason",
+  "@accountBlockReason": {
+    "description": "Label for the moderation reason"
+  },
+  "accountBlockReasonUnavailable": "The server did not provide a reason.",
+  "@accountBlockReasonUnavailable": {
+    "description": "Fallback when the server gave no reason"
+  },
+  "accountBlockEnd": "Scheduled end",
+  "@accountBlockEnd": {
+    "description": "Label for the scheduled end of a restriction"
+  },
+  "accountBlockIndefinite": "No scheduled end",
+  "@accountBlockIndefinite": {
+    "description": "A restriction with no scheduled end"
+  },
+  "accountBlockCheck": "Check status",
+  "@accountBlockCheck": {
+    "description": "Button to refresh the current account restriction"
+  },
+  "accountBlockCheckFailed": "Could not check account status. {message}",
+  "@accountBlockCheckFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

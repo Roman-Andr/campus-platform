@@ -136,6 +136,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Обновление документов'), findsOneWidget);
+      expect(find.byKey(const Key('consent-history')), findsNothing);
       expect(find.byKey(const Key('consent-accept')), findsOneWidget);
       expect(completed, isFalse);
       expect(tester.widget<FilledButton>(acceptButton).onPressed, isNull);
@@ -403,6 +404,10 @@ void main() {
         expect(
           server.sent.where((r) => r.path.endsWith('/cross-border')),
           hasLength(2),
+        );
+        expect(
+          server.sent.where((r) => r.path == '/api/v1/me/consents/history'),
+          hasLength(3),
         );
         // Changing language reloads the texts rather than retaining the old locale.
         await container
