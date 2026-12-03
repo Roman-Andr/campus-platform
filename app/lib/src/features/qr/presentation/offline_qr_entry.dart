@@ -5,6 +5,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../application/offline_qr_meeting.dart';
 import '../application/offline_qr_queue.dart';
+import '../domain/qr_action.dart';
 import 'offline_qr_screen.dart';
 
 /// Entry alongside the existing QR and manual-code actions.
@@ -12,17 +13,24 @@ class OfflineQrEntry extends StatelessWidget {
   const OfflineQrEntry({
     required this.listingId,
     required this.interactionId,
+    this.preferredAction,
     super.key,
   });
 
   final String listingId;
   final String interactionId;
+  final QrAction? preferredAction;
 
   @override
   Widget build(BuildContext context) {
     if (!supportsOfflineQr) return const SizedBox.shrink();
     return OutlinedButton.icon(
-      onPressed: () => openOfflineQr(context, listingId, interactionId),
+      onPressed: () => openOfflineQr(
+        context,
+        listingId,
+        interactionId,
+        preferredAction: preferredAction,
+      ),
       icon: const Icon(Icons.wifi_off_outlined),
       label: Text(context.l10n.offlineQrEntry),
     );
