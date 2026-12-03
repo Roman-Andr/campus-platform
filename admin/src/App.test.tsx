@@ -156,6 +156,8 @@ describe('App', () => {
     '/complaint-reasons/new',
     '/reference-data/cities/new',
     '/announcements/new',
+    '/users',
+    '/users/known-id',
   ])('denies moderator navigation to %s before requesting admin data', async (path) => {
     backend();
     window.history.replaceState(null, '', `/#${path}`);
@@ -170,6 +172,7 @@ describe('App', () => {
       screen.queryByRole('menuitem', { name: en.app.documents.title }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: en.app.reasons.title })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: en.app.users.title })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('menuitem', { name: en.app.referenceData.title }),
     ).not.toBeInTheDocument();

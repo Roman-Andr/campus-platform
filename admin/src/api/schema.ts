@@ -7119,6 +7119,36 @@ export interface components {
        */
       created_at: string;
     };
+    /** ExchangeInput */
+    ExchangeInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** @default city */
+      visibility: components['schemas']['Visibility'];
+      /** @default students */
+      audience: components['schemas']['Audience'];
+      /** Category Id */
+      category_id?: string | null;
+      /**
+       * Draft
+       * @default false
+       */
+      draft: boolean;
+      /**
+       * Exchange Terms
+       * @description What the author wants in return. Blank means no preference.
+       */
+      exchange_terms?: string | null;
+    };
     /**
      * ExchangeOfferInput
      * @description What a participant offers in exchange for the author's item.
@@ -7612,6 +7642,11 @@ export interface components {
       pinned_until?: string | null;
       /** Category Id */
       category_id?: string | null;
+      /**
+       * Exchange Terms
+       * @description Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
+       */
+      exchange_terms?: string | null;
     };
     /** ListingOutput */
     ListingOutput: {
@@ -7633,6 +7668,11 @@ export interface components {
       title: string;
       /** Description */
       description: string;
+      /**
+       * Exchange Terms
+       * @description What the author wants in return, if specified.
+       */
+      exchange_terms?: string | null;
       visibility: components['schemas']['Visibility'];
       audience: components['schemas']['Audience'];
       /**
@@ -9406,6 +9446,7 @@ export interface components {
         | 'event_time_invalid'
         | 'exchange_offer_duplicate'
         | 'exchange_offer_invalid'
+        | 'exchange_terms_invalid'
         | 'forbidden'
         | 'help_deadline_invalid'
         | 'http_error'
@@ -21749,7 +21790,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['GiveawayInput'];
+        'application/json': components['schemas']['ExchangeInput'];
       };
     };
     responses: {

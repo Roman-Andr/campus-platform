@@ -1151,10 +1151,14 @@
   "@itemEditorDetails": {
     "description": "Item editor: Details."
   },
-  "itemEditorExchangeHint": "Укажите в описании, что хотите взамен.",
-  "@itemEditorExchangeHint": {
-    "description": "Item editor: ExchangeHint."
-  },
+  "itemEditorEdit": "Редактировать объявление",
+  "@itemEditorEdit": {"description": "Action and screen title for editing a published item."},
+  "itemExchangeTerms": "Что хотите взамен",
+  "@itemExchangeTerms": {"description": "Label for the exchange author's preferences."},
+  "itemExchangeTermsOptional": "Необязательно",
+  "@itemExchangeTermsOptional": {"description": "Hint for the optional exchange terms field."},
+  "itemExchangeTermsTooLong": "Сократите текст в поле «Что хотите взамен».",
+  "@itemExchangeTermsTooLong": {"description": "Error when exchange terms exceed the server limit."},
   "itemEditorLoanTerms": "Условия возврата",
   "@itemEditorLoanTerms": {
     "description": "Item editor: LoanTerms."
