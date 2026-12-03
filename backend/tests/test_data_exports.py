@@ -254,3 +254,38 @@ async def test_restricted_accounts_keep_owner_access(
     assert (
         storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)["KeyCount"] == 1
     )
+
+
+async def test_failed_upload_is_cleaned_up_and_can_be_requested_again(
+    owner: Account, storage: Storage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = owner.auth
+    auth.settings = auth.settings.model_copy(update={"job_max_attempts": 1})
+    first = await call(owner, "POST", ROOT)
+    assert first.status_code == 202
+    failed_id = first.json()["id"]
+    write = Storage.write_json_archive
+
+    def interrupted_upload(store: Storage, key: str, data: bytes) -> None:
+        write(store, key, data)
+        raise TimeoutError("Lost the upload acknowledgement")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Storage, "write_json_archive", interrupted_upload)
+        await process(auth)
+
+    items = (await call(owner, "GET", ROOT)).json()["items"]
+    assert items[0]["status"] == "failed"
+    assert_problem(
+        await call(owner, "GET", f"{ROOT}/{failed_id}/download"), 404, "not_found"
+    )
+    assert (
+        storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)["KeyCount"] == 0
+    )
+
+    second = await call(owner, "POST", ROOT)
+    assert second.status_code == 202
+    assert second.json()["id"] != failed_id
+    await process(auth)
+    ready_id = second.json()["id"]
+    assert (await call(owner, "GET", f"{ROOT}/{ready_id}/download")).status_code == 200

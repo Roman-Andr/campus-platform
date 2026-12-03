@@ -720,8 +720,9 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
         return AppRoutes.accountBlocked;
       }
       if (location == AppRoutes.accountBlocked) return AppRoutes.home;
-      if (location == AppRoutes.blockedDataExports)
+      if (location == AppRoutes.blockedDataExports) {
         return AppRoutes.dataExports;
+      }
       final user = ref.read(myProfileProvider).value;
       if (user?.profileComplete == false) {
         rememberDestination();

@@ -1,4 +1,4 @@
-name: Refresh export settings goldens
+name: Generate export client assets
 on:
   pull_request:
     paths: [.github/workflows/export-goldens.yml]
@@ -20,9 +20,11 @@ jobs:
           pub-cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter test --no-pub --update-goldens test/features/settings/settings_golden_test.dart
+      - run: dart run build_runner build --delete-conflicting-outputs
       - uses: actions/upload-artifact@v7
         with:
           name: export-settings-goldens
           path: |
+            app/lib/src/core/router/app_router.g.dart
             app/test/features/settings/goldens/hub.png
             app/test/features/settings/goldens/hub_large_text_dark.png

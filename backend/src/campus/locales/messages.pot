@@ -1434,6 +1434,7 @@ msgstr ""
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr ""
+
 msgid "Open Campus to download your data before the export expires."
 msgstr ""
 

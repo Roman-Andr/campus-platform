@@ -13,6 +13,7 @@ import '../../../core/api/mutation_keys.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/download_url.dart';
 
 class DataExportsScreen extends ConsumerStatefulWidget {
   const DataExportsScreen({super.key});
@@ -105,10 +106,8 @@ class _DataExportsScreenState extends ConsumerState<DataExportsScreen> {
       cancelToken: _cancel,
     );
     if (!mounted) return;
-    final url = Uri.tryParse(result.url);
-    if (url == null ||
-        !url.hasAuthority ||
-        (url.scheme != 'https' && url.scheme != 'http')) {
+    final url = dataExportDownloadUrl(result.url);
+    if (url == null) {
       _launchFailed = true;
       return;
     }

@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, create_model
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing_extensions import TypeForm
 
 from campus.core import clock
 from campus.core.web import Instant
@@ -16,7 +17,7 @@ EXPORT_ROUTES = frozenset(
 )
 
 type SectionLoader = Callable[[AsyncSession, UUID], Awaitable[Any]]
-_sections: dict[str, tuple[Any, SectionLoader]] = {}
+_sections: dict[str, tuple[TypeForm[Any], SectionLoader]] = {}
 
 # Free-text fields (including a user's own posts) may mention other addresses.
 _EMAIL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)*", re.UNICODE)
@@ -24,12 +25,12 @@ _EMAIL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)*", re.UNICODE)
 
 class ArchiveHeader(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1]
     generated_at: Instant
 
 
 def register_export_section(
-    name: str, annotation: Any
+    name: str, annotation: TypeForm[Any]
 ) -> Callable[[SectionLoader], SectionLoader]:
     def register(loader: SectionLoader) -> SectionLoader:
         if name in _sections or name in ArchiveHeader.model_fields:
@@ -41,14 +42,10 @@ def register_export_section(
 
 
 def archive_model() -> type[BaseModel]:
-    return create_model(
-        "UserDataArchive",
-        __base__=ArchiveHeader,
-        **{
-            name: (annotation, ...)
-            for name, (annotation, _) in sorted(_sections.items())
-        },
-    )
+    fields: dict[str, Any] = {
+        name: (annotation, ...) for name, (annotation, _) in sorted(_sections.items())
+    }
+    return create_model("UserDataArchive", __base__=ArchiveHeader, **fields)
 
 
 def redact_addresses(value: Any, allowed: set[str]) -> Any:
@@ -71,6 +68,8 @@ async def build_archive(
     fields = {
         name: await loader(session, user_id) for name, (_, loader) in _sections.items()
     }
-    archive = model.model_validate({"generated_at": clock.now(), **fields})
+    archive = model.model_validate(
+        {"schema_version": 1, "generated_at": clock.now(), **fields}
+    )
     redacted = redact_addresses(archive.model_dump(mode="json"), addresses)
     return model.model_validate(redacted).model_dump_json().encode()

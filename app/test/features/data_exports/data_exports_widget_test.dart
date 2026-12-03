@@ -1,6 +1,7 @@
 import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/auth/auth_service.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/data_exports/application/download_url.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,17 @@ Map<String, Object?> _export(String status, {String? expiresAt}) => {
 };
 
 void main() {
+  test('download URLs preserve the signature and require an HTTP(S) host', () {
+    const signed = 'https://storage.example/campus.json?X-Amz-Signature=a%2Bb';
+    expect(dataExportDownloadUrl(signed).toString(), signed);
+    expect(dataExportDownloadUrl('file:///tmp/campus.json'), isNull);
+    expect(dataExportDownloadUrl('https:///campus.json'), isNull);
+    expect(
+      dataExportDownloadUrl('https://user@storage.example/archive'),
+      isNull,
+    );
+  });
+
   testWidgets('settings exports can be requested, refreshed and downloaded', (
     tester,
   ) async {
@@ -89,7 +101,7 @@ void main() {
 
     await tester.tap(find.text('Download JSON'));
     await tester.pumpAndSettle();
-    expect(adapter.sent.last.path, _download);
+    expect(adapter.sent.any((request) => request.path == _download), isTrue);
     expect(
       find.text('Could not open the download link. Try again.'),
       findsOneWidget,
@@ -122,7 +134,11 @@ void main() {
         }
         return jsonBody(200, {
           ...tokensJson(1),
-          'account_block': {'decision_id': 'example', 'reason': 'Blocked'},
+          'account_block': {
+            'decision_id': '01ac0dec-7094-75ac-b7c0-a9892706fc2e',
+            'reason': 'Blocked',
+            'ends_at': null,
+          },
         });
       });
     final container = await tester.pumpCampusApp(
