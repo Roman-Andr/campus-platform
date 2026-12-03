@@ -4,6 +4,8 @@ enum ProblemCodeValue {
   accountAlreadyBlocked("account_already_blocked"),
   accountBlockEndInvalid("account_block_end_invalid"),
   accountBlocked("account_blocked"),
+  accountDeletionObligations("account_deletion_obligations"),
+  accountDeletionPending("account_deletion_pending"),
   affiliationChanged("affiliation_changed"),
   affiliationHeadmanAvailable("affiliation_headman_available"),
   affiliationRequired("affiliation_required"),
@@ -250,6 +252,12 @@ sealed class ProblemCode {
   );
   static const accountBlocked = ProblemCodeKnown(
     ProblemCodeValue.accountBlocked,
+  );
+  static const accountDeletionObligations = ProblemCodeKnown(
+    ProblemCodeValue.accountDeletionObligations,
+  );
+  static const accountDeletionPending = ProblemCodeKnown(
+    ProblemCodeValue.accountDeletionPending,
   );
   static const affiliationChanged = ProblemCodeKnown(
     ProblemCodeValue.affiliationChanged,

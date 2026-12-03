@@ -28,6 +28,7 @@ const _block = {'decision_id': _decision, 'reason': _reason, 'ends_at': _end};
 const _refresh = '/api/v1/auth/token/refresh';
 const _signIn = '/api/v1/auth/sign-in';
 const _signOut = '/api/v1/auth/sign-out';
+const _deletion = '/api/v1/me/account-deletion';
 
 class _Server {
   _Server({FakeHttpAdapter? transport})
@@ -52,6 +53,14 @@ class _Server {
             );
           }
           return jsonBody(200, _profile);
+        case _deletion:
+          if (blocked && request.method == 'POST') {
+            return jsonBody(200, {
+              'scheduled_at': '2027-02-05T12:00:00Z',
+              'postponed': false,
+            });
+          }
+          return problemBody(404, 'not_found');
         case _signOut:
           if (dropSignOut) {
             dropSignOut = false;
@@ -119,6 +128,40 @@ Future<void> _login(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
+  testWidgets('confirmed block allows scheduling account deletion', (
+    tester,
+  ) async {
+    final server = _Server()..blocked = true;
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(language: AppLanguage.english),
+      ),
+      adapter: server.adapter,
+      secure: const {},
+    );
+    await _login(tester, container);
+
+    final entry = find.widgetWithText(OutlinedButton, 'Delete account');
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(appRouterProvider).state.matchedLocation,
+      AppRoutes.blockedAccountDeletion,
+    );
+    final request = find.widgetWithText(FilledButton, 'Delete account');
+    await tester.ensureVisible(request);
+    await tester.tap(request);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Schedule deletion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel deletion'), findsOneWidget);
+    expect(
+      server.adapter.sent.singleWhere((r) => r.path == _deletion).method,
+      'POST',
+    );
+  });
+
   testWidgets('blocked sign-in protects deep links, back and a pushed route', (
     tester,
   ) async {
