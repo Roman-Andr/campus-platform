@@ -2344,7 +2344,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DisputeDetailOut"
+                  "$ref": "#/components/schemas/AdminDisputeDetailOut"
                 }
               }
             }
@@ -2672,7 +2672,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DisputeDetailOut"
+                  "$ref": "#/components/schemas/AdminDisputeDetailOut"
                 }
               }
             }
@@ -9985,6 +9985,275 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/appeals/decisions": {
+      "get": {
+        "tags": [
+          "Appeals"
+        ],
+        "summary": "List My Appeal Sources",
+        "description": "Discover only the original appealable decisions affecting the caller.",
+        "operationId": "list_my_appeal_sources",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration.",
+              "title": "Size"
+            },
+            "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`next_page` of the previous page.",
+              "title": "Cursor"
+            },
+            "description": "`next_page` of the previous page."
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AppealSourceOutput_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/appeals/decisions/{decision_id}": {
+      "get": {
+        "tags": [
+          "Appeals"
+        ],
+        "summary": "Get My Appeal Source",
+        "description": "Read an eligible decision without exposing reporters or private evidence.",
+        "operationId": "get_my_appeal_source",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Decision Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealSourceOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         }
       }
@@ -35093,8 +35362,29 @@
         "title": "AdminComplaintOut",
         "description": "A complaint in the moderator's case view."
       },
-      "AdminDisputeSummaryOut": {
+      "AdminDisputeDetailOut": {
         "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -35177,11 +35467,200 @@
             "title": "Participant Id",
             "description": "The other participant of an interaction case; null for an event."
           },
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Statement"
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Resolution"
+          },
+          "resolved_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Resolved By Id"
+          },
+          "participants": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Participants"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeMarkOut"
+            },
+            "type": "array",
+            "title": "Marks"
+          },
+          "payment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputePaymentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeEventOut"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "attachment_file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Attachment File Ids",
+            "description": "IDs of the case's photos. Use its attachment endpoint to read them."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "listing_id",
+          "interaction_id",
+          "opened_by_id",
+          "event_at",
+          "opened_at",
+          "resolved_at",
+          "action",
+          "version",
+          "author_id",
+          "participant_id",
+          "statement",
+          "resolution",
+          "resolved_by_id",
+          "participants",
+          "marks",
+          "payment",
+          "history"
+        ],
+        "title": "AdminDisputeDetailOut",
+        "description": "Staff case detail, including target time and closed response time."
+      },
+      "AdminDisputeSummaryOut": {
+        "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
           "overdue": {
             "type": "boolean",
             "title": "Overdue",
-            "description": "Whether the case waits longer than the configured target time.",
             "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DisputeKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DisputeStatus"
+          },
+          "listing_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Listing Id"
+          },
+          "interaction_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Interaction Id"
+          },
+          "opened_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Opened By Id"
+          },
+          "event_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Event At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Resolved At"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Id",
+            "description": "The author of the listing of the case."
+          },
+          "participant_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Participant Id",
+            "description": "The other participant of an interaction case; null for an event."
           }
         },
         "type": "object",
@@ -35201,7 +35680,7 @@
           "participant_id"
         ],
         "title": "AdminDisputeSummaryOut",
-        "description": "A queue row with the target-time marker of the panel."
+        "description": "A queue row with the target time and actual response time."
       },
       "AffiliationCard": {
         "properties": {
@@ -35445,6 +35924,16 @@
             "maxLength": 1000,
             "minLength": 1,
             "title": "Reason"
+          },
+          "dispute_action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -35487,6 +35976,27 @@
       },
       "AppealOutput": {
         "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -35540,6 +36050,16 @@
               "null"
             ],
             "title": "Decision Reason"
+          },
+          "dispute_action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -35556,12 +36076,107 @@
         ],
         "title": "AppealOutput"
       },
+      "AppealSourceOutput": {
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Decision Id"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AppealTarget"
+          },
+          "object_type": {
+            "type": "string",
+            "title": "Object Type"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Object Id"
+          },
+          "complaint_case_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Complaint Case Id"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Reason"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Codes"
+          },
+          "block_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Block Ends At"
+          },
+          "dispute_action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_appeal": {
+            "type": "boolean",
+            "title": "Has Appeal",
+            "default": false
+          },
+          "my_appeal_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "My Appeal Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "target",
+          "object_type",
+          "object_id",
+          "occurred_at",
+          "reason"
+        ],
+        "title": "AppealSourceOutput"
+      },
       "AppealTarget": {
         "type": "string",
         "enum": [
           "affiliation_revocation",
           "account_block",
-          "content_hide"
+          "content_hide",
+          "dispute_resolution"
         ],
         "title": "AppealTarget"
       },
@@ -36895,6 +37510,27 @@
       },
       "ComplaintCaseDetailOut": {
         "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -36941,6 +37577,15 @@
             "format": "date-time",
             "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
             "title": "Hidden At"
+          },
+          "auto_hidden_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Auto Hidden At"
           },
           "hide_source": {
             "oneOf": [
@@ -37026,6 +37671,27 @@
       },
       "ComplaintCaseOut": {
         "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -37072,6 +37738,15 @@
             "format": "date-time",
             "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
             "title": "Hidden At"
+          },
+          "auto_hidden_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Auto Hidden At"
           },
           "hide_source": {
             "oneOf": [
@@ -41717,6 +42392,31 @@
         ],
         "title": "Page[AppealOutput]"
       },
+      "Page_AppealSourceOutput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppealSourceOutput"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Next Page",
+            "description": "Cursor of the next page; null on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_page"
+        ],
+        "title": "Page[AppealSourceOutput]"
+      },
       "Page_AuditRecordOut_": {
         "properties": {
           "items": {
@@ -42219,6 +42919,27 @@
       },
       "PanelAppealOutput": {
         "properties": {
+          "deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "default": false
+          },
+          "reaction_time_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Reaction Time Seconds"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -42272,6 +42993,24 @@
               "null"
             ],
             "title": "Decision Reason"
+          },
+          "dispute_action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DisputeAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Reviewer Id"
           },
           "source_actor_id": {
             "type": [
@@ -43087,6 +43826,7 @@
               "affiliation_headman_available",
               "affiliation_required",
               "affiliation_state_conflict",
+              "appeal_action_invalid",
               "appeal_decided",
               "appeal_exists",
               "bad_request",

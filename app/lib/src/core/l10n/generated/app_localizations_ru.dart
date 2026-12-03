@@ -1678,6 +1678,30 @@ class AppLocalizationsRu extends AppLocalizations {
       'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.';
 
   @override
+  String get notificationSettingsThisDevice => 'На этом устройстве';
+
+  @override
+  String get notificationSettingsPushConsent => 'Содержимое push-уведомлений';
+
+  @override
+  String get notificationSettingsPushConsentDescription =>
+      'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.';
+
+  @override
+  String get notificationSettingsMutedChats => 'Отключённые чаты';
+
+  @override
+  String get notificationSettingsMutedChatsEmpty => 'Нет отключённых чатов';
+
+  @override
+  String get notificationSettingsMutedChatsDescription =>
+      'Здесь появятся чаты, для которых вы отключите уведомления.';
+
+  @override
+  String get notificationSettingsMutedChatsFailed =>
+      'Не удалось загрузить отключённые чаты';
+
+  @override
   String get notificationSettingsTitle => 'Настройки уведомлений';
 
   @override
@@ -1698,7 +1722,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get notificationSettingsQuietDescription =>
-      'В тихие часы вне приложения приходят только важные уведомления.';
+      'Важные уведомления включённых типов могут приходить и в тихие часы.';
 
   @override
   String get notificationSettingsQuietEnabled => 'Включить тихие часы';
@@ -1724,11 +1748,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Укажите разное время начала и окончания.';
 
   @override
-  String get notificationSettingsTypes => 'Типы уведомлений';
+  String get notificationSettingsTypes => 'Каналы доставки';
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.';
+      'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.';
 
   @override
   String get notificationSettingsSave => 'Сохранить изменения';

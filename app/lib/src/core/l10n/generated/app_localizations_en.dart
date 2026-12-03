@@ -1684,6 +1684,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Push notifications are blocked by Android. Allow Campus notifications in your device settings.';
 
   @override
+  String get notificationSettingsThisDevice => 'This device';
+
+  @override
+  String get notificationSettingsPushConsent => 'Push notification content';
+
+  @override
+  String get notificationSettingsPushConsentDescription =>
+      'Without consent to transfer notification text, Android push omits names and message text.';
+
+  @override
+  String get notificationSettingsMutedChats => 'Muted chats';
+
+  @override
+  String get notificationSettingsMutedChatsEmpty => 'No muted chats';
+
+  @override
+  String get notificationSettingsMutedChatsDescription =>
+      'Chats appear here when you mute them.';
+
+  @override
+  String get notificationSettingsMutedChatsFailed =>
+      'Could not load muted chats';
+
+  @override
   String get notificationSettingsTitle => 'Notification settings';
 
   @override
@@ -1704,7 +1728,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsQuietDescription =>
-      'During quiet hours, only important notifications are delivered outside the app.';
+      'Important notifications from enabled types can still arrive during quiet hours.';
 
   @override
   String get notificationSettingsQuietEnabled => 'Enable quiet hours';
@@ -1730,11 +1754,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose different start and end times.';
 
   @override
-  String get notificationSettingsTypes => 'Notification types';
+  String get notificationSettingsTypes => 'Delivery channels';
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Choose what to receive outside the app. The in-app inbox still shows all notifications.';
+      'Choose which types can send Android push. These preferences apply across your account.';
 
   @override
   String get notificationSettingsSave => 'Save changes';

@@ -3056,6 +3056,48 @@ abstract class AppLocalizations {
   /// **'Push-уведомления отключены в системе. Разрешите уведомления для «Кампуса» в настройках устройства.'**
   String get notificationSettingsPushBlocked;
 
+  /// No description provided for @notificationSettingsThisDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этом устройстве'**
+  String get notificationSettingsThisDevice;
+
+  /// No description provided for @notificationSettingsPushConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Содержимое push-уведомлений'**
+  String get notificationSettingsPushConsent;
+
+  /// No description provided for @notificationSettingsPushConsentDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.'**
+  String get notificationSettingsPushConsentDescription;
+
+  /// No description provided for @notificationSettingsMutedChats.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключённые чаты'**
+  String get notificationSettingsMutedChats;
+
+  /// No description provided for @notificationSettingsMutedChatsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет отключённых чатов'**
+  String get notificationSettingsMutedChatsEmpty;
+
+  /// No description provided for @notificationSettingsMutedChatsDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь появятся чаты, для которых вы отключите уведомления.'**
+  String get notificationSettingsMutedChatsDescription;
+
+  /// No description provided for @notificationSettingsMutedChatsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить отключённые чаты'**
+  String get notificationSettingsMutedChatsFailed;
+
   /// No description provided for @notificationSettingsTitle.
   ///
   /// In ru, this message translates to:
@@ -3095,7 +3137,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsQuietDescription.
   ///
   /// In ru, this message translates to:
-  /// **'В тихие часы вне приложения приходят только важные уведомления.'**
+  /// **'Важные уведомления включённых типов могут приходить и в тихие часы.'**
   String get notificationSettingsQuietDescription;
 
   /// No description provided for @notificationSettingsQuietEnabled.
@@ -3137,13 +3179,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsTypes.
   ///
   /// In ru, this message translates to:
-  /// **'Типы уведомлений'**
+  /// **'Каналы доставки'**
   String get notificationSettingsTypes;
 
   /// No description provided for @notificationSettingsTypesDescription.
   ///
   /// In ru, this message translates to:
-  /// **'Выберите, какие уведомления получать вне приложения. В приложении по-прежнему видны все уведомления.'**
+  /// **'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.'**
   String get notificationSettingsTypesDescription;
 
   /// No description provided for @notificationSettingsSave.

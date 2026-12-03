@@ -757,6 +757,13 @@ class Settings(BaseSettings):
             " a case overdue after it."
         ),
     )
+    auto_hide_target_time: timedelta = Field(
+        default=timedelta(hours=24), gt=timedelta(0)
+    )
+    complaint_target_time: timedelta = Field(
+        default=timedelta(hours=72), gt=timedelta(0)
+    )
+    appeal_target_time: timedelta = Field(default=timedelta(hours=72), gt=timedelta(0))
     # Complaints and the weighted hiding (#91, appendix 4). A complainant's
     # weight is scale * (confirmed + prior_confirmed) / (reviewed +
     # prior_reviewed), bounded by the maximum; with the defaults it is
