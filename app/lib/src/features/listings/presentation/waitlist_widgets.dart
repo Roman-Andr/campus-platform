@@ -238,6 +238,7 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   bool busy = false;
   String? error;
   bool _trustRejected = false;
+  bool _offerStale = false;
 
   DateTime get _now => (widget.now ?? clock.now)();
 
@@ -254,9 +255,11 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   @override
   void didUpdateWidget(PlaceOfferCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.entry.id != widget.entry.id) {
+    if (oldWidget.entry.id != widget.entry.id ||
+        oldWidget.entry.offerRevision != widget.entry.offerRevision) {
       error = null;
       _trustRejected = false;
+      _offerStale = false;
     }
     if (oldWidget.entry.status != widget.entry.status ||
         oldWidget.entry.offerExpiresAt != widget.entry.offerExpiresAt) {
@@ -284,9 +287,13 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
     setState(() {
       error = null;
       _trustRejected = false;
+      _offerStale = false;
     });
     ref
       ..invalidate(myWaitlistEntryProvider(widget.entry.listingId))
+      ..invalidate(
+        waitlistEntryByIdProvider((widget.entry.listingId, widget.entry.id)),
+      )
       ..invalidate(myWaitlistProvider)
       ..invalidate(listingProvider(widget.entry.listingId));
   }
@@ -321,10 +328,20 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
       if (mounted) {
         setState(() {
           error = waitlistFailureMessage(context.l10n, e);
-          if (ApiFailure.from(e) case ProblemFailure(
-            code: ProblemCodeKnown(value: ProblemCodeValue.trustThreshold),
-          )) {
-            _trustRejected = true;
+          switch (ApiFailure.from(e)) {
+            case ProblemFailure(
+              code: ProblemCodeKnown(value: ProblemCodeValue.trustThreshold),
+            ):
+              _trustRejected = true;
+            case ProblemFailure(
+              code: ProblemCodeKnown(
+                value: ProblemCodeValue.listingOfferMissing ||
+                    ProblemCodeValue.listingOfferExpired,
+              ),
+            ):
+              _offerStale = true;
+            default:
+              break;
           }
         });
       }
@@ -337,6 +354,10 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final position = widget.entry.position;
+    final revision = widget.entry.offerRevision;
+    final reply = revision == null
+        ? null
+        : WaitlistOfferReply(entryId: widget.entry.id, offerRevision: revision);
     final online = ref.watch(networkStatusProvider);
     final listingId = widget.entry.listingId;
     return Card(
@@ -383,13 +404,16 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
                 tone: NoticeTone.warning,
               ),
             const SizedBox(height: CampusSpace.sm),
-            if (_expired || _trustRejected)
+            if (_expired || _trustRejected || _offerStale)
               TextButton(
                 key: Key('offer-refresh-$listingId'),
                 onPressed: _refresh,
                 child: Text(l.waitlistRefresh),
               ),
-            if (!_expired && widget.allowChanges) ...[
+            if (!_expired &&
+                !_offerStale &&
+                widget.allowChanges &&
+                reply != null) ...[
               if (!_trustRejected)
                 BusyAction(
                   key: Key('offer-accept-$listingId'),
@@ -402,7 +426,10 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
                             await ref
                                 .read(campusApiProvider)
                                 .listings
-                                .acceptPlaceOffer(listingId: listingId);
+                                .acceptPlaceOffer(
+                                  listingId: listingId,
+                                  body: reply,
+                                );
                           },
                           l.offerConfirmed,
                           widget.onAccepted,
@@ -417,7 +444,10 @@ class _PlaceOfferCardState extends ConsumerState<PlaceOfferCard> {
                           await ref
                               .read(campusApiProvider)
                               .listings
-                              .declinePlaceOffer(listingId: listingId);
+                              .declinePlaceOffer(
+                                listingId: listingId,
+                                body: reply,
+                              );
                         },
                         l.offerDeclined,
                         widget.onDeclined,

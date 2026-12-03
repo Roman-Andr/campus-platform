@@ -61,6 +61,7 @@ Map<String, Object?> waitlistJson({
   'offered_at': status == 'offered' && expires != null
       ? expires.subtract(const Duration(hours: 2)).toIso8601String()
       : null,
+  'offer_revision': expires == null ? null : 'revision-1',
   'offer_expires_at': expires?.toIso8601String(),
   'interaction_id': null,
   'created_at': '2026-11-14T00:00:00Z',
@@ -159,6 +160,7 @@ Map<String, Object?> interactionCancellationJson({
 }) => {
   'allowed': allowed,
   'late': late,
+  'reason_max_length': 500,
   'requires_approval': requiresApproval,
   'starts_at': startsAt,
 };

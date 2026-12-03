@@ -22,6 +22,7 @@ import '../application/no_show.dart';
 import '../domain/event.dart' show EventSeatStatus;
 import '../domain/no_show.dart';
 import 'event_screen.dart' show EventSummary;
+import 'interaction_form_fields.dart';
 import 'listings_screens.dart' show listingFailureMessage;
 
 /// Route of the no-show result of the event [listingId].
@@ -83,6 +84,8 @@ class EventNoShowScreen extends ConsumerStatefulWidget {
 class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
     with WidgetsBindingObserver {
   final _keys = MutationKeys();
+  final _voteForm = GlobalKey<FormState>();
+  final _reason = TextEditingController();
   Timer? _ticker;
   bool _busy = false;
   String? _error;
@@ -103,6 +106,7 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _reason.dispose();
     super.dispose();
   }
 
@@ -125,15 +129,21 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
 
   Future<void> _vote() async {
     final l = context.l10n;
-    if (_busy) return;
-    const intent = 'event-no-show-vote';
+    if (_busy || !(_voteForm.currentState?.validate() ?? false)) return;
+    final reason = _reason.text.trim();
+    final intent = 'event-no-show-vote:$reason';
     setState(() {
       _busy = true;
       _error = null;
       _message = null;
     });
     try {
-      await ref.read(_provider.notifier).vote(idempotencyKey: _keys.of(intent));
+      await ref
+          .read(_provider.notifier)
+          .vote(
+            reason: reason.isEmpty ? null : reason,
+            idempotencyKey: _keys.of(intent),
+          );
       _keys.done(intent);
       if (!mounted) return;
       setState(() => _message = l.eventNoShowVotedDone);
@@ -363,16 +373,45 @@ class _EventNoShowScreenState extends ConsumerState<EventNoShowScreen>
   Widget _participant(EventNoShowOutput state, EventNoShowPhase phase) {
     final l = context.l10n;
     if (state.voted) {
-      return Text(l.eventNoShowVoted, key: const Key('event-no-show-voted'));
+      final reason = state.ownVoteReason;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CampusSpace.sm,
+        children: [
+          Text(l.eventNoShowVoted, key: const Key('event-no-show-voted')),
+          if (reason != null) Text(l.noShowMarkReason(reason)),
+        ],
+      );
     }
     if (!state.canVote || phase != EventNoShowPhase.open) {
       return Text(l.eventNoShowNoVote, key: const Key('event-no-show-no-vote'));
     }
-    return BusyAction(
-      key: const Key('event-no-show-vote'),
-      onPressed: _vote,
-      busy: _busy,
-      label: l.eventNoShowVoteAction,
+    return Form(
+      key: _voteForm,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CampusSpace.sm,
+        children: [
+          InteractionReasonField(
+            fieldKey: const Key('event-no-show-vote-reason'),
+            controller: _reason,
+            enabled: !_busy,
+            maxLength: state.voteReasonMaxLength,
+            label: l.eventNoShowOptionalReason,
+            hint: l.eventNoShowReasonVisibility,
+            validator: (value) =>
+                (value ?? '').trim().runes.length > state.voteReasonMaxLength
+                ? l.listingCancelReasonTooLong(state.voteReasonMaxLength)
+                : null,
+          ),
+          BusyAction(
+            key: const Key('event-no-show-vote'),
+            onPressed: _vote,
+            busy: _busy,
+            label: l.eventNoShowVoteAction,
+          ),
+        ],
+      ),
     );
   }
 }

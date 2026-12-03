@@ -38,6 +38,8 @@ String? notificationRoute(String type, Map<String, Object?> data) {
   if (listingId is! String || listingId.isEmpty) return null;
   final listing = '/listings/${Uri.encodeComponent(listingId)}';
   final entryId = data['entry_id'];
+  final revision = data['offer_revision'];
+  final expires = data['offer_expires_at'];
   final interactionId = data['interaction_id'];
   final interaction = interactionId is String && interactionId.isNotEmpty
       ? '$listing/interactions/${Uri.encodeComponent(interactionId)}'
@@ -46,6 +48,10 @@ String? notificationRoute(String type, Map<String, Object?> data) {
     'listing.offer' => AppRoutes.placeOfferOf(
       listingId,
       entryId: entryId is String && entryId.isNotEmpty ? entryId : null,
+      revision: revision is String && revision.isNotEmpty ? revision : null,
+      expiresAt: revision is! String && expires is String
+          ? DateTime.tryParse(expires)
+          : null,
     ),
     'listing.activity' ||
     'listing.cancelled' ||

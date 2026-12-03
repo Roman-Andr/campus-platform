@@ -226,7 +226,7 @@ void main() {
         if (options.path.endsWith('/token/refresh')) {
           return jsonBody(200, tokensJson(1));
         }
-        if (options.path.endsWith('/waitlist/me')) {
+        if (options.path.endsWith('/waitlist/entries/entry-1')) {
           return jsonBody(
             200,
             waitlistJson(
@@ -252,7 +252,11 @@ void main() {
       container
           .read(appRouterProvider)
           .push(
-            notificationRoute('listing.offer', {'listing_id': 'listing-1'})!,
+            notificationRoute('listing.offer', {
+              'listing_id': 'listing-1',
+              'entry_id': 'entry-1',
+              'offer_revision': 'revision-1',
+            })!,
           ),
     );
     await tester.pumpAndSettle();
@@ -263,6 +267,75 @@ void main() {
     expect(find.byKey(const Key('offer-accept-listing-1')), findsOneWidget);
     expect(find.byKey(const Key('offer-decline-listing-1')), findsOneWidget);
   });
+
+  for (final (status, revision, message) in [
+    ('claimed', 'old', 'Offer accepted'),
+    ('declined', 'old', 'Offer declined.'),
+    ('expired', 'old', 'The offer has expired.'),
+    ('removed', 'old', 'The place offer was withdrawn.'),
+    ('waiting', 'old', 'The place offer was withdrawn.'),
+    ('offered', 'new', 'The place offer was withdrawn.'),
+  ]) {
+    testWidgets('notification shows the outcome of $status ($revision)', (
+      tester,
+    ) async {
+      english(tester);
+      final server = FakeHttpAdapter(feed: pageJson([]))
+        ..route((options) {
+          if (options.path.endsWith('/token/refresh')) {
+            return jsonBody(200, tokensJson(1));
+          }
+          if (options.path.endsWith('/waitlist/entries/entry-1')) {
+            return jsonBody(200, {
+              ...waitlistJson(
+                status: status,
+                expires: clock.now().add(const Duration(hours: 1)),
+              ),
+              'offered_at': '2026-11-14T00:00:00Z',
+              'offer_revision': revision,
+              'interaction_id': status == 'claimed' ? 'interaction-1' : null,
+            });
+          }
+          if (options.path == '/api/v1/listings/listing-1') {
+            return jsonBody(200, listingJson(author: 'other'));
+          }
+          if (options.path.endsWith('/interactions/interaction-1')) {
+            return jsonBody(200, interactionJson());
+          }
+          return jsonBody(200, pageJson([]));
+        });
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(),
+        adapter: server,
+      );
+      final router = container.read(appRouterProvider);
+      unawaited(
+        router.push(
+          notificationRoute('listing.offer', {
+            'listing_id': 'listing-1',
+            'entry_id': 'entry-1',
+            'offer_revision': 'old',
+          })!,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Confirm'), findsNothing);
+      expect(find.text('Decline'), findsNothing);
+      final viewInteraction = find.text('View interaction');
+      if (status == 'claimed') {
+        await tester.tap(viewInteraction);
+        await tester.pumpAndSettle();
+        expect(
+          router.state.uri.path,
+          '/listings/listing-1/interactions/interaction-1',
+        );
+      } else {
+        expect(viewInteraction, findsNothing);
+      }
+    });
+  }
 
   testWidgets('My shows place offers and queues with the own place', (
     tester,
@@ -339,19 +412,15 @@ void main() {
 
   testWidgets('confirm and decline send the offer actions', (tester) async {
     english(tester);
-    var accepted = false;
-    var declined = false;
     final server = FakeHttpAdapter()
       ..route((options) {
         if (options.path.endsWith('/token/refresh')) {
           return jsonBody(200, tokensJson(1));
         }
         if (options.path.endsWith('/offer/accept')) {
-          accepted = true;
           return jsonBody(201, interactionJson());
         }
         if (options.path.endsWith('/offer/decline')) {
-          declined = true;
           return jsonBody(200, waitlistJson(status: 'declined'));
         }
         return problemBody(404, 'not_found');
@@ -378,7 +447,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('offer-accept-listing-1')));
     await tester.pumpAndSettle();
-    expect(accepted, isTrue);
+    const expectedReply = {
+      'entry_id': 'entry-1',
+      'offer_revision': 'revision-1',
+    };
+    expect(
+      server.sent.singleWhere((r) => r.path.endsWith('/offer/accept')).json,
+      expectedReply,
+    );
     expect(
       find.text('Offer confirmed. The application is waiting for the author.'),
       findsOneWidget,
@@ -386,6 +462,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('offer-decline-listing-1')));
     await tester.pumpAndSettle();
-    expect(declined, isTrue);
+    expect(
+      server.sent.singleWhere((r) => r.path.endsWith('/offer/decline')).json,
+      expectedReply,
+    );
   });
 }
