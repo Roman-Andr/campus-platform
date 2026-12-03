@@ -316,6 +316,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
 
     return ListingDetailLayout(
       appBar: AppBar(
+        leading: listingBackButton(context),
         centerTitle: true,
         title: Text(l.itemDetailTitle),
         actions: [

@@ -5640,6 +5640,42 @@
       }
     }
   },
+  "listingPanePrompt": "Выберите объявление, чтобы посмотреть подробности",
+  "@listingPanePrompt": {
+    "description": "listingPanePrompt"
+  },
+  "chatPanePrompt": "Выберите чат, чтобы посмотреть сообщения",
+  "@chatPanePrompt": {
+    "description": "chatPanePrompt"
+  },
+  "keyboardHelpTitle": "Горячие клавиши",
+  "@keyboardHelpTitle": {
+    "description": "keyboardHelpTitle"
+  },
+  "keyboardMove": "Перевести фокус вперёд или назад",
+  "@keyboardMove": {
+    "description": "keyboardMove"
+  },
+  "keyboardActivate": "Активировать элемент в фокусе",
+  "@keyboardActivate": {
+    "description": "keyboardActivate"
+  },
+  "keyboardActivateKeys": "Enter или пробел",
+  "@keyboardActivateKeys": {
+    "description": "keyboardActivateKeys"
+  },
+  "keyboardDismiss": "Закрыть диалог или панель",
+  "@keyboardDismiss": {
+    "description": "keyboardDismiss"
+  },
+  "keyboardSearch": "Поиск в ленте, каталоге или чатах",
+  "@keyboardSearch": {
+    "description": "keyboardSearch"
+  },
+  "keyboardCreateKeys": "Ctrl+Alt+N",
+  "@keyboardCreateKeys": {
+    "description": "keyboardCreateKeys"
+  },
   "listingKindLostAndFound": "Бюро находок",
   "@listingKindLostAndFound": {},
   "lostFoundLost": "Я потерял",

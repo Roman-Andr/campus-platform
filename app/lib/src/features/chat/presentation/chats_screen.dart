@@ -13,6 +13,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/router/campus_shortcuts.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/chat_access.dart';
 import '../application/chats.dart';
@@ -23,14 +24,18 @@ import 'chat_row.dart';
 
 /// The dialogs of the signed-in user, the most recently active first.
 class ChatsScreen extends ConsumerStatefulWidget {
-  const ChatsScreen({super.key});
+  const ChatsScreen({this.initialScrollOffset = 0, super.key});
+
+  final double initialScrollOffset;
 
   @override
   ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
 }
 
 class _ChatsScreenState extends ConsumerState<ChatsScreen> {
-  final _scroll = ScrollController();
+  late final _scroll = ScrollController(
+    initialScrollOffset: widget.initialScrollOffset,
+  );
   bool _loadingMore = false;
   bool _moreFailed = false;
   Object? _refreshError;
@@ -85,7 +90,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   }
 
   Future<void> _open(String chatId) async {
-    await context.push(AppRoutes.chatOf(chatId));
+    await context.push(
+      AppRoutes.chatOf(chatId),
+      extra: _scroll.hasClients ? _scroll.offset : null,
+    );
     if (mounted) await _refresh();
   }
 
@@ -117,7 +125,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final error = dialogs.error ?? _refreshError;
     final state = dialogs.value;
     final hidesContent = _hidesContent(error);
-    void openSearch() => context.push(AppRoutes.chatSearch);
+    void openSearch() {
+      if (GoRouterState.of(context).uri.path == AppRoutes.chatSearch) return;
+      unawaited(
+        context.push<void>(
+          AppRoutes.chatSearch,
+          extra: _scroll.hasClients ? _scroll.offset : null,
+        ),
+      );
+    }
 
     final Widget body;
     if (error != null && (state == null || hidesContent)) {
@@ -180,28 +196,32 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final titleHeight =
         MediaQuery.textScalerOf(context).scale(titleStyle.fontSize!) *
         (titleStyle.height ?? 1.3);
-    return Scaffold(
-      appBar: AppBar(
-        foregroundColor: CampusColors.of(context).ink,
-        toolbarHeight: math.max(kToolbarHeight, titleHeight + CampusSpace.md),
-        title: Text(l10n.chatsTitle, style: titleStyle),
-        actions: [
-          IconButton(
-            key: const Key('chats-assistant'),
-            tooltip: l10n.assistantOpen,
-            onPressed: () => context.push(AppRoutes.assistant),
-            icon: const Icon(Icons.auto_awesome_outlined),
-          ),
-          if (state == null || hidesContent)
+    return SearchShortcuts(
+      onSearch: openSearch,
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          foregroundColor: CampusColors.of(context).ink,
+          toolbarHeight: math.max(kToolbarHeight, titleHeight + CampusSpace.md),
+          title: Text(l10n.chatsTitle, style: titleStyle),
+          actions: [
             IconButton(
-              key: const Key('chats-search'),
-              tooltip: l10n.chatSearchTitle,
-              onPressed: openSearch,
-              icon: const Icon(Icons.search),
+              key: const Key('chats-assistant'),
+              tooltip: l10n.assistantOpen,
+              onPressed: () => context.push(AppRoutes.assistant),
+              icon: const Icon(Icons.auto_awesome_outlined),
             ),
-        ],
+            if (state == null || hidesContent)
+              IconButton(
+                key: const Key('chats-search'),
+                tooltip: l10n.chatSearchTitle,
+                onPressed: openSearch,
+                icon: const Icon(Icons.search),
+              ),
+          ],
+        ),
+        body: body,
       ),
-      body: body,
     );
   }
 }
