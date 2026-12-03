@@ -70,7 +70,11 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
 
   return (
     <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ alignItems: { sm: 'center' } }}
+      >
         <TextField
           label={t('ra.action.search')}
           value={search}
@@ -169,8 +173,7 @@ export function ReferenceDataPage() {
         component="nav"
         aria-label={t('app.referenceData.title')}
         direction="row"
-        gap={1}
-        flexWrap="wrap"
+        sx={{ gap: 1, flexWrap: 'wrap' }}
       >
         {kinds.map((item) => (
           <Button
