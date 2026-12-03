@@ -1700,6 +1700,72 @@ abstract class AppLocalizations {
   /// **'Загружаем категории…'**
   String get itemEditorLoadingCategories;
 
+  /// Action that discards the saved local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить локальный черновик'**
+  String get itemDraftDiscard;
+
+  /// Confirmation before discarding a saved local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик и его фотографии с этого устройства?'**
+  String get itemDraftDiscardBody;
+
+  /// Action that stores the item draft on this device.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить на устройстве'**
+  String get itemDraftSaveLocal;
+
+  /// Where a saved local item draft can be reopened.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик хранится на этом устройстве. Чтобы вернуться к нему, выберите тот же формат вещи в меню «Создать».'**
+  String get itemDraftOnDevice;
+
+  /// Item editor actions that need network access.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновик можно сохранить на устройстве. Для сохранения в Кампусе, загрузки фото и публикации нужна сеть.'**
+  String get itemDraftOffline;
+
+  /// Status of a photo stored on the device before upload.
+  ///
+  /// In ru, this message translates to:
+  /// **'На устройстве'**
+  String get itemDraftLocalPhoto;
+
+  /// Error while opening a local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть черновик на этом устройстве.'**
+  String get itemDraftReadFailed;
+
+  /// Error while writing a local item draft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить черновик на этом устройстве.'**
+  String get itemDraftWriteFailed;
+
+  /// Action that repeats an unconfirmed item save.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить сохранение в Кампусе'**
+  String get itemDraftRetryServer;
+
+  /// Notice for an item save that can still be retried.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кампус пока не подтвердил последнее сохранение. Повторите запрос, чтобы узнать результат и завершить сохранение.'**
+  String get itemDraftRetryPending;
+
+  /// Notice after the safe retry window has expired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось вовремя подтвердить последнее сохранение. Проверьте наличие вещи в «Моих объявлениях».'**
+  String get itemDraftRetryExpired;
+
   /// Item editor: Offline.
   ///
   /// In ru, this message translates to:

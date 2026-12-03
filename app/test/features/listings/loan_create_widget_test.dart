@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/listings/application/loan_config.dart';
 import 'package:campus/src/features/listings/domain/loan.dart';
@@ -227,7 +228,7 @@ void main() {
         return jsonBody(201, loanListingJson(days: body['loan_days']! as int));
       },
     );
-    await openLoanForm(tester, server);
+    final container = await openLoanForm(tester, server);
     await fillForm(tester);
 
     await tester.ensureVisible(find.text('Publish'));
@@ -243,7 +244,11 @@ void main() {
     );
     expect(attempts, 4);
 
-    await tester.tap(find.text('Publish'));
+    container.read(networkStatusProvider.notifier).reachable();
+    await tester.pumpAndSettle();
+    final retry = find.text('Retry saving to Campus');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pumpAndSettle();
 
     expect(attempts, 5);

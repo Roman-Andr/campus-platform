@@ -10,7 +10,7 @@ import '../../../core/photos/photo_upload.dart';
 
 part 'listing_photo_draft.g.dart';
 
-enum PhotoSlotPhase { uploading, processing, ready, rejected, failed }
+enum PhotoSlotPhase { local, uploading, processing, ready, rejected, failed }
 
 /// One photo of the listing form: a local file being uploaded or a photo
 /// already attached on the server.
@@ -114,7 +114,29 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
     ];
   }
 
-  Future<PhotoAddResult> add(List<XFile> files) async {
+  void restoreLocal(Iterable<({String name, Uint8List bytes})> photos) {
+    state = [
+      for (final photo in photos)
+        PhotoSlot(
+          key: _next++,
+          phase: PhotoSlotPhase.local,
+          name: photo.name,
+          bytes: photo.bytes,
+        ),
+    ];
+  }
+
+  Future<void> uploadLocal() async {
+    await Future.wait([
+      for (final slot in state)
+        if (slot.phase == PhotoSlotPhase.local) _retry(slot),
+    ]);
+  }
+
+  Future<PhotoAddResult> add(
+    List<XFile> files, {
+    bool deferUpload = false,
+  }) async {
     final config = ref.read(photoConfigProvider);
     final tooLarge = <String>[];
     final accepted = <PhotoSlot>[];
@@ -133,7 +155,7 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
       accepted.add(
         PhotoSlot(
           key: _next++,
-          phase: PhotoSlotPhase.uploading,
+          phase: deferUpload ? PhotoSlotPhase.local : PhotoSlotPhase.uploading,
           name: file.name,
           bytes: await file.readAsBytes(),
         ),
@@ -141,8 +163,10 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
       if (!ref.mounted) return const PhotoAddResult();
     }
     state = [...state, ...accepted];
-    for (final slot in accepted) {
-      unawaited(_upload(slot));
+    if (!deferUpload) {
+      for (final slot in accepted) {
+        unawaited(_upload(slot));
+      }
     }
     return PhotoAddResult(overLimit: overLimit, tooLarge: tooLarge);
   }
@@ -150,6 +174,10 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
   void retry(int key) {
     final slot = _slot(key);
     if (slot == null || slot.bytes == null || slot.busy) return;
+    unawaited(_retry(slot));
+  }
+
+  Future<void> _retry(PhotoSlot slot) {
     final fresh = PhotoSlot(
       key: slot.key,
       phase: PhotoSlotPhase.uploading,
@@ -157,7 +185,7 @@ class ListingPhotoDraft extends _$ListingPhotoDraft {
       bytes: slot.bytes,
     );
     _replace(fresh);
-    unawaited(_upload(fresh));
+    return _upload(fresh);
   }
 
   void remove(int key) {
