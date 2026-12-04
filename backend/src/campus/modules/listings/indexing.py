@@ -1,7 +1,5 @@
 """Build and refresh listing vectors through the AI gateway."""
 
-from collections.abc import Sequence
-from math import hypot, isfinite
 from typing import Annotated
 from uuid import UUID
 
@@ -17,10 +15,9 @@ from campus.core.jobs import JobInfo
 from campus.core.outbox import add_message, outbox_handlers
 from campus.core.tasks import WorkerResources, task
 from campus.core.web import ProblemError
-from campus.modules.ai import AiGateway
+from campus.modules.ai import AiGateway, embedding_model, index_vector
 from campus.modules.identity import ai_provider_granted
 from campus.modules.listings.embedding_models import (
-    INDEX_DIMENSIONS,
     ListingEmbedding,
     ListingEmbeddingState,
     listing_text_hash,
@@ -32,19 +29,6 @@ logger = structlog.get_logger(__name__)
 
 INDEX_TOPIC = "listing.index_embedding"
 REINDEX_TASK = "campus.listings.refresh_embeddings"
-
-
-def embedding_model(settings: Settings) -> str:
-    return settings.ai_embedding_model.strip() if settings.ai_model.strip() else ""
-
-
-def index_vector(vector: Sequence[float]) -> list[float] | None:
-    if not 0 < len(vector) <= INDEX_DIMENSIONS:
-        return None
-    norm = hypot(*vector)
-    if not isfinite(norm) or norm == 0:
-        return None
-    return [value / norm for value in vector] + [0.0] * (INDEX_DIMENSIONS - len(vector))
 
 
 def queue_embedding(session: AsyncSession, listing: Listing, action: str) -> None:
