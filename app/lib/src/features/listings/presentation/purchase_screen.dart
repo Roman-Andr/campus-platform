@@ -246,7 +246,7 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
     final scopeAvailable =
         scopes.contains(_scope) && _draftScope.matches(user, _scope);
     final employee = user?.accountType == UserOutputAccountType.employee;
-    final categories = ref.watch(listingCategoriesProvider);
+    final categories = ref.watch(nonFoodListingCategoriesProvider);
     final timezone = user?.cityTimezone ?? draftTimezone ?? 'UTC';
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);

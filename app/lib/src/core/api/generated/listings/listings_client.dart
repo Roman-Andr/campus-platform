@@ -54,6 +54,9 @@ import 'models/page_waitlist_entry_output.dart'
 import 'models/payment_decision_input.dart' as models show PaymentDecisionInput;
 import 'models/payment_state_output.dart' as models show PaymentStateOutput;
 import 'models/publication_input.dart' as models show PublicationInput;
+import 'models/publish_listing_request.dart'
+    as models
+    show PublishListingRequest;
 import 'models/purchase_composition.dart' as models show PurchaseComposition;
 import 'models/purchase_edit.dart' as models show PurchaseEdit;
 import 'models/purchase_input.dart' as models show PurchaseInput;
@@ -1660,6 +1663,7 @@ class ListingsClient {
     CancelToken? cancelToken,
     Options? options,
     required String listingId,
+    models.PublishListingRequest? body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
       throw ArgumentError('Invalid path segment.');
@@ -1668,12 +1672,19 @@ class ListingsClient {
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/listings/" + Uri.encodeComponent(listingId) + "/publish",
       options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.ListingOutput.fromJson(response.data as Map<String, Object?>);

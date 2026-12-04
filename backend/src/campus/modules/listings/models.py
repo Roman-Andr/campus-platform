@@ -189,6 +189,9 @@ class LoanStage(StrEnum):
     ISSUED = "issued"
 
 
+FOOD_CATEGORY_ID = UUID("b2161bc5-e184-4d5f-8f90-6f49f21d2ef5")
+
+
 class Category(ReferenceVersion, LocalizedName, Entity):
     """Stable localized listing categories, managed by the reference API."""
 
@@ -206,6 +209,10 @@ class Listing(Entity):
 
     __tablename__ = "listing"
     __table_args__ = (
+        CheckConstraint(
+            f"category_id <> '{FOOD_CATEGORY_ID}' OR kind = 'giveaway'",
+            name="food_category_kind",
+        ),
         CheckConstraint(
             "points_duration_minutes IS NULL OR (kind IN ('help', 'skill') "
             "AND points_duration_minutes > 0 AND points_duration_minutes % 30 = 0)",
@@ -415,6 +422,14 @@ class Listing(Entity):
         if "lost_and_found" in inspect(self).unloaded:
             return None
         return self.lost_and_found
+
+    @property
+    def is_food(self) -> bool:
+        return self.category_id == FOOD_CATEGORY_ID
+
+    @property
+    def food_deadline(self) -> datetime | None:
+        return self.expires_at if self.is_food else None
 
     @property
     def is_document_notice(self) -> bool:

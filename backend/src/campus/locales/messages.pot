@@ -308,6 +308,9 @@ msgstr ""
 msgid "Choose a free slot or join the waitlist for an occupied slot."
 msgstr ""
 
+msgid "Choose a future deadline within the configured food lifetime."
+msgstr ""
+
 msgid "Choose a listing category."
 msgstr ""
 
@@ -541,6 +544,9 @@ msgid "Invalid dispute attachments"
 msgstr ""
 
 msgid "Invalid dispute reason"
+msgstr ""
+
+msgid "Invalid food availability deadline"
 msgstr ""
 
 msgid "Invalid help deadline"
@@ -1220,6 +1226,9 @@ msgstr ""
 msgid "The evidence photo could not be retrieved. Try again later."
 msgstr ""
 
+msgid "The food offer expired and the reservation was cancelled."
+msgstr ""
+
 msgid ""
 "The help request must expire in the future and within the listing "
 "lifetime."
@@ -1311,6 +1320,9 @@ msgid "The meeting has been rescheduled."
 msgstr ""
 
 msgid "The meeting is scheduled."
+msgstr ""
+
+msgid "The meeting must take place by the food availability deadline."
 msgstr ""
 
 msgid ""

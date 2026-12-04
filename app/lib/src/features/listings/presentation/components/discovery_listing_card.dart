@@ -13,6 +13,7 @@ import '../../domain/purchase.dart';
 import '../../domain/skills.dart';
 import '../listing_photos.dart';
 import '../status_labels.dart';
+import 'food_time_left.dart';
 
 class DiscoveryListingCard extends StatelessWidget {
   const DiscoveryListingCard({
@@ -124,6 +125,11 @@ class DiscoveryListingCard extends StatelessWidget {
               ? typography.bodySmall?.copyWith(color: colors.onSurfaceVariant)
               : typography.bodySmall,
         ),
+        if (item.expiresAt case final deadline?
+            when item.isFood &&
+                (item.status == ListingStatus.active ||
+                    item.status == ListingStatus.busy))
+          FoodTimeLeft(deadline, style: typography.bodySmall),
       ],
     );
     return LayoutBuilder(

@@ -544,6 +544,7 @@ class Settings(BaseSettings):
     )
     calendar_web_app_url: AnyHttpUrl | None = None
 
+    food_lifetime_minutes: int = Field(default=24 * 60, gt=0)
     listing_lifetime: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     listing_archive_retention: timedelta = Field(
         default=timedelta(days=365),

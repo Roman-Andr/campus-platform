@@ -33,6 +33,7 @@ import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
 import 'collective_listing_screen.dart';
+import 'components/food_publication_fields.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
@@ -881,6 +882,15 @@ class ListingOwnerActions extends ConsumerWidget {
                     (user?.accountType == UserOutputAccountType.employee &&
                         item.audience == Audience.community))));
     final draft = item.status == ListingStatus.draft;
+    final canRepublish = draft || item.status == ListingStatus.expired;
+    final foodLimit = item.isFood && canRepublish
+        ? ref
+              .watch(listingCategoriesProvider)
+              .value
+              ?.where((category) => category.id == item.categoryId)
+              .firstOrNull
+              ?.foodLifetimeMinutes
+        : null;
     final editExchange =
         item.kind == 'exchange' &&
         (item.status == ListingStatus.active ||
@@ -900,22 +910,34 @@ class ListingOwnerActions extends ConsumerWidget {
             ),
             child: Text(draft ? l.listingEditDraft : l.itemEditorEdit),
           ),
-        if ((item.status == ListingStatus.draft ||
-                item.status == ListingStatus.expired) &&
-            (!hideUnavailable || canPublish))
+        if (canRepublish && (!hideUnavailable || canPublish))
           ListingAction(
-            enabled: canPublish,
+            enabled: canPublish && (!item.isFood || foodLimit != null),
             label: item.status == ListingStatus.draft
                 ? l.listingPublish
                 : l.listingRepublish,
             run: () async {
+              final FoodPublicationInput? body;
+              if (foodLimit != null) {
+                body = await confirmFoodPublication(
+                  context,
+                  maxMinutes: foodLimit,
+                  label: draft ? l.listingPublish : l.listingRepublish,
+                );
+                if (body == null || !context.mounted) {
+                  throw const CancellationDismissed();
+                }
+              } else {
+                body = null;
+              }
               await ref
                   .read(campusApiProvider)
                   .listings
-                  .publishListing(listingId: item.id);
+                  .publishListing(listingId: item.id, body: body);
             },
           ),
         if (!isSkillListing(item) &&
+            !item.isFood &&
             (item.status == ListingStatus.active ||
                 item.status == ListingStatus.busy))
           ListingAction(

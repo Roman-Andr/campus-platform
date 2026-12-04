@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/listings/data/item_draft_store.dart';
+import 'package:campus/src/features/listings/domain/food.dart';
+import 'package:campus/src/features/listings/presentation/components/food_time_left.dart';
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +72,100 @@ void main() {
   tearDown(() {
     TestWidgetsFlutterBinding.instance.platformDispatcher
         .clearLocalesTestValue();
+  });
+
+  test('food validity uses the configured bounds and server default', () {
+    expect(validFoodLifetime('', 90), isTrue);
+    expect(validFoodLifetime('1', 90), isTrue);
+    expect(validFoodLifetime('90', 90), isTrue);
+    for (final invalid in ['0', '-1', '91', '1.5', 'later']) {
+      expect(validFoodLifetime(invalid, 90), isFalse);
+    }
+    final now = DateTime.utc(2026, 12, 4, 10);
+    withClock(Clock.fixed(now), () {
+      expect(foodDeadline('', 90), isNull);
+      expect(foodDeadline('90', 90), isNull);
+      expect(foodDeadline('15', 90), now.add(const Duration(minutes: 15)));
+    });
+  });
+
+  testWidgets('food countdown reaches expiry without reloading', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 4, 10);
+    await withClock(Clock(() => now), () async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: FoodTimeLeft(now.add(const Duration(seconds: 30))),
+        ),
+      );
+      expect(find.text('Food available for 1 min'), findsOneWidget);
+      now = now.add(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text('Food offer expired'), findsOneWidget);
+    });
+  });
+
+  testWidgets('food publishing requires a valid lifetime and acknowledgment', (
+    tester,
+  ) async {
+    const path = '/api/v1/listings/giveaways';
+    final server =
+        _server(
+            (request) =>
+                request.path == path ? jsonBody(201, listingJson()) : null,
+          )
+          ..categories = {
+            'items': [
+              {'id': 'category-items', 'code': 'items', 'name': 'Items'},
+              {
+                'id': 'category-food',
+                'code': 'food',
+                'name': 'Food',
+                'food_lifetime_minutes': 90,
+              },
+            ],
+          };
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+    );
+    await _open(tester, container);
+    await _fill(tester);
+    await _tap(tester, find.byKey(_category));
+    await _tap(tester, find.text('Food').last);
+
+    final lifetime = find.byKey(const Key('food-lifetime'));
+    final warning = find.byKey(const Key('food-warning'));
+    final publish = find.widgetWithText(FilledButton, 'Publish');
+    await tester.ensureVisible(lifetime);
+    await tester.enterText(lifetime, '91');
+    await _tap(tester, publish);
+    expect(find.text('Enter a whole number from 1 to 90.'), findsOneWidget);
+    expect(server.sent.where((request) => request.path == path), isEmpty);
+
+    await tester.ensureVisible(lifetime);
+    await tester.enterText(lifetime, '45');
+    await _tap(tester, publish);
+    expect(
+      find.text('Confirm the food-sharing warning to publish.'),
+      findsOneWidget,
+    );
+    expect(server.sent.where((request) => request.path == path), isEmpty);
+
+    await _tap(tester, warning);
+    final expected = clock.now().toUtc().add(const Duration(minutes: 45));
+    await _tap(tester, publish);
+    final sent = server.sent.singleWhere((request) => request.path == path);
+    expect(sent.headers[idempotencyKeyHeader], isNotEmpty);
+    expect(sent.json['category_id'], 'category-food');
+    final date = DateTime.parse(sent.json['food_expires_at']! as String);
+    expect(
+      date.difference(expected).abs(),
+      lessThan(const Duration(seconds: 5)),
+    );
   });
 
   testWidgets('format switches in place and preview publishes exchange', (
