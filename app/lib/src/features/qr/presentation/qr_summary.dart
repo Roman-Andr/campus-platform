@@ -8,9 +8,11 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
 import '../application/offline_qr_queue.dart';
+import '../application/qr_providers.dart';
 import '../domain/qr_availability.dart';
 import 'confirmation_code_screen.dart';
 import 'offline_qr_entry.dart';
+import 'qr_camera.dart';
 import 'qr_presenter_screen.dart';
 import 'qr_scanner_screen.dart';
 
@@ -45,6 +47,8 @@ class QrConfirmationSummary extends ConsumerWidget {
     if (qrInteractionState(kind, item) != QrInteractionState.available) {
       return const SizedBox.shrink();
     }
+    final canShowQr = canPresentMeetingQr(ref);
+    final canScanQr = meetingQrCameraSupported;
     return Card(
       key: Key('qr-confirmation-${item.id}'),
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -70,41 +74,47 @@ class QrConfirmationSummary extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(kind == 'purchase' ? l.purchaseQrHint : l.qrConfirmationHint),
-            if (offline) Text(l.offlineQrHint),
+            if (canShowQr || canScanQr)
+              Text(
+                kind == 'purchase' ? l.purchaseQrHint : l.qrConfirmationHint,
+              ),
+            if (offline || (canShowQr && !canScanQr)) Text(l.offlineQrHint),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  key: Key('qr-show-${item.id}'),
-                  onPressed: () => _openConfirmation(
-                    context,
-                    qrShowPath(item.listingId, item.id),
-                    closeSheet,
-                  ),
-                  icon: const Icon(Icons.qr_code_2, size: 18),
-                  label: Text(l.qrShowOpen),
-                ),
-                OutlinedButton.icon(
-                  key: Key('qr-scan-${item.id}'),
-                  onPressed: () => _openConfirmation(
-                    context,
-                    qrScanPath(item.listingId, item.id),
-                    closeSheet,
-                  ),
-                  icon: const Icon(Icons.qr_code_scanner, size: 18),
-                  label: Text(l.qrScanOpen),
-                ),
-                if (offline)
-                  OfflineQrEntry(
-                    listingId: item.listingId,
-                    interactionId: item.id,
-                    closeSheet: closeSheet,
-                  ),
-              ],
-            ),
+            if (canShowQr || canScanQr || offline)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (canShowQr)
+                    FilledButton.icon(
+                      key: Key('qr-show-${item.id}'),
+                      onPressed: () => _openConfirmation(
+                        context,
+                        qrShowPath(item.listingId, item.id),
+                        closeSheet,
+                      ),
+                      icon: const Icon(Icons.qr_code_2, size: 18),
+                      label: Text(l.qrShowOpen),
+                    ),
+                  if (canScanQr)
+                    OutlinedButton.icon(
+                      key: Key('qr-scan-${item.id}'),
+                      onPressed: () => _openConfirmation(
+                        context,
+                        qrScanPath(item.listingId, item.id),
+                        closeSheet,
+                      ),
+                      icon: const Icon(Icons.qr_code_scanner, size: 18),
+                      label: Text(l.qrScanOpen),
+                    ),
+                  if (offline)
+                    OfflineQrEntry(
+                      listingId: item.listingId,
+                      interactionId: item.id,
+                      closeSheet: closeSheet,
+                    ),
+                ],
+              ),
             const SizedBox(height: 8),
             ConfirmationCodeActions(item: item, closeSheet: closeSheet),
           ],
