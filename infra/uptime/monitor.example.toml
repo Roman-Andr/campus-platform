@@ -1,0 +1,6 @@
+health_url = "https://campus.romanandr.ru/api/v1/health"
+probe_timeout_seconds = 8
+telegram_timeout_seconds = 5
+failure_threshold = 1
+recovery_threshold = 2
+telegram_retry_minutes = 5
