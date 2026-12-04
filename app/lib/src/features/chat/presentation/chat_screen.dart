@@ -20,6 +20,7 @@ import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../../core/widgets/saved_data_notice.dart';
 import '../../complaints/presentation/complaint_form.dart';
+import '../../discussion_summary/discussion_summary.dart';
 import '../../listings/application/listings.dart';
 import '../../privacy/application/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
@@ -36,6 +37,7 @@ import '../domain/chat.dart';
 import 'attachment_strip.dart';
 import 'chat_labels.dart';
 import 'chat_members_sheet.dart';
+import 'chat_summary_settings.dart';
 import 'conversation_composer.dart';
 import 'conversation_view.dart';
 import 'edit_message_dialog.dart';
@@ -640,6 +642,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     final chat = denied ? null : details.value;
     final group = chat != null && isGroupChat(chat);
+    final summaryEnabled = group && chat.summaryEnabled;
+    final summaryChanged = group && chat.summaryChangedAt != null;
+    final canSetSummary = group && user != null && chat.organizerId == user.id;
     final history = ref.watch(chatHistoryProvider(widget.id));
     final queue = ref.watch(chatQueueProvider).value ?? const ChatQueueState();
     final other = chat == null ? null : otherParticipant(chat, user?.id);
@@ -676,6 +681,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     void openListing() =>
         context.push('/listings/${Uri.encodeComponent(listingId!)}');
 
+    final listingCard = hasListingCard
+        ? ConversationContextCard(
+            title: listingTitle,
+            subtitle: l10n.chatListingContext,
+            onOpen: openListing,
+            group: group,
+            icon: chatContextIcon(chat?.kind),
+          )
+        : null;
+
     return Scaffold(
       appBar: ConversationHeader(
         leading: paneBackButton(context, AppRoutes.chats),
@@ -686,6 +701,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         group: group,
         subtitle: group
             ? switch (chat.kind) {
+                _ when summaryEnabled => l10n.chatSummaryAvailable,
                 'event' => l10n.chatEventGroup,
                 'ride' => l10n.chatRideGroup,
                 _ => l10n.chatPurchaseGroup,
@@ -705,6 +721,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ? null
             : () =>
                   context.push(AppRoutes.chatNotificationSettingsOf(widget.id)),
+        summarySettings: canSetSummary
+            ? ChatSummarySettingsButton(chat: chat)
+            : null,
         privacyAction: personal && other != null && other.id != user?.id
             ? PopupMenuButton<_ChatPrivacyAction>(
                 key: const Key('chat-menu'),
@@ -761,15 +780,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       ? null
                       : chat?.readState?.lastReadSequence,
                   peerReadThrough: blocked ? null : chat?.peerReadThrough,
-                  contextCard: hasListingCard && !keyboardOpen
-                      ? ConversationContextCard(
-                          title: listingTitle,
-                          subtitle: l10n.chatListingContext,
-                          onOpen: openListing,
-                          group: group,
-                          icon: chatContextIcon(chat?.kind),
-                        )
-                      : null,
+                  contextCard: keyboardOpen
+                      ? null
+                      : !summaryChanged && !summaryEnabled
+                      ? listingCard
+                      : SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              ?listingCard,
+                              if (summaryChanged)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: CampusSpace.md,
+                                  ),
+                                  child: Text(
+                                    summaryEnabled
+                                        ? l10n.chatSummaryEnabledEvent
+                                        : l10n.chatSummaryDisabledEvent,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ),
+                              if (summaryEnabled)
+                                DiscussionSummaryButton(
+                                  key: ValueKey(widget.id),
+                                  objectId: widget.id,
+                                  source: SummarySource.groupChat,
+                                ),
+                            ],
+                          ),
+                        ),
                 ),
               (_, AsyncValue(:final error?)) => ApiErrorView(
                 error: error,
