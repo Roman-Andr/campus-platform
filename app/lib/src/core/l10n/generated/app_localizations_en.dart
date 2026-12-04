@@ -6077,6 +6077,87 @@ class AppLocalizationsEn extends AppLocalizations {
       'The notice or response has changed. Refresh and try again.';
 
   @override
+  String get pointsTitle => 'Time bank';
+
+  @override
+  String get pointsMode => 'Terms of participation';
+
+  @override
+  String get pointsModeFree => 'Free';
+
+  @override
+  String get pointsModePaid => 'For points';
+
+  @override
+  String get pointsDuration => 'Duration in minutes';
+
+  @override
+  String get pointsDurationHint => '1 point per hour, in 30-minute increments';
+
+  @override
+  String get pointsDurationInvalid =>
+      'Enter a positive multiple of 30 minutes.';
+
+  @override
+  String pointsTerms(String amount) {
+    return 'For points · $amount points';
+  }
+
+  @override
+  String pointsAvailable(String amount) {
+    return 'Available · $amount points';
+  }
+
+  @override
+  String pointsBalanceSummary(String balance, String reserved) {
+    return 'Balance $balance · Reserved $reserved';
+  }
+
+  @override
+  String pointsSelectionReserve(String amount) {
+    return 'Accepting reserves $amount points for this interaction.';
+  }
+
+  @override
+  String pointsSelectionEarn(String amount) {
+    return 'You’ll receive $amount points when this interaction is completed.';
+  }
+
+  @override
+  String get pointsInsufficient =>
+      'There are not enough available points to reserve this interaction.';
+
+  @override
+  String get pointsJournal => 'Points journal';
+
+  @override
+  String get pointsJournalEmpty => 'No point operations yet.';
+
+  @override
+  String get pointsLoadMore => 'Load more operations';
+
+  @override
+  String get pointsEntryStart => 'Starting balance';
+
+  @override
+  String get pointsEntryReserve => 'Points reserved';
+
+  @override
+  String get pointsEntryRelease => 'Reserve released';
+
+  @override
+  String get pointsEntryReceived => 'Points received';
+
+  @override
+  String get pointsEntrySent => 'Points transferred';
+
+  @override
+  String get pointsEntryDelete => 'Account balance cleared';
+
+  @override
+  String get pointsEntryOther => 'Point operation';
+
+  @override
   String get calendarSubscriptionTitle => 'Calendar subscription';
 
   @override

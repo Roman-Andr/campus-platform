@@ -1,5 +1,23 @@
-"""Gratitude points (time bank).
+"""Time-bank ledger and balance API."""
 
-Public interface of the module. Other modules import only this package,
-never its submodules (enforced by import-linter).
-"""
+from campus.modules.points.api import router
+from campus.modules.points.models import OperationKind, PointAccount, PointOperation
+from campus.modules.points.service import (
+    close_account,
+    lock_accounts,
+    open_account,
+    reserve_points,
+    settle_points,
+)
+
+__all__ = [
+    "OperationKind",
+    "PointAccount",
+    "PointOperation",
+    "close_account",
+    "lock_accounts",
+    "open_account",
+    "reserve_points",
+    "router",
+    "settle_points",
+]

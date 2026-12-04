@@ -32,6 +32,7 @@ from campus.modules import (
     listings,
     moderation,
     notifications,
+    points,
     profiles,
     realtime,
     reputation,
@@ -103,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(university.router, prefix=API_PREFIX)
     app.include_router(identity.router, prefix=API_PREFIX)
+    app.include_router(points.router, prefix=API_PREFIX)
     app.include_router(account_deletion_router, prefix=API_PREFIX)
     app.include_router(data_exports.router, prefix=API_PREFIX)
     app.include_router(identity.second_factor_router, prefix=API_PREFIX)

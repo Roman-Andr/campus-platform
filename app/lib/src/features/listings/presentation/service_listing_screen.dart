@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
+import '../../points/domain/points.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_actions.dart';
 import '../application/lesson_config.dart';
@@ -178,10 +179,13 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
           : null,
       details: [
         if (format != null ||
+            listing.pointsDurationMinutes != null ||
             tags.isNotEmpty ||
             (help && listing.helpLocation != null))
           ListingDetailCard(
             children: [
+              if (listing.pointsDurationMinutes case final minutes?)
+                Text(l.pointsTerms(formatPoints(l, minutes / 60))),
               if (format != null)
                 Text(
                   '${l.skillPreferredFormat} · ${skillFormatLabel(l, format)}',

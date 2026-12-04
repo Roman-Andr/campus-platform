@@ -118,6 +118,7 @@ enum ProblemCodeValue {
   idempotencyKeyInvalid("idempotency_key_invalid"),
   idempotencyKeyMissing("idempotency_key_missing"),
   idempotencyKeyReused("idempotency_key_reused"),
+  insufficientPoints("insufficient_points"),
   internalError("internal_error"),
   invalidCursor("invalid_cursor"),
   lastAdministrator("last_administrator"),
@@ -195,6 +196,7 @@ enum ProblemCodeValue {
   panelSessionExpired("panel_session_expired"),
   panelSessionRequired("panel_session_required"),
   photoUnavailable("photo_unavailable"),
+  pointAccountNotFound("point_account_not_found"),
   profileIncomplete("profile_incomplete"),
   publicationCityInvalid("publication_city_invalid"),
   publicationPinDeadlineInvalid("publication_pin_deadline_invalid"),
@@ -599,6 +601,9 @@ sealed class ProblemCode {
   static const idempotencyKeyReused = ProblemCodeKnown(
     ProblemCodeValue.idempotencyKeyReused,
   );
+  static const insufficientPoints = ProblemCodeKnown(
+    ProblemCodeValue.insufficientPoints,
+  );
   static const internalError = ProblemCodeKnown(ProblemCodeValue.internalError);
   static const invalidCursor = ProblemCodeKnown(ProblemCodeValue.invalidCursor);
   static const lastAdministrator = ProblemCodeKnown(
@@ -807,6 +812,9 @@ sealed class ProblemCode {
   );
   static const photoUnavailable = ProblemCodeKnown(
     ProblemCodeValue.photoUnavailable,
+  );
+  static const pointAccountNotFound = ProblemCodeKnown(
+    ProblemCodeValue.pointAccountNotFound,
   );
   static const profileIncomplete = ProblemCodeKnown(
     ProblemCodeValue.profileIncomplete,

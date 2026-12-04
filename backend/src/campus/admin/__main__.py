@@ -23,7 +23,7 @@ async def bootstrap(settings: Settings, data: FirstAdminInput) -> None:
     engine = create_engine(settings, pooled=False)
     try:
         async with create_session_factory(engine)() as session, session.begin():
-            await create_first_admin(session, data)
+            await create_first_admin(session, data, settings)
     finally:
         await engine.dispose()
 
