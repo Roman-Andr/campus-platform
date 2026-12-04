@@ -92,7 +92,8 @@ class ListingFeed extends _$ListingFeed {
     final storage = operation.read(authStorageProvider);
     final session = storage.current?.sessionIdentity;
     final owner = await storage.cacheNamespace();
-    if (!operation.mounted || storage.current?.sessionIdentity != session) {
+    if (!storage.isWeb &&
+        (!operation.mounted || storage.current?.sessionIdentity != session)) {
       throw const CancelledFailure();
     }
     final cache = ref.read(listingsCacheProvider);
@@ -102,7 +103,10 @@ class ListingFeed extends _$ListingFeed {
     if (!online && cached != null) return cached;
     try {
       final page = await _fetch(filters, search);
-      if (operation.mounted && storage.current?.sessionIdentity == session) {
+      // A web feed can finish after a route change. Its cache already belongs
+      // to the server session that fetched it and is needed on reload.
+      if (storage.isWeb ||
+          (operation.mounted && storage.current?.sessionIdentity == session)) {
         await cache.save(owner, key, _cacheableFeed(page));
       }
       return page;

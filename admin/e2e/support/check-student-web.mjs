@@ -230,6 +230,9 @@ async function runSession(browser, persistent) {
     }
 
     const listing = semanticsText(page, data.listing);
+    // A shared link can land directly on the listing without opening its feed.
+    await openRoute(page, '/');
+    await expect(listing).toBeVisible({ timeout });
     await openRoute(page, `/chats/${data.chat}`);
     await expect(semanticsText(page, data.message)).toBeVisible({ timeout });
 
