@@ -112,7 +112,8 @@ async def test_anonymous_and_idempotent_concurrent_limit(
     same = await call(owner, "POST", body=body, key=keys[index])
     assert same.json() == responses[index].json()
     changed = await call(owner, "POST", body={**body, "name": "New"}, key=keys[index])
-    assert changed.status_code == 409
+    assert changed.status_code == 422
+    assert changed.json()["code"] == "idempotency_key_reused"
     assert len((await call(owner, "GET")).json()["items"]) == 1
 
 
