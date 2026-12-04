@@ -8,8 +8,9 @@ project="campus-files-smoke-$RANDOM"
 export FILE_BACKUP_ENV="$fixture/.env" FILE_BACKUP_KEY_DIR="$fixture/keys"
 export FILE_BACKUP_WORK_DIR="$fixture/work"
 mkdir "$FILE_BACKUP_KEY_DIR" "$FILE_BACKUP_WORK_DIR"
-chmod 1777 "$FILE_BACKUP_WORK_DIR"
-chmod 0755 "$FILE_BACKUP_KEY_DIR"
+export FILE_BACKUP_SMOKE_UID FILE_BACKUP_SMOKE_GID
+FILE_BACKUP_SMOKE_UID=$(id -u)
+FILE_BACKUP_SMOKE_GID=$(id -g)
 
 compose() {
     docker compose --project-name "$project" -f compose.yaml -f compose.smoke.yaml "$@"
@@ -74,12 +75,10 @@ compose build files
 # Generate a disposable identity as the same UID that reads it during restore.
 compose run --rm --no-deps -T --entrypoint age-keygen files \
     > "$FILE_BACKUP_KEY_DIR/restore.key"
-chmod 0444 "$FILE_BACKUP_KEY_DIR/restore.key"
 recipient=$(sed -n 's/^# public key: //p' "$FILE_BACKUP_KEY_DIR/restore.key")
 echo "AGE_RECIPIENT=$recipient" >> "$FILE_BACKUP_ENV"
 compose run --rm --no-deps -T --entrypoint age-keygen files \
     > "$FILE_BACKUP_KEY_DIR/wrong.key"
-chmod 0444 "$FILE_BACKUP_KEY_DIR/wrong.key"
 
 compose up -d --wait --wait-timeout 90 source external database
 source_endpoint="http://$(compose port source 9000)"
@@ -157,6 +156,7 @@ done
 docker exec "$project-interrupted" test -f /work/campus-upload-ready
 expect_failure files check
 docker kill "$project-interrupted" >/dev/null
+docker rm "$project-interrupted" >/dev/null
 expect_failure files check
 
 files backup > "$fixture/first.run" &
@@ -172,7 +172,11 @@ archive_s3 put-object --bucket campus-archive --key "$stale_key" --body "$fixtur
 [[ $(files retention-plan --keep 2) == "$stale_key" ]]
 [[ -z $(files retention-plan) ]]
 archive_s3 delete-object --bucket campus-archive --key "$stale_key" >/dev/null
-snapshot=$(sed -n 's/^Backup complete: snapshot=\([^ ]*\).*/\1/p' "$fixture/first.run")
+# Measure the selected recovery point after simulated source loss.
+source_s3 delete-object --bucket campus-source --key "$photo" >/dev/null
+freshness=$(files check)
+echo "$freshness"
+snapshot=$(sed -n 's/^Backup fresh: snapshot=\([^ ]*\).*/\1/p' <<< "$freshness")
 key="campus-drill/v1/$snapshot"
 archive_s3 get-object --bucket campus-archive --key "$key" "$fixture/encrypted.age" >/dev/null
 head -n 1 "$fixture/encrypted.age" | grep -Fx 'age-encryption.org/v1'
@@ -181,21 +185,19 @@ if LC_ALL=C grep -aFq 'private-drill-file' "$fixture/encrypted.age"; then
     exit 1
 fi
 
-# A source deletion cannot erase either backup. Measure the freshest point
-# at simulated loss and restore the first completed snapshot.
-source_s3 delete-object --bucket campus-source --key "$photo" >/dev/null
-files check
 expect_failure files verify-links
 expect_failure compose run --rm --no-deps -T -e AGE_IDENTITY_FILE=/keys/wrong.key \
     files restore "$snapshot"
-source_s3 list-objects-v2 --bucket campus-recovered --query KeyCount --output text | grep -x 0
+source_s3 list-objects-v2 --bucket campus-recovered --output json \
+    | jq -e '(.Contents // []) | length == 0'
 
 # Corrupt one completed archive on the disposable target, then restore its
 # original ciphertext to verify that the valid snapshot remains usable.
 head -c 1024 "$fixture/encrypted.age" > "$fixture/truncated.age"
 archive_s3 put-object --bucket campus-archive --key "$key" --body "$fixture/truncated.age" >/dev/null
 expect_failure files restore "$snapshot"
-source_s3 list-objects-v2 --bucket campus-recovered --query KeyCount --output text | grep -x 0
+source_s3 list-objects-v2 --bucket campus-recovered --output json \
+    | jq -e '(.Contents // []) | length == 0'
 archive_s3 put-object --bucket campus-archive --key "$key" --body "$fixture/encrypted.age" >/dev/null
 
 files restore "$snapshot"

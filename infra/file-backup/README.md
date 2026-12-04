@@ -155,7 +155,7 @@ file recovery points require reconciliation. If restore stops during
 writes, use a new empty bucket for the next attempt.
 
 The reproducible drill is `infra/file-backup/smoke.sh` from the
-repository root. It uses Docker Compose, AWS CLI and OpenSSL, with
+repository root. It uses Docker Compose, AWS CLI, jq and OpenSSL, with
 disposable RustFS endpoints, a PostgreSQL reference fixture, and
 ephemeral credentials. It exits nonzero on a failed check. The final
 full-service recovery exercise is tracked separately in #163.

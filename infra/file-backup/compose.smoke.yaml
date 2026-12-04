@@ -1,5 +1,7 @@
 services:
   files:
+    # Keep crash leftovers removable by the smoke script owner.
+    user: "${FILE_BACKUP_SMOKE_UID:?}:${FILE_BACKUP_SMOKE_GID:?}"
     volumes:
       - ./hold-upload.py:/opt/campus-files/hold-upload.py:ro
   source:
