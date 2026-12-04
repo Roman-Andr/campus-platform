@@ -1,15 +1,18 @@
 """Reciprocal profile suggestions and directional dismissals on PostgreSQL."""
 
 import asyncio
+from base64 import urlsafe_b64decode
 from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
 import httpx2
 import pytest
+from fastapi import Request
 from sqlalchemy import func, select, update
 
 from campus.core import clock
+from campus.modules.ai.read_tools import MemberReads
 from campus.modules.identity import (
     AccountBlock,
     Block,
@@ -23,6 +26,7 @@ from tests.test_identity import Auth
 from tests.test_profile import Account, Places, auth, places
 from tests.test_profile_details import call, tags
 from tests.test_public_profile import new_account, set_privacy, user_id
+from tests.web_app import CLIENT_HEADERS
 
 __all__ = ["auth", "places", "tags"]
 
@@ -101,6 +105,7 @@ async def test_reciprocity_ranking_pagination_and_live_profile_edits(
     ]
     assert match["avatar_url"] is None
     assert "email" not in match
+    assert str(user_id(best)).encode() not in urlsafe_b64decode(preview["next_page"])
 
     second = await get_matches(viewer, cursor=preview["next_page"], size=1)
     assert [match["id"] for match in second["items"]] == [str(user_id(recent))]
@@ -110,6 +115,8 @@ async def test_reciprocity_ranking_pagination_and_live_profile_edits(
     foreign = await call(recent, "GET", f"{MATCHES}?cursor={preview['next_page']}")
     assert foreign.status_code == 400
     assert foreign.json()["code"] == "invalid_cursor"
+    invalid = await call(viewer, "GET", f"{MATCHES}?cursor=invalid")
+    assert invalid.json()["code"] == "invalid_cursor"
 
     auth.app.state.settings = auth.settings.model_copy(
         update={"skill_match_min_matches": 3}
@@ -155,7 +162,7 @@ async def test_invisible_candidate_cannot_be_listed_or_dismissed(
                 )
             )
         case _:
-            fields = {
+            fields: dict[str, dict[str, Any]] = {
                 "other_city": {
                     "city_id": places.perm,
                     "faculty_id": places.perm_faculty,
@@ -251,3 +258,20 @@ async def test_dismissal_is_private_durable_and_idempotent(
     assert [match["id"] for match in (await get_matches(candidate))["items"]] == [
         str(user_id(viewer))
     ]
+
+
+async def test_assistant_read_respects_the_members_dismissals(
+    auth: Auth, pair: tuple[Account, Account]
+) -> None:
+    viewer, candidate = pair
+    headers = [
+        (key.lower().encode(), value.encode())
+        for key, value in {**CLIENT_HEADERS, **viewer.headers}.items()
+    ]
+    reads = MemberReads(Request({"type": "http", "app": auth.app, "headers": headers}))
+    assert "hide_skill_match" not in reads.catalog
+    initial = await reads.get("list_skill_matches", {})
+    assert initial is not None
+    assert [match["id"] for match in initial["items"]] == [str(user_id(candidate))]
+    assert (await hide(viewer, candidate)).status_code == 204
+    assert await reads.get("list_skill_matches", {}) == {"items": [], "next_page": None}

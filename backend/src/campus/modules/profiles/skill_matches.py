@@ -1,5 +1,7 @@
 """Reciprocal skill suggestions within the viewer's campus."""
 
+import base64
+import hmac
 from uuid import UUID
 
 from fastapi import Request, Response
@@ -11,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Bundle, aliased
 
 from campus.core.config import Locale, Settings
+from campus.core.sealing import Keyring, SealedValueUnreadableError
 from campus.core.web import (
     CurrentUser,
     DbSession,
@@ -23,6 +26,7 @@ from campus.core.web import (
     paginate,
     request_locale,
 )
+from campus.core.web.pagination import INVALID_CURSOR, cursor_key
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.files import profile_photos
 from campus.modules.identity import (
@@ -151,7 +155,17 @@ async def _ranked_matches(
         .where(_visible(viewer), ~dismissal)
         .order_by(matches.c.score.desc(), activity.desc(), User.id.desc())
     )
-    return await paginate(
+    # The keyset contains another member's last activity. Keep that data
+    # private even when the client or assistant reads the page cursor.
+    cipher = Keyring([hmac.digest(cursor_key(settings), b"skill-matches", "sha256")])
+    if page.cursor is not None:
+        try:
+            sealed = base64.b64decode(page.cursor, altchars=b"-_", validate=True)
+            bookmark = cipher.open(sealed, viewer.id.bytes).decode()
+        except ValueError, SealedValueUnreadableError:
+            raise ProblemError(INVALID_CURSOR) from None
+        page = PageParams(page.size, bookmark)
+    result = await paginate(
         session,
         query,
         page,
@@ -159,6 +173,10 @@ async def _ranked_matches(
         settings=settings,
         context=f"skill-matches:{viewer.id}:{viewer.city_id}:{settings.skill_match_min_matches}",
     )
+    if result.next_page is not None:
+        sealed = cipher.seal(result.next_page.encode(), viewer.id.bytes)
+        result.next_page = base64.urlsafe_b64encode(sealed).decode()
+    return result
 
 
 async def _matched_tags(
