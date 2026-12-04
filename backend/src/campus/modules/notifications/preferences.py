@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from uuid import UUID
 
+from redis.asyncio import Redis
 from sqlalchemy import String, cast, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,6 +35,7 @@ class EffectiveSettings:
 
     version: int
     disabled_types: frozenset[str]
+    browser_disabled_types: frozenset[str]
     quiet_hours_enabled: bool
     quiet_hours_start: time
     quiet_hours_end: time
@@ -45,6 +47,7 @@ def default_settings(settings: Settings) -> EffectiveSettings:
     return EffectiveSettings(
         version=0,
         disabled_types=frozenset(),
+        browser_disabled_types=frozenset(),
         quiet_hours_enabled=settings.notification_quiet_hours_enabled,
         quiet_hours_start=settings.notification_quiet_hours_start,
         quiet_hours_end=settings.notification_quiet_hours_end,
@@ -80,6 +83,7 @@ async def effective_settings(
     return EffectiveSettings(
         version=row.version,
         disabled_types=frozenset(row.disabled_types),
+        browser_disabled_types=frozenset(row.browser_disabled_types),
         quiet_hours_enabled=row.quiet_hours_enabled,
         quiet_hours_start=row.quiet_hours_start,
         quiet_hours_end=row.quiet_hours_end,
@@ -154,6 +158,7 @@ async def external_delivery_allowed(
     *,
     settings: Settings | None = None,
     moment: datetime | None = None,
+    browser: bool = False,
 ) -> bool:
     """Whether an external channel may send ``notification`` now.
 
@@ -162,7 +167,9 @@ async def external_delivery_allowed(
     """
     settings = settings or get_settings()
     current = await effective_settings(session, notification.recipient_id, settings)
-    if notification.type in current.disabled_types:
+    if notification.type in current.disabled_types or (
+        browser and notification.type in current.browser_disabled_types
+    ):
         return False
     chat_id = muted_chat_id(notification)
     if chat_id is not None and chat_id in current.muted_chats:
@@ -171,3 +178,27 @@ async def external_delivery_allowed(
         return True
     timezone = await user_timezone(session, notification.recipient_id, settings)
     return not quiet_hours_active(moment or clock.now(), current, timezone)
+
+
+async def push_chat_allowed(
+    session: AsyncSession, notification: Notification, settings: Settings
+) -> bool:
+    """Suppress push for inaccessible chats or chats open on any device."""
+    chat_id = muted_chat_id(notification)
+    if chat_id is None:
+        return True
+    if not await is_chat_member(session, notification.recipient_id, chat_id):
+        return False
+    if notification.important or settings.redis_url is None:
+        return True
+
+    from campus.modules.chat import chat_is_open  # noqa: PLC0415 - import cycle
+
+    async with Redis.from_url(settings.redis_url.get_secret_value()) as redis:
+        return not await chat_is_open(
+            session,
+            redis,
+            chat_id=chat_id,
+            user_id=notification.recipient_id,
+            settings=settings,
+        )

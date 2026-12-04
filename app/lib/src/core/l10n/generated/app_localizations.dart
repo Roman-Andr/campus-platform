@@ -3320,6 +3320,72 @@ abstract class AppLocalizations {
   /// **'На этом устройстве'**
   String get notificationSettingsThisDevice;
 
+  /// No description provided for @notificationSettingsBrowser.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления в браузере'**
+  String get notificationSettingsBrowser;
+
+  /// No description provided for @notificationSettingsBrowserTypes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Типы уведомлений в браузере'**
+  String get notificationSettingsBrowserTypes;
+
+  /// No description provided for @notificationSettingsBrowserTypesDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите, какие из включённых типов могут приходить в браузере.'**
+  String get notificationSettingsBrowserTypesDescription;
+
+  /// No description provided for @notificationSettingsBrowserEnable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить в этом браузере'**
+  String get notificationSettingsBrowserEnable;
+
+  /// No description provided for @notificationSettingsBrowserDisable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить в этом браузере'**
+  String get notificationSettingsBrowserDisable;
+
+  /// No description provided for @notificationSettingsBrowserBlocked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите уведомления в настройках браузера и вернитесь сюда.'**
+  String get notificationSettingsBrowserBlocked;
+
+  /// No description provided for @notificationSettingsBrowserUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления в браузере сейчас недоступны.'**
+  String get notificationSettingsBrowserUnavailable;
+
+  /// No description provided for @notificationSettingsBrowserUnsupported.
+  ///
+  /// In ru, this message translates to:
+  /// **'Здесь нельзя получать push-уведомления. На iPhone или iPad откройте Кампус с экрана «Домой».'**
+  String get notificationSettingsBrowserUnsupported;
+
+  /// No description provided for @notificationSettingsBrowserFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить уведомления в браузере.'**
+  String get notificationSettingsBrowserFailed;
+
+  /// No description provided for @notificationTrayOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть'**
+  String get notificationTrayOpen;
+
+  /// No description provided for @notificationTrayExit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выход'**
+  String get notificationTrayExit;
+
   /// No description provided for @notificationSettingsPushConsent.
   ///
   /// In ru, this message translates to:
@@ -3329,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsPushConsentDescription.
   ///
   /// In ru, this message translates to:
-  /// **'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.'**
+  /// **'Без согласия на передачу текста уведомлений push на Android и в браузере приходит без имён и текста сообщений.'**
   String get notificationSettingsPushConsentDescription;
 
   /// No description provided for @notificationSettingsMutedChats.
@@ -3443,7 +3509,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsTypesDescription.
   ///
   /// In ru, this message translates to:
-  /// **'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.'**
+  /// **'Выберите типы push-уведомлений и системных уведомлений на компьютере. Настройки действуют на всех устройствах аккаунта.'**
   String get notificationSettingsTypesDescription;
 
   /// No description provided for @notificationSettingsSave.

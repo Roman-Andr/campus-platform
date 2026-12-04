@@ -60,6 +60,10 @@ void main() {
             ...settings['types']! as Map<String, Object?>,
             ...?patch['types'] as Map<String, Object?>?,
           },
+          'browser_types': {
+            ...settings['browser_types']! as Map<String, Object?>,
+            ...?patch['browser_types'] as Map<String, Object?>?,
+          },
           'quiet_hours': {
             ...settings['quiet_hours']! as Map<String, Object?>,
             ...?patch['quiet_hours'] as Map<String, Object?>?,
@@ -125,6 +129,22 @@ void main() {
       if (request.path == notificationSettingsPath && request.method == method)
         request,
   ];
+
+  testWidgets('saves browser notification types independently', (tester) async {
+    await openSettings(tester);
+
+    await tap(tester, find.text('Browser notification types'));
+    final browserMessage = find.byKey(
+      const ValueKey('browser:message.received'),
+    );
+    await tap(tester, browserMessage);
+    await tap(tester, find.text('Save changes'));
+
+    final patch = requests('PATCH').single.json;
+    expect(patch, containsPair('browser_types', {'message.received': false}));
+    expect(patch, isNot(contains('types')));
+    expect(tester.widget<SwitchListTile>(browserMessage).value, isFalse);
+  });
 
   testWidgets('the settings hub opens the inbox and preferences separately', (
     tester,

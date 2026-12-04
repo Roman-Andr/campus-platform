@@ -1121,6 +1121,26 @@ class Settings(BaseSettings):
         description="Maximum lifetime of an Android push in the FCM queue.",
     )
 
+    web_push_vapid_private_key: SecretStr | None = Field(
+        default=None, description="Base64url-encoded raw P-256 VAPID private key."
+    )
+    web_push_vapid_subject: str | None = Field(
+        default=None, description="VAPID contact URI (mailto: or https:)."
+    )
+    web_push_allowed_hosts: frozenset[str] = Field(
+        default=frozenset(
+            {
+                "fcm.googleapis.com",
+                "updates.push.services.mozilla.com",
+                "*.push.apple.com",
+                "*.notify.windows.com",
+            }
+        ),
+        description="Allowed HTTPS push service hosts or *.domain patterns.",
+    )
+    web_push_timeout: float = Field(default=5, gt=0)
+    web_push_ttl_seconds: int = Field(default=300, ge=1, le=2_419_200)
+
     # Centrifugo (specification, 4.4, 4.6): the API issues JWT tokens signed
     # with the shared HMAC secret and talks to the server API for history and
     # forced unsubscribe. Clients reach only the public transports.

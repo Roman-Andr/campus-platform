@@ -1769,6 +1769,9 @@ msgstr ""
 msgid "Unknown notification type"
 msgstr ""
 
+msgid "Unsupported browser push service."
+msgstr ""
+
 msgid "Update required"
 msgstr ""
 
@@ -1812,6 +1815,12 @@ msgid "Wait for the offer timer to end or join the queue."
 msgstr ""
 
 msgid "Wait until current commitments end before changing the schedule or area."
+msgstr ""
+
+msgid "Web Push is available to browser sessions."
+msgstr ""
+
+msgid "Web Push is temporarily unavailable."
 msgstr ""
 
 msgid "Web panel session expired"

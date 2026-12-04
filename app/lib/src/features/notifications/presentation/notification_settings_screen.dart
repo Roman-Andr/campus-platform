@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +16,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../application/notification_settings.dart';
 import '../application/push_permission.dart';
+import '../application/web_push_runtime.dart';
 import 'notification_settings_labels.dart';
 
 /// Account delivery preferences, or the preference for a single chat.
@@ -32,6 +34,7 @@ class _NotificationSettingsScreenState
     extends ConsumerState<NotificationSettingsScreen>
     with WidgetsBindingObserver {
   final _types = <String, bool>{};
+  final _browserTypes = <String, bool>{};
   bool? _quietEnabled;
   TimeOfDay? _start;
   TimeOfDay? _end;
@@ -43,6 +46,7 @@ class _NotificationSettingsScreenState
 
   bool get _dirty =>
       _types.isNotEmpty ||
+      _browserTypes.isNotEmpty ||
       _quietEnabled != null ||
       _start != null ||
       _end != null ||
@@ -78,6 +82,7 @@ class _NotificationSettingsScreenState
 
   void _clearDraft() {
     _types.clear();
+    _browserTypes.clear();
     _quietEnabled = null;
     _start = null;
     _end = null;
@@ -125,6 +130,7 @@ class _NotificationSettingsScreenState
     final patch = NotificationSettingsPatch(
       version: current.version,
       types: _types.isEmpty ? null : Map.of(_types),
+      browserTypes: _browserTypes.isEmpty ? null : Map.of(_browserTypes),
       quietHours: hasQuietChanges
           ? QuietHoursPatch(
               enabled: _quietEnabled,
@@ -251,6 +257,7 @@ class _NotificationSettingsScreenState
                       tone: NoticeTone.warning,
                     ),
             ),
+          _browserSection(l10n, current.browserTypes, busy),
           _typesSection(l10n, current.types, busy),
         ],
       ],
@@ -342,6 +349,78 @@ class _NotificationSettingsScreenState
       ],
     ),
   );
+
+  Widget _browserSection(
+    AppLocalizations l10n,
+    Map<String, bool> confirmed,
+    bool busy,
+  ) {
+    final runtime = ref.watch(webPushRuntimeProvider);
+    return FormSection(
+      title: l10n.notificationSettingsBrowser,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (runtime != null)
+            ValueListenableBuilder(
+              valueListenable: runtime,
+              builder: (context, status, child) => switch (status) {
+                WebPushStatus.loading => const LinearProgressIndicator(),
+                WebPushStatus.unavailable => Text(
+                  l10n.notificationSettingsBrowserUnavailable,
+                ),
+                WebPushStatus.blocked => Text(
+                  l10n.notificationSettingsBrowserBlocked,
+                ),
+                WebPushStatus.on => OutlinedButton(
+                  onPressed: runtime.disable,
+                  child: Text(l10n.notificationSettingsBrowserDisable),
+                ),
+                WebPushStatus.failed => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.notificationSettingsBrowserFailed),
+                    TextButton(
+                      onPressed: runtime.retry,
+                      child: Text(l10n.errorRetry),
+                    ),
+                  ],
+                ),
+                WebPushStatus.off => FilledButton.tonal(
+                  onPressed: runtime.enable,
+                  child: Text(l10n.notificationSettingsBrowserEnable),
+                ),
+              },
+            )
+          else if (kIsWeb)
+            Text(l10n.notificationSettingsBrowserUnsupported),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(l10n.notificationSettingsBrowserTypes),
+            subtitle: Text(l10n.notificationSettingsBrowserTypesDescription),
+            children: [
+              for (final entry in confirmed.entries)
+                SwitchListTile(
+                  key: ValueKey('browser:${entry.key}'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(notificationTypeLabel(l10n, entry.key)),
+                  value: _browserTypes[entry.key] ?? entry.value,
+                  onChanged: busy
+                      ? null
+                      : (value) => _edit(() {
+                          if (value == entry.value) {
+                            _browserTypes.remove(entry.key);
+                          } else {
+                            _browserTypes[entry.key] = value;
+                          }
+                        }),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _quietSection(
     BuildContext context,
