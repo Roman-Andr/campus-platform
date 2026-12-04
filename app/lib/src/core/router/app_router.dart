@@ -21,6 +21,7 @@ import '../../features/auth/presentation/sign_in_name_screen.dart';
 import '../../features/booking/presentation/booking_screens.dart';
 import '../../features/booking/presentation/resource_management_screen.dart';
 import '../../features/calendar/presentation/calendar_subscription_screen.dart';
+import '../../features/campus_reference/reference_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
@@ -439,6 +440,17 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.skillMatches,
         builder: (context, state) => const SkillMatchesScreen(),
+      ),
+      GoRoute(
+        path: campusReferencePath,
+        builder: (context, state) => const CampusReferenceScreen(),
+        routes: [
+          GoRoute(
+            path: 'fragments/:id',
+            builder: (context, state) =>
+                ReferenceFragmentScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: forumPath,

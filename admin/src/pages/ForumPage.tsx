@@ -16,6 +16,7 @@ import {
   createSection,
   forumSections,
   forumTopics,
+  solvableReplies,
   updateSection,
   updateTopic,
   type ForumSection,
@@ -260,6 +261,14 @@ function Topics({ sectionId }: { sectionId: string }) {
 function Topic({ topic, saved }: { topic: ForumTopic; saved: () => void }) {
   const t = useTranslate();
   const [pin, setPin] = useState('');
+  const [choosingReply, setChoosingReply] = useState(false);
+  const replies = useInfiniteQuery({
+    queryKey: ['forum-solvable-replies', topic.id],
+    enabled: choosingReply,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => solvableReplies(topic.id, pageParam, signal),
+    getNextPageParam: (last, pages) => (last.items.length === 30 ? pages.length * 30 : undefined),
+  });
   const mutation = useIdempotentMutation(
     (flags: TopicFlags, key) => updateTopic(topic.id, flags, key),
     () => {
@@ -285,6 +294,13 @@ function Topic({ topic, saved }: { topic: ForumTopic; saved: () => void }) {
           }}
         >
           {t(topic.solved ? 'app.forum.unsolve' : 'app.forum.solve')}
+        </Button>
+        <Button
+          onClick={() => {
+            setChoosingReply(!choosingReply);
+          }}
+        >
+          {t('app.forum.chooseReply')}
         </Button>
         <Button
           disabled={mutation.isPending}
@@ -326,6 +342,39 @@ function Topic({ topic, saved }: { topic: ForumTopic; saved: () => void }) {
           </>
         )}
       </Stack>
+      {choosingReply && (
+        <Stack spacing={1}>
+          <RequestError error={replies.error} />
+          {replies.isPending && <Typography>{t('ra.message.loading')}</Typography>}
+          {replies.data?.pages
+            .flatMap(({ items }) => items)
+            .map((reply) => (
+              <Stack key={reply.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                  {reply.body}
+                </Typography>
+                <Button
+                  disabled={mutation.isPending || topic.accepted_comment_id === reply.id}
+                  onClick={() => {
+                    mutation.submit({ accepted_comment_id: reply.id });
+                  }}
+                >
+                  {t(
+                    topic.accepted_comment_id === reply.id
+                      ? 'app.forum.acceptedReply'
+                      : 'app.forum.acceptReply',
+                  )}
+                </Button>
+              </Stack>
+            ))}
+          {replies.hasNextPage && (
+            <LoadMore
+              load={() => void replies.fetchNextPage()}
+              pending={replies.isFetchingNextPage}
+            />
+          )}
+        </Stack>
+      )}
     </Stack>
   );
 }

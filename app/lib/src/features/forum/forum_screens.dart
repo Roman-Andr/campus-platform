@@ -59,6 +59,65 @@ final _comments = FutureProvider.autoDispose.family((
 String _sectionName(AppLocalizations l, SectionOutput section) =>
     l.localeName.startsWith('ru') ? section.nameRu : section.name;
 
+Future<void> openForumDraft(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+  required String body,
+}) async {
+  final section = await showDialog<SectionOutput>(
+    context: context,
+    builder: (context) => const _ForumDraftSection(),
+  );
+  if (section == null || !context.mounted) return;
+  final api = ref.read(campusApiProvider).forum;
+  final created = await _editor<TopicOutput>(
+    context,
+    context.l10n.forumNewTopic,
+    withTitle: true,
+    initialTitle: title,
+    initialBody: body,
+    save: (title, body, options) => api.createForumTopic(
+      sectionId: section.id,
+      body: TopicInput(title: title, body: body),
+      options: options,
+    ),
+  );
+  if (created == null || !context.mounted) return;
+  ref.invalidate(_topics);
+  await context.push(forumTopicPath(created.id));
+}
+
+class _ForumDraftSection extends ConsumerWidget {
+  const _ForumDraftSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final sections = ref.watch(forumSectionsProvider);
+    return SimpleDialog(
+      title: Text(l.campusReferenceChooseSection),
+      children: sections.when(
+        loading: () => [const Center(child: CircularProgressIndicator())],
+        error: (error, _) => [
+          _LoadError(error, () => ref.invalidate(forumSectionsProvider)),
+        ],
+        data: (sections) {
+          final writable = sections.where((section) => section.canCreate);
+          return [
+            if (writable.isEmpty) ListTile(title: Text(l.forumEmptySections)),
+            for (final section in writable)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, section),
+                child: Text(_sectionName(l, section)),
+              ),
+          ];
+        },
+      ),
+    );
+  }
+}
+
 class ForumScreen extends ConsumerStatefulWidget {
   const ForumScreen({super.key});
 
@@ -543,6 +602,8 @@ class _ForumTopicScreenState extends ConsumerState<ForumTopicScreen> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               SelectableText(item.body ?? l.forumDeletedReply),
+              if (published && topic.acceptedCommentId == item.id)
+                Text(l.forumAcceptedReply),
               if (item.status == PostStatus.hidden) Text(l.forumHidden),
               if (item.editedAt != null) Text(l.communityEdited),
               Wrap(
@@ -550,6 +611,14 @@ class _ForumTopicScreenState extends ConsumerState<ForumTopicScreen> {
                 children: [
                   if (published && topic.canReply && item.parentId == null)
                     _action(l.forumReply, () => _writeComment(replyTo: item)),
+                  if (published &&
+                      topic.canSolve &&
+                      item.parentId == null &&
+                      topic.acceptedCommentId != item.id)
+                    _action(
+                      l.forumAcceptReply,
+                      () => _setFlags(TopicFlags(acceptedCommentId: item.id)),
+                    ),
                   if (item.canEdit)
                     _action(l.forumEditReply, () => _writeComment(edit: item)),
                   if (item.canDelete)

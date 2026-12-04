@@ -12176,6 +12176,78 @@ abstract class AppLocalizations {
   /// **'Комментарий'**
   String get complaintTargetComment;
 
+  /// campusReferenceTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Справочник по кампусу'**
+  String get campusReferenceTitle;
+
+  /// campusReferenceQuestion
+  ///
+  /// In ru, this message translates to:
+  /// **'Ваш вопрос'**
+  String get campusReferenceQuestion;
+
+  /// campusReferenceAsk
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить'**
+  String get campusReferenceAsk;
+
+  /// campusReferenceTextResults
+  ///
+  /// In ru, this message translates to:
+  /// **'Результаты полнотекстового поиска'**
+  String get campusReferenceTextResults;
+
+  /// campusReferenceNoAnswer
+  ///
+  /// In ru, this message translates to:
+  /// **'В правилах и на форуме ответа нет.'**
+  String get campusReferenceNoAnswer;
+
+  /// campusReferenceAskForum
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить на форуме'**
+  String get campusReferenceAskForum;
+
+  /// campusReferenceOfficial
+  ///
+  /// In ru, this message translates to:
+  /// **'Официальный источник'**
+  String get campusReferenceOfficial;
+
+  /// campusReferenceCommunity
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ сообщества'**
+  String get campusReferenceCommunity;
+
+  /// campusReferenceChooseSection
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите раздел форума'**
+  String get campusReferenceChooseSection;
+
+  /// Version of the official document
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия {version}'**
+  String campusReferenceVersion(int version);
+
+  /// forumAcceptedReply
+  ///
+  /// In ru, this message translates to:
+  /// **'Принятый ответ'**
+  String get forumAcceptedReply;
+
+  /// forumAcceptReply
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять ответ'**
+  String get forumAcceptReply;
+
   /// Weekly digest interface text.
   ///
   /// In ru, this message translates to:
