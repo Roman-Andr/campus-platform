@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../calendar/presentation/add_to_calendar.dart';
 import '../application/booking.dart';
 import '../domain/booking_grid.dart';
 
@@ -20,6 +21,7 @@ class BookingResourcesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final resources = ref.watch(bookingResourcesProvider);
+    final managed = ref.watch(managedResourcesProvider).asData?.value;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.bookingResources)),
       body: Column(
@@ -30,6 +32,13 @@ class BookingResourcesScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.myResourceBookings),
           ),
+          if (managed != null && managed.areas.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: Text(l10n.resourceManagementTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.managedResources),
+            ),
           const Divider(),
           Expanded(
             child: resources.when(
@@ -390,6 +399,7 @@ class _MyResourceBookingsScreenState
                   itemBuilder: (context, index) {
                     final item = items[index];
                     return ListTile(
+                      key: ValueKey(item.id),
                       title: Text(item.resourceName),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +416,9 @@ class _MyResourceBookingsScreenState
                             ),
                           ),
                           if (item.cancelledAt != null)
-                            Text(l10n.bookingCancelled),
+                            Text(l10n.bookingCancelled)
+                          else
+                            AddToCalendar.booking(bookingId: item.id),
                           if (item.canCancel)
                             TextButton(
                               onPressed: _submitting

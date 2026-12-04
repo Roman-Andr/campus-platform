@@ -100,6 +100,37 @@ class CalendarClient {
     );
   }
 
+  /// Download Calendar Booking
+  Future<String> downloadCalendarBooking({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String bookingId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "text/calendar"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/resource-bookings/" + Uri.encodeComponent(bookingId) + ".ics",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await convert.utf8.decoder
+        .bind((response.data as ResponseBody).stream)
+        .join();
+  }
+
   /// Download Calendar Event
   Future<String> downloadCalendarEvent({
     Map<String, Object?> extra = const {

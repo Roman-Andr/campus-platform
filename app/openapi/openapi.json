@@ -12917,6 +12917,59 @@
         ],
         "parameters": [
           {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "title": "Active"
+            }
+          },
+          {
+            "name": "city_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "City Id"
+            }
+          },
+          {
+            "name": "dormitory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dormitory Id"
+            }
+          },
+          {
+            "name": "faculty_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Faculty Id"
+            }
+          },
+          {
+            "name": "area_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "university",
+                "dormitory",
+                "faculty"
+              ],
+              "type": "string",
+              "title": "Area Kind"
+            }
+          },
+          {
             "name": "X-Client-Platform",
             "in": "header",
             "required": true,
@@ -13159,6 +13212,28 @@
               "format": "uuid",
               "title": "Resource Id"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          },
+          {
+            "name": "defer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Save blocked schedule edits for later.",
+              "default": false,
+              "title": "Defer"
+            },
+            "description": "Save blocked schedule edits for later."
           },
           {
             "name": "X-Client-Platform",
@@ -17263,6 +17338,159 @@
               }
             },
             "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/points-eligibility": {
+      "get": {
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Get Points Dispute Eligibility",
+        "description": "Return the opening deadline for an eligible participant and transfer.",
+        "operationId": "get_points_dispute_eligibility",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "interaction_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Interaction Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsDisputeEligibility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         }
       }
@@ -31491,6 +31719,138 @@
         }
       }
     },
+    "/api/v1/me/resource-bookings/{booking_id}.ics": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Download Calendar Booking",
+        "operationId": "download_calendar_booking",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Calendar unavailable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/{listing_id}.ics": {
       "get": {
         "tags": [
@@ -44743,6 +45103,14 @@
               }
             ]
           },
+          "points_transfer_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Points Transfer Units",
+            "description": "Original transfer in half-points for a points case."
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/DisputeEventOut"
@@ -48966,6 +49334,8 @@
           "complete",
           "confirm_payment",
           "reject_payment",
+          "reduce_points",
+          "cancel_points",
           "late_qr",
           "legacy"
         ],
@@ -48981,6 +49351,15 @@
           },
           "action": {
             "$ref": "#/components/schemas/DisputeAction"
+          },
+          "reduction_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0.0,
+            "title": "Reduction Units",
+            "description": "Reduction in half-points."
           },
           "reason": {
             "type": "string",
@@ -49130,6 +49509,14 @@
               }
             ]
           },
+          "points_transfer_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Points Transfer Units",
+            "description": "Original transfer in half-points for a points case."
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/DisputeEventOut"
@@ -49254,7 +49641,8 @@
         "enum": [
           "no_show",
           "not_returned",
-          "payment"
+          "payment",
+          "points"
         ],
         "title": "DisputeKind",
         "description": "The disputed subject of a case.\n\n``not_returned`` is the borrower disputing the owner's \"not returned\"\nmark of a loan; ``payment`` is an unconfirmed payment mark of a group\npurchase share (#54, #94)."
@@ -52257,6 +52645,46 @@
         "type": "object",
         "title": "LostAndFoundResponseInput"
       },
+      "ManagedArea": {
+        "properties": {
+          "city_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "City Id"
+          },
+          "dormitory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Dormitory Id"
+          },
+          "faculty_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Faculty Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city_id",
+          "name",
+          "timezone"
+        ],
+        "title": "ManagedArea"
+      },
       "ManagedResources": {
         "properties": {
           "items": {
@@ -52265,11 +52693,19 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/ManagedArea"
+            },
+            "type": "array",
+            "title": "Areas"
           }
         },
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "areas"
         ],
         "title": "ManagedResources"
       },
@@ -53687,7 +54123,8 @@
           "reserve",
           "transfer",
           "release",
-          "delete"
+          "delete",
+          "compensation"
         ],
         "title": "OperationKind"
       },
@@ -55119,6 +55556,25 @@
         "title": "PaymentStateOutput",
         "description": "The payment mark of a share and the actions its viewer may take."
       },
+      "PendingResourceChange": {
+        "properties": {
+          "effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ResourceSchedule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_at",
+          "settings"
+        ],
+        "title": "PendingResourceChange"
+      },
       "PhotoOrder": {
         "properties": {
           "file_ids": {
@@ -55332,6 +55788,24 @@
           "available"
         ],
         "title": "PointsBalance"
+      },
+      "PointsDisputeEligibility": {
+        "properties": {
+          "closes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Closes At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "closes_at"
+        ],
+        "title": "PointsDisputeEligibility"
       },
       "PointsOperationOutput": {
         "properties": {
@@ -55627,6 +56101,7 @@
               "booking_queue_missing",
               "booking_queue_own_slot",
               "booking_resource_in_use",
+              "booking_resource_stale",
               "booking_slot_busy",
               "booking_slot_limit",
               "booking_started",
@@ -57531,6 +58006,13 @@
             "minLength": 1,
             "title": "Name En"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Description"
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
@@ -57544,6 +58026,16 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "pending_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingResourceChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -57622,6 +58114,13 @@
             "minLength": 1,
             "title": "Name En"
           },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Description"
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
@@ -57639,6 +58138,67 @@
           "name_en"
         ],
         "title": "ResourceInput"
+      },
+      "ResourceSchedule": {
+        "properties": {
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningHours"
+            },
+            "type": "array",
+            "maxItems": 1440,
+            "title": "Hours"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Slot Minutes"
+          },
+          "consecutive_limit": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Consecutive Limit"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Limit"
+          },
+          "city_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "City Id",
+            "description": "Campus city whose time zone applies."
+          },
+          "dormitory_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Dormitory Id"
+          },
+          "faculty_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Faculty Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "slot_minutes",
+          "consecutive_limit",
+          "daily_limit",
+          "city_id"
+        ],
+        "title": "ResourceSchedule"
       },
       "ResourceSlot": {
         "properties": {

@@ -3,7 +3,8 @@
 enum DisputeKindValue {
   noShow("no_show"),
   notReturned("not_returned"),
-  payment("payment");
+  payment("payment"),
+  points("points");
 
   const DisputeKindValue(this.value);
   final String value;
@@ -14,6 +15,7 @@ sealed class DisputeKind {
   static const noShow = DisputeKindKnown(DisputeKindValue.noShow);
   static const notReturned = DisputeKindKnown(DisputeKindValue.notReturned);
   static const payment = DisputeKindKnown(DisputeKindValue.payment);
+  static const points = DisputeKindKnown(DisputeKindValue.points);
   factory DisputeKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "DisputeKind");

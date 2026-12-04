@@ -1,12 +1,14 @@
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../points/domain/points.dart';
 
 String disputeKindLabel(AppLocalizations l, DisputeKind kind) =>
     switch (kind.toJson()) {
       'no_show' => l.disputeNoShow,
       'not_returned' => l.disputeNotReturned,
       'payment' => l.disputePayment,
+      'points' => l.disputePoints,
       _ => l.disputeTitle,
     };
 
@@ -24,9 +26,30 @@ String disputeActionLabel(AppLocalizations l, String? action) =>
       'complete' => l.listingCompleted,
       'confirm_payment' => l.disputeDecisionConfirmPayment,
       'reject_payment' => l.disputeDecisionRejectPayment,
+      'reduce_points' => l.disputeDecisionReducePoints,
+      'cancel_points' => l.disputeDecisionCancelPoints,
       'late_qr' => l.noShowLiftedAfterQr,
       _ => l.disputeDecided,
     };
+
+List<String> pointsDecisionDetails(
+  AppLocalizations l,
+  Map<String, Object?>? details,
+) {
+  final requested = details?['requested_units'];
+  final refunded = details?['refunded_units'];
+  if (requested is! int || requested <= 0 || refunded is! int) return [];
+  return [
+    l.disputePointsRefunded(
+      formatPoints(l, refunded / 2),
+      formatPoints(l, requested / 2),
+    ),
+    if (details?['limit'] == 'points_balance_floor')
+      l.disputePointsBalanceFloor,
+    if (details?['limit'] == 'points_account_closed')
+      l.disputePointsAccountClosed,
+  ];
+}
 
 String disputeMarkStatusLabel(AppLocalizations l, String status) =>
     switch (status) {

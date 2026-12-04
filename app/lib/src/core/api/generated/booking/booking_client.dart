@@ -5,6 +5,9 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/book_slots.dart' as models show BookSlots;
+import 'models/list_managed_booking_resources_area_kind.dart'
+    as models
+    show ListManagedBookingResourcesAreaKind;
 import 'models/managed_resources.dart' as models show ManagedResources;
 import 'models/my_bookings.dart' as models show MyBookings;
 import 'models/queue_reply.dart' as models show QueueReply;
@@ -109,6 +112,11 @@ class BookingClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    bool? active,
+    String? cityId,
+    String? dormitoryId,
+    String? facultyId,
+    models.ListManagedBookingResourcesAreaKind? areaKind,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -120,6 +128,13 @@ class BookingClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/resources/managed",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (active != null) "active": active,
+        if (cityId != null) "city_id": cityId,
+        if (dormitoryId != null) "dormitory_id": dormitoryId,
+        if (facultyId != null) "faculty_id": facultyId,
+        if (areaKind != null) "area_kind": areaKind.toJson(),
+      },
       cancelToken: cancelToken,
     );
     return models.ManagedResources.fromJson(
@@ -178,6 +193,10 @@ class BookingClient {
     CancelToken? cancelToken,
     Options? options,
     required String resourceId,
+    int? version,
+
+    /// Save blocked schedule edits for later.
+    bool? defer,
     required models.ResourceInput body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(resourceId))) {
@@ -199,6 +218,10 @@ class BookingClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/resources/" + Uri.encodeComponent(resourceId),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (version != null) "version": version,
+        if (defer != null) "defer": defer,
+      },
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );

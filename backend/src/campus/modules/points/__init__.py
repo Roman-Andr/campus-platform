@@ -4,6 +4,8 @@ from campus.modules.points.api import router
 from campus.modules.points.models import OperationKind, PointAccount, PointOperation
 from campus.modules.points.service import (
     close_account,
+    compensate_transfer,
+    credited_transfer,
     lock_accounts,
     open_account,
     reserve_points,
@@ -15,6 +17,8 @@ __all__ = [
     "PointAccount",
     "PointOperation",
     "close_account",
+    "compensate_transfer",
+    "credited_transfer",
     "lock_accounts",
     "open_account",
     "reserve_points",

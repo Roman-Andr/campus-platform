@@ -7,6 +7,12 @@ import 'package:uuid/uuid.dart';
 import 'account_restriction.dart';
 import 'auth_token.dart';
 
+/// Shared by the authentication and QR adapters. The macOS login Keychain
+/// supports ad-hoc signed builds without a Keychain Sharing entitlement.
+const campusSecureStorage = FlutterSecureStorage(
+  mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+);
+
 /// Keeps the refresh token and the device ID in the secure storage of the
 /// platform (ТЗ п. 5.5.4): on Android they are encrypted with a key held by
 /// Android Keystore, on desktop — in the system secret store.

@@ -19,6 +19,7 @@ import '../../features/auth/presentation/sign_in_code_screen.dart';
 import '../../features/auth/presentation/sign_in_email_screen.dart';
 import '../../features/auth/presentation/sign_in_name_screen.dart';
 import '../../features/booking/presentation/booking_screens.dart';
+import '../../features/booking/presentation/resource_management_screen.dart';
 import '../../features/calendar/presentation/calendar_subscription_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
@@ -100,6 +101,7 @@ abstract final class AppRoutes {
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
   static const resources = '/resources';
+  static const managedResources = '/my/resources';
   static const myResourceBookings = '/my/resource-bookings';
   static const _resourcePath = '$resources/:resourceId';
 
@@ -299,6 +301,10 @@ GoRouter appRouter(Ref ref) {
           resourceId: state.pathParameters['resourceId']!,
           at: DateTime.tryParse(state.uri.queryParameters['at'] ?? ''),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.managedResources,
+        builder: (context, state) => const ResourceManagementScreen(),
       ),
       GoRoute(
         path: AppRoutes.myResourceBookings,

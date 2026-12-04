@@ -155,8 +155,8 @@ class InteractionOutputMeetingNull implements InteractionOutputMeeting {
 sealed class ParticipationOutputMeeting {
   factory ParticipationOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches153(json)) "MeetingOutput",
-      if (_matches154(json)) "Null",
+      if (_matches171(json)) "MeetingOutput",
+      if (_matches172(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -184,8 +184,8 @@ class ParticipationOutputMeetingNull implements ParticipationOutputMeeting {
 sealed class PurchaseShareOutputMeeting {
   factory PurchaseShareOutputMeeting.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches223(json)) "MeetingOutput",
-      if (_matches224(json)) "Null",
+      if (_matches241(json)) "MeetingOutput",
+      if (_matches242(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -270,10 +270,10 @@ bool _matches115(Object? value) => ((value is String) || (value == null));
 bool _matches116(Object? value) => ((value is String) || (value == null));
 bool _matches117(Object? value) => ((value is String) || (value == null));
 bool _matches119(Object? value) => ((value == null));
-bool _matches153(Object? value) => (_matches107(value));
-bool _matches154(Object? value) => ((value == null));
-bool _matches223(Object? value) => (_matches107(value));
-bool _matches224(Object? value) => ((value == null));
+bool _matches171(Object? value) => (_matches107(value));
+bool _matches172(Object? value) => ((value == null));
+bool _matches241(Object? value) => (_matches107(value));
+bool _matches242(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

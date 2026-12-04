@@ -24,7 +24,7 @@ msgstr ""
 
 msgid ""
 "A dispute is opened about a no-show mark against you, a 'not returned' "
-"mark of your loan, or an unanswered payment mark."
+"mark of your loan, an unanswered payment mark, or a points transfer."
 msgstr ""
 
 msgid "A dispute is opened within 7 days after the disputed event."
@@ -179,6 +179,9 @@ msgstr ""
 msgid "An event or return deadline is approaching."
 msgstr ""
 
+msgid "An opening window must fit at least one slot."
+msgstr ""
+
 msgid "Another administrator must reset your second factor."
 msgstr ""
 
@@ -309,6 +312,9 @@ msgid "Choose a published version of the community rules."
 msgstr ""
 
 msgid "Choose an action that applies to this kind of dispute."
+msgstr ""
+
+msgid "Choose at most one area."
 msgstr ""
 
 msgid "Choose future consecutive slots on the resource grid."
@@ -815,6 +821,9 @@ msgstr ""
 msgid "Open the regular Campus screen to do this yourself."
 msgstr ""
 
+msgid "Opening windows cannot overlap."
+msgstr ""
+
 msgid "Other document"
 msgstr ""
 
@@ -939,6 +948,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Reload the payment mark. Its current version is {version}."
+msgstr ""
+
+msgid "Reload the resource before editing it again."
 msgstr ""
 
 #, python-brace-format
@@ -1127,6 +1139,9 @@ msgid ""
 "The confirmation window ended. You can finish existing interactions and "
 "view your history. Verify a university email with a code to regain active"
 " status."
+msgstr ""
+
+msgid "The consecutive limit cannot exceed the daily limit."
 msgstr ""
 
 #, python-brace-format
@@ -1460,6 +1475,9 @@ msgid "The reservation would bring the available balance below its minimum."
 msgstr ""
 
 msgid "The resource does not support this method."
+msgstr ""
+
+msgid "The resource has changed."
 msgstr ""
 
 msgid "The resource has upcoming bookings or waitlist entries."

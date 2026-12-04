@@ -22,7 +22,7 @@ part 'auth_session.g.dart';
 const securityExtra = 'openapi.security';
 
 @Riverpod(keepAlive: true)
-FlutterSecureStorage secureStorage(Ref ref) => const FlutterSecureStorage();
+FlutterSecureStorage secureStorage(Ref ref) => campusSecureStorage;
 
 @Riverpod(keepAlive: true)
 AuthStorage authStorage(Ref ref) => AuthStorage(

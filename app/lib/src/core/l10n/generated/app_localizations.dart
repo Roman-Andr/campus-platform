@@ -10783,6 +10783,228 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Добавить в календарь'**
   String get calendarAdd;
+
+  /// No description provided for @resourceManagementTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои ресурсы'**
+  String get resourceManagementTitle;
+
+  /// No description provided for @resourceManagementForbidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас нет областей для ведения ресурсов.'**
+  String get resourceManagementForbidden;
+
+  /// No description provided for @resourceManagementCreate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ресурс'**
+  String get resourceManagementCreate;
+
+  /// No description provided for @resourceManagementEdit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить ресурс'**
+  String get resourceManagementEdit;
+
+  /// No description provided for @resourceManagementArchived.
+  ///
+  /// In ru, this message translates to:
+  /// **'В архиве'**
+  String get resourceManagementArchived;
+
+  /// No description provided for @resourceManagementArchive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Архивировать ресурс'**
+  String get resourceManagementArchive;
+
+  /// No description provided for @resourceManagementArchiveHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действующие брони сохранятся. Очередь будет закрыта.'**
+  String get resourceManagementArchiveHint;
+
+  /// No description provided for @resourceManagementSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить'**
+  String get resourceManagementSave;
+
+  /// No description provided for @resourceManagementNameRu.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название на русском'**
+  String get resourceManagementNameRu;
+
+  /// No description provided for @resourceManagementNameEn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название на английском'**
+  String get resourceManagementNameEn;
+
+  /// No description provided for @resourceManagementDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get resourceManagementDescription;
+
+  /// No description provided for @resourceManagementArea.
+  ///
+  /// In ru, this message translates to:
+  /// **'Область'**
+  String get resourceManagementArea;
+
+  /// No description provided for @resourceManagementStep.
+  ///
+  /// In ru, this message translates to:
+  /// **'Длительность слота в минутах'**
+  String get resourceManagementStep;
+
+  /// No description provided for @resourceManagementConsecutive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Слотов подряд на человека'**
+  String get resourceManagementConsecutive;
+
+  /// No description provided for @resourceManagementDaily.
+  ///
+  /// In ru, this message translates to:
+  /// **'Слотов в сутки на человека'**
+  String get resourceManagementDaily;
+
+  /// No description provided for @resourceManagementHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часы работы'**
+  String get resourceManagementHours;
+
+  /// No description provided for @resourceManagementAddHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить период работы'**
+  String get resourceManagementAddHours;
+
+  /// No description provided for @resourceManagementRemoveHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить период работы'**
+  String get resourceManagementRemoveHours;
+
+  /// No description provided for @resourceManagementDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'День недели'**
+  String get resourceManagementDay;
+
+  /// No description provided for @resourceManagementOpens.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытие'**
+  String get resourceManagementOpens;
+
+  /// No description provided for @resourceManagementCloses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрытие'**
+  String get resourceManagementCloses;
+
+  /// No description provided for @resourceManagementTimeFormat.
+  ///
+  /// In ru, this message translates to:
+  /// **'ЧЧ:ММ'**
+  String get resourceManagementTimeFormat;
+
+  /// No description provided for @resourceManagementTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите время в формате ЧЧ:ММ. Конец дня — 24:00.'**
+  String get resourceManagementTime;
+
+  /// No description provided for @resourceManagementRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обязательное поле'**
+  String get resourceManagementRequired;
+
+  /// No description provided for @resourceManagementInteger.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите целое число'**
+  String get resourceManagementInteger;
+
+  /// No description provided for @resourceManagementRetryAfter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текущие обязательства действуют до {date}. После этого попробуйте сохранить изменения снова.'**
+  String resourceManagementRetryAfter(String date);
+
+  /// No description provided for @resourceManagementPending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменение расписания или области запланировано на {date}.'**
+  String resourceManagementPending(String date);
+
+  /// Subject of a time-bank dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма баллов'**
+  String get disputePoints;
+
+  /// Button to open a time-bank dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оспорить сумму'**
+  String get disputeOpenPoints;
+
+  /// Moderator reduced the original transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить перевод баллов'**
+  String get disputeDecisionReducePoints;
+
+  /// Moderator cancelled the original transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить перевод баллов'**
+  String get disputeDecisionCancelPoints;
+
+  /// Points journal entry after a dispute decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Корректировка по спору'**
+  String get pointsEntryCompensation;
+
+  /// Interaction history event for a capped transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Применён месячный лимит баллов'**
+  String get timelinePointsMonthlyLimit;
+
+  /// Actual and reserved points amounts after applying the monthly limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переведено {credited} из {reserved} баллов'**
+  String timelinePointsCredited(String credited, String reserved);
+
+  /// Actual and requested refunds after a dispute decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возвращено баллов: {refunded} из {requested}'**
+  String disputePointsRefunded(String refunded, String requested);
+
+  /// Reason the refund was smaller than the decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступный баланс ограничил возврат.'**
+  String get disputePointsBalanceFloor;
+
+  /// Reason a refund was not applied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат не выполнен, так как один из счетов закрыт.'**
+  String get disputePointsAccountClosed;
 }
 
 class _AppLocalizationsDelegate
