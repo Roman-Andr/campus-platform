@@ -189,6 +189,27 @@ class Settings(BaseSettings):
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_provider_cooldown_seconds: int = Field(default=30, gt=0)
     ai_translation_cache_seconds: int = Field(default=86_400, gt=0)
+    reference_max_bytes: int = Field(default=20 * 1024**2, ge=1, le=20 * 1024**2)
+    reference_upload_ttl: timedelta = Field(
+        default=timedelta(minutes=30), gt=timedelta(0)
+    )
+    reference_max_expanded_bytes: int = Field(default=50 * 1024**2, gt=0)
+    reference_max_extracted_chars: int = Field(default=2_000_000, gt=0)
+    reference_chunk_chars: int = Field(default=1200, ge=2)
+    reference_chunk_overlap: int = Field(default=150, ge=0)
+    reference_result_limit: int = Field(default=5, gt=0)
+    reference_query_terms: int = Field(default=24, gt=0, le=100)
+    reference_lexical_threshold: float = Field(default=0.01, gt=0, le=1)
+    reference_semantic_threshold: float = Field(default=0.65, gt=0, le=1)
+    reference_index_batch_size: int = Field(default=30, gt=0)
+    reference_index_cron: str = "*/2 * * * *"
+
+    @model_validator(mode="after")
+    def _check_reference_overlap(self) -> Self:
+        if self.reference_chunk_overlap >= self.reference_chunk_chars // 2:
+            raise ValueError("Reference overlap must be smaller than half a chunk")
+        return self
+
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     listing_search_rrf_k: int = Field(default=60, gt=0)
     listing_search_candidates: int = Field(default=60, ge=1, le=100)

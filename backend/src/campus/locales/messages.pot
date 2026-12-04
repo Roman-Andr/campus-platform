@@ -455,6 +455,9 @@ msgstr ""
 msgid "Document photos are forbidden"
 msgstr ""
 
+msgid "Document storage is temporarily unavailable."
+msgstr ""
+
 msgid "E-mail address already in use"
 msgstr ""
 
@@ -566,6 +569,15 @@ msgid "Open your activity screen to see your bookings."
 msgstr ""
 
 msgid "I can't submit complaints."
+msgstr ""
+
+msgid "The document is too large."
+msgstr ""
+
+msgid "The upload is missing, expired or has changed."
+msgstr ""
+
+msgid "Upload a readable PDF, DOCX or UTF-8 text document."
 msgstr ""
 
 msgid "Use Report in the listing, profile, or chat."

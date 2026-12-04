@@ -68,6 +68,7 @@ class _Text:
     history: tuple[tuple[str, str], ...] = ()
     tool_schema_bytes: int | None = None
     data_field: str | None = None
+    source_users: frozenset[UUID] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +78,7 @@ class _Embed:
     model: str | None
     timeout: float | None
     deadline: float | None
+    source_users: frozenset[UUID] = frozenset()
 
 
 async def _provider_inputs(
@@ -174,10 +176,14 @@ class AiGateway:
         *,
         instructions: str = "",
         data_field: str | None = None,
+        source_users: frozenset[UUID] = frozenset(),
     ) -> str:
         """Generate text with untrusted content in the user message only."""
         return await self._call(
-            user_id, _Text(prompt, instructions, data_field=data_field)
+            user_id,
+            _Text(
+                prompt, instructions, data_field=data_field, source_users=source_users
+            ),
         )
 
     async def embed(  # noqa: PLR0913 - caller-specific embedding budget and model
@@ -189,10 +195,12 @@ class AiGateway:
         model: str | None = None,
         provider_timeout: float | None = None,
         deadline: float | None = None,
+        source_users: frozenset[UUID] = frozenset(),
     ) -> Embedding:
         """Generate a vector and retain the configured model identifier."""
         return await self._call(
-            user_id, _Embed(text, input_type, model, provider_timeout, deadline)
+            user_id,
+            _Embed(text, input_type, model, provider_timeout, deadline, source_users),
         )
 
     async def embed_skill_tag(self, tag: SkillTag) -> Embedding:
@@ -212,6 +220,16 @@ class AiGateway:
         await lock_consent_state(session, user_id, shared=True)
         if not await ai_provider_allowed(session, user_id):
             raise ProblemError(AI_CONSENT_REQUIRED)
+
+    async def _check_source_consents(
+        self,
+        session: AsyncSession,
+        user_id: UUID | None,
+        source_users: frozenset[UUID],
+    ) -> None:
+        subjects = source_users if user_id is None else source_users | {user_id}
+        for subject in sorted(subjects):
+            await self._check_consent(session, subject)
 
     @overload
     async def _call(self, user_id: UUID, call: _Text) -> str: ...
@@ -500,6 +518,7 @@ class AiGateway:
         embedding = isinstance(call, _Embed)
         local = embedding and settings.ai_embedding_local
         consent_user = None if local else user_id
+        consent_sources = frozenset() if local else call.source_users
         default_model = (
             embedding_model(settings) if embedding else settings.ai_model.strip()
         )
@@ -514,8 +533,7 @@ class AiGateway:
             policy = effective_policy(await policy_row(session, lock="read"), settings)
             if not policy.enabled:
                 raise ProblemError(AI_UNAVAILABLE)
-            if consent_user is not None:
-                await self._check_consent(session, consent_user)
+            await self._check_source_consents(session, consent_user, consent_sources)
             masked, aliases = await _provider_inputs(session, call)
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
@@ -543,7 +561,7 @@ class AiGateway:
                 # consent lock during provider rounds, then release it.
                 yield prepared
             else:
-                async with self._provider_access(consent_user):
+                async with self._provider_access(consent_user, consent_sources):
                     yield prepared
         except (
             ModelHTTPError,
@@ -571,14 +589,15 @@ class AiGateway:
                     )
 
     @asynccontextmanager
-    async def _provider_access(self, user_id: UUID | None) -> AsyncIterator[None]:
+    async def _provider_access(
+        self, user_id: UUID | None, source_users: frozenset[UUID] = frozenset()
+    ) -> AsyncIterator[None]:
         async with self._sessions.begin() as session:
             if not (await policy_row(session, lock="read")).enabled:
                 raise ProblemError(AI_UNAVAILABLE)
             # Recheck after reserving tokens. Keep publication and revocation
             # blocked while data is in flight.
-            if user_id is not None:
-                await self._check_consent(session, user_id)
+            await self._check_source_consents(session, user_id, source_users)
             yield
 
 

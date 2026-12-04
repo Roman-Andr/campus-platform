@@ -7,7 +7,8 @@ from campus.modules.ai.assistant import router as assistant_router
 from campus.modules.ai.assistant import stream_router as assistant_stream_router
 from campus.modules.ai.gateway import AiGateway, Embedding
 from campus.modules.ai.models import ActionState, AssistantAction, RequestCharge
-from campus.modules.ai.policy import ai_enabled
+from campus.modules.ai.policy import ai_enabled, policy_row
+from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.usage import service_embeddings_available
 from campus.modules.ai.vectors import INDEX_DIMENSIONS, embedding_model, index_vector
 
@@ -18,6 +19,7 @@ __all__ = [
     "AssistantAction",
     "Embedding",
     "RequestCharge",
+    "TextProviderHealth",
     "admin_router",
     "ai_enabled",
     "assistant_action_router",
@@ -25,6 +27,7 @@ __all__ = [
     "assistant_stream_router",
     "embedding_model",
     "index_vector",
+    "policy_row",
     "router",
     "service_embeddings_available",
 ]

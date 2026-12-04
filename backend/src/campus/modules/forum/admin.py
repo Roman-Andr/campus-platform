@@ -159,6 +159,43 @@ async def panel_list_forum_topics(  # noqa: PLR0913, PLR0917 - pagination and re
     return await topic_list(session, actor, query, offset, limit)
 
 
+class SolvableReply(BaseModel):
+    id: UUID
+    body: str
+
+
+class SolvableReplies(BaseModel):
+    items: list[SolvableReply]
+
+
+@admin_router.get("/topics/{topic_id}/solvable-replies", dependencies=moderator_only)
+async def panel_list_solvable_replies(
+    topic_id: UUID,
+    session: DbSession,
+    response: Response,
+    offset: Offset = 0,
+    limit: Limit = 30,
+) -> SolvableReplies:
+    topic = await get_topic(session, topic_id)
+    if topic.status != PostStatus.PUBLISHED:
+        raise ProblemError(NOT_FOUND)
+    response.headers["Cache-Control"] = "private, no-store"
+    replies = await session.scalars(
+        select(PublicationComment)
+        .where(
+            PublicationComment.publication_id == topic_id,
+            PublicationComment.status == PostStatus.PUBLISHED,
+            PublicationComment.parent_id.is_(None),
+        )
+        .order_by(PublicationComment.created_at, PublicationComment.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return SolvableReplies(
+        items=[SolvableReply(id=reply.id, body=reply.body or "") for reply in replies]
+    )
+
+
 @admin_router.patch("/topics/{topic_id}/flags", dependencies=moderator_only)
 async def panel_set_forum_topic_flags(
     topic_id: UUID, data: TopicFlags, session: DbSession, actor: Permissions
