@@ -22,6 +22,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from campus.core import clock
 from campus.core.db import Base, Entity
 
+FORUM_TOPIC_TEXT = "coalesce(title, '') || ' ' || coalesce(body, '')"
+FORUM_REPLY_TEXT = "coalesce(body, '')"
+
+
+def _forum_search_vector(document: str) -> str:
+    return f"to_tsvector('russian', {document}) || to_tsvector('english', {document})"
+
 
 class PageKind(StrEnum):
     DORMITORY = "dormitory"
@@ -163,6 +170,14 @@ class Publication(Entity):
         Index("ix_publication_page_id_created_at", "page_id", "created_at", "id"),
         Index("ix_publication_deleted_at", "deleted_at"),
         Index("ix_publication_forum_section", "forum_section_id", "created_at", "id"),
+        Index(
+            "ix_publication_forum_fts",
+            "forum_search_vector",
+            postgresql_using="gin",
+            postgresql_where=text(
+                "forum_section_id IS NOT NULL AND status = 'published'"
+            ),
+        ),
     )
 
     listing_id: Mapped[UUID | None] = mapped_column(
@@ -176,6 +191,9 @@ class Publication(Entity):
         ForeignKey("forum_section.id")
     )
     title: Mapped[str | None]
+    forum_search_vector: Mapped[str] = mapped_column(
+        TSVECTOR, Computed(_forum_search_vector(FORUM_TOPIC_TEXT), persisted=True)
+    )
     solved: Mapped[bool] = mapped_column(default=False)
     accepted_comment_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
@@ -252,6 +270,12 @@ class PublicationComment(Entity):
         Index("ix_publication_comment_thread", "publication_id", "created_at", "id"),
         Index("ix_publication_comment_parent", "publication_id", "parent_id"),
         Index("ix_publication_comment_deleted", "deleted_at"),
+        Index(
+            "ix_publication_comment_forum_fts",
+            "forum_search_vector",
+            postgresql_using="gin",
+            postgresql_where=text("status = 'published'"),
+        ),
     )
 
     publication_id: Mapped[UUID] = mapped_column(
@@ -260,6 +284,9 @@ class PublicationComment(Entity):
     parent_id: Mapped[UUID | None]
     author_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     body: Mapped[str | None]
+    forum_search_vector: Mapped[str] = mapped_column(
+        TSVECTOR, Computed(_forum_search_vector(FORUM_REPLY_TEXT), persisted=True)
+    )
     status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
     hide_source: Mapped[str | None] = mapped_column(String(16))
     moderation_decision_id: Mapped[UUID | None]

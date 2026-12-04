@@ -221,6 +221,22 @@ class AiGateway:
             ),
         )
 
+    async def embed_forum_document(
+        self, author: UUID, text: str, model: str
+    ) -> Embedding:
+        """Use the service budget while enforcing current author consent."""
+        return await self._call(
+            None,
+            _Embed(
+                text,
+                "document",
+                model,
+                self._settings.listing_embedding_timeout,
+                None,
+                frozenset({author}),
+            ),
+        )
+
     async def _check_consent(self, session: AsyncSession, user_id: UUID) -> None:
         await lock_consent_state(session, user_id, shared=True)
         if not await ai_provider_allowed(session, user_id):

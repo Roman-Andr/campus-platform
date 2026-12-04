@@ -31,6 +31,163 @@ CNI `dnsname`.
 Остановка — `docker compose down` (данные остаются в томах);
 `docker compose down -v` удаляет и данные.
 
+## Релиз и демонстрационный стенд
+
+Тег вида `vX.Y.Z` на коммите из `main` запускает выпуск. GitHub Actions
+проверяет подпись через `apksigner` для Android 8.0+ и публикует
+`campus.apk` с заметками из Conventional Commits. Сборки рабочего стола
+и веб-архив добавляются по мере готовности. Компоненты X, Y и Z
+от 0 до 999, версия 0.0.0 зарезервирована. Из тега берутся имя версии
+и возрастающий Android versionCode (`X * 1000000 + Y * 1000 + Z`).
+Ключ выпуска используется только в GitHub Environment `release`.
+Ограничьте доступ этого окружения тегами выпуска. Допуск к созданию и
+перемещению таких тегов должен быть только у координатора выпуска.
+
+Хост разработчика (Linux/WSL2, rootless Podman) хранит контейнеры и
+постоянные тома проекта `campus-stage`. Caddy принимает HTTP только на
+loopback хоста. Хост сам открывает обратный SSH-туннель до граничного
+VPS. На VPS nginx завершает TLS и проксирует запросы обоих доменов в
+туннель с исходным `Host`. У VPS нет доступа к PostgreSQL, Redis или
+административному API Caddy. Схема стенда согласована в #33, уточнение ТЗ
+ведётся в #642. Используйте на демонстрационном стенде тестовые данные.
+
+```text
+HTTPS/WSS → nginx на VPS → 127.0.0.1:18880 (VPS)
+          → обратный SSH → 127.0.0.1:18880 (хост)
+          → Caddy → API, Centrifugo, RustFS, Flutter web
+```
+
+### Граничный VPS
+
+1. Направьте `campus.romanandr.ru` и `storage.campus.romanandr.ru` на VPS.
+   Включите [шаблон nginx](stage/nginx.conf.example) в контексте `http`.
+   На узле с Xray сохраните действующий вход на публичном 443, а
+   TLS-блок nginx привяжите к существующему внутреннему слушателю.
+   Для админ-панели нужен отдельный домен в DNS, сертификате и `server_name`.
+2. Выпустите сертификат на оба публичных имени через acme.sh. Установите
+   его и ключ по путям из шаблона через `acme.sh --install-cert`,
+   укажите `--reloadcmd "systemctl reload nginx"` и проверьте продление
+   действующим таймером или cron. Проверьте `nginx -t`, затем HTTP 301
+   и HTTPS через оба имени.
+3. Создайте пользователя `campus-tunnel` с отдельным публичным ключом.
+   Примените [настройки sshd](stage/sshd_config.example) с отключённым
+   входом по паролю. Перед перезагрузкой проверьте `sshd -t`, вход
+   администратора по ключу и результат `sshd -T -C user=campus-tunnel,host=localhost,addr=127.0.0.1`.
+   Проверьте, что VPS слушает порт туннеля только на loopback, а запрос
+   интерактивной сессии пользователя `campus-tunnel` отклоняется.
+
+### Хост, первый запуск и восстановление конфигурации
+
+Нужны rootless Podman с сетью netavark, Docker CLI с Compose v2.24.4+
+через сокет Podman, systemd пользователя, Git, curl, jq, Python 3,
+qrencode, Flutter и Node/npm версий из CI и `admin/.nvmrc`.
+WSL должен работать, чтобы таймер и туннель были доступны.
+
+1. Создайте на хосте ключ туннеля и добавьте проверенный ключ VPS в
+   `known_hosts`. Перенесите [шаблон SSH](stage/ssh_config.example) в
+   `~/.ssh/config` и проверьте имя `campus-stage-edge`.
+2. Из клона репозитория подготовьте защищённую конфигурацию и скрипты.
+
+   ```sh
+   stage_root="$HOME/.local/share/campus-stage"
+   install -d -m 700 "$stage_root" "$stage_root/bin" "$stage_root/config" "$stage_root/releases"
+   install -m 755 infra/stage/{deploy,compose,build-web,update-download}.sh "$stage_root/bin/"
+   install -m 644 infra/stage/render-download.py "$stage_root/bin/"
+   install -m 600 infra/stage/stage.env.example "$stage_root/stage.env"
+   install -m 600 infra/.env.example "$stage_root/config/.env"
+   install -m 600 infra/stage/compose.stage.yaml.example "$stage_root/config/compose.stage.yaml"
+   install -m 600 infra/caddy/Caddyfile "$stage_root/config/Caddyfile"
+   ```
+
+3. Заполните домены, HTTPS/WSS origin, отдельные пароли и ключи,
+   параметры хранилища, почтового релея и при необходимости эмбеддингов
+   в `config/.env`. Укажите SHA-256 сертификата APK для App Links
+   (см. ниже). В `stage.env` задайте пути к Flutter и npm и параметры
+   сборки. Для уведомлений о сбоях задайте `STAGE_ALERT_BOT_TOKEN` и
+   `STAGE_ALERT_CHAT_ID` в этом же файле.
+4. В `config/Caddyfile` добавьте глобальную секцию из примера ниже.
+   Адреса трёх виртуальных хостов укажите со схемой `http://` перед
+   подстановкой переменной домена. Сохраните маршруты API, хранилища и
+   `import download.caddy` внутри студенческого сайта. Для готового
+   стенда сохраните локальные настройки Caddy, релея и доменов. В
+   `compose.stage.yaml` ограничьте публикацию портов loopback-адресом и
+   используйте тома Caddy из базового Compose. Зависимости со своими
+   путями к файлам храните вне сменяемого снимка.
+
+   ```caddyfile
+   {
+       auto_https off
+       servers {
+           trusted_proxies static private_ranges
+           trusted_proxies_strict
+       }
+   }
+   ```
+
+5. Для перехода с существующего стенда остановите его старые юниты,
+   сохраните прежние `.env`, `compose.stage.yaml` и Caddyfile в
+   `config/` и примените изменения предыдущего шага к их копиям.
+   Переместите старый каталог `source` в `releases/bootstrap` и
+   создайте `source → releases/bootstrap`. Прежний снимок должен
+   содержать `infra/.env`, `infra/compose.stage.yaml`,
+   `infra/caddy/Caddyfile` и распакованные веб-сборки в `infra/web`.
+   Сохраните имя проекта `campus-stage` и имена его томов. Для нового
+   хоста оставьте `source` отсутствующим. При восстановлении данных
+   подключите прежние тома или восстановите их копии до запуска
+   сервисов и миграций.
+6. Установите пользовательские юниты и запустите стенд.
+
+   ```sh
+   mkdir -p "$HOME/.config/systemd/user"
+   install -m 644 infra/stage/*.service infra/stage/*.timer "$HOME/.config/systemd/user/"
+   systemctl --user daemon-reload
+   systemctl --user enable --now podman.socket campus-tunnel.service campus-stage.service campus-deploy.timer
+   systemctl --user start campus-deploy.service
+   journalctl --user -u campus-deploy.service -n 80
+   ```
+
+7. Проверьте `https://campus.romanandr.ru/api/v1/health`, SHA коммита
+   тега в `source/SOURCE_COMMIT`, `source/SOURCE_TAG` и страницу
+   [загрузки APK](https://campus.romanandr.ru/download). Сервис обновляет
+   страницу по API GitHub Releases независимо от результата сборки
+   стенда. QR ведёт на тот же APK, что и кнопка скачивания.
+
+### Сбои и откат
+
+Таймер с блокировкой выбирает наибольшую версию среди тегов коммитов
+из `main`. Исходники берутся через `git archive`; секреты и
+конфигурация берутся из `config/` для каждого нового снимка. Перед
+миграциями скрипт останавливает API, прокси, воркер и планировщик и
+сохраняет временный дамп базы. Если миграции, seed, запуск Compose
+или публичный healthcheck завершаются с ошибкой, скрипт восстанавливает
+базу и поднимает предыдущий снимок с его конфигурацией. При первом
+развёртывании предыдущего снимка нет. Повторный запуск восстанавливает
+прерванную операцию по каталогу `pending/`. Последние записи, сделанные
+между запуском нового API и сбоем проверки, могут быть потеряны при
+восстановлении. Контрольная копия удаляется после успешной проверки.
+
+Сбой виден в журнале и, при наличии настроек, в Telegram. После исправления
+причины повторите выпуск конкретного тега под пользователем стенда.
+
+```sh
+stage_root="$HOME/.local/share/campus-stage"
+(
+  set -a
+  . "$stage_root/stage.env"
+  set +a
+  export CAMPUS_STAGE_ROOT="$stage_root"
+  export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
+  "$stage_root/bin/deploy.sh" v0.1.0
+)
+```
+
+Для ручного возврата после *успешного* выпуска сначала отключите таймер.
+Для совместимой схемы укажите предыдущий тег той же командой. При
+несовместимых миграциях остановите стенд и восстановите совместимую копию
+PostgreSQL перед запуском прежнего снимка. Сохраните `config/` и
+`stage.env` в защищённом месте. Освобождая место, сохраняйте активный
+снимок, предыдущий рабочий снимок и все пути из `pending/`.
+
 ## Статические сборки веб-клиентов
 
 CI прикладывает к запуску архив `campus-web`. Распакуйте его в
