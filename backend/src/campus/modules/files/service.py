@@ -127,6 +127,8 @@ async def expire_photo(session: AsyncSession, job: JobInfo) -> None:
         file.listing_id is None
         and file.profile_user_id is None
         and file.dispute_id is None
+        and file.page_id is None
+        and file.publication_id is None
     ):
         for suffix in ("/photo", "/preview"):
             await storage_io(storage.delete, file.key + suffix)
@@ -180,6 +182,8 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
                         File.listing_id.is_(None),
                         File.message_id.is_(None),
                         File.dispute_id.is_(None),
+                        File.page_id.is_(None),
+                        File.publication_id.is_(None),
                     ),
                 ),
             )
@@ -237,6 +241,8 @@ async def replace_listing_photos(
             or file.status != "ready"
             or file.purpose != "listing_photo"
             or file.listing_id not in (None, listing.id)
+            or file.page_id is not None
+            or file.publication_id is not None
             or (file.listing_id is None and file.expires_at <= clock.now())
         ):
             raise ProblemError(CONFLICT)

@@ -17,6 +17,7 @@ from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.i18n import N_, translate
 from campus.core.mail import queue_email
+from campus.core.student_status import student_exited
 from campus.core.tasks import WorkerResources
 from campus.core.timezones import local_to_utc
 from campus.core.web import ProblemError
@@ -203,6 +204,7 @@ async def _transition(session: AsyncSession, user: User, settings: Settings) -> 
 
     await revoke_user_affiliations(session, user_id=user.id)
     user.account_type = INACTIVE_TYPE[AccountType(user.account_type)]
+    await student_exited(session, user.id)
     backup = await session.scalar(
         select(UserEmail.email).where(
             UserEmail.user_id == user.id, UserEmail.kind == "backup"

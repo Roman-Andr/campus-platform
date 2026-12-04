@@ -6,6 +6,7 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../communities/community_screens.dart';
 import '../../listings/data/item_draft_store.dart';
 import '../../listings/domain/event.dart';
 import '../../listings/domain/publication.dart';
@@ -36,12 +37,23 @@ class CreateActionsSheet extends ConsumerWidget {
                 ?.$2 !=
             null;
     if (!canCreate && !offlineItems && !publicationDraft) {
-      return StatePanel(
-        title: l.shellCreate,
-        description: user == null
-            ? l.shellCreateLoading
-            : l.shellCreateUnavailable,
-        icon: Icons.info_outline,
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatePanel(
+            title: l.shellCreate,
+            description: user == null
+                ? l.shellCreateLoading
+                : l.shellCreateUnavailable,
+            icon: Icons.info_outline,
+          ),
+          if (user != null)
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: Text(l.communitiesTitle),
+              onTap: () => onChoose(communityPath),
+            ),
+        ],
       );
     }
     final choices = [
@@ -66,6 +78,8 @@ class CreateActionsSheet extends ConsumerWidget {
       ],
       if (canPublishNotice || publicationDraft)
         (l.listingKindPublication, '/publication/new', Icons.campaign_outlined),
+      if (user != null)
+        (l.communitiesTitle, communityPath, Icons.groups_outlined),
     ];
     return Padding(
       padding: CampusSpace.page,

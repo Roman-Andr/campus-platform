@@ -36,8 +36,8 @@ class Position implements RecoverInputSince {
 sealed class RecoverInputSince {
   factory RecoverInputSince.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches267(json)) "Position",
-      if (_matches271(json)) "Null",
+      if (_matches277(json)) "Position",
+      if (_matches281(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -62,25 +62,25 @@ class RecoverInputSinceNull implements RecoverInputSince {
   Object? toJson() => value;
 }
 
-bool _matches267(Object? value) => (_matches268(value));
-bool _matches268(Object? value) =>
+bool _matches277(Object? value) => (_matches278(value));
+bool _matches278(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("epoch")) &&
     (value is! Map<String, Object?> || value.containsKey("offset")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("epoch") ||
-        _matches269(value["epoch"])) &&
+        _matches279(value["epoch"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("offset") ||
-        _matches270(value["offset"])) &&
+        _matches280(value["offset"])) &&
     ((value is Map<String, Object?>));
-bool _matches269(Object? value) =>
+bool _matches279(Object? value) =>
     (value is! String || (value.runes.length >= 1)) && ((value is String));
-bool _matches270(Object? value) =>
+bool _matches280(Object? value) =>
     (value is! num || (value >= 0.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches271(Object? value) => ((value == null));
+bool _matches281(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

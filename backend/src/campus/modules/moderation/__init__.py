@@ -45,6 +45,10 @@ from campus.modules.moderation.models import (
     HideSource,
     ReporterStanding,
 )
+from campus.modules.moderation.sanctions import CONTENT_REMOVE_ACTION
+from campus.modules.moderation.sanctions_api import (
+    HideInput,
+)
 from campus.modules.moderation.sanctions_api import (
     admin_router as sanctions_admin_router,
 )
@@ -60,6 +64,7 @@ from campus.modules.moderation.user_history import (
 )
 
 __all__ = [
+    "CONTENT_REMOVE_ACTION",
     "DISPUTE_ACTIONS_BY_KIND",
     "AdminUserComplaintCase",
     "Appeal",
@@ -76,6 +81,7 @@ __all__ = [
     "DisputeAttachmentsInput",
     "DisputeKind",
     "DisputeStatus",
+    "HideInput",
     "HideSource",
     "ReporterStanding",
     "TargetInfo",

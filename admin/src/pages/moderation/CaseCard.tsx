@@ -18,6 +18,7 @@ import { CaseDecisionForm } from './CaseDecisionForm';
 import { ComplaintMessages, DisputeChat, DisputePhoto, EvidenceToggle } from './CaseEvidence';
 import { CaseTime, Field, Value } from './caseFields';
 import { RequestError } from './shared';
+import { PostEvidence } from './PostEvidence';
 
 function pending(item: Case) {
   return item.kind === 'appeal' ? item.data.outcome === null : item.data.status === 'open';
@@ -151,6 +152,11 @@ function ComplaintDetails({ complaint }: { complaint: Complaint }) {
         <Value value={complaint.target_type} /> · {complaint.target_id}
       </Field>
       <Field name="author">{complaint.author_id}</Field>
+      {complaint.target_type === 'publication' && (
+        <EvidenceToggle label={t('app.communities.evidence')}>
+          <PostEvidence id={complaint.target_id} allowDelete={complaint.status === 'upheld'} />
+        </EvidenceToggle>
+      )}
       {complaint.hidden_at && (
         <Field name="hiddenAt">
           <CaseTime iso={complaint.hidden_at} />

@@ -498,6 +498,9 @@ class Listing(Entity):
     # When the listing last entered the archive (expired, completed or
     # cancelled); cleared when it leaves it. Retention counts from here.
     archived_at: Mapped[datetime | None]
+    club_page_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("community_page.id"), index=True
+    )
     # Archive cleanup removed the description and photos; the row stays
     # so interactions, history and reviews remain readable.
     purged_at: Mapped[datetime | None]
