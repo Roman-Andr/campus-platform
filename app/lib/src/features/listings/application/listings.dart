@@ -13,6 +13,7 @@ import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
 import '../data/listings_repository.dart';
 import '../domain/feed.dart';
+import '../domain/saved_search.dart';
 import 'feed_filters.dart';
 import 'interaction_timeline.dart';
 import 'meeting.dart';
@@ -48,17 +49,25 @@ class FeedSearch extends Notifier<String> {
   void search(String value) => state = value.trim();
 }
 
+String? _feedText(String value) => value.isEmpty ? null : value;
+
 @Riverpod(retry: listingRetry)
 class ListingFeed extends _$ListingFeed {
   bool _loading = false;
   Object? _generation;
 
   @override
-  Future<PageListingOutput> build(Visibility area, {bool items = false}) async {
+  Future<PageListingOutput> build(
+    Visibility area, {
+    bool items = false,
+    FeedQuery? selection,
+  }) async {
     _generation = null;
     _loading = false;
     ref.watch(authStatusProvider.select((s) => s.value));
-    final search = ref.watch(discoverySearchProvider(items: items));
+    final search = selection != null
+        ? selection.query
+        : _feedText(ref.watch(discoverySearchProvider(items: items)));
     final online = ref.watch(networkStatusProvider);
     final kind = affiliationKind(area);
     if (kind != null) {
@@ -72,15 +81,15 @@ class ListingFeed extends _$ListingFeed {
         return const PageListingOutput(items: [], nextPage: null);
       }
     }
-    final filters = await ref.watch(
-      feedFilterSelectionProvider(items: items).future,
-    );
+    final filters = selection != null
+        ? selection.filters
+        : await ref.watch(feedFilterSelectionProvider(items: items).future);
     // Scoped results require a fresh server authorization. In particular,
     // a former member must not be shown another area's cached results.
-    if (kind != null) return _fetch(filters, search);
+    if (kind != null || search == '') return _fetch(filters, search);
     final owner = await ref.read(authStorageProvider).cacheNamespace();
     final cache = ref.read(listingsCacheProvider);
-    final key = searchCacheKey(area, filters, search, items: items);
+    final key = searchCacheKey(area, filters, search ?? '', items: items);
     final stored = await cache.load(owner, key);
     final cached = stored == null ? null : _cacheableFeed(stored);
     if (!online && cached != null) return cached;
@@ -98,14 +107,14 @@ class ListingFeed extends _$ListingFeed {
 
   Future<PageListingOutput> _fetch(
     FeedFilters filters,
-    String search, {
+    String? search, {
     String? cursor,
   }) => ref
       .read(campusApiProvider)
       .listings
       .listingFeed(
         area: area,
-        q: search.isEmpty ? null : search,
+        q: search,
         kind: filters.kind?.apiValue,
         catalog: items ? ListingCatalog.items : null,
         categoryId: filters.categoryId,
@@ -122,11 +131,14 @@ class ListingFeed extends _$ListingFeed {
       return;
     }
     _loading = true;
-    final search = ref.read(discoverySearchProvider(items: items));
+    final search = selection != null
+        ? selection!.query
+        : _feedText(ref.read(discoverySearchProvider(items: items)));
     final generation = Object();
     _generation = generation;
     try {
       final filters =
+          selection?.filters ??
           ref.read(feedFilterSelectionProvider(items: items)).value ??
           FeedFilters.none;
       final page = await _fetch(filters, search, cursor: previous.nextPage);
@@ -137,13 +149,13 @@ class ListingFeed extends _$ListingFeed {
         }.values.toList(),
         nextPage: page.nextPage,
       );
-      if (affiliationKind(area) == null) {
+      if (affiliationKind(area) == null && search != '') {
         final owner = await ref.read(authStorageProvider).cacheNamespace();
         await ref
             .read(listingsCacheProvider)
             .save(
               owner,
-              searchCacheKey(area, filters, search, items: items),
+              searchCacheKey(area, filters, search ?? '', items: items),
               _cacheableFeed(combined),
             );
       }
