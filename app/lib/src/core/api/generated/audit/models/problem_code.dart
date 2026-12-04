@@ -77,6 +77,8 @@ enum ProblemCodeValue {
   confirmationCodeUnavailable("confirmation_code_unavailable"),
   consentInvalid("consent_invalid"),
   consentRequired("consent_required"),
+  dashboardAreaInvalid("dashboard_area_invalid"),
+  dashboardPeriodInvalid("dashboard_period_invalid"),
   deviceKeyConflict("device_key_conflict"),
   disputeActionInvalid("dispute_action_invalid"),
   disputeAttachmentsInvalid("dispute_attachments_invalid"),
@@ -506,6 +508,12 @@ sealed class ProblemCode {
   );
   static const consentRequired = ProblemCodeKnown(
     ProblemCodeValue.consentRequired,
+  );
+  static const dashboardAreaInvalid = ProblemCodeKnown(
+    ProblemCodeValue.dashboardAreaInvalid,
+  );
+  static const dashboardPeriodInvalid = ProblemCodeKnown(
+    ProblemCodeValue.dashboardPeriodInvalid,
   );
   static const deviceKeyConflict = ProblemCodeKnown(
     ProblemCodeValue.deviceKeyConflict,

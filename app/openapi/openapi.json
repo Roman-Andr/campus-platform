@@ -234,6 +234,159 @@
         }
       }
     },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Dashboard",
+        "description": "Administrator aggregates for inclusive local calendar dates.\n\nActivity uses rolling 1, 7 and 30 calendar days. Area selection applies\nto current user affiliations and to the explicit area of listings.\nModeration, own-case decisions and AI are university-wide, grouped in\nthe university reporting timezone. Other dates use the selected area's\ncity timezone where available.",
+        "operationId": "getAdminDashboard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "dormitory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dormitory Id"
+            }
+          },
+          {
+            "name": "faculty_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Faculty Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStatistics"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid date range or area.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/ai/settings": {
       "get": {
         "tags": [
@@ -50839,6 +50992,40 @@
         ],
         "title": "ActionState"
       },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "dau": {
+            "type": "integer",
+            "title": "Dau",
+            "default": 0
+          },
+          "wau": {
+            "type": "integer",
+            "title": "Wau",
+            "default": 0
+          },
+          "mau": {
+            "type": "integer",
+            "title": "Mau",
+            "default": 0
+          },
+          "registrations": {
+            "type": "integer",
+            "title": "Registrations",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "ActivityDay"
+      },
       "ActualPurchasePrice": {
         "properties": {
           "price_per_unit": {
@@ -52204,6 +52391,95 @@
           "embedding_tokens"
         ],
         "title": "AiDailySpend"
+      },
+      "AiDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "default": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "default": 0
+          },
+          "unallocated_tokens": {
+            "type": "integer",
+            "title": "Unallocated Tokens",
+            "default": 0
+          },
+          "estimated_cost_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Estimated Cost Usd",
+            "default": 0.0
+          },
+          "proposed": {
+            "type": "integer",
+            "title": "Proposed",
+            "default": 0
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed",
+            "default": 0
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected",
+            "default": 0
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "default": 0
+          },
+          "confirmed_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Confirmed Share",
+            "readOnly": true
+          },
+          "rejected_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Rejected Share",
+            "readOnly": true
+          },
+          "expired_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Expired Share",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "confirmed_share",
+          "rejected_share",
+          "expired_share"
+        ],
+        "title": "AiDay"
       },
       "AiPolicy": {
         "properties": {
@@ -53897,6 +54173,35 @@
           "name"
         ],
         "title": "CategoryOutput"
+      },
+      "CategoryTotals": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name_ru": {
+            "type": "string",
+            "title": "Name Ru"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "published": {
+            "type": "integer",
+            "title": "Published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name_ru",
+          "name_en",
+          "published"
+        ],
+        "title": "CategoryTotals"
       },
       "ChatFileOutput": {
         "properties": {
@@ -55660,6 +55965,156 @@
           "accepted"
         ],
         "title": "CrossBorderInput"
+      },
+      "DashboardReviewSummary": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "auto_hidden",
+              "complaint",
+              "dispute",
+              "appeal"
+            ],
+            "title": "Kind"
+          },
+          "target_hours": {
+            "type": "number",
+            "title": "Target Hours"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved",
+            "default": 0
+          },
+          "median_hours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Median Hours"
+          },
+          "p90_hours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "P90 Hours"
+          },
+          "resolved_late": {
+            "type": "integer",
+            "title": "Resolved Late",
+            "default": 0
+          },
+          "open_overdue": {
+            "type": "integer",
+            "title": "Open Overdue",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "target_hours"
+        ],
+        "title": "DashboardReviewSummary"
+      },
+      "DashboardStatistics": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days"
+          },
+          "university_timezone": {
+            "type": "string",
+            "title": "University Timezone"
+          },
+          "area_timezone": {
+            "type": "string",
+            "title": "Area Timezone"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "type": "array",
+            "title": "Activity"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioDay"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryTotals"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "trust": {
+            "items": {
+              "$ref": "#/components/schemas/TrustDay"
+            },
+            "type": "array",
+            "title": "Trust"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardReviewSummary"
+            },
+            "type": "array",
+            "title": "Reviews"
+          },
+          "review_days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewDay"
+            },
+            "type": "array",
+            "title": "Review Days"
+          },
+          "ai": {
+            "items": {
+              "$ref": "#/components/schemas/AiDay"
+            },
+            "type": "array",
+            "title": "Ai"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "today",
+          "max_days",
+          "university_timezone",
+          "area_timezone",
+          "activity",
+          "scenarios",
+          "categories",
+          "trust",
+          "reviews",
+          "review_days",
+          "ai"
+        ],
+        "title": "DashboardStatistics"
       },
       "DataExportDownload": {
         "properties": {
@@ -63008,6 +63463,8 @@
               "confirmation_code_unavailable",
               "consent_invalid",
               "consent_required",
+              "dashboard_area_invalid",
+              "dashboard_period_invalid",
               "device_key_conflict",
               "dispute_action_invalid",
               "dispute_attachments_invalid",
@@ -65180,6 +65637,51 @@
         ],
         "title": "ResourceSummary"
       },
+      "ReviewDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "auto_hidden",
+              "complaint",
+              "dispute",
+              "appeal"
+            ],
+            "title": "Kind"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "median_hours": {
+            "type": "number",
+            "title": "Median Hours"
+          },
+          "p90_hours": {
+            "type": "number",
+            "title": "P90 Hours"
+          },
+          "resolved_late": {
+            "type": "integer",
+            "title": "Resolved Late"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "kind",
+          "resolved",
+          "median_hours",
+          "p90_hours",
+          "resolved_late"
+        ],
+        "title": "ReviewDay"
+      },
       "ReviewInputBody": {
         "properties": {
           "rating": {
@@ -65897,6 +66399,35 @@
           "id"
         ],
         "title": "SavedSearchOutput"
+      },
+      "ScenarioDay": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "published": {
+            "type": "integer",
+            "title": "Published",
+            "default": 0
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "day"
+        ],
+        "title": "ScenarioDay"
       },
       "SecondFactorStatus": {
         "properties": {
@@ -66780,6 +67311,64 @@
           "review_reply"
         ],
         "title": "TranslationSource"
+      },
+      "TrustDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "completed_with_meeting": {
+            "type": "integer",
+            "title": "Completed With Meeting",
+            "default": 0
+          },
+          "qr": {
+            "type": "integer",
+            "title": "Qr",
+            "default": 0
+          },
+          "offline_qr": {
+            "type": "integer",
+            "title": "Offline Qr",
+            "default": 0
+          },
+          "no_shows": {
+            "type": "integer",
+            "title": "No Shows",
+            "default": 0
+          },
+          "cancelled_after_acceptance": {
+            "type": "integer",
+            "title": "Cancelled After Acceptance",
+            "default": 0
+          },
+          "late_cancellations": {
+            "type": "integer",
+            "title": "Late Cancellations",
+            "default": 0
+          },
+          "own_case_decisions": {
+            "type": "integer",
+            "title": "Own Case Decisions",
+            "default": 0
+          },
+          "qr_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Qr Share",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "qr_share"
+        ],
+        "title": "TrustDay"
       },
       "UploadOutput": {
         "properties": {

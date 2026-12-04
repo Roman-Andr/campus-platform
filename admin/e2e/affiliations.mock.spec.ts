@@ -13,7 +13,7 @@ test('retries an upload safely, reads the report and acts on a user affiliation'
   const {
     accounts: [administrator],
   } = await seed('administrator');
-  await page.goto('/');
+  await page.goto('/#/official-affiliation-lists');
   const authorization = await enterPanel(page, administrator, 'ru');
   const roster = `email,area_id\nstudent@university.example,${area}\n`;
   const report = {

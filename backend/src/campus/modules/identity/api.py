@@ -41,6 +41,7 @@ from campus.modules.identity.consents import (
 from campus.modules.identity.models import (
     RefreshToken,
     Session,
+    SignInActivity,
     SignInCode,
     User,
     UserEmail,
@@ -435,6 +436,11 @@ async def issue_tokens(
     *,
     now: datetime,
 ) -> Tokens:
+    await session.execute(
+        insert(SignInActivity)
+        .values(user_id=user.id, occurred_at=now)
+        .on_conflict_do_nothing()
+    )
     refresh = secrets.token_urlsafe(48)
     session.add(
         RefreshToken(

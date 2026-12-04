@@ -12,6 +12,7 @@ from campus.modules.identity import admin_router, second_factor_admin_router
 
 router = admin_router()
 router.include_router(administration.audit_router)
+router.include_router(administration.dashboard_router)
 router.include_router(ai.admin_router)
 router.include_router(administration.recovery_router)
 router.include_router(administration.roles_router)

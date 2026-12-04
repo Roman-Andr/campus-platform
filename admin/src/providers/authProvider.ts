@@ -317,6 +317,9 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     }
   }
 
+  const getPermissions = (): PanelRole[] =>
+    current?.ready && remaining(current) > 0 ? roles(current.tokens.user) : [];
+
   const authProvider = {
     login: async () => {
       const session = requireSession();
@@ -339,8 +342,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
       const { user } = session.tokens;
       return Promise.resolve({ id: user.id, fullName: `${user.first_name} ${user.last_name}` });
     },
-    getPermissions: (): Promise<PanelRole[]> =>
-      Promise.resolve(current?.ready && remaining(current) > 0 ? roles(current.tokens.user) : []),
+    getPermissions: () => Promise.resolve(getPermissions()),
   } satisfies AuthProvider;
 
   return {
@@ -348,6 +350,7 @@ export function createPanelAuth({ apiUrl, getLocale, lifetimeMs, idleMs }: Panel
     authProvider,
     restore: () => (restoring ??= resume().finally(() => (restoring = undefined))),
     isSignedIn: () => Boolean(current?.ready && remaining(current) > 0),
+    getPermissions,
     requestCode: (email: string) => request(raw, '/api/v1/auth/sign-in-codes', 'post', { email }),
     signIn: async (email: string, code: string) => {
       const attempt = generation;
