@@ -9,17 +9,12 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      desktop:
-        description: Run the desktop packaging and smoke workflow only
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ inputs.desktop && 'desktop-' || '' }}${{ github.ref }}
+  group: ci-${{ github.ref }}
   # Cancel superseded pull request runs; main and tag runs always finish.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -27,14 +22,7 @@ env:
   FORCE_COLOR: "1"
 
 jobs:
-  # GitHub can dispatch this existing workflow on a feature branch before
-  # the new Desktop workflow is registered on the default branch.
-  desktop:
-    if: github.event_name == 'workflow_dispatch' && inputs.desktop
-    uses: ./.github/workflows/desktop-build.yml
-
   changes:
-    if: "!inputs.desktop"
     name: Changed layers
     runs-on: ubuntu-latest
     permissions:
@@ -79,7 +67,6 @@ jobs:
   # Repository-wide pre-commit hooks (whitespace, YAML, keys, ...). The
   # language hooks are skipped here: the layer jobs below run the same tools.
   repo:
-    if: "!inputs.desktop"
     name: Repository hooks
     runs-on: ubuntu-latest
     steps:
@@ -376,7 +363,7 @@ jobs:
   # or cancelled one fails the check.
   ci:
     name: ci
-    if: always() && !inputs.desktop
+    if: always()
     needs:
       [changes, repo, backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra]
     runs-on: ubuntu-latest
