@@ -44,6 +44,8 @@ String apiFailureMessage(
           ProblemCodeValue.listingContentInvalid,
     ) =>
       l10n.errorValidation,
+    ProblemCodeKnown(value: ProblemCodeValue.insufficientPoints) =>
+      l10n.pointsInsufficient,
     ProblemCodeKnown(value: ProblemCodeValue.trustThreshold) =>
       l10n.listingTrustRejected,
     ProblemCodeKnown(value: ProblemCodeValue.listingConflict) =>

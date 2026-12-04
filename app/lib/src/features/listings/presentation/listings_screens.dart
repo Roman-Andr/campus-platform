@@ -17,6 +17,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
+import '../../points/application/my_points.dart';
+import '../../points/presentation/points_widgets.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
@@ -467,6 +469,7 @@ class _IncomingListState extends ConsumerState<IncomingList> {
       if (!mounted) return;
       refreshListings(ref);
       if (status == InteractionStatus.accepted) {
+        if (notice == null) ref.invalidate(myPointsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -663,6 +666,9 @@ class _IncomingListState extends ConsumerState<IncomingList> {
                       spacing: CampusSpace.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (listing.pointsDurationMinutes case final minutes?
+                            when listing.status == ListingStatus.active)
+                          PointsSelectionNotice(minutes: minutes, payer: true),
                         if (listing.status == ListingStatus.active)
                           BusyAction(
                             key: Key(

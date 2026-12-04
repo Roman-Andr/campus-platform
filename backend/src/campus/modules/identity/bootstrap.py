@@ -5,9 +5,11 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.config import Settings, get_settings
 from campus.modules.identity.models import User, UserEmail
 from campus.modules.identity.role_management import INACTIVE_ACCOUNT_TYPES
 from campus.modules.identity.roles import Role, RoleAssignment
+from campus.modules.points import open_account
 from campus.modules.university import EmailDomain
 
 
@@ -27,7 +29,9 @@ class FirstAdminInput(BaseModel):
         return value.lower()
 
 
-async def create_first_admin(session: AsyncSession, data: FirstAdminInput) -> User:
+async def create_first_admin(
+    session: AsyncSession, data: FirstAdminInput, settings: Settings | None = None
+) -> User:
     """Create or reuse an account; caller owns the transaction.
 
     Serialize bootstrap attempts, including on an empty database. The lock
@@ -65,6 +69,7 @@ async def create_first_admin(session: AsyncSession, data: FirstAdminInput) -> Us
         )
         session.add(user)
         await session.flush()
+        await open_account(session, user.id, settings or get_settings())
         session.add(
             UserEmail(
                 user_id=user.id,

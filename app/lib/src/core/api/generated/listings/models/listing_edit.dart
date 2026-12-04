@@ -15,6 +15,9 @@ class ListingEdit {
     this.pinnedUntil,
     this.categoryId,
 
+    /// Help and skill only. Omit to keep the terms; zero or null means free.
+    this.pointsDurationMinutes,
+
     /// Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
     this.exchangeTerms,
 
@@ -53,6 +56,11 @@ class ListingEdit {
       categoryId: json.containsKey("category_id")
           ? json["category_id"] as String?
           : null,
+      pointsDurationMinutes: json.containsKey("points_duration_minutes")
+          ? json["points_duration_minutes"] == null
+                ? null
+                : _readJsonInteger(json["points_duration_minutes"])
+          : null,
       exchangeTerms: json.containsKey("exchange_terms")
           ? json["exchange_terms"] as String?
           : null,
@@ -90,6 +98,9 @@ class ListingEdit {
 
   final String? categoryId;
 
+  /// Help and skill only. Omit to keep the terms; zero or null means free.
+  final int? pointsDurationMinutes;
+
   /// Exchange only. Omit to keep the existing terms. Send null or blank to clear them.
   final String? exchangeTerms;
 
@@ -110,6 +121,7 @@ class ListingEdit {
     "version",
     "pinned_until",
     "category_id",
+    "points_duration_minutes",
     "exchange_terms",
     "tags",
     "preferred_format",
@@ -127,6 +139,8 @@ class ListingEdit {
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
     if (this.categoryId != null) "category_id": this.categoryId,
+    if (this.pointsDurationMinutes != null)
+      "points_duration_minutes": this.pointsDurationMinutes,
     if (this.exchangeTerms != null) "exchange_terms": this.exchangeTerms,
     if (this.tags != null) "tags": this.tags?.map((item) => item).toList(),
     if (this.preferredFormat != null)
