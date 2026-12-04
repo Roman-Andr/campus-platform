@@ -2079,5 +2079,11 @@ msgstr "Ваша бронь ресурса скоро начнётся."
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
 
+msgid "You have reached the saved search limit."
+msgstr "Достигнут лимит сохранённых поисков."
+
+msgid "There are new listings for your saved search."
+msgstr "Появились новые объявления по вашему сохранённому поиску."
+
 msgid "You earned a badge."
 msgstr "Вы получили бейдж."

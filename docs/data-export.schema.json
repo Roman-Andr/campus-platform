@@ -869,6 +869,40 @@
       "title": "ProfileSection",
       "type": "object"
     },
+    "SavedSearchRecord": {
+      "properties": {
+        "filters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Filters",
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "filters"
+      ],
+      "title": "SavedSearchRecord",
+      "type": "object"
+    },
     "SkillRecord": {
       "properties": {
         "kind": {
@@ -994,6 +1028,13 @@
       "title": "Reviews",
       "type": "array"
     },
+    "saved_searches": {
+      "items": {
+        "$ref": "#/$defs/SavedSearchRecord"
+      },
+      "title": "Saved Searches",
+      "type": "array"
+    },
     "schema_version": {
       "const": 1,
       "title": "Schema Version",
@@ -1009,7 +1050,8 @@
     "listings",
     "messages",
     "profile",
-    "reviews"
+    "reviews",
+    "saved_searches"
   ],
   "title": "UserDataArchive",
   "type": "object"

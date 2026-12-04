@@ -6404,6 +6404,42 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rideNoShowResultAction => 'Итог поездки';
 
   @override
+  String get savedSearchesTitle => 'Сохранённые поиски';
+
+  @override
+  String get savedSearchSave => 'Сохранить поиск';
+
+  @override
+  String get savedSearchName => 'Название поиска';
+
+  @override
+  String get savedSearchRename => 'Переименовать поиск';
+
+  @override
+  String get savedSearchDelete => 'Удалить поиск';
+
+  @override
+  String get savedSearchDeleteConfirm => 'Удалить этот сохранённый поиск?';
+
+  @override
+  String get savedSearchEmpty =>
+      'Сохраните поиск в ленте, и он появится здесь.';
+
+  @override
+  String get savedSearchSaved => 'Поиск сохранён';
+
+  @override
+  String get savedSearchLimit =>
+      'Удалите сохранённый поиск, чтобы добавить новый.';
+
+  @override
+  String get notificationTypeSavedSearch =>
+      'Новые объявления по сохранённым поискам';
+
+  @override
+  String get savedSearchOpen => 'Открыть поиск';
+
+  @override
   String get telegramLinkAtSignIn => 'Привязать Telegram для следующих входов';
 
   @override

@@ -9,7 +9,6 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -66,7 +65,6 @@ from campus.core.web.problems import (
     problem_response,
 )
 from campus.modules.identity import (
-    Block,
     Permissions,
     ProfiledUser,
     Role,
@@ -77,6 +75,14 @@ from campus.modules.identity import (
     require_roles,
 )
 from campus.modules.listings.embedding_models import open_listing
+from campus.modules.listings.feed import (
+    MAX_SEARCH_LENGTH,
+    ListingCatalog,
+    ListingFeedFilters,
+    feed_scope,
+    lock_publication_window,
+    unblocked_listing,
+)
 from campus.modules.listings.models import (
     FOOD_CATEGORY_ID,
     LOST_AND_FOUND_KIND,
@@ -1551,23 +1557,6 @@ async def publish_skill(
     return ListingOutput.model_validate(listing)
 
 
-def unblocked_listing(user_id: UUID) -> ColumnElement[bool]:
-    return and_(
-        Listing.author_id.not_in(
-            select(Block.blocked_id).where(Block.blocker_id == user_id)
-        ),
-        Listing.author_id.not_in(
-            select(Block.blocker_id).where(Block.blocked_id == user_id)
-        ),
-    )
-
-
-class ListingCatalog(StrEnum):
-    """Available groups of listing kinds in discovery."""
-
-    ITEMS = "items"
-
-
 @router.get("")
 async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     request: Request,
@@ -1585,7 +1574,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     q: Annotated[
         str | None,
         Query(
-            max_length=500,
+            max_length=MAX_SEARCH_LENGTH,
             description=(
                 "RU/EN hybrid search with full-text fallback. Blank returns no matches."
             ),
@@ -1608,31 +1597,15 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     user = await user_for(session, principal)
     snapshot, params = feed_snapshot(page, settings)
     access = await listing_access(session, user, member_only=principal.member_only)
-    query = select(Listing).where(
-        access.feed_scope(user),
-        open_listing(snapshot),
-        Listing.created_at <= snapshot,
-        unblocked_listing(user.id),
+    filters = ListingFeedFilters(
+        area=area,
+        kind=kind,
+        catalog=catalog,
+        category_id=category_id,
+        dormitory_id=dormitory_id,
+        q=q,
     )
-    if area != Visibility.CITY:
-        query = query.where(Listing.visibility.in_([area, Visibility.UNIVERSITY]))
-    if catalog is ListingCatalog.ITEMS:
-        query = query.where(Listing.kind.in_(("giveaway", "exchange", "loan")))
-    if kind is not None:
-        query = query.where(Listing.kind == kind)
-    if category_id is not None:
-        query = query.where(Listing.category_id == category_id)
-    if dormitory_id is not None:
-        # City/faculty listings retain the author's dormitory as filter metadata.
-        query = query.where(
-            or_(
-                Listing.dormitory_id == dormitory_id,
-                and_(
-                    Listing.dormitory_id.is_(None),
-                    Listing.author_dormitory_id == dormitory_id,
-                ),
-            )
-        )
+    query = feed_scope(user, access, filters, snapshot)
     promoted: list[UUID] = []
     if q is not None:
         q = q.strip()
@@ -2083,6 +2056,7 @@ async def create_publication(
         raise ProblemError(PUBLICATION_CITY_INVALID)
     check_pin_deadline(data.pinned_until)
     check_text(data.title, data.description, settings)
+    await lock_publication_window(session)
     listing = Listing(
         author=user,
         city=city,
@@ -3305,6 +3279,7 @@ def publication_expiry(
 async def publication_quota(
     session: DbSession, user_id: UUID, settings: Settings
 ) -> None:
+    await lock_publication_window(session)
     retry = await rate_limit(
         session,
         user_id,

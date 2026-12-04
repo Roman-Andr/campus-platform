@@ -37,6 +37,7 @@ from campus.modules.notifications.events import (
     PURCHASE_REMINDER,
     PURCHASE_WITHDRAWAL_DECIDED,
     PURCHASE_WITHDRAWAL_REQUESTED,
+    SAVED_SEARCH_MATCHES,
     notify,
 )
 from campus.modules.notifications.models import (
@@ -85,6 +86,7 @@ __all__ = [
     "PURCHASE_REMINDER",
     "PURCHASE_WITHDRAWAL_DECIDED",
     "PURCHASE_WITHDRAWAL_REQUESTED",
+    "SAVED_SEARCH_MATCHES",
     "EffectiveSettings",
     "Inbox",
     "MutedChat",

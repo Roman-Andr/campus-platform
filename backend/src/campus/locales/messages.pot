@@ -1959,5 +1959,11 @@ msgstr ""
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr ""
 
+msgid "You have reached the saved search limit."
+msgstr ""
+
+msgid "There are new listings for your saved search."
+msgstr ""
+
 msgid "You earned a badge."
 msgstr ""
