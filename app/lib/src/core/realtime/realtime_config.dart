@@ -16,13 +16,16 @@ class RealtimeConfig {
     required this.minResubscribeDelay,
     required this.maxResubscribeDelay,
     required this.tokenRefreshMargin,
-    this.reconnectBannerDelay = const Duration(
-      milliseconds: _defaultReconnectBannerDelayMs,
-    ),
+    this.reconnectBannerDelay = _defaultReconnectBannerDelay,
   }) : assert(minReconnectDelay <= maxReconnectDelay),
        assert(minResubscribeDelay <= maxResubscribeDelay);
 
-  static const _defaultReconnectBannerDelayMs = 3000;
+  static const _defaultReconnectBannerDelay = Duration(
+    milliseconds: int.fromEnvironment(
+      'CAMPUS_REALTIME_RECONNECT_BANNER_DELAY_MS',
+      defaultValue: 3000,
+    ),
+  );
 
   /// Reads build-time configuration; values are documented in the app
   /// README.
@@ -61,12 +64,6 @@ class RealtimeConfig {
       seconds: int.fromEnvironment(
         'CAMPUS_REALTIME_TOKEN_MARGIN',
         defaultValue: 30,
-      ),
-    ),
-    reconnectBannerDelay: const Duration(
-      milliseconds: int.fromEnvironment(
-        'CAMPUS_REALTIME_RECONNECT_BANNER_DELAY_MS',
-        defaultValue: _defaultReconnectBannerDelayMs,
       ),
     ),
   );
