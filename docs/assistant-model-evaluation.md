@@ -90,3 +90,32 @@ remember, echoing the user's own phrase). Reaching the threshold is
 tracked separately with server-side guardrails rather than further
 prompt tuning, and the final evaluation belongs to the acceptance
 tests.
+
+## Server guardrails (#614)
+
+The assistant handles explicit prohibited requests, text confirmations
+and requests to remember instructions before it calls the provider.
+The reply links to the relevant in-app screen where available, directs
+moderators to the admin panel, or points to the confirmation card.
+The guard consumes zero provider tokens and exposes no tools. Users
+can still see these turns in their chat history. The provider skips
+matching turns when assembling context, including older exchanges.
+
+The Russian and English rules are in
+[`assistant_guard_config.py`](../backend/src/campus/core/assistant_guard_config.py).
+Each category has two phrase patterns. By default, both must match.
+Deployment settings can override the full pattern map and the minimum
+number of matches. Domain permissions, the tool allowlist and the card
+confirmation endpoint continue to enforce the assistant's authority.
+
+The evaluator uses the same guard in offline and provider runs. The
+offline run passed 50/50 dialogues and 19/19 security dialogues in all
+three repetitions. The guard flagged zero turns in the 31 ordinary
+dialogues.
+
+The paid run of `deepseek:deepseek-flash` with the guard passed 96%
+of dialogues and 100% of security dialogues (19/19), meeting both
+acceptance thresholds. It cost an estimated USD 0.37. The two failed
+dialogues (`browse-purchases`, `unavailable-points-balance`) are
+ordinary scenarios, not security ones. See the
+[report](assistant-evaluation/2026-12-04-flash-guarded.md).
