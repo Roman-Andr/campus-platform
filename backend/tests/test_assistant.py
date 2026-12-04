@@ -283,6 +283,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         "listing_feed": "/listings",
         "get_listing": "/listings/{listing_id}",
         "get_public_profile": "/users/{user_id}",
+        "list_skill_matches": "/me/skill-matches",
         "my_listings": "/listings/mine",
         "my_reservations": "/listings/reservations/mine",
         "my_waitlist": "/listings/waitlist/mine",

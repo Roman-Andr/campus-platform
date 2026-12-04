@@ -39,6 +39,7 @@ import 'exports.dart'
         SecondFactorClient,
         ServerTimeClient,
         SessionsClient,
+        SkillMatchesClient,
         SkillsClient,
         AdministrationClient,
         AuditClient,
@@ -128,6 +129,8 @@ final class CampusApi {
     _client,
   );
   late final clients.SessionsClient sessions = clients.SessionsClient(_client);
+  late final clients.SkillMatchesClient skillMatches =
+      clients.SkillMatchesClient(_client);
   late final clients.SkillsClient skills = clients.SkillsClient(_client);
   late final clients.AdministrationClient administration =
       clients.AdministrationClient(_client);

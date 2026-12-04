@@ -68,6 +68,7 @@ import '../../features/sessions/presentation/devices_screen.dart';
 import '../../features/settings/presentation/keyboard_help_screen.dart';
 import '../../features/settings/presentation/settings_preference_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/skill_matches/presentation/skill_matches_screen.dart';
 import '../../features/update/presentation/update_required_screen.dart';
 import '../api/api_client.dart'
     show
@@ -106,6 +107,7 @@ abstract final class AppRoutes {
 
   static String savedSearchOf(String id) =>
       '$savedSearches/${Uri.encodeComponent(id)}';
+  static const skillMatches = '/skill-matches';
   static const resources = '/resources';
   static const managedResources = '/my/resources';
   static const myResourceBookings = '/my/resource-bookings';
@@ -403,6 +405,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.notifications,
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.skillMatches,
+        builder: (context, state) => const SkillMatchesScreen(),
       ),
       GoRoute(
         path: AppRoutes.userProfilePath,

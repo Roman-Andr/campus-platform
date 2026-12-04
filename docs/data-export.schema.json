@@ -791,6 +791,14 @@
           "title": "First Name",
           "type": "string"
         },
+        "hidden_skill_match_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Hidden Skill Match Ids",
+          "type": "array"
+        },
         "id": {
           "format": "uuid",
           "title": "Id",

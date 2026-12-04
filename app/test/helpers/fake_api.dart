@@ -68,6 +68,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     },
     this.photos = const {'items': <Object?>[]},
     this.skills = const {'can': <Object?>[], 'wants': <Object?>[]},
+    this.skillMatches = const {'items': <Object?>[], 'next_page': null},
     this.blocks = const {'items': <Object?>[], 'next_page': null},
     this.photo,
     this.accountDeletionStatus = const {
@@ -83,6 +84,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
   /// Answer to `GET /api/v1/me/skills`; `null` passes those requests to
   /// the queued replies.
   Map<String, Object?>? skills;
+
+  /// Background skill suggestions. Set to null to handle and record requests.
+  final Map<String, Object?>? skillMatches;
 
   /// Answer to `GET /api/v1/me/blocks`; an empty blacklist by default, so
   /// opening a chat does not need a queued reply. `null` passes the request
@@ -169,6 +173,11 @@ class FakeHttpAdapter implements HttpClientAdapter {
     }
     if (options.method == 'GET' && options.path == '$mePath/points') {
       return problemBody(404, 'point_account_not_found');
+    }
+    if (skillMatches != null &&
+        options.method == 'GET' &&
+        options.path == '$mePath/skill-matches') {
+      return jsonBody(200, skillMatches);
     }
     sent.add(SentRequest(options));
     if (categories != null && options.path == '/api/v1/listings/categories') {
