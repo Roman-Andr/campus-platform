@@ -230,17 +230,18 @@ async function runSession(browser, persistent) {
     }
 
     const listing = semanticsText(page, data.listing);
-    // A shared link can land directly on the listing without opening its feed.
-    await openRoute(page, '/');
-    await expect(listing).toBeVisible({ timeout });
     await openRoute(page, `/chats/${data.chat}`);
     await expect(semanticsText(page, data.message)).toBeVisible({ timeout });
+
+    // A shared link can land directly on the listing without opening its feed.
+    await openRoute(page, '/');
+    await expect(page.getByRole('heading', { name: 'Latest listings' })).toBeVisible({ timeout });
+    await expect(listing).toBeVisible({ timeout });
 
     // Block only the live feed. The server still authenticates the reload,
     // so showing the same card now proves it was read from Drift.
     const feed = (url) => url.pathname === feedPath;
     await page.route(feed, (route) => route.abort('internetdisconnected'));
-    await openRoute(page, '/');
     const [response] = await Promise.all([
       apiResponse(page, '/api/v1/auth/web/refresh'),
       page.reload({ waitUntil: 'domcontentloaded' }),
