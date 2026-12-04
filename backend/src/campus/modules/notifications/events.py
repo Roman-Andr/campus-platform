@@ -9,6 +9,8 @@ from campus.core import clock
 from campus.core.i18n import N_, translate
 from campus.core.outbox import add_message
 
+SAVED_SEARCH_MATCHES = "listing.saved_search"
+
 LISTING_CHANGED = N_("There is an update to your listing.")
 HELP_EXECUTOR_SELECTED = N_("You were selected to help with the request.")
 CHAT_MESSAGE_RECEIVED = N_("You have a new chat message.")

@@ -12,7 +12,12 @@ from sqlalchemy.orm import joinedload, lazyload
 from campus.core.data_export import register_export_section
 from campus.core.web import Instant
 from campus.modules.listings.api import LostAndFoundOutput
-from campus.modules.listings.models import Interaction, Listing, ListingEvent
+from campus.modules.listings.models import (
+    Interaction,
+    Listing,
+    ListingEvent,
+    SavedSearch,
+)
 
 
 class ListingRecord(BaseModel):
@@ -89,6 +94,26 @@ async def export_listings(session: AsyncSession, user_id: UUID) -> list[ListingR
         .order_by(Listing.id)
     )
     return [ListingRecord.model_validate(row) for row in rows]
+
+
+class SavedSearchRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    # Export redaction can replace a short address with a longer marker.
+    name: str
+    filters: dict[str, str | None]
+
+
+@register_export_section("saved_searches", list[SavedSearchRecord])
+async def export_saved_searches(
+    session: AsyncSession, user_id: UUID
+) -> list[SavedSearchRecord]:
+    rows = await session.scalars(
+        select(SavedSearch)
+        .where(SavedSearch.user_id == user_id)
+        .order_by(SavedSearch.id)
+    )
+    return [SavedSearchRecord.model_validate(row) for row in rows]
 
 
 @register_export_section("interactions", list[InteractionWithHistory])

@@ -11234,6 +11234,72 @@ abstract class AppLocalizations {
   /// **'Итог поездки'**
   String get rideNoShowResultAction;
 
+  /// Saved searches
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённые поиски'**
+  String get savedSearchesTitle;
+
+  /// Save search
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить поиск'**
+  String get savedSearchSave;
+
+  /// Search name
+  ///
+  /// In ru, this message translates to:
+  /// **'Название поиска'**
+  String get savedSearchName;
+
+  /// Rename search
+  ///
+  /// In ru, this message translates to:
+  /// **'Переименовать поиск'**
+  String get savedSearchRename;
+
+  /// Delete search
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить поиск'**
+  String get savedSearchDelete;
+
+  /// Delete this saved search?
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить этот сохранённый поиск?'**
+  String get savedSearchDeleteConfirm;
+
+  /// Save a search from the feed to find it here.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохраните поиск в ленте, и он появится здесь.'**
+  String get savedSearchEmpty;
+
+  /// Search saved
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск сохранён'**
+  String get savedSearchSaved;
+
+  /// Delete a saved search before adding another.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалите сохранённый поиск, чтобы добавить новый.'**
+  String get savedSearchLimit;
+
+  /// New listings for saved searches
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые объявления по сохранённым поискам'**
+  String get notificationTypeSavedSearch;
+
+  /// Open search
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть поиск'**
+  String get savedSearchOpen;
+
   /// Option on the e-mail code and registration screens.
   ///
   /// In ru, this message translates to:
