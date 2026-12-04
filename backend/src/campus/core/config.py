@@ -28,6 +28,7 @@ AI_MAX_QUOTA_TOKENS = 2**53 - 1  # Exactly representable by the admin client.
 # Three calendar years span at most 1096 days; the purge function in the
 # database refuses anything shorter.
 AUDIT_RETENTION_MINIMUM = timedelta(days=1096)
+DASHBOARD_MAU_DAYS = 30
 
 
 def encryption_key(value: SecretStr) -> bytes:
@@ -134,6 +135,19 @@ class Settings(BaseSettings):
             " a postgresql:// URL is switched to the asyncpg driver."
         ),
     )
+    dashboard_default_days: int = Field(default=30, gt=0)
+    dashboard_max_days: int = Field(default=366, gt=0)
+    dashboard_timezone: str = "Europe/Moscow"
+    dashboard_ai_chat_input_usd_per_million: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
+    dashboard_ai_chat_output_usd_per_million: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
+    dashboard_ai_embedding_usd_per_million: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
+
     ai_model: str = ""
     ai_embedding_model: str = ""
     assistant_history_retention: timedelta = Field(
@@ -1320,7 +1334,7 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return value
 
-    @field_validator("notification_default_timezone")
+    @field_validator("notification_default_timezone", "dashboard_timezone")
     @classmethod
     def _check_default_timezone(cls, value: str) -> str:
         try:

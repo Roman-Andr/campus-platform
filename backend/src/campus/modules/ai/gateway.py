@@ -137,7 +137,7 @@ class _Prepared:
     usage: RunUsage
     history: list[ModelMessage]
     charged: int | None = None
-    initial_finished: bool = False
+    initial_split: tuple[int, int] | None = None
 
     @property
     def billed_tokens(self) -> int:
@@ -217,6 +217,7 @@ class AiGateway:
                     prepared.charged = (
                         result.usage.total_tokens or prepared.reservation.tokens
                     )
+                    prepared.initial_split = (result.usage.total_tokens, 0)
                     if len(result.embeddings) != 1 or not result.embeddings[0]:
                         raise ProblemError(AI_UNAVAILABLE)
                     return Embedding(prepared.model, result.embeddings[0])
@@ -386,7 +387,10 @@ class AiGateway:
                     elif Agent.is_call_tools_node(node):
                         if prepared.usage.requests == 1:
                             prepared.charged = prepared.billed_tokens
-                            prepared.initial_finished = True
+                            prepared.initial_split = (
+                                prepared.usage.input_tokens,
+                                prepared.usage.output_tokens,
+                            )
                         if calls_left < 0:
                             yield ReadLimit()
                             return
@@ -445,14 +449,19 @@ class AiGateway:
             reservation = await reserve(
                 session, user_id, self._settings, policy, estimate, embedding=False
             )
-        before = usage.total_tokens
+        before_input, before_output = usage.input_tokens, usage.output_tokens
+        split = (0, 0)
         actual = None
         try:
             async with self._provider_access(user_id):
                 try:
                     yield reservation.output_tokens
                 finally:
-                    actual = usage.total_tokens - before or reservation.tokens
+                    split = (
+                        usage.input_tokens - before_input,
+                        usage.output_tokens - before_output,
+                    )
+                    actual = sum(split) or reservation.tokens
         finally:
             with CancelScope(shield=True):
                 async with self._sessions.begin() as session:
@@ -461,6 +470,7 @@ class AiGateway:
                         self._settings,
                         reservation,
                         actual,
+                        split,
                     )
 
     @asynccontextmanager
@@ -521,7 +531,7 @@ class AiGateway:
             AgentRunError,
             TimeoutError,
         ) as error:
-            if not prepared.initial_finished:
+            if prepared.initial_split is None:
                 prepared.charged = _failed_charge(prepared, error)
             if health is not None:
                 await health.mark_unavailable()
@@ -529,7 +539,13 @@ class AiGateway:
         finally:
             with CancelScope(shield=True):
                 async with self._sessions.begin() as session:
-                    await settle(session, settings, reservation, prepared.charged)
+                    split = prepared.initial_split or (
+                        prepared.usage.input_tokens,
+                        prepared.usage.output_tokens,
+                    )
+                    await settle(
+                        session, settings, reservation, prepared.charged, split
+                    )
 
     @asynccontextmanager
     async def _provider_access(self, user_id: UUID) -> AsyncIterator[None]:

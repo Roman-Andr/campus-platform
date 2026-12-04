@@ -7,7 +7,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import TSVECTOR
 
 revision: str = "142a00000001"
-down_revision: str | Sequence[str] | None = "154a00000001"
+down_revision: str | Sequence[str] | None = "139a00000001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
