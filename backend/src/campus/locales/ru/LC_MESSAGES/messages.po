@@ -218,6 +218,9 @@ msgstr "Мероприятие оценивают его участники, а 
 msgid "An event or return deadline is approaching."
 msgstr "Приближается мероприятие или срок возврата."
 
+msgid "An opening window must fit at least one slot."
+msgstr "В период работы должен помещаться хотя бы один слот."
+
 msgid "Another administrator must reset your second factor."
 msgstr "Сбросить ваш второй фактор может только другой администратор."
 
@@ -357,6 +360,9 @@ msgstr "Выберите опубликованную версию правил 
 
 msgid "Choose an action that applies to this kind of dispute."
 msgstr "Выберите действие, подходящее для этого вида спора."
+
+msgid "Choose at most one area."
+msgstr "Выберите не более одной области."
 
 msgid "Choose future consecutive slots on the resource grid."
 msgstr "Выберите будущие слоты подряд по сетке ресурса."
@@ -887,6 +893,9 @@ msgstr ""
 "Откройте соответствующий экран Кампуса и выполните действие "
 "самостоятельно."
 
+msgid "Opening windows cannot overlap."
+msgstr "Периоды работы не могут пересекаться."
+
 msgid "Other document"
 msgstr "Другой документ"
 
@@ -1012,6 +1021,9 @@ msgstr "Обновите объявление. Его текущая верси�
 #, python-brace-format
 msgid "Reload the payment mark. Its current version is {version}."
 msgstr "Обновите отметку об оплате. Её текущая версия: {version}."
+
+msgid "Reload the resource before editing it again."
+msgstr "Обновите данные ресурса перед повторным редактированием."
 
 #, python-brace-format
 msgid "Reload the settings. Their current version is {version}."
@@ -1203,6 +1215,9 @@ msgstr ""
 "Окно подтверждения завершилось. Вы можете завершить начатые "
 "взаимодействия и посмотреть историю. Подтвердите почту вуза кодом, чтобы "
 "восстановить статус."
+
+msgid "The consecutive limit cannot exceed the daily limit."
+msgstr "Лимит слотов подряд не может превышать суточный лимит."
 
 #, python-brace-format
 msgid "The current volume is {taken} units."
@@ -1558,6 +1573,9 @@ msgstr "После резерва доступный баланс оказалс
 
 msgid "The resource does not support this method."
 msgstr "Ресурс не поддерживает этот метод."
+
+msgid "The resource has changed."
+msgstr "Ресурс изменился."
 
 msgid "The resource has upcoming bookings or waitlist entries."
 msgstr "У ресурса есть предстоящие брони или очередь."

@@ -3519,6 +3519,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/resource-bookings/{booking_id}.ics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download Calendar Booking */
+    get: operations['download_calendar_booking'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/events/{listing_id}.ics': {
     parameters: {
       query?: never;
@@ -8943,10 +8960,28 @@ export interface components {
        */
       description?: string | null;
     };
+    /** ManagedArea */
+    ManagedArea: {
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Dormitory Id */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
+      /** Name */
+      name: string;
+      /** Timezone */
+      timezone: string;
+    };
     /** ManagedResources */
     ManagedResources: {
       /** Items */
       items: components['schemas']['ResourceDetails'][];
+      /** Areas */
+      areas: components['schemas']['ManagedArea'][];
     };
     /** MeetingAcceptInput */
     MeetingAcceptInput: {
@@ -10314,6 +10349,16 @@ export interface components {
        */
       server_time: string;
     };
+    /** PendingResourceChange */
+    PendingResourceChange: {
+      /**
+       * Effective At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      effective_at: string;
+      settings: components['schemas']['ResourceSchedule'];
+    };
     /** PhotoOrder */
     PhotoOrder: {
       /** File Ids */
@@ -10588,6 +10633,7 @@ export interface components {
         | 'booking_queue_missing'
         | 'booking_queue_own_slot'
         | 'booking_resource_in_use'
+        | 'booking_resource_stale'
         | 'booking_slot_busy'
         | 'booking_slot_limit'
         | 'booking_started'
@@ -11622,6 +11668,8 @@ export interface components {
       name_ru: string;
       /** Name En */
       name_en: string;
+      /** Description */
+      description?: string | null;
       /**
        * Active
        * @default true
@@ -11634,6 +11682,7 @@ export interface components {
       id: string;
       /** Version */
       version: number;
+      pending_change?: components['schemas']['PendingResourceChange'] | null;
     };
     /** ResourceInput */
     ResourceInput: {
@@ -11659,11 +11708,34 @@ export interface components {
       name_ru: string;
       /** Name En */
       name_en: string;
+      /** Description */
+      description?: string | null;
       /**
        * Active
        * @default true
        */
       active: boolean;
+    };
+    /** ResourceSchedule */
+    ResourceSchedule: {
+      /** Hours */
+      hours: components['schemas']['OpeningHours'][];
+      /** Slot Minutes */
+      slot_minutes: number;
+      /** Consecutive Limit */
+      consecutive_limit: number;
+      /** Daily Limit */
+      daily_limit: number;
+      /**
+       * City Id
+       * Format: uuid
+       * @description Campus city whose time zone applies.
+       */
+      city_id: string;
+      /** Dormitory Id */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
     };
     /** ResourceSlot */
     ResourceSlot: {
@@ -20688,7 +20760,13 @@ export interface operations {
   };
   list_managed_booking_resources: {
     parameters: {
-      query?: never;
+      query?: {
+        active?: boolean | null;
+        city_id?: string | null;
+        dormitory_id?: string | null;
+        faculty_id?: string | null;
+        area_kind?: ('university' | 'dormitory' | 'faculty') | null;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];
@@ -20848,7 +20926,11 @@ export interface operations {
   };
   update_booking_resource: {
     parameters: {
-      query?: never;
+      query?: {
+        version?: number | null;
+        /** @description Save blocked schedule edits for later. */
+        defer?: boolean;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];
@@ -32900,6 +32982,96 @@ export interface operations {
       };
       /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  download_calendar_booking: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/calendar': string;
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Calendar unavailable. */
+      404: {
         headers: {
           [name: string]: unknown;
         };

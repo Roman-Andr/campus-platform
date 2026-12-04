@@ -24,9 +24,20 @@ final calendarFileSaverProvider =
     });
 
 class AddToCalendar extends ConsumerStatefulWidget {
-  const AddToCalendar({required this.listingId, this.interactionId, super.key});
+  const AddToCalendar({
+    required String listingId,
+    this.interactionId,
+    super.key,
+  }) : _id = listingId,
+       _isBooking = false;
 
-  final String listingId;
+  const AddToCalendar.booking({required String bookingId, super.key})
+    : _id = bookingId,
+      _isBooking = true,
+      interactionId = null;
+
+  final String _id;
+  final bool _isBooking;
   final String? interactionId;
 
   @override
@@ -47,22 +58,36 @@ class _AddToCalendarState extends ConsumerState<AddToCalendar> {
     setState(() => _busy = true);
     try {
       final api = ref.read(campusApiProvider).calendar;
-      final interaction = widget.interactionId;
-      final content = interaction == null
-          ? await api.downloadCalendarEvent(
-              listingId: widget.listingId,
-              cancelToken: _cancel,
-            )
-          : await api.downloadCalendarLesson(
-              listingId: widget.listingId,
-              interactionId: interaction,
-              cancelToken: _cancel,
-            );
+      final (name, download) = switch ((
+        widget._isBooking,
+        widget.interactionId,
+      )) {
+        (true, _) => (
+          'campus-booking',
+          api.downloadCalendarBooking(
+            bookingId: widget._id,
+            cancelToken: _cancel,
+          ),
+        ),
+        (false, null) => (
+          'campus-event',
+          api.downloadCalendarEvent(
+            listingId: widget._id,
+            cancelToken: _cancel,
+          ),
+        ),
+        (false, final String interaction) => (
+          'campus-lesson',
+          api.downloadCalendarLesson(
+            listingId: widget._id,
+            interactionId: interaction,
+            cancelToken: _cancel,
+          ),
+        ),
+      };
+      final content = await download;
       if (!mounted) return;
-      await ref.read(calendarFileSaverProvider)(
-        interaction == null ? 'campus-event' : 'campus-lesson',
-        utf8.encode(content),
-      );
+      await ref.read(calendarFileSaverProvider)(name, utf8.encode(content));
     } on Object catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -3,6 +3,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import GavelIcon from '@mui/icons-material/Gavel';
 import PolicyIcon from '@mui/icons-material/Policy';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import FlagIcon from '@mui/icons-material/Flag';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import { ClientUpdateNotice } from './ClientUpdateNotice';
@@ -31,6 +32,11 @@ const Menu = () => {
       )}
       {permissions?.includes('administrator') && (
         <>
+          <RaMenu.Item
+            to="/resources"
+            primaryText="app.resources.title"
+            leftIcon={<EventAvailableIcon />}
+          />
           <RaMenu.Item to="/users" primaryText="app.users.title" leftIcon={<PeopleIcon />} />
           <RaMenu.Item
             to="/official-affiliation-lists"

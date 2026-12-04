@@ -1,9 +1,15 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/booking/presentation/booking_screens.dart';
+import 'package:campus/src/features/calendar/presentation/add_to_calendar.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,16 +33,28 @@ Map<String, Object?> booking({bool cancelled = false}) => {
 Future<void> pumpBooking(
   WidgetTester tester,
   Widget screen,
-  void Function(RequestOptions, RequestInterceptorHandler) onRequest,
-) async {
+  void Function(RequestOptions, RequestInterceptorHandler) onRequest, {
+  Locale locale = const Locale('en'),
+  Future<void> Function(String, Uint8List)? saveCalendar,
+}) async {
   final dio = Dio()
     ..interceptors.add(InterceptorsWrapper(onRequest: onRequest));
   addTearDown(dio.close);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [campusApiProvider.overrideWithValue(CampusApi(dio))],
+      overrides: [
+        campusApiProvider.overrideWithValue(CampusApi(dio)),
+        if (saveCalendar != null)
+          calendarFileSaverProvider.overrideWithValue(saveCalendar),
+      ],
       child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: locale,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: screen,
       ),
@@ -46,6 +64,53 @@ Future<void> pumpBooking(
 }
 
 void main() {
+  for (final (locale, label) in [
+    (const Locale('en'), 'Add to calendar'),
+    (const Locale('ru'), 'Добавить в календарь'),
+  ]) {
+    testWidgets('downloads a booking calendar file in ${locale.languageCode}', (
+      tester,
+    ) async {
+      const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n';
+      (String, String)? saved;
+      await pumpBooking(
+        tester,
+        const MyResourceBookingsScreen(),
+        (request, handler) {
+          expect(request.method, 'GET');
+          if (request.path == '/api/v1/me/resource-bookings') {
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'items': [booking()],
+                },
+              ),
+            );
+          } else {
+            expect(
+              request.path,
+              '/api/v1/me/resource-bookings/${booking()['id']}.ics',
+            );
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: ResponseBody.fromString(ics, 200),
+              ),
+            );
+          }
+        },
+        locale: locale,
+        saveCalendar: (name, bytes) async {
+          saved = (name, utf8.decode(bytes));
+        },
+      );
+      await tester.tap(find.widgetWithText(OutlinedButton, label));
+      await tester.pumpAndSettle();
+      expect(saved, ('campus-booking', ics));
+    });
+  }
+
   testWidgets('selects and books a consecutive run from a resource day', (
     tester,
   ) async {
@@ -137,5 +202,6 @@ void main() {
     expect(cancelled, isTrue);
     expect(find.text('Cancelled'), findsOneWidget);
     expect(find.text('Cancel booking'), findsNothing);
+    expect(find.text('Add to calendar'), findsNothing);
   });
 }

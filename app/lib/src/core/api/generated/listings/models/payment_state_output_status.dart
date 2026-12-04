@@ -6,8 +6,8 @@ import 'payment_claim_status.dart';
 sealed class PaymentStateOutputStatus {
   factory PaymentStateOutputStatus.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches180(json)) "PaymentClaimStatus",
-      if (_matches182(json)) "Null",
+      if (_matches198(json)) "PaymentClaimStatus",
+      if (_matches200(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -43,8 +43,8 @@ class PaymentStateOutputStatusNull implements PaymentStateOutputStatus {
   Object? toJson() => value;
 }
 
-bool _matches180(Object? value) => (_matches181(value));
-bool _matches181(Object? value) =>
+bool _matches198(Object? value) => (_matches199(value));
+bool _matches199(Object? value) =>
     (const <Object?>[
       "claimed",
       "disputed",
@@ -52,4 +52,4 @@ bool _matches181(Object? value) =>
       "rejected",
     ].contains(value)) &&
     ((value is String));
-bool _matches182(Object? value) => ((value == null));
+bool _matches200(Object? value) => ((value == null));

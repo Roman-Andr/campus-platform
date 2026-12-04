@@ -23,8 +23,10 @@ from campus.core.web import (
     Problem,
     ProblemError,
     api_router,
+    request_locale,
 )
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.booking import CalendarBooking, calendar_bookings
 from campus.modules.identity import (
     ProfiledUser,
     User,
@@ -102,20 +104,24 @@ def calendar_response(events: Iterable[Event], *, filename: str) -> CalendarResp
     )
 
 
-def card_url(
-    request: Request, listing_id: UUID, interaction_id: UUID | None = None
-) -> str:
+def app_url(request: Request, path: str) -> str:
     settings: Settings = request.app.state.settings
     app = str(settings.calendar_web_app_url or request.base_url).rstrip("/")
-    path = f"/listings/{listing_id}"
-    if interaction_id is not None:
-        path += f"/interactions/{interaction_id}"
     return f"{app}/#{path}"
 
 
+def card_url(
+    request: Request, listing_id: UUID, interaction_id: UUID | None = None
+) -> str:
+    path = f"/listings/{listing_id}"
+    if interaction_id is not None:
+        path += f"/interactions/{interaction_id}"
+    return app_url(request, path)
+
+
 def calendar_event(  # noqa: PLR0913 - VEVENT properties
-    uid: UUID,
-    listing: Listing,
+    uid: str,
+    summary: str,
     updated_at: datetime,
     sequence: int,
     url: str,
@@ -123,8 +129,8 @@ def calendar_event(  # noqa: PLR0913 - VEVENT properties
     cancelled: bool,
 ) -> Event:
     entry = Event()
-    entry.add("uid", f"{uid}@campus")
-    entry.add("summary", listing.title)
+    entry.add("uid", uid)
+    entry.add("summary", summary)
     entry.add("url", url)
     entry.add("sequence", sequence)
     entry.add("dtstamp", updated_at.astimezone(UTC))
@@ -143,8 +149,8 @@ def event_entry(
     assert listing.event_starts_at is not None  # noqa: S101 - event constraint
     assert listing.event_ends_at is not None  # noqa: S101 - event constraint
     entry = calendar_event(
-        listing.id,
-        listing,
+        f"{listing.id}@campus",
+        listing.title,
         max(listing.updated_at, signup_updated_at or listing.updated_at),
         listing.version,
         card_url(request, listing.id),
@@ -164,8 +170,8 @@ def lesson_entry(request: Request, listing: Listing, interaction: Interaction) -
     assert meeting.scheduled_at is not None  # noqa: S101 - exportable lesson
     cancelled = interaction.status == InteractionStatus.CANCELLED
     entry = calendar_event(
-        interaction.id,
-        listing,
+        f"{interaction.id}@campus",
+        listing.title,
         max(listing.updated_at, interaction.updated_at, meeting.updated_at),
         listing.version + meeting.version + int(cancelled),
         card_url(request, listing.id, interaction.id),
@@ -174,6 +180,21 @@ def lesson_entry(request: Request, listing: Listing, interaction: Interaction) -
     entry.add("dtstart", meeting.scheduled_at.astimezone(UTC))
     if meeting.location is not None:
         entry.add("location", meeting.location)
+    return entry
+
+
+def booking_entry(request: Request, booking: CalendarBooking) -> Event:
+    cancelled = booking.cancelled_at is not None
+    entry = calendar_event(
+        f"booking-{booking.id}@campus",
+        booking.resource_name,
+        booking.cancelled_at or booking.created_at,
+        int(cancelled),
+        app_url(request, "/my/resource-bookings"),
+        cancelled=cancelled,
+    )
+    entry.add("dtstart", booking.starts_at.astimezone(UTC))
+    entry.add("dtend", booking.ends_at.astimezone(UTC))
     return entry
 
 
@@ -311,7 +332,29 @@ async def read_calendar_subscription(
     cutoff = clock.now() - settings.calendar_cancellation_retention
     events = await own_events(request, session, user_id, cutoff)
     events.extend(await own_lessons(request, session, user_id, cutoff))
+    bookings = await calendar_bookings(
+        session, user_id, request_locale(request), cancellation_cutoff=cutoff
+    )
+    events.extend(booking_entry(request, booking) for booking in bookings)
     return calendar_response(events, filename="campus-calendar")
+
+
+@calendar_router.get(
+    "/me/resource-bookings/{booking_id}.ics",
+    response_class=Response,
+    responses=CALENDAR_RESPONSES,
+)
+async def download_calendar_booking(
+    booking_id: UUID, request: Request, session: DbSession, principal: CurrentUser
+) -> CalendarResponse:
+    bookings = await calendar_bookings(
+        session, principal.user_id, request_locale(request), booking_id=booking_id
+    )
+    if not bookings:
+        raise ProblemError(NOT_FOUND, headers=PRIVATE_HEADERS)
+    return calendar_response(
+        [booking_entry(request, bookings[0])], filename="campus-booking"
+    )
 
 
 @calendar_router.get(
