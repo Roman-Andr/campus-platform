@@ -484,6 +484,7 @@ async def test_idempotent_repeat_and_concurrent_stale_edit(
 QUIET = EffectiveSettings(
     version=1,
     disabled_types=frozenset(),
+    browser_disabled_types=frozenset(),
     quiet_hours_enabled=True,
     quiet_hours_start=time(23, 0),
     quiet_hours_end=time(8, 0),

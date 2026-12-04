@@ -44,6 +44,7 @@ Map<String, Object?> notificationSettingsJson({
 }) => {
   'version': version,
   'types': {'message.received': messages},
+  'browser_types': {'message.received': true},
   'quiet_hours': {'enabled': quiet, 'start': start, 'end': end},
   'muted_chat_ids': muted,
   'timezone': 'Asia/Yekaterinburg',

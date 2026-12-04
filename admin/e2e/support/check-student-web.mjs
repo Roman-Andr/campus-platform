@@ -4,6 +4,8 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 import { chromium, expect, firefox } from '@playwright/test';
 
+import { enableWebPush, receiveWithTabClosed } from './check-web-push.mjs';
+
 const origin = 'https://localhost';
 const cookieName = '__Secure-campus-web-refresh';
 const browserOptions = {
@@ -78,13 +80,6 @@ async function apiResponse(page, path, method = 'POST') {
   }
 }
 
-async function enter(page, value) {
-  const field = page.getByRole('textbox').first();
-  await field.waitFor({ timeout });
-  await field.click({ force: true });
-  await page.keyboard.type(value);
-}
-
 async function openRoute(page, route) {
   await page.evaluate((path) => {
     history.pushState(null, '', path);
@@ -135,12 +130,17 @@ async function signIn(page, data, fromSharedLink) {
   assert.deepEqual(requests, [], 'Signed-out listing data was requested');
   await expect(semanticsText(page, data.listing)).toHaveCount(0);
   page.off('request', record);
-  await enter(page, data.email);
+  await page.getByRole('textbox').first().click({ force: true, timeout });
+  const email = page.locator('flutter-view input[name="email"]:focus');
+  await email.waitFor({ state: 'attached', timeout });
+  await email.pressSequentially(data.email, { delay: 20, timeout });
   const [delivery] = await Promise.all([
     apiResponse(page, '/api/v1/auth/sign-in-codes'),
     getCode(page).click({ force: true }),
   ]);
   assert.equal(delivery.status(), 202);
+  assert.equal(delivery.request().postDataJSON().email, data.email);
+  await delivery.finished();
 
   const code = fixture('mail', data.email);
   await expect(semanticsText(page, 'Code from the e-mail')).toBeVisible({ timeout });
@@ -184,9 +184,9 @@ async function runSession(browser, persistent) {
   const data = fixture('seed-web');
   const context = await browser.newContext(browserOptions);
   try {
-    const page = await context.newPage();
-    const assertPolicy = await watchPolicy(page);
-    const listing = semanticsText(page, data.listing);
+    let page = await context.newPage();
+    let assertPolicy = await watchPolicy(page);
+    const initialListing = semanticsText(page, data.listing);
     const signedIn = await signIn(page, data, persistent).catch((error) => {
       assertPolicy();
       throw new Error(`Sign-in failed at ${page.url()}`, { cause: error });
@@ -206,13 +206,30 @@ async function runSession(browser, persistent) {
     }
     const listingPath = `/listings/${data.listing_id}`;
     if (!persistent) {
-      await expect(listing).toBeVisible({ timeout });
+      await expect(initialListing).toBeVisible({ timeout });
       await openRoute(page, listingPath);
     }
     await expect(page).toHaveURL(origin + listingPath, { timeout });
-    await expect(listing).toBeVisible({ timeout });
+    await expect(initialListing).toBeVisible({ timeout });
     if (persistent) await checkPoster(page, data.event_id);
 
+    if (browser.browserType().name() === 'chromium') {
+      await openRoute(page, '/');
+      await expect(initialListing).toBeVisible({ timeout });
+      const endpoint = await enableWebPush(page, origin, data.notification.id, timeout);
+      const destination = await receiveWithTabClosed(page, endpoint, data.notification, origin);
+      assertPolicy();
+      page = await context.newPage();
+      assertPolicy = await watchPolicy(page);
+      await page.goto(destination.href, { waitUntil: 'domcontentloaded' });
+      await enableSemantics(page);
+      await expect(semanticsText(page, data.message)).toBeVisible({ timeout });
+      assert.equal(new URL(page.url()).searchParams.has('campus-push'), false);
+      [cookie] = await cookies(context);
+      console.log('Chromium opened the authenticated chat from a closed-tab notification');
+    }
+
+    const listing = semanticsText(page, data.listing);
     await openRoute(page, `/chats/${data.chat}`);
     await expect(semanticsText(page, data.message)).toBeVisible({ timeout });
 
