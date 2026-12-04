@@ -24,6 +24,7 @@ class DriftListingsCache implements ListingsCache {
 
   @override
   Future<PageListingOutput?> load(String owner, String key) async {
+    if (!await db.feedCacheAvailable) return null;
     final row =
         await (db.select(db.listingFeeds)
               ..where((t) => t.owner.equals(owner) & t.area.equals(key)))
@@ -49,18 +50,24 @@ class DriftListingsCache implements ListingsCache {
   }
 
   @override
-  Future<void> save(String owner, String key, PageListingOutput page) => db
-      .into(db.listingFeeds)
-      .insertOnConflictUpdate(
-        ListingFeedsCompanion.insert(
-          owner: owner,
-          area: key,
-          payload: jsonEncode(page.toJson()),
-        ),
-      );
+  Future<void> save(String owner, String key, PageListingOutput page) async {
+    if (!await db.feedCacheAvailable) return;
+    await db
+        .into(db.listingFeeds)
+        .insertOnConflictUpdate(
+          ListingFeedsCompanion.insert(
+            owner: owner,
+            area: key,
+            payload: jsonEncode(page.toJson()),
+          ),
+        );
+  }
 
   @override
-  Future<void> clear() => db.delete(db.listingFeeds).go();
+  Future<void> clear() async {
+    if (!await db.feedCacheAvailable) return;
+    await db.delete(db.listingFeeds).go();
+  }
 }
 
 final listingsCacheProvider = Provider<ListingsCache>((ref) {

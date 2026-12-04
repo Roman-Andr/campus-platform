@@ -102,6 +102,25 @@ void main() {
     expect(client.subscriptions(), isEmpty);
   });
 
+  test('adding a channel keeps an active connection connected', () async {
+    await createService();
+    service.subscribe(channel, reload: () async {});
+    await settle();
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+
+    final chat = RealtimeChannel.chat('01890a5d-ac96-774b-bcce-b302099a8059');
+    final subscription = service.subscribe(chat, reload: () async {});
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+    await settle();
+
+    expect(client.connectCalls, 1);
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+    expect(
+      subscription.currentStatus.phase,
+      RealtimeSubscriptionPhase.subscribed,
+    );
+  });
+
   test(
     'reconnects after a network loss without a second subscription',
     () async {

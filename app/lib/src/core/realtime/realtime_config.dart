@@ -17,8 +17,16 @@ class RealtimeConfig {
     required this.minResubscribeDelay,
     required this.maxResubscribeDelay,
     required this.tokenRefreshMargin,
+    this.reconnectBannerDelay = _defaultReconnectBannerDelay,
   }) : assert(minReconnectDelay <= maxReconnectDelay),
        assert(minResubscribeDelay <= maxResubscribeDelay);
+
+  static const _defaultReconnectBannerDelay = Duration(
+    milliseconds: int.fromEnvironment(
+      'CAMPUS_REALTIME_RECONNECT_BANNER_DELAY_MS',
+      defaultValue: 3000,
+    ),
+  );
 
   /// Reads build-time configuration; values are documented in the app
   /// README.
@@ -83,6 +91,9 @@ class RealtimeConfig {
   /// An access or subscription token that expires within this margin is
   /// renewed before it is reused.
   final Duration tokenRefreshMargin;
+
+  /// How long automatic recovery can run before showing the status banner.
+  final Duration reconnectBannerDelay;
 }
 
 @Riverpod(keepAlive: true)
