@@ -46,6 +46,7 @@ def test_sentry_is_enabled_by_dsn_without_personal_data(
     assert collection["cookies"]["mode"] == "off"
     assert collection["url_query_params"]["mode"] == "off"
     assert sentry_sdk.get_isolation_scope()._tags["process"] == "worker"
+    assert client.options["traces_sample_rate"] is None
     assert client.options["transport_queue_size"] == 32
     assert client.options["shutdown_timeout"] == 2
 

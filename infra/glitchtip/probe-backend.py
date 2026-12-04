@@ -7,10 +7,11 @@ from uuid import UUID
 
 import httpx2
 import sentry_sdk
+from sqlalchemy import text
 
 from campus.api.app import create_app
 from campus.core.config import get_settings
-from campus.core.tasks import DEADLINES_TASK, create_broker, kick
+from campus.core.tasks import DEADLINES_TASK, create_broker, kick, worker_resources
 from campus.scheduler import __main__ as scheduler
 from campus.worker import __main__ as worker
 from campus.worker.receiver import receive_tasks
@@ -36,6 +37,11 @@ async def probe_api():
         )
         assert error.status_code == 500, error.status_code
         assert (await client.get("/api/v1/health")).status_code == 200
+        reference = await client.get(
+            "/api/v1/university/cities",
+            headers={"X-Client-Platform": "web", "X-Client-Version": "1.0.0"},
+        )
+        assert reference.status_code == 200, reference.status_code
 
 
 async def probe_worker(stop):
@@ -49,6 +55,8 @@ async def probe_worker(stop):
 
     @broker.task
     async def succeed():
+        async with worker_resources(broker).sessions() as session:
+            assert await session.scalar(text("SELECT 1")) == 1
         completed.set()
 
     await broker.startup()

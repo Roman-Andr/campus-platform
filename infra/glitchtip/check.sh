@@ -26,10 +26,10 @@ cleanup() {
     result=$?
     trap - EXIT
     if (( result != 0 )); then
-        compose ps -a
-        compose logs --no-color --tail 60 caddy api glitchtip glitchtip-db
+        compose ps -a || true
+        compose logs --no-color --tail 60 caddy api glitchtip glitchtip-db || true
     fi
-    compose down --volumes
+    compose down --volumes || result=1
     rm -rf "$scratch"
     exit "$result"
 }

@@ -1,6 +1,6 @@
 """Error reporting via Sentry SDK (GlitchTip-compatible)."""
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import sentry_sdk
 from asgi_correlation_id import correlation_id
@@ -45,7 +45,8 @@ class _ErrorTransport(HttpTransport):
 
 def prepare_error_event(event: Event, _hint: Hint) -> Event:
     """Keep grouping and correlation data while dropping unstructured payloads."""
-    report = {key: event[key] for key in _ERROR_FIELDS if key in event}
+    data: dict[str, Any] = dict(event)
+    report = {key: data[key] for key in _ERROR_FIELDS if key in data}
     report["tags"] = {
         "process": event.get("tags", {}).get("process"),
         "correlation_id": (
@@ -74,7 +75,7 @@ def prepare_error_event(event: Event, _hint: Hint) -> Event:
         }
     else:
         report["logentry"] = {"message": REDACTED}
-    return report
+    return cast("Event", report)
 
 
 def redact_event(event: Event, _hint: Hint) -> Event:
@@ -110,7 +111,7 @@ def configure_sentry(settings: Settings, *, process: str) -> bool:
         transport=_ErrorTransport,
         transport_queue_size=32,
         shutdown_timeout=2,
-        traces_sample_rate=settings.sentry_traces_sample_rate,
+        traces_sample_rate=settings.sentry_traces_sample_rate or None,
         # Personal data stays out of error events (specification, 5.2).
         data_collection={
             "user_info": False,
