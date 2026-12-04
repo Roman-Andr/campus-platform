@@ -419,8 +419,6 @@ void main() {
     final adapter = FakeHttpAdapter()
       ..route((options) {
         if (options.path.endsWith('/points-eligibility')) {
-          expect(options.queryParameters['listing_id'], service.id);
-          expect(options.queryParameters['interaction_id'], 'help-1');
           return jsonBody(200, {'closes_at': deadline});
         }
         return jsonBody(200, pageJson([]));
@@ -441,10 +439,19 @@ void main() {
       tester.element(find.byType(InteractionDisputes)),
     );
     deadline = '2027-01-27T13:00:00Z';
-    container.invalidate(
-      pointsDisputeEligibilityProvider((service.id, 'help-1')),
-    );
+    final eligibility = pointsDisputeEligibilityProvider((
+      service.id,
+      'help-1',
+    ));
+    container.invalidate(eligibility);
     await tester.pumpAndSettle();
+    final request = adapter.sent.lastWhere(
+      (request) => request.path.endsWith('/points-eligibility'),
+    );
+    expect(request.query, {
+      'listing_id': service.id,
+      'interaction_id': 'help-1',
+    });
     expect(find.text('Dispute amount'), findsOneWidget);
     await tester.tap(action);
     await tester.pumpAndSettle();

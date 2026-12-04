@@ -94,7 +94,8 @@ DISPUTE_UNAVAILABLE = ProblemType(
     N_("Nothing to dispute"),
     N_(
         "A dispute is opened about a no-show mark against you, a 'not"
-        " returned' mark of your loan, or an unanswered payment mark."
+        " returned' mark of your loan, an unanswered payment mark, or a points"
+        " transfer."
     ),
 )
 DISPUTE_TOO_EARLY = ProblemType(
