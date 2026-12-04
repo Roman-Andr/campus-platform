@@ -6,6 +6,7 @@ import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
 import '../../../../core/router/adaptive_panes.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../communities/community_screens.dart';
 import '../../../translation/presentation/translatable_text.dart';
 import 'listing_translation.dart';
 
@@ -19,6 +20,7 @@ class ListingDetailPage extends StatelessWidget {
     required this.gallery,
     this.translationListing,
     this.appBarTitle,
+    this.clubPageId,
     this.chat,
     this.authorTrailing,
     this.appBarActions = const [],
@@ -37,6 +39,7 @@ class ListingDetailPage extends StatelessWidget {
   final Widget gallery;
   final ListingOutput? translationListing;
   final String? appBarTitle;
+  final String? clubPageId;
   final Widget? chat;
   final Widget? authorTrailing;
   final List<Widget> appBarActions;
@@ -63,7 +66,11 @@ class ListingDetailPage extends StatelessWidget {
               child: Wrap(
                 spacing: CampusSpace.sm,
                 runSpacing: CampusSpace.sm,
-                children: labels,
+                children: [
+                  ...labels,
+                  if (clubPageId case final pageId?)
+                    ClubListingLink(pageId: pageId),
+                ],
               ),
             ),
             favorite,

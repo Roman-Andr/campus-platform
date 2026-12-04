@@ -15,6 +15,7 @@ class EventInput {
     this.audience = Audience.students,
     this.categoryId,
     this.draft = EventInputDraft.false2,
+    this.clubPageId,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.startsAt,
@@ -55,6 +56,9 @@ class EventInput {
       draft: json.containsKey("draft")
           ? EventInputDraft.fromJson(json["draft"])
           : EventInputDraft.false2,
+      clubPageId: json.containsKey("club_page_id")
+          ? json["club_page_id"] as String?
+          : null,
       startsAt: DateTime.parse(json["starts_at"] as String).toUtc(),
       location: json["location"] as String,
       capacity: _readJsonInteger(json["capacity"]),
@@ -87,6 +91,8 @@ class EventInput {
 
   final EventInputDraft draft;
 
+  final String? clubPageId;
+
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime startsAt;
 
@@ -110,6 +116,7 @@ class EventInput {
     "audience",
     "category_id",
     "draft",
+    "club_page_id",
     "starts_at",
     "location",
     "capacity",
@@ -129,6 +136,7 @@ class EventInput {
     "audience": this.audience.toJson(),
     if (this.categoryId != null) "category_id": this.categoryId,
     "draft": this.draft.toJson(),
+    if (this.clubPageId != null) "club_page_id": this.clubPageId,
     "starts_at": this.startsAt.toUtc().toIso8601String(),
     "location": this.location,
     "capacity": this.capacity,

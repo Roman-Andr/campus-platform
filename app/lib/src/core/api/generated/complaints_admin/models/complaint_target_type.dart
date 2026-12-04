@@ -4,7 +4,8 @@ enum ComplaintTargetTypeValue {
   listing("listing"),
   message("message"),
   review("review"),
-  profile("profile");
+  profile("profile"),
+  publication("publication");
 
   const ComplaintTargetTypeValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class ComplaintTargetType {
   );
   static const profile = ComplaintTargetTypeKnown(
     ComplaintTargetTypeValue.profile,
+  );
+  static const publication = ComplaintTargetTypeKnown(
+    ComplaintTargetTypeValue.publication,
   );
   factory ComplaintTargetType.fromJson(Object? json) {
     if (!(json is String)) {

@@ -40,6 +40,7 @@ from campus.modules.moderation.models import (
 )
 from campus.modules.moderation.sanctions import (
     CONTENT_HIDE_ACTION,
+    CONTENT_REMOVE_ACTION,
     lift_block,
     restore_hidden_content,
 )
@@ -158,7 +159,9 @@ def appeal_sources(appellant_id: UUID) -> Select[AuditRecord]:
     return select(AuditRecord).where(
         AuditRecord.participant_ids.contains([appellant_id]),
         or_(
-            AuditRecord.action.in_((BLOCK_ACTION, CONTENT_HIDE_ACTION)),
+            AuditRecord.action.in_(
+                (BLOCK_ACTION, CONTENT_HIDE_ACTION, CONTENT_REMOVE_ACTION)
+            ),
             and_(
                 AuditRecord.action == MANUAL_REVOCATION,
                 AuditRecord.object_type == "affiliation",

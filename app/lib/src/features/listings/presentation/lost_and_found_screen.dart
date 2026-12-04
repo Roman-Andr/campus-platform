@@ -75,6 +75,7 @@ class LostAndFoundScreen extends ConsumerWidget {
     }
 
     return ListingDetailPage(
+      clubPageId: listing.clubPageId,
       title: title,
       translationListing: document ? null : listing,
       onRefresh: refresh,
