@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/telegram/telegram_mini_app.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../account_emails/application/account_emails.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../affiliations/presentation/affiliation_screen.dart';
@@ -82,7 +83,10 @@ class ProfileScreen extends ConsumerWidget {
               // Keep the loaded profile visible during independent failures.
             }
           },
-          child: _ProfileDetails(user),
+          child: SavedDataView(
+            area: 'snapshot:profile',
+            child: _ProfileDetails(user),
+          ),
         ),
         AsyncValue(:final error?) => ApiErrorView(
           error: error,

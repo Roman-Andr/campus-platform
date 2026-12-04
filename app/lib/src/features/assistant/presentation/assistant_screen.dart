@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
@@ -89,7 +90,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _send() async {
     final text = _composer.text.trim();
-    if (_busy ||
+    if (!ref.read(networkStatusProvider) ||
+        _busy ||
         _limit == null ||
         _consentRequired ||
         text.isEmpty ||
@@ -152,7 +154,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     AssistantActionCard card,
     AssistantDecision decision,
   ) async {
-    if (_busy) return false;
+    if (_busy || !ref.read(networkStatusProvider)) return false;
     _start();
     final key = '${card.id}/${decision.name}';
     try {
@@ -265,13 +267,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final error = _error;
-    final canCompose = _limit != null && !_busy && !_consentRequired;
+    final online = ref.watch(networkStatusProvider);
+    final canCompose = online && _limit != null && !_busy && !_consentRequired;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.assistantTitle),
         actions: [
           IconButton(
-            onPressed: _busy || _limit == null ? null : _clear,
+            onPressed: !online || _busy || _limit == null ? null : _clear,
             icon: const Icon(Icons.delete_outline),
             tooltip: l10n.assistantClear,
           ),

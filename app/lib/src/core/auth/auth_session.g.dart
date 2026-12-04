@@ -95,7 +95,7 @@ final class AuthStorageProvider
   }
 }
 
-String _$authStorageHash() => r'7584a073f0f99e7e20d712c8fd5ca53737a349da';
+String _$authStorageHash() => r'8053fe3f9b46315901d30fdaffac72881d4503b1';
 
 /// The session of the signed-in user: adds the access token to requests
 /// that need it and refreshes it.

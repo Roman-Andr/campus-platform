@@ -14,6 +14,7 @@ class ListingEditorFrame extends StatelessWidget {
     required this.sections,
     required this.actions,
     required this.busy,
+    this.onDraftChanged,
     super.key,
   });
 
@@ -22,10 +23,12 @@ class ListingEditorFrame extends StatelessWidget {
   final List<Widget> sections;
   final Widget actions;
   final bool busy;
+  final VoidCallback? onDraftChanged;
 
   @override
   Widget build(BuildContext context) => Form(
     key: form,
+    onChanged: onDraftChanged,
     child: FlowScaffold(
       title: title,
       footer: [actions],

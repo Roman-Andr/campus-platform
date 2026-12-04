@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/database/offline_snapshot.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/application/chats.dart';
 import '../../profile/application/my_profile.dart';
@@ -87,7 +88,13 @@ class ListingFeed extends _$ListingFeed {
     // Scoped results require a fresh server authorization. In particular,
     // a former member must not be shown another area's cached results.
     if (kind != null || search == '') return _fetch(filters, search);
-    final owner = await ref.read(authStorageProvider).cacheNamespace();
+    final operation = ref;
+    final storage = operation.read(authStorageProvider);
+    final session = storage.current?.sessionIdentity;
+    final owner = await storage.cacheNamespace();
+    if (!operation.mounted || storage.current?.sessionIdentity != session) {
+      throw const CancelledFailure();
+    }
     final cache = ref.read(listingsCacheProvider);
     final key = searchCacheKey(area, filters, search ?? '', items: items);
     final stored = await cache.load(owner, key);
@@ -95,7 +102,9 @@ class ListingFeed extends _$ListingFeed {
     if (!online && cached != null) return cached;
     try {
       final page = await _fetch(filters, search);
-      await cache.save(owner, key, _cacheableFeed(page));
+      if (operation.mounted && storage.current?.sessionIdentity == session) {
+        await cache.save(owner, key, _cacheableFeed(page));
+      }
       return page;
     } catch (error) {
       if (ApiFailure.from(error) is NetworkFailure && cached != null) {
@@ -125,11 +134,15 @@ class ListingFeed extends _$ListingFeed {
   Future<void> more() async {
     final previous = state.value;
     if (_loading ||
+        !ref.read(networkStatusProvider) ||
         state.isLoading ||
         previous == null ||
         previous.nextPage == null) {
       return;
     }
+    final operation = ref;
+    final storage = operation.read(authStorageProvider);
+    final session = storage.current?.sessionIdentity;
     _loading = true;
     final search = selection != null
         ? selection!.query
@@ -150,8 +163,11 @@ class ListingFeed extends _$ListingFeed {
         nextPage: page.nextPage,
       );
       if (affiliationKind(area) == null && search != '') {
-        final owner = await ref.read(authStorageProvider).cacheNamespace();
-        await ref
+        final owner = await storage.cacheNamespace();
+        if (!operation.mounted || storage.current?.sessionIdentity != session) {
+          return;
+        }
+        await operation
             .read(listingsCacheProvider)
             .save(
               owner,
@@ -183,8 +199,25 @@ final nonFoodListingCategoriesProvider =
     );
 
 @Riverpod(retry: listingRetry)
-Future<ListingOutput> listing(Ref ref, String id) =>
-    ref.watch(campusApiProvider).listings.getListing(listingId: id);
+Future<ListingOutput> listing(Ref ref, String id) {
+  final api = ref.watch(campusApiProvider).listings;
+  return offlineSnapshot(
+    ref,
+    'listing/$id',
+    fetch: () => api.getListing(listingId: id),
+    decode: ListingOutput.fromJson,
+    encode: (item) {
+      final own = ref.read(myProfileProvider).value?.id == item.authorId;
+      final scopeAllowed = own || affiliationKind(item.visibility) == null;
+      return scopeAllowed &&
+              item.status != ListingStatus.hidden &&
+              item.lostAndFoundDetails?.category !=
+                  LostAndFoundCategory.document
+          ? item.toJson()
+          : null;
+    },
+  );
+}
 
 @Riverpod(retry: listingRetry)
 Future<PageInteractionOutput> incoming(Ref ref, String id, String? cursor) =>
@@ -319,6 +352,13 @@ final interactionReasonProvider = FutureProvider.autoDispose
 /// The API exposes participation by account; collect matching rows across pages.
 final listingParticipationProvider = FutureProvider.autoDispose
     .family<List<InteractionOutput>, String>((ref, id) async {
+      if (!ref.watch(networkStatusProvider)) {
+        final page = await ref.watch(myParticipationProvider.future);
+        return page.page.items
+            .where((item) => item.listingId == id)
+            .map(asInteraction)
+            .toList();
+      }
       final api = ref.watch(campusApiProvider).listings;
       final items = <InteractionOutput>[];
       String? cursor;

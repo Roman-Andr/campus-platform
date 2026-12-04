@@ -10,10 +10,12 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/metadata.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
@@ -100,9 +102,10 @@ class _ListingActionState extends ConsumerState<ListingAction> {
       if (error != null) Text(error!, key: const Key('listing-error')),
       FilledButton(
         key: widget.buttonKey,
-        onPressed: busy || !widget.enabled
+        onPressed: busy || !widget.enabled || !ref.watch(networkStatusProvider)
             ? null
             : () async {
+                if (!ref.read(networkStatusProvider)) return;
                 setState(() {
                   busy = true;
                   error = null;
@@ -201,7 +204,12 @@ class ListingScreen extends ConsumerWidget {
   const ListingScreen({required this.id, super.key});
   final String id;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => SavedDataView(
+    area: 'snapshot:listing/$id',
+    child: _buildListing(context, ref),
+  );
+
+  Widget _buildListing(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final listing = ref.watch(listingProvider(id));
@@ -416,6 +424,7 @@ class ParticipantCancel extends ConsumerWidget {
           listingId: item.listingId,
           interactionId: item.id,
         );
+        if (!context.mounted || !ref.read(networkStatusProvider)) return;
         await ref
             .read(campusApiProvider)
             .listings
@@ -792,6 +801,7 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
   String? error;
 
   Future<void> _cancel() async {
+    if (!ref.read(networkStatusProvider)) return;
     setState(() {
       busy = true;
       error = null;
@@ -811,7 +821,11 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
           preview: preview,
           initialReason: _reason,
         );
-        if (cancellation == null || !mounted) return;
+        if (cancellation == null ||
+            !mounted ||
+            !ref.read(networkStatusProvider)) {
+          return;
+        }
         _reason = cancellation.reason;
         _pending = CancelListingInput(
           reason: _reason.isEmpty ? null : _reason,
@@ -854,7 +868,7 @@ class _CancelListingActionState extends ConsumerState<CancelListingAction> {
       if (error != null) Text(error!, key: const Key('listing-cancel-error')),
       FilledButton(
         key: const Key('listing-cancel'),
-        onPressed: busy ? null : _cancel,
+        onPressed: busy || !ref.watch(networkStatusProvider) ? null : _cancel,
         child: Text(
           _pending == null
               ? context.l10n.listingCancel

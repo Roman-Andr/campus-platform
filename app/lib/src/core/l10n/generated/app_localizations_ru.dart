@@ -102,6 +102,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get errorRetry => 'Повторить';
 
   @override
+  String get offlineActionsHint =>
+      'Для брони, отмены, оплаты и работы с ассистентом нужна сеть.';
+
+  @override
+  String offlineSavedAt(String time) {
+    return 'Нет связи · Данные от $time';
+  }
+
+  @override
+  String get localListingDrafts => 'Черновики на устройстве';
+
+  @override
   String get offlineBanner => 'Нет подключения к сети';
 
   @override

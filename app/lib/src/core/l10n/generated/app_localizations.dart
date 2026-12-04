@@ -266,6 +266,24 @@ abstract class AppLocalizations {
   /// **'Повторить'**
   String get errorRetry;
 
+  /// No description provided for @offlineActionsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для брони, отмены, оплаты и работы с ассистентом нужна сеть.'**
+  String get offlineActionsHint;
+
+  /// No description provided for @offlineSavedAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи · Данные от {time}'**
+  String offlineSavedAt(String time);
+
+  /// No description provided for @localListingDrafts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновики на устройстве'**
+  String get localListingDrafts;
+
   /// Strip at the top of the screen while the app is offline.
   ///
   /// In ru, this message translates to:

@@ -102,6 +102,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorRetry => 'Try again';
 
   @override
+  String get offlineActionsHint =>
+      'Connect to book, cancel, pay, or use the assistant.';
+
+  @override
+  String offlineSavedAt(String time) {
+    return 'Offline · Data saved $time';
+  }
+
+  @override
+  String get localListingDrafts => 'Drafts on this device';
+
+  @override
   String get offlineBanner => 'You\'re offline';
 
   @override

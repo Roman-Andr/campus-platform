@@ -26,12 +26,10 @@ class CreateSkillScreen extends StatelessWidget {
   final ListingOutput? initial;
 
   @override
-  Widget build(BuildContext context) => initial == null
-      ? ServiceEditorEntry(
-          entry: 'skill',
-          builder: (draft) => _SkillEditor(draft: draft),
-        )
-      : _SkillEditor(initial: initial);
+  Widget build(BuildContext context) => ServiceEditorEntry(
+    entry: ['skill', ?initial?.id].join('/'),
+    builder: (draft) => _SkillEditor(initial: initial, draft: draft),
+  );
 }
 
 class _SkillEditor extends ConsumerStatefulWidget {
@@ -122,6 +120,7 @@ class _SkillEditorState extends ConsumerState<_SkillEditor>
 
   @override
   Map<String, Object?> draftForm() => {
+    'version': _restored['version'] ?? widget.initial?.version,
     'title': _title.text,
     'description': _description.text,
     'tags': _tags,
@@ -176,7 +175,7 @@ class _SkillEditorState extends ConsumerState<_SkillEditor>
           ListingEdit(
             title: body.title,
             description: body.description,
-            version: initial.version,
+            version: _restored['version'] as int? ?? initial.version,
             pointsDurationMinutes: body.pointsDurationMinutes ?? 0,
             categoryId: body.categoryId,
             tags: body.tags,
@@ -187,6 +186,7 @@ class _SkillEditorState extends ConsumerState<_SkillEditor>
             trustNoUncontestedNoShows: _trust.noShowsChange(initial),
           ),
         );
+        await localDraft?.discard();
       } else if (localDraft case final draft?) {
         await draft.publish(
           form: draftForm(),
@@ -265,7 +265,9 @@ class _SkillEditorState extends ConsumerState<_SkillEditor>
       );
     }
 
+    observeServiceDraft();
     return ListingEditorFrame(
+      onDraftChanged: observeServiceDraft,
       form: _form,
       title: editing ? l.itemEditorEdit : l.skillCreateTitle,
       busy: busy || pending != null,

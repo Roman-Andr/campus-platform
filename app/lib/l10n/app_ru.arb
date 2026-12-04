@@ -119,6 +119,12 @@
   "@errorRetry": {
     "description": "Button that repeats a failed request."
   },
+  "offlineActionsHint": "Для брони, отмены, оплаты и работы с ассистентом нужна сеть.",
+  "offlineSavedAt": "Нет связи · Данные от {time}",
+  "localListingDrafts": "Черновики на устройстве",
+  "@offlineActionsHint": {},
+  "@localListingDrafts": {},
+  "@offlineSavedAt": {"placeholders": {"time": {"type": "String"}}},
   "offlineBanner": "Нет подключения к сети",
   "@offlineBanner": {
     "description": "Strip at the top of the screen while the app is offline."
