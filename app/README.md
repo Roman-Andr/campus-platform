@@ -41,9 +41,10 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 | `CAMPUS_PHOTO_POLL_INTERVAL_MS` | 1000 (опрос статуса обработки фото)      |
 | `CAMPUS_PHOTO_PROCESSING_TIMEOUT` | 120 (секунд ожидания обработки)        |
 | `CAMPUS_IDEMPOTENCY_KEY_TTL_HOURS` | 24 (окно повтора создания вещи, должно совпадать с `CAMPUS_IDEMPOTENCY_KEY_TTL` API) |
-| `CAMPUS_REALTIME_URL`         | `ws://localhost:8001/connection/websocket` |
+| `CAMPUS_REALTIME_URL`         | `/connection/websocket` на текущем веб-адресе, иначе `ws://localhost:8001/connection/websocket` |
 | `CAMPUS_REALTIME_RECONNECT_MIN_MS` | 500 (первая пауза переподключения)    |
 | `CAMPUS_REALTIME_RECONNECT_MAX_MS` | 30000 (предел паузы переподключения)  |
+| `CAMPUS_REALTIME_RECONNECT_BANNER_DELAY_MS` | 3000 (пауза перед плашкой при автоматическом переподключении) |
 | `CAMPUS_REALTIME_RESUBSCRIBE_MIN_MS` | 500 (первая пауза подписки)         |
 | `CAMPUS_REALTIME_RESUBSCRIBE_MAX_MS` | 30000 (предел паузы подписки)       |
 | `CAMPUS_REALTIME_TOKEN_MARGIN` | 30 (секунд: обновить токен realtime заранее) |
