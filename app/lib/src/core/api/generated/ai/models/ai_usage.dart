@@ -8,6 +8,7 @@ class AiUsage {
     required this.dailyTokensRemaining,
     required this.monthlyChatTokensRemaining,
     required this.monthlyEmbeddingTokensRemaining,
+    this.translationAvailable = false,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +23,9 @@ class AiUsage {
     monthlyEmbeddingTokensRemaining: _readJsonInteger(
       json["monthly_embedding_tokens_remaining"],
     ),
+    translationAvailable: json.containsKey("translation_available")
+        ? json["translation_available"] as bool
+        : false,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,6 +44,8 @@ class AiUsage {
 
   final int monthlyEmbeddingTokensRemaining;
 
+  final bool translationAvailable;
+
   static const _knownKeys = <String>{
     "day",
     "month",
@@ -47,6 +53,7 @@ class AiUsage {
     "daily_tokens_remaining",
     "monthly_chat_tokens_remaining",
     "monthly_embedding_tokens_remaining",
+    "translation_available",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -60,6 +67,7 @@ class AiUsage {
     "daily_tokens_remaining": this.dailyTokensRemaining,
     "monthly_chat_tokens_remaining": this.monthlyChatTokensRemaining,
     "monthly_embedding_tokens_remaining": this.monthlyEmbeddingTokensRemaining,
+    "translation_available": this.translationAvailable,
   };
 }
 

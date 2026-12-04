@@ -918,6 +918,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ? senderName(item.senderId)
                   : null,
               text: item.text,
+              translationId: item.id,
               time: outgoing == null
                   ? chatTime(item.createdAt, user, l10n)
                   : null,

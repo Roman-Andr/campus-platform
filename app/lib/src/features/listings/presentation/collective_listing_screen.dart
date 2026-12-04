@@ -54,6 +54,7 @@ class CollectiveListingScreen extends ConsumerWidget {
     return ListingDetailPage(
       clubPageId: item.clubPageId,
       title: item.title,
+      translationListing: item,
       appBarTitle: l.listingDetails,
       appBarActions: [
         if (fresh && ListingShareButton.available(item))

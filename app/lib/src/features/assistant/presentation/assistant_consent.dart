@@ -8,6 +8,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../consents/application/consents.dart';
 import '../../consents/presentation/consent_documents.dart';
+import '../../translation/application/translation.dart';
 
 class AssistantConsent extends ConsumerStatefulWidget {
   const AssistantConsent({required this.onAccepted, super.key});
@@ -43,6 +44,7 @@ class _AssistantConsentState extends ConsumerState<AssistantConsent> {
       );
       if (!mounted) return;
       ref.invalidate(consentHistoryProvider);
+      ref.invalidate(translationAvailableProvider);
       widget.onAccepted();
     } on Object catch (error) {
       if (!mounted) return;
