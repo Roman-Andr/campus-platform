@@ -589,8 +589,14 @@ async def ai_statistics(
                 func.sum(RequestCharge.input_tokens).filter(~RequestCharge.embedding), 0
             ).label("chat_input"),
             func.coalesce(
-                func.sum(RequestCharge.input_tokens).filter(RequestCharge.embedding), 0
+                func.sum(RequestCharge.input_tokens).filter(
+                    RequestCharge.embedding, ~RequestCharge.local
+                ),
+                0,
             ).label("embedding_input"),
+            func.sum(RequestCharge.unallocated_tokens)
+            .filter(~RequestCharge.local)
+            .label("billable_unallocated"),
         )
         .where(period.includes(RequestCharge.requested_at))
         .group_by(charge_day)
@@ -622,7 +628,7 @@ async def ai_statistics(
             (row.output_tokens, settings.dashboard_ai_chat_output_usd_per_million),
             (row.embedding_input, settings.dashboard_ai_embedding_usd_per_million),
         )
-        unknown = row.unallocated_tokens or any(
+        unknown = row.billable_unallocated or any(
             tokens and rate is None for tokens, rate in rates
         )
         cost = (

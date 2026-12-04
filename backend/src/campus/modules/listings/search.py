@@ -28,7 +28,13 @@ from sqlalchemy.orm import contains_eager
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.core.web.pagination import PageParams
-from campus.modules.ai import AiGateway, Embedding, embedding_model, index_vector
+from campus.modules.ai import (
+    AiGateway,
+    Embedding,
+    ai_enabled,
+    embedding_model,
+    index_vector,
+)
 from campus.modules.identity import ai_provider_allowed
 from campus.modules.listings.embedding_models import (
     ListingEmbedding,
@@ -216,9 +222,10 @@ async def search_query(  # noqa: PLR0913, PLR0917
             )
             promoted = _fuse(lexical, semantic, settings.listing_search_rrf_k)
     elif include_semantic and promoted:
-        # Paging reuses the first page's ranks. Only current consent permits
-        # including semantic-only matches from that page's candidate set.
-        include_semantic = await ai_provider_allowed(session, user_id)
+        # Paging reuses the first page's ranks under current policy and consent.
+        include_semantic = await ai_enabled(session) and (
+            settings.ai_embedding_local or await ai_provider_allowed(session, user_id)
+        )
 
     if promoted:
         if include_semantic:
