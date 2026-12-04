@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
@@ -43,6 +43,8 @@ def page_content_visible(
     administrator: bool | ColumnElement[bool],
 ) -> ColumnElement[bool]:
     """Content access for a query joining the page and its prospective viewer."""
+    if isinstance(administrator, bool):
+        administrator = literal(administrator)
     affiliation = (
         select(Affiliation.id)
         .where(
