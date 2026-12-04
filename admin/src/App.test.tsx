@@ -130,7 +130,9 @@ const backend = ({
         expect(headers.get('Authorization')).toBe('Bearer access');
         return getDashboard(target.searchParams);
       case '/api/v1/admin/reference-data/dormitories':
-        return Response.json({ items: [{ id: userId, name_ru: 'Дубки', name_en: 'Dubki' }] });
+        return Response.json({
+          items: [{ id: userId, kind: 'dormitories', name_ru: 'Дубки', name_en: 'Dubki' }],
+        });
       case '/api/v1/admin/reference-data/faculties':
         return Response.json({ items: [] });
       case '/api/v1/auth/sign-in-codes':

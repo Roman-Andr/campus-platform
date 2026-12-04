@@ -36,8 +36,16 @@ function Statistics() {
   const data = dashboard.data;
 
   const areas = [
-    { kind: 'dormitory_id', items: dormitories.data, label: t('app.users.dormitory') },
-    { kind: 'faculty_id', items: faculties.data, label: t('app.users.faculty') },
+    {
+      kind: 'dormitory_id',
+      items: dormitories.data?.filter((item) => item.kind === 'dormitories'),
+      label: t('app.users.dormitory'),
+    },
+    {
+      kind: 'faculty_id',
+      items: faculties.data?.filter((item) => item.kind === 'faculties'),
+      label: t('app.users.faculty'),
+    },
   ];
 
   function submit(event: SubmitEvent<HTMLFormElement>) {

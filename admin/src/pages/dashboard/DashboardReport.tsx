@@ -312,8 +312,8 @@ function TrustAndModeration({ data }: { data: DashboardStatistics }) {
           t(`app.dashboard.reviewKinds.${row.kind}`),
           fmt(row.target_hours),
           fmt(row.resolved),
-          row.median_hours === null ? unavailable : fmt(row.median_hours),
-          row.p90_hours === null ? unavailable : fmt(row.p90_hours),
+          typeof row.median_hours === 'number' ? fmt(row.median_hours) : unavailable,
+          typeof row.p90_hours === 'number' ? fmt(row.p90_hours) : unavailable,
           fmt(row.resolved_late),
           fmt(row.open_overdue),
         ])}
