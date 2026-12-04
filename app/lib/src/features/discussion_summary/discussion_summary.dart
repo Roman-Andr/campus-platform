@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:dio_smart_retry/dio_smart_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,18 +64,20 @@ class _DiscussionSummaryButtonState
               ..disableRetry = true,
           );
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.discussionSummary),
-          scrollable: true,
-          content: SelectableText(restoreSummaryNames(result)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.discussionSummaryClose),
-            ),
-          ],
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l10n.discussionSummary),
+            scrollable: true,
+            content: SelectableText(restoreSummaryNames(result)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.discussionSummaryClose),
+              ),
+            ],
+          ),
         ),
       );
     } on Object catch (error) {
