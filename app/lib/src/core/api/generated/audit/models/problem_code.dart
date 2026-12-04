@@ -243,9 +243,13 @@ enum ProblemCodeValue {
   referenceCityUnknown("reference_city_unknown"),
   referenceDomainFixed("reference_domain_fixed"),
   referenceDuplicate("reference_duplicate"),
+  referenceFileTooLarge("reference_file_too_large"),
   referenceInUse("reference_in_use"),
+  referenceInvalidFile("reference_invalid_file"),
   referenceKindMismatch("reference_kind_mismatch"),
   referenceStale("reference_stale"),
+  referenceStorageUnavailable("reference_storage_unavailable"),
+  referenceUploadMissing("reference_upload_missing"),
   refreshTokenInvalid("refresh_token_invalid"),
   registrationRequired("registration_required"),
   reviewExists("review_exists"),
@@ -960,14 +964,26 @@ sealed class ProblemCode {
   static const referenceDuplicate = ProblemCodeKnown(
     ProblemCodeValue.referenceDuplicate,
   );
+  static const referenceFileTooLarge = ProblemCodeKnown(
+    ProblemCodeValue.referenceFileTooLarge,
+  );
   static const referenceInUse = ProblemCodeKnown(
     ProblemCodeValue.referenceInUse,
+  );
+  static const referenceInvalidFile = ProblemCodeKnown(
+    ProblemCodeValue.referenceInvalidFile,
   );
   static const referenceKindMismatch = ProblemCodeKnown(
     ProblemCodeValue.referenceKindMismatch,
   );
   static const referenceStale = ProblemCodeKnown(
     ProblemCodeValue.referenceStale,
+  );
+  static const referenceStorageUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.referenceStorageUnavailable,
+  );
+  static const referenceUploadMissing = ProblemCodeKnown(
+    ProblemCodeValue.referenceUploadMissing,
   );
   static const refreshTokenInvalid = ProblemCodeKnown(
     ProblemCodeValue.refreshTokenInvalid,

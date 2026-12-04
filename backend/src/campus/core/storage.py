@@ -95,6 +95,15 @@ class Storage:
             CacheControl="private, no-store",
         )
 
+    def write_reference_document(self, key: str, data: bytes, media_type: str) -> None:
+        self.client.put_object(
+            Bucket=self.settings.s3_bucket,
+            Key=key,
+            Body=data,
+            ContentType=media_type,
+            CacheControl="private, no-store",
+        )
+
     def write_json_archive(self, key: str, data: bytes) -> None:
         self.client.put_object(
             Bucket=self.settings.s3_bucket,

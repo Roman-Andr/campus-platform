@@ -65,6 +65,7 @@ class TopicInput(BaseModel):
 class TopicFlags(BaseModel):
     model_config = ConfigDict(extra="forbid")
     solved: bool | None = None
+    accepted_comment_id: UUID | None = None
     closed: bool | None = None
     pinned_until: Instant | None = None
     unpin: bool = False
@@ -81,6 +82,7 @@ class TopicOutput(BaseModel):
     created_at: Instant
     edited_at: Instant | None
     solved: bool
+    accepted_comment_id: UUID | None = None
     closed: bool
     pinned_until: Instant | None
     can_edit: bool
@@ -144,6 +146,7 @@ def topic_output(
         created_at=topic.created_at,
         edited_at=topic.edited_at,
         solved=topic.solved,
+        accepted_comment_id=topic.accepted_comment_id,
         closed=topic.closed,
         pinned_until=topic.pinned_until
         if topic.pinned_until and topic.pinned_until > clock.now()
@@ -404,10 +407,24 @@ async def apply_topic_flags(
     if topic.status != PostStatus.PUBLISHED:
         raise ProblemError(CONFLICT)
     current = topic_output(topic, section, actor)
-    if data.solved is not None:
+    if data.solved is not None or data.accepted_comment_id is not None:
         if not current.can_solve:
             raise ProblemError(FORBIDDEN)
-        topic.solved = data.solved
+        if data.accepted_comment_id is not None:
+            accepted = await get_comment(session, data.accepted_comment_id)
+            if (
+                data.solved is False
+                or accepted.publication_id != topic.id
+                or accepted.status != PostStatus.PUBLISHED
+                or accepted.parent_id is not None
+            ):
+                raise ProblemError(CONFLICT)
+            topic.accepted_comment_id = accepted.id
+            topic.solved = True
+        else:
+            topic.solved = data.solved is True
+            if not topic.solved:
+                topic.accepted_comment_id = None
     if data.closed is not None:
         if not current.can_close or (not data.closed and not current.can_pin):
             raise ProblemError(FORBIDDEN)

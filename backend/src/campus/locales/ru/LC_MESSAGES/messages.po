@@ -513,6 +513,9 @@ msgstr "Вложения спора недоступны"
 msgid "Document photos are forbidden"
 msgstr "Фотографии документов запрещены"
 
+msgid "Document storage is temporarily unavailable."
+msgstr "Хранилище документов временно недоступно."
+
 msgid "E-mail address already in use"
 msgstr "Адрес электронной почты уже используется"
 
@@ -627,6 +630,15 @@ msgstr "Откройте экран «Активность», чтобы пос�
 
 msgid "I can't submit complaints."
 msgstr "Я не могу отправить жалобу."
+
+msgid "The document is too large."
+msgstr "Документ превышает допустимый размер."
+
+msgid "The upload is missing, expired or has changed."
+msgstr "Загрузка отсутствует, устарела или была изменена."
+
+msgid "Upload a readable PDF, DOCX or UTF-8 text document."
+msgstr "Загрузите читаемый PDF, DOCX или текстовый документ в UTF-8."
 
 msgid "Use Report in the listing, profile, or chat."
 msgstr "Нажмите «Пожаловаться» в объявлении, профиле или чате."
