@@ -36,6 +36,7 @@ class ListingOutput {
     required this.expiresAt,
     this.isFood = false,
     required this.categoryId,
+    this.clubPageId,
 
     /// Direction of a skill listing; null otherwise.
     this.direction,
@@ -157,6 +158,9 @@ class ListingOutput {
           : DateTime.parse(json["expires_at"] as String).toUtc(),
       isFood: json.containsKey("is_food") ? json["is_food"] as bool : false,
       categoryId: json["category_id"] as String?,
+      clubPageId: json.containsKey("club_page_id")
+          ? json["club_page_id"] as String?
+          : null,
       direction: json.containsKey("direction")
           ? json["direction"] == null
                 ? null
@@ -346,6 +350,8 @@ class ListingOutput {
 
   final String? categoryId;
 
+  final String? clubPageId;
+
   /// Direction of a skill listing; null otherwise.
   final ListingOutputDirection? direction;
 
@@ -453,6 +459,7 @@ class ListingOutput {
     "expires_at",
     "is_food",
     "category_id",
+    "club_page_id",
     "direction",
     "tags",
     "preferred_format",
@@ -513,6 +520,7 @@ class ListingOutput {
     "expires_at": this.expiresAt?.toUtc().toIso8601String(),
     "is_food": this.isFood,
     "category_id": this.categoryId,
+    if (this.clubPageId != null) "club_page_id": this.clubPageId,
     if (this.direction != null) "direction": this.direction?.toJson(),
     if (this.tags != null) "tags": this.tags?.map((item) => item).toList(),
     if (this.preferredFormat != null)

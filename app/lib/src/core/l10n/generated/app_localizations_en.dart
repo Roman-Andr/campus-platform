@@ -6578,4 +6578,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationTypeBadgeAwarded => 'Badge earned';
+
+  @override
+  String get communitiesTitle => 'Community pages';
+
+  @override
+  String get communitiesEmpty => 'No community pages yet';
+
+  @override
+  String get communityClub => 'Club';
+
+  @override
+  String get communityDormitory => 'Dormitory';
+
+  @override
+  String get communityFaculty => 'Faculty';
+
+  @override
+  String get communityFrozen => 'Frozen';
+
+  @override
+  String get communityCreateClub => 'Create club';
+
+  @override
+  String get communityName => 'Name';
+
+  @override
+  String get communityDescription => 'Description';
+
+  @override
+  String get communityCover => 'Choose cover';
+
+  @override
+  String get communityReplaceCover => 'Replace cover';
+
+  @override
+  String get communityPosts => 'Posts';
+
+  @override
+  String get communityNoPosts => 'No posts yet';
+
+  @override
+  String get communityListings => 'Club listings';
+
+  @override
+  String get communityNoListings => 'No active club listings';
+
+  @override
+  String get communityNewPost => 'New post';
+
+  @override
+  String get communityAddEditor => 'Add co-editor';
+
+  @override
+  String get communityRemoveEditor => 'Remove co-editor';
+
+  @override
+  String get communityOfferTransfer => 'Offer ownership transfer';
+
+  @override
+  String get communityTransferPending => 'Ownership transfer pending';
+
+  @override
+  String get communityUserId => 'User ID';
+
+  @override
+  String get communityAccept => 'Accept transfer';
+
+  @override
+  String get communityCancel => 'Cancel';
+
+  @override
+  String get communitySave => 'Save';
+
+  @override
+  String get communityEdit => 'Edit post';
+
+  @override
+  String get communityDelete => 'Delete';
+
+  @override
+  String get communityDeletePost => 'Delete this post?';
+
+  @override
+  String get communityDeleteClub => 'Delete club';
+
+  @override
+  String get communityRetry => 'Retry';
+
+  @override
+  String get communityHidden => 'Hidden by moderation';
+
+  @override
+  String get communityHide => 'Temporarily hide';
+
+  @override
+  String get communityHideReason => 'Reason for hiding';
+
+  @override
+  String get communityEdited => 'Edited';
+
+  @override
+  String get communityPinned => 'Pinned';
+
+  @override
+  String get communityClosed => 'Comments closed';
+
+  @override
+  String get communityPinUntil => 'Pin until';
+
+  @override
+  String get communityUnpin => 'Unpin';
+
+  @override
+  String get communityPostBody => 'Post text';
+
+  @override
+  String get communityClubTag => 'Club tag';
+
+  @override
+  String get communityNoClubTag => 'No club tag';
+
+  @override
+  String get complaintTargetPublication => 'Community post';
+
+  @override
+  String get communityClubEvent => 'Publish a club event';
+
+  @override
+  String get communityNoEditableClubs => 'You have no clubs you can edit.';
 }

@@ -15,6 +15,7 @@ import 'exports.dart'
         AssistantClient,
         AuthenticationClient,
         ChatsClient,
+        CommunityPagesClient,
         ComplaintsClient,
         ComplaintsAdminClient,
         ConfirmationCodeClient,
@@ -30,6 +31,7 @@ import 'exports.dart'
         ModerationCorrespondenceClient,
         NoShowsClient,
         NotificationsClient,
+        PanelCommunityPagesClient,
         PhotosClient,
         ProfileClient,
         QrClient,
@@ -87,6 +89,8 @@ final class CampusApi {
   late final clients.AuthenticationClient authentication =
       clients.AuthenticationClient(_client);
   late final clients.ChatsClient chats = clients.ChatsClient(_client);
+  late final clients.CommunityPagesClient communityPages =
+      clients.CommunityPagesClient(_client);
   late final clients.ComplaintsClient complaints = clients.ComplaintsClient(
     _client,
   );
@@ -115,6 +119,8 @@ final class CampusApi {
   late final clients.NoShowsClient noShows = clients.NoShowsClient(_client);
   late final clients.NotificationsClient notifications =
       clients.NotificationsClient(_client);
+  late final clients.PanelCommunityPagesClient panelCommunityPages =
+      clients.PanelCommunityPagesClient(_client);
   late final clients.PhotosClient photos = clients.PhotosClient(_client);
   late final clients.ProfileClient profile = clients.ProfileClient(_client);
   late final clients.QrClient qr = clients.QrClient(_client);

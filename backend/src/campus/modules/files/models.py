@@ -19,7 +19,8 @@ class File(Entity):
         CheckConstraint("position IS NULL OR position >= 0", name="position"),
         CheckConstraint("(listing_id IS NULL) = (position IS NULL)", name="attachment"),
         CheckConstraint(
-            "num_nonnulls(listing_id, profile_user_id, chat_id, dispute_id) <= 1",
+            "num_nonnulls(listing_id, profile_user_id, chat_id, dispute_id, "
+            "page_id, publication_id) <= 1",
             name="single_owner",
         ),
         CheckConstraint(
@@ -69,4 +70,10 @@ class File(Entity):
     # Like chat photos, evidence keeps its processed objects while attached.
     dispute_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("moderation_dispute.id", ondelete="RESTRICT"), index=True
+    )
+    page_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("community_page.id"), unique=True
+    )
+    publication_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("publication.id"), index=True
     )
