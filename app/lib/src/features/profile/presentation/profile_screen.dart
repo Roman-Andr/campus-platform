@@ -12,6 +12,8 @@ import '../../../core/widgets/api_error_view.dart';
 import '../../account_emails/application/account_emails.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../affiliations/presentation/affiliation_screen.dart';
+import '../../points/application/my_points.dart';
+import '../../points/presentation/points_widgets.dart';
 import '../../privacy/domain/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../public_profile/domain/public_profile.dart';
@@ -59,6 +61,7 @@ class ProfileScreen extends ConsumerWidget {
             ref.invalidate(myProfileProvider);
             ref.invalidate(mySkillsProvider);
             ref.invalidate(myPhotoProvider);
+            ref.invalidate(myPointsProvider);
             ref.invalidate(accountEmailsProvider);
             try {
               await Future.wait([
@@ -93,6 +96,7 @@ class _ProfileDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final photo = ref.watch(myPhotoProvider).value;
+    final points = ref.watch(myPointsProvider).value;
     final emailConfirmed =
         ref
             .watch(accountEmailsProvider)
@@ -128,6 +132,7 @@ class _ProfileDetails extends ConsumerWidget {
         ],
         _CampusDetails(user),
         const _Skills(),
+        if (points != null) ProfilePointsTile(balance: points),
         ProfileReputationSection(
           key: const Key('profile-reputation'),
           userId: user.id,

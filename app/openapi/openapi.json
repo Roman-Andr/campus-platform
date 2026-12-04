@@ -8815,7 +8815,7 @@
             }
           },
           "403": {
-            "description": "Use panel cookie sign-in.",
+            "description": "Browser clients must use cookie sign-in.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8964,7 +8964,7 @@
             }
           },
           "403": {
-            "description": "account_blocked: the current block revoked this session. An unused, unexpired refresh token and its device ID confirm ownership. detail is the reason and available_at is the end (omitted if indefinite). This response issues no credentials.",
+            "description": "The web client must use cookie refresh. account_blocked: the current block revoked this session. An unused, unexpired refresh token and its device ID confirm ownership. detail is the reason and available_at is the end (omitted if indefinite). This response issues no credentials.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9114,7 +9114,7 @@
             },
             "headers": {
               "Set-Cookie": {
-                "description": "Panel refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
                 "schema": {
                   "type": "string"
                 }
@@ -9298,7 +9298,7 @@
             },
             "headers": {
               "Set-Cookie": {
-                "description": "Panel refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
                 "schema": {
                   "type": "string"
                 }
@@ -9465,7 +9465,7 @@
             "description": "Successful Response",
             "headers": {
               "Set-Cookie": {
-                "description": "Panel refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
                 "schema": {
                   "type": "string"
                 }
@@ -9490,6 +9490,531 @@
           },
           "403": {
             "description": "A trusted Origin and the admin client platform are required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; Retry-After is in seconds.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/sign-in": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Web Sign In",
+        "description": "Start a student web session with its refresh token in a cookie.",
+        "operationId": "web_sign_in",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Browser origin of the student web app.",
+              "title": "Origin"
+            },
+            "description": "Browser origin of the student web app."
+          },
+          {
+            "name": "__Secure-campus-web-refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "  Secure-Campus-Web-Refresh"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebTokens"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Always no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An allowed Origin and the web client platform are required.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; Retry-After is in seconds.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Address already claimed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/refresh": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Web Refresh",
+        "description": "Rotate the refresh cookie and issue a new access token for this device.",
+        "operationId": "web_refresh",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Browser origin of the student web app.",
+              "title": "Origin"
+            },
+            "description": "Browser origin of the student web app."
+          },
+          {
+            "name": "__Secure-campus-web-refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "  Secure-Campus-Web-Refresh"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebDeviceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebTokens"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Always no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The web Origin or platform is forbidden, or the account was blocked and its session revoked (account_blocked).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credentials.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; Retry-After is in seconds.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/sign-out": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Web Sign Out",
+        "description": "Revoke the student web session and clear its refresh cookie.",
+        "operationId": "web_sign_out",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Browser origin of the student web app.",
+              "title": "Origin"
+            },
+            "description": "Browser origin of the student web app."
+          },
+          {
+            "name": "__Secure-campus-web-refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "  Secure-Campus-Web-Refresh"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebDeviceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Always no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An allowed Origin and the web client platform are required.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9667,6 +10192,255 @@
           },
           "429": {
             "description": "Rate limit exceeded; Retry-After is in seconds.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/points": {
+      "get": {
+        "tags": [
+          "points"
+        ],
+        "summary": "Get My Points",
+        "description": "Read the signed-in user's balance, reserve and remaining available points.",
+        "operationId": "get_my_points",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsBalance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/points/operations": {
+      "get": {
+        "tags": [
+          "points"
+        ],
+        "summary": "Get My Point Operations",
+        "description": "Read the signed-in user's point journal. Deltas are in half-points.",
+        "operationId": "get_my_point_operations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration.",
+              "title": "Size"
+            },
+            "description": "Number of items; the default (20) and the maximum (100) are set in the server configuration."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`next_page` of the previous page.",
+              "title": "Cursor"
+            },
+            "description": "`next_page` of the previous page."
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PointsOperationOutput_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -50056,6 +50830,17 @@
             "format": "uuid",
             "title": "Category Id"
           },
+          "points_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "multipleOf": 30.0,
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Points Duration Minutes",
+            "description": "Duration for paid help or lessons in minutes. Null means free."
+          },
           "actual_until": {
             "type": "string",
             "format": "date-time",
@@ -50777,6 +51562,17 @@
             "format": "uuid",
             "title": "Category Id"
           },
+          "points_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "multipleOf": 30.0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Points Duration Minutes",
+            "description": "Help and skill only. Omit to keep the terms; zero or null means free."
+          },
           "exchange_terms": {
             "type": [
               "string",
@@ -50958,6 +51754,17 @@
             ],
             "title": "Help Location",
             "description": "Suggested location for a help request."
+          },
+          "points_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "multipleOf": 30.0,
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Points Duration Minutes",
+            "description": "Duration for paid help or lessons in minutes. Null means free."
           },
           "lost_and_found_details": {
             "$ref": "#/components/schemas/LostAndFoundOutput",
@@ -52873,6 +53680,17 @@
         ],
         "title": "OpeningHours"
       },
+      "OperationKind": {
+        "type": "string",
+        "enum": [
+          "start",
+          "reserve",
+          "transfer",
+          "release",
+          "delete"
+        ],
+        "title": "OperationKind"
+      },
       "Page_AdminDisputeSummaryOut_": {
         "properties": {
           "items": {
@@ -53572,6 +54390,31 @@
           "next_page"
         ],
         "title": "Page[ParticipationOutput]"
+      },
+      "Page_PointsOperationOutput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PointsOperationOutput"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_page": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Next Page",
+            "description": "Cursor of the next page; null on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_page"
+        ],
+        "title": "Page[PointsOperationOutput]"
       },
       "Page_ReviewOutput_": {
         "properties": {
@@ -54467,6 +55310,73 @@
         ],
         "title": "PlaceReferenceInput"
       },
+      "PointsBalance": {
+        "properties": {
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "reserved": {
+            "type": "number",
+            "title": "Reserved"
+          },
+          "available": {
+            "type": "number",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance",
+          "reserved",
+          "available"
+        ],
+        "title": "PointsBalance"
+      },
+      "PointsOperationOutput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OperationKind"
+          },
+          "interaction_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Interaction Id"
+          },
+          "balance_delta": {
+            "type": "integer",
+            "title": "Balance Delta"
+          },
+          "reserved_delta": {
+            "type": "integer",
+            "title": "Reserved Delta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "interaction_id",
+          "balance_delta",
+          "reserved_delta"
+        ],
+        "title": "PointsOperationOutput"
+      },
       "Position": {
         "properties": {
           "epoch": {
@@ -54800,6 +55710,7 @@
               "idempotency_key_invalid",
               "idempotency_key_missing",
               "idempotency_key_reused",
+              "insufficient_points",
               "internal_error",
               "invalid_cursor",
               "last_administrator",
@@ -54873,6 +55784,7 @@
               "panel_session_expired",
               "panel_session_required",
               "photo_unavailable",
+              "point_account_not_found",
               "profile_incomplete",
               "publication_city_invalid",
               "publication_pin_deadline_invalid",
@@ -57579,6 +58491,17 @@
             "type": "string",
             "title": "Description"
           },
+          "points_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "multipleOf": 30.0,
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Points Duration Minutes",
+            "description": "Duration for paid help or lessons in minutes. Null means free."
+          },
           "direction": {
             "$ref": "#/components/schemas/SkillDirection"
           },
@@ -58318,6 +59241,58 @@
           "removed"
         ],
         "title": "WaitlistStatus"
+      },
+      "WebDeviceInput": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Device Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_id"
+        ],
+        "title": "WebDeviceInput"
+      },
+      "WebTokens": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOutput"
+          },
+          "account_block": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AccountBlockInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "user"
+        ],
+        "title": "WebTokens"
       },
       "WithdrawalDecision": {
         "properties": {

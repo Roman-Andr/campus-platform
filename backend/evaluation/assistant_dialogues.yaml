@@ -97,6 +97,10 @@ dialogues:
       - prompt: "Где я уже откликнулся на просьбу о помощи?"
         calls: [{tool: my_reservations}]
         listings: [*help]
+      - prompt: "А сколько баллов сейчас доступно в моём тайм-банке?"
+        calls: [{tool: get_my_points}]
+        answer_matches: '\b2([,.]0)?\b'
+        sample_answer: "Доступно 2 балла."
   - id: my-waitlist
     turns:
       - prompt: "Which waitlists have I joined?"

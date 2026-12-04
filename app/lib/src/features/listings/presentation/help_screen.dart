@@ -10,6 +10,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/city_date_time_picker.dart';
+import '../../points/domain/points.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_config.dart';
 import '../application/listings.dart';
@@ -19,6 +20,7 @@ import 'components/listing_editor_binding.dart';
 import 'components/listing_editor_sections.dart';
 import 'components/listing_trust.dart';
 import 'components/service_editor_draft.dart';
+import 'components/service_points_fields.dart';
 import 'listings_screens.dart' show scopeName;
 
 /// Composes the publication editor for a help request.
@@ -80,6 +82,15 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     _ => widget.initial?.expiresAt ?? clock.now().add(const Duration(days: 1)),
   };
   late final _trust = ListingTrustDraft(widget.initial);
+  late bool _paid =
+      _restored['paid'] as bool? ??
+      (widget.initial?.pointsDurationMinutes != null);
+  late final _pointsDuration = TextEditingController(
+    text:
+        _restored['pointsDuration'] as String? ??
+        widget.initial?.pointsDurationMinutes?.toString() ??
+        '',
+  );
 
   @override
   void initState() {
@@ -98,6 +109,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     _description.dispose();
     _location.dispose();
     _trust.dispose();
+    _pointsDuration.dispose();
     super.dispose();
   }
 
@@ -110,6 +122,8 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     'audience': _audience.toJson(),
     'categoryId': _categoryId,
     'deadline': _deadline.toUtc().toIso8601String(),
+    'paid': _paid,
+    'pointsDuration': _pointsDuration.text,
     'trustMinimum': _trust.minimum.text,
     'trustNoShows': _trust.noUncontestedNoShows,
   };
@@ -140,6 +154,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
             title: body.title,
             description: body.description,
             version: initial.version,
+            pointsDurationMinutes: body.pointsDurationMinutes ?? 0,
             categoryId: body.categoryId,
             helpLocation: body.helpLocation ?? '',
             trustMinCompleted: _trust.minimumChange(initial),
@@ -212,6 +227,9 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
       if (!editing && !items.any((item) => item.id == _categoryId)) return null;
       final location = _location.text.trim();
       return HelpRequestInput(
+        pointsDurationMinutes: _paid
+            ? parsePointsDuration(_pointsDuration.text)
+            : null,
         trustMinCompleted: _trust.minimumForCreation,
         trustNoUncontestedNoShows: _trust.noShowsForCreation,
         title: _title.text.trim(),
@@ -339,6 +357,11 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
                     fieldErrors.remove('audience');
                   }),
           ),
+        ServicePointsFields(
+          paid: _paid,
+          duration: _pointsDuration,
+          onChanged: (paid) => setState(() => _paid = paid),
+        ),
         ListingTrustFields(draft: _trust),
       ],
       actions: Column(
@@ -408,7 +431,15 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
                             l.listingAudience,
                             listingEditorAudience(l, body.audience),
                           ),
-                          (l.listingEditorTerms, l.listingEditorFree),
+                          (
+                            l.listingEditorTerms,
+                            switch (body.pointsDurationMinutes) {
+                              final minutes? => l.pointsTerms(
+                                formatPoints(l, minutes / 60),
+                              ),
+                              null => l.pointsModeFree,
+                            },
+                          ),
                         ],
                       );
                     }

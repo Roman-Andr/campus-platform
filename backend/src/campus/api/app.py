@@ -32,6 +32,7 @@ from campus.modules import (
     listings,
     moderation,
     notifications,
+    points,
     profiles,
     realtime,
     reputation,
@@ -103,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(university.router, prefix=API_PREFIX)
     app.include_router(identity.router, prefix=API_PREFIX)
+    app.include_router(points.router, prefix=API_PREFIX)
     app.include_router(account_deletion_router, prefix=API_PREFIX)
     app.include_router(data_exports.router, prefix=API_PREFIX)
     app.include_router(identity.second_factor_router, prefix=API_PREFIX)
@@ -152,10 +154,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(HttpMetricsMiddleware, metrics=metrics)
     app.add_middleware(CorrelationIdMiddleware)
-    if settings.panel_allowed_origins:
+    browser_origins = settings.panel_allowed_origins + settings.web_allowed_origins
+    if browser_origins:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.panel_allowed_origins,
+            allow_origins=browser_origins,
             allow_credentials=True,
             allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["*"],
