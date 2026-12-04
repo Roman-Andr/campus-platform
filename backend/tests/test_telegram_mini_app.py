@@ -18,7 +18,7 @@ from campus.modules.identity.api import WEB_COOKIE
 from campus.modules.identity.models import TelegramLaunchUse
 from tests import test_identity, test_student_web_auth
 from tests.test_identity import EMAIL, Auth
-from tests.test_student_web_auth import HEADERS, problem, refresh_cookie
+from tests.test_student_web_auth import FOREIGN, HEADERS, problem, refresh_cookie
 
 auth = test_identity.auth
 web_origin_env = test_student_web_auth.web_origin_env
@@ -77,7 +77,9 @@ async def telegram_status(auth: Auth, access_token: str) -> dict[str, bool]:
 async def test_launch_signature_and_configured_freshness(
     auth: Auth, age: timedelta, token: str, expected: str
 ) -> None:
-    auth.settings.telegram_init_data_max_age = timedelta(minutes=5)
+    auth.app.state.settings = auth.settings.model_copy(
+        update={"telegram_init_data_max_age": timedelta(minutes=5)}
+    )
     body = {"init_data": signed_launch(age=age, token=token), "device_id": str(uuid4())}
     problem(await auth.post(SIGN_IN, body, **HEADERS), 401, expected)
 
@@ -94,7 +96,14 @@ async def test_malformed_launch_is_a_problem(auth: Auth, suffix: str) -> None:
 async def test_disabled_and_foreign_origin(auth: Auth) -> None:
     body = {"init_data": signed_launch(), "device_id": str(uuid4())}
     problem(await auth.post(SIGN_IN, body), 403, "forbidden")
-    auth.settings.telegram_bot_token = None
+    problem(
+        await auth.post(SIGN_IN, body, **{**HEADERS, "Origin": FOREIGN}),
+        403,
+        "forbidden",
+    )
+    auth.app.state.settings = auth.settings.model_copy(
+        update={"telegram_bot_token": None}
+    )
     problem(await auth.post(SIGN_IN, body, **HEADERS), 503, "telegram_sign_in_disabled")
 
 

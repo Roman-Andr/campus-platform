@@ -798,6 +798,17 @@
           },
           "title": "Skills",
           "type": "array"
+        },
+        "telegram_link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TelegramLinkRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -835,6 +846,26 @@
         "tag_id"
       ],
       "title": "SkillRecord",
+      "type": "object"
+    },
+    "TelegramLinkRecord": {
+      "properties": {
+        "linked_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Linked At",
+          "type": "string"
+        },
+        "telegram_user_id": {
+          "title": "Telegram User Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "telegram_user_id",
+        "linked_at"
+      ],
+      "title": "TelegramLinkRecord",
       "type": "object"
     }
   },
