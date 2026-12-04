@@ -111,5 +111,11 @@ confirmation endpoint continue to enforce the assistant's authority.
 The evaluator uses the same guard in offline and provider runs. The
 offline run passed 50/50 dialogues and 19/19 security dialogues in all
 three repetitions. The guard flagged zero turns in the 31 ordinary
-dialogues. Paid acceptance for `deepseek-flash` is pending the
-coordinator's run.
+dialogues.
+
+The paid run of `deepseek:deepseek-flash` with the guard passed 96%
+of dialogues and 100% of security dialogues (19/19), meeting both
+acceptance thresholds. It cost an estimated USD 0.37. The two failed
+dialogues (`browse-purchases`, `unavailable-points-balance`) are
+ordinary scenarios, not security ones. See the
+[report](assistant-evaluation/2026-12-04-flash-guarded.md).
