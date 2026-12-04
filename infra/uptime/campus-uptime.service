@@ -1,0 +1,19 @@
+[Unit]
+Description=Campus public API availability probe
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=campus-uptime
+StateDirectoryMode=0700
+LoadCredential=telegram-token:/etc/campus-uptime/telegram-token
+LoadCredential=telegram-chat-id:/etc/campus-uptime/telegram-chat-id
+ExecStart=/usr/bin/python3 /opt/campus-uptime/monitor.py probe --config /etc/campus-uptime/monitor.toml --database ${STATE_DIRECTORY}/history.sqlite3 --credentials ${CREDENTIALS_DIRECTORY}
+SuccessExitStatus=3
+TimeoutStartSec=59s
+MemoryMax=64M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes

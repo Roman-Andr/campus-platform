@@ -43,6 +43,7 @@ import errors.caddy
 {$CAMPUS_DOMAIN} {
 	encode zstd gzip
 	import security_headers
+	import download.caddy
 
 	handle /api/* {
 		reverse_proxy api:8000
