@@ -4,15 +4,19 @@ import asyncio
 from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
+import httpx2
 import pytest
+import structlog
 import time_machine
+from openai import APIStatusError, APITimeoutError
 from pydantic_ai import models
 from pydantic_ai.embeddings import TestEmbeddingModel
 from pydantic_ai.embeddings.result import EmbeddingResult, EmbedInputType
 from pydantic_ai.embeddings.settings import EmbeddingSettings
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import AgentRunError, ModelHTTPError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -24,6 +28,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RequestUsage
 from sqlalchemy import select
+from structlog.testing import capture_logs
 
 from campus.core.config import Settings
 from campus.core.outbox import OutboxMessage
@@ -35,6 +40,7 @@ from campus.modules.ai.privacy import Pseudonyms
 from campus.modules.identity import DocumentKind, Role, RoleAssignment, publish_document
 from tests.test_identity import Auth
 from tests.test_identity import auth as auth  # noqa: PLC0414 - pytest fixture
+from tests.test_metrics import value
 from tests.test_moderation_admin import assert_problem, audit_records, call, sign_in
 from tests.test_profile import Account, Places, moscow_profile
 from tests.test_profile import places as places  # noqa: PLC0414 - pytest fixture
@@ -63,6 +69,8 @@ def build(auth: Auth, **overrides: Any) -> AiGateway:
 @pytest.fixture(autouse=True)
 def offline(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(models, "ALLOW_MODEL_REQUESTS", False)
+    # The app reconfigures logging for each test. Capture from a fresh logger.
+    monkeypatch.setattr(provider, "logger", structlog.get_logger(provider.__name__))
     monkeypatch.setattr(
         provider, "infer_model", lambda _: TestModel(custom_output_text="ok")
     )
@@ -340,29 +348,93 @@ async def test_combined_monthly_quota_reserve_and_admin_warning(
     assert "80%" in warnings[0].payload["text"]["ru"]
 
 
-@pytest.mark.parametrize("status", [429, 503, None])
+@pytest.mark.parametrize("failure", ["rate_limit", "unavailable", "timeout", "agent"])
 async def test_provider_failure_is_local_to_ai(
-    auth: Auth, monkeypatch: pytest.MonkeyPatch, status: int | None
+    auth: Auth, monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
     user, headers = await ready(auth)
+    status = {"rate_limit": 429, "unavailable": 503}.get(failure)
+    reason = (
+        "http" if status is not None else ("other" if failure == "agent" else failure)
+    )
+    exception_class = {
+        "http": "ModelHTTPError",
+        "timeout": "TimeoutError",
+        "other": "AgentRunError",
+    }[reason]
 
     async def fail(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
-        if status is None:
-            await asyncio.sleep(1)
-        else:
-            raise ModelHTTPError(
-                status, "offline-test", body="Private provider details"
-            )
+        if status is not None:
+            raise ModelHTTPError(status, "offline-test", body="Private provider reply")
+        if failure == "agent":
+            raise AgentRunError("Private agent diagnostics")
+        await asyncio.sleep(1)
         pytest.fail("Provider should have timed out")
 
     monkeypatch.setattr(provider, "infer_model", lambda _: FunctionModel(fail))
-    with pytest.raises(ProblemError) as error:
-        await build(auth, ai_timeout=0.05).generate_text(user, "hello")
+    metrics = auth.app.state.metrics
+    before = await metrics.render()
+    with capture_logs() as logs, pytest.raises(ProblemError) as error:
+        await build(auth, ai_timeout=0.05).generate_text(user, "Private prompt")
     problem(error, "ai-unavailable", 503)
     assert error.value.__suppress_context__
+    [event] = [event for event in logs if event["event"] == "ai_provider_failed"]
+    assert event.pop("duration_seconds") >= 0
+    assert event == {
+        "event": "ai_provider_failed",
+        "log_level": "warning",
+        "reason": reason,
+        "exception_class": exception_class,
+        "provider_status": status,
+        "model": "anthropic:offline-test",
+        "call_kind": "text",
+    }
+    after = await metrics.render()
+    for label in ("http", "timeout", "other"):
+        metric = "campus_ai_provider_errors_total"
+        assert value(after, metric, reason=label) == value(
+            before, metric, reason=label
+        ) + (label == reason)
     assert (await auth.client.get("/api/v1/health")).status_code == 200
     usage = (await auth.client.get(USAGE, headers=headers)).json()
     assert usage["daily_requests_remaining"] == 29
+
+
+@pytest.mark.parametrize(("status", "reason"), [(502, "http"), (None, "timeout")])
+async def test_embedding_sdk_failure_logs_safe_metadata(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch, status: int | None, reason: str
+) -> None:
+    user, _ = await ready(auth)
+    request = httpx2.Request(
+        "POST",
+        "https://provider.invalid/embeddings",
+        headers={"Authorization": "Bearer synthetic-credential"},
+        content="Private embedding input",
+    )
+    failure = (
+        APIStatusError(
+            "Private reply",
+            response=httpx2.Response(status, request=request),
+            body="Private response body",
+        )
+        if status is not None
+        else APITimeoutError(request)
+    )
+    monkeypatch.setattr(provider, "_embed", AsyncMock(side_effect=failure))
+    with capture_logs() as logs, pytest.raises(ProblemError) as error:
+        await build(auth).embed(user, "Private embedding input", input_type="query")
+    problem(error, "ai-unavailable", 503)
+    [event] = [event for event in logs if event["event"] == "ai_provider_failed"]
+    assert event.pop("duration_seconds") >= 0
+    assert event == {
+        "event": "ai_provider_failed",
+        "log_level": "warning",
+        "reason": reason,
+        "exception_class": type(failure).__name__,
+        "provider_status": status,
+        "model": "openai:offline-test",
+        "call_kind": "embedding",
+    }
 
 
 ADMIN_SETTINGS = "/admin/ai/settings"

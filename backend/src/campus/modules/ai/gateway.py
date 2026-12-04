@@ -5,11 +5,13 @@ import json
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AsyncExitStack, aclosing, asynccontextmanager
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any, Literal, overload
 from uuid import UUID
 
+import structlog
 from anyio import CancelScope
-from openai import AsyncOpenAI, OpenAIError
+from openai import APIStatusError, APITimeoutError, AsyncOpenAI, OpenAIError
 from pydantic_ai import Agent, Embedder
 from pydantic_ai.embeddings import EmbeddingResult, infer_embedding_model
 from pydantic_ai.exceptions import (
@@ -41,6 +43,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core.config import Locale, Settings
+from campus.core.metrics import ai_provider_errors
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import Proposals
 from campus.modules.ai.guardrails import guard_reply, provider_history
@@ -52,6 +55,8 @@ from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import MemberReads, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
+
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -547,6 +552,7 @@ class AiGateway:
         prepared = _Prepared(
             model_name, masked, aliases, reservation, RunUsage(), history
         )
+        started = perf_counter()
         try:
             if isinstance(call, _Text) and call.tool_schema_bytes is not None:
                 # Tool dispatch needs its own API transaction. Hold the
@@ -564,6 +570,9 @@ class AiGateway:
             AgentRunError,
             TimeoutError,
         ) as error:
+            _record_provider_error(
+                error, model_name, embedding, perf_counter() - started
+            )
             if prepared.initial_split is None:
                 prepared.charged = _failed_charge(prepared, error)
             if health is not None:
@@ -591,6 +600,33 @@ class AiGateway:
             # blocked while data is in flight.
             await self._check_source_consents(session, user_id, source_users)
             yield
+
+
+def _record_provider_error(
+    error: Exception, model: str, embedding: bool, duration_seconds: float
+) -> None:
+    status = (
+        error.status_code
+        if isinstance(error, (ModelHTTPError, APIStatusError))
+        else None
+    )
+    if isinstance(error, (TimeoutError, APITimeoutError)):
+        reason = "timeout"
+    elif status is not None:
+        reason = "http"
+    else:
+        reason = "other"
+    ai_provider_errors.labels(reason=reason).inc()
+    # SDK exceptions can contain request headers and provider response bodies.
+    logger.warning(
+        "ai_provider_failed",
+        reason=reason,
+        exception_class=type(error).__name__,
+        provider_status=status,
+        model=model,
+        call_kind="embedding" if embedding else "text",
+        duration_seconds=duration_seconds,
+    )
 
 
 def _failed_charge(prepared: _Prepared, error: Exception) -> int | None:
