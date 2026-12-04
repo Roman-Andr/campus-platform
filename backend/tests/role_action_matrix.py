@@ -132,7 +132,7 @@ PENDING = {
         "ai_settings": 117,
         "place_pages": 141,
     },
-    "audit_dashboard_export": {"dashboard": 139, "export": 140},
+    "audit_dashboard_export": {"export": 140},
 }
 LIVE = {
     "administrate": ("assign_role", "reference_data", "domains"),
@@ -149,7 +149,7 @@ LIVE = {
     "moderate": ("complaint", "block", "attached_chat"),
     "review_appeal": ("own_decision", "other_decision"),
     "message": ("existing_chat", "new_chat", "read_receipt", "typing"),
-    "audit_dashboard_export": ("audit",),
+    "audit_dashboard_export": ("audit", "dashboard"),
     "student_feed": (
         "feed_students",
         "feed_dormitory",

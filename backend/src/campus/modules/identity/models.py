@@ -45,6 +45,7 @@ class User(Entity):
     __tablename__ = "identity_user"
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
+        Index("ix_identity_user_created_at", "created_at"),
         # An official list can prefill one area before profile completion.
         CheckConstraint(
             "((city_id IS NOT NULL) ="
@@ -141,6 +142,7 @@ class UserEmail(Entity):
     __tablename__ = "identity_user_email"
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
+        Index("ix_identity_user_created_at", "created_at"),
         CheckConstraint("kind IN ('corporate', 'backup')", name="kind_valid"),
         Index(
             "uq_identity_user_email_backup",
@@ -201,6 +203,17 @@ class RefreshToken(Entity):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None]
+
+
+class SignInActivity(Base):
+    """A successful token issuance without session or credential data."""
+
+    __tablename__ = "identity_sign_in_activity"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    occurred_at: Mapped[datetime] = mapped_column(primary_key=True, index=True)
 
 
 class SecondFactor(Entity):

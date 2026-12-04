@@ -17,15 +17,18 @@ Every rule deletes by a cutoff in the past, so a repeated or concurrent
 run deletes nothing more.
 """
 
+from datetime import timedelta
+
 from sqlalchemy import and_, delete, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
-from campus.core.config import Settings
+from campus.core.config import DASHBOARD_MAU_DAYS, Settings
 from campus.core.tasks import register_cleanup
 from campus.modules.identity.models import (
     RefreshToken,
     Session,
+    SignInActivity,
     SignInCode,
     TelegramLaunchUse,
 )
@@ -94,3 +97,18 @@ async def delete_expired_telegram_launches(
             delete(TelegramLaunchUse).where(TelegramLaunchUse.expires_at <= clock.now())
         )
     return {"launches": _rowcount(expired)}
+
+
+@register_cleanup("sign_in_activity")
+async def delete_old_sign_in_activity(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    """Keep the reporting period plus the rolling activity lookback."""
+    cutoff = clock.now() - timedelta(
+        days=settings.dashboard_max_days + DASHBOARD_MAU_DAYS
+    )
+    async with sessions() as session, session.begin():
+        removed = await session.execute(
+            delete(SignInActivity).where(SignInActivity.occurred_at < cutoff)
+        )
+    return {"events": _rowcount(removed)}
