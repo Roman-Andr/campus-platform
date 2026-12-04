@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus/src/core/api/generated/campus_api.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/database/app_database.dart';
@@ -151,7 +153,9 @@ void main() {
         InMemorySettingsRepository(AppSettings(language: language)),
         adapter: adapter,
       );
-      container.read(appRouterProvider).push<void>(AppRoutes.skillMatches);
+      unawaited(
+        container.read(appRouterProvider).push<void>(AppRoutes.skillMatches),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(can), findsOneWidget);
