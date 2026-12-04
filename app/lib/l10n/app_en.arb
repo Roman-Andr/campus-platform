@@ -3985,5 +3985,17 @@
   "telegramSignInUnavailable": "Telegram sign-in is unavailable. Use your email code.",
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
-  }
+  },
+  "foodLifetime": "Food availability (minutes)",
+  "foodLifetimeLimit": "Default and maximum: {minutes} min",
+  "@foodLifetimeLimit": {"placeholders": {"minutes": {"type": "int"}}},
+  "foodLifetimeInvalid": "Enter a whole number from 1 to {minutes}.",
+  "@foodLifetimeInvalid": {"placeholders": {"minutes": {"type": "int"}}},
+  "foodWarning": "I understand that Campus does not check food quality and that alcohol, tobacco, and medicines are prohibited.",
+  "foodWarningRequired": "Confirm the food-sharing warning to publish.",
+  "foodTimeEnded": "Food offer expired",
+  "foodTimeLeftMinutes": "Food available for {minutes} min",
+  "@foodTimeLeftMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "foodTimeLeftHours": "Food available for {hours} h {minutes} min",
+  "@foodTimeLeftHours": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}}
 }

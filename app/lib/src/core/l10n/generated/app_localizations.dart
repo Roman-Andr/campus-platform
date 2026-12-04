@@ -11155,6 +11155,54 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Вход через Telegram недоступен. Используйте код из письма.'**
   String get telegramSignInUnavailable;
+
+  /// No description provided for @foodLifetime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок актуальности еды (минуты)'**
+  String get foodLifetime;
+
+  /// No description provided for @foodLifetimeLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'По умолчанию и максимум: {minutes} мин'**
+  String foodLifetimeLimit(int minutes);
+
+  /// No description provided for @foodLifetimeInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите целое число от 1 до {minutes}.'**
+  String foodLifetimeInvalid(int minutes);
+
+  /// No description provided for @foodWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я понимаю, что Кампус не проверяет качество еды, а алкоголь, табак и лекарства запрещены.'**
+  String get foodWarning;
+
+  /// No description provided for @foodWarningRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите предупреждение о фудшеринге, чтобы опубликовать объявление.'**
+  String get foodWarningRequired;
+
+  /// No description provided for @foodTimeEnded.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок актуальности еды истёк'**
+  String get foodTimeEnded;
+
+  /// No description provided for @foodTimeLeftMinutes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Еда доступна ещё {minutes} мин'**
+  String foodTimeLeftMinutes(int minutes);
+
+  /// No description provided for @foodTimeLeftHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Еда доступна ещё {hours} ч {minutes} мин'**
+  String foodTimeLeftHours(int hours, int minutes);
 }
 
 class _AppLocalizationsDelegate

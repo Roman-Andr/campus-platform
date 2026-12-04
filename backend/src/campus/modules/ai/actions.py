@@ -137,6 +137,7 @@ class AssistantActionParameters(BaseModel):
     slot_count: int | None = None
     join_queue: bool | None = None
     starts_at: str | None = None
+    food_expires_at: Instant | None = None
     timezone: str | None = None
     interaction_id: UUID | None = None
 
@@ -532,6 +533,7 @@ class MemberDomain:
         path = {"listing_id": str(action.target_id)}
         body = dict(action.parameters)
         body.pop("starts_at", None)
+        body.pop("food_expires_at", None)
         body.pop("timezone", None)
         if action.operation == "cancel_my_listing_interaction":
             path["interaction_id"] = body.pop("interaction_id")
@@ -691,6 +693,7 @@ class Proposals:
         arguments: dict[str, Any],
         aliases: Pseudonyms,
     ) -> AssistantAction:
+        expires_at = clock.now() + self.settings.assistant_action_ttl
         if name == DRAFT:
             target_id = UUID(arguments["recipient_id"])
             profile = await self.domain.call(
@@ -715,6 +718,10 @@ class Proposals:
             listing = await self.domain.lock_listing(session, key, target_id)
             label, version = listing["title"], listing["version"]
             parameters = _listing_parameters(self.request, name, arguments, listing)
+            if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
+                parameters["food_expires_at"] = deadline
+                if name == "reserve_giveaway":
+                    expires_at = min(expires_at, datetime.fromisoformat(deadline))
         return AssistantAction(
             id=key,
             operation=name,
@@ -722,7 +729,7 @@ class Proposals:
             target_id=target_id,
             target_label=label,
             target_version=version,
-            expires_at=clock.now() + self.settings.assistant_action_ttl,
+            expires_at=expires_at,
             state=ActionState.PROPOSED,
         )
 
