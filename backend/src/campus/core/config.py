@@ -544,6 +544,7 @@ class Settings(BaseSettings):
     saved_search_interval: timedelta = Field(
         default=timedelta(hours=1), gt=timedelta(0)
     )
+    food_lifetime_minutes: int = Field(default=24 * 60, gt=0)
     listing_lifetime: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     listing_archive_retention: timedelta = Field(
         default=timedelta(days=365),

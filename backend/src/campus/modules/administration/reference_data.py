@@ -23,7 +23,7 @@ from campus.core.i18n import N_
 from campus.core.web import DbSession, Problem, ProblemError, ProblemType, api_router
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import Permissions, Role, SkillTag, require_roles
-from campus.modules.listings import Category
+from campus.modules.listings import FOOD_CATEGORY_ID, Category
 from campus.modules.university import (
     CODE_MAX_LENGTH,
     CODE_PATTERN,
@@ -383,6 +383,12 @@ async def update_reference_entry(  # noqa: PLR0913 - request parts
     """Replace editable values and advance the version."""
     fields = _write_fields(kind, data)
     row = await _entry(session, kind, entry_id, version)
+    if (
+        isinstance(row, Category)
+        and row.id == FOOD_CATEGORY_ID
+        and fields["code"] != row.code
+    ):
+        raise ProblemError(IN_USE)
     if isinstance(row, (Dormitory, Faculty)) and row.city_id != fields["city_id"]:
         raise ProblemError(CITY_FIXED)
     if isinstance(row, EmailDomain) and (
@@ -414,6 +420,8 @@ async def delete_reference_entry(
 ) -> Response:
     """Delete an unused entry or retire an email domain."""
     row = await _entry(session, kind, entry_id, version)
+    if isinstance(row, Category) and row.id == FOOD_CATEGORY_ID:
+        raise ProblemError(IN_USE)
     before = _output(kind, row)
     if isinstance(row, EmailDomain):
         if row.active:

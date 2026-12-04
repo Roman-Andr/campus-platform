@@ -7,7 +7,7 @@ import hmac
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
@@ -84,6 +84,7 @@ from campus.modules.listings.feed import (
     unblocked_listing,
 )
 from campus.modules.listings.models import (
+    FOOD_CATEGORY_ID,
     LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
     SIGNUP_KINDS,
@@ -140,11 +141,11 @@ from campus.modules.listings.service import (
     RELATED_INTERACTION_STATUSES,
     RESERVE_SELECTION_KINDS,
     STALE,
-    TYPE_POLICIES,
     accept_lesson_option,
     accepted_interactions,
     active_offer,
     active_waitlist,
+    author_response_due_at,
     cancel_listing_by_author,
     cancel_purchase,
     change_listing,
@@ -175,6 +176,7 @@ from campus.modules.listings.service import (
     require_current_offer,
     require_live,
     require_no_meeting,
+    schedule_author_response,
     schedule_meeting_reminders,
     transition,
     validate_lesson_slot,
@@ -228,7 +230,7 @@ class TrustThresholdInput(BaseModel):
             listing.trust_no_uncontested_no_shows = self.trust_no_uncontested_no_shows
 
 
-class GiveawayInput(TrustThresholdInput):
+class ItemInput(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     title: str
     description: str
@@ -238,14 +240,27 @@ class GiveawayInput(TrustThresholdInput):
     draft: bool = False
 
 
-class ExchangeInput(GiveawayInput):
+class FoodPublicationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    food_expires_at: Instant | None = Field(
+        default=None,
+        description="Food only. Omit for the configured lifetime from publication.",
+    )
+
+
+class GiveawayInput(ItemInput, FoodPublicationInput):
+    pass
+
+
+class ExchangeInput(ItemInput):
     exchange_terms: str | None = Field(
         default=None,
         description="What the author wants in return. Blank means no preference.",
     )
 
 
-class LoanInput(GiveawayInput):
+class LoanInput(ItemInput):
     """An item lent for an author-set period, counted from the handover."""
 
     loan_days: int = Field(
@@ -430,6 +445,7 @@ class ListingOutput(BaseModel):
     version: int
     created_at: Instant
     expires_at: Instant | None
+    is_food: bool = False
     category_id: UUID | None
     direction: SkillDirection | None = Field(
         default=None, description="Direction of a skill listing; null otherwise."
@@ -1087,20 +1103,6 @@ def new_lesson(
     )
 
 
-async def schedule_author_response(
-    session: DbSession, listing: Listing, interaction: Interaction
-) -> None:
-    if interaction.response_due_at is None:
-        return
-    await schedule_deadline(
-        session,
-        "listing.author_response",
-        interaction.response_due_at,
-        {"listing_id": str(listing.id), "interaction_id": str(interaction.id)},
-        key=f"interaction:{interaction.id}",
-    )
-
-
 async def user_for(session: DbSession, principal: CurrentUser) -> User:
     user = await session.get(User, principal.user_id)
     assert user is not None  # noqa: S101 - authenticated accounts persist
@@ -1202,7 +1204,8 @@ async def publish_giveaway(
         session, user, data.visibility, data.audience, draft=data.draft
     )
     if data.category_id is not None or not data.draft:
-        await check_category(session, data.category_id)
+        await check_category(session, data.category_id, kind="giveaway")
+    expires_at = publication_expiry(data.category_id, data.food_expires_at, settings)
     if not data.draft:
         await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
@@ -1223,7 +1226,7 @@ async def publish_giveaway(
         else None,
         status=ListingStatus.DRAFT if data.draft else ListingStatus.ACTIVE,
         category_id=data.category_id,
-        expires_at=None if data.draft else clock.now() + settings.listing_lifetime,
+        expires_at=None if data.draft else expires_at,
     )
     data.apply_trust_threshold(listing)
     session.add(listing)
@@ -1672,6 +1675,7 @@ class CategoryOutput(BaseModel):
     id: UUID
     code: str
     name: str
+    food_lifetime_minutes: int | None = None
 
 
 class CategoryList(BaseModel):
@@ -1688,9 +1692,17 @@ async def categories(
     rows = await session.scalars(
         select(Category).order_by(Category.name_column(locale), Category.id)
     )
+    settings: Settings = request.app.state.settings
     return CategoryList(
         items=[
-            CategoryOutput(id=row.id, code=row.code, name=row.name_in(locale))
+            CategoryOutput(
+                id=row.id,
+                code=row.code,
+                name=row.name_in(locale),
+                food_lifetime_minutes=settings.food_lifetime_minutes
+                if row.id == FOOD_CATEGORY_ID
+                else None,
+            )
             for row in rows
         ]
     )
@@ -2204,7 +2216,11 @@ async def apply_listing_edit(
     if listing.status != ListingStatus.DRAFT:
         require_live(listing)
     if data.category_id is not None:
-        await check_category(session, data.category_id)
+        await check_category(session, data.category_id, kind=listing.kind)
+        if listing.status != ListingStatus.DRAFT and listing.is_food != (
+            data.category_id == FOOD_CATEGORY_ID
+        ):
+            raise ProblemError(INVALID_CATEGORY)
         listing.category_id = data.category_id
     if "pinned_until" in data.model_fields_set:
         if listing.kind != "publication":
@@ -2437,9 +2453,7 @@ async def reserve_giveaway(
         listing_id=listing.id,
         participant_id=user.id,
         participant=user,
-        response_due_at=clock.now() + settings.listing_response_timeout
-        if TYPE_POLICIES[listing.kind].author_response_deadline
-        else None,
+        response_due_at=author_response_due_at(listing, settings),
         meeting=None,
         options=[],
     )
@@ -2447,14 +2461,7 @@ async def reserve_giveaway(
     await session.flush()
     change_listing(session, listing, ListingStatus.BUSY, user.id, "reserved")
     record(session, listing, user.id, "requested", None, interaction)
-    if interaction.response_due_at is not None:
-        await schedule_deadline(
-            session,
-            "listing.author_response",
-            interaction.response_due_at,
-            {"listing_id": str(listing.id), "interaction_id": str(interaction.id)},
-            key=f"interaction:{interaction.id}",
-        )
+    await schedule_author_response(session, listing, interaction)
     return InteractionOutput.model_validate(interaction)
 
 
@@ -3053,7 +3060,9 @@ async def propose_meeting(  # noqa: PLR0913, PLR0917 - request context
         session, listing_id, interaction_id, principal.user_id
     )
     settings: Settings = request.app.state.settings
-    location = validate_meeting(data.time, data.location, settings)
+    location = validate_meeting(
+        data.time, data.location, settings, food_deadline=listing.food_deadline
+    )
     meeting = interaction.meeting
     if meeting is None:
         meeting = Meeting(interaction_id=interaction.id, version=1)
@@ -3122,7 +3131,9 @@ async def accept_meeting(  # noqa: PLR0913, PLR0917 - request context
     if proposed_at is None or proposed_location is None or proposed_by_id is None:
         raise ProblemError(MEETING_STATE)
     settings: Settings = request.app.state.settings
-    location = validate_meeting(proposed_at, proposed_location, settings)
+    location = validate_meeting(
+        proposed_at, proposed_location, settings, food_deadline=listing.food_deadline
+    )
     previous_at = meeting.scheduled_at
     previous_location = meeting.location
     if previous_at is not None and (
@@ -3230,9 +3241,39 @@ async def listing_events(
     )
 
 
-async def check_category(session: DbSession, category_id: UUID | None) -> None:
-    if category_id is None or await session.get(Category, category_id) is None:
+async def check_category(
+    session: DbSession, category_id: UUID | None, *, kind: str | None = None
+) -> None:
+    if (
+        category_id is None
+        or (category_id == FOOD_CATEGORY_ID and kind != "giveaway")
+        or await session.get(Category, category_id) is None
+    ):
         raise ProblemError(INVALID_CATEGORY)
+
+
+FOOD_EXPIRY_INVALID = ProblemType(
+    "food_expiry_invalid",
+    422,
+    N_("Invalid food availability deadline"),
+    N_("Choose a future deadline within the configured food lifetime."),
+)
+
+
+def publication_expiry(
+    category_id: UUID | None, food_expires_at: datetime | None, settings: Settings
+) -> datetime:
+    now = clock.now()
+    if category_id != FOOD_CATEGORY_ID:
+        if food_expires_at is not None:
+            raise ProblemError(INVALID_CATEGORY)
+        return now + settings.listing_lifetime
+    limit = now + timedelta(minutes=settings.food_lifetime_minutes)
+    if food_expires_at is None:
+        return limit
+    if not now < food_expires_at <= limit:
+        raise ProblemError(FOOD_EXPIRY_INVALID)
+    return food_expires_at
 
 
 async def publication_quota(
@@ -3263,7 +3304,11 @@ async def expiry_deadline(session: DbSession, listing: Listing) -> None:
 
 @router.post("/{listing_id}/publish")
 async def publish_listing(
-    listing_id: UUID, request: Request, session: DbSession, principal: ProfiledUser
+    listing_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+    data: FoodPublicationInput | None = None,
 ) -> ListingOutput:
     listing = await locked(session, listing_id)
     if listing.author_id != principal.user_id:
@@ -3280,7 +3325,7 @@ async def publish_listing(
         session, user, Visibility(listing.visibility), Audience(listing.audience)
     )
     settings: Settings = request.app.state.settings
-    await check_category(session, listing.category_id)
+    await check_category(session, listing.category_id, kind=listing.kind)
     if not listing.is_document_notice:
         check_text(listing.title, listing.description, settings)
     await publication_quota(session, user.id, settings)
@@ -3304,7 +3349,9 @@ async def publish_listing(
             Interaction.status == InteractionStatus.ACCEPTED,
         )
     )
-    listing.expires_at = clock.now() + settings.listing_lifetime
+    listing.expires_at = publication_expiry(
+        listing.category_id, data.food_expires_at if data else None, settings
+    )
     change_listing(
         session,
         listing,
@@ -3324,7 +3371,7 @@ async def extend_listing(
     listing = await locked(session, listing_id)
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
-    if listing.kind in PERMANENT_KINDS:
+    if listing.kind in PERMANENT_KINDS or listing.is_food:
         raise ProblemError(CONFLICT)
     require_live(listing)
     listing.expires_at = clock.now() + request.app.state.settings.listing_lifetime

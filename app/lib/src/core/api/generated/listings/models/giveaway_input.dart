@@ -5,6 +5,9 @@ import 'visibility.dart';
 
 class GiveawayInput {
   const GiveawayInput({
+    /// Food only. Omit for the configured lifetime from publication.
+    this.foodExpiresAt,
+
     /// Minimum completed interactions, or zero for no minimum.
     this.trustMinCompleted,
     this.trustNoUncontestedNoShows,
@@ -21,6 +24,11 @@ class GiveawayInput {
       throw ArgumentError('Unexpected JSON property.');
     }
     return GiveawayInput(
+      foodExpiresAt: json.containsKey("food_expires_at")
+          ? json["food_expires_at"] == null
+                ? null
+                : DateTime.parse(json["food_expires_at"] as String).toUtc()
+          : null,
       trustMinCompleted: json.containsKey("trust_min_completed")
           ? json["trust_min_completed"] == null
                 ? null
@@ -45,6 +53,9 @@ class GiveawayInput {
     );
   }
 
+  /// Food only. Omit for the configured lifetime from publication.
+  final DateTime? foodExpiresAt;
+
   /// Minimum completed interactions, or zero for no minimum.
   final int? trustMinCompleted;
 
@@ -63,6 +74,7 @@ class GiveawayInput {
   final bool draft;
 
   static const _knownKeys = <String>{
+    "food_expires_at",
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
     "title",
@@ -74,6 +86,8 @@ class GiveawayInput {
   };
 
   Map<String, Object?> toJson() => {
+    if (this.foodExpiresAt != null)
+      "food_expires_at": this.foodExpiresAt?.toUtc().toIso8601String(),
     if (this.trustMinCompleted != null)
       "trust_min_completed": this.trustMinCompleted,
     if (this.trustNoUncontestedNoShows != null)

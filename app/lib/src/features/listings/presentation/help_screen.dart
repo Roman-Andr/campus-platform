@@ -207,7 +207,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
     final audience = employee ? Audience.community : _audience;
     final scopes = listingEditorScopes(user);
     final scope = scopes.contains(_scope) ? _scope : Visibility.city;
-    final categories = ref.watch(listingCategoriesProvider);
+    final categories = ref.watch(nonFoodListingCategoriesProvider);
     final items =
         categories.whenOrNull(data: (items) => items) ??
         const <CategoryOutput>[];

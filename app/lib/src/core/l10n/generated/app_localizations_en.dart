@@ -6433,4 +6433,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get telegramSignInUnavailable =>
       'Telegram sign-in is unavailable. Use your email code.';
+
+  @override
+  String get foodLifetime => 'Food availability (minutes)';
+
+  @override
+  String foodLifetimeLimit(int minutes) {
+    return 'Default and maximum: $minutes min';
+  }
+
+  @override
+  String foodLifetimeInvalid(int minutes) {
+    return 'Enter a whole number from 1 to $minutes.';
+  }
+
+  @override
+  String get foodWarning =>
+      'I understand that Campus does not check food quality and that alcohol, tobacco, and medicines are prohibited.';
+
+  @override
+  String get foodWarningRequired =>
+      'Confirm the food-sharing warning to publish.';
+
+  @override
+  String get foodTimeEnded => 'Food offer expired';
+
+  @override
+  String foodTimeLeftMinutes(int minutes) {
+    return 'Food available for $minutes min';
+  }
+
+  @override
+  String foodTimeLeftHours(int hours, int minutes) {
+    return 'Food available for $hours h $minutes min';
+  }
 }

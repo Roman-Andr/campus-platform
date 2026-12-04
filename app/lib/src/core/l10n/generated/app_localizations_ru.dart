@@ -6436,4 +6436,38 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get telegramSignInUnavailable =>
       'Вход через Telegram недоступен. Используйте код из письма.';
+
+  @override
+  String get foodLifetime => 'Срок актуальности еды (минуты)';
+
+  @override
+  String foodLifetimeLimit(int minutes) {
+    return 'По умолчанию и максимум: $minutes мин';
+  }
+
+  @override
+  String foodLifetimeInvalid(int minutes) {
+    return 'Введите целое число от 1 до $minutes.';
+  }
+
+  @override
+  String get foodWarning =>
+      'Я понимаю, что Кампус не проверяет качество еды, а алкоголь, табак и лекарства запрещены.';
+
+  @override
+  String get foodWarningRequired =>
+      'Подтвердите предупреждение о фудшеринге, чтобы опубликовать объявление.';
+
+  @override
+  String get foodTimeEnded => 'Срок актуальности еды истёк';
+
+  @override
+  String foodTimeLeftMinutes(int minutes) {
+    return 'Еда доступна ещё $minutes мин';
+  }
+
+  @override
+  String foodTimeLeftHours(int hours, int minutes) {
+    return 'Еда доступна ещё $hours ч $minutes мин';
+  }
 }

@@ -170,6 +170,18 @@ class ListingFeed extends _$ListingFeed {
 Future<List<CategoryOutput>> listingCategories(Ref ref) async =>
     (await ref.watch(campusApiProvider).listings.categories()).items;
 
+final nonFoodListingCategoriesProvider =
+    Provider.autoDispose<AsyncValue<List<CategoryOutput>>>(
+      (ref) => ref
+          .watch(listingCategoriesProvider)
+          .whenData(
+            (items) => [
+              for (final item in items)
+                if (item.foodLifetimeMinutes == null) item,
+            ],
+          ),
+    );
+
 @Riverpod(retry: listingRetry)
 Future<ListingOutput> listing(Ref ref, String id) =>
     ref.watch(campusApiProvider).listings.getListing(listingId: id);

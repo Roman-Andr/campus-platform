@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../listings/presentation/components/food_time_left.dart';
 
 class AssistantActionView extends StatefulWidget {
   const AssistantActionView({
@@ -101,6 +102,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               onPressed: () => context.push(path),
               child: Text(card.targetLabel),
             ),
+            if (data.foodExpiresAt case final deadline?) FoodTimeLeft(deadline),
             if (data.slotCount case final count?)
               Text(l10n.bookingSlotCount(count)),
             if (data.units case final units?)
