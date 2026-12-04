@@ -81,7 +81,7 @@ async def _query_embedding(
 async def _semantic_candidates(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     sessions: async_sessionmaker[AsyncSession],
-    scope: Select[tuple[Listing]],
+    scope: Select[Listing],
     settings: Settings,
     user_id: UUID,
     q: str,
@@ -169,8 +169,8 @@ def _decode_search_cursor(page: PageParams) -> tuple[list[UUID], PageParams]:
 
 
 def lexical_search(
-    scope: Select[tuple[Listing]], q: str
-) -> tuple[Select[tuple[Listing]], ColumnElement[bool], ColumnElement[float]]:
+    scope: Select[Listing], q: str
+) -> tuple[Select[Listing], ColumnElement[bool], ColumnElement[float]]:
     """Match bilingual titles, descriptions and skill tags."""
     terms = func.plainto_tsquery("russian", q).op("||")(
         func.plainto_tsquery("english", q)
@@ -190,7 +190,7 @@ def lexical_search(
 async def search_query(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     sessions: async_sessionmaker[AsyncSession],
-    scope: Select[tuple[Listing]],
+    scope: Select[Listing],
     settings: Settings,
     user_id: UUID,
     q: str,

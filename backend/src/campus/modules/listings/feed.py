@@ -55,7 +55,7 @@ def unblocked_listing(user_id: UUID) -> ColumnElement[bool]:
 
 def feed_scope(
     user: User, access: ListingAccess, filters: ListingFeedFilters, snapshot: datetime
-) -> Select[tuple[Listing]]:
+) -> Select[Listing]:
     query = select(Listing).where(
         access.feed_scope(user),
         open_listing(snapshot),

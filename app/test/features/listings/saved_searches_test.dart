@@ -89,6 +89,7 @@ void main() {
     await tester.tap(find.text('Save search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Campus bikes');
+    await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
