@@ -35,8 +35,8 @@ class ReferenceDraft implements ReferenceAnswerDraft {
 sealed class ReferenceAnswerDraft {
   factory ReferenceAnswerDraft.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches284(json)) "ReferenceDraft",
-      if (_matches288(json)) "Null",
+      if (_matches289(json)) "ReferenceDraft",
+      if (_matches293(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -61,17 +61,17 @@ class ReferenceAnswerDraftNull implements ReferenceAnswerDraft {
   Object? toJson() => value;
 }
 
-bool _matches284(Object? value) => (_matches285(value));
-bool _matches285(Object? value) =>
+bool _matches289(Object? value) => (_matches290(value));
+bool _matches290(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("title")) &&
     (value is! Map<String, Object?> || value.containsKey("body")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("title") ||
-        _matches286(value["title"])) &&
+        _matches291(value["title"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("body") ||
-        _matches287(value["body"])) &&
+        _matches292(value["body"])) &&
     ((value is Map<String, Object?>));
-bool _matches286(Object? value) => ((value is String));
-bool _matches287(Object? value) => ((value is String));
-bool _matches288(Object? value) => ((value == null));
+bool _matches291(Object? value) => ((value is String));
+bool _matches292(Object? value) => ((value is String));
+bool _matches293(Object? value) => ((value == null));

@@ -4251,5 +4251,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "weeklyDigestTitle": "Weekly digest",
+  "weeklyDigestInApp": "In-app digest",
+  "weeklyDigestEmail": "Email digest",
+  "weeklyDigestEmailLanguage": "Digest email language",
+  "weeklyDigestEvents": "Upcoming events",
+  "weeklyDigestPurchases": "Open group purchases",
+  "weeklyDigestTopics": "Popular dormitory discussions",
+  "weeklyDigestEmptySection": "No items to show",
+  "weeklyDigestLoadFailed": "Could not open the digest",
+  "weeklyDigestReplies": "{count, plural, one{1 reply} other{{count} replies}}"
 }

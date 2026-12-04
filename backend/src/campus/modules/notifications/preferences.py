@@ -10,14 +10,16 @@ apply to every external delivery.
 
 from dataclasses import dataclass
 from datetime import datetime, time
+from typing import cast as type_cast
 from uuid import UUID
 
 from redis.asyncio import Redis
 from sqlalchemy import String, cast, delete, func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
-from campus.core.config import Settings, get_settings
+from campus.core.config import Locale, Settings, get_settings
 from campus.core.timezones import in_local_interval
 from campus.modules.identity import User
 from campus.modules.notifications.models import (
@@ -40,6 +42,9 @@ class EffectiveSettings:
     quiet_hours_start: time
     quiet_hours_end: time
     muted_chats: frozenset[UUID]
+    digest_in_app: bool = True
+    digest_email: bool = True
+    digest_email_locale: Locale = "ru"
 
 
 def default_settings(settings: Settings) -> EffectiveSettings:
@@ -52,6 +57,9 @@ def default_settings(settings: Settings) -> EffectiveSettings:
         quiet_hours_start=settings.notification_quiet_hours_start,
         quiet_hours_end=settings.notification_quiet_hours_end,
         muted_chats=frozenset(),
+        digest_in_app=True,
+        digest_email=True,
+        digest_email_locale=settings.default_locale,
     )
 
 
@@ -88,6 +96,11 @@ async def effective_settings(
         quiet_hours_start=row.quiet_hours_start,
         quiet_hours_end=row.quiet_hours_end,
         muted_chats=frozenset(muted or ()),
+        digest_in_app=row.digest_in_app,
+        digest_email=row.digest_email,
+        digest_email_locale=type_cast(
+            "Locale", row.digest_email_locale or settings.default_locale
+        ),
     )
 
 
@@ -97,6 +110,28 @@ async def lock_notification_settings(session: AsyncSession, user_id: UUID) -> No
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
         {"key": f"notification-settings:{user_id}"},
     )
+
+
+async def editable_settings(
+    session: AsyncSession, user_id: UUID, settings: Settings
+) -> tuple[NotificationSettings, bool]:
+    """Lock and initialize settings for an update, even at version zero."""
+    await lock_notification_settings(session, user_id)
+    created = (
+        await session.scalar(
+            insert(NotificationSettings)
+            .values(
+                user_id=user_id,
+                quiet_hours_enabled=settings.notification_quiet_hours_enabled,
+                quiet_hours_start=settings.notification_quiet_hours_start,
+                quiet_hours_end=settings.notification_quiet_hours_end,
+            )
+            .on_conflict_do_nothing()
+            .returning(NotificationSettings.user_id)
+        )
+    ) is not None
+    row = await session.get_one(NotificationSettings, user_id, with_for_update=True)
+    return row, created
 
 
 async def drop_chat_mute(session: AsyncSession, chat_id: UUID, user_id: UUID) -> None:

@@ -4869,6 +4869,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/digest/{digest_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Weekly Digest */
+    get: operations['get_weekly_digest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/chats': {
     parameters: {
       query?: never;
@@ -8797,6 +8814,55 @@ export interface components {
       revoked_at: string | null;
     };
     /**
+     * DigestEmailLanguage
+     * @enum {string}
+     */
+    DigestEmailLanguage: 'ru' | 'en';
+    /** DigestEntry */
+    DigestEntry: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      at: string;
+    };
+    /** DigestOutput */
+    DigestOutput: {
+      /** Events */
+      events: components['schemas']['DigestEntry'][];
+      /** Purchases */
+      purchases: components['schemas']['DigestEntry'][];
+      /** Topics */
+      topics: components['schemas']['DigestTopic'][];
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Timezone */
+      timezone: string;
+    };
+    /** DigestTopic */
+    DigestTopic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Replies */
+      replies: number;
+    };
+    /**
      * DisputeAction
      * @description The outcome of a moderator decision.
      *
@@ -11044,6 +11110,17 @@ export interface components {
       browser_types: {
         [key: string]: boolean;
       };
+      /**
+       * Digest In App
+       * @default true
+       */
+      digest_in_app: boolean;
+      /**
+       * Digest Email
+       * @default true
+       */
+      digest_email: boolean;
+      digest_email_locale?: components['schemas']['DigestEmailLanguage'] | null;
       quiet_hours: components['schemas']['QuietHours'];
       /**
        * Muted Chat Ids
@@ -11080,6 +11157,11 @@ export interface components {
       browser_types?: {
         [key: string]: boolean;
       } | null;
+      /** Digest In App */
+      digest_in_app?: boolean | null;
+      /** Digest Email */
+      digest_email?: boolean | null;
+      digest_email_locale?: components['schemas']['DigestEmailLanguage'] | null;
       quiet_hours?: components['schemas']['QuietHoursPatch'] | null;
       /**
        * Muted Chat Ids
@@ -44140,6 +44222,87 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_weekly_digest: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        digest_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DigestOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
         headers: {
           [name: string]: unknown;
         };

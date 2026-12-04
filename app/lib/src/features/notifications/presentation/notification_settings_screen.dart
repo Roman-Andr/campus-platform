@@ -41,6 +41,9 @@ class _NotificationSettingsScreenState
   TimeOfDay? _start;
   TimeOfDay? _end;
   bool? _muted;
+  bool? _digestInApp;
+  bool? _digestEmail;
+  DigestEmailLanguage? _digestLanguage;
   bool _pickingTime = false;
   bool _saving = false;
   bool _saved = false;
@@ -52,7 +55,10 @@ class _NotificationSettingsScreenState
       _quietEnabled != null ||
       _start != null ||
       _end != null ||
-      _muted != null;
+      _muted != null ||
+      _digestInApp != null ||
+      _digestEmail != null ||
+      _digestLanguage != null;
 
   NotificationSettingsController get _controller =>
       ref.read(notificationSettingsProvider.notifier);
@@ -89,6 +95,9 @@ class _NotificationSettingsScreenState
     _start = null;
     _end = null;
     _muted = null;
+    _digestInApp = null;
+    _digestEmail = null;
+    _digestLanguage = null;
   }
 
   Future<void> _pickTime({
@@ -141,6 +150,15 @@ class _NotificationSettingsScreenState
             )
           : null,
       mutedChatIds: mutedChatIds,
+      digestInApp: _digestInApp,
+      digestEmail: _digestEmail,
+      digestEmailLocale: switch (_digestLanguage) {
+        final language? =>
+          NotificationSettingsPatchDigestEmailLocaleDigestEmailLanguage(
+            language,
+          ),
+        null => null,
+      },
     );
     setState(() {
       _saving = true;
@@ -261,6 +279,7 @@ class _NotificationSettingsScreenState
             ),
           _browserSection(l10n, current.browserTypes, busy),
           _typesSection(l10n, current.types, busy),
+          _digestSection(l10n, current, busy),
         ],
       ],
       actions: [
@@ -289,6 +308,75 @@ class _NotificationSettingsScreenState
           ),
         ),
       ],
+    );
+  }
+
+  Widget _digestSection(
+    AppLocalizations l10n,
+    NotificationSettingsOutput current,
+    bool busy,
+  ) {
+    final confirmedLanguage = switch (current.digestEmailLocale) {
+      NotificationSettingsOutputDigestEmailLocaleDigestEmailLanguage(
+        value: final DigestEmailLanguageKnown language,
+      ) =>
+        language,
+      _ => null,
+    };
+    final emailEnabled = _digestEmail ?? current.digestEmail;
+    return FormSection(
+      title: l10n.weeklyDigestTitle,
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.weeklyDigestInApp),
+            value: _digestInApp ?? current.digestInApp,
+            onChanged: busy
+                ? null
+                : (value) => _edit(() {
+                    _digestInApp = value == current.digestInApp ? null : value;
+                  }),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.weeklyDigestEmail),
+            value: emailEnabled,
+            onChanged: busy
+                ? null
+                : (value) => _edit(() {
+                    _digestEmail = value == current.digestEmail ? null : value;
+                  }),
+          ),
+          InputDecorator(
+            decoration: InputDecoration(
+              labelText: l10n.weeklyDigestEmailLanguage,
+            ),
+            child: DropdownButton<DigestEmailLanguage>(
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              value: _digestLanguage ?? confirmedLanguage,
+              items: [
+                DropdownMenuItem(
+                  value: DigestEmailLanguage.ru,
+                  child: Text(l10n.settingsLanguageRussian),
+                ),
+                DropdownMenuItem(
+                  value: DigestEmailLanguage.en,
+                  child: Text(l10n.settingsLanguageEnglish),
+                ),
+              ],
+              onChanged: busy || !emailEnabled
+                  ? null
+                  : (value) => _edit(() {
+                      _digestLanguage = value == confirmedLanguage
+                          ? null
+                          : value;
+                    }),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

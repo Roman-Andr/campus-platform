@@ -37,6 +37,7 @@ from campus.modules import (
     realtime,
     reputation,
     university,
+    weekly_digest,
 )
 from campus.modules.account_deletion import router as account_deletion_router
 from campus.modules.communities import router as communities_router
@@ -138,6 +139,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(realtime.router, prefix=API_PREFIX)
     app.include_router(realtime.connect_proxy_router)
     app.include_router(notifications.router, prefix=API_PREFIX)
+    app.include_router(weekly_digest.router, prefix=API_PREFIX)
+    app.include_router(weekly_digest.unsubscribe_router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(reputation.device_router, prefix=API_PREFIX)
     app.include_router(reputation.qr_router, prefix=API_PREFIX)

@@ -2,6 +2,7 @@
 
 from base64 import urlsafe_b64decode
 from datetime import time
+from enum import StrEnum
 from typing import Annotated, Any, Self
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from campus.core import clock
+from campus.core.config import Settings
 from campus.core.i18n import N_
 from campus.core.web import (
     DbSession,
@@ -45,9 +47,9 @@ from campus.modules.notifications.models import (
 )
 from campus.modules.notifications.preferences import (
     EffectiveSettings,
+    editable_settings,
     effective_settings,
     is_chat_member,
-    lock_notification_settings,
     user_timezone,
 )
 from campus.modules.notifications.web_push import push_endpoint, vapid_public_key
@@ -280,6 +282,11 @@ class QuietHours(BaseModel):
     end: time = Field(description="End wall time, exclusive.")
 
 
+class DigestEmailLanguage(StrEnum):
+    RU = "ru"
+    EN = "en"
+
+
 class NotificationSettingsOutput(BaseModel):
     """Current settings of the signed-in user, with defaults filled in."""
 
@@ -290,6 +297,9 @@ class NotificationSettingsOutput(BaseModel):
         description="Every notification type and whether it is enabled."
     )
     browser_types: dict[str, bool]
+    digest_in_app: bool = True
+    digest_email: bool = True
+    digest_email_locale: DigestEmailLanguage | None = None
     quiet_hours: QuietHours
     muted_chat_ids: list[UUID] = Field(description="Chats with muted notifications.")
     timezone: str = Field(
@@ -338,6 +348,9 @@ class NotificationSettingsPatch(BaseModel):
         default=None,
         description="Additional type preferences for Web Push.",
     )
+    digest_in_app: bool | None = None
+    digest_email: bool | None = None
+    digest_email_locale: DigestEmailLanguage | None = None
     quiet_hours: QuietHoursPatch | None = None
     muted_chat_ids: list[UUID] | None = Field(
         default=None,
@@ -369,6 +382,9 @@ def settings_output(
             kind: kind not in current.browser_disabled_types
             for kind in sorted(NOTIFICATION_TYPES)
         },
+        digest_in_app=current.digest_in_app,
+        digest_email=current.digest_email,
+        digest_email_locale=DigestEmailLanguage(current.digest_email_locale),
         quiet_hours=QuietHours(
             enabled=current.quiet_hours_enabled,
             start=current.quiet_hours_start,
@@ -422,6 +438,11 @@ async def apply_patch(
         }
         if disabled != previous:
             setattr(row, field, sorted(disabled))
+            changed = True
+    for field in ("digest_in_app", "digest_email", "digest_email_locale"):
+        value = getattr(data, field)
+        if value is not None and value != getattr(row, field):
+            setattr(row, field, value)
             changed = True
     if data.quiet_hours is not None:
         quiet = data.quiet_hours
@@ -479,30 +500,8 @@ async def update_settings(
     principal: CurrentUser,
 ) -> NotificationSettingsOutput | ProblemResponse:
     """Change only the given fields; a stale ``version`` is rejected."""
-    settings = request.app.state.settings
-    await lock_notification_settings(session, principal.user_id)
-    defaults = {
-        "user_id": principal.user_id,
-        "version": 1,
-        "quiet_hours_enabled": settings.notification_quiet_hours_enabled,
-        "quiet_hours_start": settings.notification_quiet_hours_start,
-        "quiet_hours_end": settings.notification_quiet_hours_end,
-        "disabled_types": [],
-    }
-    created = (
-        await session.scalar(
-            insert(NotificationSettings)
-            .values(**defaults)
-            .on_conflict_do_nothing()
-            .returning(NotificationSettings.user_id)
-        )
-    ) is not None
-    row = await session.scalar(
-        select(NotificationSettings)
-        .where(NotificationSettings.user_id == principal.user_id)
-        .with_for_update()
-    )
-    assert row is not None  # noqa: S101 - inserted above
+    settings: Settings = request.app.state.settings
+    row, created = await editable_settings(session, principal.user_id, settings)
     current_version = row.version if not created else 0
     if data.version is not None and data.version != current_version:
         return problem_response(
