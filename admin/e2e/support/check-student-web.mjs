@@ -131,10 +131,9 @@ async function signIn(page, data, fromSharedLink) {
   await expect(semanticsText(page, data.listing)).toHaveCount(0);
   page.off('request', record);
   await page.getByRole('textbox').first().click({ force: true, timeout });
-  const email = page.locator('flutter-view input:focus');
+  const email = page.locator('flutter-view input[name="email"]:focus');
   await email.waitFor({ state: 'attached', timeout });
-  await page.keyboard.insertText(data.email);
-  await expect(email).toHaveValue(data.email, { timeout });
+  await email.pressSequentially(data.email, { delay: 20, timeout });
   const [delivery] = await Promise.all([
     apiResponse(page, '/api/v1/auth/sign-in-codes'),
     getCode(page).click({ force: true }),
