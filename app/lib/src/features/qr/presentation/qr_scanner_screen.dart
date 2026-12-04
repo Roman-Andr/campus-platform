@@ -241,7 +241,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (!meetingQrCameraSupported) {
+    if (!ref.watch(meetingQrScannerProvider)) {
       return ConfirmationCodeScreen(
         flow: (
           listingId: widget.listingId,
@@ -359,9 +359,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
     }
     final telegram = ref.watch(telegramMiniAppProvider);
     if (telegram != null) {
-      return telegram.canScanQr
-          ? TelegramQrCapture(app: telegram, onScanned: _onScanned)
-          : _message(l.qrScannerCameraUnsupported);
+      return TelegramQrCapture(app: telegram, onScanned: _onScanned);
     }
     final camera = ref.watch(qrCameraBuilderProvider);
     return Column(

@@ -265,6 +265,32 @@ void main() {
     });
   });
 
+  testWidgets('Telegram without a scanner uses the shared code route', (
+    tester,
+  ) async {
+    telegram = FakeTelegram(canScanQr: false);
+    final server = qrServer(
+      serverNow: () => DateTime.utc(2027),
+      participation: qrParticipationJson,
+    );
+    final container = await tester.pumpCampusApp(
+      InMemorySettingsRepository(),
+      adapter: server,
+      overrides: [telegramMiniAppProvider.overrideWithValue(telegram)],
+    );
+    unawaited(
+      container
+          .read(appRouterProvider)
+          .push(qrScanPath(qrListingId, qrInteractionId)),
+    );
+    await tester.pumpAndSettle();
+
+    final codeScreen = find.byType(ConfirmationCodeScreen);
+    expect(codeScreen, findsOneWidget);
+    final l10n = tester.element(codeScreen).l10n;
+    expect(find.text(l10n.qrScanOpen), findsNothing);
+  });
+
   testWidgets('Telegram QR failure keeps the existing code entry', (
     tester,
   ) async {
