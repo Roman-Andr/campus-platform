@@ -1,4 +1,13 @@
-import { Button, FormLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import {
+  Button,
+  Checkbox,
+  FormControlLabel,
+  FormLabel,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Title, useLocaleState, usePermissions, useTranslate } from 'react-admin';
@@ -22,10 +31,11 @@ export function CommunitiesPage() {
   const { permissions } = usePermissions<string[]>();
   const administrator = permissions?.includes('administrator') === true;
   const [selected, select] = useState<string>();
+  const [inactiveOnly, setInactiveOnly] = useState(false);
   const query = useInfiniteQuery({
-    queryKey: pagesKey,
+    queryKey: [...pagesKey, { inactiveOnly }],
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => listCommunities(pageParam, signal),
+    queryFn: ({ pageParam, signal }) => listCommunities(pageParam, inactiveOnly, signal),
     getNextPageParam: ({ items }) => (items.length === 50 ? items.at(-1)?.id : undefined),
   });
   const pages = query.data?.pages.flatMap(({ items }) => items) ?? [];
@@ -37,6 +47,18 @@ export function CommunitiesPage() {
         {t('app.communities.title')}
       </Typography>
       {administrator && <AreaPageForm />}
+      <FormControlLabel
+        label={t('app.communities.inactiveOnly')}
+        control={
+          <Checkbox
+            checked={inactiveOnly}
+            onChange={(_, checked) => {
+              setInactiveOnly(checked);
+              select(undefined);
+            }}
+          />
+        }
+      />
       <RequestError error={query.error} />
       {query.isPending && <Typography>{t('ra.message.loading')}</Typography>}
       <Stack component="ul" spacing={1}>
@@ -54,6 +76,7 @@ export function CommunitiesPage() {
               page.name
             )}
             {page.frozen && <> · {t('app.communities.frozen')}</>}
+            {page.inactive && <> · {t('app.communities.inactive')}</>}
           </li>
         ))}
       </Stack>
