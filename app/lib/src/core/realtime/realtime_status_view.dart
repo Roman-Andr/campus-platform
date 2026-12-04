@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -6,6 +8,7 @@ import '../api/network_status.dart';
 import '../design_system/foundations/tokens.dart';
 import '../l10n/l10n.dart';
 import '../time/city_time.dart';
+import 'realtime_config.dart';
 import 'realtime_failure.dart';
 import 'realtime_models.dart';
 import 'realtime_service.dart';
@@ -15,16 +18,63 @@ import 'realtime_service.dart';
 ///
 /// The strip is hidden when the device is offline: the offline banner of the
 /// network layer already says so, and a second bar would repeat it.
-class RealtimeStatusBanner extends ConsumerWidget {
+class RealtimeStatusBanner extends ConsumerStatefulWidget {
   const RealtimeStatusBanner({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RealtimeStatusBanner> createState() =>
+      _RealtimeStatusBannerState();
+}
+
+class _RealtimeStatusBannerState extends ConsumerState<RealtimeStatusBanner> {
+  Timer? _reconnectTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(
+      realtimeServiceProvider,
+      (_, status) => _updateReconnectTimer(status),
+      fireImmediately: true,
+    );
+  }
+
+  void _updateReconnectTimer(RealtimeStatus status) {
+    final failure = status.failure;
+    final showImmediately =
+        failure?.isTerminal == true ||
+        failure?.kind == RealtimeFailureKind.historyLost;
+    // Keep the same timer through retries and subscription recovery. An
+    // expired timer stays in place until this outage ends.
+    final recovering =
+        status.phase == RealtimeConnectionPhase.reconnecting ||
+        _reconnectTimer != null;
+    if (!status.isDegraded || showImmediately || !recovering) {
+      _reconnectTimer?.cancel();
+      _reconnectTimer = null;
+      return;
+    }
+    final delay = ref.read(realtimeConfigProvider).reconnectBannerDelay;
+    if (delay > Duration.zero) {
+      _reconnectTimer ??= Timer(delay, () => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _reconnectTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final status = ref.watch(realtimeServiceProvider);
-    if (!status.isDegraded || !ref.watch(networkStatusProvider)) {
-      return child;
+    if (!status.isDegraded ||
+        _reconnectTimer?.isActive == true ||
+        !ref.watch(networkStatusProvider)) {
+      return widget.child;
     }
     final (text, icon, background, foreground) = _banner(context, status);
     final media = MediaQuery.of(context);
@@ -74,7 +124,7 @@ class RealtimeStatusBanner extends ConsumerWidget {
           child: MediaQuery.removePadding(
             context: context,
             removeTop: true,
-            child: child,
+            child: widget.child,
           ),
         ),
       ],

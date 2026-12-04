@@ -16,8 +16,13 @@ class RealtimeConfig {
     required this.minResubscribeDelay,
     required this.maxResubscribeDelay,
     required this.tokenRefreshMargin,
+    this.reconnectBannerDelay = const Duration(
+      milliseconds: _defaultReconnectBannerDelayMs,
+    ),
   }) : assert(minReconnectDelay <= maxReconnectDelay),
        assert(minResubscribeDelay <= maxResubscribeDelay);
+
+  static const _defaultReconnectBannerDelayMs = 3000;
 
   /// Reads build-time configuration; values are documented in the app
   /// README.
@@ -58,6 +63,12 @@ class RealtimeConfig {
         defaultValue: 30,
       ),
     ),
+    reconnectBannerDelay: const Duration(
+      milliseconds: int.fromEnvironment(
+        'CAMPUS_REALTIME_RECONNECT_BANNER_DELAY_MS',
+        defaultValue: _defaultReconnectBannerDelayMs,
+      ),
+    ),
   );
 
   /// WebSocket endpoint of Centrifugo (its client transport).
@@ -74,6 +85,9 @@ class RealtimeConfig {
   /// An access or subscription token that expires within this margin is
   /// renewed before it is reused.
   final Duration tokenRefreshMargin;
+
+  /// How long automatic recovery can run before showing the status banner.
+  final Duration reconnectBannerDelay;
 }
 
 @Riverpod(keepAlive: true)

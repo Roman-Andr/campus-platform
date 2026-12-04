@@ -4,6 +4,7 @@ import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/realtime/realtime_channel.dart';
+import 'package:campus/src/core/realtime/realtime_config.dart';
 import 'package:campus/src/core/realtime/realtime_failure.dart';
 import 'package:campus/src/core/realtime/realtime_models.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
@@ -92,6 +93,62 @@ void main() {
 
     expect(find.text('content'), findsOneWidget);
     expect(find.text(ru.realtimeReconnecting), findsNothing);
+  });
+
+  testWidgets('only a reconnect lasting through the grace period is shown', (
+    tester,
+  ) async {
+    const delay = Duration(seconds: 2);
+    const tick = Duration(milliseconds: 1);
+    final status = _BannerTestService();
+    container = ProviderContainer(
+      overrides: [
+        realtimeServiceProvider.overrideWith(() => status),
+        realtimeConfigProvider.overrideWithValue(
+          RealtimeConfig(
+            url: Uri.parse('ws://localhost/connection/websocket'),
+            minReconnectDelay: Duration.zero,
+            maxReconnectDelay: Duration.zero,
+            minResubscribeDelay: Duration.zero,
+            maxResubscribeDelay: Duration.zero,
+            tokenRefreshMargin: Duration.zero,
+            reconnectBannerDelay: delay,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      app(const RealtimeStatusBanner(child: Text('content'))),
+    );
+
+    status.reconnect();
+    await tester.pump(delay - tick);
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+
+    status.restore();
+    await tester.pump(delay);
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+
+    status.reconnect();
+    await tester.pump(delay - tick);
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+    await tester.pump(tick);
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+
+    status.restore(stale: true);
+    await tester.pump();
+    expect(find.text(ru.realtimeUpdating), findsOneWidget);
+
+    status.restore();
+    await tester.pump();
+    expect(find.text(ru.realtimeUpdating), findsNothing);
+
+    status.reconnect();
+    await tester.pump();
+    status.reject();
+    await tester.pump();
+    expect(find.text(ru.realtimeChannelForbidden), findsOneWidget);
   });
 
   testWidgets('a forbidden channel shows a localized status bar', (
@@ -219,4 +276,35 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+class _BannerTestService extends RealtimeService {
+  @override
+  RealtimeStatus build() => const RealtimeStatus(
+    phase: RealtimeConnectionPhase.connected,
+    activeSubscriptions: 1,
+  );
+
+  void reconnect() {
+    state = const RealtimeStatus(
+      phase: RealtimeConnectionPhase.reconnecting,
+      activeSubscriptions: 1,
+    );
+  }
+
+  void restore({bool stale = false}) {
+    state = RealtimeStatus(
+      phase: RealtimeConnectionPhase.connected,
+      activeSubscriptions: 1,
+      stale: stale,
+    );
+  }
+
+  void reject() {
+    state = const RealtimeStatus(
+      phase: RealtimeConnectionPhase.reconnecting,
+      activeSubscriptions: 1,
+      failure: RealtimeFailure(RealtimeFailureKind.forbidden),
+    );
+  }
 }
