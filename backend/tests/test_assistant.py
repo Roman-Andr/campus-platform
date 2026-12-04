@@ -292,6 +292,13 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     }
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
+    guidance = {
+        "listing_feed": "Leave area unset",
+        "get_listing": "single matching feed result",
+        "get_public_profile": "privacy settings request",
+        "list_booking_resources": "schedulable campus rooms and shared equipment",
+        "get_resource_slots": "local with an offset",
+    }
 
     def resolve(schema: Any) -> Any:
         if isinstance(schema, list):
@@ -312,12 +319,9 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         tool = catalog[name]
         assert tool.path == path
         description = get.get("description") or get["summary"]
-        if name == "get_listing":
+        if name in guidance:
             assert tool.description.startswith(f"{description} ")
-            assert "single matching feed result" in tool.description
-        elif name == "get_public_profile":
-            assert tool.description.startswith(f"{description} ")
-            assert "privacy settings request" in tool.description
+            assert guidance[name] in tool.description
         else:
             assert tool.description == description
         parameters = [
