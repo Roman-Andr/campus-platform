@@ -56,12 +56,14 @@ export const createHttpClient =
   async (url, options = {}) => {
     const { responseType, ...fetchOptions } = options;
     const headers = new Headers(fetchOptions.headers);
-    headers.set(
-      'Accept',
-      responseType === 'blob'
-        ? 'image/jpeg, application/problem+json'
-        : 'application/json, application/problem+json',
-    );
+    if (!headers.has('Accept')) {
+      headers.set(
+        'Accept',
+        responseType === 'blob'
+          ? 'image/jpeg, application/problem+json'
+          : 'application/json, application/problem+json',
+      );
+    }
     headers.set('Accept-Language', getLocale());
     headers.set('X-Client-Platform', 'admin');
     headers.set('X-Client-Version', config.clientVersion);

@@ -173,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
             allow_credentials=True,
             allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["*"],
+            expose_headers=["Content-Disposition"],
         )
     # Outermost: everything below sees the client address and scheme from
     # X-Forwarded-* of a trusted reverse proxy, e.g. the sign-in IP limit.

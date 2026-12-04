@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Query, Request, Response
 from pydantic import BaseModel, computed_field
 from sqlalchemy import (
     Date,
@@ -28,12 +28,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from campus.core import clock
-from campus.core.audit import AuditRecord
+from campus.core.audit import AuditRecord, record_action
 from campus.core.config import DASHBOARD_MAU_DAYS, Settings
 from campus.core.i18n import N_
-from campus.core.web import DbSession, Problem, ProblemError, ProblemType, api_router
+from campus.core.web import (
+    DbSession,
+    Problem,
+    ProblemError,
+    ProblemType,
+    api_router,
+    request_locale,
+)
+from campus.modules.administration.dashboard_csv import (
+    DashboardReport,
+    render_dashboard_csv,
+)
 from campus.modules.ai import ActionState, AssistantAction, RequestCharge
-from campus.modules.identity import Role, SignInActivity, User, require_roles
+from campus.modules.identity import (
+    Permissions,
+    Role,
+    SignInActivity,
+    User,
+    require_roles,
+)
 from campus.modules.listings import (
     FOOD_CATEGORY_ID,
     Category,
@@ -637,7 +654,53 @@ async def get_dashboard(
     the university reporting timezone. Other dates use the selected area's
     city timezone where available.
     """
-    settings: Settings = request.app.state.settings
+    return await dashboard_statistics(session, filters, request.app.state.settings)
+
+
+@router.get(
+    "/export/{report}",
+    operation_id="exportAdminDashboard",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"text/csv": {"schema": {"type": "string", "format": "binary"}}},
+            "headers": {
+                "Content-Disposition": {"schema": {"type": "string"}},
+                "Content-Language": {"schema": {"type": "string"}},
+            },
+        },
+        422: {"model": Problem, "description": "Invalid report, date range or area."},
+    },
+)
+async def export_dashboard(
+    report: DashboardReport,
+    request: Request,
+    session: DbSession,
+    filters: Annotated[DashboardFilters, Query()],
+    permissions: Permissions,
+) -> Response:
+    """Download one dashboard aggregate table with headings in Accept-Language."""
+    data = await dashboard_statistics(session, filters, request.app.state.settings)
+    response = render_dashboard_csv(data, report, request_locale(request))
+    await record_action(
+        session,
+        actor_id=permissions.user_id,
+        action="dashboard.report.export",
+        object_type="dashboard_report",
+        details={
+            "report": report,
+            "start": data.start,
+            "end": data.end,
+            "dormitory_id": filters.dormitory_id,
+            "faculty_id": filters.faculty_id,
+        },
+    )
+    return response
+
+
+async def dashboard_statistics(
+    session: AsyncSession, filters: DashboardFilters, settings: Settings
+) -> DashboardStatistics:
     university_zone = ZoneInfo(settings.dashboard_timezone)
     zone = await area_timezone(session, filters, settings.dashboard_timezone)
     now = clock.now()
