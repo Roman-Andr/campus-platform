@@ -349,7 +349,7 @@ function Topic({ topic, saved }: { topic: ForumTopic; saved: () => void }) {
           {replies.data?.pages
             .flatMap(({ items }) => items)
             .map((reply) => (
-              <Stack key={reply.id} direction="row" spacing={1} alignItems="center">
+              <Stack key={reply.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                   {reply.body}
                 </Typography>
