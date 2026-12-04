@@ -5972,6 +5972,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get listingPanePrompt => 'Choose a listing to see its details';
+
+  @override
+  String get chatPanePrompt => 'Choose a chat to see its messages';
+
+  @override
+  String get keyboardHelpTitle => 'Keyboard shortcuts';
+
+  @override
+  String get keyboardMove => 'Move focus forward or back';
+
+  @override
+  String get keyboardActivate => 'Activate the focused control';
+
+  @override
+  String get keyboardActivateKeys => 'Enter or Space';
+
+  @override
+  String get keyboardDismiss => 'Close a dialog or sheet';
+
+  @override
+  String get keyboardSearch => 'Search the feed, catalog, or chats';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
   String get listingKindLostAndFound => 'Lost and found';
 
   @override
@@ -6048,4 +6075,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lostFoundConflict =>
       'The notice or response has changed. Refresh and try again.';
+
+  @override
+  String get calendarSubscriptionTitle => 'Calendar subscription';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Add the link to your calendar to receive schedule changes and cancellations. Anyone with the link can see your schedule. Replacing the link disables the previous one.';
+
+  @override
+  String get calendarSubscriptionActive => 'Subscription active';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Subscription off';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Replace the link to make it available on this device.';
+
+  @override
+  String get calendarCreateLink => 'Create link';
+
+  @override
+  String get calendarReplaceLink => 'Replace link';
+
+  @override
+  String get calendarCopyLink => 'Copy link';
+
+  @override
+  String get calendarDisableLink => 'Disable subscription';
+
+  @override
+  String get calendarLinkCopied => 'Calendar link copied';
+
+  @override
+  String get calendarAdd => 'Add to calendar';
 }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
@@ -134,28 +135,37 @@ class ConversationComposer extends StatelessWidget {
                             constraints: BoxConstraints(
                               maxHeight: maxInputHeight,
                             ),
-                            child: TextField(
-                              key: const Key('chat-input'),
-                              controller: input,
-                              minLines: 1,
-                              maxLines: null,
-                              textInputAction: TextInputAction.newline,
-                              inputFormatters: [
-                                ChatMessageLengthFormatter(maxLength),
-                              ],
-                              decoration: InputDecoration(
-                                hintText: group
-                                    ? l10n.chatGroupInputHint
-                                    : l10n.chatInputHint,
-                                isDense: true,
-                                contentPadding: inputPadding,
-                                hintMaxLines: 1,
-                                border: inputBorder,
-                                enabledBorder: inputBorder,
-                                focusedBorder: inputBorder.copyWith(
-                                  borderSide: BorderSide(
-                                    color: colors.primary,
-                                    width: CampusGeometry.focusWidth,
+                            child: CallbackShortcuts(
+                              bindings: {
+                                const SingleActivator(
+                                  LogicalKeyboardKey.enter,
+                                  control: true,
+                                  includeRepeats: false,
+                                ): onSend,
+                              },
+                              child: TextField(
+                                key: const Key('chat-input'),
+                                controller: input,
+                                minLines: 1,
+                                maxLines: null,
+                                textInputAction: TextInputAction.newline,
+                                inputFormatters: [
+                                  ChatMessageLengthFormatter(maxLength),
+                                ],
+                                decoration: InputDecoration(
+                                  hintText: group
+                                      ? l10n.chatGroupInputHint
+                                      : l10n.chatInputHint,
+                                  isDense: true,
+                                  contentPadding: inputPadding,
+                                  hintMaxLines: 1,
+                                  border: inputBorder,
+                                  enabledBorder: inputBorder,
+                                  focusedBorder: inputBorder.copyWith(
+                                    borderSide: BorderSide(
+                                      color: colors.primary,
+                                      width: CampusGeometry.focusWidth,
+                                    ),
                                   ),
                                 ),
                               ),

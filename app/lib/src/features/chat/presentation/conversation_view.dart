@@ -252,6 +252,7 @@ class ConversationHeader extends StatelessWidget
   const ConversationHeader({
     required this.title,
     required this.height,
+    this.leading,
     this.subtitle,
     this.group = false,
     this.onOpenContext,
@@ -263,6 +264,7 @@ class ConversationHeader extends StatelessWidget
 
   final String title;
   final double height;
+  final Widget? leading;
   final String? subtitle;
   final bool group;
   final VoidCallback? onOpenContext;
@@ -308,6 +310,7 @@ class ConversationHeader extends StatelessWidget
       ],
     );
     return AppBar(
+      leading: leading,
       toolbarHeight: height,
       titleSpacing: CampusSpace.sm,
       titleTextStyle: theme.textTheme.titleMedium?.copyWith(

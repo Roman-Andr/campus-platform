@@ -31,6 +31,36 @@ CNI `dnsname`.
 Остановка — `docker compose down` (данные остаются в томах);
 `docker compose down -v` удаляет и данные.
 
+## Статические сборки веб-клиентов
+
+CI прикладывает к запуску архив `campus-web`. Распакуйте его в
+`infra/web/`, чтобы там находились `student/index.html` и
+`admin/index.html`. Для другого каталога задайте `CAMPUS_WEB_ROOT`.
+Caddy читает сборки из этого каталога через том только для чтения.
+
+- `https://$CAMPUS_DOMAIN/` — Flutter с Wasm и запасной сборкой JS.
+  API и WebSocket используют тот же источник и маршруты `/api/*` и
+  `/connection/*`.
+- `https://$CAMPUS_ADMIN_DOMAIN/` — веб-панель, локально
+  <https://admin.localhost/>. Она использует `/api/*` на своём
+  источнике. Для стенда добавьте запись DNS и задайте отдельное имя
+  в `.env`. Cookie панели остаются на этом имени.
+- `CAMPUS_WEB_ORIGIN` по умолчанию равен `https://$CAMPUS_DOMAIN`.
+  Если HTTPS опубликован на другом порту, задайте полный источник
+  с портом, а также `CAMPUS_REALTIME_ORIGIN` со схемой `wss` и
+  `CAMPUS_STORAGE_ALLOWED_ORIGINS` для RustFS. Дополнительные
+  разрешённые источники API настраиваются через
+  `CAMPUS_WEB_ALLOWED_ORIGINS` и `CAMPUS_PANEL_ALLOWED_ORIGINS`.
+- Caddy разрешает загрузку Wasm в CSP только для Flutter. Для
+  ресурсов с хешем в имени применяется `CAMPUS_WEB_CACHE_MAX_AGE`.
+  HTML, bootstrap, service worker и прочие ресурсы с постоянными
+  именами требуют перепроверки кэша. `CAMPUS_HSTS_MAX_AGE` задаёт
+  срок HSTS в секундах.
+
+Сборка студенческого клиента предназначена для проверки загрузки
+до интеграции cookie-сессии во Flutter. Публикация для студентов
+требует завершения этой интеграции и браузерной приёмки из #122.
+
 ## Сервисы
 
 | Сервис       | Назначение                                     | Готовность                 |

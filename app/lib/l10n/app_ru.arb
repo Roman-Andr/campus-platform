@@ -5640,6 +5640,42 @@
       }
     }
   },
+  "listingPanePrompt": "Выберите объявление, чтобы посмотреть подробности",
+  "@listingPanePrompt": {
+    "description": "listingPanePrompt"
+  },
+  "chatPanePrompt": "Выберите чат, чтобы посмотреть сообщения",
+  "@chatPanePrompt": {
+    "description": "chatPanePrompt"
+  },
+  "keyboardHelpTitle": "Горячие клавиши",
+  "@keyboardHelpTitle": {
+    "description": "keyboardHelpTitle"
+  },
+  "keyboardMove": "Перевести фокус вперёд или назад",
+  "@keyboardMove": {
+    "description": "keyboardMove"
+  },
+  "keyboardActivate": "Активировать элемент в фокусе",
+  "@keyboardActivate": {
+    "description": "keyboardActivate"
+  },
+  "keyboardActivateKeys": "Enter или пробел",
+  "@keyboardActivateKeys": {
+    "description": "keyboardActivateKeys"
+  },
+  "keyboardDismiss": "Закрыть диалог или панель",
+  "@keyboardDismiss": {
+    "description": "keyboardDismiss"
+  },
+  "keyboardSearch": "Поиск в ленте, каталоге или чатах",
+  "@keyboardSearch": {
+    "description": "keyboardSearch"
+  },
+  "keyboardCreateKeys": "Ctrl+Alt+N",
+  "@keyboardCreateKeys": {
+    "description": "keyboardCreateKeys"
+  },
   "listingKindLostAndFound": "Бюро находок",
   "@listingKindLostAndFound": {},
   "lostFoundLost": "Я потерял",
@@ -5689,5 +5725,49 @@
   "lostFoundReject": "Отклонить",
   "@lostFoundReject": {},
   "lostFoundConflict": "Объявление или отклик изменились. Обновите и попробуйте ещё раз.",
-  "@lostFoundConflict": {}
+  "@lostFoundConflict": {},
+  "calendarSubscriptionTitle": "Подписка на календарь",
+  "@calendarSubscriptionTitle": {
+    "description": "Заголовок настроек подписки на календарь."
+  },
+  "calendarSubscriptionHelp": "Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.",
+  "@calendarSubscriptionHelp": {
+    "description": "Инструкция по подписке на календарь и сведения о доступе по ссылке."
+  },
+  "calendarSubscriptionActive": "Подписка включена",
+  "@calendarSubscriptionActive": {
+    "description": "Статус активной подписки на календарь."
+  },
+  "calendarSubscriptionDisabled": "Подписка отключена",
+  "@calendarSubscriptionDisabled": {
+    "description": "Статус отключённой подписки на календарь."
+  },
+  "calendarLinkUnavailable": "Перевыпустите ссылку, чтобы она была доступна на этом устройстве.",
+  "@calendarLinkUnavailable": {
+    "description": "Подсказка, если ссылки на активную подписку нет на устройстве."
+  },
+  "calendarCreateLink": "Создать ссылку",
+  "@calendarCreateLink": {
+    "description": "Кнопка создания ссылки на календарь."
+  },
+  "calendarReplaceLink": "Перевыпустить ссылку",
+  "@calendarReplaceLink": {
+    "description": "Кнопка перевыпуска ссылки на календарь."
+  },
+  "calendarCopyLink": "Копировать ссылку",
+  "@calendarCopyLink": {
+    "description": "Кнопка копирования ссылки на календарь."
+  },
+  "calendarDisableLink": "Отключить подписку",
+  "@calendarDisableLink": {
+    "description": "Кнопка отключения календарной подписки."
+  },
+  "calendarLinkCopied": "Ссылка на календарь скопирована",
+  "@calendarLinkCopied": {
+    "description": "Подтверждение копирования ссылки на календарь."
+  },
+  "calendarAdd": "Добавить в календарь",
+  "@calendarAdd": {
+    "description": "Кнопка скачивания мероприятия или занятия в формате iCalendar."
+  }
 }

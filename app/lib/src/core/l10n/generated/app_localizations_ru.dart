@@ -5972,6 +5972,34 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get listingPanePrompt =>
+      'Выберите объявление, чтобы посмотреть подробности';
+
+  @override
+  String get chatPanePrompt => 'Выберите чат, чтобы посмотреть сообщения';
+
+  @override
+  String get keyboardHelpTitle => 'Горячие клавиши';
+
+  @override
+  String get keyboardMove => 'Перевести фокус вперёд или назад';
+
+  @override
+  String get keyboardActivate => 'Активировать элемент в фокусе';
+
+  @override
+  String get keyboardActivateKeys => 'Enter или пробел';
+
+  @override
+  String get keyboardDismiss => 'Закрыть диалог или панель';
+
+  @override
+  String get keyboardSearch => 'Поиск в ленте, каталоге или чатах';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
   String get listingKindLostAndFound => 'Бюро находок';
 
   @override
@@ -6048,4 +6076,39 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get lostFoundConflict =>
       'Объявление или отклик изменились. Обновите и попробуйте ещё раз.';
+
+  @override
+  String get calendarSubscriptionTitle => 'Подписка на календарь';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.';
+
+  @override
+  String get calendarSubscriptionActive => 'Подписка включена';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Подписка отключена';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Перевыпустите ссылку, чтобы она была доступна на этом устройстве.';
+
+  @override
+  String get calendarCreateLink => 'Создать ссылку';
+
+  @override
+  String get calendarReplaceLink => 'Перевыпустить ссылку';
+
+  @override
+  String get calendarCopyLink => 'Копировать ссылку';
+
+  @override
+  String get calendarDisableLink => 'Отключить подписку';
+
+  @override
+  String get calendarLinkCopied => 'Ссылка на календарь скопирована';
+
+  @override
+  String get calendarAdd => 'Добавить в календарь';
 }

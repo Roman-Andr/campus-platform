@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'realtime_config.g.dart';
@@ -22,12 +23,7 @@ class RealtimeConfig {
   /// Reads build-time configuration; values are documented in the app
   /// README.
   factory RealtimeConfig.fromEnvironment() => RealtimeConfig(
-    url: Uri.parse(
-      const String.fromEnvironment(
-        'CAMPUS_REALTIME_URL',
-        defaultValue: 'ws://localhost:8001/connection/websocket',
-      ),
-    ),
+    url: Uri.parse(_overrideUrl.isNotEmpty ? _overrideUrl : _defaultEndpoint),
     minReconnectDelay: const Duration(
       milliseconds: int.fromEnvironment(
         'CAMPUS_REALTIME_RECONNECT_MIN_MS',
@@ -59,6 +55,19 @@ class RealtimeConfig {
       ),
     ),
   );
+
+  static const _overrideUrl = String.fromEnvironment('CAMPUS_REALTIME_URL');
+
+  static String get _defaultEndpoint {
+    if (!kIsWeb) return 'ws://localhost:8001/connection/websocket';
+    final origin = Uri.parse(Uri.base.origin);
+    return origin
+        .replace(
+          scheme: origin.scheme == 'https' ? 'wss' : 'ws',
+          path: '/connection/websocket',
+        )
+        .toString();
+  }
 
   /// WebSocket endpoint of Centrifugo (its client transport).
   final Uri url;

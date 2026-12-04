@@ -120,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.sessions_router, prefix=API_PREFIX)
     app.include_router(identity.email_router, prefix=API_PREFIX)
     app.include_router(listings.router, prefix=API_PREFIX)
+    app.include_router(listings.calendar_router, prefix=API_PREFIX)
+    app.include_router(listings.subscription_router, prefix=API_PREFIX)
     app.include_router(files.router, prefix=API_PREFIX)
     app.include_router(files.profile_router, prefix=API_PREFIX)
     app.include_router(realtime.router, prefix=API_PREFIX)
@@ -150,10 +152,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(HttpMetricsMiddleware, metrics=metrics)
     app.add_middleware(CorrelationIdMiddleware)
-    if settings.panel_allowed_origins:
+    browser_origins = settings.panel_allowed_origins + settings.web_allowed_origins
+    if browser_origins:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.panel_allowed_origins,
+            allow_origins=browser_origins,
             allow_credentials=True,
             allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["*"],
