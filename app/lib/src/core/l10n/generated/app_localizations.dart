@@ -11239,6 +11239,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Хочет научиться: {skills}'**
   String skillMatchesWants(String skills);
+
+  /// Heading of the badge section of a profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бейджи'**
+  String get profileBadges;
+
+  /// Label that expands progress toward badge awards.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прогресс по другим бейджам'**
+  String get profileBadgeProgress;
+
+  /// Number of completed activities toward a badge.
+  ///
+  /// In ru, this message translates to:
+  /// **'{current} из {target}'**
+  String profileBadgeCount(int current, int target);
+
+  /// Reason why the Reliable badge is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Засчитанная неявка мешает получить бейдж.'**
+  String get profileBadgeBlockedByNoShows;
+
+  /// Label of the badge award notification type.
+  ///
+  /// In ru, this message translates to:
+  /// **'Получение бейджа'**
+  String get notificationTypeBadgeAwarded;
 }
 
 class _AppLocalizationsDelegate

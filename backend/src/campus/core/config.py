@@ -1000,6 +1000,18 @@ class Settings(BaseSettings):
             " whose reviews enter the rating."
         ),
     )
+    # Achievement thresholds (specification, Appendix 4).
+    badge_first_step: int = Field(default=1, ge=1)
+    badge_generous_hand: int = Field(default=5, ge=1)
+    badge_mentor: int = Field(default=10, ge=1)
+    badge_lifelong_student: int = Field(default=5, ge=1)
+    badge_helping_hand: int = Field(default=10, ge=1)
+    badge_organizer: int = Field(default=3, ge=1)
+    badge_organizer_attendees: int = Field(default=5, ge=1)
+    badge_group_buyer: int = Field(default=3, ge=1)
+    badge_ride_sharer: int = Field(default=5, ge=1)
+    badge_good_find: int = Field(default=1, ge=1)
+    badge_reliable: int = Field(default=20, ge=1)
     # Reviews (specification, 5.1.1, module 5, item 6; appendix 4): one
     # review per participant within the window after the completion; mutual
     # reviews are revealed when both exist or when the window closes.

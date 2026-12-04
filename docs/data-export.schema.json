@@ -137,6 +137,26 @@
       "title": "AddressRecord",
       "type": "object"
     },
+    "BadgeAwardRecord": {
+      "properties": {
+        "awarded_at": {
+          "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+          "format": "date-time",
+          "title": "Awarded At",
+          "type": "string"
+        },
+        "badge_code": {
+          "title": "Badge Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "badge_code",
+        "awarded_at"
+      ],
+      "title": "BadgeAwardRecord",
+      "type": "object"
+    },
     "ConsentRecord": {
       "properties": {
         "accepted": {
@@ -892,6 +912,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "badges": {
+      "items": {
+        "$ref": "#/$defs/BadgeAwardRecord"
+      },
+      "title": "Badges",
+      "type": "array"
+    },
     "consents": {
       "items": {
         "$ref": "#/$defs/ConsentRecord"
@@ -945,6 +972,7 @@
   "required": [
     "schema_version",
     "generated_at",
+    "badges",
     "consents",
     "interactions",
     "listings",
