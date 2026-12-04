@@ -1,8 +1,10 @@
 """The assistant's member-only OpenAPI read catalog and ASGI dispatch."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request
 from httpx2 import ASGITransport, AsyncClient
@@ -26,6 +28,32 @@ READ_LABELS = {
     "list_booking_resources": N_("Find booking resources in my areas"),
     "get_resource_slots": N_("Read free resource slots"),
     "my_resource_bookings": N_("Read my resource bookings"),
+}
+
+_READ_GUIDANCE = {
+    "listing_feed": (
+        "Use for listings, including finding named things to reserve. "
+        "Include only filters requested by the user. Leave area unset for "
+        "general Campus searches and browsing."
+    ),
+    "get_listing": (
+        "Skip this lookup when proposing an action with a known listing ID "
+        "from the request or a single matching feed result."
+    ),
+    "get_public_profile": (
+        "Use a known user UUID for an allowed public profile lookup. "
+        "Never use it for a privacy settings request "
+        "or substitute a placeholder UUID for the current user."
+    ),
+    "list_booking_resources": (
+        "Find schedulable campus rooms and shared equipment. Use listing_feed "
+        "to find a named thing to reserve from a listing."
+    ),
+    "get_resource_slots": (
+        "Returns free future slots for the resource's local calendar day. "
+        "The returned starts_at and ends_at are local with an offset. "
+        "Use the matching starts_at as returned when proposing a booking."
+    ),
 }
 
 _FORWARDED_HEADERS = (
@@ -124,9 +152,12 @@ def read_catalog(document: dict[str, Any]) -> dict[str, ReadOperation]:
             properties[parameter["name"]] = schema
             if parameter["in"] == "path" and schema.get("format") != "uuid":
                 raise RuntimeError(f"Invalid assistant path parameter: {name}")
+        description = operation.get("description") or operation["summary"]
+        if guidance := _READ_GUIDANCE.get(name):
+            description = f"{description} {guidance}"
         catalog[name] = ReadOperation(
             path,
-            operation.get("description") or operation["summary"],
+            description,
             {
                 "type": "object",
                 "properties": properties,
@@ -170,6 +201,30 @@ class MemberReads:
             response = await client.get(path, params=query)
         # Problem Details can carry private fields, including block reasons.
         return response.json() if response.is_success else None
+
+
+def localize_resource_times(name: str, data: dict[str, Any]) -> dict[str, Any]:
+    """Render resource timestamps in the owning city's zone for the model."""
+
+    def local_times(row: dict[str, Any], zone: ZoneInfo) -> dict[str, Any]:
+        times = {
+            key: datetime.fromisoformat(row[key]).astimezone(zone).isoformat()
+            for key in ("starts_at", "ends_at")
+        }
+        return {**row, **times}
+
+    if name == "get_resource_slots":
+        zone = ZoneInfo(data["resource"]["timezone"])
+        return {**data, "slots": [local_times(slot, zone) for slot in data["slots"]]}
+    if name == "my_resource_bookings":
+        return {
+            **data,
+            "items": [
+                local_times(booking, ZoneInfo(booking["timezone"]))
+                for booking in data["items"]
+            ],
+        }
+    return data
 
 
 def _project(value: Any) -> Any:
@@ -264,6 +319,8 @@ async def read_result(  # noqa: PLR0913 - per-call API, identity aliases and bud
         return _ERRORS["invalid_arguments"], ()
     if raw is None:
         return _ERRORS["unavailable"], ()
-    data = await _mask_data(session, _project(raw), aliases)
+    data = await _mask_data(
+        session, _project(localize_resource_times(name, raw)), aliases
+    )
     result, retained = _bounded(data, limit)
     return result, _listing_ids(name, retained)

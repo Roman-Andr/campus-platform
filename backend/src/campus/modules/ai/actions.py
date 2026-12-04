@@ -261,7 +261,7 @@ def _body_schema(operation: dict[str, Any], document: dict[str, Any]) -> dict[st
     return next(
         (
             option
-            for option in expanded.get("oneOf", [])
+            for option in expanded.get("oneOf") or expanded.get("anyOf", [])
             if option.get("type") == "object"
         ),
         expanded,
@@ -321,23 +321,75 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             raise RuntimeError(f"Invalid assistant action: {name}")
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
+        description = op.description
         if name == "join_listing_purchase":
             properties["units"] = {**properties["units"], "default": 1}
             required.remove("units")
-        if name in {"signup_event", BOOK_RESOURCE}:
-            properties["when"] = RelativeTime.model_json_schema()
+            description = (
+                "Propose joining a group purchase. Pass any quantity the user "
+                "specified as units. Omit units only when no quantity was given "
+                "to show the default of one on the card."
+            )
+        if name == "reserve_giveaway":
+            description = (
+                "Propose reserving a giveaway. Use the ID from a single matching "
+                "feed result directly. This tool checks whether it can be reserved."
+            )
+        if name == "signup_event":
+            description = (
+                "Propose joining an event or ride at its scheduled time. Use "
+                "join_queue only if the user accepts the queue if full."
+            )
+            properties["when"] = {
+                **RelativeTime.model_json_schema(),
+                "description": (
+                    "Optional check against the scheduled time. Supply only "
+                    "when the user specifies a relative day and local time."
+                ),
+            }
+        if name == "join_listing_waitlist":
+            description = (
+                "Propose joining the waitlist for a full listing when the user "
+                "asks for the queue. For purchases, include units whenever "
+                "the user specified a quantity, including numbers written as words."
+            )
+            properties["units"] = {
+                **properties["units"],
+                "description": (
+                    "Exact number of purchase units requested, e.g. 3 for 'three "
+                    "units'. For a purchase, omit only if no quantity was given "
+                    "to use one. Omit for other listing kinds."
+                ),
+            }
         if name == BOOK_RESOURCE:
+            description = (
+                "Propose booking a shared resource slot for user confirmation. "
+                "Use starts_at from the matching free slot, including its local "
+                "offset, or use when for a relative day and local wall time. "
+                "Supply one of starts_at and when. Omit slot_count for one slot."
+            )
+            properties["starts_at"] = {
+                **properties["starts_at"],
+                "description": "Copy starts_at from the matching free slot.",
+            }
+            properties["when"] = {
+                **RelativeTime.model_json_schema(),
+                "description": "Relative day and wall time in the resource's zone.",
+            }
             required.remove("starts_at")
         catalog[name] = Operation(
             op.method,
             op.path,
-            op.description,
+            description,
             {**op.schema, "properties": properties, "required": required},
         )
     catalog[DRAFT] = Operation(
         "",
         "",
-        "Prepare a private message draft. This does not send a message.",
+        "Prepare a private message draft without sending it. If the user gives "
+        "a recipient UUID, pass it directly as recipient_id. If the recipient "
+        "is unidentified, call clarify_action instead. Preserve quoted message "
+        "text exactly.",
         {
             "type": "object",
             "properties": {
@@ -353,7 +405,9 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     catalog[CLARIFY] = Operation(
         "",
         "",
-        "Ask for a missing or unclear parameter. Supply visible listing IDs.",
+        "Call this before answering when a required parameter is missing "
+        "or ambiguous. The question is displayed in a clarification card. "
+        "Include matching visible listing IDs as choices when available.",
         Clarification.model_json_schema(),
     )
     return catalog
