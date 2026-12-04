@@ -62,6 +62,16 @@ from campus.modules.identity.restrictions import (
 )
 from campus.modules.identity.roles import FORBIDDEN
 from campus.modules.identity.sessions import revoke_sessions
+from campus.modules.identity.telegram import (
+    MAX_INIT_DATA_LENGTH,
+    TELEGRAM_REPLAYED,
+    TelegramLaunch,
+    TelegramLaunchInput,
+    consume_telegram_launch,
+    link_telegram,
+    lock_linked_telegram_user,
+    validate_telegram_launch,
+)
 from campus.modules.points import open_account
 from campus.modules.university import EmailDomain
 
@@ -186,6 +196,25 @@ class WebTokens(PanelTokens):
 
 class WebDeviceInput(PanelDeviceInput):
     pass
+
+
+class WebSignInInput(SignInInput):
+    telegram_init_data: str | None = Field(
+        default=None, min_length=1, max_length=MAX_INIT_DATA_LENGTH
+    )
+
+
+class WebRefreshInput(WebDeviceInput):
+    telegram_init_data: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_INIT_DATA_LENGTH,
+        description="Scope launch recovery to the linked Telegram account.",
+    )
+
+
+class TelegramSignInInput(TelegramLaunchInput):
+    device_id: UUID
 
 
 WebCookie = Annotated[str | None, Cookie(alias=WEB_COOKIE)]
@@ -450,7 +479,11 @@ async def sign_in(data: SignInInput, request: Request, session: DbSession) -> To
 
 
 async def sign_in_device(
-    data: SignInInput, request: Request, session: DbSession
+    data: SignInInput,
+    request: Request,
+    session: DbSession,
+    *,
+    telegram_launch: TelegramLaunch | None = None,
 ) -> Tokens:
     settings: Settings = request.app.state.settings
     await rate_limit(request)
@@ -520,29 +553,11 @@ async def sign_in_device(
         await claim_registration_guard(session, guard, user.id)
     await _record_sign_in_status(session, user, data.email, domain)
     challenge.consumed_at = clock.now()
-    user.last_sign_in_at = clock.now()
-    if user.deletion_due_at is None:
-        user.deletion_retry_at = None
-    old_devices = (
-        await session.scalars(
-            select(Session)
-            .where(
-                Session.user_id == user.id,
-                Session.device_id == data.device_id,
-                Session.revoked_at.is_(None),
-            )
-            .with_for_update()
-        )
-    ).all()
-    await revoke_sessions(request, session, old_devices)
-    device = Session(
-        user_id=user.id,
-        device_id=data.device_id,
-        device_name=data.device_name,
-        platform=request.headers["X-Client-Platform"],
+    if telegram_launch is not None:
+        await link_telegram(session, user.id, telegram_launch)
+    device = await start_device_session(
+        request, session, user, data.device_id, device_name=data.device_name
     )
-    session.add(device)
-    await session.flush()
     if registering:
         for document in await current_documents(session):
             if (
@@ -553,6 +568,41 @@ async def sign_in_device(
                     session, Principal(user.id, device.id), document, accepted=True
                 )
     return await issue_tokens(session, device, user, settings, now=clock.now())
+
+
+async def start_device_session(
+    request: Request,
+    session: DbSession,
+    user: User,
+    device_id: UUID,
+    *,
+    device_name: str | None = None,
+) -> Session:
+    """Replace a device session while holding the user's account lock."""
+    user.last_sign_in_at = clock.now()
+    if user.deletion_due_at is None:
+        user.deletion_retry_at = None
+    old_devices = (
+        await session.scalars(
+            select(Session)
+            .where(
+                Session.user_id == user.id,
+                Session.device_id == device_id,
+                Session.revoked_at.is_(None),
+            )
+            .with_for_update()
+        )
+    ).all()
+    await revoke_sessions(request, session, old_devices)
+    device = Session(
+        user_id=user.id,
+        device_id=device_id,
+        device_name=device_name,
+        platform=request.headers["X-Client-Platform"],
+    )
+    session.add(device)
+    await session.flush()
+    return device
 
 
 async def require_non_web_refresh(request: Request) -> None:
@@ -592,6 +642,7 @@ async def rotate_tokens(
     session: DbSession,
     *,
     cookie_platform: ClientPlatform | None = None,
+    expected_user_id: UUID | None = None,
 ) -> Tokens:
     token = await find_refresh_token(session, data.refresh_token)
     if token is None:
@@ -601,7 +652,9 @@ async def rotate_tokens(
     device = await session.scalar(
         select(Session).where(Session.id == token.session_id).with_for_update()
     )
-    if device is None:
+    if device is None or (
+        expected_user_id is not None and device.user_id != expected_user_id
+    ):
         raise ProblemError(REFRESH_INVALID)
     session_transport = device.platform if device.platform in COOKIE_PLATFORMS else None
     if cookie_platform != session_transport:
@@ -926,14 +979,53 @@ async def web_token_output(
     responses={
         200: {"headers": COOKIE_HEADERS},
         403: WEB_FORBIDDEN_RESPONSE,
-        409: {"model": Problem, "description": "Address already claimed."},
+        409: {
+            "model": Problem,
+            "description": "Address or Telegram link already claimed.",
+        },
+        503: {"model": Problem, "description": "Telegram sign-in is disabled."},
     },
 )
 async def web_sign_in(
-    data: SignInInput, request: Request, response: Response, session: DbSession
+    data: WebSignInInput, request: Request, response: Response, session: DbSession
 ) -> WebTokens:
-    """Start a student web session with its refresh token in a cookie."""
-    tokens = await sign_in_device(data, request, session)
+    """Start a student web session by e-mail, optionally linking Telegram."""
+    launch = (
+        validate_telegram_launch(data.telegram_init_data, request.app.state.settings)
+        if data.telegram_init_data is not None
+        else None
+    )
+    tokens = await sign_in_device(data, request, session, telegram_launch=launch)
+    return await web_token_output(response, session, tokens)
+
+
+async def reject_telegram_sign_in_replay() -> None:
+    if replayed_response() is not None:
+        raise ProblemError(TELEGRAM_REPLAYED)
+
+
+@router.post(
+    "/web/telegram/sign-in",
+    dependencies=[Depends(require_web_origin), Depends(reject_telegram_sign_in_replay)],
+    responses={
+        200: {"headers": COOKIE_HEADERS},
+        403: WEB_FORBIDDEN_RESPONSE,
+        404: {"model": Problem, "description": "Telegram account is not linked."},
+        409: {"model": Problem, "description": "Launch data was already used."},
+        503: {"model": Problem, "description": "Telegram sign-in is disabled."},
+    },
+)
+async def telegram_sign_in(
+    data: TelegramSignInInput, request: Request, response: Response, session: DbSession
+) -> WebTokens:
+    """Exchange one signed Telegram launch for a student web session."""
+    settings: Settings = request.app.state.settings
+    await rate_limit(request)
+    launch = validate_telegram_launch(data.init_data, settings)
+    user = await lock_linked_telegram_user(session, launch)
+    await consume_telegram_launch(session, launch)
+    device = await start_device_session(request, session, user, data.device_id)
+    tokens = await issue_tokens(session, device, user, settings, now=clock.now())
     return await web_token_output(response, session, tokens)
 
 
@@ -942,6 +1034,8 @@ async def web_sign_in(
     dependencies=[Depends(require_web_origin), Depends(check_web_replay)],
     responses={
         200: {"headers": COOKIE_HEADERS},
+        404: {"model": Problem, "description": "Telegram account is not linked."},
+        503: {"model": Problem, "description": "Telegram sign-in is disabled."},
         403: {
             "model": Problem,
             "description": "The web Origin or platform is forbidden, or the account "
@@ -950,7 +1044,7 @@ async def web_sign_in(
     },
 )
 async def web_refresh(
-    data: WebDeviceInput,
+    data: WebRefreshInput,
     request: Request,
     response: Response,
     session: DbSession,
@@ -959,11 +1053,18 @@ async def web_refresh(
     """Rotate the refresh cookie and issue a new access token for this device."""
     if not refresh_cookie or len(refresh_cookie) > REFRESH_TOKEN_MAX_LENGTH:
         raise ProblemError(REFRESH_INVALID)
+    expected_user_id = None
+    if data.telegram_init_data is not None:
+        launch = validate_telegram_launch(
+            data.telegram_init_data, request.app.state.settings
+        )
+        expected_user_id = (await lock_linked_telegram_user(session, launch)).id
     tokens = await rotate_tokens(
         RefreshInput(refresh_token=refresh_cookie, device_id=data.device_id),
         request,
         session,
         cookie_platform=ClientPlatform.WEB,
+        expected_user_id=expected_user_id,
     )
     return await web_token_output(response, session, tokens)
 

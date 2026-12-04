@@ -48,7 +48,7 @@ class QrConfirmationSummary extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final canShowQr = canPresentMeetingQr(ref);
-    final canScanQr = meetingQrCameraSupported;
+    final canScanQr = ref.watch(meetingQrScannerProvider);
     return Card(
       key: Key('qr-confirmation-${item.id}'),
       margin: const EdgeInsets.symmetric(vertical: 8),

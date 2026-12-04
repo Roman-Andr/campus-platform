@@ -47,7 +47,7 @@
 	}
 
 	handle {
-		header Content-Security-Policy "default-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$CAMPUS_STORAGE_ORIGIN}; font-src 'self' data:; connect-src 'self' {$CAMPUS_REALTIME_ORIGIN} {$CAMPUS_STORAGE_ORIGIN}; manifest-src 'self'"
+		header Content-Security-Policy "default-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org/js/telegram-web-app.js; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$CAMPUS_STORAGE_ORIGIN}; font-src 'self' data:; connect-src 'self' {$CAMPUS_REALTIME_ORIGIN} {$CAMPUS_STORAGE_ORIGIN}; manifest-src 'self'"
 		import static_spa /srv/web/student "(^/main[.]dart[.]|^/assets/.*[.])[0-9a-f]{8}([.]|$)"
 	}
 }

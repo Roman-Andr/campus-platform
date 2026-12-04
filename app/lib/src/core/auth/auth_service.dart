@@ -5,6 +5,7 @@ import 'package:fresh_dio/fresh_dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../api/api_client.dart';
+import '../telegram/telegram_mini_app.dart';
 import 'auth_session.dart';
 import 'auth_storage.dart';
 import 'auth_token.dart';
@@ -15,12 +16,21 @@ part 'auth_service.g.dart';
 /// Signing in with a code from an e-mail and signing out (ТЗ п. 5.1.1,
 /// модуль 1).
 class AuthService {
-  AuthService(this._api, this._session, this._storage, {this._beforeSignOut});
+  AuthService(
+    this._api,
+    this._session,
+    this._storage, {
+    this._beforeSignOut,
+    this._telegramLinkData,
+    this._onTelegramLink,
+  });
 
   final AuthenticationClient _api;
   final Fresh<AuthToken> _session;
   final AuthStorage _storage;
   final Future<void> Function()? _beforeSignOut;
+  final String? Function()? _telegramLinkData;
+  final void Function()? _onTelegramLink;
 
   /// Asks the server to e-mail a sign-in code to [email].
   Future<void> requestCode(String email) =>
@@ -37,6 +47,7 @@ class AuthService {
     String? lastName,
     List<String>? acceptedDocumentIds,
     String? crossBorderDocumentId,
+    bool linkTelegram = false,
   }) {
     Future<UserOutput> signInDevice() async {
       final body = SignInInput(
@@ -51,10 +62,21 @@ class AuthService {
       final AuthToken token;
       final UserOutput user;
       if (_storage.isWeb) {
+        final initData = linkTelegram ? _telegramLinkData?.call() : null;
         final tokens = await _api.webSignIn(
-          body: body,
+          body: WebSignInInput(
+            email: body.email,
+            code: body.code,
+            deviceId: body.deviceId,
+            firstName: body.firstName,
+            lastName: body.lastName,
+            acceptedDocumentIds: body.acceptedDocumentIds,
+            crossBorderDocumentId: body.crossBorderDocumentId,
+            telegramInitData: initData,
+          ),
           options: cookieSessionOptions(),
         );
+        if (initData != null) _onTelegramLink?.call();
         token = AuthToken.web(tokens, clock.now());
         user = tokens.user;
       } else {
@@ -106,4 +128,8 @@ AuthService authService(Ref ref) => AuthService(
   ref.watch(authSessionProvider),
   ref.watch(authStorageProvider),
   beforeSignOut: ref.watch(beforeSignOutProvider),
+  telegramLinkData: () => ref.read(telegramLinkOfferProvider)
+      ? ref.read(telegramMiniAppProvider)?.initData
+      : null,
+  onTelegramLink: () => ref.read(telegramLinkOfferProvider.notifier).dismiss(),
 );

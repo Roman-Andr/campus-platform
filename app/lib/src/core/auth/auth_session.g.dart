@@ -206,7 +206,7 @@ final class AuthStatusProvider
   AuthStatus create() => AuthStatus();
 }
 
-String _$authStatusHash() => r'0cb60ebd81a614cac5b046a0852ca3487b5b814d';
+String _$authStatusHash() => r'09e55684f5fe57d9a1ad9cf2fc41c21767e57d77';
 
 /// Whether a user is signed in on this device.
 ///
