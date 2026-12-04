@@ -1295,6 +1295,28 @@
   "listingHiddenReason": "Причина скрытия: {reason}",
   "listingRateLimitedFor": "Слишком много запросов. Повторите через {seconds} с.",
   "listingVersionConflict": "Объявление изменилось. Откройте его заново перед правкой.",
+  "listingShare": "Поделиться",
+  "@listingShare": {"description": "Action for sharing a listing link."},
+  "listingShareTelegram": "Поделиться ссылкой для Telegram",
+  "@listingShareTelegram": {"description": "Action for sharing a link that opens the listing in Telegram."},
+  "listingLinkCopied": "Ссылка скопирована",
+  "@listingLinkCopied": {"description": "Confirmation that a listing link was copied to the clipboard."},
+  "listingShareFailed": "Не удалось поделиться ссылкой",
+  "@listingShareFailed": {"description": "Error after sharing or copying a listing link fails."},
+  "listingPoster": "QR для афиши",
+  "@listingPoster": {"description": "Title and action for an event or ride poster with a QR code."},
+  "listingPosterClose": "Закрыть",
+  "@listingPosterClose": {"description": "Action to dismiss the QR poster."},
+  "listingPosterSavePng": "Сохранить PNG",
+  "@listingPosterSavePng": {"description": "Action to save a QR poster as a PNG image."},
+  "listingPosterSavePdf": "Сохранить PDF для печати",
+  "@listingPosterSavePdf": {"description": "Action to save a QR poster as a printable PDF."},
+  "listingPosterSharePng": "Отправить PNG",
+  "@listingPosterSharePng": {"description": "Action to share the PNG poster on Android."},
+  "listingPosterSharePdf": "Отправить PDF",
+  "@listingPosterSharePdf": {"description": "Action to share the PDF poster on Android."},
+  "listingPosterExportFailed": "Не удалось экспортировать афишу",
+  "@listingPosterExportFailed": {"description": "Error shown when creating or saving a QR poster fails."},
   "listingUnavailable": "Объявление недоступно. Возможно, оно удалено или доступ изменился.",
   "@listingRateLimitedFor": {
     "placeholders": {
@@ -6131,6 +6153,34 @@
         "type": "String"
       }
     }
+  },
+  "profileBadges": "Бейджи",
+  "@profileBadges": {
+    "description": "Heading of the badge section of a profile."
+  },
+  "profileBadgeProgress": "Прогресс по другим бейджам",
+  "@profileBadgeProgress": {
+    "description": "Label that expands progress toward badge awards."
+  },
+  "profileBadgeCount": "{current} из {target}",
+  "@profileBadgeCount": {
+    "description": "Number of completed activities toward a badge.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "profileBadgeBlockedByNoShows": "Засчитанная неявка мешает получить бейдж.",
+  "@profileBadgeBlockedByNoShows": {
+    "description": "Reason why the Reliable badge is unavailable."
+  },
+  "notificationTypeBadgeAwarded": "Получение бейджа",
+  "@notificationTypeBadgeAwarded": {
+    "description": "Label of the badge award notification type."
   },
   "communitiesTitle": "Страницы сообществ",
   "@communitiesTitle": {"description": "communitiesTitle"},

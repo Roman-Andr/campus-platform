@@ -23,6 +23,7 @@ import 'help_screen.dart';
 import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
+import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'skill_screen.dart';
@@ -130,6 +131,10 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
       title: listing.title,
       onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [
+        if (!widget.refreshing &&
+            widget.loadError == null &&
+            ListingShareButton.available(listing))
+          ListingShareButton(listing: listing),
         if (user != null &&
             !owner &&
             !widget.refreshing &&

@@ -21,6 +21,7 @@ import '../domain/lost_and_found.dart';
 import 'cancellation.dart';
 import 'components/service_listing_layout.dart';
 import 'listing_photos.dart';
+import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'view_data/listing_status_data.dart';
@@ -78,6 +79,8 @@ class LostAndFoundScreen extends ConsumerWidget {
       title: title,
       onRefresh: refresh,
       appBarActions: [
+        if (fresh && ListingShareButton.available(listing))
+          ListingShareButton(listing: listing),
         if (user != null && !owner && fresh)
           ReportContentButton(
             type: ComplaintTargetType.listing,

@@ -27,6 +27,7 @@ import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'exchange_widgets.dart';
 import 'listing_photos.dart';
+import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'view_data/listing_status_data.dart';
@@ -322,6 +323,8 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
         centerTitle: true,
         title: Text(l.itemDetailTitle),
         actions: [
+          if (widget.fresh && ListingShareButton.available(item))
+            ListingShareButton(listing: item),
           if (canChange && me != null && !owner && !privateStatus)
             FavoriteButton(listing: item, bookmark: true),
           if (canChange && me != null && !owner && !privateStatus)

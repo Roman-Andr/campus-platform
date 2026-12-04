@@ -1039,6 +1039,39 @@ class AppLocalizationsRu extends AppLocalizations {
       'Объявление изменилось. Откройте его заново перед правкой.';
 
   @override
+  String get listingShare => 'Поделиться';
+
+  @override
+  String get listingShareTelegram => 'Поделиться ссылкой для Telegram';
+
+  @override
+  String get listingLinkCopied => 'Ссылка скопирована';
+
+  @override
+  String get listingShareFailed => 'Не удалось поделиться ссылкой';
+
+  @override
+  String get listingPoster => 'QR для афиши';
+
+  @override
+  String get listingPosterClose => 'Закрыть';
+
+  @override
+  String get listingPosterSavePng => 'Сохранить PNG';
+
+  @override
+  String get listingPosterSavePdf => 'Сохранить PDF для печати';
+
+  @override
+  String get listingPosterSharePng => 'Отправить PNG';
+
+  @override
+  String get listingPosterSharePdf => 'Отправить PDF';
+
+  @override
+  String get listingPosterExportFailed => 'Не удалось экспортировать афишу';
+
+  @override
   String get listingUnavailable =>
       'Объявление недоступно. Возможно, оно удалено или доступ изменился.';
 
@@ -6456,6 +6489,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String skillMatchesWants(String skills) {
     return 'Хочет научиться: $skills';
   }
+
+  @override
+  String get profileBadges => 'Бейджи';
+
+  @override
+  String get profileBadgeProgress => 'Прогресс по другим бейджам';
+
+  @override
+  String profileBadgeCount(int current, int target) {
+    return '$current из $target';
+  }
+
+  @override
+  String get profileBadgeBlockedByNoShows =>
+      'Засчитанная неявка мешает получить бейдж.';
+
+  @override
+  String get notificationTypeBadgeAwarded => 'Получение бейджа';
 
   @override
   String get communitiesTitle => 'Страницы сообществ';

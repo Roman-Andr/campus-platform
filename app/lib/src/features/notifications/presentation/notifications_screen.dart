@@ -428,6 +428,11 @@ bool _isImportant(String type) => switch (type) {
   NotificationOutput item,
   String? route,
 ) => switch (item.type) {
+  'reputation.badge_awarded' => (
+    l10n.notificationTypeBadgeAwarded,
+    Icons.emoji_events_outlined,
+    l10n.profileTitle,
+  ),
   'message.received' => (
     l10n.notificationsCategoryChat,
     Icons.chat_bubble_outline,

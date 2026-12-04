@@ -6,6 +6,7 @@ import 'app_router.dart';
 /// The server puts the object into `params` of the notification payload; the
 /// client only maps the known types, so a new type never opens a wrong screen.
 String? notificationRoute(String type, Map<String, Object?> data) {
+  if (type == 'reputation.badge_awarded') return AppRoutes.profile;
   if (type == 'message.received') {
     final chatId = data['chat_id'];
     if (chatId is! String || chatId.isEmpty) return null;
