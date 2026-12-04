@@ -2117,3 +2117,27 @@ msgstr "У вас новый ответ на форуме."
 
 msgid "A moderator removed your forum content."
 msgstr "Модератор удалил вашу запись на форуме."
+
+msgid "Your weekly campus digest is ready."
+msgstr "Ваш еженедельный дайджест Кампуса готов."
+
+msgid "Weekly campus digest"
+msgstr "Еженедельный дайджест Кампуса"
+
+msgid "Upcoming events"
+msgstr "Ближайшие мероприятия"
+
+msgid "Open group purchases"
+msgstr "Открытые совместные закупки"
+
+msgid "Popular dormitory discussions"
+msgstr "Популярные обсуждения общежития"
+
+msgid "Open the digest in Campus"
+msgstr "Открыть дайджест в Кампусе"
+
+msgid "Unsubscribe from digest emails"
+msgstr "Отписаться от писем с дайджестом"
+
+msgid "You have unsubscribed from weekly digest emails."
+msgstr "Вы отписались от писем с еженедельным дайджестом."

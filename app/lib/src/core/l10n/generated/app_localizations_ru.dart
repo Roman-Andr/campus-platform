@@ -6926,4 +6926,44 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get complaintTargetComment => 'Комментарий';
+
+  @override
+  String get weeklyDigestTitle => 'Еженедельный дайджест';
+
+  @override
+  String get weeklyDigestInApp => 'Дайджест в приложении';
+
+  @override
+  String get weeklyDigestEmail => 'Дайджест по почте';
+
+  @override
+  String get weeklyDigestEmailLanguage => 'Язык письма с дайджестом';
+
+  @override
+  String get weeklyDigestEvents => 'Ближайшие мероприятия';
+
+  @override
+  String get weeklyDigestPurchases => 'Открытые совместные закупки';
+
+  @override
+  String get weeklyDigestTopics => 'Популярные обсуждения общежития';
+
+  @override
+  String get weeklyDigestEmptySection => 'Нет записей';
+
+  @override
+  String get weeklyDigestLoadFailed => 'Не удалось открыть дайджест';
+
+  @override
+  String weeklyDigestReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ответа',
+      many: '$count ответов',
+      few: '$count ответа',
+      one: '$count ответ',
+    );
+    return '$_temp0';
+  }
 }

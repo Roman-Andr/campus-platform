@@ -16,6 +16,7 @@ from campus.modules.listings.api import (
 )
 from campus.modules.listings.calendar_api import calendar_router, subscription_router
 from campus.modules.listings.event_api import router
+from campus.modules.listings.feed import ListingFeedFilters, feed_scope
 from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
     FOOD_CATEGORY_ID,
@@ -115,6 +116,7 @@ from campus.modules.listings.service import (
     join_waitlist,
     leave_purchase,
     leave_waitlist,
+    listing_access,
     loan_period_days,
     lock_listing_point_payers,
     locked,
@@ -176,6 +178,7 @@ __all__ = [
     "LessonOptionStatus",
     "Listing",
     "ListingEvent",
+    "ListingFeedFilters",
     "ListingStatus",
     "LoanStage",
     "Meeting",
@@ -216,6 +219,7 @@ __all__ = [
     "confirm_no_meeting",
     "decline_offer",
     "ensure_can_respond",
+    "feed_scope",
     "fix_purchase_composition",
     "hand_over_loan",
     "has_free_slot",
@@ -226,6 +230,7 @@ __all__ = [
     "latest_claim",
     "leave_purchase",
     "leave_waitlist",
+    "listing_access",
     "loan_period_days",
     "lock_deletion_listings",
     "lock_listing_point_payers",

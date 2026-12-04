@@ -180,6 +180,9 @@ class NotificationSettings(Base):
     browser_disabled_types: Mapped[list[str]] = mapped_column(
         JSONB, default=list, server_default="[]"
     )
+    digest_in_app: Mapped[bool] = mapped_column(default=True, server_default="true")
+    digest_email: Mapped[bool] = mapped_column(default=True, server_default="true")
+    digest_email_locale: Mapped[str | None] = mapped_column(String(2))
     created_at: Mapped[datetime] = mapped_column(default=clock.now)
     updated_at: Mapped[datetime] = mapped_column(default=clock.now, onupdate=clock.now)
 

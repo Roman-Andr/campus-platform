@@ -1997,3 +1997,27 @@ msgstr ""
 
 msgid "A moderator removed your forum content."
 msgstr ""
+
+msgid "Your weekly campus digest is ready."
+msgstr ""
+
+msgid "Weekly campus digest"
+msgstr ""
+
+msgid "Upcoming events"
+msgstr ""
+
+msgid "Open group purchases"
+msgstr ""
+
+msgid "Popular dormitory discussions"
+msgstr ""
+
+msgid "Open the digest in Campus"
+msgstr ""
+
+msgid "Unsubscribe from digest emails"
+msgstr ""
+
+msgid "You have unsubscribed from weekly digest emails."
+msgstr ""

@@ -7,6 +7,12 @@ import 'app_router.dart';
 /// The server puts the object into `params` of the notification payload; the
 /// client only maps the known types, so a new type never opens a wrong screen.
 String? notificationRoute(String type, Map<String, Object?> data) {
+  if (type == 'campus.weekly_digest') {
+    final id = data['digest_id'];
+    return id is String && notificationLinkId(id) != null
+        ? AppRoutes.weeklyDigestOf(id)
+        : null;
+  }
   if (type == 'forum.topic_reply' || type == 'forum.comment_reply') {
     final id = data['topic_id'];
     return id is String && id.isNotEmpty ? forumTopicPath(id) : null;

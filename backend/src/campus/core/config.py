@@ -1121,6 +1121,35 @@ class Settings(BaseSettings):
     # Notification settings (specification, 5.1.1, module 7): the defaults
     # for a user who has not changed them. Quiet hours are wall-clock times
     # of the user's city; the fallback zone is used until the profile has one.
+    weekly_digest_weekday: int = Field(default=0, ge=0, le=6)
+    weekly_digest_time: time = time(10)
+    weekly_digest_event_limit: int = Field(default=5, ge=1)
+    weekly_digest_purchase_limit: int = Field(default=5, ge=1)
+    weekly_digest_topic_limit: int = Field(default=3, ge=1)
+    weekly_digest_web_url: AnyHttpUrl | None = None
+
+    @field_validator("weekly_digest_time")
+    @classmethod
+    def validate_weekly_digest_time(cls, value: time) -> time:
+        if value.tzinfo is not None:
+            raise ValueError("Digest time must be a local wall time.")
+        return value
+
+    @field_validator("weekly_digest_web_url")
+    @classmethod
+    def validate_weekly_digest_web_url(
+        cls, value: AnyHttpUrl | None
+    ) -> AnyHttpUrl | None:
+        if value is not None and (
+            value.scheme != "https"
+            or value.path not in (None, "/")
+            or value.query is not None
+            or value.fragment is not None
+            or value.username is not None
+        ):
+            raise ValueError("Digest web URL must be an HTTPS origin.")
+        return value
+
     notification_group_window: timedelta = Field(
         default=timedelta(minutes=5),
         gt=timedelta(0),

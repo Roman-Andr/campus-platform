@@ -17,7 +17,11 @@ from campus.core.i18n import N_, translate
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
 from campus.modules.identity import Session
-from campus.modules.notifications.events import IMPORTANT_TYPES, SAVED_SEARCH_MATCHES
+from campus.modules.notifications.events import (
+    IMPORTANT_TYPES,
+    SAVED_SEARCH_MATCHES,
+    WEEKLY_DIGEST,
+)
 from campus.modules.notifications.models import (
     GroupedEvent,
     Inbox,
@@ -74,6 +78,8 @@ NOTIFICATION_TYPES = frozenset(
     }
 )
 
+IN_APP_ONLY_TYPES = frozenset({WEEKLY_DIGEST})
+
 GROUP_RELEASE = "notifications.release_group"
 GROUPED_MESSAGES = N_("New chat messages: {count}")
 GROUPED_UPDATES = N_("Updates for this item: {count}")
@@ -107,7 +113,7 @@ validators: dict[str, EventValidator] = {}
 
 def register_validator(kind: str) -> Callable[[EventValidator], EventValidator]:
     """Let a producer recheck a mutable source before saving a notification."""
-    if kind not in NOTIFICATION_TYPES:
+    if kind not in NOTIFICATION_TYPES | IN_APP_ONLY_TYPES:
         raise ValueError(f"Unknown notification type: {kind}")
 
     def decorator(validator: EventValidator) -> EventValidator:
@@ -256,7 +262,7 @@ async def release_group(session: AsyncSession, job: JobInfo) -> None:
 @source_consumers.register_handler("inbox")
 async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
     event = NotificationEvent.model_validate(job.payload)
-    if event.type not in NOTIFICATION_TYPES:
+    if event.type not in NOTIFICATION_TYPES | IN_APP_ONLY_TYPES:
         raise ValueError(f"Unknown notification type: {event.type}")
     validator = validators.get(event.type)
     if validator is not None and not await validator(session, event):
@@ -347,8 +353,11 @@ def register_channel(
             )
             if notification is None:
                 return
-            if not in_app and not await external_delivery_allowed(
-                session, notification, browser=browser
+            if not in_app and (
+                notification.type in IN_APP_ONLY_TYPES
+                or not await external_delivery_allowed(
+                    session, notification, browser=browser
+                )
             ):
                 return
             if cross_border:
