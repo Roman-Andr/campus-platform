@@ -395,6 +395,10 @@ jobs:
           key="$(openssl rand -hex 32)"
           echo "::add-mask::$key"
           echo "CAMPUS_AUTH_SECRET_KEY=$key" >> "$GITHUB_ENV"
+      - name: Configure a test Android App Links certificate fingerprint
+        run: |
+          fingerprint="$(printf 'A5:%.0s' {1..31})A5"
+          echo "CAMPUS_ANDROID_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
       - name: Serve bundles through Caddy
         run: |
           cp -a ../app/build/web/. web/student/
