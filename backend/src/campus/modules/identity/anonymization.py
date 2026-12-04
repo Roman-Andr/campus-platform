@@ -19,6 +19,7 @@ from campus.modules.identity.models import (
     SecondFactor,
     Session,
     SignInCode,
+    TelegramBotChallenge,
     TelegramLink,
     User,
     UserEmail,
@@ -62,6 +63,7 @@ async def erase_identity(
         NameChange,
         RecoveryCode,
         SecondFactor,
+        TelegramBotChallenge,
         TelegramLink,
         Affiliation,
     ):

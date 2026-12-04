@@ -274,11 +274,17 @@ enum ProblemCodeValue {
   signInCodeExpired("sign_in_code_expired"),
   signInCodeInvalid("sign_in_code_invalid"),
   telegramAccountUnlinked("telegram_account_unlinked"),
+  telegramBotConnected("telegram_bot_connected"),
+  telegramBotConsentRequired("telegram_bot_consent_required"),
+  telegramBotDisabled("telegram_bot_disabled"),
+  telegramBotLinkInvalid("telegram_bot_link_invalid"),
   telegramLaunchExpired("telegram_launch_expired"),
   telegramLaunchInvalid("telegram_launch_invalid"),
   telegramLaunchReplayed("telegram_launch_replayed"),
   telegramLinkConflict("telegram_link_conflict"),
   telegramSignInDisabled("telegram_sign_in_disabled"),
+  telegramWebhookTemporaryFailure("telegram_webhook_temporary_failure"),
+  telegramWebhookUnauthorized("telegram_webhook_unauthorized"),
   trustThreshold("trust_threshold"),
   unauthorized("unauthorized"),
   validationFailed("validation_failed"),
@@ -1039,6 +1045,18 @@ sealed class ProblemCode {
   static const telegramAccountUnlinked = ProblemCodeKnown(
     ProblemCodeValue.telegramAccountUnlinked,
   );
+  static const telegramBotConnected = ProblemCodeKnown(
+    ProblemCodeValue.telegramBotConnected,
+  );
+  static const telegramBotConsentRequired = ProblemCodeKnown(
+    ProblemCodeValue.telegramBotConsentRequired,
+  );
+  static const telegramBotDisabled = ProblemCodeKnown(
+    ProblemCodeValue.telegramBotDisabled,
+  );
+  static const telegramBotLinkInvalid = ProblemCodeKnown(
+    ProblemCodeValue.telegramBotLinkInvalid,
+  );
   static const telegramLaunchExpired = ProblemCodeKnown(
     ProblemCodeValue.telegramLaunchExpired,
   );
@@ -1053,6 +1071,12 @@ sealed class ProblemCode {
   );
   static const telegramSignInDisabled = ProblemCodeKnown(
     ProblemCodeValue.telegramSignInDisabled,
+  );
+  static const telegramWebhookTemporaryFailure = ProblemCodeKnown(
+    ProblemCodeValue.telegramWebhookTemporaryFailure,
+  );
+  static const telegramWebhookUnauthorized = ProblemCodeKnown(
+    ProblemCodeValue.telegramWebhookUnauthorized,
   );
   static const trustThreshold = ProblemCodeKnown(
     ProblemCodeValue.trustThreshold,

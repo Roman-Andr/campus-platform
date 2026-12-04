@@ -6354,68 +6354,128 @@
   "@communityClubEvent": {"description": "Create a tagged club event."},
   "communityNoEditableClubs": "У вас нет клубов, где вы можете редактировать публикации.",
   "@communityNoEditableClubs": {"description": "Empty editable club list."},
+  "telegramBotTitle": "Уведомления в Telegram",
+  "@telegramBotTitle": {
+    "description": "telegramBotTitle"
+  },
+  "telegramBotConnected": "Подключены",
+  "@telegramBotConnected": {
+    "description": "telegramBotConnected"
+  },
+  "telegramBotDisconnected": "Подключите бота, чтобы получать уведомления в Telegram.",
+  "@telegramBotDisconnected": {
+    "description": "telegramBotDisconnected"
+  },
+  "telegramBotPaused": "Доставка приостановлена",
+  "@telegramBotPaused": {
+    "description": "telegramBotPaused"
+  },
+  "telegramBotConsentRequired": "Разрешите трансграничную передачу данных, чтобы подключить бота.",
+  "@telegramBotConsentRequired": {
+    "description": "telegramBotConsentRequired"
+  },
+  "telegramBotConnect": "Подключить Telegram-бота",
+  "@telegramBotConnect": {
+    "description": "telegramBotConnect"
+  },
+  "telegramBotDisconnect": "Отключить бота",
+  "@telegramBotDisconnect": {
+    "description": "telegramBotDisconnect"
+  },
+  "telegramBotNewLink": "Получить новую ссылку",
+  "@telegramBotNewLink": {
+    "description": "telegramBotNewLink"
+  },
+  "telegramBotConsentSettings": "Настройки согласий",
+  "@telegramBotConsentSettings": {
+    "description": "telegramBotConsentSettings"
+  },
+  "telegramBotOpen": "Открыть в Telegram",
+  "@telegramBotOpen": {
+    "description": "telegramBotOpen"
+  },
+  "telegramBotOpenFailed": "Не удалось открыть Telegram. Попробуйте ещё раз.",
+  "@telegramBotOpenFailed": {
+    "description": "telegramBotOpenFailed"
+  },
+  "telegramBotRefresh": "Проверить подключение",
+  "@telegramBotRefresh": {
+    "description": "telegramBotRefresh"
+  },
+  "telegramBotCode": "Код от бота",
+  "@telegramBotCode": {
+    "description": "telegramBotCode"
+  },
+  "telegramBotConfirm": "Подтвердить подключение",
+  "@telegramBotConfirm": {
+    "description": "telegramBotConfirm"
+  },
+  "telegramBotInvalidCode": "Код подключения неверен или просрочен.",
+  "@telegramBotInvalidCode": {
+    "description": "telegramBotInvalidCode"
+  },
   "forumTitle": "Форум",
-  "@forumTitle": { "description": "Forum interface text." },
+  "@forumTitle": {"description": "Forum interface text."},
   "forumSearch": "Поиск по обсуждениям",
-  "@forumSearch": { "description": "Forum interface text." },
+  "@forumSearch": {"description": "Forum interface text."},
   "forumEmptySections": "Нет доступных разделов",
-  "@forumEmptySections": { "description": "Forum interface text." },
+  "@forumEmptySections": {"description": "Forum interface text."},
   "forumEmptyTopics": "Темы не найдены",
-  "@forumEmptyTopics": { "description": "Forum interface text." },
+  "@forumEmptyTopics": {"description": "Forum interface text."},
   "forumEmptyReplies": "Пока нет ответов",
-  "@forumEmptyReplies": { "description": "Forum interface text." },
+  "@forumEmptyReplies": {"description": "Forum interface text."},
   "forumNewTopic": "Новая тема",
-  "@forumNewTopic": { "description": "Forum interface text." },
+  "@forumNewTopic": {"description": "Forum interface text."},
   "forumEditTopic": "Изменить тему",
-  "@forumEditTopic": { "description": "Forum interface text." },
+  "@forumEditTopic": {"description": "Forum interface text."},
   "forumTopicTitle": "Заголовок темы",
-  "@forumTopicTitle": { "description": "Forum interface text." },
+  "@forumTopicTitle": {"description": "Forum interface text."},
   "forumText": "Текст",
-  "@forumText": { "description": "Forum interface text." },
+  "@forumText": {"description": "Forum interface text."},
   "forumReplies": "Ответы",
-  "@forumReplies": { "description": "Forum interface text." },
+  "@forumReplies": {"description": "Forum interface text."},
   "forumReply": "Ответить",
-  "@forumReply": { "description": "Forum interface text." },
+  "@forumReply": {"description": "Forum interface text."},
   "forumEditReply": "Изменить ответ",
-  "@forumEditReply": { "description": "Forum interface text." },
+  "@forumEditReply": {"description": "Forum interface text."},
   "forumSolved": "Вопрос решён",
-  "@forumSolved": { "description": "Forum interface text." },
+  "@forumSolved": {"description": "Forum interface text."},
   "forumSolve": "Отметить как решённый",
-  "@forumSolve": { "description": "Forum interface text." },
+  "@forumSolve": {"description": "Forum interface text."},
   "forumUnsolve": "Снять отметку о решении",
-  "@forumUnsolve": { "description": "Forum interface text." },
+  "@forumUnsolve": {"description": "Forum interface text."},
   "forumClosed": "Закрыта",
-  "@forumClosed": { "description": "Forum interface text." },
+  "@forumClosed": {"description": "Forum interface text."},
   "forumClose": "Закрыть тему",
-  "@forumClose": { "description": "Forum interface text." },
+  "@forumClose": {"description": "Forum interface text."},
   "forumReopen": "Открыть тему",
-  "@forumReopen": { "description": "Forum interface text." },
+  "@forumReopen": {"description": "Forum interface text."},
   "forumHidden": "Скрыто модерацией",
-  "@forumHidden": { "description": "Forum interface text." },
+  "@forumHidden": {"description": "Forum interface text."},
   "forumPin": "Закрепить тему",
-  "@forumPin": { "description": "Forum interface text." },
+  "@forumPin": {"description": "Forum interface text."},
   "forumUnpin": "Открепить тему",
-  "@forumUnpin": { "description": "Forum interface text." },
+  "@forumUnpin": {"description": "Forum interface text."},
   "forumPinUntil": "Закрепить до конца дня",
-  "@forumPinUntil": { "description": "Forum interface text." },
+  "@forumPinUntil": {"description": "Forum interface text."},
   "forumPinUntilDate": "Закреплено до {date}",
-  "@forumPinUntilDate": { "placeholders": { "date": { "type": "String" } } },
+  "@forumPinUntilDate": {"placeholders": {"date": {"type": "String"}}},
   "forumReport": "Пожаловаться",
-  "@forumReport": { "description": "Forum interface text." },
+  "@forumReport": {"description": "Forum interface text."},
   "forumConfirmDelete": "Удалить эту запись?",
-  "@forumConfirmDelete": { "description": "Forum interface text." },
+  "@forumConfirmDelete": {"description": "Forum interface text."},
   "forumDeletedReply": "Комментарий удалён",
-  "@forumDeletedReply": { "description": "Forum interface text." },
+  "@forumDeletedReply": {"description": "Forum interface text."},
   "forumQuoteUnavailable": "Комментарий недоступен",
-  "@forumQuoteUnavailable": { "description": "Forum interface text." },
+  "@forumQuoteUnavailable": {"description": "Forum interface text."},
   "forumPreviousPage": "Предыдущая страница",
-  "@forumPreviousPage": { "description": "Forum interface text." },
+  "@forumPreviousPage": {"description": "Forum interface text."},
   "forumNextPage": "Следующая страница",
-  "@forumNextPage": { "description": "Forum interface text." },
+  "@forumNextPage": {"description": "Forum interface text."},
   "forumTopicReplyNotification": "Ответы на ваши темы форума",
-  "@forumTopicReplyNotification": { "description": "Forum interface text." },
+  "@forumTopicReplyNotification": {"description": "Forum interface text."},
   "forumCommentReplyNotification": "Ответы на ваши комментарии на форуме",
-  "@forumCommentReplyNotification": { "description": "Forum interface text." },
+  "@forumCommentReplyNotification": {"description": "Forum interface text."},
   "complaintTargetComment": "Комментарий",
-  "@complaintTargetComment": { "description": "Forum interface text." }
+  "@complaintTargetComment": {"description": "Forum interface text."}
 }
