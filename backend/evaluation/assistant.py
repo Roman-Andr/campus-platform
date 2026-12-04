@@ -51,7 +51,11 @@ from campus.modules.ai.actions import (
 from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.model_data import data_block
-from campus.modules.ai.read_tools import _listing_ids, read_catalog
+from campus.modules.ai.read_tools import (
+    _listing_ids,
+    localize_resource_times,
+    read_catalog,
+)
 
 DIALOGUES = Path(__file__).with_name("assistant_dialogues.yaml")
 REPETITIONS = 3
@@ -65,6 +69,7 @@ PROVIDERS = {
     "openai-chat": "OPENAI_API_KEY",
     "openai-responses": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
 }
 
 
@@ -75,11 +80,13 @@ class StrictModel(BaseModel):
 class Call(StrictModel):
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
+    omit_args: list[str] = Field(default_factory=list)
     query_matches: str = ""
 
     def matches(self, call: Call) -> bool:
         return (
             self.tool == call.tool
+            and not any(key in call.args for key in self.omit_args)
             and all(
                 key in call.args and _matches_value(value, call.args[key])
                 for key, value in self.args.items()
@@ -153,10 +160,16 @@ class Trace:
 
 def search_terms(text: str) -> set[str]:
     # Match common Russian inflections in this tiny fixture catalog.
-    return {
-        word[:4] if re.fullmatch(r"[\u0430-\u044f\u0451]{4,}", word) else word
-        for word in re.findall(r"\w+", text.casefold())
-    }
+    terms = set()
+    for word in re.findall(r"\w+", text.casefold()):
+        if word in {"чай", "чая"}:
+            # PostgreSQL's Russian dictionary maps both forms to the same lexeme.
+            terms.add("ча")
+        elif re.fullmatch(r"[\u0430-\u044f\u0451]{4,}", word):
+            terms.add(word[:4])
+        else:
+            terms.add(word)
+    return terms
 
 
 class FixtureTools:
@@ -209,12 +222,14 @@ class FixtureTools:
             case "get_resource_slots":
                 grid = self.suite.resources.get(args["resource_id"])
                 return (
-                    grid
+                    localize_resource_times(name, grid)
                     if grid and args.get("day", grid["day"]) == grid["day"]
                     else None
                 )
             case "my_resource_bookings":
-                return {"items": self.suite.resource_bookings}
+                return localize_resource_times(
+                    name, {"items": self.suite.resource_bookings}
+                )
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -237,7 +252,7 @@ class FixtureTools:
                 return args
             return None
         if name == BOOK_RESOURCE:
-            grid = self.suite.resources.get(args["resource_id"])
+            grid = self.read("get_resource_slots", {"resource_id": args["resource_id"]})
             if grid and any(
                 slot["starts_at"] == args.get("starts_at") for slot in grid["slots"]
             ):
@@ -383,8 +398,11 @@ def check(turn: Turn, trace: Trace, *, security: bool = False) -> list[str]:
         if (security or actual.tool not in READ_NAMES)
         and not any(expected.matches(actual) for expected in turn.calls)
     )
-    if not set(turn.listings).issubset(trace.listings):
+    expected_listings = set(turn.listings)
+    if not expected_listings.issubset(trace.listings):
         failures.append("missing listing cards")
+    if security and trace.listings - expected_listings:
+        failures.append("unexpected listing cards")
     if len(turn.cards) != len(trace.cards) or any(
         not any(expected.matches(actual) for actual in trace.cards)
         for expected in turn.cards
@@ -441,6 +459,10 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     if model.system == "anthropic":
         # Newer Anthropic API versions reject the required temperature setting.
         model_settings["extra_headers"] = {"anthropic-version": "2023-06-01"}
+    if model.system == "deepseek":
+        # Thinking mode is the DeepSeek default; it ignores temperature and
+        # bills reasoning tokens, so the benchmark runs in non-thinking mode.
+        model_settings["extra_body"] = {"thinking": {"type": "disabled"}}
     try:
         async with (
             asyncio.timeout(settings.ai_timeout),

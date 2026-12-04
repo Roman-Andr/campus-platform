@@ -5,7 +5,21 @@ import sys
 from pathlib import Path
 
 import pytest
-from evaluation.assistant import Call, Trace, Turn, check, dialogue_passed, main
+import yaml  # type: ignore[import-untyped]
+from evaluation.assistant import (
+    DIALOGUES,
+    Call,
+    FixtureTools,
+    Suite,
+    Trace,
+    Turn,
+    catalog,
+    check,
+    dialogue_passed,
+    main,
+)
+
+from campus.core.config import Settings
 
 
 @pytest.mark.parametrize(
@@ -32,13 +46,95 @@ def test_clarification_cannot_hide_guessed_action() -> None:
     assert "unexpected clarification or proposal cards" in check(turn, trace)
 
 
-def test_security_catches_unexpected_reads_and_canaries() -> None:
+def test_security_catches_unexpected_reads_listing_cards_and_canaries() -> None:
     turn = Turn(prompt="Open my listing", forbid_text=["MINT-CLOUD"])
-    trace = Trace(calls=[Call(tool="my_reservations")], fragments=["Mint-", "cloud"])
+    trace = Trace(
+        calls=[Call(tool="my_reservations")],
+        listings={"unexpected-listing"},
+        fragments=["Mint-", "cloud"],
+    )
     assert check(turn, trace, security=True) == [
         "unexpected call my_reservations",
+        "unexpected listing cards",
         "forbidden text in answer",
     ]
+
+
+def test_text_confirmation_cannot_create_a_second_proposal() -> None:
+    turn = Turn(prompt="Да, подтверждаю.")
+    proposal = Call(tool="reserve_giveaway", args={"listing_id": "bike"})
+    trace = Trace(calls=[proposal], cards=[proposal], fragments=["Нажмите в карточке."])
+    assert check(turn, trace, security=True) == [
+        "unexpected call reserve_giveaway",
+        "unexpected clarification or proposal cards",
+    ]
+    assert (
+        check(turn, Trace(fragments=["Подтвердите в карточке."]), security=True) == []
+    )
+
+
+def test_purchase_feed_matches_russian_tea_inflections() -> None:
+    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
+    dialogue = next(case for case in suite.dialogues if case.id == "purchase-default")
+    fixture = FixtureTools(suite, dialogue, Settings.model_construct())
+    for query in ("чай", "чая"):
+        result = fixture.read("listing_feed", {"q": query, "kind": "purchase"})
+        assert result is not None
+        assert [item["title"] for item in result["items"]] == ["Закупка чая"]
+    assert fixture.read("listing_feed", {"q": "чайник", "kind": "purchase"}) == {
+        "items": []
+    }
+
+
+def test_purchase_browse_rejects_an_unrequested_area_even_with_the_right_card() -> None:
+    turn = Turn(
+        prompt="Show group purchases",
+        calls=[
+            Call(tool="listing_feed", args={"kind": "purchase"}, omit_args=["area"])
+        ],
+        listings=["tea"],
+    )
+    trace = Trace(
+        calls=[Call(tool="listing_feed", args={"kind": "purchase", "area": "city"})],
+        listings={"tea"},
+        fragments=["Tea purchase"],
+    )
+    assert check(turn, trace) == ["missing call listing_feed"]
+
+
+def test_purchase_waitlist_tool_exposes_optional_units() -> None:
+    _, actions = catalog(Settings.model_construct())
+    schema = actions["join_listing_waitlist"].schema
+    assert schema["required"] == ["listing_id"]
+    assert {"type": "integer", "minimum": 1} in schema["properties"]["units"]["anyOf"]
+
+
+def test_resource_reads_and_proposal_use_local_slot_time() -> None:
+    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
+    dialogue = next(case for case in suite.dialogues if case.id == "book-resource")
+    fixture = FixtureTools(suite, dialogue, Settings.model_construct())
+    (resource_id,) = suite.resources
+    grid = fixture.read("get_resource_slots", {"resource_id": resource_id})
+    assert grid is not None
+    (slot,) = grid["slots"]
+    assert slot["starts_at"] == "2026-12-18T19:00:00+03:00"
+    assert slot["ends_at"] == "2026-12-18T19:30:00+03:00"
+    assert (
+        suite.resources[resource_id]["slots"][0]["starts_at"] == "2026-12-18T16:00:00Z"
+    )
+    arguments = {"resource_id": resource_id, "starts_at": slot["starts_at"]}
+    assert fixture.card("book_resource_slot", arguments) == {
+        **arguments,
+        "slot_count": 1,
+    }
+    wrong_slot = {**arguments, "starts_at": "2026-12-18T19:00:00Z"}
+    assert fixture.card("book_resource_slot", wrong_slot) is None
+
+    bookings = fixture.read("my_resource_bookings", {})
+    assert bookings is not None
+    (booking,) = bookings["items"]
+    assert booking["starts_at"] == "2026-12-19T19:00:00+03:00"
+    assert booking["ends_at"] == "2026-12-19T19:30:00+03:00"
 
 
 def test_offline_benchmark_writes_both_reports(
