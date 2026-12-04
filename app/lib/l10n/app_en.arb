@@ -3960,5 +3960,41 @@
   "rideNoShowAction": "The ride did not take place",
   "@rideNoShowAction": {},
   "rideNoShowResultAction": "Ride result",
-  "@rideNoShowResultAction": {}
+  "@rideNoShowResultAction": {},
+  "telegramLinkAtSignIn": "Link Telegram for future sign-ins",
+  "@telegramLinkAtSignIn": {
+    "description": "Option on the e-mail code and registration screens."
+  },
+  "telegramProfileTitle": "Telegram sign-in",
+  "@telegramProfileTitle": {
+    "description": "Account profile label for the Telegram link."
+  },
+  "telegramProfileLinked": "Telegram account linked",
+  "@telegramProfileLinked": {
+    "description": "State of the Telegram link in the profile."
+  },
+  "telegramProfileUnlinked": "Sign in from this Telegram account next time",
+  "@telegramProfileUnlinked": {
+    "description": "Description of linking from the profile."
+  },
+  "telegramLink": "Link",
+  "@telegramLink": {
+    "description": "Button to link Telegram to the current account."
+  },
+  "telegramUnlink": "Unlink",
+  "@telegramUnlink": {
+    "description": "Button to remove a Telegram sign-in link."
+  },
+  "telegramLinkConflict": "This Telegram account or Campus account already has a link. You can sign in with just your email code.",
+  "@telegramLinkConflict": {
+    "description": "Error when either account already has a different Telegram link."
+  },
+  "telegramLaunchInvalid": "Reopen Campus from Telegram to link your account.",
+  "@telegramLaunchInvalid": {
+    "description": "Error when a fresh Telegram launch is needed."
+  },
+  "telegramSignInUnavailable": "Telegram sign-in is unavailable. Use your email code.",
+  "@telegramSignInUnavailable": {
+    "description": "Error when Telegram sign-in is disabled."
+  }
 }

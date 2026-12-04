@@ -24,6 +24,8 @@ echo 'Checking application CSP policies'
 student_csp=$(headers "$student/" | awk 'tolower($1) == "content-security-policy:"')
 admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')
 [[ "$student_csp" == *"'wasm-unsafe-eval'"* ]]
+[[ "$student_csp" == *"https://telegram.org/js/telegram-web-app.js"* ]]
+[[ "$admin_csp" != *"telegram.org"* ]]
 [[ "$student_csp" == *"wss://localhost https://storage.localhost"* ]]
 [[ "$student_csp" != *"'unsafe-eval'"* ]]
 [[ "$admin_csp" != *"unsafe-eval"* ]]

@@ -8,6 +8,7 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/telegram/telegram_mini_app.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../account_emails/application/account_emails.dart';
 import '../../affiliations/domain/affiliation.dart';
@@ -25,6 +26,7 @@ import '../application/skills.dart';
 import 'profile_layout.dart';
 import 'profile_photo_editor.dart';
 import 'profile_reputation_section.dart';
+import 'telegram_profile_tile.dart';
 
 /// The signed-in user's own profile, with a way to change it.
 class ProfileScreen extends ConsumerWidget {
@@ -95,6 +97,8 @@ class _ProfileDetails extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final telegram = ref.watch(telegramStatusProvider(user.id)).value;
+    final telegramInitData = ref.watch(telegramMiniAppProvider)?.initData;
     final photo = ref.watch(myPhotoProvider).value;
     final points = ref.watch(myPointsProvider).value;
     final emailConfirmed =
@@ -176,6 +180,14 @@ class _ProfileDetails extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.profileEmails),
             ),
+            if (telegram != null &&
+                (telegram.linked ||
+                    (telegram.enabled && telegramInitData?.isNotEmpty == true)))
+              TelegramProfileTile(
+                userId: user.id,
+                linked: telegram.linked,
+                initData: telegramInitData,
+              ),
             ListTile(
               key: const Key('profile-public-preview'),
               leading: const Icon(Icons.visibility_outlined),
