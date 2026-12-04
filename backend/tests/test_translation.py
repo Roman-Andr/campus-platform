@@ -15,7 +15,6 @@ from sqlalchemy import update
 from campus.core import clock
 from campus.modules.ai import AiGateway
 from campus.modules.ai import gateway as provider
-from campus.modules.chat import ChatMessage
 from campus.modules.identity import Role, RoleAssignment
 from campus.modules.listings import Listing, ListingStatus
 from campus.modules.reputation import Review
@@ -29,6 +28,7 @@ from tests.test_ai_gateway import (
 )
 from tests.test_ai_gateway import offline as offline  # noqa: PLC0414 - pytest fixture
 from tests.test_chat import create_chat, send_message
+from tests.test_chat_message_admin import remove
 from tests.test_listings import auth, borrower, owner, places, publish, request, staff
 from tests.test_moderation_admin import assert_problem
 from tests.test_profile import Account
@@ -116,7 +116,11 @@ async def test_cache_is_versioned_and_gateway_sees_only_masked_data(
         owner,
         "PATCH",
         f"/{listing['id']}",
-        {"version": listing["version"], "description": "New source"},
+        {
+            "version": listing["version"],
+            "title": listing["title"],
+            "description": "New source",
+        },
     )
     assert edited.status_code == 200, edited.text
     assert (await translate(borrower, listing["id"])).json() == {"text": "Перевод"}
@@ -178,12 +182,8 @@ async def test_hidden_listing_and_foreign_chat_are_never_read_from_cache(
     )
     await db.commit()
     assert_problem(await translate(staff, message_id, "chat_message"), 404, "not_found")
-    await db.execute(
-        update(ChatMessage)
-        .where(ChatMessage.id == UUID(message_id))
-        .values(deleted_at=clock.now(), text="")
-    )
-    await db.commit()
+    deleted = await remove(owner, chat.json()["id"], UUID(message_id))
+    assert deleted.status_code == 204, deleted.text
     assert_problem(
         await translate(borrower, message_id, "chat_message"), 404, "not_found"
     )
