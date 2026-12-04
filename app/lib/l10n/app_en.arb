@@ -3805,5 +3805,16 @@
   "pointsEntryReceived": "Points received",
   "pointsEntrySent": "Points transferred",
   "pointsEntryDelete": "Account balance cleared",
-  "pointsEntryOther": "Point operation"
+  "pointsEntryOther": "Point operation",
+  "calendarSubscriptionTitle": "Calendar subscription",
+  "calendarSubscriptionHelp": "Add the link to your calendar to receive schedule changes and cancellations. Anyone with the link can see your schedule. Replacing the link disables the previous one.",
+  "calendarSubscriptionActive": "Subscription active",
+  "calendarSubscriptionDisabled": "Subscription off",
+  "calendarLinkUnavailable": "Replace the link to make it available on this device.",
+  "calendarCreateLink": "Create link",
+  "calendarReplaceLink": "Replace link",
+  "calendarCopyLink": "Copy link",
+  "calendarDisableLink": "Disable subscription",
+  "calendarLinkCopied": "Calendar link copied",
+  "calendarAdd": "Add to calendar"
 }

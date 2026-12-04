@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -27,6 +28,18 @@ from campus.core import clock
 from campus.core.db import Base, Entity, LocalizedName
 from campus.modules.identity import User
 from campus.modules.university import City, ReferenceVersion
+
+
+class CalendarFeed(Base):
+    """The current subscription credential for an account."""
+
+    __tablename__ = "listing_calendar_feed"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    token_digest: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
+    generation: Mapped[UUID]
 
 
 class ListingStatus(StrEnum):

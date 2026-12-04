@@ -6156,4 +6156,39 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pointsEntryOther => 'Операция с баллами';
+
+  @override
+  String get calendarSubscriptionTitle => 'Подписка на календарь';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.';
+
+  @override
+  String get calendarSubscriptionActive => 'Подписка включена';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Подписка отключена';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Перевыпустите ссылку, чтобы она была доступна на этом устройстве.';
+
+  @override
+  String get calendarCreateLink => 'Создать ссылку';
+
+  @override
+  String get calendarReplaceLink => 'Перевыпустить ссылку';
+
+  @override
+  String get calendarCopyLink => 'Копировать ссылку';
+
+  @override
+  String get calendarDisableLink => 'Отключить подписку';
+
+  @override
+  String get calendarLinkCopied => 'Ссылка на календарь скопирована';
+
+  @override
+  String get calendarAdd => 'Добавить в календарь';
 }

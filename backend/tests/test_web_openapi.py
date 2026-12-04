@@ -57,7 +57,7 @@ def test_every_mutating_operation_requires_idempotency_key(app: FastAPI) -> None
         assert key["schema"]["format"] == "uuid"
 
 
-def test_every_api_operation_documents_client_headers_and_426(app: FastAPI) -> None:
+def test_api_operations_document_client_version_policy(app: FastAPI) -> None:
     api_operations = [
         (route, operation)
         for route, _, operation in operations(app)
@@ -65,6 +65,11 @@ def test_every_api_operation_documents_client_headers_and_426(app: FastAPI) -> N
     ]
     for route, operation in api_operations:
         headers = header_parameters(operation)
+        if not route.requires_client_headers:
+            assert "X-Client-Platform" not in headers, route.path
+            assert "X-Client-Version" not in headers, route.path
+            assert "426" not in operation["responses"], route.path
+            continue
         assert headers["X-Client-Platform"]["required"] is True, route.path
         assert headers["X-Client-Version"]["required"] is True, route.path
         assert "426" in operation["responses"], route.path
