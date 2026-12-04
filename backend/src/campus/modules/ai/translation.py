@@ -12,14 +12,11 @@ from campus.core.config import Settings
 from campus.core.web import DbSession, Principal, ProblemError
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.ai.gateway import AiGateway
-from campus.modules.ai.policy import policy_row
 from campus.modules.ai.problems import (
     AI_CONSENT_REQUIRED,
-    AI_QUOTA_EXCEEDED,
     AI_UNAVAILABLE,
 )
 from campus.modules.ai.provider_health import TextProviderHealth
-from campus.modules.ai.usage import AiUsage
 from campus.modules.identity import ai_provider_allowed
 
 
@@ -50,27 +47,6 @@ class TranslationOutput(BaseModel):
 
 
 _LANGUAGES = {"en": "English", "ru": "Russian"}
-
-
-async def check_translation_available(
-    session: DbSession,
-    user_id: UUID,
-    settings: Settings,
-    usage: AiUsage,
-    health: TextProviderHealth,
-) -> None:
-    if not settings.ai_model.strip() or not (await policy_row(session)).enabled:
-        raise ProblemError(AI_UNAVAILABLE)
-    if not await ai_provider_allowed(session, user_id):
-        raise ProblemError(AI_CONSENT_REQUIRED)
-    if not min(
-        usage.daily_requests_remaining,
-        usage.daily_tokens_remaining,
-        usage.monthly_chat_tokens_remaining,
-    ):
-        raise ProblemError(AI_QUOTA_EXCEEDED)
-    if not await health.available():
-        raise ProblemError(AI_UNAVAILABLE)
 
 
 async def _source_text(

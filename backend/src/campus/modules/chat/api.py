@@ -29,7 +29,7 @@ from campus.core.web import (
     sort_by,
 )
 from campus.core.web.problems import NOT_FOUND, request_locale
-from campus.modules.chat.groups import organizer_id
+from campus.modules.chat.groups import organizer_id, require_group, set_summary_enabled
 from campus.modules.chat.models import (
     GROUP_CHATS,
     Chat,
@@ -58,7 +58,7 @@ from campus.modules.chat.service import (
     require_membership,
 )
 from campus.modules.files import File, expire_later, locked_file
-from campus.modules.identity import User
+from campus.modules.identity import FORBIDDEN, User
 from campus.modules.listings import Listing
 
 router = api_router(
@@ -197,6 +197,11 @@ class ChatReadOutput(BaseModel):
     )
 
 
+class ChatSummarySettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
 class ChatOutput(BaseModel):
     id: UUID
     kind: str
@@ -213,6 +218,8 @@ class ChatOutput(BaseModel):
     created_at: Instant
     updated_at: Instant
     participants: list[ParticipantOutput]
+    summary_enabled: bool = False
+    summary_changed_at: Instant | None = None
     last_message: MessageOutput | None = None
     read_state: ChatReadOutput = Field(
         default_factory=lambda: ChatReadOutput(last_read_sequence=0, unread_count=0),
@@ -413,6 +420,8 @@ def chat_output(  # noqa: PLR0913 - one field per part of the answer
         interaction_id=chat.interaction_id,
         listing_title=listing_title,
         organizer_id=organizer,
+        summary_enabled=chat.summary_enabled,
+        summary_changed_at=chat.summary_changed_at,
         created_at=chat.created_at,
         updated_at=chat.updated_at,
         participants=participants,
@@ -758,6 +767,30 @@ async def read_chat(
     )
     response.headers["Cache-Control"] = "private, no-store"
     return output
+
+
+@router.put(
+    "/{chat_id}/summary-settings",
+    responses={
+        403: {
+            "model": Problem,
+            "description": "Only the organizer can change AI summaries",
+        }
+    },
+)
+async def update_chat_summary_settings(
+    chat_id: UUID,
+    data: ChatSummarySettings,
+    session: DbSession,
+    principal: CurrentUser,
+) -> ChatSummarySettings:
+    """Enable or disable AI summaries as the organizer of a group chat."""
+    chat = await require_membership(session, chat_id, principal.user_id, lock=True)
+    require_group(chat)
+    if await organizer_id(session, chat) != principal.user_id:
+        raise ProblemError(FORBIDDEN)
+    set_summary_enabled(session, chat, data.enabled)
+    return data
 
 
 @router.get("/{chat_id}/members")

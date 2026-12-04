@@ -22,6 +22,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
+from campus.core.i18n import N_
+from campus.core.outbox import add_message
+from campus.core.web import ProblemError, ProblemType
 from campus.modules.chat.membership import revoke_membership_access
 from campus.modules.chat.models import (
     GROUP_CHAT_KINDS,
@@ -31,6 +34,29 @@ from campus.modules.chat.models import (
 )
 from campus.modules.listings import Interaction, InteractionStatus, Listing
 from campus.modules.realtime import grant_chat_access
+
+SUMMARY_TOPIC = "chat.summary_settings"
+SUMMARY_UNAVAILABLE = ProblemType(
+    "chat-summary-unavailable", 409, N_("AI summary is unavailable in this chat")
+)
+
+
+def require_group(chat: Chat) -> None:
+    if chat.kind not in GROUP_CHATS:
+        raise ProblemError(SUMMARY_UNAVAILABLE)
+
+
+def set_summary_enabled(session: AsyncSession, chat: Chat, enabled: bool) -> None:
+    """Update chat metadata and publish a wakeup in the same transaction."""
+    if chat.summary_enabled == enabled:
+        return
+    chat.summary_enabled = enabled
+    chat.summary_changed_at = clock.now()
+    add_message(
+        session,
+        SUMMARY_TOPIC,
+        {"action": "summary_settings", "chat_id": str(chat.id)},
+    )
 
 
 async def group_chat_of(

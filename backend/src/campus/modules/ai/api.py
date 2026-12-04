@@ -15,24 +15,24 @@ from campus.core.web import (
 )
 from campus.modules.ai.gateway import AiGateway
 from campus.modules.ai.problems import AI_UNAVAILABLE
-from campus.modules.ai.provider_health import TextProviderHealth
+from campus.modules.ai.provider_health import TextProviderHealth, check_text_available
+from campus.modules.ai.summaries import SummaryOutput, SummaryRequest, SummaryService
 from campus.modules.ai.translation import (
     TranslationOutput,
     TranslationRequest,
-    check_translation_available,
     translate_object,
 )
 from campus.modules.ai.usage import AiUsage, read_usage
 
 
-class TranslationRoute(ApiRoute):
+class AiReadRoute(ApiRoute):
     """The POST reads user content and only updates the internal cache and quota."""
 
     requires_idempotency_key = False
 
 
 router = api_router(tags=["AI"])
-translation_router = APIRouter(route_class=TranslationRoute)
+ai_read_router = APIRouter(route_class=AiReadRoute)
 
 
 @router.get("/me/ai/usage")
@@ -47,7 +47,7 @@ async def get_my_ai_usage(
     settings: Settings = request.app.state.settings
     usage = await read_usage(session, principal.user_id, settings)
     try:
-        await check_translation_available(
+        await check_text_available(
             session,
             principal.user_id,
             settings,
@@ -61,7 +61,7 @@ async def get_my_ai_usage(
     return usage.model_copy(update={"translation_available": available})
 
 
-@translation_router.post(
+@ai_read_router.post(
     "/translations",
     responses={
         403: {
@@ -88,9 +88,7 @@ async def translate_user_text(  # noqa: PLR0913 - request dependencies
     health = TextProviderHealth(redis, settings)
     usage = await read_usage(session, principal.user_id, settings)
     try:
-        await check_translation_available(
-            session, principal.user_id, settings, usage, health
-        )
+        await check_text_available(session, principal.user_id, settings, usage, health)
     except RedisError:
         raise ProblemError(AI_UNAVAILABLE) from None
     gateway = AiGateway(request.app.state.session_factory, settings, text_health=health)
@@ -105,4 +103,33 @@ async def translate_user_text(  # noqa: PLR0913 - request dependencies
     )
 
 
-router.include_router(translation_router)
+@ai_read_router.post(
+    "/discussion-summaries",
+    responses={
+        403: {"model": Problem, "description": "AI provider consent required"},
+        404: {"model": Problem, "description": "Discussion unavailable or empty"},
+        409: {"model": Problem, "description": "Chat summaries unavailable"},
+        429: {"model": Problem, "description": "AI quota exceeded"},
+        503: {"model": Problem, "description": "AI temporarily unavailable"},
+    },
+)
+async def summarize_discussion(  # noqa: PLR0913 - request dependencies
+    *,
+    data: SummaryRequest,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    redis: RedisClient,
+) -> SummaryOutput:
+    """Summarize a visible forum topic or an opted-in group chat."""
+    response.headers["Cache-Control"] = "private, no-store"
+    settings: Settings = request.app.state.settings
+    health = TextProviderHealth(redis, settings)
+    gateway = AiGateway(request.app.state.session_factory, settings, text_health=health)
+    return await SummaryService(settings, redis, gateway, health).summarize(
+        session, principal.user_id, data
+    )
+
+
+router.include_router(ai_read_router)
