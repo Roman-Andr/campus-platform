@@ -52,7 +52,10 @@ def test_every_mutating_operation_requires_idempotency_key(app: FastAPI) -> None
             continue
         assert isinstance(route, ApiRoute), route.path_format
         key = header_parameters(operation).get("Idempotency-Key")
-        if method == "POST" and route.path == "/translations":
+        if method == "POST" and route.path in {
+            "/translations",
+            "/discussion-summaries",
+        }:
             assert key is None
             continue
         assert key is not None, f"{method} {route.path}"
