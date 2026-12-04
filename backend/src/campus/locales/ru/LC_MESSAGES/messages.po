@@ -2109,6 +2109,114 @@ msgstr "Даты выходят за допустимый период дашб�
 msgid "Select one existing dormitory or faculty."
 msgstr "Выберите одно существующее общежитие или факультет."
 
+msgid "AI requests"
+msgstr "Запросы к ИИ"
+
+msgid "Cancellations after acceptance"
+msgstr "Отмены после принятия"
+
+msgid "Case type"
+msgstr "Тип случая"
+
+msgid "Category"
+msgstr "Категория"
+
+msgid "Completed"
+msgstr "Завершено"
+
+msgid "Completions with a meeting"
+msgstr "Завершения со встречей"
+
+msgid "Confirmed action share"
+msgstr "Доля подтверждённых действий"
+
+msgid "Confirmed actions"
+msgstr "Подтверждённые действия"
+
+msgid "DAU"
+msgstr "DAU"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Decisions on own cases"
+msgstr "Решения по своим случаям"
+
+msgid "Estimated cost (USD)"
+msgstr "Оценочная стоимость (USD)"
+
+msgid "Expired action share"
+msgstr "Доля истёкших действий"
+
+msgid "Expired actions"
+msgstr "Истёкшие действия"
+
+msgid "Input tokens"
+msgstr "Входные токены"
+
+msgid "Late cancellations"
+msgstr "Поздние отмены"
+
+msgid "MAU"
+msgstr "MAU"
+
+msgid "Median (h)"
+msgstr "Медиана (ч)"
+
+msgid "New registrations"
+msgstr "Новые регистрации"
+
+msgid "No-shows"
+msgstr "Неявки"
+
+msgid "Offline QR completions"
+msgstr "Завершения по офлайн-QR"
+
+msgid "Open and overdue at period end"
+msgstr "Открыты и просрочены на конец периода"
+
+msgid "Output tokens"
+msgstr "Выходные токены"
+
+msgid "P90 (h)"
+msgstr "P90 (ч)"
+
+msgid "Proposed actions"
+msgstr "Предложенные действия"
+
+msgid "Published"
+msgstr "Опубликовано"
+
+msgid "QR completions"
+msgstr "Завершения по QR"
+
+msgid "QR share of completions with a meeting"
+msgstr "Доля QR среди завершений со встречей"
+
+msgid "Rejected action share"
+msgstr "Доля отклонённых действий"
+
+msgid "Rejected actions"
+msgstr "Отклонённые действия"
+
+msgid "Resolved"
+msgstr "Рассмотрено"
+
+msgid "Resolved late"
+msgstr "Рассмотрено с опозданием"
+
+msgid "Scenario"
+msgstr "Сценарий"
+
+msgid "Target (h)"
+msgstr "Цель (ч)"
+
+msgid "Tokens without a breakdown"
+msgstr "Токены без разбивки"
+
+msgid "WAU"
+msgstr "WAU"
+
 msgid "Too many comments. Try again in a minute."
 msgstr "Слишком много комментариев. Попробуйте через минуту."
 

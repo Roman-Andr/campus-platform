@@ -352,6 +352,7 @@ export const ru: AppMessages = {
     },
     dashboard: {
       title: 'Дашборд статистики',
+      exportCsv: 'Экспорт в CSV',
       start: 'Дата начала',
       end: 'Дата окончания',
       area: 'Область',

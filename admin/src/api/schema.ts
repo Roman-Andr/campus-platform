@@ -50,6 +50,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/dashboard/export/{report}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export Dashboard
+     * @description Download one dashboard aggregate table with headings in Accept-Language.
+     */
+    get: operations['exportAdminDashboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/ai/settings': {
     parameters: {
       query?: never;
@@ -8490,6 +8510,18 @@ export interface components {
       /** Accepted */
       accepted: boolean;
     };
+    /**
+     * DashboardReport
+     * @enum {string}
+     */
+    DashboardReport:
+      | 'activity'
+      | 'scenarios'
+      | 'categories'
+      | 'trust'
+      | 'moderation-daily'
+      | 'moderation-summary'
+      | 'ai';
     /** DashboardReviewSummary */
     DashboardReviewSummary: {
       /**
@@ -14790,6 +14822,94 @@ export interface operations {
         };
       };
       /** @description Invalid date range or area. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  exportAdminDashboard: {
+    parameters: {
+      query?: {
+        start?: string | null;
+        end?: string | null;
+        dormitory_id?: string | null;
+        faculty_id?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        report: components['schemas']['DashboardReport'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          'Content-Disposition'?: string;
+          'Content-Language'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'text/csv': string;
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid report, date range or area. */
       422: {
         headers: {
           [name: string]: unknown;

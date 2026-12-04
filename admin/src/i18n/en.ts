@@ -352,6 +352,7 @@ export const en = {
     },
     dashboard: {
       title: 'Statistics dashboard',
+      exportCsv: 'Export to CSV',
       start: 'Start date',
       end: 'End date',
       area: 'Area',
