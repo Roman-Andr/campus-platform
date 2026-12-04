@@ -83,7 +83,7 @@ void main() {
     final adapter = FakeHttpAdapter()
       ..reply(200, {
         'mode': 'no_answer',
-        'citations': [],
+        'citations': <Object?>[],
         'draft': {'title': 'Library hours?', 'body': 'Library hours?'},
       })
       ..reply(200, {
