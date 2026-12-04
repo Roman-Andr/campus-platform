@@ -59,6 +59,16 @@ final _pageProvider = FutureProvider.autoDispose.family((ref, String id) {
       .getCommunityPage(pageId: id);
 });
 
+final _subscriptionsProvider = FutureProvider.autoDispose.family((
+  ref,
+  String? cursor,
+) {
+  return ref
+      .watch(campusApiProvider)
+      .communityPages
+      .listPageSubscriptions(cursor: cursor);
+});
+
 final _postsProvider = FutureProvider.autoDispose.family((
   ref,
   String id,
@@ -417,6 +427,75 @@ class CommunityScreen extends ConsumerWidget {
   }
 }
 
+class MyPageSubscriptionsScreen extends ConsumerStatefulWidget {
+  const MyPageSubscriptionsScreen({super.key});
+
+  @override
+  ConsumerState<MyPageSubscriptionsScreen> createState() =>
+      _MyPageSubscriptionsScreenState();
+}
+
+class _MyPageSubscriptionsScreenState
+    extends ConsumerState<MyPageSubscriptionsScreen> {
+  final _cursors = <String?>[null];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final request = _subscriptionsProvider(_cursors.last);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.pageSubscriptionsTitle)),
+      body: ref
+          .watch(request)
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) =>
+                _LoadError(error, () => ref.invalidate(request)),
+            data: (page) => RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(request);
+                await ref.read(request.future);
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  if (page.items.isEmpty)
+                    ListTile(title: Text(l.pageSubscriptionsEmpty)),
+                  for (final item in page.items)
+                    ListTile(
+                      title: Text(item.name),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await context.push(
+                          '$communityPath/${Uri.encodeComponent(item.id)}',
+                        );
+                        if (mounted) ref.invalidate(request);
+                      },
+                    ),
+                  if (_cursors.length > 1 || page.nextPage != null)
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        if (_cursors.length > 1)
+                          TextButton(
+                            onPressed: () => setState(_cursors.removeLast),
+                            child: Text(l.pageSubscriptionsPrevious),
+                          ),
+                        if (page.nextPage case final next?)
+                          TextButton(
+                            onPressed: () => setState(() => _cursors.add(next)),
+                            child: Text(l.pageSubscriptionsNext),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+    );
+  }
+}
+
 class _CommunityBody extends ConsumerStatefulWidget {
   const _CommunityBody({required this.page});
   final CommunityPageOutput page;
@@ -442,8 +521,9 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
 
   Future<void> _change(
     String intent,
-    Future<void> Function(Options) send,
-  ) async {
+    Future<void> Function(Options) send, {
+    VoidCallback? onSaved,
+  }) async {
     setState(() {
       _saving = true;
       _error = null;
@@ -451,7 +531,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
     try {
       await send(Options(headers: {'Idempotency-Key': _keys.of(intent)}));
       _keys.done(intent);
-      if (mounted) _refresh();
+      if (mounted) (onSaved ?? _refresh)();
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
@@ -523,6 +603,37 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
               child: CampusPhoto(url: cover.url, cacheKey: 'cover:${cover.id}'),
             ),
           if (page.description.isNotEmpty) Text(page.description),
+          Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l.pageSubscriberCount(page.subscriberCount)),
+              if (page.canSubscribe || page.subscribed)
+                OutlinedButton(
+                  onPressed: _saving
+                      ? null
+                      : () => _change(
+                          page.subscribed ? 'unsubscribe' : 'subscribe',
+                          (options) => page.subscribed
+                              ? api.communityPages.unsubscribeFromPage(
+                                  pageId: id,
+                                  options: options,
+                                )
+                              : api.communityPages.subscribeToPage(
+                                  pageId: id,
+                                  options: options,
+                                ),
+                          onSaved: () {
+                            ref.invalidate(_pageProvider(id));
+                            ref.invalidate(_subscriptionsProvider);
+                          },
+                        ),
+                  child: Text(
+                    page.subscribed ? l.pageSubscribed : l.pageSubscribe,
+                  ),
+                ),
+            ],
+          ),
           if (page.frozen) Text(l.communityFrozen),
           if (page.inactive) Text(l.clubCatalogInactive),
           if (_error case final error?) Text(apiFailureMessage(l, error)),

@@ -20,12 +20,14 @@ from campus.modules.publications.models import (
     Page,
     PageEditor,
     PageKind,
+    PageSubscription,
     PostHideSource,
     PostStatus,
     Publication,
     PublicationComment,
     PublicationVersion,
 )
+from campus.modules.publications.subscriptions import is_page_subscriber
 from campus.modules.publications.tagging import CONFLICT, require_club_editor
 
 __all__ = [
@@ -36,6 +38,7 @@ __all__ = [
     "Page",
     "PageEditor",
     "PageKind",
+    "PageSubscription",
     "PostHideSource",
     "PostStatus",
     "Publication",
@@ -47,6 +50,7 @@ __all__ = [
     "get_comment",
     "get_section",
     "get_topic",
+    "is_page_subscriber",
     "mark_deleted",
     "purge_comments",
     "require_club_editor",
