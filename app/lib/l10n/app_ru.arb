@@ -6598,5 +6598,11 @@
   "chatSummaryEnabledEvent": "В чате включили ИИ-пересказ",
   "@chatSummaryEnabledEvent": {"description": "Событие включения пересказа в чате."},
   "chatSummaryDisabledEvent": "В чате выключили ИИ-пересказ",
-  "@chatSummaryDisabledEvent": {"description": "Событие выключения пересказа в чате."}
+  "@chatSummaryDisabledEvent": {"description": "Событие выключения пересказа в чате."},
+  "@campusSearchField": { "description": "Label of the campus-wide search field." },
+  "campusSearchField": "Поиск по кампусу",
+  "@campusSearchListings": { "description": "Listings scope in general search." },
+  "campusSearchListings": "Объявления",
+  "@campusSearchEmpty": { "description": "Empty result heading in campus-wide search." },
+  "campusSearchEmpty": "Ничего не найдено"
 }
