@@ -96,6 +96,8 @@ async function assertCredentials(response, page, cookie) {
   const body = await response.json();
   assert.equal(typeof body.access_token, 'string');
   assert.ok(!('refresh_token' in body));
+  assert.equal(await response.request().headerValue('origin'), origin);
+  assert.ok(await response.request().headerValue('idempotency-key'));
   assert.ok(!(await response.request().headerValue('authorization')));
   const request = response.request().postDataJSON();
   assert.ok(typeof request.device_id === 'string' && !('refresh_token' in request));

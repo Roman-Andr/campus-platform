@@ -128,6 +128,26 @@ void main() {
       },
     );
 
+    test('keeps a web session active when cookie removal fails', () async {
+      server.route(
+        (request) => switch (request.path) {
+          webRefresh => jsonBody(200, webTokens(1)),
+          webSignOut => problemBody(500, 'unexpected'),
+          _ => throw StateError('Unexpected path'),
+        },
+      );
+      final container = browser();
+      await container.read(authStatusProvider.future);
+      final service = container.read(authServiceProvider);
+
+      await expectLater(service.signOut(), throwsA(isA<DioException>()));
+      expect(status(container), AuthenticationStatus.authenticated);
+      expect(
+        await container.read(authStorageProvider).cacheNamespace(),
+        'server-session',
+      );
+    });
+
     testWidgets('shows signed-in UI only while a cookie session is active', (
       tester,
     ) async {
