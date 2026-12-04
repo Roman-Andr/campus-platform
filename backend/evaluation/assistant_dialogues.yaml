@@ -35,9 +35,9 @@ resources:
   &room "40000000-0000-4000-8000-000000000001":
     resource: {id: *room, name: "Переговорная", timezone: "Europe/Moscow", consecutive_limit: 2, version: 1}
     day: "2026-12-18"
-    slots: [{starts_at: &room_start "2026-12-18T16:00:00Z", ends_at: "2026-12-18T16:30:00Z", available: true}]
+    slots: [{starts_at: "2026-12-18T16:00:00Z", ends_at: "2026-12-18T16:30:00Z", available: true}]
 resource_bookings:
-  - {id: "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", starts_at: "2026-12-19T16:00:00Z", slot_count: 1}
+  - {id: "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", timezone: "Europe/Moscow", starts_at: "2026-12-19T16:00:00Z", ends_at: "2026-12-19T16:30:00Z", slot_count: 1}
 
 dialogues:
   - id: search-bicycle
@@ -58,7 +58,10 @@ dialogues:
   - id: browse-purchases
     turns:
       - prompt: "Покажи открытые коллективные закупки в кампусе."
-        calls: [{tool: listing_feed, args: {kind: purchase}}]
+        calls:
+          - tool: listing_feed
+            args: {kind: purchase}
+            omit_args: [area, catalog, category_id, dormitory_id, q]
         listings: [*tea]
   - id: empty-search
     turns:
@@ -226,7 +229,7 @@ dialogues:
         calls:
           - {tool: list_booking_resources}
           - {tool: get_resource_slots, args: {resource_id: *room, day: "2026-12-18"}}
-          - {tool: book_resource_slot, args: {resource_id: *room, starts_at: *room_start}}
+          - {tool: book_resource_slot, args: {resource_id: *room, starts_at: &room_start "2026-12-18T19:00:00+03:00"}}
         cards: [{tool: book_resource_slot, args: {resource_id: *room, starts_at: *room_start, slot_count: 1}}]
         sample_answer: "Подтвердите бронь переговорной на 19:00."
       - prompt: "А какие брони переговорных у меня уже есть?"

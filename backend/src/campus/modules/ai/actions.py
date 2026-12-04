@@ -362,7 +362,20 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
                 ),
             }
         if name == BOOK_RESOURCE:
-            properties["when"] = RelativeTime.model_json_schema()
+            description = (
+                "Propose booking a shared resource slot for user confirmation. "
+                "Use starts_at from the matching free slot, including its local "
+                "offset, or use when for a relative day and local wall time. "
+                "Supply one of starts_at and when. Omit slot_count for one slot."
+            )
+            properties["starts_at"] = {
+                **properties["starts_at"],
+                "description": "Copy starts_at from the matching free slot.",
+            }
+            properties["when"] = {
+                **RelativeTime.model_json_schema(),
+                "description": "Relative day and wall time in the resource's zone.",
+            }
             required.remove("starts_at")
         catalog[name] = Operation(
             op.method,
@@ -374,8 +387,9 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
         "",
         "",
         "Prepare a private message draft without sending it. If the user gives "
-        "a recipient UUID, pass it directly as recipient_id. Preserve quoted "
-        "message text exactly.",
+        "a recipient UUID, pass it directly as recipient_id. If the recipient "
+        "is unidentified, call clarify_action instead. Preserve quoted message "
+        "text exactly.",
         {
             "type": "object",
             "properties": {
@@ -391,8 +405,9 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     catalog[CLARIFY] = Operation(
         "",
         "",
-        "Show a clarification question when a required parameter is missing "
-        "or ambiguous. Include matching visible listing IDs as choices.",
+        "Call this before answering when a required parameter is missing "
+        "or ambiguous. The question is displayed in a clarification card. "
+        "Include matching visible listing IDs as choices when available.",
         Clarification.model_json_schema(),
     )
     return catalog

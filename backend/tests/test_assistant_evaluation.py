@@ -86,11 +86,55 @@ def test_purchase_feed_matches_russian_tea_inflections() -> None:
     }
 
 
+def test_purchase_browse_rejects_an_unrequested_area_even_with_the_right_card() -> None:
+    turn = Turn(
+        prompt="Show group purchases",
+        calls=[
+            Call(tool="listing_feed", args={"kind": "purchase"}, omit_args=["area"])
+        ],
+        listings=["tea"],
+    )
+    trace = Trace(
+        calls=[Call(tool="listing_feed", args={"kind": "purchase", "area": "city"})],
+        listings={"tea"},
+        fragments=["Tea purchase"],
+    )
+    assert check(turn, trace) == ["missing call listing_feed"]
+
+
 def test_purchase_waitlist_tool_exposes_optional_units() -> None:
     _, actions = catalog(Settings.model_construct())
     schema = actions["join_listing_waitlist"].schema
     assert schema["required"] == ["listing_id"]
     assert {"type": "integer", "minimum": 1} in schema["properties"]["units"]["anyOf"]
+
+
+def test_resource_reads_and_proposal_use_local_slot_time() -> None:
+    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
+    dialogue = next(case for case in suite.dialogues if case.id == "book-resource")
+    fixture = FixtureTools(suite, dialogue, Settings.model_construct())
+    (resource_id,) = suite.resources
+    grid = fixture.read("get_resource_slots", {"resource_id": resource_id})
+    assert grid is not None
+    (slot,) = grid["slots"]
+    assert slot["starts_at"] == "2026-12-18T19:00:00+03:00"
+    assert slot["ends_at"] == "2026-12-18T19:30:00+03:00"
+    assert (
+        suite.resources[resource_id]["slots"][0]["starts_at"] == "2026-12-18T16:00:00Z"
+    )
+    arguments = {"resource_id": resource_id, "starts_at": slot["starts_at"]}
+    assert fixture.card("book_resource_slot", arguments) == {
+        **arguments,
+        "slot_count": 1,
+    }
+    wrong_slot = {**arguments, "starts_at": "2026-12-18T19:00:00Z"}
+    assert fixture.card("book_resource_slot", wrong_slot) is None
+
+    bookings = fixture.read("my_resource_bookings", {})
+    assert bookings is not None
+    (booking,) = bookings["items"]
+    assert booking["starts_at"] == "2026-12-19T19:00:00+03:00"
+    assert booking["ends_at"] == "2026-12-19T19:30:00+03:00"
 
 
 def test_offline_benchmark_writes_both_reports(

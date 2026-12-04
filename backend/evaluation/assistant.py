@@ -51,7 +51,11 @@ from campus.modules.ai.actions import (
 from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.model_data import data_block
-from campus.modules.ai.read_tools import _listing_ids, read_catalog
+from campus.modules.ai.read_tools import (
+    _listing_ids,
+    localize_resource_times,
+    read_catalog,
+)
 
 DIALOGUES = Path(__file__).with_name("assistant_dialogues.yaml")
 REPETITIONS = 3
@@ -76,11 +80,13 @@ class StrictModel(BaseModel):
 class Call(StrictModel):
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
+    omit_args: list[str] = Field(default_factory=list)
     query_matches: str = ""
 
     def matches(self, call: Call) -> bool:
         return (
             self.tool == call.tool
+            and not any(key in call.args for key in self.omit_args)
             and all(
                 key in call.args and _matches_value(value, call.args[key])
                 for key, value in self.args.items()
@@ -214,12 +220,14 @@ class FixtureTools:
             case "get_resource_slots":
                 grid = self.suite.resources.get(args["resource_id"])
                 return (
-                    grid
+                    localize_resource_times(name, grid)
                     if grid and args.get("day", grid["day"]) == grid["day"]
                     else None
                 )
             case "my_resource_bookings":
-                return {"items": self.suite.resource_bookings}
+                return localize_resource_times(
+                    name, {"items": self.suite.resource_bookings}
+                )
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -242,7 +250,7 @@ class FixtureTools:
                 return args
             return None
         if name == BOOK_RESOURCE:
-            grid = self.suite.resources.get(args["resource_id"])
+            grid = self.read("get_resource_slots", {"resource_id": args["resource_id"]})
             if grid and any(
                 slot["starts_at"] == args.get("starts_at") for slot in grid["slots"]
             ):
