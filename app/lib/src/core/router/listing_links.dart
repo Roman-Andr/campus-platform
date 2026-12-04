@@ -11,7 +11,9 @@ class ListingLinks {
     return ListingLinks(
       domain: domain.isNotEmpty
           ? domain
-          : (kIsWeb ? Uri.base.authority : 'campus.romanandr.ru'),
+          : (kIsWeb
+                ? Uri.parse(Uri.base.origin).authority
+                : 'campus.romanandr.ru'),
       telegramApp: bot.isNotEmpty && app.isNotEmpty
           ? Uri.https('t.me', '/$bot/$app')
           : null,
