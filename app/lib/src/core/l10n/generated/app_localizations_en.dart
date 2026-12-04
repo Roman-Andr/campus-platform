@@ -1806,11 +1806,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettingsThisDevice => 'This device';
 
   @override
+  String get notificationSettingsBrowser => 'Browser notifications';
+
+  @override
+  String get notificationSettingsBrowserTypes => 'Browser notification types';
+
+  @override
+  String get notificationSettingsBrowserTypesDescription =>
+      'Choose which enabled types can also appear in a browser.';
+
+  @override
+  String get notificationSettingsBrowserEnable => 'Enable on this browser';
+
+  @override
+  String get notificationSettingsBrowserDisable => 'Disable on this browser';
+
+  @override
+  String get notificationSettingsBrowserBlocked =>
+      'Allow notifications in your browser settings, then return here.';
+
+  @override
+  String get notificationSettingsBrowserUnavailable =>
+      'Browser notifications are unavailable right now.';
+
+  @override
+  String get notificationSettingsBrowserUnsupported =>
+      'This browser cannot receive push here. On iPhone or iPad, open Campus from the Home Screen.';
+
+  @override
+  String get notificationSettingsBrowserFailed =>
+      'Could not update browser notifications.';
+
+  @override
+  String get notificationTrayOpen => 'Open';
+
+  @override
+  String get notificationTrayExit => 'Exit';
+
+  @override
   String get notificationSettingsPushConsent => 'Push notification content';
 
   @override
   String get notificationSettingsPushConsentDescription =>
-      'Without consent to transfer notification text, Android push omits names and message text.';
+      'Without consent to transfer notification text, Android and browser push omit names and message text.';
 
   @override
   String get notificationSettingsMutedChats => 'Muted chats';
@@ -1877,7 +1915,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Choose which types can send Android push. These preferences apply across your account.';
+      'Choose which types can send push and desktop notifications across your account.';
 
   @override
   String get notificationSettingsSave => 'Save changes';

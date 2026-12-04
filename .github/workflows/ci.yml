@@ -393,6 +393,8 @@ jobs:
         run: caddy/check-web.sh
       - name: Check signed-out pages in browsers
         run: node ../admin/e2e/support/check-web-hosting.mjs
+      - name: Check browser notification delivery and click handoff
+        run: node ../admin/e2e/support/check-web-push.mjs
       - name: Report Caddy logs
         if: failure()
         run: docker compose --env-file .env.example -f compose.yaml logs --no-color caddy

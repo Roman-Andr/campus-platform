@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show BrowserContextMenu;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,10 @@ import 'src/core/auth/auth_service.dart';
 import 'src/core/auth/auth_session.dart';
 import 'src/features/chat/application/chat_queue.dart';
 import 'src/features/notifications/application/android_push_runtime.dart';
+import 'src/features/notifications/application/desktop_notification_runtime.dart';
+import 'src/features/notifications/application/web_push_runtime.dart';
+import 'src/features/notifications/data/desktop_notifications.dart';
+import 'src/features/notifications/data/web_push_platform.dart';
 import 'src/features/qr/application/offline_qr_queue.dart';
 import 'src/features/settings/application/settings_controller.dart';
 
@@ -18,11 +24,16 @@ Future<void> main() async {
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
   final package = await PackageInfo.fromPlatform();
   AndroidPushRuntime? push;
+  WebPushRuntime? webPush;
+  DesktopNotificationRuntime? desktop;
   final container = ProviderContainer(
     overrides: [
       clientInfoProvider.overrideWithValue(ClientInfo.current(package)),
+      webPushRuntimeProvider.overrideWith((ref) => webPush),
       beforeSignOutProvider.overrideWithValue(() async {
         await push?.signingOut();
+        await webPush?.signingOut();
+        await desktop?.signingOut();
       }),
     ],
   );
@@ -38,6 +49,11 @@ Future<void> main() async {
   // resumes saved messages and reconnects without opening a chat screen.
   startChatQueueRuntime(container);
   if (supportsOfflineQr) startOfflineQrQueueRuntime(container);
+  if (supportsWebPush) webPush = WebPushRuntime(container)..start();
+  if (supportsDesktopNotifications) {
+    final runtime = desktop = DesktopNotificationRuntime(container);
+    unawaited(runtime.start());
+  }
   runApp(
     UncontrolledProviderScope(container: container, child: const CampusApp()),
   );

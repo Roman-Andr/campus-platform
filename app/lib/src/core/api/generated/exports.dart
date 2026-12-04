@@ -399,6 +399,8 @@ export 'notifications/models/push_token_input.dart';
 export 'notifications/models/quiet_hours.dart';
 export 'notifications/models/read_cursor.dart';
 export 'notifications/models/read_input.dart';
+export 'notifications/models/web_push_config.dart';
+export 'notifications/models/web_push_subscription_input.dart';
 export 'notifications/notifications_client.dart';
 export 'photos/models/file_output.dart';
 export 'photos/models/photo_order.dart';
