@@ -152,10 +152,15 @@ async def test_area_poll_needs_current_membership(  # noqa: PLR0913, PLR0917 - r
         await grant(student, role)
         await confirm_areas(student)
         assert (await call(student, "PUT", path, payload)).status_code == 204
+    change = (
+        {"expires_at": clock.now()}
+        if kind == "dormitory"
+        else {"state": "revoked", "revocation_reason": "Membership ended"}
+    )
     await owner.auth.db.execute(
         update(Affiliation)
         .where(Affiliation.user_id == user_id(owner), Affiliation.kind == kind)
-        .values(expires_at=clock.now())
+        .values(**change)
     )
     await owner.auth.db.commit()
     assert (await call(owner, "PUT", path, payload)).status_code == 403
