@@ -91,8 +91,13 @@ async def test_club_permissions_and_retention(
     path = f"{PAGES}/{page}/posts/{item['id']}"
     assert (await call(staff, "PUT", path, POST)).status_code == 403
     assert (await call(staff, "DELETE", path)).status_code == 403
+    updated = await call(owner, "PUT", path, {"body": "Update", "closed": True})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["closed"] is True
+    other = await post(owner, page)
+    other_path = f"{PAGES}/{page}/posts/{other['id']}"
     assert (
-        await call(owner, "PUT", path, {"body": "Update", "closed": True})
+        await call(borrower, "PUT", other_path, {"body": "Edited"})
     ).status_code == 200
 
     evidence_path = f"{PANEL}/posts/{item['id']}/evidence"
@@ -135,10 +140,13 @@ async def test_club_permissions_and_retention(
             assert await purge_publications(db, auth.settings) == 1
         async with auth.app.state.session_factory() as db:
             assert await db.get(Publication, UUID(item["id"])) is None
+            assert await db.get(Publication, UUID(other["id"])) is not None
             assert (
                 await db.scalar(
                     select(PublicationVersion.id).where(
-                        PublicationVersion.publication_id == UUID(item["id"])
+                        PublicationVersion.publication_id.in_(
+                            [UUID(item["id"]), UUID(other["id"])]
+                        )
                     )
                 )
                 is None
@@ -207,6 +215,38 @@ async def test_successor_freeze_and_forced_transfer(
     await post(other, empty)
 
 
+async def test_panel_club_management_permissions(
+    owner: Account,
+    borrower: Account,
+    administrator: Account,
+    moderator: Account,
+) -> None:
+    page = await club(owner)
+    owner_page = await club(owner)
+    assert (await call(owner, "DELETE", f"{PAGES}/{owner_page}")).status_code == 204
+    assert (await call(owner, "GET", f"{PAGES}/{owner_page}")).status_code == 404
+    for reviewer in (moderator, administrator):
+        assert await member(owner, page, borrower, "editors") == 204
+        assert await member(reviewer, page, borrower, "editors") == 403
+        assert await member(borrower, page, owner, "transfer") == 403
+        assert (await call(borrower, "DELETE", f"{PAGES}/{page}")).status_code == 403
+        editor_path = f"{PAGES}/{page}/editors/{user_id(borrower)}"
+        assert (await call(borrower, "DELETE", editor_path)).status_code == 403
+        editor = f"{PANEL}/{page}/editors/{user_id(borrower)}"
+        assert (await call(borrower, "DELETE", editor)).status_code == 403
+        assert (await call(reviewer, "DELETE", editor)).status_code == 204
+        assert (
+            await call(borrower, "POST", f"{PAGES}/{page}/posts", POST)
+        ).status_code == 403
+
+    target = {"user_id": str(user_id(borrower))}
+    transfer = f"{PANEL}/{page}/transfer"
+    assert (await call(owner, "PUT", transfer, target)).status_code == 403
+    assert (await call(administrator, "PUT", transfer, target)).status_code == 204
+    assert (await call(owner, "DELETE", f"{PAGES}/{page}")).status_code == 403
+    assert (await call(administrator, "DELETE", f"{PANEL}/{page}")).status_code == 204
+
+
 @pytest.mark.parametrize("kind", ["dormitory", "faculty"])
 async def test_area_page_role_and_scope(  # noqa: PLR0913, PLR0917 - role fixtures
     administrator: Account,
@@ -234,6 +274,12 @@ async def test_area_page_role_and_scope(  # noqa: PLR0913, PLR0917 - role fixtur
     ).status_code == 403
     item = await post(administrator, page)
     assert item["page_name"] == "Official notices"
+    path = f"{PAGES}/{page}/posts/{item['id']}"
+    assert (await call(moderator, "PUT", path, POST)).status_code == 403
+    assert (await call(moderator, "DELETE", path)).status_code == 403
+    scope_status = 200 if kind == "dormitory" else 403
+    assert (await call(owner, "PUT", path, POST)).status_code == scope_status
+    assert (await call(administrator, "PUT", path, POST)).status_code == 200
     hide = f"/api/v1/moderation/content/publication/{item['id']}/hide"
     assert (
         await call(borrower, "POST", hide, {"reason": "Check this"})
@@ -244,6 +290,13 @@ async def test_area_page_role_and_scope(  # noqa: PLR0913, PLR0917 - role fixtur
         read = await call(administrator, "GET", f"{PAGES}/{page}/posts")
         hidden = next(post for post in read.json()["items"] if post["id"] == item["id"])
         assert hidden["hide_source"] == "headman"
+        assert (await call(administrator, "PUT", path, POST)).status_code == 409
+        assert (await call(owner, "POST", hide, {"reason": "Again"})).status_code == 409
+        assert (await call(owner, "DELETE", path)).status_code == 204
+        assert (await call(owner, "POST", hide, {"reason": "Again"})).status_code == 409
+    else:
+        assert (await call(owner, "DELETE", path)).status_code == 403
+        assert (await call(administrator, "DELETE", path)).status_code == 204
 
 
 async def test_reports_hide_and_restore_page_posts(
