@@ -6489,4 +6489,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String skillMatchesWants(String skills) {
     return 'Wants to learn: $skills';
   }
+
+  @override
+  String get profileBadges => 'Badges';
+
+  @override
+  String get profileBadgeProgress => 'Progress toward other badges';
+
+  @override
+  String profileBadgeCount(int current, int target) {
+    return '$current of $target';
+  }
+
+  @override
+  String get profileBadgeBlockedByNoShows =>
+      'A counted no-show prevents this award.';
+
+  @override
+  String get notificationTypeBadgeAwarded => 'Badge earned';
 }

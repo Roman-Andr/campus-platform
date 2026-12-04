@@ -6153,5 +6153,33 @@
         "type": "String"
       }
     }
+  },
+  "profileBadges": "Бейджи",
+  "@profileBadges": {
+    "description": "Heading of the badge section of a profile."
+  },
+  "profileBadgeProgress": "Прогресс по другим бейджам",
+  "@profileBadgeProgress": {
+    "description": "Label that expands progress toward badge awards."
+  },
+  "profileBadgeCount": "{current} из {target}",
+  "@profileBadgeCount": {
+    "description": "Number of completed activities toward a badge.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "profileBadgeBlockedByNoShows": "Засчитанная неявка мешает получить бейдж.",
+  "@profileBadgeBlockedByNoShows": {
+    "description": "Reason why the Reliable badge is unavailable."
+  },
+  "notificationTypeBadgeAwarded": "Получение бейджа",
+  "@notificationTypeBadgeAwarded": {
+    "description": "Label of the badge award notification type."
   }
 }

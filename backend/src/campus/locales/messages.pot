@@ -1921,3 +1921,6 @@ msgstr ""
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr ""
+
+msgid "You earned a badge."
+msgstr ""

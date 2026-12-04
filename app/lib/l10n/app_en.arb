@@ -4042,5 +4042,33 @@
         "type": "String"
       }
     }
+  },
+  "profileBadges": "Badges",
+  "@profileBadges": {
+    "description": "Heading of the badge section of a profile."
+  },
+  "profileBadgeProgress": "Progress toward other badges",
+  "@profileBadgeProgress": {
+    "description": "Label that expands progress toward badge awards."
+  },
+  "profileBadgeCount": "{current} of {target}",
+  "profileBadgeBlockedByNoShows": "A counted no-show prevents this award.",
+  "@profileBadgeBlockedByNoShows": {
+    "description": "Reason why the Reliable badge is unavailable."
+  },
+  "notificationTypeBadgeAwarded": "Badge earned",
+  "@notificationTypeBadgeAwarded": {
+    "description": "Label of the badge award notification type."
+  },
+  "@profileBadgeCount": {
+    "description": "Number of completed activities toward a badge.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
   }
 }

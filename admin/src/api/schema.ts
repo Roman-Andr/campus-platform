@@ -6472,6 +6472,39 @@ export interface components {
       /** Request Id */
       request_id: string | null;
     };
+    /** BadgeOutput */
+    BadgeOutput: {
+      /** Code */
+      code: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string;
+      /**
+       * Awarded At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      awarded_at: string;
+    };
+    /** BadgeProgressOutput */
+    BadgeProgressOutput: {
+      /** Code */
+      code: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string;
+      /** Current */
+      current: number;
+      /** Target */
+      target: number;
+      /**
+       * Blocked By No Shows
+       * @default false
+       */
+      blocked_by_no_shows: boolean;
+    };
     /** BlockInput */
     BlockInput: {
       /**
@@ -11294,6 +11327,13 @@ export interface components {
       /** @description Empty on a limited profile. */
       skills: components['schemas']['SkillsOutput'] | null;
       reputation: components['schemas']['ProfileReputationOutput'];
+      /** Badges */
+      badges?: components['schemas']['BadgeOutput'][];
+      /**
+       * Badge Progress
+       * @description Only populated for the profile owner.
+       */
+      badge_progress?: components['schemas']['BadgeProgressOutput'][];
       /** @description Dormitory, faculty and course; empty when hidden by the privacy settings, not filled in yet or on a limited profile. */
       details: components['schemas']['ProfileDetailsOutput'] | null;
       /**

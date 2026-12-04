@@ -16,6 +16,7 @@ import '../../affiliations/presentation/headman_affiliations.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
+import '../../profile/presentation/profile_badges_section.dart';
 import '../../profile/presentation/profile_layout.dart';
 import '../../profile/presentation/reputation_rating.dart';
 import '../../reviews/domain/review.dart';
@@ -148,6 +149,8 @@ class _ProfileView extends StatelessWidget {
           ),
         ],
         _Reputation(profile),
+        if (profile.badges.isNotEmpty)
+          ProfileBadgesSection(badges: profile.badges),
         HeadmanAffiliations(userId: profile.id),
       ],
     );

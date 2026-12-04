@@ -6489,4 +6489,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String skillMatchesWants(String skills) {
     return 'Хочет научиться: $skills';
   }
+
+  @override
+  String get profileBadges => 'Бейджи';
+
+  @override
+  String get profileBadgeProgress => 'Прогресс по другим бейджам';
+
+  @override
+  String profileBadgeCount(int current, int target) {
+    return '$current из $target';
+  }
+
+  @override
+  String get profileBadgeBlockedByNoShows =>
+      'Засчитанная неявка мешает получить бейдж.';
+
+  @override
+  String get notificationTypeBadgeAwarded => 'Получение бейджа';
 }

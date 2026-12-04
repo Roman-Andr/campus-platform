@@ -510,3 +510,27 @@ class ProfileAggregate(Entity):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
     computed_at: Mapped[datetime]
+
+
+class BadgeDefinition(Base):
+    """The fixed bilingual badge catalog seeded by Alembic."""
+
+    __tablename__ = "reputation_badge"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name_en: Mapped[str] = mapped_column(Text)
+    name_ru: Mapped[str] = mapped_column(Text)
+    description_en: Mapped[str] = mapped_column(Text)
+    description_ru: Mapped[str] = mapped_column(Text)
+
+
+class UserBadge(Base):
+    __tablename__ = "reputation_user_badge"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    badge_code: Mapped[str] = mapped_column(
+        ForeignKey("reputation_badge.code"), primary_key=True
+    )
+    awarded_at: Mapped[datetime]
