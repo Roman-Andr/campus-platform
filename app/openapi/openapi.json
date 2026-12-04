@@ -70133,7 +70133,7 @@
           },
           "can": {
             "items": {
-              "$ref": "#/components/schemas/SkillTagOutput"
+              "$ref": "#/components/schemas/SkillMatchTagOutput"
             },
             "type": "array",
             "title": "Can",
@@ -70141,7 +70141,7 @@
           },
           "wants": {
             "items": {
-              "$ref": "#/components/schemas/SkillTagOutput"
+              "$ref": "#/components/schemas/SkillMatchTagOutput"
             },
             "type": "array",
             "title": "Wants",
@@ -70158,6 +70158,45 @@
           "wants"
         ],
         "title": "SkillMatchOutput"
+      },
+      "SkillMatchTagOutput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "guitar"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "In the request language.",
+            "examples": [
+              "Guitar"
+            ]
+          },
+          "viewer_tag_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Viewer Tag Name",
+            "description": "The localized name of the viewer's corresponding tag for a semantic match. Null for an exact match."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "SkillMatchTagOutput"
       },
       "SkillTagList": {
         "properties": {

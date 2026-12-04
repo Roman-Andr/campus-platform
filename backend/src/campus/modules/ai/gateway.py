@@ -51,7 +51,7 @@ from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import MemberReads, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
-from campus.modules.identity import ai_provider_allowed, lock_consent_state
+from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +194,19 @@ class AiGateway:
             user_id, _Embed(text, input_type, model, provider_timeout, deadline)
         )
 
+    async def embed_skill_tag(self, tag: SkillTag) -> Embedding:
+        """Index one shared reference label using the service embedding budget."""
+        return await self._call(
+            None,
+            _Embed(
+                f"{tag.name_ru}\n{tag.name_en}",
+                "document",
+                None,
+                self._settings.skill_embedding_timeout,
+                None,
+            ),
+        )
+
     async def _check_consent(self, session: AsyncSession, user_id: UUID) -> None:
         await lock_consent_state(session, user_id, shared=True)
         if not await ai_provider_allowed(session, user_id):
@@ -203,9 +216,11 @@ class AiGateway:
     async def _call(self, user_id: UUID, call: _Text) -> str: ...
 
     @overload
-    async def _call(self, user_id: UUID, call: _Embed) -> Embedding: ...
+    async def _call(self, user_id: UUID | None, call: _Embed) -> Embedding: ...
 
-    async def _call(self, user_id: UUID, call: _Text | _Embed) -> str | Embedding:
+    async def _call(
+        self, user_id: UUID | None, call: _Text | _Embed
+    ) -> str | Embedding:
         async with self._prepare(user_id, call) as prepared:
             timeout = _provider_timeout(call, self._settings)
             prepared.charged = prepared.reservation.tokens
@@ -475,7 +490,7 @@ class AiGateway:
 
     @asynccontextmanager
     async def _prepare(
-        self, user_id: UUID, call: _Text | _Embed
+        self, user_id: UUID | None, call: _Text | _Embed
     ) -> AsyncIterator[_Prepared]:
         settings = self._settings
         embedding = isinstance(call, _Embed)
@@ -493,7 +508,8 @@ class AiGateway:
             policy = effective_policy(await policy_row(session, lock="read"), settings)
             if not policy.enabled:
                 raise ProblemError(AI_UNAVAILABLE)
-            await self._check_consent(session, user_id)
+            if user_id is not None:
+                await self._check_consent(session, user_id)
             masked, aliases = await _provider_inputs(session, call)
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
@@ -548,13 +564,14 @@ class AiGateway:
                     )
 
     @asynccontextmanager
-    async def _provider_access(self, user_id: UUID) -> AsyncIterator[None]:
+    async def _provider_access(self, user_id: UUID | None) -> AsyncIterator[None]:
         async with self._sessions.begin() as session:
             if not (await policy_row(session, lock="read")).enabled:
                 raise ProblemError(AI_UNAVAILABLE)
             # Recheck after reserving tokens. Keep publication and revocation
             # blocked while data is in flight.
-            await self._check_consent(session, user_id)
+            if user_id is not None:
+                await self._check_consent(session, user_id)
             yield
 
 
