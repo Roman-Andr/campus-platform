@@ -17,6 +17,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "A Telegram account link already exists"
+msgstr "Привязка аккаунта Telegram уже существует"
+
 msgid "A cancellation reason is required."
 msgstr "Нужна причина отмены."
 
@@ -630,6 +633,9 @@ msgstr "Взаимодействие уже подтверждено"
 msgid "Internal error"
 msgstr "Внутренняя ошибка"
 
+msgid "Invalid Telegram launch data"
+msgstr "Некорректные данные запуска Telegram"
+
 msgid "Invalid attached messages"
 msgstr "Некорректные приложенные сообщения"
 
@@ -1178,6 +1184,18 @@ msgstr "Студенческий билет"
 
 msgid "Students must give their course."
 msgstr "Студенту нужно указать курс."
+
+msgid "Telegram account is not linked"
+msgstr "Аккаунт Telegram не привязан"
+
+msgid "Telegram launch data already used"
+msgstr "Данные запуска Telegram уже использованы"
+
+msgid "Telegram launch data expired"
+msgstr "Срок действия данных запуска Telegram истёк"
+
+msgid "Telegram sign-in is unavailable"
+msgstr "Вход через Telegram недоступен"
 
 msgid "The CSV file exceeds the allowed size."
 msgstr "Файл CSV превышает допустимый размер."

@@ -6369,4 +6369,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rideNoShowResultAction => 'Ride result';
+
+  @override
+  String get telegramLinkAtSignIn => 'Link Telegram for future sign-ins';
+
+  @override
+  String get telegramProfileTitle => 'Telegram sign-in';
+
+  @override
+  String get telegramProfileLinked => 'Telegram account linked';
+
+  @override
+  String get telegramProfileUnlinked =>
+      'Sign in from this Telegram account next time';
+
+  @override
+  String get telegramLink => 'Link';
+
+  @override
+  String get telegramUnlink => 'Unlink';
+
+  @override
+  String get telegramLinkConflict =>
+      'This Telegram account or Campus account already has a link. You can sign in with just your email code.';
+
+  @override
+  String get telegramLaunchInvalid =>
+      'Reopen Campus from Telegram to link your account.';
+
+  @override
+  String get telegramSignInUnavailable =>
+      'Telegram sign-in is unavailable. Use your email code.';
 }

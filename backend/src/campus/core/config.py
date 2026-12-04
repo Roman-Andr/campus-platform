@@ -274,6 +274,15 @@ class Settings(BaseSettings):
         ),
     )
 
+    telegram_bot_token: SecretStr | None = Field(
+        default=None, description="BotFather token for Telegram Mini App sign-in."
+    )
+    telegram_init_data_max_age: timedelta = Field(
+        default=timedelta(hours=24),
+        gt=timedelta(0),
+        description="Maximum age of signed Telegram Mini App launch data.",
+    )
+
     auth_secret_key: SecretStr | None = Field(default=None, min_length=32)
     registration_guard_secret: SecretStr | None = Field(default=None, min_length=32)
     registration_guard_retention: timedelta = Field(
