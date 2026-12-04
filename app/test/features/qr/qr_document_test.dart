@@ -168,7 +168,10 @@ void main() {
       final bytes = tryBase64UrlDecode(document.payload)!;
       final signature = Signature(
         tryBase64UrlDecode(document.signature)!,
-        publicKey: await key.keyPair.extractPublicKey(),
+        publicKey: SimplePublicKey(
+          tryBase64UrlDecode(key.publicKey)!,
+          type: KeyPairType.ed25519,
+        ),
       );
       expect(await Ed25519().verify(bytes, signature: signature), isTrue);
       expect(

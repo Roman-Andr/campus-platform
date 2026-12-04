@@ -275,6 +275,13 @@ jobs:
           fi
       - name: Tests
         run: flutter test --no-pub
+      - name: Browser QR key tests
+        run: flutter test --no-pub --platform=chrome test/features/qr/browser_device_keys_test.dart
+      - name: Verify browser and desktop signatures with the QR API
+        working-directory: backend
+        env:
+          QR_CLIENT_INTEROP: "1"
+        run: uv run --frozen pytest --no-cov -q tests/test_qr_client_interop.py
       # Without --no-pub: resolving packages regenerates the plugin
       # registrant for release, without dev-only plugins (integration_test)
       # that the earlier steps registered.
