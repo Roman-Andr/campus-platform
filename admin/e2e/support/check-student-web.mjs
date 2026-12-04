@@ -118,7 +118,7 @@ async function assertCredentials(response, page, cookie) {
   assert.ok(!storage.includes('auth.refresh_token'), 'Legacy refresh storage remains');
 }
 
-async function signIn(page, data) {
+async function signIn(page, data, fromSharedLink) {
   const listingPath = `/listings/${data.listing_id}`;
   const listingApiPath = `/api/v1${listingPath}`;
   const requests = [];
@@ -126,8 +126,10 @@ async function signIn(page, data) {
     if (new URL(request.url()).pathname === listingApiPath) requests.push(request);
   };
   page.on('request', record);
-  await page.goto(origin + listingPath, { waitUntil: 'domcontentloaded' });
-  await page.waitForURL(origin + '/sign-in', { timeout });
+  await page.goto(origin + (fromSharedLink ? listingPath : '/'), {
+    waitUntil: 'domcontentloaded',
+  });
+  if (fromSharedLink) await page.waitForURL(origin + '/sign-in', { timeout });
   await enableSemantics(page);
   await expect(getCode(page)).toBeEnabled({ timeout });
   assert.deepEqual(requests, [], 'Signed-out listing data was requested');
@@ -185,7 +187,10 @@ async function runSession(browser, persistent) {
     const page = await context.newPage();
     const assertPolicy = await watchPolicy(page);
     const listing = semanticsText(page, data.listing);
-    const signedIn = await signIn(page, data);
+    const signedIn = await signIn(page, data, persistent).catch((error) => {
+      assertPolicy();
+      throw new Error(`Sign-in failed at ${page.url()}`, { cause: error });
+    });
     // The Firefox automation API enumerates non-private cookies. Inspect
     // cookie attributes in regular contexts and exercise private cookies
     // through the requests the browser makes during reload and sign-out.
@@ -199,9 +204,13 @@ async function runSession(browser, persistent) {
       assert.equal(cookie.domain, 'localhost');
       await assertCredentials(signedIn, page, cookie);
     }
-    await expect(page).toHaveURL(origin + `/listings/${data.listing_id}`, { timeout });
+    const listingPath = `/listings/${data.listing_id}`;
+    if (!persistent) {
+      await expect(listing).toBeVisible({ timeout });
+      await openRoute(page, listingPath);
+    }
+    await expect(page).toHaveURL(origin + listingPath, { timeout });
     await expect(listing).toBeVisible({ timeout });
-
     if (persistent) await checkPoster(page, data.event_id);
 
     await openRoute(page, `/chats/${data.chat}`);
@@ -257,7 +266,7 @@ async function runSession(browser, persistent) {
     await expect(getCode(page)).toBeEnabled({ timeout });
     assertPolicy();
     console.log(
-      `${browser.browserType().name()} passed cookie, feed, chat and CSP checks (${persistent ? 'persistent' : 'storage disabled'})`,
+      `${browser.browserType().name()} passed cookie, feed, chat and CSP checks${persistent ? ' plus shared links and poster downloads' : ''} (${persistent ? 'persistent' : 'storage disabled'})`,
     );
   } finally {
     await context.close();
