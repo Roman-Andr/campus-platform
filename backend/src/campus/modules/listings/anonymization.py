@@ -16,6 +16,7 @@ from campus.modules.listings.models import (
     Listing,
     ListingStatus,
     PurchaseStage,
+    SavedSearch,
     WaitlistEntry,
     WaitlistStatus,
 )
@@ -68,6 +69,9 @@ async def lock_deletion_listings(session: AsyncSession, user_id: UUID) -> list[L
 @on_account_anonymized
 async def retire_listings(session: AsyncSession, event: AccountAnonymized) -> None:
     await session.execute(delete(Favorite).where(Favorite.user_id == event.user_id))
+    await session.execute(
+        delete(SavedSearch).where(SavedSearch.user_id == event.user_id)
+    )
     for listing in await lock_deletion_listings(session, event.user_id):
         owner = listing.author_id == event.user_id
         if owner:

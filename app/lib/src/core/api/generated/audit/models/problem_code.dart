@@ -256,6 +256,7 @@ enum ProblemCodeValue {
   reviewWindowClosed("review_window_closed"),
   roleAlreadyAssigned("role_already_assigned"),
   roleAssignmentNotFound("role_assignment_not_found"),
+  savedSearchLimit("saved_search_limit"),
   secondFactorCodeInvalid("second_factor_code_invalid"),
   secondFactorEnrolled("second_factor_enrolled"),
   secondFactorLocked("second_factor_locked"),
@@ -970,6 +971,9 @@ sealed class ProblemCode {
   );
   static const roleAssignmentNotFound = ProblemCodeKnown(
     ProblemCodeValue.roleAssignmentNotFound,
+  );
+  static const savedSearchLimit = ProblemCodeKnown(
+    ProblemCodeValue.savedSearchLimit,
   );
   static const secondFactorCodeInvalid = ProblemCodeKnown(
     ProblemCodeValue.secondFactorCodeInvalid,

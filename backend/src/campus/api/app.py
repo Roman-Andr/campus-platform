@@ -123,6 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(identity.email_router, prefix=API_PREFIX)
     app.include_router(listings.router, prefix=API_PREFIX)
     app.include_router(listings.calendar_router, prefix=API_PREFIX)
+    app.include_router(listings.saved_search_router, prefix=API_PREFIX)
     app.include_router(listings.subscription_router, prefix=API_PREFIX)
     app.include_router(files.router, prefix=API_PREFIX)
     app.include_router(files.profile_router, prefix=API_PREFIX)

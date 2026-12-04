@@ -16,7 +16,7 @@ final class ListingFeedProvider
     extends $AsyncNotifierProvider<ListingFeed, PageListingOutput> {
   ListingFeedProvider._({
     required ListingFeedFamily super.from,
-    required (Visibility, {bool items}) super.argument,
+    required (Visibility, {bool items, FeedQuery? selection}) super.argument,
   }) : super(
          retry: listingRetry,
          name: r'listingFeedProvider',
@@ -50,7 +50,7 @@ final class ListingFeedProvider
   }
 }
 
-String _$listingFeedHash() => r'36ed156e6d7dded71ebd3cd7f1aa7a19f6c23038';
+String _$listingFeedHash() => r'c060048f644b2ace890d9b7907943ff6cf70620e';
 
 final class ListingFeedFamily extends $Family
     with
@@ -59,7 +59,7 @@ final class ListingFeedFamily extends $Family
           AsyncValue<PageListingOutput>,
           PageListingOutput,
           FutureOr<PageListingOutput>,
-          (Visibility, {bool items})
+          (Visibility, {bool items, FeedQuery? selection})
         > {
   ListingFeedFamily._()
     : super(
@@ -70,19 +70,31 @@ final class ListingFeedFamily extends $Family
         isAutoDispose: true,
       );
 
-  ListingFeedProvider call(Visibility area, {bool items = false}) =>
-      ListingFeedProvider._(argument: (area, items: items), from: this);
+  ListingFeedProvider call(
+    Visibility area, {
+    bool items = false,
+    FeedQuery? selection,
+  }) => ListingFeedProvider._(
+    argument: (area, items: items, selection: selection),
+    from: this,
+  );
 
   @override
   String toString() => r'listingFeedProvider';
 }
 
 abstract class _$ListingFeed extends $AsyncNotifier<PageListingOutput> {
-  late final _$args = ref.$arg as (Visibility, {bool items});
+  late final _$args =
+      ref.$arg as (Visibility, {bool items, FeedQuery? selection});
   Visibility get area => _$args.$1;
   bool get items => _$args.items;
+  FeedQuery? get selection => _$args.selection;
 
-  FutureOr<PageListingOutput> build(Visibility area, {bool items = false});
+  FutureOr<PageListingOutput> build(
+    Visibility area, {
+    bool items = false,
+    FeedQuery? selection,
+  });
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -98,7 +110,7 @@ abstract class _$ListingFeed extends $AsyncNotifier<PageListingOutput> {
             >;
     return element.handleCreate(
       ref,
-      () => build(_$args.$1, items: _$args.items),
+      () => build(_$args.$1, items: _$args.items, selection: _$args.selection),
     );
   }
 }

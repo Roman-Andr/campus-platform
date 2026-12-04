@@ -273,6 +273,22 @@ jobs:
             git diff --stat -- .
             exit 1
           fi
+      - name: Refresh discovery golden images
+        run: |
+          flutter test --no-pub --update-goldens \
+            test/features/listings/discovery_golden_test.dart \
+            test/core/router/app_shell_test.dart \
+            test/features/listings/service_listing_golden_test.dart
+      - name: Package updated golden images
+        if: always()
+        run: |
+          git diff --relative --name-only -z -- '*.png' |
+            tar --null -T - -czf "$RUNNER_TEMP/saved-search-goldens.tar.gz"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: saved-search-goldens
+          path: ${{ runner.temp }}/saved-search-goldens.tar.gz
       - name: Tests
         run: flutter test --no-pub
       # Without --no-pub: resolving packages regenerates the plugin

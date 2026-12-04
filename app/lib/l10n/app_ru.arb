@@ -5968,5 +5968,49 @@
   "disputePointsBalanceFloor": "Доступный баланс ограничил возврат.",
   "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
   "disputePointsAccountClosed": "Возврат не выполнен, так как один из счетов закрыт.",
-  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."}
+  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."},
+  "savedSearchesTitle": "Сохранённые поиски",
+  "@savedSearchesTitle": {
+    "description": "Saved searches"
+  },
+  "savedSearchSave": "Сохранить поиск",
+  "@savedSearchSave": {
+    "description": "Save search"
+  },
+  "savedSearchName": "Название поиска",
+  "@savedSearchName": {
+    "description": "Search name"
+  },
+  "savedSearchRename": "Переименовать поиск",
+  "@savedSearchRename": {
+    "description": "Rename search"
+  },
+  "savedSearchDelete": "Удалить поиск",
+  "@savedSearchDelete": {
+    "description": "Delete search"
+  },
+  "savedSearchDeleteConfirm": "Удалить этот сохранённый поиск?",
+  "@savedSearchDeleteConfirm": {
+    "description": "Delete this saved search?"
+  },
+  "savedSearchEmpty": "Сохраните поиск в ленте, и он появится здесь.",
+  "@savedSearchEmpty": {
+    "description": "Save a search from the feed to find it here."
+  },
+  "savedSearchSaved": "Поиск сохранён",
+  "@savedSearchSaved": {
+    "description": "Search saved"
+  },
+  "savedSearchLimit": "Удалите сохранённый поиск, чтобы добавить новый.",
+  "@savedSearchLimit": {
+    "description": "Delete a saved search before adding another."
+  },
+  "notificationTypeSavedSearch": "Новые объявления по сохранённым поискам",
+  "@notificationTypeSavedSearch": {
+    "description": "New listings for saved searches"
+  },
+  "savedSearchOpen": "Открыть поиск",
+  "@savedSearchOpen": {
+    "description": "Open search"
+  }
 }

@@ -18,6 +18,8 @@ import '../../affiliations/domain/affiliation.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/domain/feed.dart';
+import '../../listings/domain/saved_search.dart';
+import '../../listings/presentation/saved_search_actions.dart';
 import '../../listings/presentation/components/discovery_listing_card.dart';
 import '../../listings/presentation/components/discovery_pagination.dart';
 import '../../listings/presentation/my_screens.dart';
@@ -31,6 +33,8 @@ class HomeScreen extends ConsumerStatefulWidget {
     this.items = false,
     this.initialArea,
     this.leading,
+    this.initialSelection,
+    this.title,
     super.key,
   });
 
@@ -39,6 +43,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   // leaves it unset so returning to the list preserves the user's selection.
   final Visibility? initialArea;
   final Widget? leading;
+  final FeedQuery? initialSelection;
+  final String? title;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -53,7 +59,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       discoverySearchProvider(items: widget.items);
   final scroll = ScrollController();
   final searchFocus = FocusNode();
-  late final search = TextEditingController(text: ref.read(_searchProvider));
+  late FeedQuery? _selection = widget.initialSelection;
+  late final search = TextEditingController(
+    text: _selection == null ? ref.read(_searchProvider) : _selection!.query,
+  );
   Timer? debounce;
 
   @override
@@ -77,14 +86,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _submitSearch(String value) {
     debounce?.cancel();
-    if (ref.read(_searchProvider) != value.trim() && scroll.hasClients) {
-      scroll.jumpTo(0);
+    final query = value.trim();
+    if (_selection case final selection?) {
+      if (selection.query == query) return;
+      if (scroll.hasClients) scroll.jumpTo(0);
+      setState(
+        () => _selection = (
+          filters: selection.filters,
+          query: query.isEmpty ? null : query,
+        ),
+      );
+    } else {
+      if (ref.read(_searchProvider) != query && scroll.hasClients) {
+        scroll.jumpTo(0);
+      }
+      ref.read(_searchProvider.notifier).search(query);
     }
-    ref.read(_searchProvider.notifier).search(value);
   }
 
   void _apply(DiscoverySelection selection) {
-    final currentFilters = ref.read(_filtersProvider).value;
+    final currentFilters =
+        _selection?.filters ?? ref.read(_filtersProvider).value;
     if (selection.area == area && selection.filters == currentFilters) return;
     if (selection.area != area) {
       if (affiliationKind(selection.area) != null) {
@@ -94,7 +116,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     if (scroll.hasClients) scroll.jumpTo(0);
     if (selection.filters != currentFilters) {
-      unawaited(ref.read(_filtersProvider.notifier).apply(selection.filters));
+      if (_selection case final active?) {
+        setState(
+          () => _selection = (filters: selection.filters, query: active.query),
+        );
+      } else {
+        unawaited(ref.read(_filtersProvider.notifier).apply(selection.filters));
+      }
     }
   }
 
@@ -123,16 +151,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final query = ref.watch(_searchProvider);
-    final filters = ref.watch(_filtersProvider).value;
+    final query = _selection == null
+        ? ref.watch(_searchProvider)
+        : _selection!.query ?? '';
+    final filters = _selection?.filters ?? ref.watch(_filtersProvider).value;
     final showingResults =
-        widget.items || query.isNotEmpty || !(filters?.isEmpty ?? true);
+        _selection != null ||
+        widget.items ||
+        query.isNotEmpty ||
+        !(filters?.isEmpty ?? true);
     final profile = ref.watch(myProfileProvider);
     final kind = affiliationKind(area);
     final viewer = profile.hasError || profile.isLoading ? null : profile.value;
     final checkingArea = kind != null && profile.isLoading;
     final limitedArea = kind != null && viewer?.confirmedAreaId(kind) == null;
-    final provider = listingFeedProvider(area, items: widget.items);
+    final provider = listingFeedProvider(
+      area,
+      items: widget.items,
+      selection: _selection,
+    );
     final feed = limitedArea || checkingArea ? null : ref.watch(provider);
     final online = ref.watch(networkStatusProvider);
     final theme = Theme.of(context);
@@ -193,7 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: home ? Colors.transparent : null,
       appBar: AppBar(
         leading: widget.leading,
-        automaticallyImplyLeading: !widget.items,
+        automaticallyImplyLeading: _selection != null || !widget.items,
         backgroundColor: home ? Colors.transparent : null,
         foregroundColor: home ? palette.ink : null,
         scrolledUnderElevation: home ? 0 : null,
@@ -202,7 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             Flexible(
               child: Text(
-                widget.items ? l.discoveryThings : l.appTitle,
+                widget.title ?? (widget.items ? l.discoveryThings : l.appTitle),
                 style: home
                     ? theme.textTheme.headlineMedium?.copyWith(
                         color: palette.ink,
@@ -215,6 +252,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
+          SavedSearchActions(
+            filters: filters,
+            area: area,
+            items: widget.items,
+            query: () => search.text.trim(),
+          ),
           const NotificationsButton(),
           IconButton(
             key: const Key('home-favorites'),

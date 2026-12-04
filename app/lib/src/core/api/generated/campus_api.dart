@@ -49,6 +49,7 @@ import 'exports.dart'
         ModerationSanctionsClient,
         PointsClient,
         ReferenceDataAdminClient,
+        SavedSearchesClient,
         SystemClient,
         UniversityClient;
 
@@ -143,6 +144,8 @@ final class CampusApi {
   late final clients.PointsClient points = clients.PointsClient(_client);
   late final clients.ReferenceDataAdminClient referenceDataAdmin =
       clients.ReferenceDataAdminClient(_client);
+  late final clients.SavedSearchesClient savedSearches =
+      clients.SavedSearchesClient(_client);
   late final clients.SystemClient system = clients.SystemClient(_client);
   late final clients.UniversityClient university = clients.UniversityClient(
     _client,

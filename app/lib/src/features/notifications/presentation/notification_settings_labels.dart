@@ -4,6 +4,7 @@ import '../../../core/l10n/l10n.dart';
 
 String notificationTypeLabel(AppLocalizations l10n, String type) =>
     switch (type) {
+      'listing.saved_search' => l10n.notificationTypeSavedSearch,
       'listing.activity' => l10n.notificationTypeListingActivity,
       'listing.cancelled' => l10n.notificationTypeListingCancelled,
       'listing.waitlist_joined' => l10n.notificationTypeWaitlistJoined,

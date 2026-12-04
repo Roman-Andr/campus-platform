@@ -42,6 +42,20 @@ class CalendarFeed(Base):
     generation: Mapped[UUID]
 
 
+class SavedSearch(Entity):
+    """A private feed subscription and its last processed publication window."""
+
+    __tablename__ = "listing_saved_search"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    member_only: Mapped[bool]
+    last_checked_at: Mapped[datetime] = mapped_column(index=True)
+
+
 class ListingStatus(StrEnum):
     DRAFT = "draft"
     COMPLETED = "completed"
@@ -913,6 +927,12 @@ class ListingEvent(Entity):
     __table_args__ = (
         Index("ix_listing_event_history", "listing_id", "created_at", "id"),
         Index("ix_listing_event_quota", "actor_id", "action", "created_at"),
+        Index(
+            "ix_listing_event_publication_time",
+            "created_at",
+            "listing_id",
+            postgresql_where=text("action = 'published'"),
+        ),
         # The first accepted event is the interaction's acceptance time; the
         # offline QR lower bound reads it without a duplicate column.
         Index(

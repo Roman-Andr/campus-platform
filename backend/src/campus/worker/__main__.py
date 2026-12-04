@@ -27,7 +27,10 @@ from campus.core.tasks import create_broker, worker_resources
 from campus.modules.account_deletion import register_deletion_task
 from campus.modules.data_exports import register_data_export_task
 from campus.modules.identity import register_annual_status_tasks
-from campus.modules.listings import register_listing_index_schedule
+from campus.modules.listings import (
+    register_listing_index_schedule,
+    register_saved_search_schedule,
+)
 from campus.worker.receiver import receive_tasks
 
 logger = structlog.get_logger(__name__)
@@ -43,6 +46,7 @@ async def serve(stop: asyncio.Event) -> None:
     register_deletion_task(broker, settings)
     register_data_export_task(broker, settings)
     register_listing_index_schedule(broker, settings)
+    register_saved_search_schedule(broker, settings)
     broker.is_worker_process = True
     await broker.startup()
     logger.info("worker_started")

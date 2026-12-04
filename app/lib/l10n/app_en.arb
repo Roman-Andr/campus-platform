@@ -3899,5 +3899,16 @@
   "disputePointsBalanceFloor": "The available balance limited the refund.",
   "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
   "disputePointsAccountClosed": "The refund could not be applied because a points account was closed.",
-  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."}
+  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."},
+  "savedSearchesTitle": "Saved searches",
+  "savedSearchSave": "Save search",
+  "savedSearchName": "Search name",
+  "savedSearchRename": "Rename search",
+  "savedSearchDelete": "Delete search",
+  "savedSearchDeleteConfirm": "Delete this saved search?",
+  "savedSearchEmpty": "Save a search from the feed to find it here.",
+  "savedSearchSaved": "Search saved",
+  "savedSearchLimit": "Delete a saved search before adding another.",
+  "notificationTypeSavedSearch": "New listings for saved searches",
+  "savedSearchOpen": "Open search"
 }
