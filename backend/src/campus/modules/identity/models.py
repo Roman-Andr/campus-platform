@@ -142,7 +142,6 @@ class UserEmail(Entity):
     __tablename__ = "identity_user_email"
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
-        Index("ix_identity_user_created_at", "created_at"),
         CheckConstraint("kind IN ('corporate', 'backup')", name="kind_valid"),
         Index(
             "uq_identity_user_email_backup",
