@@ -7,8 +7,10 @@ from typing import Any
 import pytest
 import time_machine
 from httpx2 import Response
+from sqlalchemy import update
 
 from campus.core import clock
+from campus.modules.identity import User
 from campus.modules.listings import AttendanceMode
 from tests.test_chat_groups import group_of, history
 from tests.test_event_attendance import (
@@ -68,13 +70,14 @@ async def ride(
 async def test_ride_publication_and_feed(owner: Account, borrower: Account) -> None:
     now = clock.now()
     start = now + timedelta(hours=2)
-    for time, changes in [
+    invalid: list[tuple[datetime, dict[str, Any]]] = [
         (now, {}),
         (start, {"destination": " "}),
         (start, {"location": " "}),
         (start, {"capacity": 0}),
         (start, {"cost": 5}),
-    ]:
+    ]
+    for time, changes in invalid:
         rejected = await publish(owner, time, **changes)
         assert rejected.status_code == 422
         assert rejected.headers["content-type"].startswith("application/problem+json")
@@ -102,6 +105,28 @@ async def test_ride_publication_and_feed(owner: Account, borrower: Account) -> N
     assert updated.status_code == 200, updated.text
     assert updated.json()["ride_destination"] == "Airport"
     assert (await request(owner, "PATCH", path, edit)).status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("account_type", "audience", "status"),
+    [
+        ("student", "students", 200),
+        ("employee", "students", 403),
+        ("employee", "community", 200),
+        ("former_employee", "community", 403),
+    ],
+)
+async def test_ride_signup_respects_audience(
+    owner: Account, borrower: Account, account_type: str, audience: str, status: int
+) -> None:
+    listing = await ride(owner, clock.now() + timedelta(hours=2), audience=audience)
+    await owner.auth.db.execute(
+        update(User)
+        .where(User.id == user_id(borrower))
+        .values(account_type=account_type)
+    )
+    await owner.auth.db.commit()
+    assert (await signup(borrower, listing)).status_code == status
 
 
 async def test_atomic_signup_offer_and_chat(
