@@ -57,31 +57,24 @@ def upgrade() -> None:
         sa.Column("archived", sa.Boolean(), nullable=False),
         sa.CheckConstraint("dormitory_id IS NULL OR faculty_id IS NULL", name="scope"),
     )
-    op.bulk_insert(
-        sections,
-        [
-            {
-                "id": sa.literal_column(
-                    f"'144a0000-0000-4000-8000-{index:012d}'::uuid"
-                ),
-                "created_at": sa.literal_column("now()"),
-                "updated_at": sa.literal_column("now()"),
-                "name": name,
-                "name_ru": name_ru,
-                "archived": False,
-            }
-            for index, (name, name_ru) in enumerate(
-                [
-                    ("Study", "Учёба"),
-                    ("Everyday life", "Быт"),
-                    ("Leisure", "Досуг"),
-                    ("Dormitories", "Общежития"),
-                ],
-                start=1,
-            )
-        ],
-        multiinsert=False,
+    names = (
+        ("Study", "Учёба"),
+        ("Everyday life", "Быт"),
+        ("Leisure", "Досуг"),
+        ("Dormitories", "Общежития"),
     )
+    for index, (name, name_ru) in enumerate(names, start=1):
+        section_id = f"144a0000-0000-4000-8000-{index:012d}"
+        op.execute(
+            sections.insert().values(
+                id=sa.literal_column(f"'{section_id}'::uuid"),
+                created_at=sa.func.now(),
+                updated_at=sa.func.now(),
+                name=op.inline_literal(name),
+                name_ru=op.inline_literal(name_ru),
+                archived=sa.false(),
+            )
+        )
     op.add_column("publication", sa.Column("forum_section_id", sa.Uuid()))
     op.create_foreign_key(
         "fk_publication_forum_section_id_forum_section",
