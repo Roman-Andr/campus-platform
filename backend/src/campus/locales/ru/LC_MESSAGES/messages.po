@@ -43,10 +43,10 @@ msgstr "Открыт спор о вашем взаимодействии."
 
 msgid ""
 "A dispute is opened about a no-show mark against you, a 'not returned' "
-"mark of your loan, or an unanswered payment mark."
+"mark of your loan, an unanswered payment mark, or a points transfer."
 msgstr ""
 "Спор открывается из-за отметки о вашей неявке, отметки «не возвращено» по"
-" вашему займу или неотвеченной отметки об оплате."
+" вашему займу, неотвеченной отметки об оплате или перевода баллов."
 
 msgid "A dispute is opened within 7 days after the disputed event."
 msgstr "Спор открывается в течение 7 дней после спорного события."

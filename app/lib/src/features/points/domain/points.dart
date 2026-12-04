@@ -29,6 +29,7 @@ String pointsOperationTitle(AppLocalizations l, PointsOperationOutput item) =>
       OperationKind.transfer =>
         item.balanceDelta > 0 ? l.pointsEntryReceived : l.pointsEntrySent,
       OperationKind.delete => l.pointsEntryDelete,
+      OperationKind.compensation => l.pointsEntryCompensation,
       _ => l.pointsEntryOther,
     };
 

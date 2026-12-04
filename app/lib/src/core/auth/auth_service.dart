@@ -8,6 +8,7 @@ import '../api/api_client.dart';
 import 'auth_session.dart';
 import 'auth_storage.dart';
 import 'auth_token.dart';
+import 'cookie_session.dart';
 
 part 'auth_service.g.dart';
 
@@ -36,9 +37,9 @@ class AuthService {
     String? lastName,
     List<String>? acceptedDocumentIds,
     String? crossBorderDocumentId,
-  }) async {
-    final tokens = await _api.signIn(
-      body: SignInInput(
+  }) {
+    Future<UserOutput> signInDevice() async {
+      final body = SignInInput(
         email: email,
         code: code,
         deviceId: await _storage.deviceId(),
@@ -46,17 +47,45 @@ class AuthService {
         lastName: lastName,
         acceptedDocumentIds: acceptedDocumentIds,
         crossBorderDocumentId: crossBorderDocumentId,
-      ),
-    );
-    if (await _session.token != null) await _session.clearToken();
-    await _session.setToken(AuthToken.issued(tokens, clock.now()));
-    return tokens.user;
+      );
+      final AuthToken token;
+      final UserOutput user;
+      if (_storage.isWeb) {
+        final tokens = await _api.webSignIn(
+          body: body,
+          options: cookieSessionOptions(),
+        );
+        token = AuthToken.web(tokens, clock.now());
+        user = tokens.user;
+      } else {
+        final tokens = await _api.signIn(body: body);
+        token = AuthToken.issued(tokens, clock.now());
+        user = tokens.user;
+      }
+      if (await _session.token != null) await _session.clearToken();
+      await _session.setToken(token);
+      return user;
+    }
+
+    return _storage.isWeb ? withCookieSession(signInDevice) : signInDevice();
   }
 
   /// Ends the session on the server and forgets the tokens.
   ///
-  /// The device signs out even when the server cannot be reached.
+  /// A web sign-out needs a server response to remove the HttpOnly cookie.
+  /// Throws on failure so the caller can show an error and allow retrying.
   Future<void> signOut() async {
+    if (_storage.isWeb) {
+      await withCookieSession(() async {
+        await _api.webSignOut(
+          body: WebDeviceInput(deviceId: await _storage.deviceId()),
+          options: cookieSessionOptions(),
+        );
+        await _session.clearToken();
+      });
+      return;
+    }
+
     try {
       await _beforeSignOut?.call();
       await _api.signOut();

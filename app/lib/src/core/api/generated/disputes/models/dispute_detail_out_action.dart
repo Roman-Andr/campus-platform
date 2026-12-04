@@ -47,6 +47,8 @@ bool _matches7(Object? value) =>
       "complete",
       "confirm_payment",
       "reject_payment",
+      "reduce_points",
+      "cancel_points",
       "late_qr",
       "legacy",
     ].contains(value)) &&

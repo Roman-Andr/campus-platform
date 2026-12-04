@@ -234,6 +234,11 @@ class _DecisionSummary extends StatelessWidget {
         if (detail.resolution case final reason?
             when reason.trim().isNotEmpty && action != 'late_qr')
           Text(reason),
+        for (final event in detail.history)
+          if (event.action == 'dispute_resolved' &&
+              event.details?['dispute_id'] == detail.id)
+            for (final line in pointsDecisionDetails(l, event.details))
+              Text(line),
         if (detail.resolvedAt case final at?)
           Text(l.appealDecidedAt(cityTime(at))),
       ],
@@ -262,7 +267,8 @@ class _Chronology extends StatelessWidget {
           (
             event.createdAt,
             _eventLabel(l, event),
-            event.reason == 'loan_not_returned'
+            event.reason == 'loan_not_returned' ||
+                    event.action == 'points_monthly_limit'
                 ? null
                 : interactionReasonLabel(l, event.reason),
           ),
@@ -298,6 +304,7 @@ class _Chronology extends StatelessWidget {
         'no_show_automatic' ||
         'event_no_show_vote' => l.disputeNoShow,
         'payment_claimed' => l.disputePayment,
+        'points_monthly_limit' => l.timelinePointsMonthlyLimit,
         'requested' => l.timelineRequested,
         'meeting_proposed' => l.timelineMeetingProposed,
         'meeting_scheduled' => l.timelineMeetingScheduled,

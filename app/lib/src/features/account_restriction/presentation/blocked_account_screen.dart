@@ -15,6 +15,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../account_deletion/presentation/account_deletion_screen.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../application/account_restriction_check.dart';
 
 class BlockedAccountScreen extends ConsumerStatefulWidget {
@@ -31,7 +32,7 @@ class _BlockedAccountScreenState extends ConsumerState<BlockedAccountScreen> {
   Future<void> _signOut() async {
     setState(() => _signingOut = true);
     try {
-      await ref.read(authServiceProvider).signOut();
+      await signOut(context, ref.read(authServiceProvider));
     } finally {
       if (mounted) setState(() => _signingOut = false);
     }

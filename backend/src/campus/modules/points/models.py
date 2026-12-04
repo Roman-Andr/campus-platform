@@ -15,6 +15,7 @@ class OperationKind(StrEnum):
     TRANSFER = "transfer"
     RELEASE = "release"
     DELETE = "delete"
+    COMPENSATION = "compensation"
 
 
 class PointAccount(Base):
@@ -42,11 +43,26 @@ class PointOperation(Entity):
             "(kind = 'reserve' AND balance_delta = 0 AND reserved_delta > 0)"
             " OR (kind = 'release' AND balance_delta = 0 AND reserved_delta < 0)"
             " OR (kind = 'transfer' AND ("
-            "(balance_delta = reserved_delta AND reserved_delta < 0)"
-            " OR (balance_delta > 0 AND reserved_delta = 0)))))",
+            "(balance_delta >= reserved_delta AND balance_delta < 0)"
+            " OR (balance_delta > 0 AND reserved_delta = 0)))"
+            " OR (kind = 'compensation' AND balance_delta <> 0"
+            " AND reserved_delta = 0)))",
             name="deltas",
         ),
         Index("ix_point_operation_user_id_id", "user_id", "id"),
+        Index(
+            "ix_point_operation_monthly_credits",
+            "user_id",
+            "created_at",
+            postgresql_where=text("kind = 'transfer' AND balance_delta > 0"),
+        ),
+        Index(
+            "uq_point_operation_compensation",
+            "interaction_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("kind = 'compensation'"),
+        ),
         Index(
             "uq_point_operation_account_lifecycle",
             "user_id",

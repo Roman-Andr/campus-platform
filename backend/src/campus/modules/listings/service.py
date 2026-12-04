@@ -3053,13 +3053,18 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     previous_stage = interaction.stage
     if listing.kind == "help" and target == InteractionStatus.ACCEPTED:
         await reserve_service_points(session, listing, interaction, settings)
+    points_settlement = None
     if listing.kind in ("help", "skill") and previous == InteractionStatus.ACCEPTED:
-        await settle_points(
+        points_settlement = await settle_points(
             session,
             interaction.id,
             participants=(listing.author_id, interaction.participant_id)
             if target == InteractionStatus.COMPLETED
             else None,
+            no_meeting_timezone=listing.city_timezone
+            if completion_method == CompletionMethod.NO_MEETING
+            else None,
+            settings=settings,
         )
     late = False
     if target == InteractionStatus.CANCELLED:
@@ -3198,6 +3203,22 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         details=event_details or None,
         offline_qr=offline_qr,
     )
+    if (
+        completion_method == CompletionMethod.NO_MEETING
+        and points_settlement is not None
+        and points_settlement[1] < points_settlement[0]
+    ):
+        reserved, credited = points_settlement
+        append_event(
+            session,
+            listing,
+            actor_id,
+            "points_monthly_limit",
+            previous,
+            interaction,
+            reason="points_monthly_limit",
+            details={"reserved_units": reserved, "credited_units": credited},
+        )
     if target == InteractionStatus.ACCEPTED:
         await schedule_reservation(session, listing, interaction, settings)
     if released:
