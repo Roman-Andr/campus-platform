@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/api/generated/community_pages/community_pages_client.dart';
 
 typedef ClubCatalogQuery = ({String search, ClubOrder order});
 

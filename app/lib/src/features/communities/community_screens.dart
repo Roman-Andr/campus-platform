@@ -324,7 +324,8 @@ class _ClubResultsState extends ConsumerState<_ClubResults> {
           data: (page) => RefreshIndicator(
             onRefresh: () async {
               setState(() => _error = null);
-              await ref.refresh(provider.future);
+              ref.invalidate(provider);
+              await ref.read(provider.future);
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
