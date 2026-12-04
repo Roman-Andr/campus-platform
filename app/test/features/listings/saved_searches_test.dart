@@ -1,16 +1,19 @@
 import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart' show Visibility;
+import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/listings/domain/feed.dart';
 import 'package:campus/src/features/listings/domain/saved_search.dart';
+import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../notifications/fixtures.dart';
+import 'fixtures.dart';
 
 const _path = '/api/v1/saved-searches';
 const _catalogFilters = {
@@ -153,6 +156,27 @@ void main() {
       find.text('Save a search from the feed to find it here.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('saved search controls fit on a short narrow feed', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpCampusApp(
+      InMemorySettingsRepository(
+        const AppSettings(
+          language: AppLanguage.russian,
+          paletteId: PaletteId.sky,
+        ),
+      ),
+      adapter: FakeHttpAdapter(feed: pageJson([listingJson()])),
+    );
+    expect(find.byTooltip('Сохранённые поиски').hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const Key('feed-filters-open')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a summary opens the stored query in the feed', (tester) async {

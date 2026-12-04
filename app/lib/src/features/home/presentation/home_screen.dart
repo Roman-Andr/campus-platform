@@ -234,22 +234,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         backgroundColor: home ? Colors.transparent : null,
         foregroundColor: home ? palette.ink : null,
         scrolledUnderElevation: home ? 0 : null,
-        title: Row(
-          spacing: CampusSpace.sm,
-          children: [
-            Flexible(
-              child: Text(
-                widget.title ?? (widget.items ? l.discoveryThings : l.appTitle),
-                style: home
-                    ? theme.textTheme.headlineMedium?.copyWith(
-                        color: palette.ink,
-                        fontWeight: FontWeight.w700,
-                      )
-                    : null,
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            spacing: CampusSpace.sm,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.title ??
+                      (widget.items ? l.discoveryThings : l.appTitle),
+                  maxLines: widget.title == null ? null : 1,
+                  overflow: widget.title == null ? null : TextOverflow.ellipsis,
+                  style: home
+                      ? theme.textTheme.headlineMedium?.copyWith(
+                          color: palette.ink,
+                          fontWeight: FontWeight.w700,
+                        )
+                      : null,
+                ),
               ),
-            ),
-            if (compactHeader) ?scopeAction,
-          ],
+              if (compactHeader &&
+                  scopeAction != null &&
+                  constraints.maxWidth >= 4 * CampusGeometry.target)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth:
+                        constraints.maxWidth -
+                        CampusGeometry.target -
+                        CampusSpace.sm,
+                  ),
+                  child: scopeAction,
+                ),
+            ],
+          ),
         ),
         actions: [
           SavedSearchActions(
