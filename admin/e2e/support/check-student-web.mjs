@@ -1,0 +1,305 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+
+import { chromium, expect, firefox } from '@playwright/test';
+
+const origin = 'https://localhost';
+const cookieName = '__Secure-campus-web-refresh';
+const browserOptions = {
+  ignoreHTTPSErrors: true,
+  locale: 'en-US',
+  viewport: { width: 1280, height: 960 },
+  reducedMotion: 'reduce',
+};
+const timeout = 45_000;
+const feedPath = '/api/v1/listings';
+
+function fixture(...args) {
+  const result = execFileSync('docker', [
+    'compose',
+    '--env-file',
+    '.env.example',
+    '-f',
+    'compose.yaml',
+    'exec',
+    '-T',
+    'api',
+    'python',
+    '/tmp/student-scenario.py',
+    ...args,
+  ]);
+  return JSON.parse(result.toString());
+}
+
+function watchPolicy(page) {
+  const failures = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  page.on('console', (message) => {
+    if (
+      message.text().startsWith('CSP ') ||
+      (message.type() === 'error' && message.text().includes('Content Security Policy'))
+    ) {
+      failures.push(message.text());
+    }
+  });
+  return page
+    .addInitScript(() => {
+      window.addEventListener('securitypolicyviolation', (event) => {
+        console.error(`CSP ${event.violatedDirective}: ${event.blockedURI}`);
+      });
+    })
+    .then(() => () => assert.deepEqual(failures, [], 'Browser or CSP errors'));
+}
+
+async function enableSemantics(page) {
+  await page.locator('flt-semantics-placeholder').evaluate((element) => element.click(), null, {
+    timeout,
+  });
+}
+
+function semanticsText(page, text) {
+  return page.getByText(text).or(page.getByLabel(text)).first();
+}
+
+function getCode(page) {
+  return page.getByRole('button', { name: 'Get code', exact: true });
+}
+
+async function apiResponse(page, path, method = 'POST') {
+  try {
+    return await page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path && response.request().method() === method,
+      { timeout },
+    );
+  } catch (error) {
+    throw new Error(`No ${method} ${path} response`, { cause: error });
+  }
+}
+
+async function enter(page, value) {
+  const field = page.getByRole('textbox').first();
+  await field.waitFor({ timeout });
+  await field.click({ force: true });
+  await page.keyboard.type(value);
+}
+
+async function openRoute(page, route) {
+  await page.evaluate((path) => {
+    location.hash = path;
+  }, route);
+}
+
+async function cookies(context) {
+  return (await context.cookies()).filter((cookie) => cookie.name === cookieName);
+}
+
+async function assertCredentials(response, page, cookie) {
+  assert.equal(response.status(), 200);
+  const body = await response.json();
+  assert.equal(typeof body.access_token, 'string');
+  assert.ok(!('refresh_token' in body));
+  assert.equal(await response.request().headerValue('origin'), origin);
+  assert.ok(await response.request().headerValue('idempotency-key'));
+  assert.ok(!(await response.request().headerValue('authorization')));
+  const request = response.request().postDataJSON();
+  assert.ok(typeof request.device_id === 'string' && !('refresh_token' in request));
+  const storage = await page.evaluate(() =>
+    JSON.stringify({
+      local: { ...localStorage },
+      session: { ...sessionStorage },
+      cookie: document.cookie,
+    }),
+  );
+  assert.ok(!storage.includes(cookie.value), 'Refresh credential is visible to JavaScript');
+  assert.ok(!storage.includes(body.access_token), 'Access credential was persisted');
+  assert.ok(!storage.includes('auth.refresh_token'), 'Legacy refresh storage remains');
+}
+
+async function signIn(page, data) {
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await enableSemantics(page);
+  await expect(getCode(page)).toBeEnabled({ timeout });
+  await enter(page, data.email);
+  const [delivery] = await Promise.all([
+    apiResponse(page, '/api/v1/auth/sign-in-codes'),
+    getCode(page).click({ force: true }),
+  ]);
+  assert.equal(delivery.status(), 202);
+
+  const code = fixture('mail', data.email);
+  await expect(semanticsText(page, 'Code from the e-mail')).toBeVisible({ timeout });
+  assert.match(code, /^\d{6}$/, 'Fixture did not return a six-digit code');
+  // The code screen autofocuses its editor. Fill Flutter's actual browser
+  // input so the framework receives the six digits as one input event.
+  const editor = page.locator('flutter-view input:focus');
+  await editor.waitFor({ state: 'attached', timeout });
+  const [response] = await Promise.all([
+    apiResponse(page, '/api/v1/auth/web/sign-in'),
+    page.keyboard.insertText(code),
+  ]);
+  assert.equal(response.status(), 200);
+  await response.finished();
+  return response;
+}
+
+async function runSession(browser, persistent) {
+  const data = fixture('seed-web');
+  const context = await browser.newContext(browserOptions);
+  try {
+    const page = await context.newPage();
+    const assertPolicy = await watchPolicy(page);
+    const listing = semanticsText(page, data.listing);
+    const signedIn = await signIn(page, data);
+    // The Firefox automation API enumerates non-private cookies. Inspect
+    // cookie attributes in regular contexts and exercise private cookies
+    // through the requests the browser makes during reload and sign-out.
+    let cookie;
+    if (persistent) {
+      await expect.poll(async () => (await cookies(context)).length, { timeout }).toBe(1);
+      [cookie] = await cookies(context);
+      assert.ok(cookie.httpOnly && cookie.secure);
+      assert.equal(cookie.sameSite, 'Strict');
+      assert.equal(cookie.path, '/api/v1/auth/web');
+      assert.equal(cookie.domain, 'localhost');
+      await assertCredentials(signedIn, page, cookie);
+    }
+    await expect(listing).toBeVisible({ timeout });
+
+    await openRoute(page, `/chats/${data.chat}`);
+    await expect(semanticsText(page, data.message)).toBeVisible({ timeout });
+
+    // Block only the live feed. The server still authenticates the reload,
+    // so showing the same card now proves it was read from Drift.
+    const feed = (url) => url.pathname === feedPath;
+    await page.route(feed, (route) => route.abort('internetdisconnected'));
+    await openRoute(page, '/');
+    const [response] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/refresh'),
+      page.reload({ waitUntil: 'domcontentloaded' }),
+    ]);
+    await response.finished();
+    await enableSemantics(page);
+    assert.equal(response.status(), 200);
+    if (persistent) {
+      const [rotated] = await cookies(context);
+      assert.ok(rotated?.value && rotated.value !== cookie.value, 'Cookie did not rotate');
+      await assertCredentials(response, page, rotated);
+      await expect(listing).toBeVisible({ timeout });
+    } else {
+      await expect(semanticsText(page, /Can't reach the server/)).toBeVisible({ timeout });
+      await expect(listing).toHaveCount(0);
+      await page.unroute(feed);
+      const [retry] = await Promise.all([
+        apiResponse(page, feedPath, 'GET'),
+        page.reload({ waitUntil: 'domcontentloaded' }),
+      ]);
+      assert.equal(retry.status(), 200);
+      await enableSemantics(page);
+      await expect(listing).toBeVisible({ timeout });
+    }
+
+    await openRoute(page, '/settings');
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await signOut.waitFor({ timeout });
+    const [signedOut] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/sign-out'),
+      signOut.click({ force: true }),
+    ]);
+    assert.equal(signedOut.status(), 204);
+    await expect(getCode(page)).toBeEnabled({ timeout });
+    if (persistent) assert.equal((await cookies(context)).length, 0);
+
+    const [signedOutRefresh] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/refresh'),
+      page.reload({ waitUntil: 'domcontentloaded' }),
+    ]);
+    assert.equal(signedOutRefresh.status(), 401);
+    await enableSemantics(page);
+    await expect(getCode(page)).toBeEnabled({ timeout });
+    assertPolicy();
+    console.log(
+      `${browser.browserType().name()} passed cookie, feed, chat and CSP checks (${persistent ? 'persistent' : 'storage disabled'})`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+async function measureStartup(browser) {
+  const context = await browser.newContext({ ...browserOptions, ignoreHTTPSErrors: false });
+  try {
+    const page = await context.newPage();
+    const session = await context.newCDPSession(page);
+    await session.send('Network.enable');
+    await session.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 0,
+      downloadThroughput: 1_250_000,
+      uploadThroughput: 1_250_000,
+      connectionType: 'ethernet',
+    });
+
+    async function timeInteractive(navigate) {
+      await navigate();
+      await enableSemantics(page);
+      await expect(getCode(page)).toBeEnabled({ timeout });
+      return page.evaluate(() => {
+        const resources = performance.getEntriesByType('resource');
+        return {
+          elapsed: Math.round(performance.now()),
+          bytes: resources.reduce((total, resource) => total + resource.transferSize, 0),
+          cached: resources.filter(
+            (resource) => resource.transferSize === 0 && resource.decodedBodySize > 0,
+          ).length,
+        };
+      });
+    }
+
+    const cold = await timeInteractive(() => page.goto(origin, { waitUntil: 'commit' }));
+    const warm = await timeInteractive(() => page.reload({ waitUntil: 'commit' }));
+    const result = [
+      '### Student web startup at 10 Mbit/s',
+      '',
+      'Chrome, navigation start to the enabled Get code button.',
+      'Fresh browser context for cold startup, normal reload for warm startup.',
+      '',
+      '| Run | Measured | Budget | Result | Resource bytes over network | Cached resources |',
+      '| --- | ---: | ---: | --- | ---: | ---: |',
+      `| Cold | ${cold.elapsed} ms | 5000 ms | ${cold.elapsed <= 5000 ? 'Met' : 'Exceeded'} | ${cold.bytes} | ${cold.cached} |`,
+      `| Warm | ${warm.elapsed} ms | 2000 ms | ${warm.elapsed <= 2000 ? 'Met' : 'Exceeded'} | ${warm.bytes} | ${warm.cached} |`,
+      '',
+    ].join('\n');
+    console.log(result);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, result);
+    assert.ok(warm.cached > 0, 'Warm startup did not use the HTTP cache');
+  } finally {
+    await context.close();
+  }
+}
+
+const chrome = await chromium.launch({ channel: 'chrome' });
+try {
+  await measureStartup(chrome);
+  await runSession(chrome, true);
+} finally {
+  await chrome.close();
+}
+
+for (const persistent of [true, false]) {
+  const browser = await firefox.launch({
+    firefoxUserPrefs: persistent
+      ? {}
+      : {
+          'browser.privatebrowsing.autostart': true,
+          'dom.indexedDB.privateBrowsing.enabled': false,
+          'dom.fs.enabled': false,
+        },
+  });
+  try {
+    await runSession(browser, persistent);
+  } finally {
+    await browser.close();
+  }
+}

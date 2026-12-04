@@ -17,6 +17,7 @@ from campus.core.mail import MAIL_TOPIC
 from campus.core.outbox import OutboxMessage
 from campus.core.sealing import Keyring
 from campus.modules import identity, university
+from campus.modules.chat.service import create_personal_chat, post_message
 from campus.modules.identity.consents import ConsentDecision, current_documents
 from campus.modules.identity.models import RecoveryCode, SecondFactor, Session
 from campus.modules.identity.second_factor import (
@@ -25,6 +26,7 @@ from campus.modules.identity.second_factor import (
     _associated_data,
     _recovery_hash,
 )
+from campus.modules.listings.models import Item, Listing
 from campus.modules.moderation import ComplaintReason
 
 SETTINGS = get_settings()
@@ -125,6 +127,44 @@ async def seed(db, roles):
     return {"accounts": accounts, "dormitory": str(dorm.id), "reason": str(reason.id)}
 
 
+async def seed_web(db):
+    fixture = await seed(db, ["student", "student"])
+    viewer_id, author_id = (UUID(account["id"]) for account in fixture["accounts"])
+    author = await db.get(identity.User, author_id)
+    title = f"Campus notebook {author_id.hex[:8]}"
+    message = f"Hello from Campus {author_id.hex[:8]}"
+    db.add(
+        Listing(
+            author_id=author_id,
+            city_id=author.city_id,
+            kind="giveaway",
+            title=title,
+            description="A notebook for the next semester.",
+            visibility="city",
+            expires_at=clock.now() + SETTINGS.listing_lifetime,
+            item=Item(mode="giveaway"),
+        )
+    )
+    await db.flush()
+    chat, _ = await create_personal_chat(
+        db, creator_id=viewer_id, recipient_id=author_id
+    )
+    await post_message(
+        db,
+        chat_id=chat.id,
+        sender_id=author_id,
+        client_id=uuid4(),
+        text=message,
+        settings=SETTINGS,
+    )
+    return {
+        "email": fixture["accounts"][0]["email"],
+        "listing": title,
+        "chat": str(chat.id),
+        "message": message,
+    }
+
+
 async def mail_code(db, email):
     # The real API commits this mail atomically with issuing its one-time code.
     # Read the delivery boundary directly so CI needs no SMTP worker.
@@ -180,6 +220,8 @@ async def main(command, args):
             match command:
                 case "seed":
                     output = await seed(db, args)
+                case "seed-web":
+                    output = await seed_web(db)
                 case "mail":
                     output = await mail_code(db, *args)
                 case "factor":

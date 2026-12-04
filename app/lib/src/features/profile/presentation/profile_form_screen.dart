@@ -12,6 +12,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../application/my_profile.dart';
 import '../application/profile_config.dart';
 import 'name_change_dialog.dart';
@@ -296,7 +297,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
         key: const Key('profile-sign-out'),
         icon: const Icon(Icons.logout),
         tooltip: l10n.signOut,
-        onPressed: () => unawaited(ref.read(authServiceProvider).signOut()),
+        onPressed: () => signOut(context, ref.read(authServiceProvider)),
       ),
   ];
 }
