@@ -249,6 +249,10 @@ class Settings(BaseSettings):
     )
     page_size_default: int = Field(default=20, ge=1)
     page_size_max: int = Field(default=100, ge=1)
+    skill_embedding_cron: str = "* * * * *"
+    skill_embedding_batch_size: int = Field(default=16, ge=1)
+    skill_embedding_timeout: float = Field(default=5.0, gt=0, allow_inf_nan=False)
+    skill_match_min_similarity: float = Field(default=0.8, ge=0, le=1)
     skill_match_preview_size: int = Field(default=3, ge=1)
     skill_match_min_matches: int = Field(
         default=2, ge=2, description="Total matching tags across both directions."

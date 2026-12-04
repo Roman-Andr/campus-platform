@@ -16,11 +16,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core.db import Base
+from campus.modules.ai import INDEX_DIMENSIONS
 from campus.modules.listings.models import PERMANENT_KINDS, Listing, ListingStatus
-
-# Accommodate both OpenAI embedding sizes in one cosine index. Zero padding
-# preserves cosine distance. Original dimensions still have to match.
-INDEX_DIMENSIONS = 3072
 
 
 class ListingEmbedding(Base):

@@ -34,7 +34,7 @@ class AiUsage(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class Window:
-    user_id: UUID
+    user_id: UUID | None
     day: date
     month: date
     utc_day: date
@@ -48,12 +48,34 @@ class Reservation:
     embedding: bool
 
 
-async def _window(session: AsyncSession, user_id: UUID, settings: Settings) -> Window:
-    zone = ZoneInfo(await user_timezone(session, user_id, settings))
+async def _window(
+    session: AsyncSession, user_id: UUID | None, settings: Settings
+) -> Window:
     now = clock.now()
-    return Window(
-        user_id, now.astimezone(zone).date(), now.date().replace(day=1), now.date()
+    utc_day = now.date()
+    day = utc_day
+    if user_id is not None:
+        zone = ZoneInfo(await user_timezone(session, user_id, settings))
+        day = now.astimezone(zone).date()
+    return Window(user_id, day, utc_day.replace(day=1), utc_day)
+
+
+def _monthly_room(monthly: MonthlyUsage | None, policy: AiPolicy) -> tuple[int, int]:
+    chat = monthly.chat_tokens + monthly.chat_reserved if monthly else 0
+    embeddings = monthly.embedding_tokens + monthly.embedding_reserved if monthly else 0
+    total_left = max(0, policy.monthly_tokens - chat - embeddings)
+    chat_left = max(
+        0, min(total_left, policy.monthly_tokens - policy.embedding_reserve - chat)
     )
+    return chat_left, total_left
+
+
+async def service_embeddings_available(
+    session: AsyncSession, settings: Settings
+) -> bool:
+    policy = effective_policy(await policy_row(session), settings)
+    monthly = await session.get(MonthlyUsage, clock.now().date().replace(day=1))
+    return policy.enabled and _monthly_room(monthly, policy)[1] > 0
 
 
 def _remaining(
@@ -62,9 +84,7 @@ def _remaining(
     monthly: MonthlyUsage | None,
     policy: AiPolicy,
 ) -> AiUsage:
-    chat = monthly.chat_tokens + monthly.chat_reserved if monthly else 0
-    embeddings = monthly.embedding_tokens + monthly.embedding_reserved if monthly else 0
-    total_left = max(0, policy.monthly_tokens - chat - embeddings)
+    chat_left, embedding_left = _monthly_room(monthly, policy)
     return AiUsage(
         day=window.day,
         month=window.month,
@@ -76,14 +96,8 @@ def _remaining(
             policy.daily_tokens
             - (daily.tokens + daily.reserved_tokens if daily else 0),
         ),
-        monthly_chat_tokens_remaining=max(
-            0,
-            min(
-                total_left,
-                policy.monthly_tokens - policy.embedding_reserve - chat,
-            ),
-        ),
-        monthly_embedding_tokens_remaining=total_left,
+        monthly_chat_tokens_remaining=chat_left,
+        monthly_embedding_tokens_remaining=embedding_left,
     )
 
 
@@ -99,7 +113,7 @@ async def read_usage(
 
 async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
     session: AsyncSession,
-    user_id: UUID,
+    user_id: UUID | None,
     settings: Settings,
     policy: AiPolicy,
     input_tokens: int,
@@ -112,23 +126,25 @@ async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
         insert(MonthlyUsage).values(month=window.month).on_conflict_do_nothing()
     )
     monthly = await session.get_one(MonthlyUsage, window.month, with_for_update=True)
-    await session.execute(
-        insert(DailyUsage)
-        .values(user_id=window.user_id, day=window.day)
-        .on_conflict_do_nothing()
-    )
-    daily = await session.get_one(
-        DailyUsage, (window.user_id, window.day), with_for_update=True
-    )
-    left = _remaining(window, daily, monthly, policy)
-    monthly_left = (
-        left.monthly_embedding_tokens_remaining
-        if embedding
-        else left.monthly_chat_tokens_remaining
-    )
-    token_room = min(left.daily_tokens_remaining, monthly_left)
+    chat_left, embedding_left = _monthly_room(monthly, policy)
+    token_room = embedding_left if embedding else chat_left
+    daily = None
+    if user_id is not None:
+        await session.execute(
+            insert(DailyUsage)
+            .values(user_id=user_id, day=window.day)
+            .on_conflict_do_nothing()
+        )
+        daily = await session.get_one(
+            DailyUsage, (user_id, window.day), with_for_update=True
+        )
+        if daily.requests >= policy.daily_requests:
+            raise ProblemError(AI_QUOTA_EXCEEDED)
+        token_room = min(
+            token_room, policy.daily_tokens - daily.tokens - daily.reserved_tokens
+        )
     minimum_tokens = input_tokens if embedding else input_tokens + 1
-    if left.daily_requests_remaining == 0 or token_room < minimum_tokens:
+    if token_room < minimum_tokens:
         raise ProblemError(AI_QUOTA_EXCEEDED)
     output_tokens = (
         0
@@ -136,8 +152,9 @@ async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
         else min(settings.ai_max_output_tokens, token_room - input_tokens)
     )
     tokens = input_tokens + output_tokens
-    daily.requests += 1
-    daily.reserved_tokens += tokens
+    if daily is not None:
+        daily.requests += 1
+        daily.reserved_tokens += tokens
     if embedding:
         monthly.embedding_reserved += tokens
     else:
@@ -155,10 +172,15 @@ async def settle(
     policy = effective_policy(await policy_row(session, lock="read"), settings)
     window = reservation.window
     monthly = await session.get_one(MonthlyUsage, window.month, with_for_update=True)
-    daily = await session.get_one(
-        DailyUsage, (window.user_id, window.day), with_for_update=True
-    )
-    daily.reserved_tokens -= reservation.tokens
+    if window.user_id is not None:
+        daily = await session.get_one(
+            DailyUsage, (window.user_id, window.day), with_for_update=True
+        )
+        daily.reserved_tokens -= reservation.tokens
+        if actual is None:
+            daily.requests -= 1
+        else:
+            daily.tokens += actual
     if reservation.embedding:
         monthly.embedding_reserved -= reservation.tokens
         monthly.embedding_tokens += actual or 0
@@ -166,9 +188,7 @@ async def settle(
         monthly.chat_reserved -= reservation.tokens
         monthly.chat_tokens += actual or 0
     if actual is None:
-        daily.requests -= 1
         return
-    daily.tokens += actual
     if actual:
         tokens = {
             "chat_tokens": 0 if reservation.embedding else actual,

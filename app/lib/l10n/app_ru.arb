@@ -6202,6 +6202,14 @@
   "@skillMatchesHide": {
     "description": "Dismisses a skill match for the current user."
   },
+  "skillMatchesSimilar": "{skill} ≈ {viewerSkill}",
+  "@skillMatchesSimilar": {
+    "description": "Близкий по смыслу тег",
+    "placeholders": {
+      "skill": {"type": "String"},
+      "viewerSkill": {"type": "String"}
+    }
+  },
   "skillMatchesCan": "Умеет: {skills}",
   "@skillMatchesCan": {
     "description": "Skills the suggested member can teach.",

@@ -2,16 +2,26 @@
 
 import asyncio
 from base64 import urlsafe_b64decode
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
+import time_machine
 from fastapi import Request
+from pydantic_ai import models
+from pydantic_ai.embeddings import TestEmbeddingModel
+from pydantic_ai.embeddings.result import EmbeddingResult, EmbedInputType
+from pydantic_ai.embeddings.settings import EmbeddingSettings
 from sqlalchemy import func, select, update
 
 from campus.core import clock
+from campus.core.tasks import WorkerResources
+from campus.modules.ai import gateway
+from campus.modules.ai.models import DailyUsage, MonthlyUsage, ServiceDailyUsage
 from campus.modules.ai.read_tools import MemberReads
 from campus.modules.identity import (
     AccountBlock,
@@ -20,8 +30,14 @@ from campus.modules.identity import (
     Role,
     RoleAssignment,
     Session,
+    SkillTag,
     User,
 )
+from campus.modules.profiles.skill_embeddings import (
+    SkillEmbedding,
+    refresh_skill_embeddings,
+)
+from tests.test_ai_gateway import AI_CONSENT, CROSS_BORDER, consent
 from tests.test_identity import Auth
 from tests.test_profile import Account, Places, auth, places
 from tests.test_profile_details import call, tags
@@ -62,6 +78,215 @@ async def pair(
     await set_skills(viewer, can=[tags["python"]], wants=[tags["guitar"]])
     await set_skills(candidate, can=[tags["guitar"]], wants=[tags["python"]])
     return viewer, candidate
+
+
+CATALOGUE = {
+    "calculus": ("Матан", "Calculus", [1.0, 0.0, 0.0]),
+    "higher-math": ("Высшая математика", "Higher mathematics", [1.0, 0.0, 0.0]),
+    "git": ("Гит", "Git", [0.0, 1.0, 0.0]),
+    "version-control": ("Контроль версий", "Version control", [0.0, 1.0, 0.0]),
+    "flute": ("Флейта", "Flute", [0.0, 0.0, 1.0]),
+}
+EMBEDDING_TOKENS = 20
+
+
+@dataclass
+class Catalogue:
+    tags: dict[str, str]
+    calls: list[str]
+    resources: WorkerResources
+
+
+@pytest.fixture
+async def catalogue(auth: Auth, monkeypatch: pytest.MonkeyPatch) -> Catalogue:
+    calls: list[str] = []
+    vectors = {f"{ru}\n{en}": vector for ru, en, vector in CATALOGUE.values()}
+    vectors["Матан\nMathematical analysis"] = CATALOGUE["calculus"][2]
+
+    class Model(TestEmbeddingModel):
+        async def embed(
+            self,
+            inputs: str | Sequence[str],
+            *,
+            input_type: EmbedInputType,
+            settings: EmbeddingSettings | None = None,
+        ) -> EmbeddingResult:
+            assert isinstance(inputs, str)
+            assert input_type == "document"
+            calls.append(inputs)
+            result = await super().embed(
+                inputs, input_type=input_type, settings=settings
+            )
+            result.embeddings = [vectors[inputs]]
+            result.usage.input_tokens = EMBEDDING_TOKENS
+            return result
+
+    monkeypatch.setattr(models, "ALLOW_MODEL_REQUESTS", False)
+    monkeypatch.setattr(gateway, "infer_embedding_model", lambda *_a, **_kw: Model())
+    settings = auth.settings.model_copy(
+        update={
+            "ai_model": "openai:offline",
+            "ai_embedding_model": "openai:offline-skill-tags",
+            "ai_monthly_tokens": 1_000,
+            "ai_embedding_reserve_tokens": 200,
+        }
+    )
+    auth.app.state.settings = settings
+    session_factory = auth.app.state.session_factory
+    references = [
+        SkillTag(code=code, name_ru=ru, name_en=en)
+        for code, (ru, en, _) in CATALOGUE.items()
+    ]
+    auth.db.add_all(references)
+    await auth.db.commit()
+    return Catalogue(
+        {tag.code: str(tag.id) for tag in references},
+        calls,
+        WorkerResources(settings, session_factory.kw["bind"], session_factory),
+    )
+
+
+async def grant_semantics(member: Account) -> None:
+    await consent(member.auth, member.headers, CROSS_BORDER)
+    await consent(member.auth, member.headers, AI_CONSENT)
+
+
+async def assign_semantic_skills(
+    viewer: Account, candidate: Account, catalogue: Catalogue
+) -> None:
+    tags = catalogue.tags
+    await set_skills(viewer, can=[tags["git"]], wants=[tags["calculus"]])
+    await set_skills(
+        candidate, can=[tags["higher-math"]], wants=[tags["version-control"]]
+    )
+
+
+@pytest.fixture
+async def semantic_pair(
+    auth: Auth, places: Places, catalogue: Catalogue
+) -> tuple[Account, Account]:
+    viewer = await new_account(auth, "viewer@university.example", places)
+    candidate = await new_account(auth, "candidate@university.example", places)
+    await grant_semantics(viewer)
+    await assign_semantic_skills(viewer, candidate, catalogue)
+    await refresh_skill_embeddings(catalogue.resources)
+    return viewer, candidate
+
+
+async def test_semantic_boundary_reciprocity_and_exact_preference(
+    auth: Auth, catalogue: Catalogue, semantic_pair: tuple[Account, Account]
+) -> None:
+    viewer, candidate = semantic_pair
+    tags = catalogue.tags
+    settings = catalogue.resources.settings
+    auth.app.state.settings = settings.model_copy(
+        update={"skill_match_min_similarity": 1}
+    )
+    response = await call(viewer, "GET", MATCHES, language="ru")
+    (match,) = response.json()["items"]
+    (can,) = match["can"]
+    (wants,) = match["wants"]
+    assert (can["name"], can["viewer_tag_name"]) == ("Высшая математика", "Матан")
+    assert (wants["code"], wants["viewer_tag_name"]) == ("version-control", "Гит")
+
+    # Orthogonal tags are too far at the configured threshold, so this
+    # forward-only match drops out. Similarity exactly zero qualifies at zero.
+    await set_skills(candidate, can=[tags["higher-math"]], wants=[tags["flute"]])
+    assert (await get_matches(viewer))["items"] == []
+    auth.app.state.settings = settings.model_copy(
+        update={"skill_match_min_similarity": 0}
+    )
+    assert (await get_matches(viewer))["items"]
+
+    # The candidate's one teaching tag still contributes only once when
+    # several viewer tags qualify, and the exact edge wins.
+    await set_skills(
+        viewer, can=[tags["flute"]], wants=[tags["higher-math"], tags["calculus"]]
+    )
+    (match,) = (await get_matches(viewer))["items"]
+    assert match["can"][0]["viewer_tag_name"] is None
+    assert match["wants"][0]["viewer_tag_name"] is None
+    auth.app.state.settings = settings.model_copy(update={"skill_match_min_matches": 3})
+    assert (await get_matches(viewer))["items"] == []
+
+
+async def test_missing_vectors_configuration_and_consent_use_exact_matches(
+    auth: Auth, places: Places, catalogue: Catalogue
+) -> None:
+    viewer = await new_account(auth, "viewer@university.example", places)
+    candidate = await new_account(auth, "candidate@university.example", places)
+    exact = await new_account(auth, "exact@university.example", places)
+    tags = catalogue.tags
+    await assign_semantic_skills(viewer, candidate, catalogue)
+    await set_skills(exact, can=[tags["calculus"]], wants=[tags["git"]])
+    await grant_semantics(viewer)
+
+    auth.app.state.settings = auth.settings
+    baseline = await get_matches(viewer)
+    (match,) = baseline["items"]
+    assert match["id"] == str(user_id(exact))
+    assert match["can"][0]["viewer_tag_name"] is None
+
+    auth.app.state.settings = catalogue.resources.settings
+    assert await get_matches(viewer) == baseline
+    await refresh_skill_embeddings(catalogue.resources)
+    assert len((await get_matches(viewer))["items"]) == 2
+    await consent(auth, viewer.headers, AI_CONSENT, accepted=False)
+    assert await get_matches(viewer) == baseline
+
+
+async def test_schedule_indexes_changes_once_and_recovers_next_month(
+    auth: Auth, catalogue: Catalogue, semantic_pair: tuple[Account, Account]
+) -> None:
+    viewer, _ = semantic_pair
+    resources = catalogue.resources
+    calculus = UUID(catalogue.tags["calculus"])
+    month = clock.now().date().replace(day=1)
+    usage = await auth.db.get_one(MonthlyUsage, month)
+    billed = len(CATALOGUE) * EMBEDDING_TOKENS
+    assert usage.embedding_tokens == billed
+    assert usage.embedding_reserved == 0
+    assert await auth.db.scalar(select(func.count()).select_from(DailyUsage)) == 0
+    assert (
+        await auth.db.get_one(ServiceDailyUsage, clock.now().date())
+    ).embedding_tokens == billed
+    assert set(catalogue.calls) == {f"{ru}\n{en}" for ru, en, _ in CATALOGUE.values()}
+    await refresh_skill_embeddings(resources)
+    assert len(catalogue.calls) == len(CATALOGUE)
+
+    usage.chat_tokens = resources.settings.ai_monthly_tokens - billed
+    await auth.db.commit()
+    # Exhaustion also falls back while all of the stored vectors are current.
+    assert (await get_matches(viewer))["items"] == []
+    await auth.db.execute(
+        update(SkillTag)
+        .where(SkillTag.id == calculus)
+        .values(name_en="Mathematical analysis")
+    )
+    await auth.db.commit()
+    await refresh_skill_embeddings(resources)
+    assert len(catalogue.calls) == len(CATALOGUE)
+    old = await auth.db.get_one(SkillEmbedding, calculus)
+    old_hash = old.text_hash
+
+    next_month = (month + timedelta(days=32)).replace(day=1)
+    with time_machine.travel(next_month, tick=False):
+        current_viewer = Account(
+            auth,
+            await auth.login(email="viewer@university.example", device_id=str(uuid4())),
+        )
+        # The stale vector stays unusable after the quota resets.
+        assert (await get_matches(current_viewer))["items"] == []
+        await asyncio.gather(
+            refresh_skill_embeddings(resources), refresh_skill_embeddings(resources)
+        )
+        assert catalogue.calls[len(CATALOGUE) :] == ["Матан\nMathematical analysis"]
+        await auth.db.refresh(old)
+        assert old.text_hash != old_hash
+        new_usage = await auth.db.get_one(MonthlyUsage, next_month)
+        assert new_usage.embedding_tokens == EMBEDDING_TOKENS
+        assert new_usage.embedding_reserved == 0
+        assert (await get_matches(current_viewer))["items"]
 
 
 async def test_reciprocity_ranking_pagination_and_live_profile_edits(
@@ -146,9 +371,10 @@ async def test_reciprocity_ranking_pagination_and_live_profile_edits(
     ],
 )
 async def test_invisible_candidate_cannot_be_listed_or_dismissed(
-    auth: Auth, places: Places, pair: tuple[Account, Account], visibility: str
+    auth: Auth, places: Places, semantic_pair: tuple[Account, Account], visibility: str
 ) -> None:
-    viewer, candidate = pair
+    viewer, candidate = semantic_pair
+    assert (await get_matches(viewer))["items"]
     first, second = user_id(viewer), user_id(candidate)
     match visibility:
         case "blocked_by_viewer":
@@ -197,7 +423,7 @@ async def test_invisible_candidate_cannot_be_listed_or_dismissed(
     ["student", "employee", "alumni", "former_employee", *Role],
 )
 async def test_account_and_role_matrix(
-    auth: Auth, places: Places, tags: dict[str, str], kind: str
+    auth: Auth, places: Places, catalogue: Catalogue, kind: str
 ) -> None:
     domain = (
         "staff.example"
@@ -220,13 +446,15 @@ async def test_account_and_role_matrix(
             )
         )
         await auth.db.commit()
-    await set_skills(viewer, can=[tags["python"]], wants=[tags["guitar"]])
-    await set_skills(candidate, can=[tags["guitar"]], wants=[tags["python"]])
+    await grant_semantics(viewer)
+    await assign_semantic_skills(viewer, candidate, catalogue)
+    await refresh_skill_embeddings(catalogue.resources)
     assert (await set_privacy(candidate, "related")).status_code == 200
     permitted = kind not in {"alumni", "former_employee"}
     expected = [str(user_id(candidate))] if permitted else []
     assert [match["id"] for match in (await get_matches(viewer))["items"]] == expected
     assert (await hide(viewer, candidate)).status_code == (204 if permitted else 404)
+    assert (await get_matches(viewer))["items"] == []
     assert (await hide(viewer, viewer)).status_code == 404
 
 
