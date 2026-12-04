@@ -23,7 +23,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.tasks import register_cleanup
-from campus.modules.identity.models import RefreshToken, Session, SignInCode
+from campus.modules.identity.models import (
+    RefreshToken,
+    Session,
+    SignInCode,
+    TelegramLaunchUse,
+)
 
 
 def _rowcount(result: object) -> int:
@@ -78,3 +83,14 @@ async def delete_expired_credentials(
         "sessions": _rowcount(devices),
         "refresh_tokens": _rowcount(session_tokens) + _rowcount(used_tokens),
     }
+
+
+@register_cleanup("telegram")
+async def delete_expired_telegram_launches(
+    sessions: async_sessionmaker[AsyncSession], _settings: Settings
+) -> dict[str, int]:
+    async with sessions() as db, db.begin():
+        expired = await db.execute(
+            delete(TelegramLaunchUse).where(TelegramLaunchUse.expires_at <= clock.now())
+        )
+    return {"launches": _rowcount(expired)}

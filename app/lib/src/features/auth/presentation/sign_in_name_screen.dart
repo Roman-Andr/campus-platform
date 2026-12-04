@@ -9,10 +9,12 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/telegram/telegram_mini_app.dart';
 import '../../consents/application/consents.dart';
 import '../../consents/presentation/consent_documents.dart';
 import '../application/sign_in_flow.dart';
 import 'auth_failure_message.dart';
+import 'telegram_link_choice.dart';
 
 /// Last step for a new user: first and last names to create the account.
 class SignInNameScreen extends ConsumerStatefulWidget {
@@ -61,6 +63,7 @@ class _SignInNameScreenState extends ConsumerState<SignInNameScreen> {
           .signIn(
             email: draft.email!,
             code: draft.code!,
+            linkTelegram: draft.linkTelegram,
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
             acceptedDocumentIds: requiredDocumentIds(documents),
@@ -187,6 +190,8 @@ class _SignInNameScreenState extends ConsumerState<SignInNameScreen> {
             ],
           ),
         ),
+        if (ref.watch(telegramLinkOfferProvider))
+          TelegramLinkChoice(busy: _busy),
         if (_error case final error?)
           InlineNotice(
             key: const Key('auth-error'),

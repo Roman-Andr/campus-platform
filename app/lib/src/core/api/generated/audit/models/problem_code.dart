@@ -270,6 +270,12 @@ enum ProblemCodeValue {
   signInCodeAttemptsExceeded("sign_in_code_attempts_exceeded"),
   signInCodeExpired("sign_in_code_expired"),
   signInCodeInvalid("sign_in_code_invalid"),
+  telegramAccountUnlinked("telegram_account_unlinked"),
+  telegramLaunchExpired("telegram_launch_expired"),
+  telegramLaunchInvalid("telegram_launch_invalid"),
+  telegramLaunchReplayed("telegram_launch_replayed"),
+  telegramLinkConflict("telegram_link_conflict"),
+  telegramSignInDisabled("telegram_sign_in_disabled"),
   trustThreshold("trust_threshold"),
   unauthorized("unauthorized"),
   validationFailed("validation_failed");
@@ -1014,6 +1020,24 @@ sealed class ProblemCode {
   );
   static const signInCodeInvalid = ProblemCodeKnown(
     ProblemCodeValue.signInCodeInvalid,
+  );
+  static const telegramAccountUnlinked = ProblemCodeKnown(
+    ProblemCodeValue.telegramAccountUnlinked,
+  );
+  static const telegramLaunchExpired = ProblemCodeKnown(
+    ProblemCodeValue.telegramLaunchExpired,
+  );
+  static const telegramLaunchInvalid = ProblemCodeKnown(
+    ProblemCodeValue.telegramLaunchInvalid,
+  );
+  static const telegramLaunchReplayed = ProblemCodeKnown(
+    ProblemCodeValue.telegramLaunchReplayed,
+  );
+  static const telegramLinkConflict = ProblemCodeKnown(
+    ProblemCodeValue.telegramLinkConflict,
+  );
+  static const telegramSignInDisabled = ProblemCodeKnown(
+    ProblemCodeValue.telegramSignInDisabled,
   );
   static const trustThreshold = ProblemCodeKnown(
     ProblemCodeValue.trustThreshold,

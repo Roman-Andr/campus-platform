@@ -336,7 +336,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
     final canShowQr =
         (step == LoanStep.accepted || step == LoanStep.issued) &&
         canPresentMeetingQr(ref);
-    final canScanQr = meetingQrCameraSupported;
+    final canScanQr = ref.watch(meetingQrScannerProvider);
     final config = ref.watch(loanConfigProvider);
     final me = ref.watch(myProfileProvider).value?.id;
     final borrower = loanIsBorrower(item, me);

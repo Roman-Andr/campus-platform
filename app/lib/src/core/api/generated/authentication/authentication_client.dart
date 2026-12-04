@@ -9,8 +9,11 @@ import 'models/panel_device_input.dart' as models show PanelDeviceInput;
 import 'models/panel_tokens.dart' as models show PanelTokens;
 import 'models/refresh_input.dart' as models show RefreshInput;
 import 'models/sign_in_input.dart' as models show SignInInput;
+import 'models/telegram_sign_in_input.dart' as models show TelegramSignInInput;
 import 'models/tokens.dart' as models show Tokens;
 import 'models/web_device_input.dart' as models show WebDeviceInput;
+import 'models/web_refresh_input.dart' as models show WebRefreshInput;
+import 'models/web_sign_in_input.dart' as models show WebSignInInput;
 import 'models/web_tokens.dart' as models show WebTokens;
 
 class AuthenticationClient {
@@ -235,7 +238,7 @@ class AuthenticationClient {
 
   /// Web Sign In
   ///
-  /// Start a student web session with its refresh token in a cookie.
+  /// Start a student web session by e-mail, optionally linking Telegram.
   Future<models.WebTokens> webSignIn({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
@@ -244,7 +247,7 @@ class AuthenticationClient {
     /// Browser origin of the student web app.
     String? origin,
     String? secureCampusWebRefresh,
-    required models.SignInInput body,
+    required models.WebSignInInput body,
   }) async {
     final _cookies = <String>[
       if (secureCampusWebRefresh != null)
@@ -275,6 +278,41 @@ class AuthenticationClient {
     return models.WebTokens.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Telegram Sign In
+  ///
+  /// Exchange one signed Telegram launch for a student web session.
+  Future<models.WebTokens> telegramSignIn({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the student web app.
+    String? origin,
+    required models.TelegramSignInInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/telegram/sign-in",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebTokens.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Web Refresh
   ///
   /// Rotate the refresh cookie and issue a new access token for this device.
@@ -286,7 +324,7 @@ class AuthenticationClient {
     /// Browser origin of the student web app.
     String? origin,
     String? secureCampusWebRefresh,
-    required models.WebDeviceInput body,
+    required models.WebRefreshInput body,
   }) async {
     final _cookies = <String>[
       if (secureCampusWebRefresh != null)

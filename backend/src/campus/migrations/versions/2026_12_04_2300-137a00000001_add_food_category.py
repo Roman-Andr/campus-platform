@@ -1,7 +1,7 @@
 """Add the food-sharing category.
 
 Revision ID: 137a00000001
-Revises: 136a00000001
+Revises: 5dc3a2e14262
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "137a00000001"
-down_revision: str | Sequence[str] | None = "136a00000001"
+down_revision: str | Sequence[str] | None = "5dc3a2e14262"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../core/design_system/components/feedback_panel.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/telegram/telegram_mini_app.dart';
 import 'confirmation_privacy.dart';
 
 /// Builds the camera area of the scanner screen; tests replace it to feed a
@@ -41,6 +42,12 @@ bool get meetingQrCameraSupported =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
+
+/// Telegram supplies its own scanner when running inside a Mini App.
+final meetingQrScannerProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(telegramMiniAppProvider)?.canScanQr ?? meetingQrCameraSupported,
+);
 
 /// A shared bounded frame for an online, offline, or attendance camera.
 class ConfirmationCameraFrame extends StatelessWidget {
