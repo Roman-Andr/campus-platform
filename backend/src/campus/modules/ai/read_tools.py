@@ -32,9 +32,11 @@ READ_LABELS = {
 
 _READ_GUIDANCE = {
     "listing_feed": (
-        "Use for listings, including finding named things to reserve. "
-        "Include only filters requested by the user. Leave area unset for "
-        "general Campus searches and browsing."
+        "Use for listings, including finding named things to reserve. For "
+        'browsing by kind alone, pass only kind, e.g. {"kind":"purchase"}. '
+        "Use q for a named item, title or topic. Never use a kind's name as q. "
+        "Leave area unset unless the user explicitly requests an area. "
+        "Campus is the platform."
     ),
     "get_listing": (
         "Skip this lookup when proposing an action with a known listing ID "

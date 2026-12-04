@@ -3,8 +3,9 @@
 The [50-dialogue dataset](../backend/evaluation/assistant_dialogues.yaml)
 uses fictional listings, members and resources. It covers every tool in
 the current assistant catalog, including checking slots, proposing a
-resource booking and reading existing bookings. Requests for forum
-search and a points balance expect an explanation of unavailability.
+resource booking, reading existing bookings and reading the member's
+points balance. Requests for forum search expect an explanation of
+unavailability.
 
 From `backend/`, run the complete benchmark offline with:
 
