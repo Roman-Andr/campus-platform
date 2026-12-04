@@ -25,6 +25,7 @@ from campus.core.outbox import relay_outbox
 from campus.core.runtime import run_until_signal
 from campus.core.tasks import create_broker, worker_resources
 from campus.modules.account_deletion import register_deletion_task
+from campus.modules.communities import register_publication_tasks
 from campus.modules.data_exports import register_data_export_task
 from campus.modules.identity import register_annual_status_tasks
 from campus.modules.listings import (
@@ -44,6 +45,7 @@ async def serve(stop: asyncio.Event) -> None:
     broker = create_broker(settings, metrics)
     register_annual_status_tasks(broker, settings)
     register_deletion_task(broker, settings)
+    register_publication_tasks(broker, settings)
     register_data_export_task(broker, settings)
     register_listing_index_schedule(broker, settings)
     register_saved_search_schedule(broker, settings)

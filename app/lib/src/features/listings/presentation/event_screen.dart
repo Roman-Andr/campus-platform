@@ -13,6 +13,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/application/chats.dart';
+import '../../communities/community_screens.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/events.dart';
 import '../application/listing_editor_mutation.dart';
@@ -50,9 +51,15 @@ String eventFailureMessage(AppLocalizations l, Object error) =>
 /// only the schedule, location and capacity afterwards, so the form keeps the
 /// remaining fields read-only.
 class CreateEventScreen extends ConsumerStatefulWidget {
-  const CreateEventScreen({this.initial, this.ride = false, super.key});
+  const CreateEventScreen({
+    this.initial,
+    this.ride = false,
+    this.clubPageId,
+    super.key,
+  });
 
   final bool ride;
+  final String? clubPageId;
 
   /// The event to edit; `null` when creating a new one.
   final ListingOutput? initial;
@@ -62,14 +69,15 @@ class CreateEventScreen extends ConsumerStatefulWidget {
 }
 
 class EventCreateRoute extends StatelessWidget {
-  const EventCreateRoute({this.ride = false, super.key});
+  const EventCreateRoute({this.ride = false, this.clubPageId, super.key});
 
   final bool ride;
+  final String? clubPageId;
 
   @override
   Widget build(BuildContext context) => ProviderScope(
     overrides: [listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new)],
-    child: CreateEventScreen(ride: ride),
+    child: CreateEventScreen(ride: ride, clubPageId: clubPageId),
   );
 }
 
@@ -90,6 +98,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
   final _draftScope = ListingDraftScope();
   int? _draftVersion;
   bool _pickingPhotos = false;
+  late String? _clubPageId = widget.clubPageId;
 
   @override
   Map<String, Object?> snapshotDraft() => {
@@ -104,6 +113,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     'area': _draftScope.snapshot(ref.read(myProfileProvider).value, scope),
     'audience': audience.toJson(),
     'categoryId': categoryId,
+    'clubPageId': _clubPageId,
     'trustMinimum': _trust.minimum.text,
     'trustNoShows': _trust.noUncontestedNoShows,
     'version': _draftVersion ?? _current?.version,
@@ -128,6 +138,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       _draftScope.restore(draft['area'] as String?);
       audience = draft.audience ?? audience;
       categoryId = draft['categoryId'] as String?;
+      _clubPageId = widget.clubPageId ?? draft['clubPageId'] as String?;
     }
     location.text = draft.text('location');
     destination.text = draft.text('destination');
@@ -270,6 +281,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
           visibility: scope,
           audience: employee ? Audience.community : audience,
           categoryId: categoryId,
+          clubPageId: _clubPageId,
           startsAt: startsAt,
           destination: destination.text.trim(),
           location: location.text.trim(),
@@ -290,6 +302,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
           visibility: scope,
           audience: employee ? Audience.community : audience,
           categoryId: categoryId,
+          clubPageId: _clubPageId,
           startsAt: startsAt,
           endsAt: endsAt,
           location: location.text.trim(),
@@ -549,6 +562,37 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
                 ),
               ],
             ),
+          ),
+        if (!editing && (widget.clubPageId != null || _clubPageId != null))
+          Consumer(
+            builder: (context, ref, _) {
+              final clubs = ref.watch(editableClubsProvider);
+              if (clubs.isLoading) return const LinearProgressIndicator();
+              if (clubs.hasError) {
+                return Text(apiFailureMessage(l, clubs.error!));
+              }
+              final items = clubs.value ?? [];
+              if (items.isEmpty && _clubPageId == null) {
+                return const SizedBox.shrink();
+              }
+              return DropdownButtonFormField<String>(
+                key: ValueKey(items.length),
+                initialValue: items.any((club) => club.id == _clubPageId)
+                    ? _clubPageId
+                    : '',
+                decoration: InputDecoration(labelText: l.communityClubTag),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text(l.communityNoClubTag),
+                  ),
+                  for (final club in items)
+                    DropdownMenuItem(value: club.id, child: Text(club.name)),
+                ],
+                onChanged: (value) =>
+                    setState(() => _clubPageId = value == '' ? null : value),
+              );
+            },
           ),
         if (!editing)
           FormSection(

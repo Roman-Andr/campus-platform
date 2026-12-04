@@ -129,6 +129,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         (!help || listing.expiresAt?.isAfter(clock.now()) == true);
 
     return ListingDetailPage(
+      clubPageId: listing.clubPageId,
       title: listing.title,
       onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [

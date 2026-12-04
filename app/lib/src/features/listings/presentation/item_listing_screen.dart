@@ -15,6 +15,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
+import '../../communities/community_screens.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listings.dart';
@@ -341,6 +342,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
         spacing: CampusSpace.md,
         children: [
           _ItemHeader(
+            clubPageId: item.clubPageId,
             gallery: ListingGallery(id: item.id, immersive: true),
             title: item.title,
             description: item.description,
@@ -502,6 +504,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
 class _ItemHeader extends StatelessWidget {
   const _ItemHeader({
     required this.gallery,
+    required this.clubPageId,
     required this.title,
     required this.description,
     required this.exchangeTerms,
@@ -514,6 +517,7 @@ class _ItemHeader extends StatelessWidget {
   });
 
   final Widget gallery;
+  final String? clubPageId;
   final String title;
   final String description;
   final String? exchangeTerms;
@@ -538,6 +542,7 @@ class _ItemHeader extends StatelessWidget {
           children: [
             StatusLabel(data: StatusViewData(label: kindLabel)),
             if (status case final value?) StatusLabel(data: value),
+            if (clubPageId case final pageId?) ClubListingLink(pageId: pageId),
           ],
         ),
         Semantics(

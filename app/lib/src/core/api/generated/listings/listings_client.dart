@@ -346,6 +346,7 @@ class ListingsClient {
     models.ListingCatalog? catalog,
     String? categoryId,
     String? dormitoryId,
+    String? clubPageId,
 
     /// RU/EN hybrid search with full-text fallback. Blank returns no matches.
     String? q,
@@ -372,6 +373,7 @@ class ListingsClient {
         if (catalog != null) "catalog": catalog.toJson(),
         if (categoryId != null) "category_id": categoryId,
         if (dormitoryId != null) "dormitory_id": dormitoryId,
+        if (clubPageId != null) "club_page_id": clubPageId,
         if (q != null) "q": q,
         if (size != null) "size": size,
         if (cursor != null) "cursor": cursor,

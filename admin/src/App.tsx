@@ -10,6 +10,7 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
 import { ApiStatusPage } from './pages/ApiStatusPage';
 import { AnnouncementsPage } from './pages/announcements/AnnouncementsPage';
+import { CommunitiesPage } from './pages/CommunitiesPage';
 import { Dashboard } from './pages/Dashboard';
 import { ComplaintReasonsPage } from './pages/moderation/ComplaintReasonsPage';
 import { ModerationQueueRoute, queueRoute } from './pages/moderation/QueuePage';
@@ -44,6 +45,7 @@ const Panel = () => {
         <Route path="/users/:userId?" element={<UsersPage />} />
         <Route path="/official-affiliation-lists/:uploadId?" element={<OfficialListsPage />} />
         <Route path="/affiliation-cards/:userId?" element={<AffiliationCardPage />} />
+        <Route path="/community-pages" element={<CommunitiesPage />} />
         <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
         <Route path={`${queueRoute}/:kind?/:caseId?`} element={<ModerationQueueRoute />} />
         <Route path="/audit" element={<AuditLogPage />} />

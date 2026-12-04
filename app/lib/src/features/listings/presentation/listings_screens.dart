@@ -18,6 +18,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/saved_data_notice.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
+import '../../communities/community_screens.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../points/application/my_points.dart';
 import '../../points/presentation/points_widgets.dart';
@@ -308,6 +309,11 @@ class ListingScreen extends ConsumerWidget {
                 ],
               ],
             ),
+            if (item.clubPageId case final pageId?)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ClubListingLink(pageId: pageId),
+              ),
             Text(listingName(l, item.status)),
             Text(item.description),
             ListingTrustRequirements(listing: item),
