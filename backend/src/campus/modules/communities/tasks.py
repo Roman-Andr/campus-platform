@@ -8,12 +8,15 @@ from campus.core.config import Settings
 from campus.core.tasks import WorkerResources
 from campus.modules.communities.catalog import mark_inactive_clubs
 from campus.modules.communities.media import purge_publications
+from campus.modules.publications import purge_comments
 
 
 async def _purge(context: Annotated[Context, TaskiqDepends()]) -> int:
     resources: WorkerResources = context.state.resources
     async with resources.sessions.begin() as session:
-        return await purge_publications(session, resources.settings)
+        purged = await purge_publications(session, resources.settings)
+        await purge_comments(session, resources.settings)
+        return purged
 
 
 async def _mark_inactive(context: Annotated[Context, TaskiqDepends()]) -> int:

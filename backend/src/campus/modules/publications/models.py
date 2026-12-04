@@ -8,8 +8,10 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
+    UniqueConstraint,
     Uuid,
     func,
     text,
@@ -140,9 +142,14 @@ class Publication(Entity):
     __table_args__ = (
         CheckConstraint(
             "(kind = 'notice' AND listing_id = id AND listing_id IS NOT NULL "
-            "AND page_id IS NULL AND author_id IS NULL AND body IS NULL) OR "
+            "AND page_id IS NULL AND author_id IS NULL AND body IS NULL "
+            "AND forum_section_id IS NULL AND title IS NULL) OR "
             "(kind = 'post' AND listing_id IS NULL AND page_id IS NOT NULL "
-            "AND author_id IS NOT NULL AND body IS NOT NULL)",
+            "AND author_id IS NOT NULL AND body IS NOT NULL "
+            "AND forum_section_id IS NULL AND title IS NULL) OR "
+            "(kind = 'topic' AND listing_id IS NULL AND page_id IS NULL "
+            "AND author_id IS NOT NULL AND body IS NOT NULL "
+            "AND forum_section_id IS NOT NULL AND title IS NOT NULL)",
             name="placement",
         ),
         CheckConstraint(
@@ -155,6 +162,7 @@ class Publication(Entity):
         ),
         Index("ix_publication_page_id_created_at", "page_id", "created_at", "id"),
         Index("ix_publication_deleted_at", "deleted_at"),
+        Index("ix_publication_forum_section", "forum_section_id", "created_at", "id"),
     )
 
     listing_id: Mapped[UUID | None] = mapped_column(
@@ -164,6 +172,11 @@ class Publication(Entity):
     page_id: Mapped[UUID | None] = mapped_column(ForeignKey("community_page.id"))
     author_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     body: Mapped[str | None]
+    forum_section_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("forum_section.id")
+    )
+    title: Mapped[str | None]
+    solved: Mapped[bool] = mapped_column(default=False)
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), default=list)
     status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
     hide_source: Mapped[str | None] = mapped_column(String(16))
@@ -187,3 +200,70 @@ class PublicationVersion(Entity):
     )
     body: Mapped[str]
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))
+
+    title: Mapped[str | None]
+
+
+class ForumSection(Entity):
+    __tablename__ = "forum_section"
+    __table_args__ = (
+        CheckConstraint("dormitory_id IS NULL OR faculty_id IS NULL", name="scope"),
+    )
+
+    name: Mapped[str]
+    name_ru: Mapped[str]
+    dormitory_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("university_dormitory.id")
+    )
+    faculty_id: Mapped[UUID | None] = mapped_column(ForeignKey("university_faculty.id"))
+    archived: Mapped[bool] = mapped_column(default=False)
+
+
+class PublicationComment(Entity):
+    """An answer on any publication. Replies reference a root in the same thread."""
+
+    __tablename__ = "publication_comment"
+    __table_args__ = (
+        UniqueConstraint("publication_id", "id"),
+        ForeignKeyConstraint(
+            ["publication_id", "parent_id"],
+            ["publication_comment.publication_id", "publication_comment.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("parent_id IS DISTINCT FROM id", name="parent"),
+        CheckConstraint(
+            "status IN ('published', 'hidden', 'deleted') "
+            "AND (status = 'hidden') = (hide_source IS NOT NULL) "
+            "AND (status = 'deleted') = (deleted_at IS NOT NULL) "
+            "AND (hide_source IS NULL OR hide_source IN "
+            "('automatic', 'headman', 'moderator', 'editor')) "
+            "AND (body IS NOT NULL OR status = 'deleted')",
+            name="lifecycle",
+        ),
+        Index("ix_publication_comment_author_created", "author_id", "created_at"),
+        Index("ix_publication_comment_thread", "publication_id", "created_at", "id"),
+        Index("ix_publication_comment_parent", "publication_id", "parent_id"),
+        Index("ix_publication_comment_deleted", "deleted_at"),
+    )
+
+    publication_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication.id", ondelete="CASCADE")
+    )
+    parent_id: Mapped[UUID | None]
+    author_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
+    body: Mapped[str | None]
+    status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
+    hide_source: Mapped[str | None] = mapped_column(String(16))
+    moderation_decision_id: Mapped[UUID | None]
+    edited_at: Mapped[datetime | None]
+    deleted_at: Mapped[datetime | None]
+
+
+class CommentVersion(Entity):
+    __tablename__ = "publication_comment_version"
+    __table_args__ = (Index("ix_publication_comment_version_created", "created_at"),)
+
+    comment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication_comment.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str]

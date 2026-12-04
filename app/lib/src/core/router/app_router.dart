@@ -29,6 +29,7 @@ import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
 import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
+import '../../features/forum/forum_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
 import '../../features/listings/presentation/create_lost_and_found_screen.dart';
@@ -428,6 +429,22 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.skillMatches,
         builder: (context, state) => const SkillMatchesScreen(),
+      ),
+      GoRoute(
+        path: forumPath,
+        builder: (context, state) => const ForumScreen(),
+        routes: [
+          GoRoute(
+            path: 'sections/:id',
+            builder: (context, state) =>
+                ForumSectionScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'topics/:id',
+            builder: (context, state) =>
+                ForumTopicScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: clubCatalogPath,

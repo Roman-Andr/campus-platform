@@ -5,6 +5,21 @@
   "rootIssue": 373,
   "screens": [
     {
+      "id": "forum",
+      "title": "Форум",
+      "entry": "Сообщества, уведомления",
+      "layout": "Разделы, список тем и обсуждение с ответами",
+      "primary": "Поиск, создание темы и ответ",
+      "secondary": "Правка, цитирование, жалоба и действия старосты",
+      "specialStates": "Пустой список, загрузка, ошибка, скрытый контент, закрытая тема",
+      "permissions": "Подтверждённая принадлежность к области, права автора и старосты",
+      "components": "ListTile, Card, AlertDialog",
+      "adaptive": "Прокручиваемые списки, перенос действий",
+      "motion": "Обычные переходы маршрутов",
+      "issue": "#144",
+      "sourceClasses": ["ForumScreen", "ForumSectionScreen", "ForumTopicScreen"]
+    },
+    {
       "id": "A01",
       "group": "Вход",
       "title": "Почта вуза",

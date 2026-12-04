@@ -11977,6 +11977,198 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Код подключения неверен или просрочен.'**
   String get telegramBotInvalidCode;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Форум'**
+  String get forumTitle;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по обсуждениям'**
+  String get forumSearch;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступных разделов'**
+  String get forumEmptySections;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Темы не найдены'**
+  String get forumEmptyTopics;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока нет ответов'**
+  String get forumEmptyReplies;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая тема'**
+  String get forumNewTopic;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить тему'**
+  String get forumEditTopic;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заголовок темы'**
+  String get forumTopicTitle;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текст'**
+  String get forumText;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответы'**
+  String get forumReplies;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответить'**
+  String get forumReply;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить ответ'**
+  String get forumEditReply;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вопрос решён'**
+  String get forumSolved;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить как решённый'**
+  String get forumSolve;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять отметку о решении'**
+  String get forumUnsolve;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыта'**
+  String get forumClosed;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть тему'**
+  String get forumClose;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть тему'**
+  String get forumReopen;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыто модерацией'**
+  String get forumHidden;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить тему'**
+  String get forumPin;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить тему'**
+  String get forumUnpin;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить до конца дня'**
+  String get forumPinUntil;
+
+  /// No description provided for @forumPinUntilDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплено до {date}'**
+  String forumPinUntilDate(String date);
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожаловаться'**
+  String get forumReport;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить эту запись?'**
+  String get forumConfirmDelete;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий удалён'**
+  String get forumDeletedReply;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий недоступен'**
+  String get forumQuoteUnavailable;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущая страница'**
+  String get forumPreviousPage;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая страница'**
+  String get forumNextPage;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответы на ваши темы форума'**
+  String get forumTopicReplyNotification;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответы на ваши комментарии на форуме'**
+  String get forumCommentReplyNotification;
+
+  /// Forum interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий'**
+  String get complaintTargetComment;
 }
 
 class _AppLocalizationsDelegate

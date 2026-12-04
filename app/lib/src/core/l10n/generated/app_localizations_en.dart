@@ -6857,4 +6857,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get telegramBotInvalidCode => 'The code is invalid or expired.';
+
+  @override
+  String get forumTitle => 'Forum';
+
+  @override
+  String get forumSearch => 'Search discussions';
+
+  @override
+  String get forumEmptySections => 'No sections available';
+
+  @override
+  String get forumEmptyTopics => 'No topics found';
+
+  @override
+  String get forumEmptyReplies => 'No replies yet';
+
+  @override
+  String get forumNewTopic => 'New topic';
+
+  @override
+  String get forumEditTopic => 'Edit topic';
+
+  @override
+  String get forumTopicTitle => 'Topic title';
+
+  @override
+  String get forumText => 'Text';
+
+  @override
+  String get forumReplies => 'Replies';
+
+  @override
+  String get forumReply => 'Reply';
+
+  @override
+  String get forumEditReply => 'Edit reply';
+
+  @override
+  String get forumSolved => 'Solved';
+
+  @override
+  String get forumSolve => 'Mark as solved';
+
+  @override
+  String get forumUnsolve => 'Mark as unresolved';
+
+  @override
+  String get forumClosed => 'Closed';
+
+  @override
+  String get forumClose => 'Close topic';
+
+  @override
+  String get forumReopen => 'Reopen topic';
+
+  @override
+  String get forumHidden => 'Hidden by moderation';
+
+  @override
+  String get forumPin => 'Pin topic';
+
+  @override
+  String get forumUnpin => 'Unpin topic';
+
+  @override
+  String get forumPinUntil => 'Pin through';
+
+  @override
+  String forumPinUntilDate(String date) {
+    return 'Pinned until $date';
+  }
+
+  @override
+  String get forumReport => 'Report';
+
+  @override
+  String get forumConfirmDelete => 'Delete this content?';
+
+  @override
+  String get forumDeletedReply => 'Comment deleted';
+
+  @override
+  String get forumQuoteUnavailable => 'Quoted comment unavailable';
+
+  @override
+  String get forumPreviousPage => 'Previous page';
+
+  @override
+  String get forumNextPage => 'Next page';
+
+  @override
+  String get forumTopicReplyNotification => 'Replies to your forum topics';
+
+  @override
+  String get forumCommentReplyNotification => 'Replies to your forum comments';
+
+  @override
+  String get complaintTargetComment => 'Comment';
 }
