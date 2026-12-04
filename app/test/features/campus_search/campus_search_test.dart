@@ -28,14 +28,22 @@ void main() {
 
   test('load more keeps query and scope and appends the next page', () async {
     final server = FakeHttpAdapter()
-      ..reply(200, {
-        'items': [firstHit],
-        'next_page': 'next',
-      })
-      ..reply(200, {
-        'items': [secondHit],
-        'next_page': null,
-      });
+      ..route(
+        (options) => switch (options.path) {
+          '/api/v1/auth/token/refresh' => jsonBody(200, tokensJson(1)),
+          searchPath =>
+            options.queryParameters['cursor'] == 'next'
+                ? jsonBody(200, {
+                    'items': [secondHit],
+                    'next_page': null,
+                  })
+                : jsonBody(200, {
+                    'items': [firstHit],
+                    'next_page': 'next',
+                  }),
+          _ => problemBody(404, 'not_found'),
+        },
+      );
     final container = ProviderContainer(
       overrides: apiOverrides(adapter: server, secure: signedInStorage),
     );

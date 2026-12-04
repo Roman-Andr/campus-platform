@@ -3,7 +3,7 @@
 from typing import Annotated
 
 import structlog
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, cast, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from taskiq import AsyncBroker, Context, TaskiqDepends
 
@@ -87,11 +87,14 @@ async def refresh_forum_embeddings(resources: WorkerResources) -> None:
                         sources.c.topic_id,
                         sources.c.comment_id,
                         digest,
-                        func.cast(model, ForumEmbedding.model.type),
-                        func.cast(dimensions, ForumEmbedding.dimensions.type),
-                        func.cast(vector, ForumEmbedding.embedding.type),
-                        func.cast(now, ForumEmbedding.attempted_at.type),
-                        func.cast(
+                        literal(model, ForumEmbedding.model.type),
+                        literal(dimensions, ForumEmbedding.dimensions.type),
+                        cast(
+                            literal(vector, ForumEmbedding.embedding.type),
+                            ForumEmbedding.embedding.type,
+                        ),
+                        literal(now, ForumEmbedding.attempted_at.type),
+                        literal(
                             now if vector is not None else None,
                             ForumEmbedding.indexed_at.type,
                         ),

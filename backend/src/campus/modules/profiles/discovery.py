@@ -3,7 +3,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, and_, func, literal_column, or_, select
+from sqlalchemy import Select, false, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Locale
@@ -23,12 +23,12 @@ async def skill_search(
     vector = bilingual_vector(SkillTag.name_ru + " " + SkillTag.name_en)
     # Direct discovery uses the profile's privacy audience. Suggestions have
     # their own reciprocal matching and dismissal rules.
-    audience = or_(
-        and_(
-            viewer.account_type == AccountType.STUDENT, User.area_privacy == "students"
-        ),
-        shared_interaction_exists(viewer.id, User.id),
+    student_audience = (
+        User.area_privacy == "students"
+        if viewer.account_type == AccountType.STUDENT
+        else false()
     )
+    audience = or_(student_audience, shared_interaction_exists(viewer.id, User.id))
     return (
         select(
             User.id,

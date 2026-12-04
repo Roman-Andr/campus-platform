@@ -129,7 +129,7 @@ async def live_results(
         for item in candidates
         if item.semantic_only and allow_semantic
     ]
-    matches = documents.c.lexical
+    matches: ColumnElement[bool] = documents.c.lexical
     if semantic_keys:
         matches = matches | (
             keys.in_(semantic_keys)

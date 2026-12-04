@@ -68,7 +68,7 @@ def forum_documents(
         Publication.status == PostStatus.PUBLISHED,
         visibility if visibility is not None else true(),
     )
-    topics = (
+    topics: Select[Any] = (
         select(
             Publication.id.label("id"),
             Publication.id.label("topic_id"),
