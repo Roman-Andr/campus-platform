@@ -40,6 +40,7 @@ from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import User
 from campus.modules.listings import (
+    SIGNUP_KINDS,
     CompletionMethod,
     Interaction,
     InteractionStatus,
@@ -608,7 +609,7 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
     if kind == DisputeKind.PAYMENT and interaction_id is None:
         raise ProblemError(DISPUTE_UNAVAILABLE)
     listing = await locked(session, listing_id)
-    if kind == DisputeKind.NO_SHOW and listing.kind == "event":
+    if kind == DisputeKind.NO_SHOW and listing.kind in SIGNUP_KINDS:
         raise ProblemError(DISPUTE_KIND_INVALID)
     if interaction_id is None:
         raise ProblemError(DISPUTE_UNAVAILABLE)

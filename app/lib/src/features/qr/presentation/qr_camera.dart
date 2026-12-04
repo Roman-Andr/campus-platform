@@ -36,6 +36,12 @@ bool qrCameraSupported([TargetPlatform? platform]) =>
       _ => false,
     };
 
+/// Meeting scans use the mobile camera; web and desktop use code entry.
+bool get meetingQrCameraSupported =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
+
 /// A shared bounded frame for an online, offline, or attendance camera.
 class ConfirmationCameraFrame extends StatelessWidget {
   const ConfirmationCameraFrame({required this.child, super.key});

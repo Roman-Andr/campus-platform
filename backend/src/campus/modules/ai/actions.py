@@ -337,7 +337,7 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             )
         if name == "signup_event":
             description = (
-                "Propose signing up at the event's scheduled time. Use "
+                "Propose joining an event or ride at its scheduled time. Use "
                 "join_queue only if the user accepts the queue if full."
             )
             properties["when"] = {

@@ -23,6 +23,7 @@ IconData reviewScenarioIcon(String kind) => switch (FeedKind.fromApi(kind)) {
   FeedKind.giveaway || FeedKind.loan => Icons.inventory_2_outlined,
   FeedKind.skill => Icons.school_outlined,
   FeedKind.event => Icons.event_outlined,
+  FeedKind.ride => Icons.directions_car_outlined,
   FeedKind.help => Icons.volunteer_activism_outlined,
   FeedKind.lostAndFound => Icons.manage_search,
   FeedKind.purchase => Icons.shopping_basket_outlined,

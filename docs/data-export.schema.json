@@ -539,6 +539,18 @@
           ],
           "title": "Purchase Unit Price"
         },
+        "ride_destination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ride Destination"
+        },
         "status": {
           "title": "Status",
           "type": "string"
