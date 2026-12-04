@@ -1,0 +1,6 @@
+# Source-only overlay for the disposable CI project.
+services:
+  rustfs:
+    networks: [data]
+    ports:
+      - "127.0.0.1::9000"

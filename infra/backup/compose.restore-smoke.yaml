@@ -1,0 +1,5 @@
+# Only the disposable S3 drill shares a network with the source project.
+networks:
+  default:
+    external: true
+    name: ${CAMPUS_SMOKE_S3_NETWORK:?set the disposable source network}

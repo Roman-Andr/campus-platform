@@ -1,0 +1,27 @@
+# Standalone project on a new volume, with no published ports or Campus peers.
+name: campus-restore
+services:
+  restore:
+    image: campus-postgres-walg:18-3.0.10
+    build: .
+    env_file:
+      - ${CAMPUS_RESTORE_ENV_FILE:-./.env.reader}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set the source PostgreSQL role}
+      POSTGRES_DB: ${POSTGRES_DB:?set the source PostgreSQL database}
+      CAMPUS_RESTORE_BACKUP: ${CAMPUS_RESTORE_BACKUP:-}
+      CAMPUS_RESTORE_TARGET_KIND: ${CAMPUS_RESTORE_TARGET_KIND:-time}
+      CAMPUS_RESTORE_TARGET: ${CAMPUS_RESTORE_TARGET:-}
+      CAMPUS_RESTORE_TIMELINE: ${CAMPUS_RESTORE_TIMELINE:-current}
+    entrypoint: ["campus-walg", "restore"]
+    volumes:
+      - restore-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "gosu", "postgres", "campus-walg", "restore-ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: ${CAMPUS_RESTORE_START_PERIOD:-4h}
+      start_interval: 2s
+volumes:
+  restore-data:
