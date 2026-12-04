@@ -121,7 +121,7 @@ class TelegramBotApi:
                     # Redis reports when the next slot can be reserved.
                     while wait := cast(  # noqa: ASYNC110
                         "int",
-                        await redis.eval(  # type: ignore[misc]
+                        await redis.eval(
                             _RESERVE_SEND,
                             len(keys),
                             *keys,
@@ -137,5 +137,5 @@ class TelegramBotApi:
             try:
                 await self.request("sendMessage", payload)
             except TelegramRateLimitError as error:
-                await redis.eval(_COOLDOWN, 1, keys[2], error.retry_after)  # type: ignore[misc]
+                await redis.eval(_COOLDOWN, 1, keys[2], error.retry_after)
                 raise

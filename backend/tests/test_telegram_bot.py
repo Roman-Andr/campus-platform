@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 import httpx2
 import pytest
 import time_machine
+from pydantic import AnyHttpUrl, SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -70,11 +71,11 @@ def bot(auth: Auth, monkeypatch: pytest.MonkeyPatch) -> FakeBotApi:
                 "telegram_web_app_url",
             }
         ),
-        telegram_bot_token=BOT_TOKEN,
+        telegram_bot_token=SecretStr(BOT_TOKEN),
         telegram_bot_username="campus_fixture_bot",
-        telegram_webhook_secret=SECRET,
-        telegram_bot_api_url="http://bot-api.example",
-        telegram_web_app_url="https://campus.example/",
+        telegram_webhook_secret=SecretStr(SECRET),
+        telegram_bot_api_url=AnyHttpUrl("http://bot-api.example"),
+        telegram_web_app_url=AnyHttpUrl("https://campus.example/"),
     )
     auth.app.state.settings = settings
     fake = FakeBotApi()
@@ -103,7 +104,9 @@ async def mutate(
 async def issue(account: Account) -> str:
     response = await mutate(account, "/link")
     assert response.status_code == 200, response.text
-    url = urlparse(response.json()["url"])
+    link = response.json()["url"]
+    assert isinstance(link, str)
+    url = urlparse(link)
     assert url.netloc == "t.me"
     assert url.path == "/campus_fixture_bot"
     return parse_qs(url.query)["start"][0]
