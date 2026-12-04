@@ -174,6 +174,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
     if (options.method == 'GET' && options.path == '$mePath/points') {
       return problemBody(404, 'point_account_not_found');
     }
+    if (options.method == 'GET' && options.path == '$mePath/ai/usage') {
+      return jsonBody(200, unavailableAiUsage);
+    }
     if (skillMatches != null &&
         options.method == 'GET' &&
         options.path == '$mePath/skill-matches') {
@@ -237,6 +240,16 @@ class FakeHttpAdapter implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+const unavailableAiUsage = {
+  'day': '2026-12-04',
+  'month': '2026-12-01',
+  'daily_requests_remaining': 0,
+  'daily_tokens_remaining': 0,
+  'monthly_chat_tokens_remaining': 0,
+  'monthly_embedding_tokens_remaining': 0,
+  'translation_available': false,
+};
 
 /// A JSON response with [status].
 ResponseBody jsonBody(

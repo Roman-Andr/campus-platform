@@ -4093,6 +4093,11 @@
       }
     }
   },
+  "translateText": "Translate",
+  "showOriginalText": "Show original",
+  "translationConsentRequired": "Translation requires consent to send requests to the AI provider.",
+  "translationQuotaExceeded": "The AI quota has been reached.",
+  "translationUnavailable": "Translation is temporarily unavailable.",
   "communitiesTitle": "Community pages",
   "communitiesEmpty": "No community pages yet",
   "communityClub": "Club",

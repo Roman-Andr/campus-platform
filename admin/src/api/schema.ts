@@ -1745,6 +1745,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/translations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Translate User Text
+     * @description Translate a readable text field into the current interface language.
+     */
+    post: operations['translate_user_text'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/resources': {
     parameters: {
       query?: never;
@@ -6583,6 +6603,11 @@ export interface components {
       monthly_chat_tokens_remaining: number;
       /** Monthly Embedding Tokens Remaining */
       monthly_embedding_tokens_remaining: number;
+      /**
+       * Translation Available
+       * @default false
+       */
+      translation_available: boolean;
     };
     /** AnnualStatusConfirmation */
     AnnualStatusConfirmation: {
@@ -13820,6 +13845,37 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
+    /**
+     * TranslationLanguage
+     * @enum {string}
+     */
+    TranslationLanguage: 'ru' | 'en';
+    /** TranslationOutput */
+    TranslationOutput: {
+      /** Text */
+      text: string;
+    };
+    /** TranslationRequest */
+    TranslationRequest: {
+      source: components['schemas']['TranslationSource'];
+      /**
+       * Object Id
+       * Format: uuid
+       */
+      object_id: string;
+      target_language: components['schemas']['TranslationLanguage'];
+    };
+    /**
+     * TranslationSource
+     * @enum {string}
+     */
+    TranslationSource:
+      | 'listing_title'
+      | 'listing_description'
+      | 'listing_exchange_terms'
+      | 'chat_message'
+      | 'review'
+      | 'review_reply';
     /** UpdateSectionInput */
     UpdateSectionInput: {
       /** Name */
@@ -23503,6 +23559,116 @@ export interface operations {
       };
       /** @description Internal error (internal_error). */
       500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  translate_user_text: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TranslationRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TranslationOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI provider or document consent required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Text not found or not readable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI quota exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI temporarily unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

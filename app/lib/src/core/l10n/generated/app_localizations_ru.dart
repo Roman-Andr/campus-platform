@@ -6583,6 +6583,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationTypeBadgeAwarded => 'Получение бейджа';
 
   @override
+  String get translateText => 'Перевести';
+
+  @override
+  String get showOriginalText => 'Показать оригинал';
+
+  @override
+  String get translationConsentRequired =>
+      'Для перевода нужно согласие на передачу запросов ИИ-провайдеру.';
+
+  @override
+  String get translationQuotaExceeded => 'Квота ИИ исчерпана.';
+
+  @override
+  String get translationUnavailable => 'Перевод временно недоступен.';
+
+  @override
   String get communitiesTitle => 'Страницы сообществ';
 
   @override

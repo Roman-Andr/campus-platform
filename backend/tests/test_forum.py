@@ -3,7 +3,7 @@
 import asyncio
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
@@ -227,20 +227,21 @@ async def test_closed_nested_rate_limit_and_idempotency(
     assert sorted(item.status_code for item in result) == [201] * 9 + [429]
     limited = next(item for item in result if item.status_code == 429)
     assert limited.json()["code"] == "comment_rate_limit"
+    key = str(uuid4())
     with time_machine.travel(clock.now() + timedelta(minutes=2), tick=False):
         response = await call(
             borrower,
             "POST",
             f"{another}/comments",
             {"body": "retry"},
-            key="forum-retry",
+            key=key,
         )
         replay = await call(
             borrower,
             "POST",
             f"{another}/comments",
             {"body": "retry"},
-            key="forum-retry",
+            key=key,
         )
         assert response.status_code == replay.status_code == 201
         assert response.json()["id"] == replay.json()["id"]
@@ -311,6 +312,7 @@ async def test_revision_evidence_autohide_delete_and_retention(
             assert await db.get(PublicationComment, UUID(child["id"])) is not None
             assert await db.scalar(select(CommentVersion.id).limit(1)) is None
             assert await purge_publications(db, auth.settings) == 1
+        async with auth.app.state.session_factory() as db:
             assert await db.get(Publication, UUID(deleted_topic)) is None
             assert await db.get(PublicationComment, UUID(orphan["id"])) is None
 

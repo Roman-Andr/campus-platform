@@ -6580,6 +6580,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTypeBadgeAwarded => 'Badge earned';
 
   @override
+  String get translateText => 'Translate';
+
+  @override
+  String get showOriginalText => 'Show original';
+
+  @override
+  String get translationConsentRequired =>
+      'Translation requires consent to send requests to the AI provider.';
+
+  @override
+  String get translationQuotaExceeded => 'The AI quota has been reached.';
+
+  @override
+  String get translationUnavailable =>
+      'Translation is temporarily unavailable.';
+
+  @override
   String get communitiesTitle => 'Community pages';
 
   @override

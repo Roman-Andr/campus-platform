@@ -1,9 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/api/api_client.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../translation/presentation/translatable_text.dart';
 
 enum MessageDelivery { waiting, sending, failed, read }
 
@@ -11,6 +13,7 @@ class MessageBubble extends StatelessWidget {
   const MessageBubble({
     required this.id,
     required this.text,
+    this.translationId,
     this.mine = false,
     this.group = false,
     this.sender,
@@ -30,6 +33,7 @@ class MessageBubble extends StatelessWidget {
 
   final String id;
   final String text;
+  final String? translationId;
   final bool mine;
   final bool group;
   final String? sender;
@@ -125,10 +129,16 @@ class MessageBubble extends StatelessWidget {
                 ?quote,
                 ?photos,
                 if (text.isNotEmpty)
-                  SelectableText(
-                    text,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: foreground,
+                  TranslatableText(
+                    original: text,
+                    objectId: translationId,
+                    source: TranslationSource.chatMessage,
+                    actionColor: foreground,
+                    buildText: (_, value) => SelectableText(
+                      value,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground,
+                      ),
                     ),
                   ),
                 Wrap(
