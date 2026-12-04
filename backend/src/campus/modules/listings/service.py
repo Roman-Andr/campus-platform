@@ -8,7 +8,16 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid5
 
-from sqlalchemy import ColumnElement, and_, func, or_, select, text, true
+from sqlalchemy import (
+    ColumnElement,
+    SQLColumnExpression,
+    and_,
+    func,
+    or_,
+    select,
+    text,
+    true,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -605,32 +614,36 @@ async def shared_interaction(session: AsyncSession, first: UUID, second: UUID) -
     """
     if first == second:
         return False
-    found = await session.scalar(
-        select(
-            select(Interaction.id)
-            .join(Listing, Listing.id == Interaction.listing_id)
-            .where(
-                or_(
-                    and_(
-                        Listing.author_id == first,
-                        Interaction.participant_id == second,
-                    ),
-                    and_(
-                        Listing.author_id == second,
-                        Interaction.participant_id == first,
-                    ),
+    return bool(await session.scalar(select(shared_interaction_exists(first, second))))
+
+
+def shared_interaction_exists(
+    first: UUID, second: UUID | SQLColumnExpression[UUID]
+) -> ColumnElement[bool]:
+    return (
+        select(Interaction.id)
+        .join(Listing, Listing.id == Interaction.listing_id)
+        .where(
+            or_(
+                and_(
+                    Listing.author_id == first,
+                    Interaction.participant_id == second,
                 ),
-                select(ListingEvent.id)
-                .where(
-                    ListingEvent.interaction_id == Interaction.id,
-                    ListingEvent.status == InteractionStatus.ACCEPTED.value,
-                )
-                .exists(),
+                and_(
+                    Listing.author_id == second,
+                    Interaction.participant_id == first,
+                ),
+            ),
+            select(ListingEvent.id)
+            .where(
+                ListingEvent.interaction_id == Interaction.id,
+                ListingEvent.status == InteractionStatus.ACCEPTED.value,
             )
-            .exists()
+            .exists(),
         )
+        .correlate_except(Interaction, Listing)
+        .exists()
     )
-    return bool(found)
 
 
 async def no_showed_at(session: AsyncSession, interaction_id: UUID) -> datetime | None:
