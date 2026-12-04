@@ -42,8 +42,8 @@ class AnnualStatusConfirmation implements UserOutputAnnualStatusConfirmation {
 sealed class UserOutputAnnualStatusConfirmation {
   factory UserOutputAnnualStatusConfirmation.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches208(json)) "AnnualStatusConfirmation",
-      if (_matches212(json)) "Null",
+      if (_matches213(json)) "AnnualStatusConfirmation",
+      if (_matches217(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -69,17 +69,17 @@ class UserOutputAnnualStatusConfirmationNull
   Object? toJson() => value;
 }
 
-bool _matches208(Object? value) => (_matches209(value));
-bool _matches209(Object? value) =>
+bool _matches213(Object? value) => (_matches214(value));
+bool _matches214(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("deadline")) &&
     (value is! Map<String, Object?> || value.containsKey("timezone")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("deadline") ||
-        _matches210(value["deadline"])) &&
+        _matches215(value["deadline"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("timezone") ||
-        _matches211(value["timezone"])) &&
+        _matches216(value["timezone"])) &&
     ((value is Map<String, Object?>));
-bool _matches210(Object? value) => ((value is String));
-bool _matches211(Object? value) => ((value is String));
-bool _matches212(Object? value) => ((value == null));
+bool _matches215(Object? value) => ((value is String));
+bool _matches216(Object? value) => ((value is String));
+bool _matches217(Object? value) => ((value == null));

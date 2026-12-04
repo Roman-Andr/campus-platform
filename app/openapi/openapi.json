@@ -44150,6 +44150,128 @@
         }
       }
     },
+    "/api/v1/digest/{digest_id}": {
+      "get": {
+        "tags": [
+          "Weekly digest"
+        ],
+        "summary": "Get Weekly Digest",
+        "operationId": "get_weekly_digest",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "digest_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Digest Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chats": {
       "post": {
         "tags": [
@@ -59961,6 +60083,107 @@
         "title": "DeviceKeyOutput",
         "description": "A registered key; it never contains private material."
       },
+      "DigestEmailLanguage": {
+        "type": "string",
+        "enum": [
+          "ru",
+          "en"
+        ],
+        "title": "DigestEmailLanguage"
+      },
+      "DigestEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "at"
+        ],
+        "title": "DigestEntry"
+      },
+      "DigestOutput": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DigestEntry"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "purchases": {
+            "items": {
+              "$ref": "#/components/schemas/DigestEntry"
+            },
+            "type": "array",
+            "title": "Purchases"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/DigestTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "purchases",
+          "topics",
+          "week_start",
+          "timezone"
+        ],
+        "title": "DigestOutput"
+      },
+      "DigestTopic": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "replies": {
+            "type": "integer",
+            "title": "Replies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "replies"
+        ],
+        "title": "DigestTopic"
+      },
       "DisputeAction": {
         "type": "string",
         "enum": [
@@ -64521,6 +64744,26 @@
             "type": "object",
             "title": "Browser Types"
           },
+          "digest_in_app": {
+            "type": "boolean",
+            "title": "Digest In App",
+            "default": true
+          },
+          "digest_email": {
+            "type": "boolean",
+            "title": "Digest Email",
+            "default": true
+          },
+          "digest_email_locale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DigestEmailLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "quiet_hours": {
             "$ref": "#/components/schemas/QuietHours"
           },
@@ -64583,6 +64826,30 @@
             ],
             "title": "Browser Types",
             "description": "Additional type preferences for Web Push."
+          },
+          "digest_in_app": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Digest In App"
+          },
+          "digest_email": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Digest Email"
+          },
+          "digest_email_locale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DigestEmailLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "quiet_hours": {
             "oneOf": [
