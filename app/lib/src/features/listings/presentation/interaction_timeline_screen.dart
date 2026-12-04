@@ -12,12 +12,15 @@ import '../../../core/time/city_time.dart';
 import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../disputes/application/disputes.dart';
+import '../../disputes/presentation/dispute_labels.dart';
 import '../../disputes/presentation/interaction_disputes.dart';
+import '../../points/domain/points.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../application/interaction_timeline.dart';
 import '../application/listings.dart';
 import '../application/meeting.dart';
+import '../domain/help.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'interaction_widgets.dart';
@@ -59,6 +62,7 @@ String timelineAction(AppLocalizations l, EventOutput event) =>
       'loan_not_returned' => l.timelineLoanNotReturned,
       'dispute_opened' => l.disputeOpened,
       'dispute_resolved' => l.disputeDecided,
+      'points_monthly_limit' => l.timelinePointsMonthlyLimit,
       'no_show_disputed' => l.disputeNoShowUnderReview,
       _ => l.timelineOther,
     };
@@ -104,6 +108,7 @@ class _InteractionTimelineScreenState
       ..invalidate(meetingInteractionProvider(_ids))
       ..invalidate(listingProvider(widget.listingId))
       ..invalidate(interactionDisputesProvider(_ids))
+      ..invalidate(pointsDisputeEligibilityProvider(_ids))
       ..invalidate(paymentDisputeStateProvider(widget.listingId));
     try {
       await ref.read(_provider.future);
@@ -297,6 +302,9 @@ class _InteractionContext extends ConsumerWidget {
           InteractionDisputes(
             listing: listing,
             interactionId: interaction.id,
+            completedService:
+                (listing.kind == skillKind || listing.kind == helpKind) &&
+                interaction.status == InteractionStatus.completed,
             isPurchaseParticipant:
                 listing.kind == purchaseKind &&
                 isParticipant &&
@@ -373,7 +381,10 @@ class TimelineEventTile extends ConsumerWidget {
       _ => participantName ?? l.timelineParticipant,
     };
     final previous = event.previousStatus;
-    final reason = timelineReason(l, event.reason);
+    final limited = event.action == 'points_monthly_limit';
+    final reason = limited ? null : timelineReason(l, event.reason);
+    final credited = event.details?['credited_units'];
+    final reserved = event.details?['reserved_units'];
     return Card(
       margin: const EdgeInsets.only(bottom: CampusSpace.sm),
       child: Padding(
@@ -399,6 +410,16 @@ class TimelineEventTile extends ConsumerWidget {
                       ),
               ),
               if (reason != null) Text(l.timelineReason(reason)),
+              if (limited && credited is int && reserved is int)
+                Text(
+                  l.timelinePointsCredited(
+                    formatPoints(l, credited / 2),
+                    formatPoints(l, reserved / 2),
+                  ),
+                ),
+              if (event.action == 'dispute_resolved')
+                for (final line in pointsDecisionDetails(l, event.details))
+                  Text(line),
               if (event.details?['handover_confirmed_by_return'] == true)
                 Text(l.timelineHandoverConfirmedByReturn),
               if (event.viaAssistant || event.offlineQr)

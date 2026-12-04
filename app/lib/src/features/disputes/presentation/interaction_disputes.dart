@@ -21,17 +21,31 @@ final paymentDisputeStateProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+final pointsDisputeEligibilityProvider = FutureProvider.autoDispose
+    .family<PointsDisputeEligibility, (String, String)>(
+      (ref, ids) => ref
+          .watch(campusApiProvider)
+          .disputes
+          .getPointsDisputeEligibility(
+            listingId: ids.$1,
+            interactionId: ids.$2,
+          ),
+      retry: (_, _) => null,
+    );
+
 class InteractionDisputes extends ConsumerWidget {
   const InteractionDisputes({
     required this.listing,
     required this.interactionId,
     required this.isPurchaseParticipant,
+    this.completedService = false,
     super.key,
   });
 
   final ListingOutput listing;
   final String interactionId;
   final bool isPurchaseParticipant;
+  final bool completedService;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +60,10 @@ class InteractionDisputes extends ConsumerWidget {
         payment is AsyncData && payment?.value?.interactionId == interactionId
         ? payment?.value
         : null;
+    final pointsProvider = pointsDisputeEligibilityProvider(ids);
+    final pointsDeadline = completedService
+        ? ref.watch(pointsProvider).value?.closesAt
+        : null;
     final cityTime = noShowCityTime(listing, l);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,6 +75,24 @@ class InteractionDisputes extends ConsumerWidget {
             label: Text(
               '${disputeKindLabel(l, entry.kind)} · ${disputeStatusLabel(l, entry.status)}',
             ),
+          ),
+        if (pointsDeadline != null &&
+            !(cases?.any((entry) => entry.kind == DisputeKind.points) ?? false))
+          OutlinedButton(
+            key: const Key('points-open-dispute'),
+            onPressed: () => unawaited(
+              openDisputeForm(
+                context,
+                listing: listing,
+                interactionId: interactionId,
+                kind: DisputeKind.points,
+                deadline: pointsDeadline,
+                reloadSubject: () async {
+                  if (context.mounted) ref.invalidate(pointsProvider);
+                },
+              ),
+            ),
+            child: Text(l.disputeOpenPoints),
           ),
         if (current != null && current.canDispute) ...[
           if (current.disputeClosesAt case final deadline?)

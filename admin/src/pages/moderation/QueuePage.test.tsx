@@ -485,3 +485,50 @@ it('submits only a case-valid replacement decision when upholding a dispute appe
   expect(screen.queryByRole('button', { name: queue.submit })).not.toBeInTheDocument();
   expect(fetch.mock.calls.filter(([url]) => url === `${appealPath}/decision`)).toHaveLength(1);
 });
+
+it('reduces a points transfer in half-point increments', async () => {
+  const user = userEvent.setup();
+  const path = `${api}/disputes/dispute-1`;
+  let reviewed = false;
+  fetchWith((url, init) => {
+    if (url === `${path}/decision`) {
+      if (typeof init.body !== 'string') throw new Error('Expected dispute decision JSON');
+      expect(JSON.parse(init.body)).toEqual({
+        action: 'reduce_points',
+        reason: 'The offered amount was incorrect',
+        reduction_units: 3,
+        version: 1,
+      });
+      expect(new Headers(init.headers).get('Idempotency-Key')).toBeTruthy();
+      reviewed = true;
+    } else {
+      expect(url).toBe(path);
+    }
+    return Response.json({
+      ...dispute,
+      kind: 'points',
+      payment: null,
+      points_transfer_units: 4,
+      status: reviewed ? 'resolved' : 'open',
+      action: reviewed ? 'reduce_points' : null,
+    });
+  });
+  open('/dispute/dispute-1', ['moderator']);
+  expect(await screen.findByText(queue.pointsOriginal, { exact: false })).toBeInTheDocument();
+  await user.click(screen.getByRole('combobox', { name: queue.decision }));
+  expect(screen.getByRole('option', { name: queue.actions.keep })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: queue.actions.cancel_points })).toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: queue.actions.reduce_points }));
+  await user.type(
+    screen.getByRole('textbox', { name: queue.justification }),
+    'The offered amount was incorrect',
+  );
+  const reduction = screen.getByRole('textbox', { name: queue.pointsReduction });
+  const submit = screen.getByRole('button', { name: queue.submit });
+  await user.type(reduction, '2.5');
+  expect(submit).toBeDisabled();
+  await user.clear(reduction);
+  await user.type(reduction, '1.5');
+  await user.click(submit);
+  expect(await screen.findByText(queue.saved)).toBeInTheDocument();
+});

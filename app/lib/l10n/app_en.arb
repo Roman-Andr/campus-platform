@@ -3878,5 +3878,26 @@
   "resourceManagementPending": "Schedule or area change pending until {date}.",
   "@resourceManagementPending": {
     "placeholders": {"date": {"type": "String"}}
-  }
+  },
+
+  "disputePoints": "Points amount",
+  "@disputePoints": {"description": "Subject of a time-bank dispute."},
+  "disputeOpenPoints": "Dispute amount",
+  "@disputeOpenPoints": {"description": "Button to open a time-bank dispute."},
+  "disputeDecisionReducePoints": "Reduce the points transfer",
+  "@disputeDecisionReducePoints": {"description": "Moderator reduced the original transfer."},
+  "disputeDecisionCancelPoints": "Cancel the points transfer",
+  "@disputeDecisionCancelPoints": {"description": "Moderator cancelled the original transfer."},
+  "pointsEntryCompensation": "Dispute adjustment",
+  "@pointsEntryCompensation": {"description": "Points journal entry after a dispute decision."},
+  "timelinePointsMonthlyLimit": "Monthly points limit applied",
+  "@timelinePointsMonthlyLimit": {"description": "Interaction history event for a capped transfer."},
+  "timelinePointsCredited": "Transferred {credited} of {reserved} points",
+  "@timelinePointsCredited": {"description": "Actual and reserved points amounts after applying the monthly limit.", "placeholders": {"credited": {"type": "String"}, "reserved": {"type": "String"}}},
+  "disputePointsRefunded": "Points refunded: {refunded} of {requested}",
+  "@disputePointsRefunded": {"description": "Actual and requested refunds after a dispute decision.", "placeholders": {"refunded": {"type": "String"}, "requested": {"type": "String"}}},
+  "disputePointsBalanceFloor": "The available balance limited the refund.",
+  "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
+  "disputePointsAccountClosed": "The refund could not be applied because a points account was closed.",
+  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."}
 }

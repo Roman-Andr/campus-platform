@@ -48,6 +48,7 @@ from campus.modules.moderation.disputes import (
     case_participants,
     decide_dispute,
     open_dispute,
+    points_dispute_deadline,
 )
 from campus.modules.moderation.models import (
     Dispute,
@@ -56,6 +57,7 @@ from campus.modules.moderation.models import (
     DisputeStatus,
 )
 from campus.modules.moderation.sla import ReviewTiming
+from campus.modules.points import credited_transfer
 
 DISPUTE_EVENT_STATUSES = (
     InteractionStatus.ACCEPTED,
@@ -169,6 +171,9 @@ class DisputeDetailOut(DisputeSummaryOut):
     participants: list[UUID]
     marks: list[DisputeMarkOut]
     payment: DisputePaymentOut | None
+    points_transfer_units: int | None = Field(
+        default=None, description="Original transfer in half-points for a points case."
+    )
     history: list[DisputeEventOut]
     attachment_file_ids: list[UUID] = Field(
         default_factory=list,
@@ -204,6 +209,9 @@ class DisputeDecisionInput(BaseModel):
 
     version: int = Field(ge=1)
     action: DisputeAction
+    reduction_units: int | None = Field(
+        default=None, gt=0, strict=True, description="Reduction in half-points."
+    )
     reason: str = Field(
         min_length=1,
         description="The justification recorded in the journal and the audit.",
@@ -251,6 +259,11 @@ async def detail_of(
         moderator=moderator,
     )
     summary = summary_of(dispute)
+    transfer = (
+        await credited_transfer(session, dispute.interaction_id)
+        if dispute.kind == DisputeKind.POINTS and dispute.interaction_id is not None
+        else None
+    )
     return DisputeDetailOut(
         **summary.model_dump(),
         statement=dispute.statement,
@@ -259,6 +272,7 @@ async def detail_of(
         participants=sorted(participants, key=str),
         marks=[DisputeMarkOut.model_validate(mark) for mark in marks],
         payment=None if claim is None else DisputePaymentOut.model_validate(claim),
+        points_transfer_units=None if transfer is None else transfer.balance_delta,
         history=[DisputeEventOut.model_validate(event) for event in history],
         attachment_file_ids=await attachment_file_ids(session, dispute.id),
     )
@@ -340,6 +354,32 @@ async def list_my_disputes(  # noqa: PLR0913, PLR0917 - request filters
         DisputeSummaryOut,
         settings=request.app.state.settings,
         context=f"{status}:{kind}:{listing_id}:{interaction_id}",
+    )
+
+
+class PointsDisputeEligibility(BaseModel):
+    closes_at: Instant | None
+
+
+@disputes_router.get("/points-eligibility")
+async def get_points_dispute_eligibility(
+    listing_id: UUID,
+    interaction_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> PointsDisputeEligibility:
+    """Return the opening deadline for an eligible participant and transfer."""
+    listing = await session.get(Listing, listing_id)
+    interaction = await session.get(Interaction, interaction_id)
+    if listing is None or interaction is None or interaction.listing_id != listing_id:
+        raise ProblemError(NOT_FOUND)
+    if principal.user_id not in (listing.author_id, interaction.participant_id):
+        raise ProblemError(DISPUTE_FORBIDDEN)
+    return PointsDisputeEligibility(
+        closes_at=await points_dispute_deadline(
+            session, listing, interaction, request.app.state.settings
+        )
     )
 
 
@@ -541,6 +581,7 @@ async def admin_decide_dispute(
             data.reason,
             data.version,
             request.app.state.settings,
+            reduction_units=data.reduction_units,
         )
     except DisputeVersionConflictError as error:
         return problem_response(
