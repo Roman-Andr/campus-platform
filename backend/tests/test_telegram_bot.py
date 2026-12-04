@@ -333,8 +333,12 @@ async def test_delivery_retry_replay_settings_and_revocation(
 def test_mini_app_url(bot: FakeBotApi, auth: Auth) -> None:
     del bot
     settings: Settings = auth.app.state.settings
-    settings = settings.model_copy(update={"telegram_mini_app_name": "campus"})
     notification_id = uuid4()
-    assert delivery.notification_url(settings, notification_id) == (
+    main_app = settings.model_copy(update={"telegram_main_mini_app": True})
+    assert delivery.notification_url(main_app, notification_id) == (
+        f"https://t.me/campus_fixture_bot?startapp=n_{notification_id}"
+    )
+    named_app = settings.model_copy(update={"telegram_mini_app_name": "campus"})
+    assert delivery.notification_url(named_app, notification_id) == (
         f"https://t.me/campus_fixture_bot/campus?startapp=n_{notification_id}"
     )

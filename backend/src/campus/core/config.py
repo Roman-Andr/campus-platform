@@ -295,6 +295,7 @@ class Settings(BaseSettings):
     telegram_bot_api_url: AnyHttpUrl = AnyHttpUrl("https://api.telegram.org")
     telegram_bot_proxy: SecretStr | None = None
     telegram_web_app_url: AnyHttpUrl | None = None
+    telegram_main_mini_app: bool = False
     telegram_mini_app_name: str | None = Field(
         default=None, pattern=r"^[A-Za-z0-9_]{3,30}$"
     )

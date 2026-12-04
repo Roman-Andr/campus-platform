@@ -99,6 +99,7 @@ Mini App во вложенном фрейме и не поддерживаетс
 | `CAMPUS_TELEGRAM_WEB_APP_URL` | Публичный URL студенческого веб-клиента |
 | `CAMPUS_TELEGRAM_WEBHOOK_SECRET` | Отдельный секрет, например из `openssl rand -hex 32` |
 | `CAMPUS_TELEGRAM_BOT_PROXY` | Необязательный исходящий HTTP(S)-прокси для Bot API |
+| `CAMPUS_TELEGRAM_MAIN_MINI_APP` | `true`, если для бота настроен Main Mini App |
 | `CAMPUS_TELEGRAM_MINI_APP_NAME` | Необязательное короткое имя Mini App для ссылок `startapp`. Зарегистрируйте его у того же бота |
 | `CAMPUS_TELEGRAM_BOT_MODE` | `webhook` в развёртывании, `polling` в локальной разработке |
 | `CAMPUS_TELEGRAM_BOT_API_URL` | Адрес Bot API. Для тестов используйте поддельный сервер |
