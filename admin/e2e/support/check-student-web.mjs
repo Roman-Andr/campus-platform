@@ -80,13 +80,6 @@ async function apiResponse(page, path, method = 'POST') {
   }
 }
 
-async function enter(page, value) {
-  const field = page.getByRole('textbox').first();
-  await field.waitFor({ timeout });
-  await field.click({ force: true });
-  await page.keyboard.type(value);
-}
-
 async function openRoute(page, route) {
   await page.evaluate((path) => {
     history.pushState(null, '', path);
@@ -137,12 +130,18 @@ async function signIn(page, data, fromSharedLink) {
   assert.deepEqual(requests, [], 'Signed-out listing data was requested');
   await expect(semanticsText(page, data.listing)).toHaveCount(0);
   page.off('request', record);
-  await enter(page, data.email);
+  await page.getByRole('textbox').first().click({ force: true, timeout });
+  const email = page.locator('flutter-view input:focus');
+  await email.waitFor({ state: 'attached', timeout });
+  await page.keyboard.insertText(data.email);
+  await expect(email).toHaveValue(data.email, { timeout });
   const [delivery] = await Promise.all([
     apiResponse(page, '/api/v1/auth/sign-in-codes'),
     getCode(page).click({ force: true }),
   ]);
   assert.equal(delivery.status(), 202);
+  assert.equal(delivery.request().postDataJSON().email, data.email);
+  await delivery.finished();
 
   const code = fixture('mail', data.email);
   await expect(semanticsText(page, 'Code from the e-mail')).toBeVisible({ timeout });
