@@ -28,8 +28,8 @@ class EventNoShowVoteInput implements VoteEventRequest {
 sealed class VoteEventRequest {
   factory VoteEventRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches372(json)) "EventNoShowVoteInput",
-      if (_matches375(json)) "Null",
+      if (_matches375(json)) "EventNoShowVoteInput",
+      if (_matches378(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -54,13 +54,13 @@ class VoteEventRequestNull implements VoteEventRequest {
   Object? toJson() => value;
 }
 
-bool _matches372(Object? value) => (_matches373(value));
-bool _matches373(Object? value) =>
+bool _matches375(Object? value) => (_matches376(value));
+bool _matches376(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches374(value["reason"])) &&
+        _matches377(value["reason"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(const <String>{"reason"}.contains)) &&
     ((value is Map<String, Object?>));
-bool _matches374(Object? value) => ((value is String) || (value == null));
-bool _matches375(Object? value) => ((value == null));
+bool _matches377(Object? value) => ((value is String) || (value == null));
+bool _matches378(Object? value) => ((value == null));

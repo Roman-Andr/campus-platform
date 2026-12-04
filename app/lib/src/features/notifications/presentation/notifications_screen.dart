@@ -465,6 +465,11 @@ bool _isImportant(String type) => switch (type) {
         ? l10n.notificationsOpenMeeting
         : l10n.offerOpenListing,
   ),
+  'listing.saved_search' => (
+    l10n.savedSearchesTitle,
+    Icons.bookmark_border,
+    route == null ? null : l10n.savedSearchOpen,
+  ),
   _ when item.type.startsWith('listing.') => (
     l10n.notificationsCategoryListings,
     Icons.inventory_2_outlined,
