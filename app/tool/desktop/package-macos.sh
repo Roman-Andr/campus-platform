@@ -12,8 +12,19 @@ cleanup() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   fi
-  if [[ -n "$mounted" ]]; then hdiutil detach "$mount_point"; fi
-  rm -rf "$stage" "$mount_point"
+  rm -rf "$stage"
+  if [[ -n "$mounted" ]]; then
+    # macOS services may still hold the bundle open after its process exits.
+    for delay in 1 2 4; do
+      if hdiutil detach "$mount_point"; then
+        rm -rf "$mount_point"
+        return
+      fi
+      sleep "$delay"
+    done
+    hdiutil detach -force "$mount_point"
+  fi
+  rm -rf "$mount_point"
 }
 trap cleanup EXIT
 
