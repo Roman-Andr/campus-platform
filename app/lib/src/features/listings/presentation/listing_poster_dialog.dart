@@ -85,7 +85,10 @@ class _ListingPosterState extends ConsumerState<ListingPosterDialog> {
       final bytes = format == ListingPosterFormat.png
           ? png
           : await _printPdf(png);
-      if (!mounted || _currentListing() == null) return;
+      if (!mounted ||
+          _posterListing(ref.read(listingProvider(widget.id))) == null) {
+        return;
+      }
       await ref.read(listingPosterSaverProvider)(format, bytes);
     } on Object {
       if (mounted) setState(() => _failed = true);
@@ -93,9 +96,6 @@ class _ListingPosterState extends ConsumerState<ListingPosterDialog> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  ListingOutput? _currentListing() =>
-      _posterListing(ref.read(listingProvider(widget.id)));
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +161,7 @@ Future<Uint8List> _printPdf(Uint8List png) {
   document.addPage(
     pw.Page(
       pageFormat: PdfPageFormat.a4,
-      build: (_) => pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain)),
+      build: (_) => pw.Center(child: pw.Image(image)),
     ),
   );
   return document.save();

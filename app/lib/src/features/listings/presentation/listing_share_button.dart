@@ -76,14 +76,14 @@ class ListingShareButton extends StatelessWidget {
             child: Text(l.listingPoster),
           ),
       ],
-      onSelected: (action) {
+      onSelected: (action) async {
         switch (action) {
           case _ShareAction.link:
-            _share(context, url);
+            await _share(context, url);
           case _ShareAction.telegram:
-            _share(context, telegramUrl!);
+            await _share(context, telegramUrl!);
           case _ShareAction.poster:
-            showDialog<void>(
+            await showDialog<void>(
               context: context,
               builder: (_) => ListingPosterDialog(id: listing.id, url: url),
             );

@@ -45,10 +45,7 @@ async function prepareTelegram() {
 prepareTelegram().finally(() => {
   // Keep bookmarks from builds that used hash-based routing.
   if (location.pathname === '/' && location.hash.startsWith('#/')) {
-    const previousRoute = new URL(location.hash.slice(1), location.origin);
-    if (previousRoute.origin === location.origin) {
-      history.replaceState(history.state, '', previousRoute);
-    }
+    history.replaceState(history.state, '', location.origin + location.hash.slice(1));
   }
   _flutter.loader.load();
 });

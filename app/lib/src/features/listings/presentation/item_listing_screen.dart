@@ -321,7 +321,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
         centerTitle: true,
         title: Text(l.itemDetailTitle),
         actions: [
-          if (canChange && ListingShareButton.available(item))
+          if (widget.fresh && ListingShareButton.available(item))
             ListingShareButton(listing: item),
           if (canChange && me != null && !owner && !privateStatus)
             FavoriteButton(listing: item, bookmark: true),

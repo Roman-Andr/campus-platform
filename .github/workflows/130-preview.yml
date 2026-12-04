@@ -22,7 +22,7 @@ jobs:
           cache: true
           pub-cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart run build_runner build --delete-conflicting-outputs --build-filter=lib/src/core/router/app_router.g.dart
+      - run: dart run build_runner build --delete-conflicting-outputs
       - run: |
           flutter test --no-pub --update-goldens \
             test/core/router/app_shell_test.dart \

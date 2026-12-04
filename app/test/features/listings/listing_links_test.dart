@@ -258,7 +258,7 @@ Future<String> _decodeQr(Uint8List png) async {
   final codec = await ui.instantiateImageCodec(png);
   final image = (await codec.getNextFrame()).image;
   try {
-    final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    final data = (await image.toByteData())!;
     final pixels = Int32List(image.width * image.height);
     for (var i = 0; i < pixels.length; i++) {
       pixels[i] = data.getUint32(i * 4) >> 8;
