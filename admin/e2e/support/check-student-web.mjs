@@ -133,11 +133,11 @@ async function signIn(page, context, data) {
   assert.match(code, /^\d{6}$/, 'Fixture did not return a six-digit code');
   // The code screen autofocuses its editor. Fill Flutter's actual browser
   // input so the framework receives the six digits as one input event.
-  const editor = page.locator('input.flt-text-editing:focus');
+  const editor = page.locator('flutter-view input:focus');
   await editor.waitFor({ state: 'attached', timeout });
   const [response] = await Promise.all([
     apiResponse(page, '/api/v1/auth/web/sign-in'),
-    editor.fill(code, { timeout }),
+    page.keyboard.insertText(code),
   ]);
   await response.finished();
   const [cookie] = await cookies(context);
