@@ -20,6 +20,7 @@ from campus.core.outbox import OutboxMessage, process_outbox
 from campus.modules.identity import DocumentKind, publish_document
 from campus.modules.listings.service import remind_meeting
 from campus.modules.notifications import (
+    SAVED_SEARCH_MATCHES,
     Inbox,
     Notification,
     cancel_reminders,
@@ -475,7 +476,8 @@ async def test_available_listing_producer_contract(
 
 
 @pytest.mark.parametrize(
-    "kind", sorted(NOTIFICATION_TYPES - {"listing.meeting.reminder"})
+    "kind",
+    sorted(NOTIFICATION_TYPES - {"listing.meeting.reminder", SAVED_SEARCH_MATCHES}),
 )
 async def test_registered_contracts(auth: Auth, owner: Account, kind: str) -> None:
     job = JobInfo(

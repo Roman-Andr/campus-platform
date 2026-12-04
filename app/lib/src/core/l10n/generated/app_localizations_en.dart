@@ -6404,6 +6404,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rideNoShowResultAction => 'Ride result';
 
   @override
+  String get savedSearchesTitle => 'Saved searches';
+
+  @override
+  String get savedSearchSave => 'Save search';
+
+  @override
+  String get savedSearchName => 'Search name';
+
+  @override
+  String get savedSearchRename => 'Rename search';
+
+  @override
+  String get savedSearchDelete => 'Delete search';
+
+  @override
+  String get savedSearchDeleteConfirm => 'Delete this saved search?';
+
+  @override
+  String get savedSearchEmpty => 'Save a search from the feed to find it here.';
+
+  @override
+  String get savedSearchSaved => 'Search saved';
+
+  @override
+  String get savedSearchLimit => 'Delete a saved search before adding another.';
+
+  @override
+  String get notificationTypeSavedSearch => 'New listings for saved searches';
+
+  @override
+  String get savedSearchOpen => 'Open search';
+
+  @override
   String get telegramLinkAtSignIn => 'Link Telegram for future sign-ins';
 
   @override

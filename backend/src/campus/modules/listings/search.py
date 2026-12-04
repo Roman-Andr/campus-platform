@@ -168,16 +168,10 @@ def _decode_search_cursor(page: PageParams) -> tuple[list[UUID], PageParams]:
     ], PageParams(page.size, cursor)
 
 
-async def search_query(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    sessions: async_sessionmaker[AsyncSession],
-    scope: Select[Listing],
-    settings: Settings,
-    user_id: UUID,
-    q: str,
-    page: PageParams,
-    snapshot: datetime,
-) -> tuple[Select[Any], PageParams, list[UUID]]:
+def lexical_search(
+    scope: Select[Listing], q: str
+) -> tuple[Select[Listing], ColumnElement[bool], ColumnElement[float]]:
+    """Match bilingual titles, descriptions and skill tags."""
     terms = func.plainto_tsquery("russian", q).op("||")(
         func.plainto_tsquery("english", q)
     )
@@ -190,6 +184,20 @@ async def search_query(  # noqa: PLR0913, PLR0917
         and_(Skill.tags != [], search_vector.op("@@")(terms)),
     )
     rank = func.ts_rank_cd(search_vector, terms)
+    return query, lexical_match, rank
+
+
+async def search_query(  # noqa: PLR0913, PLR0917
+    session: AsyncSession,
+    sessions: async_sessionmaker[AsyncSession],
+    scope: Select[Listing],
+    settings: Settings,
+    user_id: UUID,
+    q: str,
+    page: PageParams,
+    snapshot: datetime,
+) -> tuple[Select[Any], PageParams, list[UUID]]:
+    query, lexical_match, rank = lexical_search(scope, q)
     order = (rank.desc(), Listing.created_at.desc(), Listing.id.desc())
 
     promoted, params = _decode_search_cursor(page)

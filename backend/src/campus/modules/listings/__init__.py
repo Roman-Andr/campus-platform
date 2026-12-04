@@ -65,6 +65,12 @@ from campus.modules.listings.retention import (
     ArchivePurger,
     register_archive_purger,
 )
+from campus.modules.listings.saved_searches import (
+    register_saved_search_schedule,
+)
+from campus.modules.listings.saved_searches import (
+    router as saved_search_router,
+)
 from campus.modules.listings.service import (
     ARCHIVED,
     CONFLICT,
@@ -238,6 +244,7 @@ __all__ = [
     "register_archive_purger",
     "register_listing_index_schedule",
     "register_preview_loader",
+    "register_saved_search_schedule",
     "related_between",
     "release",
     "require_no_meeting",
@@ -247,6 +254,7 @@ __all__ = [
     "return_reminder_key",
     "revise_payment_claim",
     "router",
+    "saved_search_router",
     "schedule_return_reminder",
     "shared_interaction",
     "subscription_router",

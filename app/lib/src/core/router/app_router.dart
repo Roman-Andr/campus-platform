@@ -44,6 +44,7 @@ import '../../features/listings/presentation/place_offer_screen.dart';
 import '../../features/listings/presentation/publication_screen.dart';
 import '../../features/listings/presentation/purchase_payment.dart';
 import '../../features/listings/presentation/purchase_screen.dart';
+import '../../features/listings/presentation/saved_searches_screen.dart';
 import '../../features/listings/presentation/skill_screen.dart';
 import '../../features/notifications/presentation/muted_chats_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
@@ -102,6 +103,11 @@ abstract final class AppRoutes {
       : Uri(path: things, queryParameters: {'area': area.toJson()}).toString();
   static const ownListings = '$tasks?tab=own';
   static const favorites = '/favorites';
+  static const savedSearches = '/saved-searches';
+  static const _savedSearchPath = '$savedSearches/:id';
+
+  static String savedSearchOf(String id) =>
+      '$savedSearches/${Uri.encodeComponent(id)}';
   static const skillMatches = '/skill-matches';
   static const resources = '/resources';
   static const managedResources = '/my/resources';
@@ -325,6 +331,15 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.myResourceBookings,
         builder: (context, state) => const MyResourceBookingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.savedSearches,
+        builder: (context, state) => const SavedSearchesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes._savedSearchPath,
+        builder: (context, state) =>
+            SavedSearchFeedScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.favorites,
