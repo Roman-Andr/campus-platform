@@ -14,7 +14,7 @@ from campus.core.config import Settings
 from campus.core.storage import Storage, storage_io
 from campus.core.tasks import WorkerResources
 from campus.core.web import ProblemError
-from campus.modules.ai import AiGateway
+from campus.modules.ai import AiGateway, embedding_model, index_vector
 from campus.modules.identity import ai_provider_granted
 from campus.modules.reference.extraction import fragments
 from campus.modules.reference.models import (
@@ -22,7 +22,6 @@ from campus.modules.reference.models import (
     ReferenceFragment,
     ReferenceUpload,
 )
-from campus.modules.reference.retrieval import index_vector
 from campus.modules.reference.sources import current_upload, solved_topics
 
 logger = structlog.get_logger(__name__)
@@ -202,8 +201,7 @@ async def refresh_reference(resources: WorkerResources) -> None:
             await reconcile_topics(session, settings)
         async with resources.sessions.begin() as session:
             await _clean_uploads(session, settings)
-        model = settings.ai_embedding_model.strip()
-        if not settings.ai_model.strip() or not model:
+        if not (model := embedding_model(settings)):
             return
         async with resources.sessions.begin() as session:
             uploads = current_upload()

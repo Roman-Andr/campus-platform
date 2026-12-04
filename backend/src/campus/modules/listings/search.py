@@ -28,14 +28,13 @@ from sqlalchemy.orm import contains_eager
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.core.web.pagination import PageParams
-from campus.modules.ai import AiGateway, Embedding
+from campus.modules.ai import AiGateway, Embedding, embedding_model, index_vector
 from campus.modules.identity import ai_provider_allowed
 from campus.modules.listings.embedding_models import (
     ListingEmbedding,
     ListingEmbeddingState,
     listing_text_hash,
 )
-from campus.modules.listings.indexing import embedding_model, index_vector
 from campus.modules.listings.models import Listing, Skill
 
 logger = structlog.get_logger(__name__)

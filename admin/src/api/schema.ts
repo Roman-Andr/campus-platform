@@ -14172,12 +14172,36 @@ export interface components {
        * Can
        * @description Skills the suggested member can teach and the viewer wants.
        */
-      can: components['schemas']['SkillTagOutput'][];
+      can: components['schemas']['SkillMatchTagOutput'][];
       /**
        * Wants
        * @description Skills the suggested member wants and the viewer can teach.
        */
-      wants: components['schemas']['SkillTagOutput'][];
+      wants: components['schemas']['SkillMatchTagOutput'][];
+    };
+    /** SkillMatchTagOutput */
+    SkillMatchTagOutput: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Code
+       * @example guitar
+       */
+      code: string;
+      /**
+       * Name
+       * @description In the request language.
+       * @example Guitar
+       */
+      name: string;
+      /**
+       * Viewer Tag Name
+       * @description The localized name of the viewer's corresponding tag for a semantic match. Null for an exact match.
+       */
+      viewer_tag_name?: string | null;
     };
     /** SkillTagList */
     SkillTagList: {

@@ -16,8 +16,8 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core.db import Entity
+from campus.modules.ai import INDEX_DIMENSIONS
 
-VECTOR_DIMENSIONS = 3072
 FRAGMENT_FTS = (
     "setweight(to_tsvector('russian', text) || "
     "to_tsvector('english', text), 'A') || "
@@ -86,6 +86,6 @@ class ReferenceFragment(Entity):
     context: Mapped[str] = mapped_column(default="")
     text: Mapped[str]
     tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(FRAGMENT_FTS, persisted=True))
-    embedding: Mapped[list[float] | None] = mapped_column(HALFVEC(VECTOR_DIMENSIONS))
+    embedding: Mapped[list[float] | None] = mapped_column(HALFVEC(INDEX_DIMENSIONS))
     embedding_model: Mapped[str | None]
     embedding_attempt_at: Mapped[datetime | None]

@@ -27,6 +27,7 @@ from campus.modules.listings import (
     register_listing_index_schedule,
     register_saved_search_schedule,
 )
+from campus.modules.profiles import register_skill_embedding_schedule
 from campus.modules.reference import register_reference_index
 
 logger = structlog.get_logger(__name__)
@@ -43,6 +44,7 @@ async def serve(stop: asyncio.Event) -> None:
     register_data_export_task(broker, settings)
     register_listing_index_schedule(broker, settings)
     register_reference_index(broker, settings)
+    register_skill_embedding_schedule(broker, settings)
     register_saved_search_schedule(broker, settings)
     await broker.startup()
     logger.info("scheduler_started")

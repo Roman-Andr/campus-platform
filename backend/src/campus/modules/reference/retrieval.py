@@ -1,10 +1,8 @@
 """Search current, readable reference fragments."""
 
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from math import hypot, isfinite
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -24,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campus.core.config import Settings
 from campus.modules.identity import ai_provider_granted
 from campus.modules.publications import ForumSection, visible_sections
-from campus.modules.reference.models import VECTOR_DIMENSIONS, ReferenceFragment
+from campus.modules.reference.models import ReferenceFragment
 from campus.modules.reference.sources import current_upload, solved_topics
 
 
@@ -47,17 +45,6 @@ class Match:
     citation: ReferenceCitation
     context: str
     source_users: frozenset[UUID] | None
-
-
-def index_vector(vector: Sequence[float]) -> list[float] | None:
-    if not 0 < len(vector) <= VECTOR_DIMENSIONS:
-        return None
-    norm = hypot(*vector)
-    if not isfinite(norm) or norm == 0:
-        return None
-    return [value / norm for value in vector] + [0.0] * (
-        VECTOR_DIMENSIONS - len(vector)
-    )
 
 
 type FragmentRow = tuple[

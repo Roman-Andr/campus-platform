@@ -18,7 +18,13 @@ from campus.core.web import (
     api_router,
 )
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.ai import AiGateway, TextProviderHealth, policy_row
+from campus.modules.ai import (
+    AiGateway,
+    TextProviderHealth,
+    embedding_model,
+    index_vector,
+    policy_row,
+)
 from campus.modules.identity import Permissions, ProfiledUser, ai_provider_allowed
 from campus.modules.publications import clean
 from campus.modules.reference.models import ReferenceFragment
@@ -26,7 +32,6 @@ from campus.modules.reference.retrieval import (
     Match,
     QueryVector,
     ReferenceCitation,
-    index_vector,
     readable_fragments,
     search,
     to_match,
@@ -167,7 +172,7 @@ async def ask_campus_reference(  # noqa: PLR0913 - request dependencies
         if not await health.available():
             return _fallback(lexical, draft)
         matches = lexical
-        model = settings.ai_embedding_model.strip()
+        model = embedding_model(settings)
         if model and await session.scalar(
             query.where(
                 ReferenceFragment.embedding_model == model,
