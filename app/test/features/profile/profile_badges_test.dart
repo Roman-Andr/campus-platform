@@ -43,7 +43,7 @@ void main() {
         'no_shows': 0,
         'cancelled_after_acceptance': 0,
         'late_cancellations': 0,
-        'tags': [],
+        'tags': <Object?>[],
       },
       'badges': [award.toJson()],
       'badge_progress': [progress.toJson()],
