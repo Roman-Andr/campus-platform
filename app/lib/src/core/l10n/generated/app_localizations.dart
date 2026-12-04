@@ -11102,6 +11102,60 @@ abstract class AppLocalizations {
   /// **'Итог поездки'**
   String get rideNoShowResultAction;
 
+  /// Option on the e-mail code and registration screens.
+  ///
+  /// In ru, this message translates to:
+  /// **'Привязать Telegram для следующих входов'**
+  String get telegramLinkAtSignIn;
+
+  /// Account profile label for the Telegram link.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вход через Telegram'**
+  String get telegramProfileTitle;
+
+  /// State of the Telegram link in the profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аккаунт Telegram привязан'**
+  String get telegramProfileLinked;
+
+  /// Description of linking from the profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'В следующий раз можно войти через этот аккаунт Telegram'**
+  String get telegramProfileUnlinked;
+
+  /// Button to link Telegram to the current account.
+  ///
+  /// In ru, this message translates to:
+  /// **'Привязать'**
+  String get telegramLink;
+
+  /// Button to remove a Telegram sign-in link.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отвязать'**
+  String get telegramUnlink;
+
+  /// Error when either account already has a different Telegram link.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот аккаунт Telegram или Кампуса уже привязан. Можно войти только по коду из письма.'**
+  String get telegramLinkConflict;
+
+  /// Error when a fresh Telegram launch is needed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чтобы привязать аккаунт, откройте Кампус заново из Telegram.'**
+  String get telegramLaunchInvalid;
+
+  /// Error when Telegram sign-in is disabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вход через Telegram недоступен. Используйте код из письма.'**
+  String get telegramSignInUnavailable;
+
   /// Heading of the skill matches section in the feed.
   ///
   /// In ru, this message translates to:

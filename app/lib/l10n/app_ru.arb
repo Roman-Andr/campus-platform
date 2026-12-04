@@ -6019,6 +6019,42 @@
   "@rideNoShowAction": {},
   "rideNoShowResultAction": "Итог поездки",
   "@rideNoShowResultAction": {},
+  "telegramLinkAtSignIn": "Привязать Telegram для следующих входов",
+  "@telegramLinkAtSignIn": {
+    "description": "Option on the e-mail code and registration screens."
+  },
+  "telegramProfileTitle": "Вход через Telegram",
+  "@telegramProfileTitle": {
+    "description": "Account profile label for the Telegram link."
+  },
+  "telegramProfileLinked": "Аккаунт Telegram привязан",
+  "@telegramProfileLinked": {
+    "description": "State of the Telegram link in the profile."
+  },
+  "telegramProfileUnlinked": "В следующий раз можно войти через этот аккаунт Telegram",
+  "@telegramProfileUnlinked": {
+    "description": "Description of linking from the profile."
+  },
+  "telegramLink": "Привязать",
+  "@telegramLink": {
+    "description": "Button to link Telegram to the current account."
+  },
+  "telegramUnlink": "Отвязать",
+  "@telegramUnlink": {
+    "description": "Button to remove a Telegram sign-in link."
+  },
+  "telegramLinkConflict": "Этот аккаунт Telegram или Кампуса уже привязан. Можно войти только по коду из письма.",
+  "@telegramLinkConflict": {
+    "description": "Error when either account already has a different Telegram link."
+  },
+  "telegramLaunchInvalid": "Чтобы привязать аккаунт, откройте Кампус заново из Telegram.",
+  "@telegramLaunchInvalid": {
+    "description": "Error when a fresh Telegram launch is needed."
+  },
+  "telegramSignInUnavailable": "Вход через Telegram недоступен. Используйте код из письма.",
+  "@telegramSignInUnavailable": {
+    "description": "Error when Telegram sign-in is disabled."
+  },
   "skillMatchesTitle": "Подходящие пары",
   "@skillMatchesTitle": {
     "description": "Heading of the skill matches section in the feed."

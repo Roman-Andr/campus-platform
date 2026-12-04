@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
 import '../api/interceptors.dart' show idempotencyKeyHeader;
+import '../telegram/telegram_mini_app.dart';
 import 'account_restriction.dart';
 import 'auth_config.dart';
 import 'auth_storage.dart';
@@ -140,12 +141,28 @@ class AuthStatus extends _$AuthStatus {
     final session = ref.watch(authSessionProvider);
     final storage = ref.watch(authStorageProvider);
     final refresh = storage.isWeb ? ref.watch(authRefreshDioProvider) : null;
+    final initData = storage.isWeb
+        ? ref.watch(telegramMiniAppProvider)?.initData
+        : null;
     final saved = refresh == null
         ? await storage.read()
         : await withCookieSession(() async {
             await storage.removeLegacyWebCredentials();
             try {
-              return await _refreshWeb(AuthenticationClient(refresh), storage);
+              final api = AuthenticationClient(refresh);
+              if (initData == null || initData.isEmpty) {
+                return await _refreshWeb(api, storage);
+              }
+              return await _restoreTelegram(
+                api,
+                storage,
+                initData,
+                onUnlinked: () {
+                  if (ref.mounted) {
+                    ref.read(telegramLinkOfferProvider.notifier).show();
+                  }
+                },
+              );
             } on DioException catch (error) {
               if (ApiFailure.from(error) case ProblemFailure(
                 status: 403,
@@ -181,9 +198,13 @@ Future<AuthToken> _refreshWeb(
   AuthStorage storage, {
   AuthToken? previous,
   Map<String, Object?>? headers,
+  String? telegramInitData,
 }) async {
   final tokens = await api.webRefresh(
-    body: WebDeviceInput(deviceId: await storage.deviceId()),
+    body: WebRefreshInput(
+      deviceId: await storage.deviceId(),
+      telegramInitData: telegramInitData,
+    ),
     options: cookieSessionOptions(headers: headers),
   );
   return AuthToken.web(
@@ -191,4 +212,41 @@ Future<AuthToken> _refreshWeb(
     clock.now(),
     sessionIdentity: previous?.sessionIdentity,
   );
+}
+
+Future<AuthToken?> _restoreTelegram(
+  AuthenticationClient api,
+  AuthStorage storage,
+  String initData, {
+  required void Function() onUnlinked,
+}) async {
+  try {
+    final tokens = await api.telegramSignIn(
+      body: TelegramSignInInput(
+        deviceId: await storage.deviceId(),
+        initData: initData,
+      ),
+      options: cookieSessionOptions(),
+    );
+    return AuthToken.web(tokens, clock.now());
+  } on DioException catch (error) {
+    switch (ApiFailure.from(error)) {
+      case ProblemFailure(
+        code: ProblemCodeKnown(value: ProblemCodeValue.telegramAccountUnlinked),
+      ):
+        onUnlinked();
+        return null;
+      case ProblemFailure(
+        code: ProblemCodeKnown(value: ProblemCodeValue.telegramLaunchReplayed),
+      ):
+        // A reload can keep its cookie session only for the linked account.
+        return _refreshWeb(api, storage, telegramInitData: initData);
+      case ProblemFailure(
+        code: ProblemCodeKnown(value: ProblemCodeValue.telegramSignInDisabled),
+      ):
+        return _refreshWeb(api, storage);
+      default:
+        rethrow;
+    }
+  }
 }

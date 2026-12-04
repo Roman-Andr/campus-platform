@@ -415,7 +415,7 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
         ),
       );
     }
-    if (!busy && !retry && meetingQrCameraSupported) {
+    if (!busy && !retry && ref.watch(meetingQrScannerProvider)) {
       footer.add(
         OutlinedButton.icon(
           onPressed: () => context.pushReplacement(

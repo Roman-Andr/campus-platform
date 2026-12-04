@@ -13,6 +13,7 @@ import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/feedback_panel.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/telegram/telegram_mini_app.dart';
 import '../../../core/time/city_time.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/application/meeting.dart';
@@ -25,6 +26,7 @@ import 'confirmation_code_screen.dart';
 import 'confirmation_surface.dart';
 import 'qr_camera.dart';
 import 'qr_presenter_screen.dart' show qrShowPath;
+import 'telegram_qr_capture.dart';
 
 /// Route of the scanning side of the online QR confirmation of [action] for
 /// [interactionId] of [listingId].
@@ -239,7 +241,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (!meetingQrCameraSupported) {
+    if (!ref.watch(meetingQrScannerProvider)) {
       return ConfirmationCodeScreen(
         flow: (
           listingId: widget.listingId,
@@ -354,6 +356,10 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
         }
       });
       return const Center(child: CircularProgressIndicator());
+    }
+    final telegram = ref.watch(telegramMiniAppProvider);
+    if (telegram != null) {
+      return TelegramQrCapture(app: telegram, onScanned: _onScanned);
     }
     final camera = ref.watch(qrCameraBuilderProvider);
     return Column(

@@ -19,6 +19,7 @@ from campus.modules.identity.models import (
     SecondFactor,
     Session,
     SignInCode,
+    TelegramLink,
     User,
     UserEmail,
     UserSkill,
@@ -61,6 +62,7 @@ async def erase_identity(
         NameChange,
         RecoveryCode,
         SecondFactor,
+        TelegramLink,
         Affiliation,
     ):
         await session.execute(delete(table).where(table.user_id == user.id))

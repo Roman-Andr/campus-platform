@@ -14,8 +14,10 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/telegram/telegram_mini_app.dart';
 import '../application/sign_in_flow.dart';
 import 'auth_failure_message.dart';
+import 'telegram_link_choice.dart';
 
 /// Second step of signing in: the code from the e-mail, with a timer
 /// before the code can be sent again.
@@ -72,7 +74,13 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
       _resent = false;
     });
     try {
-      await ref.read(authServiceProvider).signIn(email: _email, code: code);
+      await ref
+          .read(authServiceProvider)
+          .signIn(
+            email: _email,
+            code: code,
+            linkTelegram: ref.read(signInFlowProvider).linkTelegram,
+          );
       // The router leaves the sign-in screens once the session starts.
       ref.read(signInFlowProvider.notifier).reset();
     } on Object catch (error) {
@@ -207,6 +215,8 @@ class _SignInCodeScreenState extends ConsumerState<SignInCodeScreen> {
             label: Text(l10n.signInPasteCode),
           ),
         ),
+        if (ref.watch(telegramLinkOfferProvider))
+          TelegramLinkChoice(busy: _busy),
         if (_error case final error?)
           InlineNotice(
             key: const Key('auth-error'),

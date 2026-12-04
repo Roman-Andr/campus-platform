@@ -114,6 +114,27 @@ class User(Entity):
         )
 
 
+class TelegramLink(Base):
+    """One Campus account per Telegram user and vice versa."""
+
+    __tablename__ = "identity_telegram_link"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    linked_at: Mapped[datetime] = mapped_column(default=clock.now)
+
+
+class TelegramLaunchUse(Base):
+    """A successfully used signature, retained until it expires."""
+
+    __tablename__ = "identity_telegram_launch_use"
+
+    signature_hash: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
+
 class UserEmail(Entity):
     """Verified addresses; User.email is the compatible primary-address cache."""
 
