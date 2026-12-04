@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy the newest Campus release tag
+Requires=podman.socket
+Wants=campus-tunnel.service
+After=podman.socket campus-stage.service campus-tunnel.service
+
+[Service]
+Type=oneshot
+Environment=CAMPUS_STAGE_ROOT=%h/.local/share/campus-stage
+Environment=DOCKER_HOST=unix://%t/podman/podman.sock
+EnvironmentFile=%h/.local/share/campus-stage/stage.env
+ExecStart=%h/.local/share/campus-stage/bin/deploy.sh
+TimeoutStartSec=60min
