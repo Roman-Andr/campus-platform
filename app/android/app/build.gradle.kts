@@ -29,8 +29,6 @@ require(Regex("[A-Za-z0-9.-]+").matches(campusDomain)) {
     "CAMPUS_DOMAIN must be a hostname without a scheme, port, or path"
 }
 
-val releaseKeystore = providers.environmentVariable("CAMPUS_ANDROID_KEYSTORE").orNull
-
 android {
     namespace = "io.github.romanandr.campus"
     compileSdk = flutter.compileSdkVersion
@@ -55,24 +53,11 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-        if (releaseKeystore != null) {
-            create("distribution") {
-                storeFile = file(releaseKeystore)
-                storeType = "PKCS12"
-                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
-                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
-                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
-            }
-        }
-    }
-
     buildTypes {
         release {
-            // Keep local `flutter run --release` working without a distribution key.
-            signingConfig = signingConfigs.getByName(
-                if (releaseKeystore == null) "debug" else "distribution"
-            )
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
