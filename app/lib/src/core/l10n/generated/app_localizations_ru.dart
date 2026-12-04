@@ -6317,4 +6317,39 @@ class AppLocalizationsRu extends AppLocalizations {
   String resourceManagementPending(String date) {
     return 'Изменение расписания или области запланировано на $date.';
   }
+
+  @override
+  String get disputePoints => 'Сумма баллов';
+
+  @override
+  String get disputeOpenPoints => 'Оспорить сумму';
+
+  @override
+  String get disputeDecisionReducePoints => 'Уменьшить перевод баллов';
+
+  @override
+  String get disputeDecisionCancelPoints => 'Отменить перевод баллов';
+
+  @override
+  String get pointsEntryCompensation => 'Корректировка по спору';
+
+  @override
+  String get timelinePointsMonthlyLimit => 'Применён месячный лимит баллов';
+
+  @override
+  String timelinePointsCredited(String credited, String reserved) {
+    return 'Переведено $credited из $reserved баллов';
+  }
+
+  @override
+  String disputePointsRefunded(String refunded, String requested) {
+    return 'Возвращено баллов: $refunded из $requested';
+  }
+
+  @override
+  String get disputePointsBalanceFloor => 'Доступный баланс ограничил возврат.';
+
+  @override
+  String get disputePointsAccountClosed =>
+      'Возврат не выполнен, так как один из счетов закрыт.';
 }

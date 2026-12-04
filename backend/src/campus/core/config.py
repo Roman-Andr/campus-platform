@@ -259,6 +259,9 @@ class Settings(BaseSettings):
     # Time-bank amounts are stored in half-points (specification, appendix 4).
     points_start_units: int = Field(default=6, ge=0)
     points_min_available_units: int = Field(default=-6, ge=-6, le=0)
+    points_no_meeting_pair_units: int = Field(default=4, ge=0)
+    points_no_meeting_recipient_units: int = Field(default=12, ge=0)
+    points_dispute_window: timedelta = Field(default=timedelta(days=7), gt=timedelta(0))
 
     account_deletion_delay: timedelta = Field(
         default=timedelta(days=30), gt=timedelta(0)

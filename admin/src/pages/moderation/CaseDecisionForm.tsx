@@ -16,11 +16,12 @@ const paymentActions: DisputeAction[] = ['confirm_payment', 'reject_payment'];
 
 function disputeOptions(dispute: Dispute): DisputeAction[] {
   if (dispute.kind === 'payment') return paymentActions;
+  if (dispute.kind === 'points') return ['keep', 'reduce_points', 'cancel_points'];
   return dispute.interaction_id ? ['keep', 'lift_no_show', 'complete'] : ['keep', 'lift_no_show'];
 }
 
 function revisionOptions(dispute?: Dispute): DisputeAction[] {
-  if (dispute?.status !== 'resolved') return [];
+  if (dispute?.status !== 'resolved' || dispute.kind === 'points') return [];
   const previous = dispute.action;
   if (dispute.kind === 'payment') {
     return paymentActions.filter((action) => action !== previous);
@@ -57,6 +58,15 @@ export function CaseDecisionForm({
   const [action, setAction] = useState('');
   const [replacement, setReplacement] = useState('');
   const [reason, setReason] = useState('');
+  const [reduction, setReduction] = useState('');
+  const requiresReduction = action === 'reduce_points';
+  const reductionUnits = Number(reduction.trim().replace(',', '.')) * 2;
+  const originalUnits = item.kind === 'dispute' ? item.data.points_transfer_units : null;
+  const invalidReduction =
+    requiresReduction &&
+    (!Number.isSafeInteger(reductionUnits) ||
+      reductionUnits <= 0 ||
+      reductionUnits > (originalUnits ?? 0));
   const disputeReview = item.kind === 'appeal' && item.data.target === 'dispute_resolution';
   const revisions = disputeReview ? revisionOptions(sourceDispute) : [];
   const requiresRevision = disputeReview && action === 'upheld';
@@ -90,6 +100,7 @@ export function CaseDecisionForm({
       busy ||
       !reason.trim() ||
       !options.includes(action) ||
+      invalidReduction ||
       (requiresRevision && !revisions.includes(replacement as DisputeAction))
     )
       return;
@@ -109,6 +120,7 @@ export function CaseDecisionForm({
           data: {
             version: item.data.version,
             action: action as DisputeAction,
+            ...(requiresReduction && { reduction_units: reductionUnits }),
             reason: justification,
           },
         });
@@ -160,6 +172,20 @@ export function CaseDecisionForm({
             </MenuItem>
           ))}
         </TextField>
+        {requiresReduction && (
+          <TextField
+            label={t('app.queue.pointsReduction')}
+            required
+            disabled={busy}
+            value={reduction}
+            onChange={(event) => {
+              setReduction(event.target.value);
+            }}
+            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            error={Boolean(reduction.trim()) && invalidReduction}
+            helperText={t('app.queue.pointsReductionHint')}
+          />
+        )}
         {requiresRevision && (
           <TextField
             select
@@ -193,7 +219,13 @@ export function CaseDecisionForm({
           type="submit"
           variant="contained"
           sx={{ alignSelf: 'flex-start' }}
-          disabled={busy || !action || !reason.trim() || (requiresRevision && !replacement)}
+          disabled={
+            busy ||
+            !action ||
+            !reason.trim() ||
+            invalidReduction ||
+            (requiresRevision && !replacement)
+          }
         >
           {t('app.queue.submit')}
         </Button>

@@ -6316,4 +6316,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String resourceManagementPending(String date) {
     return 'Schedule or area change pending until $date.';
   }
+
+  @override
+  String get disputePoints => 'Points amount';
+
+  @override
+  String get disputeOpenPoints => 'Dispute amount';
+
+  @override
+  String get disputeDecisionReducePoints => 'Reduce the points transfer';
+
+  @override
+  String get disputeDecisionCancelPoints => 'Cancel the points transfer';
+
+  @override
+  String get pointsEntryCompensation => 'Dispute adjustment';
+
+  @override
+  String get timelinePointsMonthlyLimit => 'Monthly points limit applied';
+
+  @override
+  String timelinePointsCredited(String credited, String reserved) {
+    return 'Transferred $credited of $reserved points';
+  }
+
+  @override
+  String disputePointsRefunded(String refunded, String requested) {
+    return 'Points refunded: $refunded of $requested';
+  }
+
+  @override
+  String get disputePointsBalanceFloor =>
+      'The available balance limited the refund.';
+
+  @override
+  String get disputePointsAccountClosed =>
+      'The refund could not be applied because a points account was closed.';
 }

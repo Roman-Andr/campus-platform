@@ -84,6 +84,7 @@ class DisputeKind(StrEnum):
     NO_SHOW = "no_show"
     NOT_RETURNED = "not_returned"
     PAYMENT = "payment"
+    POINTS = "points"
 
 
 class DisputeStatus(StrEnum):
@@ -109,6 +110,8 @@ class DisputeAction(StrEnum):
     COMPLETE = "complete"
     CONFIRM_PAYMENT = "confirm_payment"
     REJECT_PAYMENT = "reject_payment"
+    REDUCE_POINTS = "reduce_points"
+    CANCEL_POINTS = "cancel_points"
     LATE_QR = "late_qr"
     LEGACY = "legacy"
 
@@ -122,6 +125,9 @@ DISPUTE_ACTIONS_BY_KIND: dict[str, frozenset[DisputeAction]] = {
     ),
     DisputeKind.PAYMENT.value: frozenset(
         {DisputeAction.CONFIRM_PAYMENT, DisputeAction.REJECT_PAYMENT}
+    ),
+    DisputeKind.POINTS.value: frozenset(
+        {DisputeAction.KEEP, DisputeAction.REDUCE_POINTS, DisputeAction.CANCEL_POINTS}
     ),
 }
 
@@ -142,12 +148,17 @@ class Dispute(Entity):
 
     __tablename__ = "moderation_dispute"
     __table_args__ = (
-        CheckConstraint("kind IN ('no_show','not_returned','payment')", name="kind"),
+        CheckConstraint(
+            "kind IN ('no_show','not_returned','payment','points')", name="kind"
+        ),
+        CheckConstraint(
+            "kind <> 'points' OR interaction_id IS NOT NULL", name="points_subject"
+        ),
         CheckConstraint("status IN ('open','resolved')", name="status"),
         CheckConstraint(
             "action IS NULL OR action IN ("
             "'keep','lift_no_show','complete','confirm_payment',"
-            "'reject_payment','late_qr','legacy')",
+            "'reject_payment','reduce_points','cancel_points','late_qr','legacy')",
             name="action",
         ),
         CheckConstraint("version > 0", name="version_positive"),
@@ -175,6 +186,12 @@ class Dispute(Entity):
             "interaction_id",
             unique=True,
             postgresql_where=text("kind IN ('no_show','not_returned')"),
+        ),
+        Index(
+            "uq_moderation_dispute_points_subject",
+            "interaction_id",
+            unique=True,
+            postgresql_where=text("kind = 'points'"),
         ),
         Index(
             "uq_moderation_dispute_event",

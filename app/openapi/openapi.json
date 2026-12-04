@@ -17342,6 +17342,159 @@
         }
       }
     },
+    "/api/v1/disputes/points-eligibility": {
+      "get": {
+        "tags": [
+          "Disputes"
+        ],
+        "summary": "Get Points Dispute Eligibility",
+        "description": "Return the opening deadline for an eligible participant and transfer.",
+        "operationId": "get_points_dispute_eligibility",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "interaction_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Interaction Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsDisputeEligibility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/api/v1/disputes/{dispute_id}": {
       "get": {
         "tags": [
@@ -45347,6 +45500,14 @@
               }
             ]
           },
+          "points_transfer_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Points Transfer Units",
+            "description": "Original transfer in half-points for a points case."
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/DisputeEventOut"
@@ -49570,6 +49731,8 @@
           "complete",
           "confirm_payment",
           "reject_payment",
+          "reduce_points",
+          "cancel_points",
           "late_qr",
           "legacy"
         ],
@@ -49585,6 +49748,15 @@
           },
           "action": {
             "$ref": "#/components/schemas/DisputeAction"
+          },
+          "reduction_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0.0,
+            "title": "Reduction Units",
+            "description": "Reduction in half-points."
           },
           "reason": {
             "type": "string",
@@ -49734,6 +49906,14 @@
               }
             ]
           },
+          "points_transfer_units": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Points Transfer Units",
+            "description": "Original transfer in half-points for a points case."
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/DisputeEventOut"
@@ -49858,7 +50038,8 @@
         "enum": [
           "no_show",
           "not_returned",
-          "payment"
+          "payment",
+          "points"
         ],
         "title": "DisputeKind",
         "description": "The disputed subject of a case.\n\n``not_returned`` is the borrower disputing the owner's \"not returned\"\nmark of a loan; ``payment`` is an unconfirmed payment mark of a group\npurchase share (#54, #94)."
@@ -54358,7 +54539,8 @@
           "reserve",
           "transfer",
           "release",
-          "delete"
+          "delete",
+          "compensation"
         ],
         "title": "OperationKind"
       },
@@ -56022,6 +56204,24 @@
           "available"
         ],
         "title": "PointsBalance"
+      },
+      "PointsDisputeEligibility": {
+        "properties": {
+          "closes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Closes At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "closes_at"
+        ],
+        "title": "PointsDisputeEligibility"
       },
       "PointsOperationOutput": {
         "properties": {

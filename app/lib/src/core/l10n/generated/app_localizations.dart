@@ -11011,6 +11011,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Изменение расписания или области запланировано на {date}.'**
   String resourceManagementPending(String date);
+
+  /// Subject of a time-bank dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма баллов'**
+  String get disputePoints;
+
+  /// Button to open a time-bank dispute.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оспорить сумму'**
+  String get disputeOpenPoints;
+
+  /// Moderator reduced the original transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить перевод баллов'**
+  String get disputeDecisionReducePoints;
+
+  /// Moderator cancelled the original transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить перевод баллов'**
+  String get disputeDecisionCancelPoints;
+
+  /// Points journal entry after a dispute decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Корректировка по спору'**
+  String get pointsEntryCompensation;
+
+  /// Interaction history event for a capped transfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Применён месячный лимит баллов'**
+  String get timelinePointsMonthlyLimit;
+
+  /// Actual and reserved points amounts after applying the monthly limit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переведено {credited} из {reserved} баллов'**
+  String timelinePointsCredited(String credited, String reserved);
+
+  /// Actual and requested refunds after a dispute decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возвращено баллов: {refunded} из {requested}'**
+  String disputePointsRefunded(String refunded, String requested);
+
+  /// Reason the refund was smaller than the decision.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступный баланс ограничил возврат.'**
+  String get disputePointsBalanceFloor;
+
+  /// Reason a refund was not applied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат не выполнен, так как один из счетов закрыт.'**
+  String get disputePointsAccountClosed;
 }
 
 class _AppLocalizationsDelegate
