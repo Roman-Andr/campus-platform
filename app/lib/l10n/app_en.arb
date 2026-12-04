@@ -528,6 +528,17 @@
   "listingHiddenReason": "Hidden: {reason}",
   "listingRateLimitedFor": "Too many requests. Try again in {seconds} seconds.",
   "listingVersionConflict": "The listing changed. Reopen it before editing.",
+  "listingShare": "Share",
+  "listingShareTelegram": "Share Telegram link",
+  "listingLinkCopied": "Link copied",
+  "listingShareFailed": "Could not share the link",
+  "listingPoster": "Poster QR code",
+  "listingPosterClose": "Close",
+  "listingPosterSavePng": "Save PNG",
+  "listingPosterSavePdf": "Save printable PDF",
+  "listingPosterSharePng": "Share PNG",
+  "listingPosterSharePdf": "Share PDF",
+  "listingPosterExportFailed": "Could not export the poster",
   "listingUnavailable": "The listing is unavailable. It may have been removed or access has changed.",
   "@listingRateLimitedFor": {
     "placeholders": {

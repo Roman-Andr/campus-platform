@@ -278,12 +278,23 @@ async def test_visibility_and_area_switch(
     await confirm_areas(borrower)
     city = await publish(owner, audience="community")
     students = await publish(owner)
-    dorm = await publish(owner, visibility="dormitory", audience="community")
+    dorm = await publish(
+        owner,
+        title="Dormitory private listing",
+        visibility="dormitory",
+        audience="community",
+    )
     faculty = await publish(owner, visibility="faculty", audience="community")
     response = await request(staff, "GET")
     assert {x["id"] for x in response.json()["items"]} == {city["id"]}
+    unauthenticated = await owner.auth.client.get(f"{ROOT}/{dorm['id']}")
+    assert unauthenticated.status_code == 401
+    assert dorm["title"] not in unauthenticated.text
     for hidden in (students, dorm, faculty):
-        assert (await request(staff, "GET", f"/{hidden['id']}")).status_code == 404
+        denied = await request(staff, "GET", f"/{hidden['id']}")
+        assert denied.status_code == 404
+        assert denied.headers["content-type"] == "application/problem+json"
+        assert hidden["title"] not in denied.text
         assert (await reserve(staff, hidden)).status_code == (
             403 if hidden == students else 404
         )

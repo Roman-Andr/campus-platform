@@ -40,6 +40,7 @@ import 'interaction_widgets.dart';
 import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
+import 'listing_share_button.dart';
 import 'loan_widgets.dart';
 import 'lost_and_found_screen.dart';
 import 'meeting_screen.dart';
@@ -215,7 +216,8 @@ class ListingScreen extends ConsumerWidget {
       );
     }
     if (listing.value case final item?
-        when isSkillListing(item) || isHelpRequest(item)) {
+        when (isSkillListing(item) || isHelpRequest(item)) &&
+            !listingAccessLost(listing.error)) {
       return ServiceListingScreen(
         key: ValueKey(item.id),
         listing: item,
@@ -244,6 +246,9 @@ class ListingScreen extends ConsumerWidget {
         leading: listingBackButton(context),
         title: Text(l.listingDetails),
         actions: [
+          if (listing.asData?.value case final item?
+              when ListingShareButton.available(item))
+            ListingShareButton(listing: item),
           if (listing.asData?.value case final item?
               when user != null &&
                   item.authorId != user.id &&
@@ -951,7 +956,7 @@ String listingFailureMessage(
     code: ProblemCodeKnown(value: ProblemCodeValue.listingCancelReasonInvalid),
   ) =>
     l.listingCancelReasonInvalid,
-  ProblemFailure(status: 404) => l.listingUnavailable,
+  ProblemFailure(status: 403 || 404) => l.listingUnavailable,
   _ => apiFailureMessage(l, error),
 };
 

@@ -6,6 +6,7 @@ import 'telegram_stub.dart' if (dart.library.js_interop) 'telegram_web.dart';
 /// The Telegram client hosting the web app. Launch data is opaque to Dart.
 abstract class TelegramMiniApp extends ChangeNotifier {
   String get initData;
+  String? get startParameter => null;
   bool get isDark;
   bool get canScanQr;
 

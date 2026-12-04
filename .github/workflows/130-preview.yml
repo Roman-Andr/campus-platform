@@ -1,0 +1,42 @@
+name: Listing share snapshots
+
+on:
+  push:
+    branches: [feat/130-share-links]
+
+permissions:
+  contents: read
+
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs --build-filter=lib/src/core/router/app_router.g.dart
+      - run: |
+          flutter test --no-pub --update-goldens \
+            test/core/router/app_shell_test.dart \
+            test/features/listings/collective_editors_test.dart \
+            test/features/listings/interaction_redesign_golden_test.dart \
+            test/features/listings/purchase_payment_widget_test.dart \
+            test/features/listings/service_listing_golden_test.dart
+      - if: always()
+        run: |
+          cd ..
+          git diff --name-only -z -- 'app/test/**/goldens/*.png' app/lib/src/core/router/app_router.g.dart |
+            tar --null -T - -czf "$RUNNER_TEMP/listing-share-snapshots.tgz"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: listing-share-snapshots
+          path: ${{ runner.temp }}/listing-share-snapshots.tgz

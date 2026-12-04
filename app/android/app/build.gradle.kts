@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("com.google.gms.google-services") apply false
@@ -14,6 +16,19 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging:26.0.2")
 }
 
+// Flutter passes --dart-define values to Gradle in this encoded property.
+val campusDomain = providers.gradleProperty("dart-defines").orElse("").get()
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+    .lastOrNull { it.startsWith("CAMPUS_DOMAIN=") }
+    ?.substringAfter("=")
+    ?.takeIf { it.isNotEmpty() }
+    ?: "campus.romanandr.ru"
+require(Regex("[A-Za-z0-9.-]+").matches(campusDomain)) {
+    "CAMPUS_DOMAIN must be a hostname without a scheme, port, or path"
+}
+
 android {
     namespace = "io.github.romanandr.campus"
     compileSdk = flutter.compileSdkVersion
@@ -26,6 +41,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.romanandr.campus"
+        manifestPlaceholders["campusDomain"] = campusDomain
         // Android 8.0 (ТЗ п. 5.4).
         minSdk = 26
         targetSdk = flutter.targetSdkVersion

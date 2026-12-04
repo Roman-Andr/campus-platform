@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-flutter build web --wasm --web-content-hash --no-web-resources-cdn
+flutter build web --wasm --web-content-hash --no-web-resources-cdn "$@"
 
 # Match pubspec.lock. Drift's prebuilt worker ships in the locked Dart package.
 sqlite_version=3.9.1
