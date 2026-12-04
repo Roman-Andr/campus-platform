@@ -20,6 +20,7 @@ import '../../features/auth/presentation/sign_in_email_screen.dart';
 import '../../features/auth/presentation/sign_in_name_screen.dart';
 import '../../features/booking/presentation/booking_screens.dart';
 import '../../features/booking/presentation/resource_management_screen.dart';
+import '../../features/calendar/presentation/calendar_subscription_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
@@ -109,6 +110,7 @@ abstract final class AppRoutes {
     queryParameters: at == null ? null : {'at': at.toUtc().toIso8601String()},
   ).toString();
   static const settings = '/settings';
+  static const calendarSubscription = '/settings/calendar';
   static const dataExports = '/settings/data-exports';
   static const blockedDataExports = '/account-blocked/data-exports';
   static const complaints = '/profile/complaints';
@@ -823,6 +825,11 @@ GoRoute _branchRoute(
             parentNavigatorKey: rootNavigator,
             path: 'data-exports',
             builder: (context, state) => const DataExportsScreen(),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigator,
+            path: 'calendar',
+            builder: (context, state) => const CalendarSubscriptionScreen(),
           ),
           GoRoute(
             parentNavigatorKey: rootNavigator,

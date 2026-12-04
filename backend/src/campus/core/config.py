@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from limits import parse_many
 from packaging.version import InvalidVersion, Version
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -513,6 +513,11 @@ class Settings(BaseSettings):
         default=timedelta(minutes=5), ge=timedelta(seconds=1), le=timedelta(days=7)
     )
     photo_unattached_ttl: timedelta = Field(default=timedelta(days=1), gt=timedelta(0))
+
+    calendar_cancellation_retention: timedelta = Field(
+        default=timedelta(days=30), gt=timedelta(0)
+    )
+    calendar_web_app_url: AnyHttpUrl | None = None
 
     listing_lifetime: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     listing_archive_retention: timedelta = Field(
