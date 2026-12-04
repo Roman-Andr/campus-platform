@@ -8,7 +8,8 @@ Flutter-приложение для Android, веба, Windows, macOS и Linux (
 - Flutter stable 3.50+ (Dart 3.14+), для Android — Android SDK
   (platform 36, build-tools, NDK из `flutter doctor`) и JDK 17+.
 - Для десктопа — инструменты сборки платформы, см. `flutter doctor`; для
-  Linux ещё `libsecret-1-dev` (защищённое хранилище токенов).
+  Linux ещё `libsecret-1-dev` (хранилище токенов), `libnotify-dev` и
+  `libayatana-appindicator3-dev` (уведомления и значок в трее).
 
 ## Запуск
 
@@ -73,10 +74,15 @@ flutter run --dart-define=CAMPUS_API_URL=http://10.0.2.2:8000
 - **Ubuntu 22.04+ (x64).** Установите пакет командой
   `sudo apt install ./campus_*_amd64.deb` или выдайте AppImage право на
   запуск (`chmod +x ./campus-*.AppImage`) и откройте его. Для AppImage
-  нужны GTK 3 и `libsecret-1-0`. Если FUSE недоступен, запустите AppImage
+  нужны GTK 3, `libsecret-1-0`, `libnotify4` и `libayatana-appindicator3-1`.
+  Если FUSE недоступен, запустите AppImage
   с параметром `--appimage-extract-and-run`.
   Для входа нужна запущенная и разблокированная служба Secret Service
   рабочего стола, например GNOME Keyring.
+
+При сворачивании Кампус остаётся запущенным. В меню значка в трее
+«Открыть» возвращает окно, а «Выход» завершает приложение. В среде Linux
+без поддержки значков в трее окно остаётся доступным на панели задач.
 
 Workflow **Desktop packages** собирает пакеты в GitHub Actions по тегу
 `v*` и вручную. Ручной запуск сохраняет файлы в Artifacts и собирает

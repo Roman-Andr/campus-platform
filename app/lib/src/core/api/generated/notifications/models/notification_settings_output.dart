@@ -10,6 +10,7 @@ class NotificationSettingsOutput {
 
     /// Every notification type and whether it is enabled.
     required this.types,
+    required this.browserTypes,
 
     /// Daily quiet interval in the wall clock of the user's city.
     required this.quietHours,
@@ -26,6 +27,9 @@ class NotificationSettingsOutput {
       NotificationSettingsOutput(
         version: _readJsonInteger(json["version"]),
         types: (json["types"] as Map<String, Object?>).map(
+          (key, item) => MapEntry(key, item as bool),
+        ),
+        browserTypes: (json["browser_types"] as Map<String, Object?>).map(
           (key, item) => MapEntry(key, item as bool),
         ),
         quietHours: QuietHours.fromJson(
@@ -47,6 +51,8 @@ class NotificationSettingsOutput {
   /// Every notification type and whether it is enabled.
   final Map<String, bool> types;
 
+  final Map<String, bool> browserTypes;
+
   /// Daily quiet interval in the wall clock of the user's city.
   final QuietHours quietHours;
 
@@ -59,6 +65,7 @@ class NotificationSettingsOutput {
   static const _knownKeys = <String>{
     "version",
     "types",
+    "browser_types",
     "quiet_hours",
     "muted_chat_ids",
     "timezone",
@@ -71,6 +78,7 @@ class NotificationSettingsOutput {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "version": this.version,
     "types": this.types.map((key, item) => MapEntry(key, item)),
+    "browser_types": this.browserTypes.map((key, item) => MapEntry(key, item)),
     "quiet_hours": this.quietHours.toJson(),
     "muted_chat_ids": this.mutedChatIds.map((item) => item).toList(),
     "timezone": this.timezone,

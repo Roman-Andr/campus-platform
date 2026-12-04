@@ -1835,11 +1835,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationSettingsThisDevice => 'На этом устройстве';
 
   @override
+  String get notificationSettingsBrowser => 'Уведомления в браузере';
+
+  @override
+  String get notificationSettingsBrowserTypes => 'Типы уведомлений в браузере';
+
+  @override
+  String get notificationSettingsBrowserTypesDescription =>
+      'Выберите, какие из включённых типов могут приходить в браузере.';
+
+  @override
+  String get notificationSettingsBrowserEnable => 'Включить в этом браузере';
+
+  @override
+  String get notificationSettingsBrowserDisable => 'Отключить в этом браузере';
+
+  @override
+  String get notificationSettingsBrowserBlocked =>
+      'Разрешите уведомления в настройках браузера и вернитесь сюда.';
+
+  @override
+  String get notificationSettingsBrowserUnavailable =>
+      'Уведомления в браузере сейчас недоступны.';
+
+  @override
+  String get notificationSettingsBrowserUnsupported =>
+      'Здесь нельзя получать push-уведомления. На iPhone или iPad откройте Кампус с экрана «Домой».';
+
+  @override
+  String get notificationSettingsBrowserFailed =>
+      'Не удалось обновить уведомления в браузере.';
+
+  @override
+  String get notificationTrayOpen => 'Открыть';
+
+  @override
+  String get notificationTrayExit => 'Выход';
+
+  @override
   String get notificationSettingsPushConsent => 'Содержимое push-уведомлений';
 
   @override
   String get notificationSettingsPushConsentDescription =>
-      'Без согласия на передачу текста уведомлений push на Android приходит без имён и текста сообщений.';
+      'Без согласия на передачу текста уведомлений push на Android и в браузере приходит без имён и текста сообщений.';
 
   @override
   String get notificationSettingsMutedChats => 'Отключённые чаты';
@@ -1906,7 +1944,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get notificationSettingsTypesDescription =>
-      'Выберите, какие типы будут приходить через push на Android. Настройки действуют на всех устройствах аккаунта.';
+      'Выберите типы push-уведомлений и системных уведомлений на компьютере. Настройки действуют на всех устройствах аккаунта.';
 
   @override
   String get notificationSettingsSave => 'Сохранить изменения';

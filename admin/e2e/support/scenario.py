@@ -29,6 +29,7 @@ from campus.modules.identity.second_factor import (
 )
 from campus.modules.listings.models import Item, Listing
 from campus.modules.moderation import ComplaintReason
+from campus.modules.notifications.models import Inbox, Notification
 
 SETTINGS = get_settings()
 
@@ -171,7 +172,23 @@ async def seed_web(db):
         text=message,
         settings=SETTINGS,
     )
+    notification_id = uuid4()
+    db.add(Inbox(user_id=viewer_id, sequence=1, read_sequence=0))
+    db.add(
+        Notification(
+            id=notification_id,
+            event_id=uuid4(),
+            recipient_id=viewer_id,
+            sequence=1,
+            type="message.received",
+            object_id=chat.id,
+            occurred_at=clock.now(),
+            text={"en": "New chat message", "ru": "Новое сообщение в чате"},
+            params={"chat_id": str(chat.id)},
+        )
+    )
     return {
+        "notification": {"id": str(notification_id), "sequence": 1},
         "email": fixture["accounts"][0]["email"],
         "listing": title,
         "listing_id": str(listing.id),

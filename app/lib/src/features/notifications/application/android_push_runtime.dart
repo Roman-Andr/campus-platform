@@ -13,12 +13,11 @@ import '../../../core/api/network_status.dart';
 import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/router/app_router.dart';
-import '../../../core/router/notification_route.dart';
 import '../../profile/application/my_profile.dart';
 import '../../settings/application/settings_controller.dart';
 import '../data/android_push.dart';
 import 'notifications.dart';
+import 'push_reference.dart';
 
 bool get supportsAndroidPush =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -305,37 +304,10 @@ class AndroidPushRuntime with WidgetsBindingObserver {
     AndroidPushReference target,
     CancelToken requests,
   ) async {
-    NotificationOutput? item;
-    try {
-      final page = await _api.notificationFeed(
-        afterSequence: target.sequence - 1,
-        ascending: true,
-        size: 1,
-        cancelToken: requests,
-      );
-      final first = page.items.firstOrNull;
-      if (first?.id == target.id && first?.sequence == target.sequence) {
-        item = first;
-      }
-    } on DioException {
-      // Open the inbox, whose normal error state offers a retry.
-    }
-    if (!_current(requests)) return;
-    final route = item == null
-        ? null
-        : notificationRoute(item.type, item.params);
-    if (route != null && item != null && !item.read) {
-      unawaited(
-        _container
-            .read(notificationsFeedProvider.notifier)
-            .markRead(item)
-            .onError<DioException>((_, _) {}),
-      );
-    }
-    final router = _container.read(appRouterProvider);
-    final destination = route ?? AppRoutes.notifications;
-    if (router.state.uri.toString() != destination) {
-      unawaited(router.push(destination));
-    }
+    final item = await resolvePushReference(_api, (
+      id: target.id,
+      sequence: target.sequence,
+    ), requests);
+    if (_current(requests)) openPushNotification(_container, item);
   }
 }

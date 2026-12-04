@@ -390,11 +390,15 @@ jobs:
           npm ci
           npm run build
           npx playwright install --with-deps chromium firefox chrome
-      - name: Generate a signing key for the isolated web stand
+      - name: Generate signing keys for the isolated web stand
         run: |
           key="$(openssl rand -hex 32)"
           echo "::add-mask::$key"
           echo "CAMPUS_AUTH_SECRET_KEY=$key" >> "$GITHUB_ENV"
+          vapid="$(node -e 'const ecdh = require("node:crypto").createECDH("prime256v1"); ecdh.generateKeys(); const raw = ecdh.getPrivateKey(); const key = Buffer.alloc(32); raw.copy(key, key.length - raw.length); process.stdout.write(key.toString("base64url"));')"
+          echo "::add-mask::$vapid"
+          echo "CAMPUS_WEB_PUSH_VAPID_PRIVATE_KEY=$vapid" >> "$GITHUB_ENV"
+          echo "CAMPUS_WEB_PUSH_VAPID_SUBJECT=mailto:ci@example.org" >> "$GITHUB_ENV"
       - name: Configure a test Android App Links certificate fingerprint
         run: |
           fingerprint="$(printf 'A5:%.0s' {1..31})A5"

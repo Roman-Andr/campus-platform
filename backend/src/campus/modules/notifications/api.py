@@ -1,9 +1,11 @@
 """Owner-only inbox, monotone read cursor and delivery settings."""
 
+from base64 import urlsafe_b64decode
 from datetime import time
 from typing import Annotated, Any, Self
 from uuid import UUID
 
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import Depends, Query, Request
 from pydantic import (
     BaseModel,
@@ -39,6 +41,7 @@ from campus.modules.notifications.models import (
     Notification,
     NotificationSettings,
     PushToken,
+    WebPushSubscription,
 )
 from campus.modules.notifications.preferences import (
     EffectiveSettings,
@@ -47,6 +50,7 @@ from campus.modules.notifications.preferences import (
     lock_notification_settings,
     user_timezone,
 )
+from campus.modules.notifications.web_push import push_endpoint, vapid_public_key
 
 router = api_router(
     prefix="/notifications", tags=["Notifications"], responses={404: {"model": Problem}}
@@ -262,6 +266,7 @@ class NotificationSettingsOutput(BaseModel):
     types: dict[str, bool] = Field(
         description="Every notification type and whether it is enabled."
     )
+    browser_types: dict[str, bool]
     quiet_hours: QuietHours
     muted_chat_ids: list[UUID] = Field(description="Chats with muted notifications.")
     timezone: str = Field(
@@ -306,6 +311,10 @@ class NotificationSettingsPatch(BaseModel):
         default=None,
         description="Types to enable or disable; other types keep their state.",
     )
+    browser_types: dict[str, bool] | None = Field(
+        default=None,
+        description="Additional type preferences for Web Push.",
+    )
     quiet_hours: QuietHoursPatch | None = None
     muted_chat_ids: list[UUID] | None = Field(
         default=None,
@@ -331,6 +340,10 @@ def settings_output(
         version=current.version,
         types={
             kind: kind not in current.disabled_types
+            for kind in sorted(NOTIFICATION_TYPES)
+        },
+        browser_types={
+            kind: kind not in current.browser_disabled_types
             for kind in sorted(NOTIFICATION_TYPES)
         },
         quiet_hours=QuietHours(
@@ -361,29 +374,31 @@ async def read_settings(
     return await current_settings(session, principal, request)
 
 
-async def apply_patch(  # noqa: PLR0912 - independent optional fields
+async def apply_patch(
     session: DbSession,
     row: NotificationSettings,
     data: NotificationSettingsPatch,
     user_id: UUID,
 ) -> bool:
     """Apply the given fields to ``row``; return whether anything changed."""
-    if data.types is not None:
-        unknown = sorted(set(data.types) - NOTIFICATION_TYPES)
-        if unknown:
-            raise ProblemError(UNKNOWN_NOTIFICATION_TYPE, type=unknown[0])
     changed = False
     if data.muted_chat_ids is not None:
         changed = await replace_mutes(session, user_id, data.muted_chat_ids)
-    if data.types is not None:
-        disabled = set(row.disabled_types)
-        for kind, enabled in data.types.items():
-            if enabled:
-                disabled.discard(kind)
-            else:
-                disabled.add(kind)
-        if disabled != set(row.disabled_types):
-            row.disabled_types = sorted(disabled)
+    for field, patch in (
+        ("disabled_types", data.types),
+        ("browser_disabled_types", data.browser_types),
+    ):
+        if patch is None:
+            continue
+        unknown = sorted(patch.keys() - NOTIFICATION_TYPES)
+        if unknown:
+            raise ProblemError(UNKNOWN_NOTIFICATION_TYPE, type=unknown[0])
+        previous = set(getattr(row, field))
+        disabled = (previous - patch.keys()) | {
+            kind for kind, enabled in patch.items() if not enabled
+        }
+        if disabled != previous:
+            setattr(row, field, sorted(disabled))
             changed = True
     if data.quiet_hours is not None:
         quiet = data.quiet_hours
@@ -525,5 +540,117 @@ async def unregister_push_token(session: DbSession, principal: ActiveSession) ->
         delete(PushToken).where(
             PushToken.session_id == principal.session_id,
             PushToken.user_id == principal.user_id,
+        )
+    )
+
+
+class WebPushConfig(BaseModel):
+    public_key: str | None
+
+
+class WebPushSubscriptionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    endpoint: str = Field(min_length=1, max_length=2048)
+    p256dh: str = Field(pattern=r"^[A-Za-z0-9_-]{87}$")
+    auth: str = Field(pattern=r"^[A-Za-z0-9_-]{22}$")
+
+    @field_validator("p256dh")
+    @classmethod
+    def validate_point(cls, value: str) -> str:
+        try:
+            ec.EllipticCurvePublicKey.from_encoded_point(
+                ec.SECP256R1(), urlsafe_b64decode(value + "=")
+            )
+        except ValueError:
+            raise PydanticCustomError(
+                "invalid_push_key", "Invalid browser push encryption key."
+            ) from None
+        return value
+
+
+WEB_PUSH_PLATFORM_FORBIDDEN = ProblemType(
+    "web_push_platform_forbidden",
+    403,
+    N_("Web Push is available to browser sessions."),
+)
+WEB_PUSH_ENDPOINT_INVALID = ProblemType(
+    "web_push_endpoint_invalid",
+    422,
+    N_("Unsupported browser push service."),
+)
+WEB_PUSH_UNAVAILABLE = ProblemType(
+    "web_push_unavailable",
+    503,
+    N_("Web Push is temporarily unavailable."),
+)
+
+
+async def active_browser(session: DbSession, principal: ActiveSession) -> Principal:
+    device = await session.get(Session, principal.session_id)
+    if device is None or device.platform != "web":
+        raise ProblemError(WEB_PUSH_PLATFORM_FORBIDDEN)
+    return principal
+
+
+ActiveBrowser = Annotated[Principal, Depends(active_browser)]
+
+
+@router.get("/web-push/config")
+async def read_web_push_config(
+    request: Request, _principal: ActiveBrowser
+) -> WebPushConfig:
+    """Return the public VAPID key when the service is configured."""
+    return WebPushConfig(public_key=vapid_public_key(request.app.state.settings))
+
+
+@router.put(
+    "/web-push/subscription",
+    status_code=204,
+    responses={403: {"model": Problem}, 503: {"model": Problem}},
+)
+async def register_web_push(
+    data: WebPushSubscriptionInput,
+    request: Request,
+    session: DbSession,
+    principal: ActiveBrowser,
+) -> None:
+    """Replace this browser session's push subscription."""
+    settings = request.app.state.settings
+    if vapid_public_key(settings) is None:
+        raise ProblemError(WEB_PUSH_UNAVAILABLE)
+    if push_endpoint(data.endpoint, settings) is None:
+        raise ProblemError(WEB_PUSH_ENDPOINT_INVALID)
+    await session.execute(
+        delete(WebPushSubscription).where(
+            WebPushSubscription.session_id == principal.session_id,
+            WebPushSubscription.endpoint != data.endpoint,
+        )
+    )
+    binding = {
+        "session_id": principal.session_id,
+        "user_id": principal.user_id,
+        "p256dh": data.p256dh,
+        "auth": data.auth,
+    }
+    await session.execute(
+        insert(WebPushSubscription)
+        .values(endpoint=data.endpoint, **binding)
+        .on_conflict_do_update(
+            index_elements=[WebPushSubscription.endpoint],
+            set_={**binding, "updated_at": clock.now()},
+        )
+    )
+
+
+@router.delete(
+    "/web-push/subscription", status_code=204, responses={403: {"model": Problem}}
+)
+async def unregister_web_push(session: DbSession, principal: ActiveBrowser) -> None:
+    """Remove the browser subscription of the current session."""
+    await session.execute(
+        delete(WebPushSubscription).where(
+            WebPushSubscription.session_id == principal.session_id,
+            WebPushSubscription.user_id == principal.user_id,
         )
     )
