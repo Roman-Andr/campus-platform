@@ -236,6 +236,7 @@ export 'dashboard/models/activity_day.dart';
 export 'dashboard/models/ai_day_request.dart';
 export 'dashboard/models/ai_day_response.dart';
 export 'dashboard/models/category_totals.dart';
+export 'dashboard/models/dashboard_report.dart';
 export 'dashboard/models/dashboard_review_summary.dart';
 export 'dashboard/models/dashboard_review_summary_kind.dart';
 export 'dashboard/models/dashboard_statistics_request.dart';

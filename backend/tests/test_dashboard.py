@@ -1,14 +1,19 @@
 """Known-answer dashboard queries and filtering on PostgreSQL."""
 
 import asyncio
+import csv
+from codecs import BOM_UTF8
 from datetime import UTC, datetime, timedelta
+from io import StringIO
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 import time_machine
 from sqlalchemy import func, select
 
-from campus.core.audit import record_action
+from campus.core.audit import AuditRecord, record_action
+from campus.modules.administration.dashboard_csv import csv_cell
 from campus.modules.ai.models import AssistantAction, AssistantTurn, DailyUsage
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.usage import reserve, settle
@@ -28,12 +33,55 @@ from tests.test_profile import Places, auth, places
 __all__ = ["auth", "places", "staff"]
 
 URL = "/api/v1/admin/dashboard"
+EXPORT = f"{URL}/export"
+EXPORT_ACTION = "dashboard.report.export"
 FIRST = "2026-09-01"
 SECOND = "2026-09-02"
 PERM_MIDNIGHT = datetime(2026, 8, 31, 19, tzinfo=UTC)
 MOSCOW_MIDNIGHT = PERM_MIDNIGHT + timedelta(hours=2)
 END = PERM_MIDNIGHT + timedelta(days=2)
 RANGE = {"start": FIRST, "end": SECOND}
+CATEGORY_RU = 'Категория, "цитата"\nлиния'
+
+
+@pytest.mark.parametrize(
+    ("role", "status"),
+    [
+        ("admin", 200),
+        ("moderator", 403),
+        ("headman", 403),
+        ("student", 403),
+        ("alumni", 403),
+        ("employee", 403),
+        ("anonymous", 401),
+    ],
+)
+async def test_export_role_matrix(staff: Staff, role: str, status: int) -> None:
+    account = staff.accounts.get(role)
+    response = await staff.auth.client.get(
+        f"{EXPORT}/activity", headers=account.headers if account else None, params=RANGE
+    )
+    assert response.status_code == status, response.text
+    audit_count = await staff.auth.db.scalar(
+        select(func.count())
+        .select_from(AuditRecord)
+        .where(AuditRecord.action == EXPORT_ACTION)
+    )
+    if status == 200:
+        assert response.headers["content-type"] == "text/csv; charset=utf-8"
+        assert audit_count == 1
+    else:
+        assert response.headers["content-type"] == "application/problem+json"
+        assert response.json()["code"] == (
+            "unauthorized" if status == 401 else "forbidden"
+        )
+        assert audit_count == 0
+
+
+@pytest.mark.parametrize("prefix", ["=", "+", "-", "@", "\t", "\r", "\n", "  ="])
+def test_csv_formula_prefixes(prefix: str) -> None:
+    value = prefix + "Label"
+    assert csv_cell(value) == "'" + value
 
 
 async def test_default_bounds_and_problems(staff: Staff, places: Places) -> None:
@@ -64,10 +112,15 @@ async def test_default_bounds_and_problems(staff: Staff, places: Places) -> None
             "dashboard_area_invalid",
         ),
     ]:
-        response = await client.get(URL, headers=headers, params=params)
-        assert response.status_code == 422
-        assert response.headers["content-type"] == "application/problem+json"
-        assert response.json()["code"] == code
+        for path in (URL, f"{EXPORT}/activity"):
+            response = await client.get(path, headers=headers, params=params)
+            assert response.status_code == 422
+            assert response.headers["content-type"] == "application/problem+json"
+            assert response.json()["code"] == code
+
+    response = await client.get(f"{EXPORT}/unknown", headers=headers, params=RANGE)
+    assert response.status_code == 422
+    assert response.headers["content-type"] == "application/problem+json"
 
 
 async def test_refresh_records_activity_while_account_is_locked(auth: Auth) -> None:
@@ -122,7 +175,7 @@ async def add_activity(staff: Staff, places: Places) -> None:
 
 async def add_listings(staff: Staff, places: Places) -> Listing:
     db = staff.auth.db
-    category = Category(code="dashboard-test", name_ru="Тест", name_en="Test")
+    category = Category(code="dashboard-test", name_ru=CATEGORY_RU, name_en="Test")
     db.add(category)
     await db.flush()
     listings = []
@@ -351,10 +404,9 @@ async def test_dashboard_aggregates_by_campus_day(staff: Staff, places: Places) 
     await add_reviews(staff, listing)
     await add_ai_usage(staff)
     await staff.auth.db.commit()
+    filters = {**RANGE, "dormitory_id": str(places.perm_dormitory)}
     response = await staff.auth.client.get(
-        URL,
-        headers=staff.admin.headers,
-        params={**RANGE, "dormitory_id": str(places.perm_dormitory)},
+        URL, headers=staff.admin.headers, params=filters
     )
     assert response.status_code == 200, response.text
     data = response.json()
@@ -446,3 +498,95 @@ async def test_dashboard_aggregates_by_campus_day(staff: Staff, places: Places) 
     assert faculty.json()["scenarios"] == []
     assert faculty.json()["reviews"] == data["reviews"]
     assert faculty.json()["ai"] == data["ai"]
+
+    await assert_csv_reports(staff, filters, data)
+
+
+async def assert_csv_reports(
+    staff: Staff, filters: dict[str, str], data: dict[str, Any]
+) -> None:
+    headers = {**staff.admin.headers, "Accept-Language": "en"}
+    # Each ordered field list is the CSV contract for that dashboard table.
+    for report, table, fields in [
+        ("activity", "activity", "day dau wau mau registrations"),
+        ("scenarios", "scenarios", "day kind published completed"),
+        ("categories", "categories", "name_en published"),
+        (
+            "trust",
+            "trust",
+            "day completed_with_meeting qr offline_qr no_shows "
+            "cancelled_after_acceptance late_cancellations own_case_decisions qr_share",
+        ),
+        (
+            "moderation-daily",
+            "review_days",
+            "day kind resolved median_hours p90_hours resolved_late",
+        ),
+        (
+            "moderation-summary",
+            "reviews",
+            "kind target_hours resolved median_hours p90_hours resolved_late "
+            "open_overdue",
+        ),
+        (
+            "ai",
+            "ai",
+            "day requests input_tokens output_tokens unallocated_tokens "
+            "estimated_cost_usd proposed confirmed rejected expired "
+            "confirmed_share rejected_share expired_share",
+        ),
+    ]:
+        response = await staff.auth.client.get(
+            f"{EXPORT}/{report}", headers=headers, params=filters
+        )
+        assert response.status_code == 200, response.text
+        assert response.headers["content-disposition"] == (
+            f'attachment; filename="campus-{report}-{FIRST}-{SECOND}.csv"'
+        )
+        assert response.headers["content-language"] == "en"
+        assert response.headers["cache-control"] == "private, no-store"
+        assert response.content.startswith(BOM_UTF8)
+        content = response.content.decode("utf-8-sig")
+        headings, *rows = csv.reader(StringIO(content, newline=""))
+        if report == "activity":
+            assert headings == ["Date", "DAU", "WAU", "MAU", "New registrations"]
+        assert len(headings) == len(fields.split())
+        assert rows == [
+            ["" if row[field] is None else str(row[field]) for field in fields.split()]
+            for row in data[table]
+        ]
+
+    localized = await staff.auth.client.get(
+        f"{EXPORT}/categories",
+        headers={**headers, "Accept-Language": "ru-RU"},
+        params=filters,
+    )
+    assert localized.status_code == 200, localized.text
+    assert localized.headers["content-language"] == "ru"
+    assert localized.content.decode("utf-8-sig") == (
+        'Категория,Опубликовано\r\n"Категория, ""цитата""\nлиния",1\r\n'
+    )
+    audit = await staff.auth.client.get(
+        "/api/v1/admin/audit", headers=headers, params={"action": EXPORT_ACTION}
+    )
+    assert audit.status_code == 200, audit.text
+    records = audit.json()["items"]
+    assert len(records) == 8
+    for record in records:
+        assert record["actor_id"] == str(staff.id("admin"))
+        assert record["object_type"] == "dashboard_report"
+        assert record["details"] == {
+            "report": record["details"]["report"],
+            **filters,
+            "faculty_id": None,
+        }
+    assert sorted(record["details"]["report"] for record in records) == [
+        "activity",
+        "ai",
+        "categories",
+        "categories",
+        "moderation-daily",
+        "moderation-summary",
+        "scenarios",
+        "trust",
+    ]
