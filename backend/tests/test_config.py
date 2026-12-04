@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from pathlib import Path
 
@@ -116,6 +117,31 @@ def test_env_example_gives_working_defaults(
     assert settings.release is None
     assert settings.cursor_secret_key is not None
     assert settings.feed_snapshot_ttl == timedelta(minutes=15)
+
+
+def test_assistant_guard_settings_are_read_from_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    phrases = Settings().assistant_guard_phrases.copy()
+    phrases["review"] = ("publish", "feedback")
+    monkeypatch.setenv("CAMPUS_ASSISTANT_GUARD_PHRASES", json.dumps(phrases))
+    monkeypatch.setenv("CAMPUS_ASSISTANT_GUARD_MIN_MATCHES", "1")
+
+    settings = Settings()
+
+    assert settings.assistant_guard_phrases == phrases
+    assert settings.assistant_guard_min_matches == 1
+
+
+def test_assistant_guard_rejects_invalid_patterns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    phrases = Settings().assistant_guard_phrases.copy()
+    phrases["review"] = ("(", "feedback")
+    monkeypatch.setenv("CAMPUS_ASSISTANT_GUARD_PHRASES", json.dumps(phrases))
+
+    with pytest.raises(ValidationError, match="Invalid assistant guard pattern"):
+        Settings()
 
 
 def test_empty_value_means_default(monkeypatch: pytest.MonkeyPatch) -> None:
