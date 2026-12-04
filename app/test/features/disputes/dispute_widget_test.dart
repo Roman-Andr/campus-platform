@@ -8,8 +8,8 @@ import 'package:campus/src/features/disputes/presentation/dispute_attachments.da
 import 'package:campus/src/features/disputes/presentation/dispute_form.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_labels.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_screen.dart';
-import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:campus/src/features/disputes/presentation/interaction_disputes.dart';
+import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
