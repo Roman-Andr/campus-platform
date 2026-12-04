@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
@@ -66,7 +67,7 @@ class _LessonActionState extends ConsumerState<LessonAction> {
   String? error;
 
   Future<void> _run() async {
-    if (busy || !widget.enabled) return;
+    if (busy || !widget.enabled || !ref.read(networkStatusProvider)) return;
     final onBusyChanged = widget.onBusyChanged;
     onBusyChanged?.call(true);
     setState(() {
@@ -105,7 +106,10 @@ class _LessonActionState extends ConsumerState<LessonAction> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = busy || !widget.enabled ? null : _run;
+    final onPressed =
+        busy || !widget.enabled || !ref.watch(networkStatusProvider)
+        ? null
+        : _run;
     final key = widget.buttonKey;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -301,6 +305,7 @@ class _LessonSlotsFormState extends ConsumerState<_LessonSlotsForm> {
   }
 
   Future<void> _submit() async {
+    if (_busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
     final countError = lessonCountError(
       l,
@@ -349,7 +354,7 @@ class _LessonSlotsFormState extends ConsumerState<_LessonSlotsForm> {
       footer: [
         BusyAction(
           key: const Key('lesson-submit'),
-          onPressed: _submit,
+          onPressed: ref.watch(networkStatusProvider) ? _submit : null,
           busy: _busy,
           label: l.lessonSend,
         ),
@@ -509,7 +514,9 @@ class LessonRepeatButton extends ConsumerWidget {
     if (!lessonCanRepeat(item, listing, me)) return const SizedBox.shrink();
     return TextButton.icon(
       key: Key('lesson-repeat-${item.id}'),
-      onPressed: () => openLessonForm(context, ref, listing, repeatOf: item),
+      onPressed: ref.watch(networkStatusProvider)
+          ? () => openLessonForm(context, ref, listing, repeatOf: item)
+          : null,
       icon: const Icon(Icons.event_repeat),
       label: Text(context.l10n.lessonRepeat),
     );
@@ -609,7 +616,10 @@ class _LessonOptionsCardState extends ConsumerState<LessonOptionsCard> {
               if (lessonCanCounter(widget.item, widget.listing, me))
                 TextButton.icon(
                   key: const Key('lesson-counter'),
-                  onPressed: _accepting != null || _counterBusy
+                  onPressed:
+                      _accepting != null ||
+                          _counterBusy ||
+                          !ref.watch(networkStatusProvider)
                       ? null
                       : () => setState(() => _countering = !_countering),
                   icon: const Icon(Icons.edit_calendar_outlined),
@@ -742,6 +752,7 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
   }
 
   Future<void> _submit() async {
+    if (_busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
     final error = _draft.error(l);
     if (error != null) {
@@ -821,7 +832,7 @@ class _LessonCounterFormState extends ConsumerState<_LessonCounterForm> {
           children: [
             BusyAction(
               key: const Key('lesson-counter-send'),
-              onPressed: _submit,
+              onPressed: ref.watch(networkStatusProvider) ? _submit : null,
               busy: _busy,
               label: l.lessonSend,
             ),

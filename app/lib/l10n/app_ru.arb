@@ -119,6 +119,12 @@
   "@errorRetry": {
     "description": "Button that repeats a failed request."
   },
+  "offlineActionsHint": "Для брони, отмены, оплаты и работы с ассистентом нужна сеть.",
+  "offlineSavedAt": "Нет связи · Данные от {time}",
+  "localListingDrafts": "Черновики на устройстве",
+  "@offlineActionsHint": {},
+  "@localListingDrafts": {},
+  "@offlineSavedAt": {"placeholders": {"time": {"type": "String"}}},
   "offlineBanner": "Нет подключения к сети",
   "@offlineBanner": {
     "description": "Strip at the top of the screen while the app is offline."
@@ -6276,6 +6282,26 @@
   "@translationUnavailable": {
     "description": "Translation rejected because the service or provider is unavailable."
   },
+  "clubCatalogTitle": "Клубы",
+  "@clubCatalogTitle": {"description": "clubCatalogTitle"},
+  "clubCatalogSearch": "Поиск по названию или описанию",
+  "@clubCatalogSearch": {"description": "clubCatalogSearch"},
+  "clubCatalogSort": "Сортировка",
+  "@clubCatalogSort": {"description": "clubCatalogSort"},
+  "clubCatalogByActivity": "Последняя публикация",
+  "@clubCatalogByActivity": {"description": "clubCatalogByActivity"},
+  "clubCatalogByName": "Название",
+  "@clubCatalogByName": {"description": "clubCatalogByName"},
+  "clubCatalogEmpty": "Клубы не найдены.",
+  "@clubCatalogEmpty": {"description": "clubCatalogEmpty"},
+  "clubCatalogLoadMore": "Загрузить ещё клубы",
+  "@clubCatalogLoadMore": {"description": "clubCatalogLoadMore"},
+  "clubCatalogPostCount": "{count, plural, one{{count} публикация} few{{count} публикации} many{{count} публикаций} other{{count} публикации}}",
+  "@clubCatalogPostCount": {"description": "Number of published posts on a club card.", "placeholders": {"count": {"type": "int"}}},
+  "clubCatalogInactive": "Неактивен",
+  "@clubCatalogInactive": {"description": "clubCatalogInactive"},
+  "clubCatalogSimilar": "Клубы с похожими названиями",
+  "@clubCatalogSimilar": {"description": "clubCatalogSimilar"},
   "communitiesTitle": "Страницы сообществ",
   "@communitiesTitle": {"description": "communitiesTitle"},
   "communitiesEmpty": "Страниц пока нет",

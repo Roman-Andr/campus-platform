@@ -5,8 +5,8 @@ import '../../listings/models/listing_catalog.dart';
 sealed class ListingFeedFiltersCatalog {
   factory ListingFeedFiltersCatalog.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches143(json)) "ListingCatalog",
-      if (_matches145(json)) "Null",
+      if (_matches145(json)) "ListingCatalog",
+      if (_matches147(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,7 +42,7 @@ class ListingFeedFiltersCatalogNull implements ListingFeedFiltersCatalog {
   Object? toJson() => value;
 }
 
-bool _matches143(Object? value) => (_matches144(value));
-bool _matches144(Object? value) =>
+bool _matches145(Object? value) => (_matches146(value));
+bool _matches146(Object? value) =>
     (const <Object?>["items"].contains(value)) && ((value is String));
-bool _matches145(Object? value) => ((value == null));
+bool _matches147(Object? value) => ((value == null));

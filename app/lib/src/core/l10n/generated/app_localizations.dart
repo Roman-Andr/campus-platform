@@ -266,6 +266,24 @@ abstract class AppLocalizations {
   /// **'Повторить'**
   String get errorRetry;
 
+  /// No description provided for @offlineActionsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для брони, отмены, оплаты и работы с ассистентом нужна сеть.'**
+  String get offlineActionsHint;
+
+  /// No description provided for @offlineSavedAt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи · Данные от {time}'**
+  String offlineSavedAt(String time);
+
+  /// No description provided for @localListingDrafts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Черновики на устройстве'**
+  String get localListingDrafts;
+
   /// Strip at the top of the screen while the app is offline.
   ///
   /// In ru, this message translates to:
@@ -11503,6 +11521,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Перевод временно недоступен.'**
   String get translationUnavailable;
+
+  /// clubCatalogTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Клубы'**
+  String get clubCatalogTitle;
+
+  /// clubCatalogSearch
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по названию или описанию'**
+  String get clubCatalogSearch;
+
+  /// clubCatalogSort
+  ///
+  /// In ru, this message translates to:
+  /// **'Сортировка'**
+  String get clubCatalogSort;
+
+  /// clubCatalogByActivity
+  ///
+  /// In ru, this message translates to:
+  /// **'Последняя публикация'**
+  String get clubCatalogByActivity;
+
+  /// clubCatalogByName
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get clubCatalogByName;
+
+  /// clubCatalogEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Клубы не найдены.'**
+  String get clubCatalogEmpty;
+
+  /// clubCatalogLoadMore
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузить ещё клубы'**
+  String get clubCatalogLoadMore;
+
+  /// Number of published posts on a club card.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} публикация} few{{count} публикации} many{{count} публикаций} other{{count} публикации}}'**
+  String clubCatalogPostCount(int count);
+
+  /// clubCatalogInactive
+  ///
+  /// In ru, this message translates to:
+  /// **'Неактивен'**
+  String get clubCatalogInactive;
+
+  /// clubCatalogSimilar
+  ///
+  /// In ru, this message translates to:
+  /// **'Клубы с похожими названиями'**
+  String get clubCatalogSimilar;
 
   /// communitiesTitle
   ///

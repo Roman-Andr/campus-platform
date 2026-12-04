@@ -4,8 +4,17 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import (
+    CheckConstraint,
+    Computed,
+    ForeignKey,
+    Index,
+    String,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core import clock
@@ -68,7 +77,32 @@ class Page(Entity):
     name: Mapped[str]
     description: Mapped[str]
     frozen: Mapped[bool] = mapped_column(default=False)
+    inactive: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    last_published_at: Mapped[datetime | None]
     deleted_at: Mapped[datetime | None]
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('russian', name || ' ' || description) || "
+            "to_tsvector('english', name || ' ' || description)",
+            persisted=True,
+        ),
+    )
+
+
+Index("ix_community_page_catalog_fts", Page.search_vector, postgresql_using="gin")
+Index(
+    "ix_community_page_catalog_name_trgm",
+    func.lower(Page.name).label("lower_name"),
+    postgresql_using="gin",
+    postgresql_ops={"lower_name": "gin_trgm_ops"},
+)
+Index(
+    "ix_community_page_catalog_desc_trgm",
+    func.lower(Page.description).label("lower_description"),
+    postgresql_using="gin",
+    postgresql_ops={"lower_description": "gin_trgm_ops"},
+)
 
 
 class PageEditor(Base):

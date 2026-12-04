@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/qr/domain/qr_document.dart';
+import 'app_database.steps.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -55,68 +56,57 @@ class AppDatabase extends _$AppDatabase {
   static const databaseName = 'campus';
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    onUpgrade: (m, from, to) async {
-      if (from < 2) await m.createTable(listingFeeds);
-      if (from < 3 && to >= 3) {
-        await m.createTable(chatDialogs);
-        // The app first shipped chats in v3, before quotes, photos and
-        // edits. Creating the current table here would put v4 columns into
-        // a v3 database, so recreate the exact v3 shape and let the v4
-        // step below add its columns.
-        await customStatement(
-          'CREATE TABLE chat_messages ('
-          'owner TEXT NOT NULL, '
-          'chat_id TEXT NOT NULL, '
-          'client_id TEXT NOT NULL, '
-          'server_id TEXT NOT NULL, '
-          'sequence INTEGER NOT NULL, '
-          'sender_id TEXT NOT NULL, '
-          'body TEXT NOT NULL, '
-          'created_at TEXT NOT NULL, '
-          'PRIMARY KEY(owner, chat_id, client_id), '
-          'UNIQUE(owner, chat_id, sequence))',
+    onUpgrade: stepByStep(
+      from1To2: (m, schema) => m.createTable(schema.listingFeeds),
+      from2To3: (m, schema) async {
+        await m.createTable(schema.chatDialogs);
+        await m.createTable(schema.chatMessages);
+        await m.createTable(schema.chatOutbox);
+      },
+      from3To4: (m, schema) async {
+        await m.createTable(schema.chatMessageTombstones);
+        await m.addColumn(schema.chatMessages, schema.chatMessages.version);
+        await m.addColumn(schema.chatMessages, schema.chatMessages.replyToId);
+        await m.addColumn(
+          schema.chatMessages,
+          schema.chatMessages.replyToPayload,
         );
-        await customStatement(
-          'CREATE TABLE chat_outbox ('
-          'owner TEXT NOT NULL, '
-          'chat_id TEXT NOT NULL, '
-          'client_id TEXT NOT NULL, '
-          'idempotency_key TEXT NOT NULL, '
-          'body TEXT NOT NULL, '
-          'created_at TEXT NOT NULL, '
-          'attempts INTEGER NOT NULL DEFAULT 0, '
-          'status TEXT NOT NULL DEFAULT \'pending\', '
-          'failure TEXT NULL, '
-          'PRIMARY KEY(owner, chat_id, client_id), '
-          'UNIQUE(owner, idempotency_key))',
+        await m.addColumn(schema.chatMessages, schema.chatMessages.photoIds);
+        await m.addColumn(
+          schema.chatMessages,
+          schema.chatMessages.quoteRevision,
         );
-      }
-      if (from < 4 && to >= 4) {
-        await m.createTable(chatMessageTombstones);
-        // A database older than v3 was created above with the v3 shape and
-        // needs these columns too; a database that started at v3 gets them
-        // from this same step.
-        await m.addColumn(chatMessages, chatMessages.version);
-        await m.addColumn(chatMessages, chatMessages.replyToId);
-        await m.addColumn(chatMessages, chatMessages.replyToPayload);
-        await m.addColumn(chatMessages, chatMessages.photoIds);
-        await m.addColumn(chatMessages, chatMessages.quoteRevision);
-        await m.addColumn(chatOutbox, chatOutbox.replyToId);
-        await m.addColumn(chatOutbox, chatOutbox.replyToPayload);
-        await m.addColumn(chatOutbox, chatOutbox.quoteRevision);
-        await m.addColumn(chatOutbox, chatOutbox.photoIds);
-      }
-      if (from < 5 && to >= 5) await m.createTable(offlineQrScans);
-    },
+        await m.addColumn(schema.chatOutbox, schema.chatOutbox.replyToId);
+        await m.addColumn(schema.chatOutbox, schema.chatOutbox.replyToPayload);
+        await m.addColumn(schema.chatOutbox, schema.chatOutbox.quoteRevision);
+        await m.addColumn(schema.chatOutbox, schema.chatOutbox.photoIds);
+      },
+      from4To5: (m, schema) => m.createTable(schema.offlineQrScans),
+      from5To6: (m, schema) =>
+          m.addColumn(schema.listingFeeds, schema.listingFeeds.savedAt),
+    ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Native storage is shared by successive sessions on the installation.
+  Future<void> clearPrivateData() => transaction(() async {
+    await delete(listingFeeds).go();
+    await delete(chatDialogs).go();
+    await delete(chatMessages).go();
+    await delete(chatMessageTombstones).go();
+    await delete(chatOutbox).go();
+    await delete(offlineQrScans).go();
+    await (delete(
+      preferences,
+    )..where((row) => row.key.substr(1, 11).equals('offline_qr.'))).go();
+  });
 
   static QueryExecutor _openDefault(Completer<bool> persistent) =>
       driftDatabase(

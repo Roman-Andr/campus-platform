@@ -102,6 +102,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorRetry => 'Try again';
 
   @override
+  String get offlineActionsHint =>
+      'Connect to book, cancel, pay, or use the assistant.';
+
+  @override
+  String offlineSavedAt(String time) {
+    return 'Offline · Data saved $time';
+  }
+
+  @override
+  String get localListingDrafts => 'Drafts on this device';
+
+  @override
   String get offlineBanner => 'You\'re offline';
 
   @override
@@ -6600,6 +6612,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get translationUnavailable =>
       'Translation is temporarily unavailable.';
+
+  @override
+  String get clubCatalogTitle => 'Clubs';
+
+  @override
+  String get clubCatalogSearch => 'Search by name or description';
+
+  @override
+  String get clubCatalogSort => 'Sort by';
+
+  @override
+  String get clubCatalogByActivity => 'Latest publication';
+
+  @override
+  String get clubCatalogByName => 'Name';
+
+  @override
+  String get clubCatalogEmpty => 'No clubs found.';
+
+  @override
+  String get clubCatalogLoadMore => 'Load more clubs';
+
+  @override
+  String clubCatalogPostCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count publications',
+      one: '1 publication',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubCatalogInactive => 'Inactive';
+
+  @override
+  String get clubCatalogSimilar => 'Clubs with similar names';
 
   @override
   String get communitiesTitle => 'Community pages';

@@ -76,7 +76,7 @@ final class MyPurchaseShareProvider
   }
 }
 
-String _$myPurchaseShareHash() => r'b33b54b75003cf922fc827b81465d09fa7e44032';
+String _$myPurchaseShareHash() => r'43a3ef21012235849a08826d2f49f13be7b2a66e';
 
 /// The account's accepted share of [listingId]; null when it holds none.
 ///

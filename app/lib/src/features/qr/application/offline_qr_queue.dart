@@ -37,8 +37,10 @@ final offlineQrQueueProvider = Provider<OfflineQrQueue>((ref) {
   final queue = OfflineQrQueue(ref);
   ref
     ..listen(offlineQrOwnerProvider, (_, _) => queue.sessionChanged())
-    ..listen(networkAvailabilityProvider, (_, next) {
-      if (next.asData?.value == true) queue.kick();
+    ..listen(networkAvailabilityProvider, (previous, next) {
+      if (next.asData?.value == true) {
+        queue.reconnected(previous?.value == false);
+      }
     })
     ..listen(networkStatusProvider, (_, online) {
       if (online) queue.kick();
@@ -62,11 +64,18 @@ class OfflineQrQueue {
   Timer? _timer;
   CancelToken? _session;
   DateTime? _retryAfter;
+  DateTime? _localRetryAfter;
+  int _retryStep = 0;
   bool _running = false;
   bool _scheduled = false;
   bool _wakeRequested = false;
 
-  static const _retryDelay = Duration(seconds: 30);
+  static const _backoff = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+  ];
 
   String? get _owner => _ref.read(offlineQrOwnerProvider).asData?.value;
 
@@ -80,6 +89,8 @@ class OfflineQrQueue {
     _session?.cancel();
     _session = null;
     _retryAfter = null;
+    _localRetryAfter = null;
+    _retryStep = 0;
   }
 
   Future<void> enqueue(
@@ -92,7 +103,16 @@ class OfflineQrQueue {
     if (_ref.mounted && _owner == owner) kick();
   }
 
+  void reconnected(bool changed) {
+    if (changed) {
+      _localRetryAfter = null;
+      _retryStep = 0;
+    }
+    kick();
+  }
+
   void checkConnection() {
+    _localRetryAfter = null;
     _ref.invalidate(networkAvailabilityProvider);
     kick();
   }
@@ -117,7 +137,7 @@ class OfflineQrQueue {
         _ref.read(networkAvailabilityProvider).asData?.value == false) {
       return;
     }
-    final retryAfter = _retryAfter;
+    final retryAfter = _retryAfter ?? _localRetryAfter;
     if (retryAfter != null && retryAfter.isAfter(clock.now())) {
       _retry(retryAfter.difference(clock.now()));
       return;
@@ -137,7 +157,7 @@ class OfflineQrQueue {
     } on Object {
       // A database failure leaves the request intact. Errors can contain
       // request data, so keep diagnostics out of logs and provider errors.
-      if (_ref.mounted && !session.isCancelled) _retry();
+      if (_ref.mounted && !session.isCancelled) _retryLater();
     } finally {
       _running = false;
       if (_wakeRequested) {
@@ -199,9 +219,7 @@ class OfflineQrQueue {
         final retryAfter = failure is ProblemFailure
             ? failure.retryAfter
             : null;
-        final delay = retryAfter ?? _retryDelay;
-        _retryAfter = retryAfter == null ? null : clock.now().add(retryAfter);
-        _retry(delay);
+        _retryLater(retryAfter);
         return false;
       }
     }
@@ -209,13 +227,29 @@ class OfflineQrQueue {
       return false;
     }
     await store.finish(scan, outcome, problemCode: code);
+    _retryAfter = null;
+    _localRetryAfter = null;
+    _retryStep = 0;
     if (_ref.mounted && !session.isCancelled) {
       invalidateInteractionLists(_ref.invalidate);
     }
     return true;
   }
 
-  void _retry([Duration delay = _retryDelay]) {
+  void _retryLater([Duration? retryAfter]) {
+    if (retryAfter != null) {
+      _retryAfter = clock.now().add(retryAfter);
+      _retry(retryAfter);
+      return;
+    }
+    _retryAfter = null;
+    final delay = _backoff[_retryStep];
+    if (_retryStep < _backoff.length - 1) _retryStep++;
+    _localRetryAfter = clock.now().add(delay);
+    _retry(delay);
+  }
+
+  void _retry(Duration delay) {
     _timer?.cancel();
     _timer = Timer(delay, kick);
   }

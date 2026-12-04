@@ -102,6 +102,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get errorRetry => 'Повторить';
 
   @override
+  String get offlineActionsHint =>
+      'Для брони, отмены, оплаты и работы с ассистентом нужна сеть.';
+
+  @override
+  String offlineSavedAt(String time) {
+    return 'Нет связи · Данные от $time';
+  }
+
+  @override
+  String get localListingDrafts => 'Черновики на устройстве';
+
+  @override
   String get offlineBanner => 'Нет подключения к сети';
 
   @override
@@ -6602,6 +6614,46 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get translationUnavailable => 'Перевод временно недоступен.';
+
+  @override
+  String get clubCatalogTitle => 'Клубы';
+
+  @override
+  String get clubCatalogSearch => 'Поиск по названию или описанию';
+
+  @override
+  String get clubCatalogSort => 'Сортировка';
+
+  @override
+  String get clubCatalogByActivity => 'Последняя публикация';
+
+  @override
+  String get clubCatalogByName => 'Название';
+
+  @override
+  String get clubCatalogEmpty => 'Клубы не найдены.';
+
+  @override
+  String get clubCatalogLoadMore => 'Загрузить ещё клубы';
+
+  @override
+  String clubCatalogPostCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count публикации',
+      many: '$count публикаций',
+      few: '$count публикации',
+      one: '$count публикация',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubCatalogInactive => 'Неактивен';
+
+  @override
+  String get clubCatalogSimilar => 'Клубы с похожими названиями';
 
   @override
   String get communitiesTitle => 'Страницы сообществ';
