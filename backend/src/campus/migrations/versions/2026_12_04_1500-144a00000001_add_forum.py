@@ -1,5 +1,7 @@
 """Add forum sections and shared publication comments."""
 
+from typing import Any
+
 import sqlalchemy as sa
 from alembic import op
 
@@ -36,7 +38,7 @@ def _checks(placement: str, targets: str) -> None:
         op.create_check_constraint(op.f(name), table, expression)
 
 
-def _identity() -> tuple[sa.Column, ...]:
+def _identity() -> tuple[sa.Column[Any], ...]:
     return (
         sa.Column("id", sa.Uuid(), primary_key=True, server_default=sa.func.uuidv7()),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),

@@ -10,8 +10,10 @@ import time_machine
 from sqlalchemy import select, update
 
 from campus.core import clock
+from campus.core.outbox import OutboxMessage
 from campus.modules.communities.media import purge_publications
 from campus.modules.identity import AreaKind, Role, User
+from campus.modules.notifications import NotificationSettings
 from campus.modules.publications import (
     CommentVersion,
     Publication,
@@ -327,3 +329,76 @@ async def test_alumni_read_only(owner: Account, borrower: Account) -> None:
     assert (
         await call(borrower, "POST", f"{path}/comments", {"body": "Read only"})
     ).status_code == 403
+
+
+@pytest.mark.parametrize("target_type", ["publication", "comment"])
+async def test_queue_removal_requires_upheld_case(
+    owner: Account,
+    borrower: Account,
+    moderator: Account,
+    reason: str,
+    target_type: str,
+) -> None:
+    area = await section(owner)
+    topic_id = await topic(owner, area)
+    path = f"{FORUM}/topics/{topic_id}"
+    item = await comment(owner, path)
+    target_id = topic_id if target_type == "publication" else item["id"]
+    report = await complain(borrower, target_type, target_id, reason)
+    assert report.status_code == 201, report.text
+    case_id = report.json()["case_id"]
+    removal = f"{PANEL}/cases/{case_id}/content"
+    data = {"reason": "Remove after decision"}
+    assert (await call(moderator, "DELETE", removal, data)).status_code == 409
+    case = await case_of(moderator, case_id)
+    upheld = await decide(moderator, case_id, "uphold", case["version"])
+    assert upheld.status_code == 200, upheld.text
+    assert (await call(borrower, "DELETE", removal, data)).status_code == 403
+    removed = await call(moderator, "DELETE", removal, data)
+    assert removed.status_code == 204, removed.text
+    assert (await call(moderator, "DELETE", removal, data)).status_code == 409
+    evidence = await call(moderator, "GET", f"{PANEL}/cases/{case_id}/evidence")
+    assert evidence.json()["status"] == "deleted"
+    if target_type == "publication":
+        assert (await call(owner, "GET", path)).status_code == 404
+    else:
+        assert (await call(owner, "GET", f"{path}/comments")).json()["items"] == []
+
+
+async def test_reply_notifications_respect_user_preference(
+    owner: Account, borrower: Account, staff: Account
+) -> None:
+    area = await section(owner)
+    topic_id = await topic(owner, area)
+    path = f"{FORUM}/topics/{topic_id}"
+    root = await comment(borrower, path)
+    response = await comment(staff, path, parent_id=root["id"])
+    settings = owner.auth.settings
+    async with owner.auth.app.state.session_factory.begin() as db:
+        jobs = await db.scalars(
+            select(OutboxMessage.payload).where(
+                OutboxMessage.topic == "notifications.send",
+                OutboxMessage.payload["event_id"].as_string() == response["id"],
+            )
+        )
+        assert {(job["type"], tuple(job["recipients"])) for job in jobs} == {
+            ("forum.topic_reply", (str(account_id(owner)),)),
+            ("forum.comment_reply", (str(account_id(borrower)),)),
+        }
+        db.add(
+            NotificationSettings(
+                user_id=account_id(owner),
+                disabled_types=["forum.topic_reply"],
+                quiet_hours_start=settings.notification_quiet_hours_start,
+                quiet_hours_end=settings.notification_quiet_hours_end,
+            )
+        )
+    later = await comment(staff, path)
+    async with owner.auth.app.state.session_factory() as db:
+        job = await db.scalar(
+            select(OutboxMessage.id).where(
+                OutboxMessage.topic == "notifications.send",
+                OutboxMessage.payload["event_id"].as_string() == later["id"],
+            )
+        )
+        assert job is None
