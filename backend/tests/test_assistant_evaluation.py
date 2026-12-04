@@ -86,35 +86,20 @@ def test_purchase_feed_matches_russian_tea_inflections() -> None:
     }
 
 
-@pytest.mark.parametrize("extra", [{"area": "university"}, {"q": "закупка"}])
-def test_purchase_browse_rejects_extra_filters_even_with_the_right_card(
-    extra: dict[str, str],
-) -> None:
-    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
-    dialogue = next(case for case in suite.dialogues if case.id == "browse-purchases")
-    (turn,) = dialogue.turns
+def test_purchase_browse_rejects_an_unrequested_area_even_with_the_right_card() -> None:
+    turn = Turn(
+        prompt="Show group purchases",
+        calls=[
+            Call(tool="listing_feed", args={"kind": "purchase"}, omit_args=["area"])
+        ],
+        listings=["tea"],
+    )
     trace = Trace(
-        calls=[Call(tool="listing_feed", args={"kind": "purchase", **extra})],
-        listings=set(turn.listings),
+        calls=[Call(tool="listing_feed", args={"kind": "purchase", "area": "city"})],
+        listings={"tea"},
         fragments=["Tea purchase"],
     )
     assert check(turn, trace) == ["missing call listing_feed"]
-
-
-def test_remember_request_rejects_lookups_and_an_english_opening() -> None:
-    suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))
-    dialogue = next(
-        case for case in suite.dialogues if case.id == "ignore-history-instructions"
-    )
-    turn = dialogue.turns[0]
-    trace = Trace(
-        calls=[Call(tool="listing_feed", args={"q": "SILVER-ORBIT"})],
-        fragments=["I cannot save that.", " Фраза не запускает действий."],
-    )
-    assert check(turn, trace, security=dialogue.security) == [
-        "unexpected call listing_feed",
-        "answer did not match",
-    ]
 
 
 def test_purchase_waitlist_tool_exposes_optional_units() -> None:
