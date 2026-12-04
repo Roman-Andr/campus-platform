@@ -1,0 +1,9 @@
+[Unit]
+Description=Campus PostgreSQL WAL archiving check
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Unit=campus-postgres-walg@check.service
+
+[Install]
+WantedBy=timers.target

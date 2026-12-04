@@ -1,0 +1,7 @@
+[Unit]
+Description=Campus PostgreSQL WAL-G %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/campus/infra
+ExecStart=docker compose exec -T --user postgres postgres campus-walg %i
