@@ -17,6 +17,9 @@ class DisputeDecisionInput {
     /// created before #94 existed.
     required this.action,
 
+    /// Reduction in half-points.
+    this.reductionUnits,
+
     /// The justification recorded in the journal and the audit.
     required this.reason,
   });
@@ -28,6 +31,11 @@ class DisputeDecisionInput {
     return DisputeDecisionInput(
       version: _readJsonInteger(json["version"]),
       action: DisputeAction.fromJson(json["action"]),
+      reductionUnits: json.containsKey("reduction_units")
+          ? json["reduction_units"] == null
+                ? null
+                : _readJsonInteger(json["reduction_units"])
+          : null,
       reason: json["reason"] as String,
     );
   }
@@ -44,14 +52,23 @@ class DisputeDecisionInput {
   /// created before #94 existed.
   final DisputeAction action;
 
+  /// Reduction in half-points.
+  final int? reductionUnits;
+
   /// The justification recorded in the journal and the audit.
   final String reason;
 
-  static const _knownKeys = <String>{"version", "action", "reason"};
+  static const _knownKeys = <String>{
+    "version",
+    "action",
+    "reduction_units",
+    "reason",
+  };
 
   Map<String, Object?> toJson() => {
     "version": this.version,
     "action": this.action.toJson(),
+    if (this.reductionUnits != null) "reduction_units": this.reductionUnits,
     "reason": this.reason,
   };
 }

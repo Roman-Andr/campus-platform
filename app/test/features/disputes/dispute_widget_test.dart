@@ -6,7 +6,9 @@ import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_attachments.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_form.dart';
+import 'package:campus/src/features/disputes/presentation/dispute_labels.dart';
 import 'package:campus/src/features/disputes/presentation/dispute_screen.dart';
+import 'package:campus/src/features/listings/presentation/interaction_timeline_screen.dart';
 import 'package:campus/src/features/disputes/presentation/interaction_disputes.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -407,6 +409,79 @@ void main() {
     container.invalidate(paymentDisputeStateProvider(purchase.id));
     await tester.pumpAndSettle();
     expect(action, findsOneWidget);
+  });
+
+  testWidgets('opens the points dispute form only with server eligibility', (
+    tester,
+  ) async {
+    final service = ListingOutput.fromJson(listingJson(kind: 'help'));
+    String? deadline;
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        if (options.path.endsWith('/points-eligibility')) {
+          expect(options.queryParameters['listing_id'], service.id);
+          expect(options.queryParameters['interaction_id'], 'help-1');
+          return jsonBody(200, {'closes_at': deadline});
+        }
+        return jsonBody(200, pageJson([]));
+      });
+    await pumpFlow(
+      tester,
+      adapter,
+      home: InteractionDisputes(
+        listing: service,
+        interactionId: 'help-1',
+        isPurchaseParticipant: false,
+        completedService: true,
+      ),
+    );
+    final action = find.byKey(const Key('points-open-dispute'));
+    expect(action, findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(InteractionDisputes)),
+    );
+    deadline = '2027-01-27T13:00:00Z';
+    container.invalidate(
+      pointsDisputeEligibilityProvider((service.id, 'help-1')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dispute amount'), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Points amount'), findsOneWidget);
+    expect(find.byKey(const Key('dispute-submit')), findsOneWidget);
+  });
+
+  test('labels the monthly cap and explains a limited refund', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+    final event = EventOutput.fromJson({
+      'id': 'event-1',
+      'interaction_id': 'help-1',
+      'waitlist_entry_id': null,
+      'actor_id': null,
+      'previous_status': 'accepted',
+      'reason': 'points_monthly_limit',
+      'stage': null,
+      'details': null,
+      'via_assistant': false,
+      'offline_qr': false,
+      'version': 1,
+      'action': 'points_monthly_limit',
+      'status': 'completed',
+      'created_at': '2027-01-21T13:00:00Z',
+    });
+    expect(timelineAction(l, event), 'Monthly points limit applied');
+    expect(
+      pointsDecisionDetails(l, {
+        'requested_units': 4,
+        'refunded_units': 1,
+        'limit': 'points_balance_floor',
+      }),
+      [
+        'Points refunded: 0.5 of 2',
+        'The available balance limited the refund.',
+      ],
+    );
   });
 
   test('routes dispute notifications to the participant case', () {

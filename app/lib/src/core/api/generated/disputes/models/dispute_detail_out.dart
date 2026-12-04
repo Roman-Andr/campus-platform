@@ -47,6 +47,9 @@ class DisputeDetailOut {
     required this.participants,
     required this.marks,
     required this.payment,
+
+    /// Original transfer in half-points for a points case.
+    this.pointsTransferUnits,
     required this.history,
 
     /// IDs of the case's photos. Use its attachment endpoint to read them.
@@ -108,6 +111,11 @@ class DisputeDetailOut {
           .map((item) => DisputeMarkOut.fromJson(item as Map<String, Object?>))
           .toList(),
       payment: DisputeDetailOutPayment.fromJson(json["payment"]),
+      pointsTransferUnits: json.containsKey("points_transfer_units")
+          ? json["points_transfer_units"] == null
+                ? null
+                : _readJsonInteger(json["points_transfer_units"])
+          : null,
       history: (json["history"] as List<Object?>)
           .map((item) => DisputeEventOut.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -172,6 +180,9 @@ class DisputeDetailOut {
 
   final DisputeDetailOutPayment payment;
 
+  /// Original transfer in half-points for a points case.
+  final int? pointsTransferUnits;
+
   final List<DisputeEventOut> history;
 
   /// IDs of the case's photos. Use its attachment endpoint to read them.
@@ -197,6 +208,7 @@ class DisputeDetailOut {
     "participants",
     "marks",
     "payment",
+    "points_transfer_units",
     "history",
     "attachment_file_ids",
   };
@@ -225,6 +237,8 @@ class DisputeDetailOut {
     "participants": this.participants.map((item) => item).toList(),
     "marks": this.marks.map((item) => item.toJson()).toList(),
     "payment": this.payment.toJson(),
+    if (this.pointsTransferUnits != null)
+      "points_transfer_units": this.pointsTransferUnits,
     "history": this.history.map((item) => item.toJson()).toList(),
     if (this.attachmentFileIds != null)
       "attachment_file_ids": this.attachmentFileIds

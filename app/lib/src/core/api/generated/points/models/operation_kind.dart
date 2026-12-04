@@ -5,7 +5,8 @@ enum OperationKindValue {
   reserve("reserve"),
   transfer("transfer"),
   release("release"),
-  delete("delete");
+  delete("delete"),
+  compensation("compensation");
 
   const OperationKindValue(this.value);
   final String value;
@@ -18,6 +19,9 @@ sealed class OperationKind {
   static const transfer = OperationKindKnown(OperationKindValue.transfer);
   static const release = OperationKindKnown(OperationKindValue.release);
   static const delete = OperationKindKnown(OperationKindValue.delete);
+  static const compensation = OperationKindKnown(
+    OperationKindValue.compensation,
+  );
   factory OperationKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "OperationKind");

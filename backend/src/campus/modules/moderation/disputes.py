@@ -69,6 +69,7 @@ from campus.modules.notifications import (
 from campus.modules.notifications import (
     DISPUTE_RESOLVED as DISPUTE_RESOLVED_MESSAGE,
 )
+from campus.modules.points import PointOperation, compensate_transfer, credited_transfer
 
 DISPUTE_TOPIC = "moderation.dispute"
 DISPUTE_RESOLVE_ACTION = "moderation.dispute.resolve"
@@ -279,10 +280,10 @@ def queue_dispute(
 
 
 async def case_marks(session: AsyncSession, dispute: Dispute) -> list[Any]:
-    """The marks the decision applies to; a payment case has none."""
+    """The no-show marks, if any, to which a decision applies."""
     from campus.modules.reputation import NoShowMark  # noqa: PLC0415
 
-    if dispute.kind == DisputeKind.PAYMENT.value:
+    if dispute.kind in (DisputeKind.PAYMENT, DisputeKind.POINTS):
         return []
     if dispute.interaction_id is not None:
         return list(
@@ -490,6 +491,107 @@ async def _open_payment_case(  # noqa: PLR0913, PLR0917 - an opening
     return OpenedCase(dispute=dispute, created=True)
 
 
+async def _existing_points_case(
+    session: AsyncSession, interaction_id: UUID
+) -> Dispute | None:
+    return await session.scalar(
+        select(Dispute).where(
+            Dispute.interaction_id == interaction_id,
+            Dispute.kind == DisputeKind.POINTS,
+        )
+    )
+
+
+async def _participants_active(
+    session: AsyncSession, listing: Listing, interaction: Interaction
+) -> bool:
+    return (
+        await session.scalar(
+            select(User.id)
+            .where(
+                User.id.in_((listing.author_id, interaction.participant_id)),
+                User.anonymized_at.is_not(None),
+            )
+            .limit(1)
+        )
+        is None
+    )
+
+
+async def _disputable_transfer(
+    session: AsyncSession, interaction: Interaction
+) -> PointOperation | None:
+    if interaction.status != InteractionStatus.COMPLETED:
+        return None
+    return await credited_transfer(session, interaction.id)
+
+
+async def points_dispute_deadline(
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    settings: Settings,
+) -> datetime | None:
+    transfer = await _disputable_transfer(session, interaction)
+    if transfer is None:
+        return None
+    deadline = transfer.created_at + settings.points_dispute_window
+    if (
+        clock.now() > deadline
+        or await _existing_points_case(session, interaction.id) is not None
+        or not await _participants_active(session, listing, interaction)
+    ):
+        return None
+    return deadline
+
+
+async def _open_points_case(  # noqa: PLR0913, PLR0917 - an opening
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    actor_id: UUID,
+    statement: str,
+    settings: Settings,
+) -> OpenedCase:
+    transfer = await _disputable_transfer(session, interaction)
+    if transfer is None:
+        raise ProblemError(DISPUTE_UNAVAILABLE)
+    now = clock.now()
+    if now > transfer.created_at + settings.points_dispute_window:
+        raise ProblemError(DISPUTE_CLOSED)
+    existing = await _existing_points_case(session, interaction.id)
+    if existing is not None:
+        return _return_existing(existing)
+    dispute = Dispute(
+        kind=DisputeKind.POINTS,
+        status=DisputeStatus.OPEN,
+        listing_id=listing.id,
+        interaction_id=interaction.id,
+        opened_by_id=actor_id,
+        event_at=transfer.created_at,
+        opened_at=now,
+        statement=statement,
+        version=1,
+    )
+    session.add(dispute)
+    await session.flush()
+    listing.version += 1
+    append_event(
+        session,
+        listing,
+        actor_id,
+        "dispute_opened",
+        interaction.status,
+        interaction,
+        reason=statement,
+        details={"dispute_id": str(dispute.id), "kind": DisputeKind.POINTS},
+    )
+    participants = {listing.author_id, interaction.participant_id}
+    _opening_notification(session, dispute, participants)
+    queue_dispute(session, dispute, participants)
+    return OpenedCase(dispute=dispute, created=True)
+
+
 async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
     session: AsyncSession,
     listing_id: UUID,
@@ -502,11 +604,8 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
     attachment_ids: Sequence[UUID] = (),
 ) -> OpenedCase:
     """Open one case about a disputed event; a duplicate returns the open one."""
-    if kind == DisputeKind.PAYMENT:
-        if interaction_id is None:
-            raise ProblemError(DISPUTE_UNAVAILABLE)
-    elif kind not in (DisputeKind.NO_SHOW, DisputeKind.NOT_RETURNED):
-        raise ProblemError(DISPUTE_KIND_INVALID)
+    if kind == DisputeKind.PAYMENT and interaction_id is None:
+        raise ProblemError(DISPUTE_UNAVAILABLE)
     listing = await locked(session, listing_id)
     if kind == DisputeKind.NO_SHOW and listing.kind == "event":
         raise ProblemError(DISPUTE_KIND_INVALID)
@@ -517,19 +616,15 @@ async def open_dispute(  # noqa: PLR0913, PLR0917 - request context
         raise ProblemError(NOT_FOUND)
     if actor_id not in (listing.author_id, interaction.participant_id):
         raise ProblemError(DISPUTE_FORBIDDEN)
-    if (
-        await session.scalar(
-            select(User.id).where(
-                User.id.in_((listing.author_id, interaction.participant_id)),
-                User.anonymized_at.is_not(None),
-            )
-        )
-        is not None
-    ):
+    if not await _participants_active(session, listing, interaction):
         raise ProblemError(DISPUTE_UNAVAILABLE)
     statement = normalize_reason(reason, settings)
     if kind == DisputeKind.PAYMENT:
         opened = await _open_payment_case(
+            session, listing, interaction, actor_id, statement, settings
+        )
+    elif kind == DisputeKind.POINTS:
+        opened = await _open_points_case(
             session, listing, interaction, actor_id, statement, settings
         )
     else:
@@ -682,6 +777,39 @@ async def _apply_decision(  # noqa: PLR0912, PLR0913, PLR0917 - the decision
         raise ProblemError(DISPUTE_ACTION_INVALID)
 
 
+async def _apply_points_decision(  # noqa: PLR0913, PLR0917 - the decision
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    action: DisputeAction,
+    reduction_units: int | None,
+    settings: Settings,
+) -> dict[str, int | str | None]:
+    transfer = await _disputable_transfer(session, interaction)
+    if transfer is None:
+        raise ProblemError(DISPUTE_STATE)
+    original = transfer.balance_delta
+    if action == DisputeAction.KEEP:
+        return {"original_units": original, "requested_units": 0, "refunded_units": 0}
+    requested = original if action == DisputeAction.CANCEL_POINTS else reduction_units
+    if requested is None or not 0 < requested <= original:
+        raise ProblemError(DISPUTE_ACTION_INVALID)
+    payer = (
+        interaction.participant_id
+        if transfer.user_id == listing.author_id
+        else listing.author_id
+    )
+    refunded, limit = await compensate_transfer(
+        session, transfer, payer, requested, settings
+    )
+    return {
+        "original_units": original,
+        "requested_units": requested,
+        "refunded_units": refunded,
+        "limit": limit,
+    }
+
+
 async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
     session: AsyncSession,
     dispute_id: UUID,
@@ -690,6 +818,8 @@ async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
     reason: str | None,
     version: int,
     settings: Settings,
+    *,
+    reduction_units: int | None = None,
 ) -> Dispute:
     """Apply one decision under the case and listing locks; 409 on a stale one."""
     listing_id = await session.scalar(
@@ -725,16 +855,27 @@ async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
         raise ProblemError(NOT_FOUND)
     participants = await _participant_ids(session, dispute, listing)
     before = {"status": dispute.status, "version": dispute.version, "action": None}
-    await _apply_decision(
-        session,
-        dispute,
-        listing,
-        interaction,
-        action,
-        actor_id,
-        normalized,
-        settings,
-    )
+    if (action == DisputeAction.REDUCE_POINTS) != (reduction_units is not None):
+        raise ProblemError(DISPUTE_ACTION_INVALID)
+    points_details = {}
+    if dispute.kind == DisputeKind.POINTS:
+        if interaction is None:
+            raise ProblemError(DISPUTE_STATE)
+        points_details = await _apply_points_decision(
+            session, listing, interaction, action, reduction_units, settings
+        )
+        listing.version += 1
+    else:
+        await _apply_decision(
+            session,
+            dispute,
+            listing,
+            interaction,
+            action,
+            actor_id,
+            normalized,
+            settings,
+        )
     dispute.status = DisputeStatus.RESOLVED.value
     dispute.resolved_at = clock.now()
     dispute.action = action.value
@@ -755,6 +896,7 @@ async def decide_dispute(  # noqa: PLR0913, PLR0917 - the decision request
             "kind": dispute.kind,
             "decision": action.value,
             "version": dispute.version,
+            **points_details,
         },
     )
     await record_action(
@@ -811,6 +953,8 @@ async def revise_dispute(  # noqa: PLR0913 - the correction request
     )
     if dispute is None or dispute.status != DisputeStatus.RESOLVED:
         raise ProblemError(DISPUTE_STATE)
+    if dispute.kind == DisputeKind.POINTS:
+        raise ProblemError(DISPUTE_ACTION_INVALID)
     if action not in DISPUTE_ACTIONS_BY_KIND[dispute.kind] or action == dispute.action:
         raise ProblemError(DISPUTE_ACTION_INVALID)
     normalized = normalize_reason(reason, settings)

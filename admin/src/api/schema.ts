@@ -2055,6 +2055,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/disputes/points-eligibility': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Points Dispute Eligibility
+     * @description Return the opening deadline for an eligible participant and transfer.
+     */
+    get: operations['get_points_dispute_eligibility'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/disputes/{dispute_id}': {
     parameters: {
       query?: never;
@@ -5320,6 +5340,11 @@ export interface components {
       /** Marks */
       marks: components['schemas']['DisputeMarkOut'][];
       payment: components['schemas']['DisputePaymentOut'] | null;
+      /**
+       * Points Transfer Units
+       * @description Original transfer in half-points for a points case.
+       */
+      points_transfer_units?: number | null;
       /** History */
       history: components['schemas']['DisputeEventOut'][];
       /**
@@ -7361,6 +7386,8 @@ export interface components {
       | 'complete'
       | 'confirm_payment'
       | 'reject_payment'
+      | 'reduce_points'
+      | 'cancel_points'
       | 'late_qr'
       | 'legacy';
     /**
@@ -7371,6 +7398,11 @@ export interface components {
       /** Version */
       version: number;
       action: components['schemas']['DisputeAction'];
+      /**
+       * Reduction Units
+       * @description Reduction in half-points.
+       */
+      reduction_units?: number | null;
       /**
        * Reason
        * @description The justification recorded in the journal and the audit.
@@ -7437,6 +7469,11 @@ export interface components {
       /** Marks */
       marks: components['schemas']['DisputeMarkOut'][];
       payment: components['schemas']['DisputePaymentOut'] | null;
+      /**
+       * Points Transfer Units
+       * @description Original transfer in half-points for a points case.
+       */
+      points_transfer_units?: number | null;
       /** History */
       history: components['schemas']['DisputeEventOut'][];
       /**
@@ -7489,7 +7526,7 @@ export interface components {
      *     purchase share (#54, #94).
      * @enum {string}
      */
-    DisputeKind: 'no_show' | 'not_returned' | 'payment';
+    DisputeKind: 'no_show' | 'not_returned' | 'payment' | 'points';
     /**
      * DisputeMarkOut
      * @description A no-show mark of a case; kept as history after a decision.
@@ -9725,7 +9762,7 @@ export interface components {
      * OperationKind
      * @enum {string}
      */
-    OperationKind: 'start' | 'reserve' | 'transfer' | 'release' | 'delete';
+    OperationKind: 'start' | 'reserve' | 'transfer' | 'release' | 'delete' | 'compensation';
     /** Page[AdminDisputeSummaryOut] */
     Page_AdminDisputeSummaryOut_: {
       /** Items */
@@ -10456,6 +10493,11 @@ export interface components {
       reserved: number;
       /** Available */
       available: number;
+    };
+    /** PointsDisputeEligibility */
+    PointsDisputeEligibility: {
+      /** Closes At */
+      closes_at: string | null;
     };
     /** PointsOperationOutput */
     PointsOperationOutput: {
@@ -23554,6 +23596,106 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  get_points_dispute_eligibility: {
+    parameters: {
+      query: {
+        listing_id: string;
+        interaction_id: string;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PointsDisputeEligibility'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
         headers: {
           [name: string]: unknown;
         };

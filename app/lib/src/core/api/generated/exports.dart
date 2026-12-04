@@ -223,6 +223,7 @@ export 'disputes/models/dispute_summary_out.dart';
 export 'disputes/models/dispute_summary_out_action.dart';
 export 'disputes/models/list_my_disputes_order_by.dart';
 export 'disputes/models/page_dispute_summary_out.dart';
+export 'disputes/models/points_dispute_eligibility.dart';
 export 'disputes_admin/disputes_admin_client.dart';
 export 'disputes_admin/models/admin_dispute_detail_out.dart';
 export 'disputes_admin/models/admin_dispute_detail_out_action.dart';
