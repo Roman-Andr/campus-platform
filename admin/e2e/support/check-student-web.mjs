@@ -139,7 +139,9 @@ async function signIn(page, context, data) {
     apiResponse(page, '/api/v1/auth/web/sign-in'),
     page.keyboard.insertText(code),
   ]);
+  assert.equal(response.status(), 200);
   await response.finished();
+  await expect.poll(async () => (await cookies(context)).length, { timeout }).toBe(1);
   const [cookie] = await cookies(context);
   assert.ok(cookie?.httpOnly && cookie.secure);
   assert.equal(cookie.sameSite, 'Strict');
@@ -279,7 +281,6 @@ for (const persistent of [true, false]) {
     firefoxUserPrefs: persistent
       ? {}
       : {
-          'browser.privatebrowsing.autostart': true,
           'dom.indexedDB.enabled': false,
           'dom.fs.enabled': false,
         },
