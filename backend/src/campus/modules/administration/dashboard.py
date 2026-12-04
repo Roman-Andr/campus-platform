@@ -117,7 +117,7 @@ class TrustDay(BaseModel):
 ReviewKind = Literal["auto_hidden", "complaint", "dispute", "appeal"]
 
 
-class ReviewSummary(BaseModel):
+class DashboardReviewSummary(BaseModel):
     kind: ReviewKind
     target_hours: float
     resolved: int = 0
@@ -175,7 +175,7 @@ class DashboardStatistics(BaseModel):
     scenarios: list[ScenarioDay]
     categories: list[CategoryTotals]
     trust: list[TrustDay]
-    reviews: list[ReviewSummary]
+    reviews: list[DashboardReviewSummary]
     review_days: list[ReviewDay]
     ai: list[AiDay]
 
@@ -457,7 +457,7 @@ async def trust_statistics(
 
 async def moderation_statistics(
     session: AsyncSession, period: Period, settings: Settings, now: datetime
-) -> tuple[list[ReviewSummary], list[ReviewDay]]:
+) -> tuple[list[DashboardReviewSummary], list[ReviewDay]]:
     regular = ComplaintCase.auto_hidden_at.is_(None)
     cases = (
         select(
@@ -542,13 +542,15 @@ async def moderation_statistics(
         "appeal": settings.appeal_target_time,
     }
     summaries = {
-        kind: ReviewSummary(kind=kind, target_hours=target / timedelta(hours=1))
+        kind: DashboardReviewSummary(
+            kind=kind, target_hours=target / timedelta(hours=1)
+        )
         for kind, target in targets.items()
     }
     daily = []
     for row in rows.mappings():
         if row.summary:
-            summary = ReviewSummary.model_validate(row)
+            summary = DashboardReviewSummary.model_validate(row)
             summaries[summary.kind] = summary
         elif row.resolved:
             daily.append(ReviewDay.model_validate(row))

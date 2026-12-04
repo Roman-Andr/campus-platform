@@ -3,8 +3,8 @@
 import 'activity_day.dart';
 import 'ai_day_response.dart';
 import 'category_totals.dart';
+import 'dashboard_review_summary.dart';
 import 'review_day.dart';
-import 'review_summary.dart';
 import 'scenario_day.dart';
 import 'trust_day_response.dart';
 
@@ -48,7 +48,10 @@ class DashboardStatistics$Response {
         .map((item) => TrustDay$Response.fromJson(item as Map<String, Object?>))
         .toList(),
     reviews: (json["reviews"] as List<Object?>)
-        .map((item) => ReviewSummary.fromJson(item as Map<String, Object?>))
+        .map(
+          (item) =>
+              DashboardReviewSummary.fromJson(item as Map<String, Object?>),
+        )
         .toList(),
     reviewDays: (json["review_days"] as List<Object?>)
         .map((item) => ReviewDay.fromJson(item as Map<String, Object?>))
@@ -82,7 +85,7 @@ class DashboardStatistics$Response {
 
   final List<TrustDay$Response> trust;
 
-  final List<ReviewSummary> reviews;
+  final List<DashboardReviewSummary> reviews;
 
   final List<ReviewDay> reviewDays;
 

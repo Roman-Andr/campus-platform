@@ -51488,6 +51488,59 @@
         ],
         "title": "CrossBorderInput"
       },
+      "DashboardReviewSummary": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "auto_hidden",
+              "complaint",
+              "dispute",
+              "appeal"
+            ],
+            "title": "Kind"
+          },
+          "target_hours": {
+            "type": "number",
+            "title": "Target Hours"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved",
+            "default": 0
+          },
+          "median_hours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "Median Hours"
+          },
+          "p90_hours": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "title": "P90 Hours"
+          },
+          "resolved_late": {
+            "type": "integer",
+            "title": "Resolved Late",
+            "default": 0
+          },
+          "open_overdue": {
+            "type": "integer",
+            "title": "Open Overdue",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "target_hours"
+        ],
+        "title": "DashboardReviewSummary"
+      },
       "DashboardStatistics": {
         "properties": {
           "start": {
@@ -51547,7 +51600,7 @@
           },
           "reviews": {
             "items": {
-              "$ref": "#/components/schemas/ReviewSummary"
+              "$ref": "#/components/schemas/DashboardReviewSummary"
             },
             "type": "array",
             "title": "Reviews"
@@ -61155,59 +61208,6 @@
           "server_time"
         ],
         "title": "ReviewStateOutput"
-      },
-      "ReviewSummary": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "auto_hidden",
-              "complaint",
-              "dispute",
-              "appeal"
-            ],
-            "title": "Kind"
-          },
-          "target_hours": {
-            "type": "number",
-            "title": "Target Hours"
-          },
-          "resolved": {
-            "type": "integer",
-            "title": "Resolved",
-            "default": 0
-          },
-          "median_hours": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "title": "Median Hours"
-          },
-          "p90_hours": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "title": "P90 Hours"
-          },
-          "resolved_late": {
-            "type": "integer",
-            "title": "Resolved Late",
-            "default": 0
-          },
-          "open_overdue": {
-            "type": "integer",
-            "title": "Open Overdue",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "target_hours"
-        ],
-        "title": "ReviewSummary"
       },
       "RideEdit": {
         "properties": {

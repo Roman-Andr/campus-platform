@@ -7630,6 +7630,35 @@ export interface components {
       /** Accepted */
       accepted: boolean;
     };
+    /** DashboardReviewSummary */
+    DashboardReviewSummary: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'auto_hidden' | 'complaint' | 'dispute' | 'appeal';
+      /** Target Hours */
+      target_hours: number;
+      /**
+       * Resolved
+       * @default 0
+       */
+      resolved: number;
+      /** Median Hours */
+      median_hours?: number | null;
+      /** P90 Hours */
+      p90_hours?: number | null;
+      /**
+       * Resolved Late
+       * @default 0
+       */
+      resolved_late: number;
+      /**
+       * Open Overdue
+       * @default 0
+       */
+      open_overdue: number;
+    };
     /** DashboardStatistics */
     DashboardStatistics: {
       /**
@@ -7662,7 +7691,7 @@ export interface components {
       /** Trust */
       trust: components['schemas']['TrustDay'][];
       /** Reviews */
-      reviews: components['schemas']['ReviewSummary'][];
+      reviews: components['schemas']['DashboardReviewSummary'][];
       /** Review Days */
       review_days: components['schemas']['ReviewDay'][];
       /** Ai */
@@ -12446,35 +12475,6 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
-    };
-    /** ReviewSummary */
-    ReviewSummary: {
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: 'auto_hidden' | 'complaint' | 'dispute' | 'appeal';
-      /** Target Hours */
-      target_hours: number;
-      /**
-       * Resolved
-       * @default 0
-       */
-      resolved: number;
-      /** Median Hours */
-      median_hours?: number | null;
-      /** P90 Hours */
-      p90_hours?: number | null;
-      /**
-       * Resolved Late
-       * @default 0
-       */
-      resolved_late: number;
-      /**
-       * Open Overdue
-       * @default 0
-       */
-      open_overdue: number;
     };
     /** RideEdit */
     RideEdit: {

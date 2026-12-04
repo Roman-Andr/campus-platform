@@ -38,12 +38,12 @@ function Statistics() {
   const areas = [
     {
       kind: 'dormitory_id',
-      items: dormitories.data?.filter((item) => item.kind === 'dormitories'),
+      items: dormitories.data,
       label: t('app.users.dormitory'),
     },
     {
       kind: 'faculty_id',
-      items: faculties.data?.filter((item) => item.kind === 'faculties'),
+      items: faculties.data,
       label: t('app.users.faculty'),
     },
   ];
@@ -97,11 +97,13 @@ function Statistics() {
           >
             <MenuItem value="">{t('app.dashboard.allAreas')}</MenuItem>
             {areas.flatMap(({ kind, items, label }) =>
-              (items ?? []).map((item) => (
-                <MenuItem key={item.id} value={`${kind}:${item.id}`}>
-                  {label} · {locale === 'ru' ? item.name_ru : item.name_en}
-                </MenuItem>
-              )),
+              (items ?? [])
+                .filter((item) => 'name_ru' in item)
+                .map((item) => (
+                  <MenuItem key={item.id} value={`${kind}:${item.id}`}>
+                    {label} · {locale === 'ru' ? item.name_ru : item.name_en}
+                  </MenuItem>
+                )),
             )}
           </TextField>
           <Button type="submit" variant="contained" disabled={dashboard.isFetching}>
