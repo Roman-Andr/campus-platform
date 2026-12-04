@@ -24,6 +24,9 @@ import 'models/club_suggestions.dart' as models show ClubSuggestions;
 import 'models/club_tag_input.dart' as models show ClubTagInput;
 import 'models/community_page_input.dart' as models show CommunityPageInput;
 import 'models/page_club_card.dart' as models show PageClubCard;
+import 'models/page_page_subscription_output.dart'
+    as models
+    show PagePageSubscriptionOutput;
 import 'models/page_post_input.dart' as models show PagePostInput;
 import 'models/page_post_list.dart' as models show PagePostList;
 
@@ -179,6 +182,112 @@ class CommunityPagesClient {
     );
     return models.ClubSuggestions.fromJson(
       response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Page Subscriptions
+  Future<models.PagePageSubscriptionOutput> listPageSubscriptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/subscriptions",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PagePageSubscriptionOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Subscribe To Page
+  Future<void> subscribeToPage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/subscription",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unsubscribe From Page
+  Future<void> unsubscribeFromPage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/subscription",
+      options: _options,
+      cancelToken: cancelToken,
     );
   }
 

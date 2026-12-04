@@ -19,7 +19,14 @@ from campus.modules.identity import (
     Role,
     User,
 )
-from campus.modules.publications import CONFLICT, Page, PageEditor, PageKind, PostStatus
+from campus.modules.publications import (
+    CONFLICT,
+    Page,
+    PageEditor,
+    PageKind,
+    PageSubscription,
+    PostStatus,
+)
 from campus.modules.publications import Publication as Post
 
 
@@ -177,6 +184,9 @@ async def remove_club(session: AsyncSession, page: Page) -> None:
     now = clock.now()
     page.deleted_at = now
     page.transfer_to_id = None
+    await session.execute(
+        delete(PageSubscription).where(PageSubscription.page_id == page.id)
+    )
     await session.execute(
         update(Post)
         .where(Post.page_id == page.id, Post.status != PostStatus.DELETED)

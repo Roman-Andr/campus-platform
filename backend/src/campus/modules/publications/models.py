@@ -120,6 +120,21 @@ class PageEditor(Base):
     assigned_at: Mapped[datetime] = mapped_column(default=clock.now)
 
 
+class PageSubscription(Base):
+    __tablename__ = "community_page_subscription"
+    __table_args__ = (
+        Index("ix_community_page_subscription_user_id_page_id", "user_id", "page_id"),
+    )
+
+    page_id: Mapped[UUID] = mapped_column(
+        ForeignKey("community_page.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(default=clock.now)
+
+
 class Publication(Entity):
     """The same ID anchors feed notices and standalone page publications."""
 

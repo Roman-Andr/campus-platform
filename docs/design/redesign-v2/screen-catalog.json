@@ -20,7 +20,7 @@
       "sourceClasses": ["ForumScreen", "ForumSectionScreen", "ForumTopicScreen"]
     },
     {
-      "id": "COMM03",
+      "id": "COMM04",
       "group": "Сообщества",
       "title": "Справочник по кампусу",
       "sourceClasses": ["CampusReferenceScreen", "ReferenceFragmentScreen"],
@@ -1668,6 +1668,29 @@
       "adaptive": "Одна колонка с ограниченной шириной на широких экранах.",
       "motion": "Стандартные переходы навигации и диалога.",
       "issue": 142,
+      "status": "existing"
+    },
+    {
+      "id": "COMM03",
+      "group": "Сообщества",
+      "title": "Мои подписки",
+      "sourceClasses": [
+        "MyPageSubscriptionsScreen"
+      ],
+      "entry": "Из собственного профиля.",
+      "layout": "Постраничный список страниц, на которые подписан пользователь.",
+      "primary": "Открыть страницу из списка.",
+      "secondary": "Обновить список или перейти на другую страницу списка.",
+      "specialStates": "Загрузка, пустой список и ошибка запроса.",
+      "permissions": "Только подписки текущего пользователя на доступные ему страницы.",
+      "components": [
+        "ListTile",
+        "RefreshIndicator",
+        "TextButton"
+      ],
+      "adaptive": "Прокручиваемая колонка с переносом кнопок пагинации.",
+      "motion": "Стандартный переход навигации и индикатор загрузки.",
+      "issue": 629,
       "status": "existing"
     }
   ],

@@ -8,7 +8,7 @@ from pgvector.sqlalchemy import HALFVEC
 from sqlalchemy.dialects.postgresql import TSVECTOR
 
 revision = "149a00000001"
-down_revision = "153a00000001"
+down_revision = "629a00000001"
 branch_labels = None
 depends_on = None
 

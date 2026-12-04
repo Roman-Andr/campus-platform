@@ -6674,6 +6674,44 @@ class AppLocalizationsRu extends AppLocalizations {
   String get communityFrozen => 'Заморожен';
 
   @override
+  String get pageSubscribe => 'Подписаться';
+
+  @override
+  String get pageSubscribed => 'Вы подписаны';
+
+  @override
+  String pageSubscriberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count подписчика',
+      many: '$count подписчиков',
+      few: '$count подписчика',
+      one: '$count подписчик',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pageSubscriptionsTitle => 'Мои подписки';
+
+  @override
+  String get pageSubscriptionsEmpty => 'У вас пока нет подписок на страницы.';
+
+  @override
+  String get pageSubscriptionsPrevious => 'Предыдущая страница';
+
+  @override
+  String get pageSubscriptionsNext => 'Следующая страница';
+
+  @override
+  String get notificationTypePagePublication =>
+      'Новые публикации на страницах ваших подписок';
+
+  @override
+  String get notificationOpenPage => 'Открыть страницу';
+
+  @override
   String get communityCreateClub => 'Создать клуб';
 
   @override
