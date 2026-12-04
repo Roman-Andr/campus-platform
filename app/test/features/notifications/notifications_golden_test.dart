@@ -126,6 +126,7 @@ void main() {
   ];
   final settings = NotificationSettingsOutput.fromJson({
     ...notificationSettingsJson(muted: ['chat-1']),
+    'digest_email_locale': 'en',
     'types': {
       'listing.offer': true,
       'listing.meeting.reminder': true,

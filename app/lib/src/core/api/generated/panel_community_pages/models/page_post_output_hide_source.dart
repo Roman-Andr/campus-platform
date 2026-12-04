@@ -5,8 +5,8 @@ import 'post_hide_source.dart';
 sealed class PagePostOutputHideSource {
   factory PagePostOutputHideSource.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches190(json)) "PostHideSource",
-      if (_matches192(json)) "Null",
+      if (_matches195(json)) "PostHideSource",
+      if (_matches197(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -42,8 +42,8 @@ class PagePostOutputHideSourceNull implements PagePostOutputHideSource {
   Object? toJson() => value;
 }
 
-bool _matches190(Object? value) => (_matches191(value));
-bool _matches191(Object? value) =>
+bool _matches195(Object? value) => (_matches196(value));
+bool _matches196(Object? value) =>
     (const <Object?>["headman", "automatic", "moderator"].contains(value)) &&
     ((value is String));
-bool _matches192(Object? value) => ((value == null));
+bool _matches197(Object? value) => ((value == null));

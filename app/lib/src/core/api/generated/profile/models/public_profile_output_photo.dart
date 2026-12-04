@@ -117,8 +117,8 @@ class AffiliationCardPhotoNull implements AffiliationCardPhoto {
 sealed class PublicProfileOutputPhoto {
   factory PublicProfileOutputPhoto.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches263(json)) "ProfilePhoto",
-      if (_matches264(json)) "Null",
+      if (_matches268(json)) "ProfilePhoto",
+      if (_matches269(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -169,5 +169,5 @@ bool _matches30(Object? value) => ((value is String));
 bool _matches31(Object? value) => ((value == null));
 bool _matches32(Object? value) => (_matches26(value));
 bool _matches33(Object? value) => ((value == null));
-bool _matches263(Object? value) => (_matches26(value));
-bool _matches264(Object? value) => ((value == null));
+bool _matches268(Object? value) => (_matches26(value));
+bool _matches269(Object? value) => ((value == null));

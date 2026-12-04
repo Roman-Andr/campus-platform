@@ -65,8 +65,8 @@ class PollInput implements PagePostInputPoll, PostRevisionPoll {
 sealed class PagePostInputPoll {
   factory PagePostInputPoll.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches181(json)) "PollInput",
-      if (_matches189(json)) "Null",
+      if (_matches186(json)) "PollInput",
+      if (_matches194(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -94,8 +94,8 @@ class PagePostInputPollNull implements PagePostInputPoll {
 sealed class PostRevisionPoll {
   factory PostRevisionPoll.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches252(json)) "PollInput",
-      if (_matches253(json)) "Null",
+      if (_matches257(json)) "PollInput",
+      if (_matches258(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -120,24 +120,24 @@ class PostRevisionPollNull implements PostRevisionPoll {
   Object? toJson() => value;
 }
 
-bool _matches181(Object? value) => (_matches182(value));
-bool _matches182(Object? value) =>
+bool _matches186(Object? value) => (_matches187(value));
+bool _matches187(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("options")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("options") ||
-        _matches183(value["options"])) &&
+        _matches188(value["options"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("anonymous") ||
-        _matches184(value["anonymous"])) &&
+        _matches189(value["anonymous"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("multiple") ||
-        _matches185(value["multiple"])) &&
+        _matches190(value["multiple"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("allow_changes") ||
-        _matches186(value["allow_changes"])) &&
+        _matches191(value["allow_changes"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("ends_at") ||
-        _matches187(value["ends_at"])) &&
+        _matches192(value["ends_at"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(
           const <String>{
@@ -149,14 +149,14 @@ bool _matches182(Object? value) =>
           }.contains,
         )) &&
     ((value is Map<String, Object?>));
-bool _matches183(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches188)) &&
+bool _matches188(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches193)) &&
     ((value is List<Object?>));
-bool _matches188(Object? value) => ((value is String));
-bool _matches184(Object? value) => ((value is bool));
-bool _matches185(Object? value) => ((value is bool));
-bool _matches186(Object? value) => ((value is bool));
-bool _matches187(Object? value) => ((value is String) || (value == null));
-bool _matches189(Object? value) => ((value == null));
-bool _matches252(Object? value) => (_matches182(value));
-bool _matches253(Object? value) => ((value == null));
+bool _matches193(Object? value) => ((value is String));
+bool _matches189(Object? value) => ((value is bool));
+bool _matches190(Object? value) => ((value is bool));
+bool _matches191(Object? value) => ((value is bool));
+bool _matches192(Object? value) => ((value is String) || (value == null));
+bool _matches194(Object? value) => ((value == null));
+bool _matches257(Object? value) => (_matches187(value));
+bool _matches258(Object? value) => ((value == null));

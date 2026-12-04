@@ -51,6 +51,7 @@ import '../../features/listings/presentation/skill_screen.dart';
 import '../../features/notifications/presentation/muted_chats_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/notifications/presentation/weekly_digest_screen.dart';
 import '../../features/privacy/presentation/blocked_users_screen.dart';
 import '../../features/privacy/presentation/message_policy_screen.dart';
 import '../../features/profile/application/my_profile.dart';
@@ -185,6 +186,10 @@ abstract final class AppRoutes {
   static const blockedUsers = '/profile/blocked';
   static const detailsPolicy = '/profile/details-privacy';
   static const notifications = '/notifications';
+  static const weeklyDigestPath = '/digest/:digestId';
+
+  static String weeklyDigestOf(String digestId) =>
+      '/digest/${Uri.encodeComponent(digestId)}';
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
   static const assistant = '/chats/assistant';
@@ -425,6 +430,11 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => NotificationsScreen(
           notificationId: notificationLinkId(state.uri.queryParameters['open']),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.weeklyDigestPath,
+        builder: (context, state) =>
+            WeeklyDigestScreen(id: state.pathParameters['digestId']!),
       ),
       GoRoute(
         path: AppRoutes.skillMatches,
