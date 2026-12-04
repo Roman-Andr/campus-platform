@@ -18,8 +18,12 @@ build_number=$3
   if [[ -n ${STAGE_TELEGRAM_APP_NAME:-} ]]; then
     defines+=("--dart-define=CAMPUS_TELEGRAM_APP_NAME=$STAGE_TELEGRAM_APP_NAME")
   fi
+  # Flutter web reads the version from pubspec.yaml when generating version.json.
+  cp pubspec.yaml pubspec.yaml.original
+  trap 'mv pubspec.yaml.original pubspec.yaml' EXIT
+  sed -i "s/^version:.*/version: $version+$build_number/" pubspec.yaml
   flutter pub get --enforce-lockfile
-  tool/build_web.sh --no-pub --build-name "$version" --build-number "$build_number" "${defines[@]}"
+  tool/build_web.sh --no-pub "${defines[@]}"
 )
 (
   cd "$snapshot/admin"
