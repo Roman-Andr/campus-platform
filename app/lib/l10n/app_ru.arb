@@ -6018,5 +6018,48 @@
   "rideNoShowAction": "Поездка не состоялась",
   "@rideNoShowAction": {},
   "rideNoShowResultAction": "Итог поездки",
-  "@rideNoShowResultAction": {}
+  "@rideNoShowResultAction": {},
+  "foodLifetime": "Срок актуальности еды (минуты)",
+  "@foodLifetime": {},
+  "foodLifetimeLimit": "По умолчанию и максимум: {minutes} мин",
+  "@foodLifetimeLimit": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodLifetimeInvalid": "Введите целое число от 1 до {minutes}.",
+  "@foodLifetimeInvalid": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodWarning": "Я понимаю, что Кампус не проверяет качество еды, а алкоголь, табак и лекарства запрещены.",
+  "@foodWarning": {},
+  "foodWarningRequired": "Подтвердите предупреждение о фудшеринге, чтобы опубликовать объявление.",
+  "@foodWarningRequired": {},
+  "foodTimeEnded": "Срок актуальности еды истёк",
+  "@foodTimeEnded": {},
+  "foodTimeLeftMinutes": "Еда доступна ещё {minutes} мин",
+  "@foodTimeLeftMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodTimeLeftHours": "Еда доступна ещё {hours} ч {minutes} мин",
+  "@foodTimeLeftHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

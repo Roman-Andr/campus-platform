@@ -18,6 +18,7 @@ from campus.modules.listings.calendar_api import calendar_router, subscription_r
 from campus.modules.listings.event_api import router
 from campus.modules.listings.indexing import register_listing_index_schedule
 from campus.modules.listings.models import (
+    FOOD_CATEGORY_ID,
     LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
     PURCHASE_PAID,
@@ -138,6 +139,7 @@ __all__ = [
     "ARCHIVED",
     "CONFLICT",
     "EXCHANGE_OFFER_DECLINED",
+    "FOOD_CATEGORY_ID",
     "FORBIDDEN",
     "ITEM_KINDS",
     "LISTING_TRANSITIONS",

@@ -5,6 +5,7 @@ class CategoryOutput {
     required this.id,
     required this.code,
     required this.name,
+    this.foodLifetimeMinutes,
     this.additionalProperties = const {},
   });
 
@@ -12,6 +13,11 @@ class CategoryOutput {
     id: json["id"] as String,
     code: json["code"] as String,
     name: json["name"] as String,
+    foodLifetimeMinutes: json.containsKey("food_lifetime_minutes")
+        ? json["food_lifetime_minutes"] == null
+              ? null
+              : _readJsonInteger(json["food_lifetime_minutes"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,7 +30,14 @@ class CategoryOutput {
 
   final String name;
 
-  static const _knownKeys = <String>{"id", "code", "name"};
+  final int? foodLifetimeMinutes;
+
+  static const _knownKeys = <String>{
+    "id",
+    "code",
+    "name",
+    "food_lifetime_minutes",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -34,5 +47,17 @@ class CategoryOutput {
     "id": this.id,
     "code": this.code,
     "name": this.name,
+    if (this.foodLifetimeMinutes != null)
+      "food_lifetime_minutes": this.foodLifetimeMinutes,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

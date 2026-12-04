@@ -1264,10 +1264,14 @@ async def arm_no_show_timer(
     scheduled_at = None if meeting is None else meeting.scheduled_at
     if scheduled_at is None:
         return
+    due_at = scheduled_at + settings.no_show_auto_after
+    if listing.food_deadline is not None and due_at >= listing.food_deadline:
+        await disarm_no_show_timer(session, listing, interaction)
+        return
     await schedule_deadline(
         session,
         PERSONAL_NO_SHOW_TOPIC,
-        scheduled_at + settings.no_show_auto_after,
+        due_at,
         {
             "listing_id": str(listing.id),
             "interaction_id": str(interaction.id),
@@ -1302,6 +1306,8 @@ async def auto_no_show(session: AsyncSession, job: JobInfo) -> None:
     if listing.kind != "purchase" and interaction.stage is not None:
         # A staged scenario (the loan handover of #214) has its own rules;
         # the flat 7-day rule must not close an issued loan.
+        return
+    if listing.food_deadline is not None and listing.food_deadline <= clock.now():
         return
     agreed = agreed_moment(interaction)
     if agreed is None or clock.now() < agreed + settings.no_show_auto_after:

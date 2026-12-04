@@ -6066,6 +6066,8 @@ export interface components {
       join_queue?: boolean | null;
       /** Starts At */
       starts_at?: string | null;
+      /** Food Expires At */
+      food_expires_at?: string | null;
       /** Timezone */
       timezone?: string | null;
       /** Interaction Id */
@@ -6524,6 +6526,8 @@ export interface components {
       code: string;
       /** Name */
       name: string;
+      /** Food Lifetime Minutes */
+      food_lifetime_minutes?: number | null;
     };
     /** ChatFileOutput */
     ChatFileOutput: {
@@ -8299,8 +8303,21 @@ export interface components {
        */
       expires_at: string;
     };
+    /** FoodPublicationInput */
+    FoodPublicationInput: {
+      /**
+       * Food Expires At
+       * @description Food only. Omit for the configured lifetime from publication.
+       */
+      food_expires_at?: string | null;
+    };
     /** GiveawayInput */
     GiveawayInput: {
+      /**
+       * Food Expires At
+       * @description Food only. Omit for the configured lifetime from publication.
+       */
+      food_expires_at?: string | null;
       /**
        * Trust Min Completed
        * @description Minimum completed interactions, or zero for no minimum.
@@ -8788,6 +8805,11 @@ export interface components {
       created_at: string;
       /** Expires At */
       expires_at: string | null;
+      /**
+       * Is Food
+       * @default false
+       */
+      is_food: boolean;
       /** Category Id */
       category_id: string | null;
       /** @description Direction of a skill listing; null otherwise. */
@@ -10792,6 +10814,8 @@ export interface components {
         | 'exchange_offer_duplicate'
         | 'exchange_offer_invalid'
         | 'exchange_terms_invalid'
+        | 'food_expiry_invalid'
+        | 'food_meeting_too_late'
         | 'forbidden'
         | 'help_deadline_invalid'
         | 'http_error'
@@ -29586,7 +29610,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['FoodPublicationInput'] | null;
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

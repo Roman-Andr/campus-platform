@@ -324,6 +324,7 @@ export 'listings/models/payment_state_output.dart';
 export 'listings/models/payment_state_output_claim.dart';
 export 'listings/models/payment_state_output_status.dart';
 export 'listings/models/publication_input.dart';
+export 'listings/models/publish_listing_request.dart';
 export 'listings/models/purchase_composition.dart';
 export 'listings/models/purchase_edit.dart';
 export 'listings/models/purchase_edit_price_per_unit.dart';

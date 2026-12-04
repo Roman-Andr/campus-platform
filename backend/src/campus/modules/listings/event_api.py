@@ -14,8 +14,8 @@ from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import ProfiledUser, lock_affiliation_user
 from campus.modules.listings.api import (
-    GiveawayInput,
     InteractionOutput,
+    ItemInput,
     ListingOutput,
     TrustThresholdInput,
     check_category,
@@ -73,7 +73,7 @@ from campus.modules.university import City
 __all__ = ["router"]
 
 
-class ScheduledSignupInput(GiveawayInput):
+class ScheduledSignupInput(ItemInput):
     starts_at: Instant
     location: str
     capacity: int = Field(ge=1)

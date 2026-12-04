@@ -26235,6 +26235,23 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Data",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/FoodPublicationInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -47027,6 +47044,15 @@
             ],
             "title": "Starts At"
           },
+          "food_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Food Expires At"
+          },
           "timezone": {
             "type": [
               "string",
@@ -47926,6 +47952,13 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "food_lifetime_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Food Lifetime Minutes"
           }
         },
         "type": "object",
@@ -51444,8 +51477,33 @@
         ],
         "title": "FileOutput"
       },
+      "FoodPublicationInput": {
+        "properties": {
+          "food_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Food only. Omit for the configured lifetime from publication.",
+            "title": "Food Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FoodPublicationInput"
+      },
       "GiveawayInput": {
         "properties": {
+          "food_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Food only. Omit for the configured lifetime from publication.",
+            "title": "Food Expires At"
+          },
           "trust_min_completed": {
             "type": [
               "integer",
@@ -52436,6 +52494,11 @@
             "format": "date-time",
             "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
             "title": "Expires At"
+          },
+          "is_food": {
+            "type": "boolean",
+            "title": "Is Food",
+            "default": false
           },
           "category_id": {
             "type": [
@@ -56522,6 +56585,8 @@
               "exchange_offer_duplicate",
               "exchange_offer_invalid",
               "exchange_terms_invalid",
+              "food_expiry_invalid",
+              "food_meeting_too_late",
               "forbidden",
               "help_deadline_invalid",
               "http_error",
