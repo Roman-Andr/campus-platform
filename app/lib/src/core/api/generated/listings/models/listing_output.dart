@@ -62,12 +62,13 @@ class ListingOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     this.eventStartsAt,
 
-    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    /// Event end or ride check-in cutoff.
     this.eventEndsAt,
+    this.rideDestination,
     this.eventLocation,
     this.eventCapacity,
 
-    /// How the organiser marks attendance; null for non-events.
+    /// Attendance mode for events and rides.
     this.eventAttendanceMode,
     this.remainingPlaces,
 
@@ -211,6 +212,9 @@ class ListingOutput {
           ? json["event_ends_at"] == null
                 ? null
                 : DateTime.parse(json["event_ends_at"] as String).toUtc()
+          : null,
+      rideDestination: json.containsKey("ride_destination")
+          ? json["ride_destination"] as String
           : null,
       eventLocation: json.containsKey("event_location")
           ? json["event_location"] as String?
@@ -369,14 +373,16 @@ class ListingOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? eventStartsAt;
 
-  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  /// Event end or ride check-in cutoff.
   final DateTime? eventEndsAt;
+
+  final String? rideDestination;
 
   final String? eventLocation;
 
   final int? eventCapacity;
 
-  /// How the organiser marks attendance; null for non-events.
+  /// Attendance mode for events and rides.
   final ListingOutputEventAttendanceMode? eventAttendanceMode;
 
   final int? remainingPlaces;
@@ -455,6 +461,7 @@ class ListingOutput {
     "trust_no_uncontested_no_shows",
     "event_starts_at",
     "event_ends_at",
+    "ride_destination",
     "event_location",
     "event_capacity",
     "event_attendance_mode",
@@ -519,6 +526,7 @@ class ListingOutput {
       "event_starts_at": this.eventStartsAt?.toUtc().toIso8601String(),
     if (this.eventEndsAt != null)
       "event_ends_at": this.eventEndsAt?.toUtc().toIso8601String(),
+    if (this.rideDestination != null) "ride_destination": this.rideDestination,
     if (this.eventLocation != null) "event_location": this.eventLocation,
     if (this.eventCapacity != null) "event_capacity": this.eventCapacity,
     if (this.eventAttendanceMode != null)

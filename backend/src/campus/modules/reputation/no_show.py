@@ -43,6 +43,7 @@ from campus.core.outbox import add_message, outbox_handlers
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.listings import (
+    SIGNUP_KINDS,
     Interaction,
     InteractionStatus,
     Listing,
@@ -273,7 +274,7 @@ def auto_no_show_at(interaction: Interaction, settings: Settings) -> datetime | 
 
 def check_no_show_kind(listing: Listing) -> None:
     """Refuse a personal mark on an event or a scenario without a meeting."""
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         raise ProblemError(EVENT_NO_SHOW_UNAVAILABLE)
     if listing.kind not in QR_COMPLETION_KINDS:
         raise ProblemError(NO_SHOW_UNAVAILABLE)
@@ -922,8 +923,9 @@ async def event_no_show_state(
     )
     now = clock.now()
     opens_at = listing.event_ends_at
+    reference = listing.event_no_show_reference
     closes_at = (
-        None if opens_at is None else opens_at + settings.event_no_show_votes_window
+        None if reference is None else reference + settings.event_no_show_votes_window
     )
     return EventNoShowState(
         listing_id=listing.id,
@@ -950,7 +952,7 @@ async def event_no_show_state(
 
 
 async def require_event(listing: Listing) -> None:
-    if listing.kind != "event" or listing.event_ends_at is None:
+    if listing.kind not in SIGNUP_KINDS or listing.event_ends_at is None:
         raise ProblemError(EVENT_NO_SHOW_UNAVAILABLE)
 
 
@@ -1245,13 +1247,14 @@ async def arm_no_show_timer(
     call replaces the pending timer of the same key, so a rescheduled meeting
     moves its own deadline.
     """
-    if listing.kind == "event":
-        if listing.event_ends_at is None:
+    if listing.kind in SIGNUP_KINDS:
+        reference = listing.event_no_show_reference
+        if reference is None:
             return
         await schedule_deadline(
             session,
             EVENT_NO_SHOW_TOPIC,
-            listing.event_ends_at + settings.event_no_show_after,
+            reference + settings.event_no_show_after,
             {"listing_id": str(listing.id)},
             key=event_no_show_key(listing.id),
         )
@@ -1287,7 +1290,7 @@ async def auto_no_show(session: AsyncSession, job: JobInfo) -> None:
     """Turn an unmarked personal interaction into "did not take place"."""
     listing = await locked(session, UUID(job.payload["listing_id"]))
     settings = get_settings()
-    if listing.kind == "event" or listing.kind not in QR_COMPLETION_KINDS:
+    if listing.kind in SIGNUP_KINDS or listing.kind not in QR_COMPLETION_KINDS:
         return
     interaction = await session.get(Interaction, UUID(job.payload["interaction_id"]))
     if (
@@ -1336,11 +1339,12 @@ async def auto_event_no_show(session: AsyncSession, job: JobInfo) -> None:
     """
     listing = await locked(session, UUID(job.payload["listing_id"]))
     settings = get_settings()
-    if listing.kind != "event" or listing.event_ends_at is None:
+    reference = listing.event_no_show_reference
+    if listing.kind not in SIGNUP_KINDS or reference is None:
         return
     if listing.status == ListingStatus.CANCELLED:
         return
-    if clock.now() < listing.event_ends_at + settings.event_no_show_after:
+    if clock.now() < reference + settings.event_no_show_after:
         return
     interactions = await _accepted_interactions(session, listing.id)
     if not interactions:

@@ -52,8 +52,11 @@ class ListingStatus(StrEnum):
     EXPIRED = "expired"
 
 
-# Listings of these kinds do not expire and have no archive deadline.
-PERMANENT_KINDS = frozenset({"publication", "skill", "event"})
+RIDE_KIND = "ride"
+SIGNUP_KINDS = frozenset({"event", RIDE_KIND})
+
+# These kinds do not use the generic publication lifetime.
+PERMANENT_KINDS = frozenset({"publication", "skill", *SIGNUP_KINDS})
 
 
 LOST_AND_FOUND_KIND = "lost_and_found"
@@ -217,15 +220,16 @@ class Listing(Entity):
             name="event_count",
         ),
         CheckConstraint(
-            "kind != 'event' OR (event_starts_at IS NOT NULL AND "
+            "kind NOT IN ('event', 'ride') OR (event_starts_at IS NOT NULL AND "
             "event_ends_at IS NOT NULL AND event_ends_at > event_starts_at "
             "AND event_location IS NOT NULL "
             "AND event_capacity IS NOT NULL AND event_capacity > 0)",
             name="event_details",
         ),
         CheckConstraint(
-            "(kind = 'event' AND event_attendance_mode IN ('self', 'scan')) OR "
-            "(kind != 'event' AND event_attendance_mode IS NULL)",
+            "(kind IN ('event', 'ride') AND event_attendance_mode IN "
+            "('self', 'scan')) OR "
+            "(kind NOT IN ('event', 'ride') AND event_attendance_mode IS NULL)",
             name="event_attendance_mode",
         ),
         CheckConstraint(
@@ -293,11 +297,12 @@ class Listing(Entity):
     )
 
     event_starts_at: Mapped[datetime | None]
+    # For rides this is the end of check-in. The start is the departure.
     event_ends_at: Mapped[datetime | None]
     event_location: Mapped[str | None] = mapped_column(Text)
     event_capacity: Mapped[int | None]
     event_registered: Mapped[int] = mapped_column(default=0, server_default="0")
-    # How the organiser marks attendance; NULL for every non-event listing.
+    # How the organiser marks attendance; NULL for listings without attendance.
     event_attendance_mode: Mapped[str | None] = mapped_column(String(8))
 
     purchase_unit_price: Mapped[Decimal | None]
@@ -391,6 +396,20 @@ class Listing(Entity):
         lazy="joined", uselist=False, cascade="all, delete-orphan"
     )
 
+    ride: Mapped[Ride | None] = relationship(
+        lazy="joined", uselist=False, cascade="all, delete-orphan"
+    )
+
+    @property
+    def ride_destination(self) -> str | None:
+        if "ride" in inspect(self).unloaded or self.ride is None:
+            return None
+        return self.ride.destination
+
+    @property
+    def event_no_show_reference(self) -> datetime | None:
+        return self.event_starts_at if self.kind == RIDE_KIND else self.event_ends_at
+
     @property
     def lost_and_found_details(self) -> LostAndFound | None:
         if "lost_and_found" in inspect(self).unloaded:
@@ -426,6 +445,8 @@ class Listing(Entity):
     def clear_service_details(self) -> None:
         self.points_duration_minutes = None
         self.help_location = None
+        if self.ride is not None:
+            self.ride.destination = None
         if self.lost_and_found is not None:
             self.lost_and_found.place = None
         if self.skill is not None:
@@ -526,6 +547,18 @@ class LostAndFound(Base):
     # Archive cleanup removes the free-text place along with the description.
     place: Mapped[str | None] = mapped_column(Text)
     occurred_on: Mapped[date]
+
+
+class Ride(Base):
+    """The destination of a ride whose departure and seats use event mechanics."""
+
+    __tablename__ = "listing_ride"
+
+    listing_id: Mapped[UUID] = mapped_column(
+        ForeignKey("listing.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Archive cleanup removes the free-text destination with the description.
+    destination: Mapped[str | None] = mapped_column(Text)
 
 
 class Interaction(Entity):

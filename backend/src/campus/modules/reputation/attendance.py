@@ -46,6 +46,8 @@ from campus.core.web import ProblemError, ProblemType
 from campus.core.web.auth import secret
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.listings import (
+    RIDE_KIND,
+    SIGNUP_KINDS,
     AttendanceMode,
     Interaction,
     InteractionStatus,
@@ -165,8 +167,13 @@ def attendance_window(
     """The inclusive window in which attendance is accepted."""
     assert listing.event_starts_at is not None  # noqa: S101 - event listing
     assert listing.event_ends_at is not None  # noqa: S101 - event listing
+    opens_before = (
+        listing.event_ends_at - listing.event_starts_at
+        if listing.kind == RIDE_KIND
+        else settings.event_attendance_opens_before
+    )
     return (
-        listing.event_starts_at - settings.event_attendance_opens_before,
+        listing.event_starts_at - opens_before,
         listing.event_ends_at,
     )
 
@@ -175,8 +182,12 @@ def require_attendance_open(
     listing: Listing, settings: Settings, now: datetime
 ) -> None:
     """Refuse marking outside the inclusive event window."""
-    if listing.kind != "event":
+    if listing.kind not in SIGNUP_KINDS:
         raise ProblemError(ATTENDANCE_UNAVAILABLE)
+    opens_at, closes_at = attendance_window(listing, settings)
+    minutes = int(
+        ((listing.event_starts_at or opens_at) - opens_at).total_seconds() // 60
+    )
     # The window, not the transient status, defines the boundary: the expiry
     # job may run at the very end, while the end itself is still inclusive.
     if listing.status in (
@@ -185,20 +196,15 @@ def require_attendance_open(
         ListingStatus.DRAFT,
         ListingStatus.HIDDEN,
     ):
-        raise ProblemError(ATTENDANCE_CLOSED, minutes=_opens_minutes(settings))
-    opens_at, closes_at = attendance_window(listing, settings)
+        raise ProblemError(ATTENDANCE_CLOSED, minutes=minutes)
     if now < opens_at:
         raise ProblemError(
             ATTENDANCE_CLOSED,
-            minutes=_opens_minutes(settings),
+            minutes=minutes,
             available_at=opens_at,
         )
     if now > closes_at:
-        raise ProblemError(ATTENDANCE_CLOSED, minutes=_opens_minutes(settings))
-
-
-def _opens_minutes(settings: Settings) -> int:
-    return int(settings.event_attendance_opens_before.total_seconds() // 60)
+        raise ProblemError(ATTENDANCE_CLOSED, minutes=minutes)
 
 
 def current_mode(listing: Listing) -> AttendanceMode | None:
@@ -478,7 +484,7 @@ async def remove_attendance(
     listing = await locked(session, listing_id)
     if listing.author_id != organizer_id:
         raise ProblemError(ATTENDANCE_FORBIDDEN)
-    if listing.kind != "event":
+    if listing.kind not in SIGNUP_KINDS:
         raise ProblemError(ATTENDANCE_UNAVAILABLE)
     record = await session.scalar(
         select(AttendanceRecord)
@@ -542,7 +548,7 @@ async def set_attendance_mode(
     listing = await locked(session, listing_id)
     if listing.author_id != organizer_id:
         raise ProblemError(ATTENDANCE_FORBIDDEN)
-    if listing.kind != "event":
+    if listing.kind not in SIGNUP_KINDS:
         raise ProblemError(ATTENDANCE_UNAVAILABLE)
     previous = current_mode(listing)
     if previous is mode:
@@ -570,7 +576,7 @@ async def attendance_overview(
         raise ProblemError(NOT_FOUND)
     if listing.author_id != organizer_id:
         raise ProblemError(ATTENDANCE_FORBIDDEN)
-    if listing.kind != "event":
+    if listing.kind not in SIGNUP_KINDS:
         raise ProblemError(ATTENDANCE_UNAVAILABLE)
     records = list(
         await session.scalars(

@@ -3486,6 +3486,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/rides': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish Ride */
+    post: operations['publish_ride'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/{listing_id}/signup': {
     parameters: {
       query?: never;
@@ -3518,6 +3535,23 @@ export interface paths {
     head?: never;
     /** Edit Event */
     patch: operations['edit_event'];
+    trace?: never;
+  };
+  '/api/v1/listings/{listing_id}/ride': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit Ride */
+    patch: operations['edit_ride'];
     trace?: never;
   };
   '/api/v1/me/calendar-feed': {
@@ -6552,7 +6586,7 @@ export interface components {
       listing_title?: string | null;
       /**
        * Organizer Id
-       * @description Author of the listing; set for the group chats of events and purchases only.
+       * @description Author of the listing; set for group chats.
        */
       organizer_id?: string | null;
       /**
@@ -7951,16 +7985,16 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       starts_at: string;
+      /** Location */
+      location: string;
+      /** Capacity */
+      capacity: number;
       /**
        * Ends At
        * Format: date-time
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       ends_at: string;
-      /** Location */
-      location: string;
-      /** Capacity */
-      capacity: number;
     };
     /** EventInput */
     EventInput: {
@@ -7993,12 +8027,6 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       starts_at: string;
-      /**
-       * Ends At
-       * Format: date-time
-       * @description RFC 3339 instant with an explicit offset; returned in UTC.
-       */
-      ends_at: string;
       /** Location */
       location: string;
       /** Capacity */
@@ -8007,6 +8035,12 @@ export interface components {
       expected_area_id?: string | null;
       /** Photo Ids */
       photo_ids?: string[];
+      /**
+       * Ends At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      ends_at: string;
     };
     /** EventNoShowOutput */
     EventNoShowOutput: {
@@ -8795,13 +8829,18 @@ export interface components {
       trust_no_uncontested_no_shows: boolean;
       /** Event Starts At */
       event_starts_at?: string | null;
-      /** Event Ends At */
+      /**
+       * Event Ends At
+       * @description Event end or ride check-in cutoff.
+       */
       event_ends_at?: string | null;
+      /** Ride Destination */
+      ride_destination?: string;
       /** Event Location */
       event_location?: string | null;
       /** Event Capacity */
       event_capacity?: number | null;
-      /** @description How the organiser marks attendance; null for non-events. */
+      /** @description Attendance mode for events and rides. */
       event_attendance_mode?: components['schemas']['AttendanceMode'] | null;
       /** Remaining Places */
       remaining_places?: number | null;
@@ -11997,6 +12036,75 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       server_time: string;
+    };
+    /** RideEdit */
+    RideEdit: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
+      /** Version */
+      version: number;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      starts_at: string;
+      /** Location */
+      location: string;
+      /** Capacity */
+      capacity: number;
+      /** Destination */
+      destination: string;
+    };
+    /**
+     * RideInput
+     * @description Publish a ride with its departure time, place and available seats.
+     */
+    RideInput: {
+      /**
+       * Trust Min Completed
+       * @description Minimum completed interactions, or zero for no minimum.
+       */
+      trust_min_completed?: number | null;
+      /** Trust No Uncontested No Shows */
+      trust_no_uncontested_no_shows?: boolean | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** @default city */
+      visibility: components['schemas']['Visibility'];
+      /** @default students */
+      audience: components['schemas']['Audience'];
+      /** Category Id */
+      category_id?: string | null;
+      /**
+       * Draft
+       * @default false
+       * @constant
+       */
+      draft: false;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      starts_at: string;
+      /** Location */
+      location: string;
+      /** Capacity */
+      capacity: number;
+      /** Expected Area Id */
+      expected_area_id?: string | null;
+      /** Photo Ids */
+      photo_ids?: string[];
+      /** Destination */
+      destination: string;
     };
     /**
      * Role
@@ -32693,6 +32801,118 @@ export interface operations {
       };
     };
   };
+  publish_ride: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RideInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   signup_event: {
     parameters: {
       query?: never;
@@ -32826,6 +33046,120 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['EventEdit'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  edit_ride: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        listing_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RideEdit'];
       };
     };
     responses: {
@@ -35147,7 +35481,7 @@ export interface operations {
     parameters: {
       query?: {
         order_by?: '-updated_at' | 'updated_at' | '-created_at' | 'created_at';
-        kind?: ('personal' | 'event' | 'purchase') | null;
+        kind?: ('personal' | 'event' | 'purchase' | 'ride') | null;
         /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
         size?: number | null;
         /** @description `next_page` of the previous page. */

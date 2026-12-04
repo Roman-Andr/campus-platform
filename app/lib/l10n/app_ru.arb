@@ -5968,5 +5968,55 @@
   "disputePointsBalanceFloor": "Доступный баланс ограничил возврат.",
   "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
   "disputePointsAccountClosed": "Возврат не выполнен, так как один из счетов закрыт.",
-  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."}
+  "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."},
+  "listingKindRide": "Поездка",
+  "@listingKindRide": {},
+  "rideCreate": "Опубликовать поездку",
+  "@rideCreate": {},
+  "rideEdit": "Изменить поездку",
+  "@rideEdit": {},
+  "rideEditorReadOnly": "Название, описание и аудитория не меняются. Участники получат уведомление, если изменятся условия поездки.",
+  "@rideEditorReadOnly": {},
+  "rideDepartureTime": "Время отправления",
+  "@rideDepartureTime": {},
+  "rideDeparturePlace": "Место отправления",
+  "@rideDeparturePlace": {},
+  "rideDestination": "Место назначения",
+  "@rideDestination": {},
+  "rideDepartureValue": "Отправление: {value}",
+  "@rideDepartureValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDeparturePlaceValue": "Место сбора: {value}",
+  "@rideDeparturePlaceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDestinationValue": "Место назначения: {value}",
+  "@rideDestinationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideTimeInvalid": "Время отправления должно быть в будущем.",
+  "@rideTimeInvalid": {},
+  "rideCostNotice": "Стоимость сервис не делит.",
+  "@rideCostNotice": {},
+  "rideAttendanceTitle": "Отметка на поездке",
+  "@rideAttendanceTitle": {},
+  "chatRideGroup": "Чат поездки",
+  "@chatRideGroup": {},
+  "rideNoShowAction": "Поездка не состоялась",
+  "@rideNoShowAction": {},
+  "rideNoShowResultAction": "Итог поездки",
+  "@rideNoShowResultAction": {}
 }

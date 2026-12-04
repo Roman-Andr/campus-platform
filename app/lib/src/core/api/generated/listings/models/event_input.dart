@@ -18,13 +18,13 @@ class EventInput {
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.startsAt,
-
-    /// RFC 3339 instant with an explicit offset; returned in UTC.
-    required this.endsAt,
     required this.location,
     required this.capacity,
     this.expectedAreaId,
     this.photoIds,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    required this.endsAt,
   });
 
   factory EventInput.fromJson(Map<String, Object?> json) {
@@ -56,7 +56,6 @@ class EventInput {
           ? EventInputDraft.fromJson(json["draft"])
           : EventInputDraft.false2,
       startsAt: DateTime.parse(json["starts_at"] as String).toUtc(),
-      endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
       location: json["location"] as String,
       capacity: _readJsonInteger(json["capacity"]),
       expectedAreaId: json.containsKey("expected_area_id")
@@ -67,6 +66,7 @@ class EventInput {
                 .map((item) => item as String)
                 .toList()
           : null,
+      endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
     );
   }
 
@@ -90,9 +90,6 @@ class EventInput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime startsAt;
 
-  /// RFC 3339 instant with an explicit offset; returned in UTC.
-  final DateTime endsAt;
-
   final String location;
 
   final int capacity;
@@ -100,6 +97,9 @@ class EventInput {
   final String? expectedAreaId;
 
   final List<String>? photoIds;
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime endsAt;
 
   static const _knownKeys = <String>{
     "trust_min_completed",
@@ -111,11 +111,11 @@ class EventInput {
     "category_id",
     "draft",
     "starts_at",
-    "ends_at",
     "location",
     "capacity",
     "expected_area_id",
     "photo_ids",
+    "ends_at",
   };
 
   Map<String, Object?> toJson() => {
@@ -130,12 +130,12 @@ class EventInput {
     if (this.categoryId != null) "category_id": this.categoryId,
     "draft": this.draft.toJson(),
     "starts_at": this.startsAt.toUtc().toIso8601String(),
-    "ends_at": this.endsAt.toUtc().toIso8601String(),
     "location": this.location,
     "capacity": this.capacity,
     if (this.expectedAreaId != null) "expected_area_id": this.expectedAreaId,
     if (this.photoIds != null)
       "photo_ids": this.photoIds?.map((item) => item).toList(),
+    "ends_at": this.endsAt.toUtc().toIso8601String(),
   };
 }
 

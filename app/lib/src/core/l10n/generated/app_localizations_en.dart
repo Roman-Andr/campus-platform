@@ -6314,4 +6314,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get disputePointsAccountClosed =>
       'The refund could not be applied because a points account was closed.';
+
+  @override
+  String get listingKindRide => 'Ride';
+
+  @override
+  String get rideCreate => 'Publish a ride';
+
+  @override
+  String get rideEdit => 'Edit ride';
+
+  @override
+  String get rideEditorReadOnly =>
+      'The title, description and audience are fixed. Participants are notified if departure details change.';
+
+  @override
+  String get rideDepartureTime => 'Departure time';
+
+  @override
+  String get rideDeparturePlace => 'Departure place';
+
+  @override
+  String get rideDestination => 'Destination';
+
+  @override
+  String rideDepartureValue(String value) {
+    return 'Departure: $value';
+  }
+
+  @override
+  String rideDeparturePlaceValue(String value) {
+    return 'Meeting point: $value';
+  }
+
+  @override
+  String rideDestinationValue(String value) {
+    return 'Destination: $value';
+  }
+
+  @override
+  String get rideTimeInvalid => 'Departure must be in the future.';
+
+  @override
+  String get rideCostNotice => 'Campus does not split the cost.';
+
+  @override
+  String get rideAttendanceTitle => 'Ride check-in';
+
+  @override
+  String get chatRideGroup => 'Ride group';
+
+  @override
+  String get rideNoShowAction => 'The ride did not take place';
+
+  @override
+  String get rideNoShowResultAction => 'Ride result';
 }
