@@ -155,8 +155,8 @@ class ReviewOutput implements ReviewStateOutputMine, ReviewStateOutputTheirs {
 sealed class ReviewStateOutputMine {
   factory ReviewStateOutputMine.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches257(json)) "ReviewOutput",
-      if (_matches276(json)) "Null",
+      if (_matches275(json)) "ReviewOutput",
+      if (_matches294(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -185,8 +185,8 @@ class ReviewStateOutputMineNull implements ReviewStateOutputMine {
 sealed class ReviewStateOutputTheirs {
   factory ReviewStateOutputTheirs.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches277(json)) "ReviewOutput",
-      if (_matches278(json)) "Null",
+      if (_matches295(json)) "ReviewOutput",
+      if (_matches296(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -211,8 +211,8 @@ class ReviewStateOutputTheirsNull implements ReviewStateOutputTheirs {
   Object? toJson() => value;
 }
 
-bool _matches257(Object? value) => (_matches258(value));
-bool _matches258(Object? value) =>
+bool _matches275(Object? value) => (_matches276(value));
+bool _matches276(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("interaction_id")) &&
     (value is! Map<String, Object?> || value.containsKey("listing_id")) &&
@@ -231,77 +231,77 @@ bool _matches258(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("reply")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches259(value["id"])) &&
+        _matches277(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("interaction_id") ||
-        _matches260(value["interaction_id"])) &&
+        _matches278(value["interaction_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("listing_id") ||
-        _matches261(value["listing_id"])) &&
+        _matches279(value["listing_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("kind") ||
-        _matches262(value["kind"])) &&
+        _matches280(value["kind"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("author_id") ||
-        _matches263(value["author_id"])) &&
+        _matches281(value["author_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("author_name") ||
-        _matches264(value["author_name"])) &&
+        _matches282(value["author_name"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("subject_id") ||
-        _matches265(value["subject_id"])) &&
+        _matches283(value["subject_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("rating") ||
-        _matches266(value["rating"])) &&
+        _matches284(value["rating"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("tags") ||
-        _matches267(value["tags"])) &&
+        _matches285(value["tags"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches268(value["text"])) &&
+        _matches286(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches269(value["created_at"])) &&
+        _matches287(value["created_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("updated_at") ||
-        _matches270(value["updated_at"])) &&
+        _matches288(value["updated_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reveal_at") ||
-        _matches271(value["reveal_at"])) &&
+        _matches289(value["reveal_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("published_at") ||
-        _matches272(value["published_at"])) &&
+        _matches290(value["published_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("hidden") ||
-        _matches273(value["hidden"])) &&
+        _matches291(value["hidden"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reply") ||
-        _matches274(value["reply"])) &&
+        _matches292(value["reply"])) &&
     ((value is Map<String, Object?>));
-bool _matches259(Object? value) => ((value is String));
-bool _matches260(Object? value) => ((value is String));
-bool _matches261(Object? value) => ((value is String));
-bool _matches262(Object? value) => ((value is String));
-bool _matches263(Object? value) => ((value is String));
-bool _matches264(Object? value) => ((value is String));
-bool _matches265(Object? value) => ((value is String));
-bool _matches266(Object? value) =>
+bool _matches277(Object? value) => ((value is String));
+bool _matches278(Object? value) => ((value is String));
+bool _matches279(Object? value) => ((value is String));
+bool _matches280(Object? value) => ((value is String));
+bool _matches281(Object? value) => ((value is String));
+bool _matches282(Object? value) => ((value is String));
+bool _matches283(Object? value) => ((value is String));
+bool _matches284(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches267(Object? value) =>
-    (value is! List<Object?> || value.skip(0).every(_matches275)) &&
+bool _matches285(Object? value) =>
+    (value is! List<Object?> || value.skip(0).every(_matches293)) &&
     ((value is List<Object?>));
-bool _matches275(Object? value) => ((value is String));
-bool _matches268(Object? value) => ((value is String) || (value == null));
-bool _matches269(Object? value) => ((value is String));
-bool _matches270(Object? value) => ((value is String));
-bool _matches271(Object? value) => ((value is String));
-bool _matches272(Object? value) => ((value is String) || (value == null));
-bool _matches273(Object? value) => ((value is bool));
-bool _matches274(Object? value) =>
-    ([if (_matches157(value)) 1, if (_matches166(value)) 1].length == 1);
-bool _matches157(Object? value) => (_matches158(value));
-bool _matches158(Object? value) =>
+bool _matches293(Object? value) => ((value is String));
+bool _matches286(Object? value) => ((value is String) || (value == null));
+bool _matches287(Object? value) => ((value is String));
+bool _matches288(Object? value) => ((value is String));
+bool _matches289(Object? value) => ((value is String));
+bool _matches290(Object? value) => ((value is String) || (value == null));
+bool _matches291(Object? value) => ((value is bool));
+bool _matches292(Object? value) =>
+    ([if (_matches175(value)) 1, if (_matches184(value)) 1].length == 1);
+bool _matches175(Object? value) => (_matches176(value));
+bool _matches176(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("review_id")) &&
     (value is! Map<String, Object?> || value.containsKey("author_id")) &&
@@ -311,37 +311,37 @@ bool _matches158(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("updated_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches159(value["id"])) &&
+        _matches177(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("review_id") ||
-        _matches160(value["review_id"])) &&
+        _matches178(value["review_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("author_id") ||
-        _matches161(value["author_id"])) &&
+        _matches179(value["author_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("author_name") ||
-        _matches162(value["author_name"])) &&
+        _matches180(value["author_name"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("text") ||
-        _matches163(value["text"])) &&
+        _matches181(value["text"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("created_at") ||
-        _matches164(value["created_at"])) &&
+        _matches182(value["created_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("updated_at") ||
-        _matches165(value["updated_at"])) &&
+        _matches183(value["updated_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches159(Object? value) => ((value is String));
-bool _matches160(Object? value) => ((value is String));
-bool _matches161(Object? value) => ((value is String));
-bool _matches162(Object? value) => ((value is String));
-bool _matches163(Object? value) => ((value is String));
-bool _matches164(Object? value) => ((value is String));
-bool _matches165(Object? value) => ((value is String));
-bool _matches166(Object? value) => ((value == null));
-bool _matches276(Object? value) => ((value == null));
-bool _matches277(Object? value) => (_matches258(value));
-bool _matches278(Object? value) => ((value == null));
+bool _matches177(Object? value) => ((value is String));
+bool _matches178(Object? value) => ((value is String));
+bool _matches179(Object? value) => ((value is String));
+bool _matches180(Object? value) => ((value is String));
+bool _matches181(Object? value) => ((value is String));
+bool _matches182(Object? value) => ((value is String));
+bool _matches183(Object? value) => ((value is String));
+bool _matches184(Object? value) => ((value == null));
+bool _matches294(Object? value) => ((value == null));
+bool _matches295(Object? value) => (_matches276(value));
+bool _matches296(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

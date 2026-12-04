@@ -290,6 +290,23 @@ async def test_area_role_matrix(  # noqa: PLR0913, PLR0917 - role matrix
     assert (await call(borrower, "POST", "/resources", own_body)).status_code == (
         201 if can_manage else 403
     )
+    assert (await call(borrower, "POST", "/resources", other_body)).status_code == (
+        201 if role == Role.ADMINISTRATOR else 403
+    )
+    managed = await call(borrower, "GET", "/resources/managed")
+    assert managed.status_code == (200 if can_manage else 403)
+    if can_manage:
+        ids = {row["id"] for row in managed.json()["items"]}
+        assert own.json()["id"] in ids
+        assert (other.json()["id"] in ids) == (role == Role.ADMINISTRATOR)
+        scopes = managed.json()["areas"]
+        assert [area["dormitory_id"] for area in scopes] == (
+            [str(places.dubki)] if role == Role.HEADMAN else []
+        )
+        filtered = await call(
+            borrower, "GET", f"/resources/managed?dormitory_id={places.perm_dormitory}"
+        )
+        assert bool(filtered.json()["items"]) == (role == Role.ADMINISTRATOR)
     assert (await call(borrower, "PUT", own_path, own_body)).status_code == (
         200 if can_manage else 403
     )
@@ -307,6 +324,14 @@ async def test_area_role_matrix(  # noqa: PLR0913, PLR0917 - role matrix
     assert (await book(borrower, other_path, start)).status_code == (
         404 if can_book else 403
     )
+    for path, body, allowed in [
+        (own_path, own_body, can_manage),
+        (other_path, other_body, role == Role.ADMINISTRATOR),
+    ]:
+        archive = await call(borrower, "PUT", path, {**body, "active": False})
+        assert archive.status_code == (200 if allowed else 403)
+        if allowed:
+            assert archive.json()["active"] is False
 
 
 async def test_unconfirmed_area_and_archive(
@@ -322,9 +347,12 @@ async def test_unconfirmed_area_and_archive(
     booking = await book(borrower, resource, start)
     assert booking.status_code == 201
     assert (await join(owner, resource, start)).status_code == 201
-    assert (await call(owner, "PUT", resource, {**body, "slot_minutes": 15})).json()[
-        "code"
-    ] == "booking_resource_in_use"
+    conflict = await call(owner, "PUT", resource, {**body, "slot_minutes": 15})
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "booking_resource_in_use"
+    assert datetime.fromisoformat(conflict.json()["available_at"]) == start + timedelta(
+        minutes=30
+    )
     assert (
         await call(owner, "PUT", resource, {**body, "active": False})
     ).status_code == 200
@@ -333,6 +361,122 @@ async def test_unconfirmed_area_and_archive(
         "active"
     ] is False
     assert (await cancel(borrower, booking)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("changes", "pointer"),
+    [
+        ({"slot_minutes": 0}, "#/slot_minutes"),
+        ({"daily_limit": 0}, "#/daily_limit"),
+        ({"consecutive_limit": 4}, "#/consecutive_limit"),
+        ({"hours": [{"weekday": 0, "opens": 0, "closes": 20}]}, "#/hours/0/closes"),
+        (
+            {
+                "hours": [
+                    {"weekday": 0, "opens": 480, "closes": 600},
+                    {"weekday": 0, "opens": 540, "closes": 660},
+                ]
+            },
+            "#/hours/1/opens",
+        ),
+    ],
+)
+async def test_resource_field_validation(
+    owner: Account, places: Places, changes: dict[str, Any], pointer: str
+) -> None:
+    await set_role(owner, Role.ADMINISTRATOR)
+    response = await call(owner, "POST", "/resources", settings(places, **changes))
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["pointer"] == pointer
+
+
+async def test_managed_filters_and_versioned_writes(
+    owner: Account, places: Places
+) -> None:
+    await set_role(owner, Role.ADMINISTRATOR)
+    draft = settings(places, description="Equipment available at reception")
+    university = await call(owner, "POST", "/resources", draft)
+    faculty = await call(
+        owner, "POST", "/resources", settings(places, faculty_id=str(places.economics))
+    )
+    assert university.status_code == faculty.status_code == 201
+    resource = university.json()
+    assert resource["description"] == draft["description"]
+    url = f"/resources/{resource['id']}?version={resource['version']}"
+    key = str(uuid4())
+    # Older callers omit description when replacing a resource.
+    body = settings(places, active=False)
+    archived = await call(owner, "PUT", url, body, key=key)
+    replay = await call(owner, "PUT", url, body, key=key)
+    assert archived.status_code == replay.status_code == 200
+    assert archived.json() == replay.json()
+    assert archived.json()["description"] == resource["description"]
+    stale = await call(owner, "PUT", url, draft)
+    assert stale.status_code == 409
+    assert stale.json()["current_version"] == archived.json()["version"]
+    for query, expected in [
+        ("?active=false&area_kind=university", [resource["id"]]),
+        (f"?active=true&faculty_id={places.economics}", [faculty.json()["id"]]),
+        ("?active=true&area_kind=university", []),
+        (f"?city_id={places.perm}", []),
+    ]:
+        result = await call(owner, "GET", "/resources/managed" + query)
+        assert result.status_code == 200
+        assert [row["id"] for row in result.json()["items"]] == expected
+
+
+async def test_deferred_resource_change_waits_for_new_commitments(
+    owner: Account, borrower: Account, places: Places, resource: str, start: datetime
+) -> None:
+    await confirm_areas(borrower)
+    assert (await book(borrower, resource, start)).status_code == 201
+    replacement = settings(places, slot_minutes=15, description="New description")
+    url = resource + "?version=1&defer=true"
+    staged = await call(owner, "PUT", url, replacement)
+    assert staged.status_code == 200
+    details = staged.json()
+    assert details["slot_minutes"] == 30
+    assert details["description"] == "New description"
+    pending = details["pending_change"]
+    assert pending["settings"]["slot_minutes"] == 15
+    assert datetime.fromisoformat(pending["effective_at"]) == start + timedelta(
+        minutes=30
+    )
+    assert "actor_id" not in pending
+    later = start + timedelta(hours=2)
+    assert (await book(borrower, resource, later)).status_code == 201
+
+    with time_machine.travel(start + timedelta(minutes=30), tick=False):
+        await drain_deadlines(owner.auth)
+        details = (await call(owner, "GET", "/resources/managed")).json()["items"][0]
+        assert details["slot_minutes"] == 30
+        assert datetime.fromisoformat(details["pending_change"]["effective_at"]) == (
+            later + timedelta(minutes=30)
+        )
+
+    with time_machine.travel(later + timedelta(minutes=30), tick=False):
+        await drain_deadlines(owner.auth)
+        details = (await call(owner, "GET", "/resources/managed")).json()["items"][0]
+        assert details["slot_minutes"] == 15
+        assert details["pending_change"] is None
+        assert details["version"] == 3
+
+
+async def test_archiving_discards_a_deferred_resource_change(
+    owner: Account, borrower: Account, places: Places, resource: str, start: datetime
+) -> None:
+    assert (await book(borrower, resource, start)).status_code == 201
+    staged = await call(
+        owner, "PUT", resource + "?defer=true", settings(places, slot_minutes=15)
+    )
+    assert staged.json()["pending_change"] is not None
+    archived = await call(owner, "PUT", resource, settings(places, active=False))
+    assert archived.json()["pending_change"] is None
+    with time_machine.travel(start + timedelta(minutes=30), tick=False):
+        await drain_deadlines(owner.auth)
+        details = (await call(owner, "GET", "/resources/managed")).json()["items"][0]
+        assert details["slot_minutes"] == 30
+        assert details["active"] is False
 
 
 async def test_fifo_timer_and_accept_racing_direct_booking(  # noqa: PLR0913, PLR0917

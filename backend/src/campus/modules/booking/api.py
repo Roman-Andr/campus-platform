@@ -4,26 +4,34 @@ from collections import defaultdict
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import Request
+from fastapi import Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import ColumnElement, and_, false, or_, select, true
+from sqlalchemy import ColumnElement, and_, false, func, or_, select, true
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.core.audit import record_action
-from campus.core.i18n import N_
+from campus.core.deadlines import deadline_handlers, schedule_deadline
+from campus.core.i18n import N_, translate
+from campus.core.jobs import JobInfo
 from campus.core.web import DbSession, ProblemError, api_router, request_locale
 from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
-from campus.core.web.problems import NOT_FOUND, ProblemType
+from campus.core.web.problems import (
+    NOT_FOUND,
+    VALIDATION_FAILED,
+    FieldError,
+    ProblemType,
+)
 from campus.modules.booking import queue
 from campus.modules.booking.grid import (
     MINUTES_PER_DAY,
     ResourceInput,
+    ResourceSchedule,
     Slot,
     slots_for_day,
 )
@@ -46,7 +54,13 @@ from campus.modules.booking.service import (
     resource_and_zone,
     select_slots,
 )
-from campus.modules.identity import Permissions, Role
+from campus.modules.identity import (
+    PermissionContext,
+    Permissions,
+    Role,
+    User,
+    user_roles,
+)
 from campus.modules.university import City, Dormitory, Faculty
 
 router = api_router(tags=["booking"])
@@ -56,6 +70,13 @@ RESOURCE_IN_USE = ProblemType(
     N_("The resource has upcoming bookings or waitlist entries."),
     N_("Wait until current commitments end before changing the schedule or area."),
 )
+RESOURCE_STALE = ProblemType(
+    "booking_resource_stale",
+    409,
+    N_("The resource has changed."),
+    N_("Reload the resource before editing it again."),
+)
+APPLY_RESOURCE_CHANGE = "booking.apply_resource_change"
 
 
 class ResourceSummary(BaseModel):
@@ -70,14 +91,42 @@ class ResourceCatalog(BaseModel):
     items: list[ResourceSummary]
 
 
+class PendingResourceChange(BaseModel):
+    effective_at: Instant
+    settings: ResourceSchedule
+
+
+class DeferredChange(PendingResourceChange):
+    token: UUID
+    actor_id: UUID
+
+
 class ResourceDetails(ResourceInput):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     version: int
+    pending_change: PendingResourceChange | None = None
+
+
+class ManagedArea(BaseModel):
+    city_id: UUID
+    dormitory_id: UUID | None = None
+    faculty_id: UUID | None = None
+    name: str
+    timezone: str
 
 
 class ManagedResources(BaseModel):
     items: list[ResourceDetails]
+    areas: list[ManagedArea]
+
+
+class ManagedResourceFilter(BaseModel):
+    active: bool | None = None
+    city_id: UUID | None = None
+    dormitory_id: UUID | None = None
+    faculty_id: UUID | None = None
+    area_kind: Literal["university", "dormitory", "faculty"] | None = None
 
 
 class QueuePosition(BaseModel):
@@ -176,15 +225,67 @@ async def list_booking_resources(
 
 @router.get("/resources/managed")
 async def list_managed_booking_resources(
-    session: DbSession, permissions: Permissions
+    request: Request,
+    session: DbSession,
+    permissions: Permissions,
+    filters: Annotated[ManagedResourceFilter, Query()],
 ) -> ManagedResources:
     """List active and archived resources within the caller's management scope."""
-    area = management_filter(permissions)
+    query = select(Resource).where(management_filter(permissions))
+    for column, value in (
+        (Resource.active, filters.active),
+        (Resource.city_id, filters.city_id),
+        (Resource.dormitory_id, filters.dormitory_id),
+        (Resource.faculty_id, filters.faculty_id),
+    ):
+        if value is not None:
+            query = query.where(column == value)
+    match filters.area_kind:
+        case "university":
+            query = query.where(
+                Resource.dormitory_id.is_(None), Resource.faculty_id.is_(None)
+            )
+        case "dormitory":
+            query = query.where(Resource.dormitory_id.is_not(None))
+        case "faculty":
+            query = query.where(Resource.faculty_id.is_not(None))
+    locale = request_locale(request)
     resources = await session.scalars(
-        select(Resource).where(area).order_by(Resource.id)
+        query.order_by(Resource.name_column(locale), Resource.id)
     )
+    areas: list[ManagedArea] = []
+    area_models: tuple[tuple[type[Dormitory] | type[Faculty], str], ...] = (
+        (Dormitory, "dormitory_id"),
+        (Faculty, "faculty_id"),
+    )
+    for model, field in area_models:
+        ids = {
+            area_id
+            for role in permissions.roles
+            if role.role == Role.HEADMAN
+            and (area_id := getattr(role, field)) is not None
+        }
+        if ids:
+            rows = await session.execute(
+                select(
+                    model.id, model.city_id, model.name_column(locale), City.timezone
+                )
+                .join(City, City.id == model.city_id)
+                .where(model.id.in_(ids))
+            )
+            areas.extend(
+                ManagedArea(
+                    city_id=city_id,
+                    name=name,
+                    timezone=zone,
+                    dormitory_id=area_id if model is Dormitory else None,
+                    faculty_id=area_id if model is Faculty else None,
+                )
+                for area_id, city_id, name, zone in rows
+            )
     return ManagedResources(
-        items=[ResourceDetails.model_validate(row) for row in resources]
+        items=[ResourceDetails.model_validate(row) for row in resources],
+        areas=sorted(areas, key=lambda area: area.name),
     )
 
 
@@ -198,8 +299,51 @@ async def get_booking_resource(
     return summary(resource, zone, request)
 
 
+def resource_validation(request: Request, pointer: str, message: str) -> ProblemError:
+    return ProblemError(
+        VALIDATION_FAILED,
+        errors=[
+            FieldError(
+                code="value_error",
+                pointer=f"#/{pointer}",
+                detail=translate(message, request_locale(request)),
+            )
+        ],
+    )
+
+
+def validate_schedule(request: Request, body: ResourceInput) -> None:
+    if body.dormitory_id is not None and body.faculty_id is not None:
+        raise resource_validation(request, "faculty_id", N_("Choose at most one area."))
+    if body.consecutive_limit > body.daily_limit:
+        raise resource_validation(
+            request,
+            "consecutive_limit",
+            N_("The consecutive limit cannot exceed the daily limit."),
+        )
+    previous = None
+    for index, window in sorted(
+        enumerate(body.hours), key=lambda item: (item[1].weekday, item[1].opens)
+    ):
+        if window.closes - window.opens < body.slot_minutes:
+            raise resource_validation(
+                request,
+                f"hours/{index}/closes",
+                N_("An opening window must fit at least one slot."),
+            )
+        if (
+            previous
+            and previous.weekday == window.weekday
+            and previous.closes > window.opens
+        ):
+            raise resource_validation(
+                request, f"hours/{index}/opens", N_("Opening windows cannot overlap.")
+            )
+        previous = window
+
+
 def require_management(
-    permissions: Permissions, dormitory_id: UUID | None, faculty_id: UUID | None
+    permissions: PermissionContext, dormitory_id: UUID | None, faculty_id: UUID | None
 ) -> None:
     if any(role.role == Role.ADMINISTRATOR for role in permissions.roles):
         return
@@ -223,7 +367,7 @@ def management_filter(permissions: Permissions) -> ColumnElement[bool]:
     )
 
 
-async def validate_area(session: AsyncSession, body: ResourceInput) -> None:
+async def validate_area(session: AsyncSession, body: ResourceSchedule) -> None:
     if await session.get(City, body.city_id) is None:
         raise ProblemError(NOT_FOUND)
     if body.dormitory_id is not None and not await session.scalar(
@@ -244,10 +388,11 @@ async def validate_area(session: AsyncSession, body: ResourceInput) -> None:
 
 @router.post("/resources", status_code=201)
 async def create_booking_resource(
-    body: ResourceInput, session: DbSession, permissions: Permissions
+    request: Request, body: ResourceInput, session: DbSession, permissions: Permissions
 ) -> ResourceDetails:
     """Create a resource in the caller's management scope."""
     require_management(permissions, body.dormitory_id, body.faculty_id)
+    validate_schedule(request, body)
     await validate_area(session, body)
     resource = Resource(**body.model_dump(), version=1)
     session.add(resource)
@@ -262,58 +407,143 @@ async def create_booking_resource(
     return ResourceDetails.model_validate(resource)
 
 
-async def has_commitments(session: AsyncSession, resource_id: UUID) -> bool:
+async def commitments_end(session: AsyncSession, resource_id: UUID) -> datetime | None:
     now = clock.now()
     booked = await session.scalar(
-        select(Booking.id)
-        .where(
+        select(func.max(Booking.ends_at)).where(
             Booking.resource_id == resource_id,
             Booking.cancelled_at.is_(None),
             Booking.ends_at > now,
         )
-        .limit(1)
     )
     queued = await session.scalar(
-        select(SlotQueueEntry.id)
-        .where(
+        select(func.max(SlotQueueEntry.starts_at)).where(
             SlotQueueEntry.resource_id == resource_id,
             SlotQueueEntry.status.in_(ACTIVE_QUEUE),
             SlotQueueEntry.starts_at > now,
         )
-        .limit(1)
     )
-    return booked is not None or queued is not None
+    return max((end for end in (booked, queued) if end is not None), default=None)
+
+
+async def schedule_resource_change(
+    session: AsyncSession, resource: Resource, change: DeferredChange
+) -> None:
+    resource.pending_change = change.model_dump(mode="json")
+    # Use independent jobs so replacing a draft never waits for a job already
+    # claimed by the scheduler, which will check the token under the row lock.
+    await schedule_deadline(
+        session,
+        APPLY_RESOURCE_CHANGE,
+        change.effective_at,
+        {"resource_id": str(resource.id), "token": str(change.token)},
+    )
+
+
+@deadline_handlers.register(APPLY_RESOURCE_CHANGE)
+async def apply_resource_change(session: AsyncSession, job: JobInfo) -> None:
+    resource, _zone = await resource_and_zone(
+        session, UUID(job.payload["resource_id"]), lock=True
+    )
+    if resource.pending_change is None:
+        return
+    change = DeferredChange.model_validate(resource.pending_change)
+    if str(change.token) != job.payload["token"]:
+        return
+    settings = change.settings
+    actor = await session.get(User, change.actor_id)
+    roles = await user_roles(session, change.actor_id) if actor is not None else ()
+    permissions = PermissionContext(
+        change.actor_id, actor.account_type if actor else "", roles
+    )
+    try:
+        require_management(permissions, resource.dormitory_id, resource.faculty_id)
+        require_management(permissions, settings.dormitory_id, settings.faculty_id)
+        await validate_area(session, settings)
+    except ProblemError:
+        action = "booking.resource.discard_change"
+    else:
+        ends_at = await commitments_end(session, resource.id)
+        if ends_at is not None:
+            change.effective_at = ends_at
+            await schedule_resource_change(session, resource, change)
+            return
+        for key, value in settings.model_dump().items():
+            setattr(resource, key, value)
+        action = "booking.resource.apply_change"
+    resource.pending_change = None
+    resource.version += 1
+    await record_action(
+        session,
+        actor_id=actor.id if actor is not None else None,
+        action=action,
+        object_type="resource",
+        object_id=resource.id,
+    )
 
 
 @router.put("/resources/{resource_id}")
-async def update_booking_resource(
-    resource_id: UUID, body: ResourceInput, session: DbSession, permissions: Permissions
+async def update_booking_resource(  # noqa: PLR0913, PLR0917 - request inputs
+    resource_id: UUID,
+    request: Request,
+    body: ResourceInput,
+    session: DbSession,
+    permissions: Permissions,
+    version: Annotated[int | None, Query(ge=1)] = None,
+    defer: Annotated[
+        bool, Query(description="Save blocked schedule edits for later.")
+    ] = False,
 ) -> ResourceDetails:
     """Replace resource settings or archive it while preserving existing bookings."""
     permissions.require_role(Role.HEADMAN, Role.ADMINISTRATOR)
     resource, _zone = await resource_and_zone(session, resource_id, lock=True)
     require_management(permissions, resource.dormitory_id, resource.faculty_id)
     require_management(permissions, body.dormitory_id, body.faculty_id)
+    if version is not None and resource.version != version:
+        raise ProblemError(RESOURCE_STALE, current_version=resource.version)
+    validate_schedule(request, body)
     await validate_area(session, body)
+    values = body.model_dump()
+    if "description" not in body.model_fields_set:
+        values.pop("description")
     changes = {
-        key: value
-        for key, value in body.model_dump().items()
-        if getattr(resource, key) != value
+        key: value for key, value in values.items() if getattr(resource, key) != value
     }
-    if changes.keys() - {"name_ru", "name_en", "active"} and await has_commitments(
-        session, resource.id
-    ):
-        raise ProblemError(RESOURCE_IN_USE)
+    schedule_fields = ResourceSchedule.model_fields.keys()
+    schedule_changed = not schedule_fields.isdisjoint(changes)
+    pending = None
+    if schedule_changed:
+        ends_at = await commitments_end(session, resource.id)
+        if ends_at is not None:
+            if not defer:
+                raise ProblemError(RESOURCE_IN_USE, available_at=ends_at)
+            pending = DeferredChange(
+                token=uuid4(),
+                actor_id=permissions.user_id,
+                effective_at=ends_at,
+                settings=ResourceSchedule.model_validate(values),
+            )
+            for key in schedule_fields & changes.keys():
+                del changes[key]
+    cancel_pending = resource.pending_change is not None and (
+        schedule_changed or defer or changes.get("active") is False
+    )
+    if pending is not None:
+        await schedule_resource_change(session, resource, pending)
+    elif cancel_pending:
+        resource.pending_change = None
     for key, value in changes.items():
         setattr(resource, key, value)
-    if changes:
+    if changes or pending is not None or cancel_pending:
         resource.version += 1
         if not resource.active:
             await queue.archive_queue(session, resource)
         await record_action(
             session,
             actor_id=permissions.user_id,
-            action="booking.resource.update",
+            action="booking.resource.defer_change"
+            if pending
+            else "booking.resource.update",
             object_type="resource",
             object_id=resource.id,
         )

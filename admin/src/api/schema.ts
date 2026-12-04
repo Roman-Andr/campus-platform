@@ -8960,10 +8960,28 @@ export interface components {
        */
       description?: string | null;
     };
+    /** ManagedArea */
+    ManagedArea: {
+      /**
+       * City Id
+       * Format: uuid
+       */
+      city_id: string;
+      /** Dormitory Id */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
+      /** Name */
+      name: string;
+      /** Timezone */
+      timezone: string;
+    };
     /** ManagedResources */
     ManagedResources: {
       /** Items */
       items: components['schemas']['ResourceDetails'][];
+      /** Areas */
+      areas: components['schemas']['ManagedArea'][];
     };
     /** MeetingAcceptInput */
     MeetingAcceptInput: {
@@ -10331,6 +10349,16 @@ export interface components {
        */
       server_time: string;
     };
+    /** PendingResourceChange */
+    PendingResourceChange: {
+      /**
+       * Effective At
+       * Format: date-time
+       * @description RFC 3339 instant with an explicit offset; returned in UTC.
+       */
+      effective_at: string;
+      settings: components['schemas']['ResourceSchedule'];
+    };
     /** PhotoOrder */
     PhotoOrder: {
       /** File Ids */
@@ -10605,6 +10633,7 @@ export interface components {
         | 'booking_queue_missing'
         | 'booking_queue_own_slot'
         | 'booking_resource_in_use'
+        | 'booking_resource_stale'
         | 'booking_slot_busy'
         | 'booking_slot_limit'
         | 'booking_started'
@@ -11639,6 +11668,8 @@ export interface components {
       name_ru: string;
       /** Name En */
       name_en: string;
+      /** Description */
+      description?: string | null;
       /**
        * Active
        * @default true
@@ -11651,6 +11682,7 @@ export interface components {
       id: string;
       /** Version */
       version: number;
+      pending_change?: components['schemas']['PendingResourceChange'] | null;
     };
     /** ResourceInput */
     ResourceInput: {
@@ -11676,11 +11708,34 @@ export interface components {
       name_ru: string;
       /** Name En */
       name_en: string;
+      /** Description */
+      description?: string | null;
       /**
        * Active
        * @default true
        */
       active: boolean;
+    };
+    /** ResourceSchedule */
+    ResourceSchedule: {
+      /** Hours */
+      hours: components['schemas']['OpeningHours'][];
+      /** Slot Minutes */
+      slot_minutes: number;
+      /** Consecutive Limit */
+      consecutive_limit: number;
+      /** Daily Limit */
+      daily_limit: number;
+      /**
+       * City Id
+       * Format: uuid
+       * @description Campus city whose time zone applies.
+       */
+      city_id: string;
+      /** Dormitory Id */
+      dormitory_id?: string | null;
+      /** Faculty Id */
+      faculty_id?: string | null;
     };
     /** ResourceSlot */
     ResourceSlot: {
@@ -20705,7 +20760,13 @@ export interface operations {
   };
   list_managed_booking_resources: {
     parameters: {
-      query?: never;
+      query?: {
+        active?: boolean | null;
+        city_id?: string | null;
+        dormitory_id?: string | null;
+        faculty_id?: string | null;
+        area_kind?: ('university' | 'dormitory' | 'faculty') | null;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];
@@ -20865,7 +20926,11 @@ export interface operations {
   };
   update_booking_resource: {
     parameters: {
-      query?: never;
+      query?: {
+        version?: number | null;
+        /** @description Save blocked schedule edits for later. */
+        defer?: boolean;
+      };
       header: {
         /** @description Client application. */
         'X-Client-Platform': components['schemas']['ClientPlatform'];

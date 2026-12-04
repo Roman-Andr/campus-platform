@@ -15,6 +15,7 @@ class ResourceInput {
     this.facultyId,
     required this.nameRu,
     required this.nameEn,
+    this.description,
     this.active = true,
     this.additionalProperties = const {},
   });
@@ -35,6 +36,9 @@ class ResourceInput {
         : null,
     nameRu: json["name_ru"] as String,
     nameEn: json["name_en"] as String,
+    description: json.containsKey("description")
+        ? json["description"] as String?
+        : null,
     active: json.containsKey("active") ? json["active"] as bool : true,
     additionalProperties: {
       for (final entry in json.entries)
@@ -61,6 +65,8 @@ class ResourceInput {
 
   final String nameEn;
 
+  final String? description;
+
   final bool active;
 
   static const _knownKeys = <String>{
@@ -73,6 +79,7 @@ class ResourceInput {
     "faculty_id",
     "name_ru",
     "name_en",
+    "description",
     "active",
   };
 
@@ -90,6 +97,7 @@ class ResourceInput {
     if (this.facultyId != null) "faculty_id": this.facultyId,
     "name_ru": this.nameRu,
     "name_en": this.nameEn,
+    if (this.description != null) "description": this.description,
     "active": this.active,
   };
 }

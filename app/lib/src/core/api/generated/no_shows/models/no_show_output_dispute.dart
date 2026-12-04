@@ -107,8 +107,8 @@ class EventNoShowOutputDisputeNull implements EventNoShowOutputDispute {
 sealed class NoShowOutputDispute {
   factory NoShowOutputDispute.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches138(json)) "NoShowDisputeOutput",
-      if (_matches139(json)) "Null",
+      if (_matches156(json)) "NoShowDisputeOutput",
+      if (_matches157(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -165,5 +165,5 @@ bool _matches98(Object? value) => ((value is String));
 bool _matches99(Object? value) => ((value is String) || (value == null));
 bool _matches100(Object? value) => ((value is String) || (value == null));
 bool _matches102(Object? value) => ((value == null));
-bool _matches138(Object? value) => (_matches95(value));
-bool _matches139(Object? value) => ((value == null));
+bool _matches156(Object? value) => (_matches95(value));
+bool _matches157(Object? value) => ((value == null));
