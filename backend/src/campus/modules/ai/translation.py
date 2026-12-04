@@ -121,6 +121,7 @@ async def translate_object(  # noqa: PLR0913 - request context and gateway
     settings: Settings,
     redis: Redis,
     gateway: AiGateway,
+    health: TextProviderHealth,
 ) -> TranslationOutput:
     text, revision = await _source_text(session, principal, data)
     if not text or not text.strip():
@@ -133,13 +134,16 @@ async def translate_object(  # noqa: PLR0913 - request context and gateway
     try:
         if (cached := await redis.get(key)) is not None:
             return TranslationOutput(text=cached)
+        # Release the read transaction before waiting for Redis or the provider.
+        # The gateway opens separate transactions for consent and accounting.
+        await session.rollback()
         # Coalesce simultaneous misses. Redis uses a lease in case a worker dies.
         async with redis.lock(
             f"{key}:lock",
             timeout=settings.ai_timeout * 2,
             blocking_timeout=settings.ai_timeout,
         ):
-            if not await TextProviderHealth(redis, settings).available():
+            if not await health.available():
                 raise ProblemError(AI_UNAVAILABLE)
             if (cached := await redis.get(key)) is not None:
                 if not await ai_provider_allowed(session, principal.user_id):
@@ -158,6 +162,7 @@ async def translate_object(  # noqa: PLR0913 - request context and gateway
                 ),
             )
             if not translated.strip():
+                await health.mark_unavailable()
                 raise ProblemError(AI_UNAVAILABLE)
             await redis.set(key, translated, ex=settings.ai_translation_cache_seconds)
             return TranslationOutput(text=translated)

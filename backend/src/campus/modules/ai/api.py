@@ -95,7 +95,13 @@ async def translate_user_text(  # noqa: PLR0913 - request dependencies
         raise ProblemError(AI_UNAVAILABLE) from None
     gateway = AiGateway(request.app.state.session_factory, settings, text_health=health)
     return await translate_object(
-        session, principal, data, settings=settings, redis=redis, gateway=gateway
+        session,
+        principal,
+        data,
+        settings=settings,
+        redis=redis,
+        gateway=gateway,
+        health=health,
     )
 
 
