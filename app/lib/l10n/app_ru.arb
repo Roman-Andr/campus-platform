@@ -6181,5 +6181,25 @@
   "notificationTypeBadgeAwarded": "Получение бейджа",
   "@notificationTypeBadgeAwarded": {
     "description": "Label of the badge award notification type."
+  },
+  "translateText": "Перевести",
+  "@translateText": {
+    "description": "Action to translate user-written text."
+  },
+  "showOriginalText": "Показать оригинал",
+  "@showOriginalText": {
+    "description": "Action to return to the original user-written text."
+  },
+  "translationConsentRequired": "Для перевода нужно согласие на передачу запросов ИИ-провайдеру.",
+  "@translationConsentRequired": {
+    "description": "Translation rejected because AI provider consent is missing."
+  },
+  "translationQuotaExceeded": "Квота ИИ исчерпана.",
+  "@translationQuotaExceeded": {
+    "description": "Translation rejected because the shared AI quota is exhausted."
+  },
+  "translationUnavailable": "Перевод временно недоступен.",
+  "@translationUnavailable": {
+    "description": "Translation rejected because the service or provider is unavailable."
   }
 }

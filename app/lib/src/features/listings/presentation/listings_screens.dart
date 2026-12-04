@@ -22,6 +22,7 @@ import '../../points/presentation/points_widgets.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/qr_summary.dart';
 import '../../reviews/presentation/review_screen.dart';
+import '../../translation/presentation/translatable_text.dart';
 import '../application/help_actions.dart';
 import '../application/listings.dart';
 import '../domain/event.dart';
@@ -34,6 +35,7 @@ import '../domain/skills.dart';
 import 'cancellation.dart';
 import 'collective_listing_screen.dart';
 import 'components/food_publication_fields.dart';
+import 'components/listing_translation.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
@@ -283,9 +285,14 @@ class ListingScreen extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    item.title,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                  child: TranslatableText(
+                    original: item.title,
+                    objectId: listingTranslationId(item),
+                    source: TranslationSource.listingTitle,
+                    buildText: (context, text) => Text(
+                      text,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                   ),
                 ),
                 FavoriteButton(listing: item),
@@ -301,7 +308,11 @@ class ListingScreen extends ConsumerWidget {
               ],
             ),
             Text(listingName(l, item.status)),
-            Text(item.description),
+            TranslatableText(
+              original: item.description,
+              objectId: listingTranslationId(item),
+              source: TranslationSource.listingDescription,
+            ),
             ListingTrustRequirements(listing: item),
             if (item.hiddenReason case final reason?)
               Text(l.listingHiddenReason(reason)),

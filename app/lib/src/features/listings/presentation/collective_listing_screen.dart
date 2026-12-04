@@ -53,6 +53,7 @@ class CollectiveListingScreen extends ConsumerWidget {
     final fresh = listing is AsyncData;
     return ListingDetailPage(
       title: item.title,
+      translationListing: item,
       appBarTitle: l.listingDetails,
       appBarActions: [
         if (fresh && ListingShareButton.available(item))

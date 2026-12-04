@@ -170,6 +170,8 @@ class Settings(BaseSettings):
         return rules
 
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
+    ai_provider_cooldown_seconds: int = Field(default=30, gt=0)
+    ai_translation_cache_seconds: int = Field(default=86_400, gt=0)
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     listing_search_rrf_k: int = Field(default=60, gt=0)
     listing_search_candidates: int = Field(default=60, ge=1, le=100)

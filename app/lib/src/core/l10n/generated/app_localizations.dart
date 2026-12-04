@@ -11335,6 +11335,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Получение бейджа'**
   String get notificationTypeBadgeAwarded;
+
+  /// Action to translate user-written text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевести'**
+  String get translateText;
+
+  /// Action to return to the original user-written text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать оригинал'**
+  String get showOriginalText;
+
+  /// Translation rejected because AI provider consent is missing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для перевода нужно согласие на передачу запросов ИИ-провайдеру.'**
+  String get translationConsentRequired;
+
+  /// Translation rejected because the shared AI quota is exhausted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Квота ИИ исчерпана.'**
+  String get translationQuotaExceeded;
+
+  /// Translation rejected because the service or provider is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевод временно недоступен.'**
+  String get translationUnavailable;
 }
 
 class _AppLocalizationsDelegate

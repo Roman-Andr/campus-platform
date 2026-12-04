@@ -128,6 +128,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
 
     return ListingDetailPage(
       title: listing.title,
+      translationListing: listing,
       onRefresh: help ? _refreshHelpRequest : null,
       appBarActions: [
         if (!widget.refreshing &&

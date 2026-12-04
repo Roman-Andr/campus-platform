@@ -11,6 +11,7 @@ import 'generated/campus_api.dart' show ProblemCode;
 const platformHeader = 'X-Client-Platform';
 const versionHeader = 'X-Client-Version';
 const idempotencyKeyHeader = 'Idempotency-Key';
+const readOnlyRequest = 'campus.read-only';
 
 /// Methods that change data and carry an [idempotencyKeyHeader].
 const mutatingMethods = {'POST', 'PUT', 'PATCH', 'DELETE'};
@@ -52,7 +53,9 @@ class IdempotencyKeyInterceptor extends Interceptor {
     final hasKey = options.headers.keys.any(
       (name) => name.toLowerCase() == idempotencyKeyHeader.toLowerCase(),
     );
-    if (mutatingMethods.contains(options.method.toUpperCase()) && !hasKey) {
+    if (mutatingMethods.contains(options.method.toUpperCase()) &&
+        options.extra[readOnlyRequest] != true &&
+        !hasKey) {
       options.headers[idempotencyKeyHeader] = _generate();
     }
     handler.next(options);

@@ -76,6 +76,7 @@ class LostAndFoundScreen extends ConsumerWidget {
 
     return ListingDetailPage(
       title: title,
+      translationListing: document ? null : listing,
       onRefresh: refresh,
       appBarActions: [
         if (fresh && ListingShareButton.available(listing))
