@@ -192,6 +192,8 @@ function ComplaintDetails({ complaint }: { complaint: Complaint }) {
 function DisputeDetails({ dispute }: { dispute: Dispute }) {
   const t = useTranslate();
   const path = casePath('dispute', dispute.id);
+  const [locale] = useLocaleState();
+  const formatPoints = (units: number) => new Intl.NumberFormat(locale).format(units / 2);
   return (
     <>
       <Field name="subject">
@@ -202,6 +204,9 @@ function DisputeDetails({ dispute }: { dispute: Dispute }) {
         <CaseTime iso={dispute.event_at} />
       </Field>
       {dispute.statement && <Field name="statement">{dispute.statement}</Field>}
+      {dispute.points_transfer_units != null && (
+        <Field name="pointsOriginal">{formatPoints(dispute.points_transfer_units)}</Field>
+      )}
       {dispute.payment && (
         <Field name="payment">
           <Value value={dispute.payment.status} /> · <CaseTime iso={dispute.payment.claimed_at} />
@@ -240,7 +245,29 @@ function DisputeDetails({ dispute }: { dispute: Dispute }) {
             <Value value={event.status} />
           </Field>
           {event.actor_id && <Field name="actor">{event.actor_id}</Field>}
-          {event.reason && <Field name="justification">{event.reason}</Field>}
+          {event.reason && (
+            <Field name="justification">
+              {event.reason === 'points_monthly_limit' ? (
+                <Value value={event.reason} />
+              ) : (
+                event.reason
+              )}
+            </Field>
+          )}
+          {typeof event.details?.requested_units === 'number' &&
+            event.details.requested_units > 0 &&
+            typeof event.details.refunded_units === 'number' && (
+              <Field name="pointsRefunded">
+                {formatPoints(event.details.refunded_units)} /{' '}
+                {formatPoints(event.details.requested_units)}
+                {typeof event.details.limit === 'string' && (
+                  <>
+                    {' '}
+                    · <Value value={event.details.limit} />
+                  </>
+                )}
+              </Field>
+            )}
           {event.offline_qr && <Typography>{t('app.queue.offlineQr')}</Typography>}
           {event.via_assistant && <Typography>{t('app.queue.viaAssistant')}</Typography>}
         </Stack>

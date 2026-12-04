@@ -24,7 +24,7 @@ msgstr ""
 
 msgid ""
 "A dispute is opened about a no-show mark against you, a 'not returned' "
-"mark of your loan, or an unanswered payment mark."
+"mark of your loan, an unanswered payment mark, or a points transfer."
 msgstr ""
 
 msgid "A dispute is opened within 7 days after the disputed event."
