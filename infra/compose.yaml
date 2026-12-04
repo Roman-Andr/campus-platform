@@ -125,6 +125,8 @@ services:
     <<: *backend
     environment:
       <<: *backend-env
+      CAMPUS_TELEGRAM_BOT_TOKEN: ${CAMPUS_TELEGRAM_BOT_TOKEN:-}
+      CAMPUS_TELEGRAM_INIT_DATA_MAX_AGE: ${CAMPUS_TELEGRAM_INIT_DATA_MAX_AGE:-PT24H}
       # The API port is not published: only peers on the compose networks
       # (in practice Caddy) reach it, and their addresses are private.
       # Caddy replaces X-Forwarded-For from clients with their address.

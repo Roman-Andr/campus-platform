@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campus.core.data_export import register_export_section
 from campus.core.web import Instant
 from campus.modules.identity.consents import ConsentDecision, DocumentVersion
-from campus.modules.identity.models import User, UserEmail, UserSkill
+from campus.modules.identity.models import TelegramLink, User, UserEmail, UserSkill
 
 
 class AddressRecord(BaseModel):
@@ -40,9 +40,16 @@ class ProfileRecord(BaseModel):
     created_at: Instant
 
 
+class TelegramLinkRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    telegram_user_id: int
+    linked_at: Instant
+
+
 class ProfileSection(ProfileRecord):
     addresses: list[AddressRecord]
     skills: list[SkillRecord]
+    telegram_link: TelegramLinkRecord | None = None
 
 
 class ConsentRecord(BaseModel):
@@ -74,9 +81,11 @@ async def export_profile(session: AsyncSession, user_id: UUID) -> ProfileSection
         .where(UserSkill.user_id == user_id)
         .order_by(UserSkill.kind, UserSkill.tag_id)
     )
+    telegram = await session.get(TelegramLink, user_id)
     return ProfileSection(
         **ProfileRecord.model_validate(user).model_dump(),
         addresses=await export_addresses(session, user),
+        telegram_link=TelegramLinkRecord.model_validate(telegram) if telegram else None,
         skills=[SkillRecord.model_validate(row) for row in skills],
     )
 

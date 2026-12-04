@@ -23,6 +23,16 @@ String authFailureMessage(AppLocalizations l10n, Object error) {
     ProblemCodeKnown(value: ProblemCodeValue.rateLimited)
         when failure.retryAfter != null =>
       l10n.authErrorRateLimitedFor(formatWait(l10n, failure.retryAfter!)),
+    ProblemCodeKnown(value: ProblemCodeValue.telegramLinkConflict) =>
+      l10n.telegramLinkConflict,
+    ProblemCodeKnown(
+      value: ProblemCodeValue.telegramLaunchInvalid ||
+          ProblemCodeValue.telegramLaunchExpired ||
+          ProblemCodeValue.telegramLaunchReplayed,
+    ) =>
+      l10n.telegramLaunchInvalid,
+    ProblemCodeKnown(value: ProblemCodeValue.telegramSignInDisabled) =>
+      l10n.telegramSignInUnavailable,
     _ => apiFailureMessage(l10n, error),
   };
 }

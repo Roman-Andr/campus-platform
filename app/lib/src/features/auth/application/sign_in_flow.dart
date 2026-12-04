@@ -6,7 +6,7 @@ part 'sign_in_flow.g.dart';
 /// What the user has entered so far on the sign-in screens.
 @immutable
 class SignInDraft {
-  const SignInDraft({this.email, this.code});
+  const SignInDraft({this.email, this.code, this.linkTelegram = true});
 
   /// The address a code was sent to; set once the code is requested.
   final String? email;
@@ -14,6 +14,8 @@ class SignInDraft {
   /// A code accepted by the server for an address without an account;
   /// set when the names are still needed.
   final String? code;
+
+  final bool linkTelegram;
 
   /// Never includes the code: it must not reach logs.
   @override
@@ -28,8 +30,17 @@ class SignInFlow extends _$SignInFlow {
 
   void codeSent(String email) => state = SignInDraft(email: email);
 
-  void namesRequired(String code) =>
-      state = SignInDraft(email: state.email, code: code);
+  void namesRequired(String code) => state = SignInDraft(
+    email: state.email,
+    code: code,
+    linkTelegram: state.linkTelegram,
+  );
+
+  void linkTelegram(bool link) => state = SignInDraft(
+    email: state.email,
+    code: state.code,
+    linkTelegram: link,
+  );
 
   void reset() => state = const SignInDraft();
 }

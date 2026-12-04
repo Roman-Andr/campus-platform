@@ -25,6 +25,7 @@ import '../application/skills.dart';
 import 'profile_layout.dart';
 import 'profile_photo_editor.dart';
 import 'profile_reputation_section.dart';
+import 'telegram_profile_tile.dart';
 
 /// The signed-in user's own profile, with a way to change it.
 class ProfileScreen extends ConsumerWidget {
@@ -176,6 +177,7 @@ class _ProfileDetails extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.profileEmails),
             ),
+            const TelegramProfileTile(),
             ListTile(
               key: const Key('profile-public-preview'),
               leading: const Icon(Icons.visibility_outlined),
