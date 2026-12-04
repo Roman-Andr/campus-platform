@@ -114,7 +114,7 @@ async def unsubscribe_from_weekly_digest(
     token: str,
     request: Request,
     session: DbSession,
-    _action: Annotated[str, Form(alias="List-Unsubscribe", pattern=r"^One-Click$")],
+    action: Annotated[str, Form(alias="List-Unsubscribe", pattern=r"^One-Click$")],  # noqa: ARG001 - form validation
 ) -> Response:
     settings: Settings = request.app.state.settings
     user_id = await unsubscribe_recipient(session, settings, digest_id, token)

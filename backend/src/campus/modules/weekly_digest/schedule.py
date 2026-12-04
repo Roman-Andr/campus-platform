@@ -49,7 +49,7 @@ def due_week(moment: datetime, timezone: str, settings: Settings) -> date | None
     return monday if moment >= due else None
 
 
-def eligible_users() -> Select[tuple[User]]:
+def eligible_users() -> Select[User]:
     verified = (
         select(UserEmail.id)
         .where(

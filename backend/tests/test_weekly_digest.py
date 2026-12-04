@@ -46,7 +46,7 @@ MOSCOW_DUE = MONDAY + timedelta(hours=3)
 
 
 @pytest.fixture(autouse=True)
-def travel() -> Iterator[time_machine.Coordinates]:
+def travel() -> Iterator[time_machine.Traveller]:
     with time_machine.travel(MONDAY, tick=False) as coordinates:
         yield coordinates
 
@@ -76,7 +76,7 @@ def test_local_week_with_custom_day_and_dst_gap() -> None:
 
 
 async def test_two_city_times_and_parallel_dispatch(  # noqa: PLR0913, PLR0917
-    travel: time_machine.Coordinates,
+    travel: time_machine.Traveller,
     auth: Auth,
     digest_settings: Settings,
     owner: Account,
@@ -131,7 +131,7 @@ async def test_two_city_times_and_parallel_dispatch(  # noqa: PLR0913, PLR0917
 
 
 async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
-    travel: time_machine.Coordinates,
+    travel: time_machine.Traveller,
     auth: Auth,
     digest_settings: Settings,
     owner: Account,
@@ -213,7 +213,7 @@ async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
 
 
 async def test_mail_preferences_and_public_unsubscribe(  # noqa: PLR0913, PLR0917
-    travel: time_machine.Coordinates,
+    travel: time_machine.Traveller,
     auth: Auth,
     digest_settings: Settings,
     owner: Account,
@@ -293,7 +293,7 @@ async def test_mail_preferences_and_public_unsubscribe(  # noqa: PLR0913, PLR091
 
 @pytest.mark.parametrize("reason", ["blocked", "deleting", "unverified", "empty"])
 async def test_ineligible_or_empty_gives_no_delivery(  # noqa: PLR0913, PLR0917
-    travel: time_machine.Coordinates,
+    travel: time_machine.Traveller,
     auth: Auth,
     digest_settings: Settings,
     owner: Account,

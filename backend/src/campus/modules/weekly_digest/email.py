@@ -76,11 +76,11 @@ def digest_email(  # noqa: PLR0913 - envelope and localized content
                 f'<li><a href="{escape(link)}">{escape(entry.title)}</a></li>'
             )
         html_parts.append("</ul>")
-    for message, link in (
+    for label_id, link in (
         (OPEN_DIGEST, f"{app}/digest/{digest_id}"),
         (UNSUBSCRIBE, unsubscribe),
     ):
-        label = translate(message, locale)
+        label = translate(label_id, locale)
         text_parts.extend(("", f"{label}: {link}"))
         html_parts.append(f'<p><a href="{escape(link)}">{escape(label)}</a></p>')
     html_parts.append("</body></html>")
