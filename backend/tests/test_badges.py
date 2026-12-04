@@ -191,42 +191,22 @@ async def test_scheduled_award_threshold(  # noqa: PLR0913, PLR0917 - scenario i
     db = owner.auth.db
     settings = owner.auth.settings
     subject = user_id(owner)
-    for index in range(target - 1):
+    attendees = []
+    if kind == "event":
+        attendees = [
+            user_id(await new_student(owner.auth, places, index))
+            for index in range(settings.badge_organizer_attendees - 1)
+        ]
+
+    for index in range(target):
         listing, interaction = await activity(
-            owner,
-            borrower,
-            places,
-            kind,
-            status="accepted",
+            owner, borrower, places, kind, status="accepted", future=index == target - 1
         )
         db.add(mark(listing, interaction))
-        if kind == "event":
-            for i in range(1, settings.badge_organizer_attendees):
-                attendee = await new_student(owner.auth, places, 100 * index + i)
-                signup = Interaction(
-                    listing_id=listing.id,
-                    participant_id=user_id(attendee),
-                    status="accepted",
-                    slot=None,
-                )
-                db.add(signup)
-                await db.flush()
-                db.add(mark(listing, signup))
-    listing, interaction = await activity(
-        owner,
-        borrower,
-        places,
-        kind,
-        status="accepted",
-        future=True,
-    )
-    db.add(mark(listing, interaction))
-    if kind == "event":
-        for i in range(settings.badge_organizer_attendees - 1):
-            attendee = await new_student(owner.auth, places, 1000 + i)
+        for attendee in attendees:
             signup = Interaction(
                 listing_id=listing.id,
-                participant_id=user_id(attendee),
+                participant_id=attendee,
                 status="accepted",
                 slot=None,
             )
