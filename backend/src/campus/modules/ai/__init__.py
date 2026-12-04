@@ -7,6 +7,8 @@ from campus.modules.ai.assistant import router as assistant_router
 from campus.modules.ai.assistant import stream_router as assistant_stream_router
 from campus.modules.ai.gateway import AiGateway, Embedding
 from campus.modules.ai.models import ActionState, AssistantAction, RequestCharge
+from campus.modules.ai.policy import policy_row
+from campus.modules.ai.provider_health import TextProviderHealth
 
 __all__ = [
     "ActionState",
@@ -14,9 +16,11 @@ __all__ = [
     "AssistantAction",
     "Embedding",
     "RequestCharge",
+    "TextProviderHealth",
     "admin_router",
     "assistant_action_router",
     "assistant_router",
     "assistant_stream_router",
+    "policy_row",
     "router",
 ]

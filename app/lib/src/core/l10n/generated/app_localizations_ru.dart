@@ -6926,4 +6926,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get complaintTargetComment => 'Комментарий';
+
+  @override
+  String get campusReferenceTitle => 'Справочник по кампусу';
+
+  @override
+  String get campusReferenceQuestion => 'Ваш вопрос';
+
+  @override
+  String get campusReferenceAsk => 'Спросить';
+
+  @override
+  String get campusReferenceTextResults => 'Результаты полнотекстового поиска';
+
+  @override
+  String get campusReferenceNoAnswer => 'В правилах и на форуме ответа нет.';
+
+  @override
+  String get campusReferenceAskForum => 'Спросить на форуме';
+
+  @override
+  String get campusReferenceOfficial => 'Официальный источник';
+
+  @override
+  String get campusReferenceCommunity => 'Ответ сообщества';
+
+  @override
+  String get campusReferenceChooseSection => 'Выберите раздел форума';
+
+  @override
+  String campusReferenceVersion(int version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String get forumAcceptedReply => 'Принятый ответ';
+
+  @override
+  String get forumAcceptReply => 'Принять ответ';
 }

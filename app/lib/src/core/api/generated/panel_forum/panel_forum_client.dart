@@ -11,6 +11,7 @@ import 'models/create_section_input.dart' as models show CreateSectionInput;
 import 'models/forum_evidence.dart' as models show ForumEvidence;
 import 'models/section_list.dart' as models show SectionList;
 import 'models/section_output.dart' as models show SectionOutput;
+import 'models/solvable_replies.dart' as models show SolvableReplies;
 import 'models/topic_flags.dart' as models show TopicFlags;
 import 'models/topic_list.dart' as models show TopicList;
 import 'models/topic_output.dart' as models show TopicOutput;
@@ -163,6 +164,48 @@ class PanelForumClient {
       cancelToken: cancelToken,
     );
     return models.TopicList.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Panel List Solvable Replies
+  Future<models.SolvableReplies> panelListSolvableReplies({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String topicId,
+    int? offset,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(topicId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/forum/topics/" +
+          Uri.encodeComponent(topicId) +
+          "/solvable-replies",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (offset != null) "offset": offset,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.SolvableReplies.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Panel Set Forum Topic Flags

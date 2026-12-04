@@ -41,6 +41,7 @@ from campus.modules import (
 from campus.modules.account_deletion import router as account_deletion_router
 from campus.modules.communities import router as communities_router
 from campus.modules.forum import router as forum_router
+from campus.modules.reference import router as reference_router
 
 API_PREFIX = "/api/v1"
 
@@ -128,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(listings.router, prefix=API_PREFIX)
     app.include_router(communities_router, prefix=API_PREFIX)
     app.include_router(forum_router, prefix=API_PREFIX)
+    app.include_router(reference_router, prefix=API_PREFIX)
     app.include_router(listings.calendar_router, prefix=API_PREFIX)
     app.include_router(listings.saved_search_router, prefix=API_PREFIX)
     app.include_router(listings.subscription_router, prefix=API_PREFIX)

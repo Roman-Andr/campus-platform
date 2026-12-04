@@ -6919,4 +6919,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get complaintTargetComment => 'Comment';
+
+  @override
+  String get campusReferenceTitle => 'Campus reference';
+
+  @override
+  String get campusReferenceQuestion => 'Your question';
+
+  @override
+  String get campusReferenceAsk => 'Ask';
+
+  @override
+  String get campusReferenceTextResults => 'Full-text results';
+
+  @override
+  String get campusReferenceNoAnswer =>
+      'There is no answer in the rules or on the forum.';
+
+  @override
+  String get campusReferenceAskForum => 'Ask on the forum';
+
+  @override
+  String get campusReferenceOfficial => 'Official source';
+
+  @override
+  String get campusReferenceCommunity => 'Community answer';
+
+  @override
+  String get campusReferenceChooseSection => 'Choose a forum section';
+
+  @override
+  String campusReferenceVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get forumAcceptedReply => 'Accepted reply';
+
+  @override
+  String get forumAcceptReply => 'Mark as accepted';
 }

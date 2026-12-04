@@ -4203,5 +4203,36 @@
   "forumNextPage": "Next page",
   "forumTopicReplyNotification": "Replies to your forum topics",
   "forumCommentReplyNotification": "Replies to your forum comments",
-  "complaintTargetComment": "Comment"
+  "complaintTargetComment": "Comment",
+  "campusReferenceTitle": "Campus reference",
+  "@campusReferenceTitle": { "description": "campusReferenceTitle" },
+  "campusReferenceQuestion": "Your question",
+  "@campusReferenceQuestion": { "description": "campusReferenceQuestion" },
+  "campusReferenceAsk": "Ask",
+  "@campusReferenceAsk": { "description": "campusReferenceAsk" },
+  "campusReferenceTextResults": "Full-text results",
+  "@campusReferenceTextResults": { "description": "campusReferenceTextResults" },
+  "campusReferenceNoAnswer": "There is no answer in the rules or on the forum.",
+  "@campusReferenceNoAnswer": { "description": "campusReferenceNoAnswer" },
+  "campusReferenceAskForum": "Ask on the forum",
+  "@campusReferenceAskForum": { "description": "campusReferenceAskForum" },
+  "campusReferenceOfficial": "Official source",
+  "@campusReferenceOfficial": { "description": "campusReferenceOfficial" },
+  "campusReferenceCommunity": "Community answer",
+  "@campusReferenceCommunity": { "description": "campusReferenceCommunity" },
+  "campusReferenceChooseSection": "Choose a forum section",
+  "@campusReferenceChooseSection": { "description": "campusReferenceChooseSection" },
+  "campusReferenceVersion": "Version {version}",
+  "forumAcceptedReply": "Accepted reply",
+  "@forumAcceptedReply": { "description": "forumAcceptedReply" },
+  "forumAcceptReply": "Mark as accepted",
+  "@forumAcceptReply": { "description": "forumAcceptReply" },
+  "@campusReferenceVersion": {
+    "description": "Version of the official document",
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  }
 }

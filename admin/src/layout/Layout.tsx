@@ -68,6 +68,11 @@ const Menu = () => {
             leftIcon={<LibraryBooksIcon />}
           />
           <RaMenu.Item
+            to="/campus-reference"
+            primaryText="app.campusReference.title"
+            leftIcon={<LibraryBooksIcon />}
+          />
+          <RaMenu.Item
             to="/ai-settings"
             primaryText="app.aiSettings.title"
             leftIcon={<PsychologyIcon />}

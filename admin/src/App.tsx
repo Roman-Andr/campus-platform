@@ -4,6 +4,7 @@ import { Admin, CustomRoutes } from 'react-admin';
 import { HashRouter, Navigate, Route, useLocation } from 'react-router-dom';
 import { i18nProvider } from './i18n';
 import { AiSettingsPage } from './pages/AiSettingsPage';
+import { CampusReferencePage } from './pages/CampusReferencePage';
 import { Layout } from './layout/Layout';
 import { AffiliationCardPage } from './pages/AffiliationCardPage';
 import { AuditLogPage } from './pages/AuditLogPage';
@@ -54,6 +55,14 @@ const Panel = () => {
         <Route path="/announcements/:announcementId?" element={<AnnouncementsPage />} />
         <Route path={`${queueRoute}/:kind?/:caseId?`} element={<ModerationQueueRoute />} />
         <Route path="/audit" element={<AuditLogPage />} />
+        <Route
+          path="/campus-reference"
+          element={
+            <AdministratorOnly>
+              <CampusReferencePage />
+            </AdministratorOnly>
+          }
+        />
         <Route
           path="/ai-settings"
           element={

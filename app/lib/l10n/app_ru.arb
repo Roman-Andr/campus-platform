@@ -6503,5 +6503,32 @@
   "forumCommentReplyNotification": "Ответы на ваши комментарии на форуме",
   "@forumCommentReplyNotification": {"description": "Forum interface text."},
   "complaintTargetComment": "Комментарий",
-  "@complaintTargetComment": {"description": "Forum interface text."}
+  "@complaintTargetComment": {"description": "Forum interface text."},
+  "campusReferenceTitle": "Справочник по кампусу",
+  "@campusReferenceTitle": { "description": "campusReferenceTitle" },
+  "campusReferenceQuestion": "Ваш вопрос",
+  "@campusReferenceQuestion": { "description": "campusReferenceQuestion" },
+  "campusReferenceAsk": "Спросить",
+  "@campusReferenceAsk": { "description": "campusReferenceAsk" },
+  "campusReferenceTextResults": "Результаты полнотекстового поиска",
+  "@campusReferenceTextResults": { "description": "campusReferenceTextResults" },
+  "campusReferenceNoAnswer": "В правилах и на форуме ответа нет.",
+  "@campusReferenceNoAnswer": { "description": "campusReferenceNoAnswer" },
+  "campusReferenceAskForum": "Спросить на форуме",
+  "@campusReferenceAskForum": { "description": "campusReferenceAskForum" },
+  "campusReferenceOfficial": "Официальный источник",
+  "@campusReferenceOfficial": { "description": "campusReferenceOfficial" },
+  "campusReferenceCommunity": "Ответ сообщества",
+  "@campusReferenceCommunity": { "description": "campusReferenceCommunity" },
+  "campusReferenceChooseSection": "Выберите раздел форума",
+  "@campusReferenceChooseSection": { "description": "campusReferenceChooseSection" },
+  "campusReferenceVersion": "Версия {version}",
+  "@campusReferenceVersion": {
+    "description": "Version of the official document",
+    "placeholders": { "version": { "type": "int" } }
+  },
+  "forumAcceptedReply": "Принятый ответ",
+  "@forumAcceptedReply": { "description": "forumAcceptedReply" },
+  "forumAcceptReply": "Принять ответ",
+  "@forumAcceptReply": { "description": "forumAcceptReply" }
 }

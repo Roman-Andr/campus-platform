@@ -10,6 +10,7 @@ from campus.modules import (
 )
 from campus.modules.forum import admin_router as forum_admin_router
 from campus.modules.identity import admin_router, second_factor_admin_router
+from campus.modules.reference import admin_router as reference_admin_router
 
 router = admin_router()
 router.include_router(administration.audit_router)
@@ -30,6 +31,7 @@ router.include_router(moderation.conversation_admin_router)
 router.include_router(listings.publication_admin_router)
 router.include_router(communities.admin_router)
 router.include_router(forum_admin_router)
+router.include_router(reference_admin_router)
 
 user_directory_router = admin_router()
 user_directory_router.include_router(administration.users_router)

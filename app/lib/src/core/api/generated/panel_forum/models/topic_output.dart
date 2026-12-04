@@ -18,6 +18,7 @@ class TopicOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.editedAt,
     required this.solved,
+    this.acceptedCommentId,
     required this.closed,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -55,6 +56,9 @@ class TopicOutput {
           ? null
           : DateTime.parse(json["edited_at"] as String).toUtc(),
       solved: json["solved"] as bool,
+      acceptedCommentId: json.containsKey("accepted_comment_id")
+          ? json["accepted_comment_id"] as String?
+          : null,
       closed: json["closed"] as bool,
       pinnedUntil: json["pinned_until"] == null
           ? null
@@ -95,6 +99,8 @@ class TopicOutput {
 
   final bool solved;
 
+  final String? acceptedCommentId;
+
   final bool closed;
 
   /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -125,6 +131,7 @@ class TopicOutput {
     "created_at",
     "edited_at",
     "solved",
+    "accepted_comment_id",
     "closed",
     "pinned_until",
     "can_edit",
@@ -151,6 +158,8 @@ class TopicOutput {
     "created_at": this.createdAt.toUtc().toIso8601String(),
     "edited_at": this.editedAt?.toUtc().toIso8601String(),
     "solved": this.solved,
+    if (this.acceptedCommentId != null)
+      "accepted_comment_id": this.acceptedCommentId,
     "closed": this.closed,
     "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
     "can_edit": this.canEdit,
