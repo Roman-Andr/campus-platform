@@ -51,6 +51,7 @@ jobs:
           OUTPUT_RATE: ${{ inputs.output_usd_per_million }}
           OPENAI_API_KEY: ${{ secrets.ASSISTANT_EVAL_OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ASSISTANT_EVAL_ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.ASSISTANT_EVAL_DEEPSEEK_API_KEY }}
         run: |
           uv run --frozen python -m evaluation.assistant \
             --model="$CANDIDATE" --usd-per-million "$INPUT_RATE" "$OUTPUT_RATE" \
