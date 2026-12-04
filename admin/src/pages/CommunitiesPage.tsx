@@ -1,4 +1,4 @@
-import { Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Button, FormLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Title, useLocaleState, usePermissions, useTranslate } from 'react-admin';
@@ -10,6 +10,7 @@ import {
   listEditors,
   removeEditor,
   transferClub,
+  uploadCommunityCover,
   type Community,
 } from '../api/communities';
 import { LoadMore, RequestError } from './moderation/shared';
@@ -73,6 +74,8 @@ function AreaPageForm() {
   const [area, setArea] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [cover, setCover] = useState<File>();
+  const [coverInput, resetCoverInput] = useState(0);
   const cities = useQuery({
     queryKey: ['community-cities', locale],
     queryFn: ({ signal }) => getCities(signal),
@@ -83,10 +86,19 @@ function AreaPageForm() {
     enabled: Boolean(city),
   });
   const create = useMutation({
-    mutationFn: createAreaPage,
+    mutationFn: async () =>
+      createAreaPage({
+        kind,
+        area_id: area,
+        name: name.trim(),
+        description,
+        cover_id: cover ? await uploadCommunityCover(cover) : undefined,
+      }),
     onSuccess: () => {
       setName('');
       setDescription('');
+      setCover(undefined);
+      resetCoverInput((value) => value + 1);
       void cache.invalidateQueries({ queryKey: pagesKey });
     },
   });
@@ -96,7 +108,7 @@ function AreaPageForm() {
       spacing={2}
       onSubmit={(event) => {
         event.preventDefault();
-        create.mutate({ kind, area_id: area, name: name.trim(), description });
+        create.mutate();
       }}
     >
       <Typography variant="h6">{t('app.communities.create')}</Typography>
@@ -159,6 +171,18 @@ function AreaPageForm() {
           setDescription(event.target.value);
         }}
       />
+      <FormLabel>
+        {t('app.communities.cover')}{' '}
+        <input
+          key={coverInput}
+          type="file"
+          accept="image/*"
+          disabled={create.isPending}
+          onChange={(event) => {
+            setCover(event.target.files?.[0]);
+          }}
+        />
+      </FormLabel>
       <Button
         type="submit"
         variant="contained"

@@ -15,6 +15,7 @@ from campus.core.student_status import student_exited
 from campus.modules.communities.media import purge_publications
 from campus.modules.identity import Role, User
 from campus.modules.publications import Publication, PublicationVersion
+from tests.test_account_deletion import run_deletion
 from tests.test_complaints import call, complain, decide, reason
 from tests.test_disputes import administrator, grant, moderator, new_student
 from tests.test_event_attendance import event_at
@@ -295,3 +296,59 @@ async def test_permanent_block_promotes_coeditor(
     result = await call(borrower, "GET", f"{PAGES}/{page}")
     assert result.json()["owner_id"] == str(user_id(borrower))
     await post(borrower, page)
+
+
+async def test_anonymization_promotes_only_when_account_is_deleted(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+) -> None:
+    auth.settings = auth.settings.model_copy(
+        update={"account_deletion_delay": timedelta(minutes=1)}
+    )
+    auth.app.state.settings = auth.settings
+    page = await club(owner)
+    assert await member(owner, page, borrower, "editors") == 204
+    requested = await call(owner, "POST", "/api/v1/me/account-deletion")
+    assert requested.status_code == 200, requested.text
+    pending = await call(borrower, "GET", f"{PAGES}/{page}")
+    assert pending.json()["owner_id"] == str(user_id(owner))
+    with time_machine.travel(clock.now() + timedelta(minutes=2), tick=False):
+        assert await run_deletion(auth) == 1
+        inherited = await call(borrower, "GET", f"{PAGES}/{page}")
+        assert inherited.json()["owner_id"] == str(user_id(borrower))
+
+
+async def test_moderator_removal_can_be_appealed(
+    auth: Auth,
+    owner: Account,
+    moderator: Account,
+    administrator: Account,
+) -> None:
+    page = await club(owner)
+    item = await post(owner, page)
+    removed = await call(
+        moderator,
+        "DELETE",
+        f"{PANEL}/posts/{item['id']}",
+        {"reason": "Rules violation"},
+    )
+    assert removed.status_code == 204, removed.text
+    async with auth.app.state.session_factory() as db:
+        record = await db.get_one(Publication, UUID(item["id"]))
+        assert record.status == "deleted"
+        decision_id = str(record.moderation_decision_id)
+    appeal = await call(
+        owner,
+        "POST",
+        "/api/v1/appeals",
+        {"decision_id": decision_id, "reason": "This post follows the rules"},
+    )
+    assert appeal.status_code == 201, appeal.text
+    path = f"/api/v1/admin/appeals/{appeal.json()['id']}/decision"
+    decision = {"outcome": "upheld", "reason": "The post follows the rules"}
+    assert (await call(moderator, "POST", path, decision)).status_code == 403
+    accepted = await call(administrator, "POST", path, decision)
+    assert accepted.status_code == 200, accepted.text
+    restored = await call(owner, "GET", f"{PAGES}/{page}/posts")
+    assert restored.json()["items"][0]["status"] == "published"

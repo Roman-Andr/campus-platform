@@ -107,9 +107,8 @@ class CommunitiesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final pages = ref.watch(_communitiesProvider);
-    final student =
-        ref.watch(myProfileProvider).value?.accountType ==
-        UserOutputAccountType.student;
+    final user = ref.watch(myProfileProvider).value;
+    final student = user?.accountType == UserOutputAccountType.student;
     return Scaffold(
       appBar: AppBar(title: Text(l.communitiesTitle)),
       floatingActionButton: student
@@ -146,13 +145,17 @@ class CommunitiesScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.groups_outlined),
                   title: Text(page.name),
-                  subtitle: Text(switch (page.kind) {
-                    PageKind.club =>
-                      page.frozen ? l.communityFrozen : l.communityClub,
-                    PageKind.dormitory => l.communityDormitory,
-                    PageKind.faculty => l.communityFaculty,
-                    _ => l.communitiesTitle,
-                  }),
+                  subtitle: Text(
+                    page.transferToId != null && page.transferToId == user?.id
+                        ? l.communityTransferPending
+                        : switch (page.kind) {
+                            PageKind.club =>
+                              page.frozen ? l.communityFrozen : l.communityClub,
+                            PageKind.dormitory => l.communityDormitory,
+                            PageKind.faculty => l.communityFaculty,
+                            _ => l.communitiesTitle,
+                          },
+                  ),
                   onTap: () => context.push('$communityPath/${page.id}'),
                 ),
             ],

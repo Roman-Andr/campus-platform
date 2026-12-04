@@ -41,6 +41,8 @@ async def can_edit(session: AsyncSession, page: Page, actor: PermissionContext) 
         return page.owner_id == actor.user_id or (
             await session.get(PageEditor, (page.id, actor.user_id)) is not None
         )
+    if page.kind == PageKind.PERSONAL:
+        return page.owner_id == actor.user_id
     return own_area(page, actor) or has_role(actor, Role.ADMINISTRATOR)
 
 
@@ -90,7 +92,9 @@ def require_club(page: Page) -> None:
 async def assign_editor(
     session: AsyncSession, page: Page, user_id: UUID, settings: Settings
 ) -> None:
-    if user_id == page.owner_id or await session.get(PageEditor, (page.id, user_id)):
+    if user_id == page.owner_id or (
+        await session.get(PageEditor, (page.id, user_id)) is not None
+    ):
         raise ProblemError(CONFLICT)
     editors = await session.scalars(
         select(PageEditor.user_id).where(PageEditor.page_id == page.id)
@@ -105,6 +109,8 @@ async def remove_editor(session: AsyncSession, page: Page, user_id: UUID) -> Non
     if editor is None:
         raise ProblemError(NOT_FOUND)
     await session.delete(editor)
+    if page.transfer_to_id == user_id:
+        page.transfer_to_id = None
 
 
 async def set_owner(
@@ -179,6 +185,7 @@ async def remove_club(session: AsyncSession, page: Page) -> None:
             hide_source=None,
             deleted_at=now,
             pinned_until=None,
+            moderation_decision_id=None,
         )
     )
 

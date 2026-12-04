@@ -258,7 +258,8 @@ export const ru: AppMessages = {
       transfer: 'Передать принудительно',
       confirmDelete: 'Удалить клуб и его публикации?',
       evidence: 'Публикация и прежние версии',
-      confirmPostDelete: 'Удалить публикацию?',
+      postDeleteReason: 'Причина удаления публикации',
+      cover: 'Обложка страницы',
     },
     announcements: {
       title: 'Объявления администрации',

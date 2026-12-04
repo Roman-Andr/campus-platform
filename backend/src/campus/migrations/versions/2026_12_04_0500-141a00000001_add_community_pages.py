@@ -5,6 +5,8 @@ Revises: 137a00000001
 """
 
 from collections.abc import Sequence
+from typing import Any
+from uuid import UUID
 
 import sqlalchemy as sa
 from alembic import op
@@ -20,7 +22,7 @@ FILE_OWNERS = "listing_id, profile_user_id, chat_id, dispute_id"
 CASE_CHECK = "ck_moderation_complaint_case_target_type"
 
 
-def _entity_columns() -> tuple[sa.Column, ...]:
+def _entity_columns() -> tuple[sa.Column[Any], ...]:
     return (
         sa.Column(
             "id", sa.Uuid(), server_default=sa.text("uuidv7()"), primary_key=True
@@ -30,8 +32,16 @@ def _entity_columns() -> tuple[sa.Column, ...]:
     )
 
 
-def _fk(column: str, table: str, **kwargs: bool) -> sa.Column:
-    return sa.Column(column, sa.Uuid(), sa.ForeignKey(f"{table}.id"), **kwargs)
+def _fk(
+    column: str, table: str, *, unique: bool | None = None, primary_key: bool = False
+) -> sa.Column[UUID]:
+    return sa.Column(
+        column,
+        sa.Uuid(),
+        sa.ForeignKey(f"{table}.id"),
+        unique=unique,
+        primary_key=primary_key,
+    )
 
 
 def _replace_check(table: str, name: str, expression: str) -> None:

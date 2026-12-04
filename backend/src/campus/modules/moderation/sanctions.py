@@ -51,6 +51,7 @@ from campus.modules.notifications import notify
 from campus.modules.realtime import disconnect_user
 
 CONTENT_HIDE_ACTION = "moderation.sanction.hide"
+CONTENT_REMOVE_ACTION = "moderation.sanction.remove"
 STAFF = (Role.MODERATOR, Role.ADMINISTRATOR)
 BLOCKED_ALREADY = ProblemType(
     "account_already_blocked", 409, N_("The account already has an active block.")

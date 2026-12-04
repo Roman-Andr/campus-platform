@@ -14,7 +14,7 @@ export function PostEvidence({ id, allowDelete }: { id: string; allowDelete: boo
     retry: false,
   });
   const remove = useMutation({
-    mutationFn: () => moderatePostDelete(id),
+    mutationFn: (reason: string) => moderatePostDelete(id, reason),
     onSuccess: () => void query.refetch(),
   });
   if (query.isPending) return <LinearProgress />;
@@ -56,7 +56,8 @@ export function PostEvidence({ id, allowDelete }: { id: string; allowDelete: boo
           color="error"
           disabled={remove.isPending}
           onClick={() => {
-            if (window.confirm(t('app.communities.confirmPostDelete'))) remove.mutate();
+            const reason = window.prompt(t('app.communities.postDeleteReason'))?.trim();
+            if (reason) remove.mutate(reason);
           }}
         >
           {t('ra.action.delete')}

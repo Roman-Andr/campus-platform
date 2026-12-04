@@ -19011,7 +19011,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['HideInput'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       204: {

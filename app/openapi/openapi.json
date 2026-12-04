@@ -9106,6 +9106,16 @@
             "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideInput"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Successful Response"

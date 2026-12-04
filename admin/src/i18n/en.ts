@@ -258,7 +258,8 @@ export const en = {
       transfer: 'Force transfer',
       confirmDelete: 'Delete this club and its posts?',
       evidence: 'Post and previous versions',
-      confirmPostDelete: 'Delete this post?',
+      postDeleteReason: 'Reason for deleting this post',
+      cover: 'Page cover',
     },
     announcements: {
       title: 'Campus announcements',

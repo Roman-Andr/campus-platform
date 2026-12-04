@@ -4,6 +4,9 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import '../moderation_sanctions/models/hide_input.dart'
+    as models
+    show HideInput;
 import 'models/area_page_input.dart' as models show AreaPageInput;
 import 'models/community_page_list.dart' as models show CommunityPageList;
 import 'models/community_page_output.dart' as models show CommunityPageOutput;
@@ -283,6 +286,7 @@ class PanelCommunityPagesClient {
     CancelToken? cancelToken,
     Options? options,
     required String postId,
+    required models.HideInput body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
       throw ArgumentError('Invalid path segment.');
@@ -291,12 +295,19 @@ class PanelCommunityPagesClient {
       method: "DELETE",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>(
       "/api/v1/admin/community-pages/posts/" + Uri.encodeComponent(postId),
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }

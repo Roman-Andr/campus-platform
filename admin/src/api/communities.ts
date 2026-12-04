@@ -34,5 +34,33 @@ export const transferClub = (id: string, user: string) =>
 export const removeEditor = (id: string, user: string) =>
   write(`${pageUrl(id)}/editors/${encodeURIComponent(user)}`, 'DELETE');
 export const deleteClub = (id: string) => write(pageUrl(id), 'DELETE');
-export const moderatePostDelete = (id: string) =>
-  write(`${root}/posts/${encodeURIComponent(id)}`, 'DELETE');
+export const moderatePostDelete = (id: string, reason: string) =>
+  write(`${root}/posts/${encodeURIComponent(id)}`, 'DELETE', { reason });
+
+export async function uploadCommunityCover(file: File) {
+  const files = config.apiUrl + '/files';
+  const signal = AbortSignal.timeout(120_000);
+  const start = await httpClient(`${files}/photo-uploads`, { method: 'POST', signal });
+  const form = start.json as Schemas['UploadOutput'];
+  const data = new FormData();
+  for (const [name, value] of Object.entries(form.fields)) data.append(name, value);
+  data.append('file', file);
+  const uploaded = await fetch(form.url, {
+    method: 'POST',
+    body: data,
+    credentials: 'omit',
+    signal,
+  });
+  if (!uploaded.ok) throw new Error('Cover upload failed');
+
+  const path = `${files}/${encodeURIComponent(form.file.id)}`;
+  const completed = await httpClient(`${path}/complete`, { method: 'POST', signal });
+  let photo = completed.json as Schemas['FileOutput'];
+  while (photo.status === 'pending' || photo.status === 'processing') {
+    await new Promise((resolve) => window.setTimeout(resolve, 1000));
+    const status = await httpClient(path, { signal });
+    photo = status.json as Schemas['FileOutput'];
+  }
+  if (photo.status !== 'ready') throw new Error('Cover processing failed');
+  return photo.id;
+}

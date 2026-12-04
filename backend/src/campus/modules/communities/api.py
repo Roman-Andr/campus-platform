@@ -43,6 +43,8 @@ from campus.modules.identity import (
     require_roles,
 )
 from campus.modules.listings import ListingStatus, locked
+from campus.modules.moderation import CONTENT_REMOVE_ACTION, HideInput
+from campus.modules.notifications import CONTENT_HIDDEN, notify
 from campus.modules.publications import (
     CONFLICT,
     Page,
@@ -686,17 +688,43 @@ async def read_page_post_evidence(
 @admin_router.delete("/posts/{post_id}", status_code=204)
 async def moderate_page_post_delete(
     post_id: UUID,
+    data: HideInput,
     session: DbSession,
     actor: Permissions,
 ) -> None:
     post = await get_post(session, post_id, lock=True)
+    assert post.author_id is not None  # noqa: S101 - post placement constraint
+    before = {
+        "hide_source": post.hide_source,
+        "moderation_decision_id": post.moderation_decision_id,
+        "pinned_until": post.pinned_until,
+    }
     mark_deleted(post)
-    await record_action(
+    decision = await record_action(
         session,
         actor_id=actor.user_id,
-        action="community.post.moderate_delete",
+        action=CONTENT_REMOVE_ACTION,
         object_type="publication",
         object_id=post.id,
+        participant_ids=[post.author_id],
+        before=before,
+        after={"status": PostStatus.DELETED},
+        reason=data.reason,
+    )
+    post.moderation_decision_id = decision.id
+    notify(
+        session,
+        {post.author_id},
+        "moderation.hidden",
+        {
+            "decision_id": str(decision.id),
+            "target_id": str(post.id),
+            "target_type": "publication",
+            "hidden": True,
+            "reason": data.reason,
+        },
+        message=CONTENT_HIDDEN,
+        event_id=decision.id,
     )
 
 
