@@ -2096,3 +2096,12 @@ msgstr ""
 
 msgid "WAU"
 msgstr ""
+
+msgid "Too many comments. Try again in a minute."
+msgstr ""
+
+msgid "You have a new forum reply."
+msgstr ""
+
+msgid "A moderator removed your forum content."
+msgstr ""

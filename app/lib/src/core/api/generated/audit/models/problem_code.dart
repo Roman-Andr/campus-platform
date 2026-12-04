@@ -54,6 +54,7 @@ enum ProblemCodeValue {
   clientUpdateRequired("client_update_required"),
   clientVersionInvalid("client_version_invalid"),
   clientVersionMissing("client_version_missing"),
+  commentRateLimit("comment_rate_limit"),
   communityConflict("community_conflict"),
   complaintCaseDecided("complaint_case_decided"),
   complaintCaseVersionConflict("complaint_case_version_conflict"),
@@ -439,6 +440,9 @@ sealed class ProblemCode {
   );
   static const clientVersionMissing = ProblemCodeKnown(
     ProblemCodeValue.clientVersionMissing,
+  );
+  static const commentRateLimit = ProblemCodeKnown(
+    ProblemCodeValue.commentRateLimit,
   );
   static const communityConflict = ProblemCodeKnown(
     ProblemCodeValue.communityConflict,
