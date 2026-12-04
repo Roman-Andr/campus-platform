@@ -1,3 +1,4 @@
+import ForumIcon from '@mui/icons-material/Forum';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
@@ -38,6 +39,9 @@ const Menu = () => {
           leftIcon={<GroupsIcon />}
         />
       )}
+      {permissions?.length ? (
+        <RaMenu.Item to="/forum" primaryText="app.forum.title" leftIcon={<ForumIcon />} />
+      ) : null}
       {permissions?.includes('administrator') && (
         <>
           <RaMenu.Item

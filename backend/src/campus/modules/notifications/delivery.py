@@ -69,6 +69,8 @@ NOTIFICATION_TYPES = frozenset(
         "moderation.hidden",
         "event.reminder",
         "return.reminder",
+        "forum.topic_reply",
+        "forum.comment_reply",
     }
 )
 

@@ -13,6 +13,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
 import '../complaints/presentation/complaint_form.dart';
+import '../forum/forum_screens.dart';
 import '../profile/application/my_profile.dart';
 
 const communityPath = '/community-pages';
@@ -127,7 +128,16 @@ class CommunitiesScreen extends ConsumerWidget {
     final user = ref.watch(myProfileProvider).value;
     final student = user?.accountType == UserOutputAccountType.student;
     return Scaffold(
-      appBar: AppBar(title: Text(l.communitiesTitle)),
+      appBar: AppBar(
+        title: Text(l.communitiesTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l.forumTitle,
+            onPressed: () => context.push(forumPath),
+          ),
+        ],
+      ),
       floatingActionButton: student
           ? FloatingActionButton.extended(
               onPressed: () async {

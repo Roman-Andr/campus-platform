@@ -26,12 +26,14 @@ import 'exports.dart'
         DisputesAdminClient,
         EventAttendanceClient,
         EventNoShowsClient,
+        ForumClient,
         ListingsClient,
         LoansClient,
         ModerationCorrespondenceClient,
         NoShowsClient,
         NotificationsClient,
         PanelCommunityPagesClient,
+        PanelForumClient,
         PhotosClient,
         ProfileClient,
         QrClient,
@@ -112,6 +114,7 @@ final class CampusApi {
       clients.EventAttendanceClient(_client);
   late final clients.EventNoShowsClient eventNoShows =
       clients.EventNoShowsClient(_client);
+  late final clients.ForumClient forum = clients.ForumClient(_client);
   late final clients.ListingsClient listings = clients.ListingsClient(_client);
   late final clients.LoansClient loans = clients.LoansClient(_client);
   late final clients.ModerationCorrespondenceClient moderationCorrespondence =
@@ -121,6 +124,9 @@ final class CampusApi {
       clients.NotificationsClient(_client);
   late final clients.PanelCommunityPagesClient panelCommunityPages =
       clients.PanelCommunityPagesClient(_client);
+  late final clients.PanelForumClient panelForum = clients.PanelForumClient(
+    _client,
+  );
   late final clients.PhotosClient photos = clients.PhotosClient(_client);
   late final clients.ProfileClient profile = clients.ProfileClient(_client);
   late final clients.QrClient qr = clients.QrClient(_client);

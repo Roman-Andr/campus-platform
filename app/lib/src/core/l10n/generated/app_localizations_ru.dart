@@ -6711,4 +6711,103 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get communityNoEditableClubs =>
       'У вас нет клубов, где вы можете редактировать публикации.';
+
+  @override
+  String get forumTitle => 'Форум';
+
+  @override
+  String get forumSearch => 'Поиск по обсуждениям';
+
+  @override
+  String get forumEmptySections => 'Нет доступных разделов';
+
+  @override
+  String get forumEmptyTopics => 'Темы не найдены';
+
+  @override
+  String get forumEmptyReplies => 'Пока нет ответов';
+
+  @override
+  String get forumNewTopic => 'Новая тема';
+
+  @override
+  String get forumEditTopic => 'Изменить тему';
+
+  @override
+  String get forumTopicTitle => 'Заголовок темы';
+
+  @override
+  String get forumText => 'Текст';
+
+  @override
+  String get forumReplies => 'Ответы';
+
+  @override
+  String get forumReply => 'Ответить';
+
+  @override
+  String get forumEditReply => 'Изменить ответ';
+
+  @override
+  String get forumSolved => 'Вопрос решён';
+
+  @override
+  String get forumSolve => 'Отметить как решённый';
+
+  @override
+  String get forumUnsolve => 'Снять отметку о решении';
+
+  @override
+  String get forumClosed => 'Закрыта';
+
+  @override
+  String get forumClose => 'Закрыть тему';
+
+  @override
+  String get forumReopen => 'Открыть тему';
+
+  @override
+  String get forumHidden => 'Скрыто модерацией';
+
+  @override
+  String get forumPin => 'Закрепить тему';
+
+  @override
+  String get forumUnpin => 'Открепить тему';
+
+  @override
+  String get forumPinUntil => 'Закрепить до конца дня';
+
+  @override
+  String forumPinUntilDate(String date) {
+    return 'Закреплено до $date';
+  }
+
+  @override
+  String get forumReport => 'Пожаловаться';
+
+  @override
+  String get forumConfirmDelete => 'Удалить эту запись?';
+
+  @override
+  String get forumDeletedReply => 'Комментарий удалён';
+
+  @override
+  String get forumQuoteUnavailable => 'Комментарий недоступен';
+
+  @override
+  String get forumPreviousPage => 'Предыдущая страница';
+
+  @override
+  String get forumNextPage => 'Следующая страница';
+
+  @override
+  String get forumTopicReplyNotification => 'Ответы на ваши темы форума';
+
+  @override
+  String get forumCommentReplyNotification =>
+      'Ответы на ваши комментарии на форуме';
+
+  @override
+  String get complaintTargetComment => 'Комментарий';
 }

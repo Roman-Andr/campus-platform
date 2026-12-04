@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart'
     show BackButton, CallbackShortcuts;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/forum/forum_screens.dart';
 import '../../features/account_deletion/presentation/account_deletion_screen.dart';
 import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/account_restriction/application/account_restriction_check.dart';
@@ -421,6 +422,22 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.skillMatches,
         builder: (context, state) => const SkillMatchesScreen(),
+      ),
+      GoRoute(
+        path: forumPath,
+        builder: (context, state) => const ForumScreen(),
+        routes: [
+          GoRoute(
+            path: 'sections/:id',
+            builder: (context, state) =>
+                ForumSectionScreen(id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'topics/:id',
+            builder: (context, state) =>
+                ForumTopicScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: communityPath,

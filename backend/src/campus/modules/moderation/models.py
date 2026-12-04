@@ -257,6 +257,7 @@ class ComplaintTargetType(StrEnum):
     REVIEW = "review"
     PROFILE = "profile"
     PUBLICATION = "publication"
+    COMMENT = "comment"
 
 
 class ComplaintCaseStatus(StrEnum):
@@ -280,7 +281,7 @@ class HideSource(StrEnum):
     HEADMAN = "headman"
 
 
-TARGET_TYPES_SQL = "'listing','message','review','profile','publication'"
+TARGET_TYPES_SQL = "'listing','message','review','profile','publication','comment'"
 WEIGHT_SCALE = 4
 
 

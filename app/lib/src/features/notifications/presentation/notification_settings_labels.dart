@@ -4,6 +4,8 @@ import '../../../core/l10n/l10n.dart';
 
 String notificationTypeLabel(AppLocalizations l10n, String type) =>
     switch (type) {
+      'forum.topic_reply' => l10n.forumTopicReplyNotification,
+      'forum.comment_reply' => l10n.forumCommentReplyNotification,
       'listing.saved_search' => l10n.notificationTypeSavedSearch,
       'reputation.badge_awarded' => l10n.notificationTypeBadgeAwarded,
       'listing.activity' => l10n.notificationTypeListingActivity,

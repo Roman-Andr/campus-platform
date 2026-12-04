@@ -465,6 +465,11 @@ bool _isImportant(String type) => switch (type) {
         ? l10n.notificationsOpenMeeting
         : l10n.offerOpenListing,
   ),
+  'forum.topic_reply' || 'forum.comment_reply' => (
+    l10n.forumTitle,
+    Icons.forum_outlined,
+    route == null ? null : l10n.forumTitle,
+  ),
   'listing.saved_search' => (
     l10n.savedSearchesTitle,
     Icons.bookmark_border,
