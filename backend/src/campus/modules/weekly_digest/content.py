@@ -99,12 +99,12 @@ async def digest_content(
     return DigestContent(
         events=[
             DigestEntry(id=id_, title=title, at=at)
-            for id_, title, at in (await session.execute(events)).tuples()
+            for id_, title, at in (await session.execute(events))
             if at is not None
         ],
         purchases=[
             DigestEntry(id=id_, title=title, at=at)
-            for id_, title, at in (await session.execute(purchases)).tuples()
+            for id_, title, at in (await session.execute(purchases))
             if at is not None
         ],
         topics=await digest_topics(
@@ -145,6 +145,6 @@ async def digest_topics(
         topics = topics.where(Publication.id.in_(digest.topic_ids))
     return [
         DigestTopic(id=id_, title=title, replies=count)
-        for id_, title, count in (await session.execute(topics)).tuples()
+        for id_, title, count in (await session.execute(topics))
         if title is not None
     ]
