@@ -9,6 +9,7 @@ import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/database/app_database.dart';
+import 'package:campus/src/core/database/offline_snapshot.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/realtime/realtime_failure.dart';
 import 'package:campus/src/core/realtime/realtime_service.dart';
@@ -98,6 +99,10 @@ List<Override> _overrides(
   PhotoImageFactory? photoImageFactory,
   List<Override> overrides,
 ) => [
+  if (!overrides.any(
+    (override) => override.origin == offlineCacheDatabaseProvider,
+  ))
+    offlineCacheDatabaseProvider.overrideWithValue(null),
   listingsCacheProvider.overrideWithValue(cache ?? InMemoryListingsCache()),
   myCacheProvider.overrideWithValue(myCache ?? InMemoryMyCache()),
   if (!overrides.any((override) => override.origin == itemDraftStoreProvider))

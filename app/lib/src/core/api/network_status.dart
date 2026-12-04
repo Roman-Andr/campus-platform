@@ -28,11 +28,13 @@ class NetworkStatus extends _$NetworkStatus {
     ref.listen(networkAvailabilityProvider, (_, next) {
       if (next case AsyncData(:final value)) state = value;
     });
-    return true;
+    return ref.read(networkAvailabilityProvider).value ?? true;
   }
 
   /// A request got a response.
-  void reachable() => state = true;
+  void reachable() {
+    if (ref.read(networkAvailabilityProvider).value != false) state = true;
+  }
 
   /// A request could not connect to the server.
   void unreachable() => state = false;

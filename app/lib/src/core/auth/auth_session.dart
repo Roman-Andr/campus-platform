@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fresh_dio/fresh_dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -25,10 +26,15 @@ const securityExtra = 'openapi.security';
 @Riverpod(keepAlive: true)
 FlutterSecureStorage secureStorage(Ref ref) => campusSecureStorage;
 
+final clearNativeSessionDataProvider = Provider<Future<void> Function()?>(
+  (ref) => null,
+);
+
 @Riverpod(keepAlive: true)
 AuthStorage authStorage(Ref ref) => AuthStorage(
   ref.watch(secureStorageProvider),
   isWeb: kIsWeb,
+  clearSessionData: ref.watch(clearNativeSessionDataProvider),
   onRestrictionChanged: ref.read(accountRestrictionProvider.notifier).update,
 );
 

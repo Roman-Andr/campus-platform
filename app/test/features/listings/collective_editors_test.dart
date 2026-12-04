@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/interceptors.dart'
     show idempotencyKeyHeader;
+import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
@@ -333,6 +334,10 @@ void main() {
       );
 
       offline = false;
+      ProviderScope.containerOf(tester.element(submit))
+          .read(networkStatusProvider.notifier)
+          .reachable();
+      await tester.pumpAndSettle();
       await _tap(tester, submit);
       final saved = _writes(server, _purchasePath).last;
       expect(saved.headers[idempotencyKeyHeader], key);

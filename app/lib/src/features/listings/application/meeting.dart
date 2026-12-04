@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/database/offline_snapshot.dart';
 import '../../../core/l10n/l10n.dart';
 import 'listings.dart';
+import 'my_listings.dart';
 
 /// The meeting of an interaction; null until someone proposes one.
 MeetingOutput? meetingOf(InteractionOutput item) => switch (item.meeting) {
@@ -80,35 +82,55 @@ class MeetingUnavailable implements Exception {
 /// participations first, then the incoming interactions of a listing the
 /// user authors. A direct link to a foreign interaction fails.
 final meetingInteractionProvider = FutureProvider.autoDispose
-    .family<InteractionOutput, (String, String)>((ref, ids) async {
+    .family<InteractionOutput, (String, String)>((ref, ids) {
       final api = ref.watch(campusApiProvider).listings;
-      String? cursor;
-      do {
-        final page = await api.myReservations(cursor: cursor);
-        for (final item in page.items) {
-          if (item.id == ids.$2 && item.listingId == ids.$1) {
-            return asInteraction(item);
-          }
-        }
-        cursor = page.nextPage;
-      } while (cursor != null);
-      try {
-        cursor = null;
-        do {
-          final page = await api.listingInteractions(
-            listingId: ids.$1,
-            cursor: cursor,
-          );
-          for (final item in page.items) {
-            if (item.id == ids.$2) return item;
-          }
-          cursor = page.nextPage;
-        } while (cursor != null);
-      } on Object catch (error) {
-        if (ApiFailure.from(error) case ProblemFailure(status: 403)) {
-          throw const MeetingUnavailable();
-        }
-        rethrow;
-      }
-      throw const MeetingUnavailable();
+      return offlineSnapshot(
+        ref,
+        'interaction/${ids.$1}/${ids.$2}',
+        fetch: () => _findMeetingInteraction(api, ids),
+        decode: InteractionOutput.fromJson,
+        encode: (item) => item.toJson(),
+        fallback: (_) async {
+          final page = await ref.read(myParticipationProvider.future);
+          final item = page.page.items
+              .where((item) => item.id == ids.$2 && item.listingId == ids.$1)
+              .firstOrNull;
+          return item == null ? null : asInteraction(item);
+        },
+      );
     }, retry: listingRetry);
+
+Future<InteractionOutput> _findMeetingInteraction(
+  ListingsClient api,
+  (String, String) ids,
+) async {
+  String? cursor;
+  do {
+    final page = await api.myReservations(cursor: cursor);
+    for (final item in page.items) {
+      if (item.id == ids.$2 && item.listingId == ids.$1) {
+        return asInteraction(item);
+      }
+    }
+    cursor = page.nextPage;
+  } while (cursor != null);
+  try {
+    cursor = null;
+    do {
+      final page = await api.listingInteractions(
+        listingId: ids.$1,
+        cursor: cursor,
+      );
+      for (final item in page.items) {
+        if (item.id == ids.$2) return item;
+      }
+      cursor = page.nextPage;
+    } while (cursor != null);
+  } on Object catch (error) {
+    if (ApiFailure.from(error) case ProblemFailure(status: 403)) {
+      throw const MeetingUnavailable();
+    }
+    rethrow;
+  }
+  throw const MeetingUnavailable();
+}

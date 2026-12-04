@@ -215,7 +215,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
     final entry = waitlist?.value;
     final offered = entry?.status == WaitlistStatus.offered;
     final canStart =
-        canChange &&
+        widget.fresh &&
         canParticipate &&
         !owner &&
         unexpired &&
@@ -254,7 +254,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
         (live && unexpired || participant) &&
         (me.accountType == UserOutputAccountType.student ||
             me.accountType == UserOutputAccountType.employee);
-    final ownerActions = canChange && owner && item.purgedAt == null;
+    final ownerActions = widget.fresh && owner && item.purgedAt == null;
     final ownerList = owner && item.status != ListingStatus.draft;
     final incoming = ownerList
         ? exchange
@@ -286,18 +286,20 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
           style: buttonStyle,
           key: const Key('item-propose-exchange'),
           label: l.itemProposeExchange,
-          onPressed: () => unawaited(
-            showCampusSheet<void>(
-              context: context,
-              builder: (context) => Padding(
-                padding: CampusSpace.section,
-                child: ExchangeOfferForm(
-                  listing: item,
-                  onSent: () => Navigator.of(context).pop(),
+          onPressed: !online
+              ? null
+              : () => unawaited(
+                  showCampusSheet<void>(
+                    context: context,
+                    builder: (context) => Padding(
+                      padding: CampusSpace.section,
+                      child: ExchangeOfferForm(
+                        listing: item,
+                        onSent: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
       if (canRequest)
         BusyAction(
@@ -307,7 +309,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
               : const Key('item-reserve'),
           label: join ? l.waitlistJoin : l.listingReserve,
           busy: _sendingJoin != null,
-          onPressed: () => unawaited(_request(join: join)),
+          onPressed: online ? () => unawaited(_request(join: join)) : null,
         ),
       if (chat)
         Center(

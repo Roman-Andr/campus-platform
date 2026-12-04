@@ -18,6 +18,7 @@ import '../../../core/router/adaptive_panes.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../listings/application/listings.dart';
 import '../../privacy/application/privacy.dart';
@@ -929,7 +930,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               deliveryLabel: switch (delivery) {
                 MessageDelivery.waiting => outgoingFailureMessage(
                   l10n,
-                  outgoing?.failure,
+                  online ? outgoing?.failure : OutgoingChatFailure.network,
                 ),
                 MessageDelivery.sending => l10n.chatMessageSending,
                 MessageDelivery.failed => l10n.chatMessageFailed,
@@ -985,8 +986,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           },
         ),
         notices: [
-          if (!online)
-            InlineNotice(message: l10n.savedCopy, tone: NoticeTone.warning),
+          if (!online) SavedDataNotice(area: 'chat:history/${widget.id}'),
           if (_jumpError case final error?)
             InlineNotice(
               key: const Key('chat-jump-error'),

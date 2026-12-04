@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,6 +60,7 @@ class DriftListingsCache implements ListingsCache {
             owner: owner,
             area: key,
             payload: jsonEncode(page.toJson()),
+            savedAt: Value(clock.now()),
           ),
         );
   }

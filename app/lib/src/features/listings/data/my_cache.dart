@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,6 +38,7 @@ class DriftMyCache implements MyCache {
           owner: owner,
           area: _area(key),
           payload: jsonEncode(page),
+          savedAt: Value(clock.now()),
         ),
       );
 }

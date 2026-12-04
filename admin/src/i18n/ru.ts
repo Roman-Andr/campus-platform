@@ -244,6 +244,8 @@ export const ru: AppMessages = {
     communities: {
       title: 'Страницы сообществ',
       frozen: 'Заморожен',
+      inactive: 'Неактивен',
+      inactiveOnly: 'Только неактивные клубы',
       create: 'Создать страницу области',
       city: 'Город',
       kind: 'Вид страницы',

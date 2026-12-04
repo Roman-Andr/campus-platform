@@ -30,12 +30,10 @@ class CreateHelpScreen extends StatelessWidget {
   final ListingOutput? initial;
 
   @override
-  Widget build(BuildContext context) => initial == null
-      ? ServiceEditorEntry(
-          entry: 'help',
-          builder: (draft) => _HelpEditor(draft: draft),
-        )
-      : _HelpEditor(initial: initial);
+  Widget build(BuildContext context) => ServiceEditorEntry(
+    entry: ['help', ?initial?.id].join('/'),
+    builder: (draft) => _HelpEditor(initial: initial, draft: draft),
+  );
 }
 
 class _HelpEditor extends ConsumerStatefulWidget {
@@ -115,6 +113,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
 
   @override
   Map<String, Object?> draftForm() => {
+    'version': _restored['version'] ?? widget.initial?.version,
     'title': _title.text,
     'description': _description.text,
     'location': _location.text,
@@ -153,7 +152,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
           ListingEdit(
             title: body.title,
             description: body.description,
-            version: initial.version,
+            version: _restored['version'] as int? ?? initial.version,
             pointsDurationMinutes: body.pointsDurationMinutes ?? 0,
             categoryId: body.categoryId,
             helpLocation: body.helpLocation ?? '',
@@ -161,6 +160,7 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
             trustNoUncontestedNoShows: _trust.noShowsChange(initial),
           ),
         );
+        await localDraft?.discard();
       } else if (localDraft case final draft?) {
         await draft.publish(
           form: draftForm(),
@@ -242,7 +242,9 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
       );
     }
 
+    observeServiceDraft();
     return ListingEditorFrame(
+      onDraftChanged: observeServiceDraft,
       form: _form,
       title: editing ? l.itemEditorEdit : l.helpCreateTitle,
       busy: busy || pending != null,

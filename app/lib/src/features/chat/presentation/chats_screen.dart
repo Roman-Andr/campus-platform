@@ -14,6 +14,7 @@ import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/router/campus_shortcuts.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/chat_access.dart';
 import '../application/chats.dart';
@@ -172,10 +173,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           tone: NoticeTone.error,
           action: TextButton(onPressed: _refresh, child: Text(l10n.errorRetry)),
         ),
-        _ when !online && items.isNotEmpty => InlineNotice(
-          key: const Key('chats-offline-cache'),
-          message: l10n.savedCopy,
-          tone: NoticeTone.warning,
+        _ when !online && items.isNotEmpty => const SavedDataNotice(
+          key: Key('chats-offline-cache'),
+          area: 'chat:dialogs',
         ),
         _ => null,
       };

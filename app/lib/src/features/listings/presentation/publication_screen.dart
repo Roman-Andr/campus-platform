@@ -236,8 +236,10 @@ class _CreatePublicationScreenState
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(const Duration(days: 365));
+    observeDraft();
     return ListingEditorFrame(
       key: draftFormKey,
+      onDraftChanged: observeDraft,
       loadingDraft: !draftLoaded,
       saveDraft: saveLocalDraft,
       title: editing ? l.feedEditPublication : l.feedCreatePublication,

@@ -40,8 +40,8 @@ class PlaceOutput implements ProfileDetailsOutputDormitory {
 sealed class ProfileDetailsOutputDormitory {
   factory ProfileDetailsOutputDormitory.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches223(json)) "PlaceOutput",
-      if (_matches227(json)) "Null",
+      if (_matches225(json)) "PlaceOutput",
+      if (_matches229(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -67,17 +67,17 @@ class ProfileDetailsOutputDormitoryNull
   Object? toJson() => value;
 }
 
-bool _matches223(Object? value) => (_matches224(value));
-bool _matches224(Object? value) =>
+bool _matches225(Object? value) => (_matches226(value));
+bool _matches226(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("name")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches225(value["id"])) &&
+        _matches227(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("name") ||
-        _matches226(value["name"])) &&
+        _matches228(value["name"])) &&
     ((value is Map<String, Object?>));
-bool _matches225(Object? value) => ((value is String));
-bool _matches226(Object? value) => ((value is String));
-bool _matches227(Object? value) => ((value == null));
+bool _matches227(Object? value) => ((value is String));
+bool _matches228(Object? value) => ((value is String));
+bool _matches229(Object? value) => ((value == null));

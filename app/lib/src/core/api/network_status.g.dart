@@ -95,7 +95,7 @@ final class NetworkStatusProvider
   }
 }
 
-String _$networkStatusHash() => r'fa7005bdb65533f3ac316a1eaa657c8102cdfed2';
+String _$networkStatusHash() => r'f43931df3c12dae30942c53465def34e376f62b0';
 
 /// Whether the app is online (ТЗ п. 5.1.5: the offline state is shown).
 ///

@@ -76,7 +76,7 @@ final class MyWaitlistEntryProvider
   }
 }
 
-String _$myWaitlistEntryHash() => r'2e3e8134283eeda1586f097b856f9b2c7ee3a14e';
+String _$myWaitlistEntryHash() => r'179e388c85cc4d6f8a19f3c4afaf770da9dc8d6b';
 
 /// The user's own active entry in the queue of [listingId]; null outside it.
 ///

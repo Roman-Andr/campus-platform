@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/api/network_status.dart';
 import '../../../../core/design_system/components/components.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
@@ -9,7 +11,7 @@ import '../../../../core/widgets/city_date_time_picker.dart';
 
 /// The editor owns transient UI state. The screen supplies valid actions and
 /// retains the draft and the version it was based on.
-class ListingEditorFrame extends StatefulWidget {
+class ListingEditorFrame extends ConsumerStatefulWidget {
   const ListingEditorFrame({
     required this.title,
     required this.submitLabel,
@@ -22,6 +24,7 @@ class ListingEditorFrame extends StatefulWidget {
     this.isVersionConflict,
     this.reviewVersion,
     this.saveDraft,
+    this.onDraftChanged,
     this.loadingDraft = false,
     super.key,
   });
@@ -31,6 +34,7 @@ class ListingEditorFrame extends StatefulWidget {
   final List<Widget> sections;
   final Future<void> Function() save;
   final Future<void> Function()? saveDraft;
+  final VoidCallback? onDraftChanged;
   final String Function(AppLocalizations, Object) failureMessage;
   final bool enabled;
   final bool loadingDraft;
@@ -40,10 +44,10 @@ class ListingEditorFrame extends StatefulWidget {
   final Future<bool> Function()? reviewVersion;
 
   @override
-  State<ListingEditorFrame> createState() => _ListingEditorFrameState();
+  ConsumerState<ListingEditorFrame> createState() => _ListingEditorFrameState();
 }
 
-class _ListingEditorFrameState extends State<ListingEditorFrame> {
+class _ListingEditorFrameState extends ConsumerState<ListingEditorFrame> {
   final _form = GlobalKey<FormState>();
   final _notice = GlobalKey();
   bool _saving = false;
@@ -110,7 +114,13 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
   }
 
   Future<void> _submit() async {
-    if (_saving || _savingDraft || _stale || !_validate()) return;
+    if (_saving ||
+        _savingDraft ||
+        _stale ||
+        !ref.read(networkStatusProvider) ||
+        !_validate()) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
@@ -162,12 +172,14 @@ class _ListingEditorFrameState extends State<ListingEditorFrame> {
     final l = context.l10n;
     final enabled =
         widget.enabled &&
+        ref.watch(networkStatusProvider) &&
         !widget.loadingDraft &&
         !_saving &&
         !_savingDraft &&
         !_stale;
     return Form(
       key: _form,
+      onChanged: widget.onDraftChanged,
       child: EditorScaffold(
         title: widget.title,
         titleInBody: true,

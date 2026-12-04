@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart' show DioException;
 import 'package:dio_smart_retry/dio_smart_retry.dart' show RequestOptionsX;
@@ -24,6 +25,7 @@ import '../data/item_draft_store.dart';
 import '../domain/event.dart';
 import '../domain/food.dart';
 import '../domain/loan.dart';
+import 'components/draft_autosave.dart';
 import 'components/food_publication_fields.dart';
 import 'components/item_editor_fields.dart';
 import 'components/listing_editor_binding.dart';
@@ -47,10 +49,9 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final draftProvider = itemDraftSessionProvider((widget.kind, _route));
-    final session = widget.initial == null
-        ? ref.watch(draftProvider)
-        : const AsyncData<(String, ItemDraft?)?>(null);
+    final entry = [widget.kind, ?widget.initial?.id].join('/');
+    final draftProvider = itemDraftSessionProvider((entry, _route));
+    final session = ref.watch(draftProvider);
     return session.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -94,6 +95,7 @@ class _ItemEditor extends ConsumerStatefulWidget {
   final ItemDraft? local;
   final ListingOutput? initial;
   final String initialKind;
+  String get entry => [initialKind, ?initial?.id].join('/');
 
   @override
   ConsumerState<_ItemEditor> createState() => _ItemEditorState();
@@ -164,7 +166,30 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
   bool get _committed => _submission.listingCommitted;
   bool get _locked => _saving || _committed || _attempt != null;
 
+  final _autosave = DraftAutosave<(String, List<ItemDraftPhoto>)>(
+    (a, b) => a.$1 == b.$1 && listEquals(a.$2, b.$2),
+  );
+
+  void _observeDraft() {
+    final owner = widget.owner;
+    if (owner == null || _locked || _picking || _confirmingLeave) return;
+    final store = ref.read(itemDraftStoreProvider);
+    final form = _formSnapshot();
+    final photos = [
+      for (final photo in ref.read(listingPhotoDraftProvider))
+        if (photo.bytes case final bytes?) (name: photo.name, bytes: bytes),
+    ];
+    _autosave.observe(
+      (jsonEncode(form), photos),
+      () => store.save(owner, widget.entry, ItemDraft(form, photos)),
+      () {
+        if (mounted) setState(() => _localError = true);
+      },
+    );
+  }
+
   Map<String, Object?> _formSnapshot() => {
+    'version': _restored['version'] ?? widget.initial?.version,
     'title': _title.text,
     'description': _description.text,
     'exchangeTerms': _exchangeTerms.text,
@@ -189,9 +214,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     ]);
     final store = ref.read(itemDraftStoreProvider);
     if (includePhotos) {
-      await store.save(widget.owner!, widget.initialKind, draft);
+      await store.save(widget.owner!, widget.entry, draft);
     } else {
-      await store.updateForm(widget.owner!, widget.initialKind, draft);
+      await store.updateForm(widget.owner!, widget.entry, draft);
     }
     _savedForm = form;
     _savedPhotoKeys = photos.map((slot) => slot.key).toList();
@@ -243,7 +268,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       try {
         await ref
             .read(itemDraftStoreProvider)
-            .remove(widget.owner!, widget.initialKind);
+            .remove(widget.owner!, widget.entry);
         if (mounted) _close();
       } catch (_) {
         if (mounted) setState(() => _localError = true);
@@ -261,8 +286,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       // Request identity belongs to the checkpoint, not to form edits.
       return _picking ||
           !mapEquals(
-            {...saved}..remove('attempt'),
-            current..remove('attempt'),
+            {...saved}
+              ..removeWhere((key, _) => key == 'attempt' || key == 'version'),
+            current
+              ..removeWhere((key, _) => key == 'attempt' || key == 'version'),
           ) ||
           !listEquals(photos.map((slot) => slot.key).toList(), _savedPhotoKeys);
     }
@@ -414,7 +441,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                 : null,
             draft: draft,
           );
-      if (durable && !_committed && _attempt == null) {
+      if (durable &&
+          widget.initial == null &&
+          !_committed &&
+          _attempt == null) {
         _attempt = ItemCreateAttempt.start(fields);
         try {
           await _checkpoint(includePhotos: false);
@@ -438,6 +468,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
             widget.local?.form['listingId'] != null ||
             !listEquals(_originalPhotoIds, photoIds),
         createKey: _attempt?.key,
+        initialVersion: _restored['version'] as int?,
         checkpointListing: durable
             ? () async {
                 if (!mounted) throw StateError('Editor closed during save');
@@ -449,7 +480,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       if (durable) {
         await ref
             .read(itemDraftStoreProvider)
-            .remove(widget.owner!, widget.initialKind);
+            .remove(widget.owner!, widget.entry);
       }
       if (!mounted) return;
       refreshListings(ref);
@@ -712,6 +743,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     final audience = _effectiveAudience(profile);
     final error = _error;
 
+    _observeDraft();
     return PopScope(
       canPop: !_saving && !_dirty(photos),
       onPopInvokedWithResult: (didPop, _) {
@@ -719,7 +751,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       },
       child: Form(
         key: _form,
-        onChanged: () => setState(() {}),
+        onChanged: () {
+          _observeDraft();
+          setState(() {});
+        },
         child: EditorScaffold(
           title: switch (initial?.status) {
             null => l.itemEditorNew,

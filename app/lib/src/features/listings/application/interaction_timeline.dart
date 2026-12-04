@@ -1,6 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
+import '../../../core/database/offline_snapshot.dart';
 import 'listings.dart';
 
 part 'interaction_timeline.g.dart';
@@ -22,8 +24,17 @@ class InteractionTimeline extends _$InteractionTimeline {
 
   @override
   Future<TimelinePage> build(String listingId, String interactionId) async {
-    final page = await _fetch(null);
-    return TimelinePage(page.items, page.nextPage);
+    final page = await offlineSnapshot(
+      ref,
+      'timeline/$listingId/$interactionId',
+      fetch: () => _fetch(null),
+      decode: PageEventOutput.fromJson,
+      encode: (page) => page.toJson(),
+    );
+    return TimelinePage(
+      page.items,
+      ref.read(networkStatusProvider) ? page.nextPage : null,
+    );
   }
 
   Future<PageEventOutput> _fetch(String? cursor) => ref
@@ -38,7 +49,12 @@ class InteractionTimeline extends _$InteractionTimeline {
   /// Appends the next page; errors are left to the caller to show.
   Future<void> more() async {
     final previous = state.value;
-    if (_loading || previous == null || previous.nextPage == null) return;
+    if (_loading ||
+        !ref.read(networkStatusProvider) ||
+        previous == null ||
+        previous.nextPage == null) {
+      return;
+    }
     _loading = true;
     try {
       final page = await _fetch(previous.nextPage);
