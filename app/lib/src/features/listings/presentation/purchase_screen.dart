@@ -895,7 +895,7 @@ class _PurchaseOwnShare extends ConsumerWidget {
               key: ValueKey('purchase-change-${share.id}-${share.units}'),
               listing: listing,
               share: share,
-              enabled: fresh,
+              enabled: fresh && ref.watch(networkStatusProvider),
             ),
             ListingAction(
               label: l.purchaseShareLeave,
@@ -1269,10 +1269,7 @@ class PurchaseCompositionSection extends ConsumerWidget {
             PurchasePaymentSetup(
               listing: item,
               composition: composition,
-              fresh:
-                  ref.watch(networkStatusProvider) &&
-                  fresh &&
-                  compositionState is AsyncData,
+              fresh: fresh && compositionState is AsyncData,
             ),
           ListingDetailCard(
             children: [

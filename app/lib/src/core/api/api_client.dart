@@ -110,8 +110,12 @@ Dio apiDio(Ref ref) {
                   path.startsWith('/api/v1/resources/') ||
                   path.startsWith('/api/v1/me/resource-bookings/')) &&
               !path.endsWith('/qr/offline');
-          if ((onlineMutation || assistant) &&
-              !ref.read(networkStatusProvider)) {
+          // Explicit retries can check an unreachable API while the device
+          // still has a network. Ordinary actions use the screen's status.
+          final disconnected =
+              ref.read(networkAvailabilityProvider).value == false;
+          if (onlineMutation && disconnected ||
+              assistant && !ref.read(networkStatusProvider)) {
             handler.reject(
               DioException(
                 requestOptions: request,

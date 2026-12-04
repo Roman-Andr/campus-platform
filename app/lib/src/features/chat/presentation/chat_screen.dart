@@ -929,7 +929,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               deliveryLabel: switch (delivery) {
                 MessageDelivery.waiting => outgoingFailureMessage(
                   l10n,
-                  outgoing?.failure,
+                  online ? outgoing?.failure : OutgoingChatFailure.network,
                 ),
                 MessageDelivery.sending => l10n.chatMessageSending,
                 MessageDelivery.failed => l10n.chatMessageFailed,

@@ -103,7 +103,7 @@ final class ApiDioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$apiDioHash() => r'861af412141cefa820cbd5da554d440f588f010f';
+String _$apiDioHash() => r'68d93f6e74eb54db38fc5befee67d6c9457bcfce';
 
 /// Client without authentication: refreshes tokens and repeats the
 /// request that the expired access token failed.
