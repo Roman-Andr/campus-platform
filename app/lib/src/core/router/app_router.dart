@@ -258,7 +258,8 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/event/new',
-        builder: (context, state) => const EventCreateRoute(),
+        builder: (context, state) =>
+            EventCreateRoute(clubPageId: state.uri.queryParameters['club']),
       ),
       GoRoute(
         path: '/ride/new',

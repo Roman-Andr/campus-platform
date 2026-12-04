@@ -180,7 +180,7 @@ from campus.modules.listings.service import (
 )
 from campus.modules.notifications import notify
 from campus.modules.publications import Page as CommunityPage
-from campus.modules.publications import PageKind, Publication
+from campus.modules.publications import PageKind, Publication, require_club_editor
 from campus.modules.university import AccountType, City, Dormitory, Faculty
 
 router = api_router(
@@ -3361,6 +3361,8 @@ async def publish_listing(
     await check_publish_access(
         session, user, Visibility(listing.visibility), Audience(listing.audience)
     )
+    if listing.club_page_id is not None:
+        await require_club_editor(session, listing.club_page_id, user.id)
     settings: Settings = request.app.state.settings
     await check_category(session, listing.category_id, kind=listing.kind)
     if not listing.is_document_notice:

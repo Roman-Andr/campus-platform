@@ -141,6 +141,7 @@ export const en = {
         message: 'Message',
         review: 'Review',
         profile: 'Profile',
+        publication: 'Community post',
         no_show: 'No-show',
         not_returned: 'Item not returned',
         points: 'Points amount',

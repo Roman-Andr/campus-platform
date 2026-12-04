@@ -331,6 +331,16 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                   onPressed: _saving ? null : _post,
                   child: Text(l.communityNewPost),
                 ),
+              if (page.canPublish && page.kind == PageKind.club)
+                TextButton(
+                  onPressed: () => context.push(
+                    Uri(
+                      path: '/event/new',
+                      queryParameters: {'club': id},
+                    ).toString(),
+                  ),
+                  child: Text(l.communityClubEvent),
+                ),
               if (owner && page.kind == PageKind.club) ...[
                 TextButton(
                   onPressed: _saving ? null : () => member(false),

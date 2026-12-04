@@ -195,7 +195,11 @@ function ClubTools({ club, administrator }: { club: Community; administrator: bo
         </Typography>
       )}
       {editors.data?.items.map((editor) => (
-        <Stack key={editor.id} direction="row" alignItems="center" justifyContent="space-between">
+        <Stack
+          key={editor.id}
+          direction="row"
+          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <Typography>{editor.name}</Typography>
           <Button
             color="error"

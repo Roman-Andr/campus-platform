@@ -17,10 +17,12 @@ from campus.modules.identity import Role, User
 from campus.modules.publications import Publication, PublicationVersion
 from tests.test_complaints import call, complain, decide, reason
 from tests.test_disputes import administrator, grant, moderator, new_student
+from tests.test_event_attendance import event_at
 from tests.test_identity import Auth
 from tests.test_listings import auth, borrower, owner, places, staff
 from tests.test_profile import Account, Places
 from tests.test_qr import user_id
+from tests.test_sanctions import block_account
 
 __all__ = [
     "administrator",
@@ -253,3 +255,43 @@ async def test_reports_hide_and_restore_page_posts(
     assert result.status_code == 200, result.text
     restored = await call(borrower, "GET", f"{PAGES}/{page}/posts")
     assert restored.json()["items"][0]["status"] == "published"
+
+
+async def test_listing_tags_keep_editor_attribution(
+    owner: Account, borrower: Account
+) -> None:
+    page = await club(owner)
+    assert await member(owner, page, borrower, "editors") == 204
+    start = clock.now() + timedelta(hours=2)
+    event = await event_at(
+        borrower, start, start + timedelta(hours=1), club_page_id=page
+    )
+    assert event["club_page_id"] == page
+    assert event["author_id"] == str(user_id(borrower))
+    listing_id = event["id"]
+    feed = await call(owner, "GET", f"/api/v1/listings?club_page_id={page}")
+    assert [item["id"] for item in feed.json()["items"]] == [listing_id]
+    tag_path = f"{PAGES}/{page}/listing-tag"
+    assert (
+        await call(owner, "PUT", tag_path, {"listing_id": listing_id})
+    ).status_code == 403
+    detach = await call(
+        borrower, "PUT", tag_path, {"listing_id": listing_id, "tagged": False}
+    )
+    assert detach.status_code == 204
+    assert (await call(owner, "GET", f"/api/v1/listings?club_page_id={page}")).json()[
+        "items"
+    ] == []
+
+
+async def test_permanent_block_promotes_coeditor(
+    owner: Account,
+    borrower: Account,
+    moderator: Account,
+) -> None:
+    page = await club(owner)
+    assert await member(owner, page, borrower, "editors") == 204
+    await block_account(moderator, owner)
+    result = await call(borrower, "GET", f"{PAGES}/{page}")
+    assert result.json()["owner_id"] == str(user_id(borrower))
+    await post(borrower, page)

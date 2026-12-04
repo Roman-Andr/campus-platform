@@ -11449,6 +11449,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Публикация сообщества'**
   String get complaintTargetPublication;
+
+  /// Create a tagged club event.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать мероприятие клуба'**
+  String get communityClubEvent;
+
+  /// Empty editable club list.
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас нет клубов, где вы можете редактировать публикации.'**
+  String get communityNoEditableClubs;
 }
 
 class _AppLocalizationsDelegate

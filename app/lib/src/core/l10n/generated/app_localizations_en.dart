@@ -6557,4 +6557,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get complaintTargetPublication => 'Community post';
+
+  @override
+  String get communityClubEvent => 'Publish a club event';
+
+  @override
+  String get communityNoEditableClubs => 'You have no clubs you can edit.';
 }

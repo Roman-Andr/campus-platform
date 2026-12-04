@@ -4038,5 +4038,7 @@
   "communityPostBody": "Post text",
   "communityClubTag": "Club tag",
   "communityNoClubTag": "No club tag",
-  "complaintTargetPublication": "Community post"
+  "complaintTargetPublication": "Community post",
+  "communityClubEvent": "Publish a club event",
+  "communityNoEditableClubs": "You have no clubs you can edit."
 }

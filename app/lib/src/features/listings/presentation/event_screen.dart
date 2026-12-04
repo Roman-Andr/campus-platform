@@ -51,9 +51,15 @@ String eventFailureMessage(AppLocalizations l, Object error) =>
 /// only the schedule, location and capacity afterwards, so the form keeps the
 /// remaining fields read-only.
 class CreateEventScreen extends ConsumerStatefulWidget {
-  const CreateEventScreen({this.initial, this.ride = false, super.key});
+  const CreateEventScreen({
+    this.initial,
+    this.ride = false,
+    this.clubPageId,
+    super.key,
+  });
 
   final bool ride;
+  final String? clubPageId;
 
   /// The event to edit; `null` when creating a new one.
   final ListingOutput? initial;
@@ -63,14 +69,15 @@ class CreateEventScreen extends ConsumerStatefulWidget {
 }
 
 class EventCreateRoute extends StatelessWidget {
-  const EventCreateRoute({this.ride = false, super.key});
+  const EventCreateRoute({this.ride = false, this.clubPageId, super.key});
 
   final bool ride;
+  final String? clubPageId;
 
   @override
   Widget build(BuildContext context) => ProviderScope(
     overrides: [listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new)],
-    child: CreateEventScreen(ride: ride),
+    child: CreateEventScreen(ride: ride, clubPageId: clubPageId),
   );
 }
 
@@ -91,7 +98,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
   final _draftScope = ListingDraftScope();
   int? _draftVersion;
   bool _pickingPhotos = false;
-  String? _clubPageId;
+  late String? _clubPageId = widget.clubPageId;
 
   @override
   Map<String, Object?> snapshotDraft() => {
@@ -131,7 +138,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       _draftScope.restore(draft['area'] as String?);
       audience = draft.audience ?? audience;
       categoryId = draft['categoryId'] as String?;
-      _clubPageId = draft['clubPageId'] as String?;
+      _clubPageId = widget.clubPageId ?? draft['clubPageId'] as String?;
     }
     location.text = draft.text('location');
     destination.text = draft.text('destination');
@@ -554,11 +561,14 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
               ],
             ),
           ),
-        if (!editing) const SizedBox(height: CampusSpace.sm),
-        if (!editing)
+        if (!editing && (widget.clubPageId != null || _clubPageId != null))
           Consumer(
             builder: (context, ref, _) {
               final clubs = ref.watch(editableClubsProvider);
+              if (clubs.isLoading) return const LinearProgressIndicator();
+              if (clubs.hasError) {
+                return Text(apiFailureMessage(l, clubs.error!));
+              }
               final items = clubs.value ?? [];
               if (items.isEmpty && _clubPageId == null) {
                 return const SizedBox.shrink();

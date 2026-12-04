@@ -110,7 +110,7 @@ async def purge_publications(session: AsyncSession, settings: Settings) -> int:
             )
         )
         remove = post.deleted_at is not None and post.deleted_at <= cutoff
-        kept_ids = set()
+        kept_ids: set[UUID] = set()
         if not remove:
             kept_ids.update(post.photo_ids)
             versions = await session.scalars(

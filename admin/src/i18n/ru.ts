@@ -141,6 +141,7 @@ export const ru: AppMessages = {
         message: 'Сообщение',
         review: 'Отзыв',
         profile: 'Профиль',
+        publication: 'Публикация сообщества',
         no_show: 'Неявка',
         not_returned: 'Вещь не возвращена',
         points: 'Сумма баллов',

@@ -6557,4 +6557,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get complaintTargetPublication => 'Публикация сообщества';
+
+  @override
+  String get communityClubEvent => 'Опубликовать мероприятие клуба';
+
+  @override
+  String get communityNoEditableClubs =>
+      'У вас нет клубов, где вы можете редактировать публикации.';
 }

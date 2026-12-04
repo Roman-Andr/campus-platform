@@ -51,6 +51,7 @@ from campus.modules.publications import (
     PostHideSource,
     PostStatus,
     PublicationVersion,
+    require_club_editor,
 )
 from campus.modules.publications import Publication as Post
 from campus.modules.university import Dormitory, Faculty
@@ -356,6 +357,12 @@ async def list_club_editors(
     )
 
 
+def require_club_owner(page: Page, actor: Permissions) -> None:
+    require_club(page)
+    if page.owner_id != actor.user_id:
+        raise ProblemError(FORBIDDEN)
+
+
 @router.post("/{page_id}/editors", status_code=204)
 async def add_club_editor(
     page_id: UUID,
@@ -364,11 +371,10 @@ async def add_club_editor(
     actor: Permissions,
     settings: CommunitySettings,
 ) -> None:
+    require_club_owner(await get_page(session, page_id), actor)
     await lock_candidate(session, data.user_id)
     page = await get_page(session, page_id, lock=True)
-    require_club(page)
-    if page.owner_id != actor.user_id:
-        raise ProblemError(FORBIDDEN)
+    require_club_owner(page, actor)
     await assign_editor(session, page, data.user_id, settings)
 
 
@@ -380,9 +386,7 @@ async def delete_club_editor(
     actor: Permissions,
 ) -> None:
     page = await get_page(session, page_id, lock=True)
-    require_club(page)
-    if page.owner_id != actor.user_id:
-        raise ProblemError(FORBIDDEN)
+    require_club_owner(page, actor)
     await remove_editor(session, page, user_id)
 
 
@@ -413,11 +417,10 @@ async def offer_club_transfer(
     session: DbSession,
     actor: Permissions,
 ) -> None:
+    require_club_owner(await get_page(session, page_id), actor)
     await lock_candidate(session, data.user_id)
     page = await get_page(session, page_id, lock=True)
-    require_club(page)
-    if page.owner_id != actor.user_id:
-        raise ProblemError(FORBIDDEN)
+    require_club_owner(page, actor)
     if page.owner_id == data.user_id:
         raise ProblemError(CONFLICT)
     page.transfer_to_id = data.user_id
@@ -706,18 +709,11 @@ async def set_club_listing_tag(
 ) -> None:
     listing = await locked(session, data.listing_id)
     actor.require_author(listing.author_id)
-    page = await get_page(session, page_id, lock=True)
-    require_club(page)
     if not data.tagged:
-        if listing.club_page_id == page.id:
+        if listing.club_page_id == page_id:
             listing.club_page_id = None
         return
-    if (
-        page.frozen
-        or listing.kind == "publication"
-        or listing.status == ListingStatus.HIDDEN
-    ):
+    if listing.kind == "publication" or listing.status == ListingStatus.HIDDEN:
         raise ProblemError(CONFLICT)
-    if not await can_edit(session, page, actor):
-        raise ProblemError(FORBIDDEN)
-    listing.club_page_id = page.id
+    await require_club_editor(session, page_id, actor.user_id)
+    listing.club_page_id = page_id

@@ -6179,5 +6179,9 @@
   "communityNoClubTag": "Без отметки клуба",
   "@communityNoClubTag": {"description": "communityNoClubTag"},
   "complaintTargetPublication": "Публикация сообщества",
-  "@complaintTargetPublication": {"description": "complaintTargetPublication"}
+  "@complaintTargetPublication": {"description": "complaintTargetPublication"},
+  "communityClubEvent": "Опубликовать мероприятие клуба",
+  "@communityClubEvent": {"description": "Create a tagged club event."},
+  "communityNoEditableClubs": "У вас нет клубов, где вы можете редактировать публикации.",
+  "@communityNoEditableClubs": {"description": "Empty editable club list."}
 }

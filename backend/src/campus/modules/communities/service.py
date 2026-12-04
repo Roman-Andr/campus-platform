@@ -4,6 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import ColumnElement
 
 from campus.core import clock
 from campus.core.audit import record_action
@@ -52,7 +53,7 @@ async def get_page(session: AsyncSession, page_id: UUID, *, lock: bool = False) 
     return page
 
 
-def eligible_students():
+def eligible_students() -> tuple[ColumnElement[bool], ...]:
     permanent_block = (
         select(AccountBlock.id)
         .where(

@@ -15,7 +15,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/router/campus_shortcuts.dart';
 import '../../affiliations/domain/affiliation.dart';
-import '../../communities/community_screens.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/domain/feed.dart';
@@ -216,12 +215,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
-          if (!widget.items)
-            IconButton(
-              icon: const Icon(Icons.groups_outlined),
-              tooltip: l.communitiesTitle,
-              onPressed: () => context.push(communityPath),
-            ),
           const NotificationsButton(),
           IconButton(
             key: const Key('home-favorites'),
