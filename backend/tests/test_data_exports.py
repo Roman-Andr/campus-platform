@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus import modules
 from campus.core import clock
-from campus.core.data_export import archive_model
+from campus.core.data_export import archive_model, build_archive
 from campus.core.db import create_session_factory
 from campus.core.mail import MAIL_TOPIC
 from campus.core.outbox import OutboxMessage
@@ -143,6 +143,30 @@ async def _seed_sections(owner: Account, borrower: Account) -> tuple[str, str]:
         )
     await db.commit()
     return listing["id"], interaction
+
+
+async def test_saved_search_export_contains_only_owner_data(
+    owner: Account, borrower: Account
+) -> None:
+    prefix = "x" * 110
+    saved = await call(
+        owner,
+        "POST",
+        "/saved-searches",
+        {"name": f"{prefix} b@c.de", "filters": {"q": "bike"}},
+    )
+    assert saved.status_code == 201, saved.text
+    other_search = await call(
+        borrower,
+        "POST",
+        "/saved-searches",
+        {"name": "Other participant search", "filters": {}},
+    )
+    assert other_search.status_code == 201, other_search.text
+    archive = json.loads(await build_archive(owner.auth.db, uid(owner), {EMAIL}))
+    assert archive["saved_searches"] == [
+        {**saved.json(), "name": f"{prefix} [redacted]"}
+    ]
 
 
 async def test_sections_and_expiry(
