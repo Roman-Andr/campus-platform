@@ -5,6 +5,7 @@ import json
 import re
 import secrets
 import sys
+from datetime import timedelta
 from uuid import UUID, uuid4
 
 import pyotp
@@ -134,18 +135,31 @@ async def seed_web(db):
     author = await db.get(identity.User, author_id)
     title = f"Campus notebook {author_id.hex[:8]}"
     message = f"Hello from Campus {author_id.hex[:8]}"
-    db.add(
-        Listing(
-            author_id=author_id,
-            city_id=author.city_id,
-            kind="giveaway",
-            title=title,
-            description="A notebook for the next semester.",
-            visibility="city",
-            expires_at=clock.now() + SETTINGS.listing_lifetime,
-            item=Item(mode="giveaway"),
-        )
+    listing = Listing(
+        author_id=author_id,
+        city_id=author.city_id,
+        kind="giveaway",
+        title=title,
+        description="A notebook for the next semester.",
+        visibility="city",
+        expires_at=clock.now() + SETTINGS.listing_lifetime,
+        item=Item(mode="giveaway"),
     )
+    starts = clock.now() + timedelta(days=1)
+    event = Listing(
+        author_id=author_id,
+        city_id=author.city_id,
+        kind="event",
+        title=f"Campus concert {author_id.hex[:8]}",
+        description="Music at the student centre.",
+        visibility="city",
+        event_starts_at=starts,
+        event_ends_at=starts + timedelta(hours=1),
+        event_location="Student centre",
+        event_capacity=30,
+        event_attendance_mode="self",
+    )
+    db.add_all([listing, event])
     await db.flush()
     chat, _ = await create_personal_chat(
         db, creator_id=viewer_id, recipient_id=author_id
@@ -177,6 +191,8 @@ async def seed_web(db):
         "notification": {"id": str(notification_id), "sequence": 1},
         "email": fixture["accounts"][0]["email"],
         "listing": title,
+        "listing_id": str(listing.id),
+        "event_id": str(event.id),
         "chat": str(chat.id),
         "message": message,
     }

@@ -423,6 +423,8 @@ export 'points/models/points_operation_output.dart';
 export 'points/points_client.dart';
 export 'profile/models/area_privacy.dart';
 export 'profile/models/area_privacy_policy.dart';
+export 'profile/models/badge_output.dart';
+export 'profile/models/badge_progress_output.dart';
 export 'profile/models/block_input.dart';
 export 'profile/models/blocked_user_output.dart';
 export 'profile/models/blocked_user_output_account_type.dart';

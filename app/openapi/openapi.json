@@ -48957,6 +48957,74 @@
         ],
         "title": "AuditRecordOut"
       },
+      "BadgeOutput": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "awarded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Awarded At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "awarded_at"
+        ],
+        "title": "BadgeOutput"
+      },
+      "BadgeProgressOutput": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "blocked_by_no_shows": {
+            "type": "boolean",
+            "title": "Blocked By No Shows",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "current",
+          "target"
+        ],
+        "title": "BadgeProgressOutput"
+      },
       "BlockInput": {
         "properties": {
           "user_id": {
@@ -58503,6 +58571,21 @@
           },
           "reputation": {
             "$ref": "#/components/schemas/ProfileReputationOutput"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeOutput"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "badge_progress": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeProgressOutput"
+            },
+            "type": "array",
+            "title": "Badge Progress",
+            "description": "Only populated for the profile owner."
           },
           "details": {
             "description": "Dormitory, faculty and course; empty when hidden by the privacy settings, not filled in yet or on a limited profile.",

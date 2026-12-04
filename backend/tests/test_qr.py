@@ -229,9 +229,9 @@ async def test_qr_completes_accepted_interaction(
     assert events[-1].offline_qr is False
     after = await counts(owner, UUID(interaction["id"]))
     # Completion closes the listing, records the event and queues the profile
-    # aggregate refresh: one journal event and three outbox rows.
+    # aggregate refresh and badge check: one journal event and four outbox rows.
     assert after[0] == before[0] + 1
-    assert after[1] == before[1] + 3
+    assert after[1] == before[1] + 4
     assert after[2:] == (1, 1)
     listing_row = await db.get(Listing, UUID(listing["id"]))
     assert listing_row is not None
@@ -754,9 +754,9 @@ async def test_parallel_scans_complete_exactly_once(
     assert [response.status_code for response in responses] == [200, 200]
     after = await counts(owner, UUID(interaction["id"]))
     # Completion closes the listing, records the event and queues the profile
-    # aggregate refresh: one journal event and three outbox rows.
+    # aggregate refresh and badge check: one journal event and four outbox rows.
     assert after[0] == before[0] + 1
-    assert after[1] == before[1] + 3
+    assert after[1] == before[1] + 4
     assert after[2:] == (1, 1)
 
 
@@ -779,9 +779,9 @@ async def test_parallel_replay_of_one_nonce_completes_once(
     assert refused.json()["code"] == "qr_nonce_reused"
     after = await counts(owner, UUID(interaction["id"]))
     # Completion closes the listing, records the event and queues the profile
-    # aggregate refresh: one journal event and three outbox rows.
+    # aggregate refresh and badge check: one journal event and four outbox rows.
     assert after[0] == before[0] + 1
-    assert after[1] == before[1] + 3
+    assert after[1] == before[1] + 4
     assert after[2:] == (1, 1)
 
 

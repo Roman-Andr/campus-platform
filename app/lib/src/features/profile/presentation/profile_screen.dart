@@ -17,12 +17,14 @@ import '../../points/application/my_points.dart';
 import '../../points/presentation/points_widgets.dart';
 import '../../privacy/domain/privacy.dart';
 import '../../privacy/presentation/privacy_labels.dart';
+import '../../public_profile/application/public_profile.dart';
 import '../../public_profile/domain/public_profile.dart';
 import '../../public_profile/presentation/public_profile_labels.dart';
 import '../application/my_profile.dart';
 import '../application/profile_photo.dart';
 import '../application/profile_reputation.dart';
 import '../application/skills.dart';
+import 'profile_badges_section.dart';
 import 'profile_layout.dart';
 import 'profile_photo_editor.dart';
 import 'profile_reputation_section.dart';
@@ -59,6 +61,8 @@ class ProfileScreen extends ConsumerWidget {
         AsyncValue(value: final user?) => RefreshIndicator(
           onRefresh: () async {
             final reputation = profileReputationProvider(user.id);
+            final publicProfile = publicProfileProvider(user.id);
+            ref.invalidate(publicProfile);
             ref.invalidate(reputation);
             ref.invalidate(myProfileProvider);
             ref.invalidate(mySkillsProvider);
@@ -67,6 +71,7 @@ class ProfileScreen extends ConsumerWidget {
             ref.invalidate(accountEmailsProvider);
             try {
               await Future.wait([
+                ref.read(publicProfile.future),
                 ref.read(reputation.future),
                 ref.read(myProfileProvider.future),
                 ref.read(mySkillsProvider.future),
@@ -101,6 +106,7 @@ class _ProfileDetails extends ConsumerWidget {
     final telegramInitData = ref.watch(telegramMiniAppProvider)?.initData;
     final photo = ref.watch(myPhotoProvider).value;
     final points = ref.watch(myPointsProvider).value;
+    final badges = ref.watch(publicProfileProvider(user.id)).value;
     final emailConfirmed =
         ref
             .watch(accountEmailsProvider)
@@ -141,6 +147,12 @@ class _ProfileDetails extends ConsumerWidget {
           key: const Key('profile-reputation'),
           userId: user.id,
         ),
+        if (badges != null &&
+            (badges.badges.isNotEmpty || badges.badgeProgress.isNotEmpty))
+          ProfileBadgesSection(
+            badges: badges.badges,
+            progress: badges.badgeProgress,
+          ),
         _ProfileLink(
           key: const Key('profile-reviews'),
           icon: Icons.chat_bubble_outline,

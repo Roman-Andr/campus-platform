@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 
 import { chromium, expect, firefox } from '@playwright/test';
 
@@ -89,7 +89,8 @@ async function enter(page, value) {
 
 async function openRoute(page, route) {
   await page.evaluate((path) => {
-    location.hash = path;
+    history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }, route);
 }
 
@@ -119,10 +120,23 @@ async function assertCredentials(response, page, cookie) {
   assert.ok(!storage.includes('auth.refresh_token'), 'Legacy refresh storage remains');
 }
 
-async function signIn(page, data) {
-  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+async function signIn(page, data, fromSharedLink) {
+  const listingPath = `/listings/${data.listing_id}`;
+  const listingApiPath = `/api/v1${listingPath}`;
+  const requests = [];
+  const record = (request) => {
+    if (new URL(request.url()).pathname === listingApiPath) requests.push(request);
+  };
+  page.on('request', record);
+  await page.goto(origin + (fromSharedLink ? listingPath : '/'), {
+    waitUntil: 'domcontentloaded',
+  });
+  if (fromSharedLink) await page.waitForURL(origin + '/sign-in', { timeout });
   await enableSemantics(page);
   await expect(getCode(page)).toBeEnabled({ timeout });
+  assert.deepEqual(requests, [], 'Signed-out listing data was requested');
+  await expect(semanticsText(page, data.listing)).toHaveCount(0);
+  page.off('request', record);
   await enter(page, data.email);
   const [delivery] = await Promise.all([
     apiResponse(page, '/api/v1/auth/sign-in-codes'),
@@ -146,14 +160,39 @@ async function signIn(page, data) {
   return response;
 }
 
+async function checkPoster(page, eventId) {
+  await openRoute(page, `/listings/${eventId}`);
+  await page.getByRole('button', { name: 'Share', exact: true }).click({ force: true, timeout });
+  await semanticsText(page, 'Poster QR code').click({ force: true, timeout });
+  for (const [label, file, signature] of [
+    ['Save PNG', 'campus-poster.png', '89504e470d0a1a0a'],
+    ['Save printable PDF', 'campus-poster.pdf', '255044462d'],
+  ]) {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout }),
+      page.getByRole('button', { name: label, exact: true }).click({ force: true, timeout }),
+    ]);
+    assert.equal(download.suggestedFilename(), file);
+    assert.ok(
+      readFileSync(await download.path())
+        .toString('hex')
+        .startsWith(signature),
+    );
+  }
+  await page.getByRole('button', { name: 'Close', exact: true }).click({ force: true, timeout });
+}
+
 async function runSession(browser, persistent) {
   const data = fixture('seed-web');
   const context = await browser.newContext(browserOptions);
   try {
     let page = await context.newPage();
     let assertPolicy = await watchPolicy(page);
-
-    const signedIn = await signIn(page, data);
+    const initialListing = semanticsText(page, data.listing);
+    const signedIn = await signIn(page, data, persistent).catch((error) => {
+      assertPolicy();
+      throw new Error(`Sign-in failed at ${page.url()}`, { cause: error });
+    });
     // The Firefox automation API enumerates non-private cookies. Inspect
     // cookie attributes in regular contexts and exercise private cookies
     // through the requests the browser makes during reload and sign-out.
@@ -167,9 +206,18 @@ async function runSession(browser, persistent) {
       assert.equal(cookie.domain, 'localhost');
       await assertCredentials(signedIn, page, cookie);
     }
-    await expect(semanticsText(page, data.listing)).toBeVisible({ timeout });
+    const listingPath = `/listings/${data.listing_id}`;
+    if (!persistent) {
+      await expect(initialListing).toBeVisible({ timeout });
+      await openRoute(page, listingPath);
+    }
+    await expect(page).toHaveURL(origin + listingPath, { timeout });
+    await expect(initialListing).toBeVisible({ timeout });
+    if (persistent) await checkPoster(page, data.event_id);
 
     if (browser.browserType().name() === 'chromium') {
+      await openRoute(page, '/');
+      await expect(initialListing).toBeVisible({ timeout });
       const endpoint = await enableWebPush(page, origin, data.notification.id, timeout);
       const destination = await receiveWithTabClosed(page, endpoint, data.notification, origin);
       assertPolicy();
@@ -237,7 +285,7 @@ async function runSession(browser, persistent) {
     await expect(getCode(page)).toBeEnabled({ timeout });
     assertPolicy();
     console.log(
-      `${browser.browserType().name()} passed cookie, feed, chat and CSP checks (${persistent ? 'persistent' : 'storage disabled'})`,
+      `${browser.browserType().name()} passed cookie, feed, chat and CSP checks${persistent ? ' plus shared links and poster downloads' : ''} (${persistent ? 'persistent' : 'storage disabled'})`,
     );
   } finally {
     await context.close();
