@@ -1880,6 +1880,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/discussion-summaries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Summarize Discussion
+     * @description Summarize a visible forum topic or an opted-in group chat.
+     */
+    post: operations['summarize_discussion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/resources': {
     parameters: {
       query?: never;
@@ -4964,6 +4984,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/chats/{chat_id}/summary-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update Chat Summary Settings
+     * @description Enable or disable AI summaries as the organizer of a group chat.
+     */
+    put: operations['update_chat_summary_settings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/chats/{chat_id}/members': {
     parameters: {
       query?: never;
@@ -7784,6 +7824,13 @@ export interface components {
       updated_at: string;
       /** Participants */
       participants: components['schemas']['ParticipantOutput'][];
+      /**
+       * Summary Enabled
+       * @default false
+       */
+      summary_enabled: boolean;
+      /** Summary Changed At */
+      summary_changed_at?: string | null;
       last_message?: components['schemas']['MessageOutput'] | null;
       /** @description Read cursor and unread count of the current member. */
       read_state?: components['schemas']['ChatReadOutput'];
@@ -7849,6 +7896,11 @@ export interface components {
        * @description Bounded plain-text excerpt around the matched message text.
        */
       snippet: string;
+    };
+    /** ChatSummarySettings */
+    ChatSummarySettings: {
+      /** Enabled */
+      enabled: boolean;
     };
     /** ChatUploadOutput */
     ChatUploadOutput: {
@@ -12426,6 +12478,7 @@ export interface components {
         | 'booking_slot_busy'
         | 'booking_slot_limit'
         | 'booking_started'
+        | 'chat-summary-unavailable'
         | 'chat_forbidden'
         | 'chat_group_managed'
         | 'chat_link_invalid'
@@ -14497,6 +14550,35 @@ export interface components {
       /** Channel */
       channel: string;
     };
+    /**
+     * SummaryLanguage
+     * @enum {string}
+     */
+    SummaryLanguage: 'en' | 'ru';
+    /** SummaryOutput */
+    SummaryOutput: {
+      /** Text */
+      text: string;
+      /** Names */
+      names: {
+        [key: string]: string;
+      };
+    };
+    /** SummaryRequest */
+    SummaryRequest: {
+      source: components['schemas']['SummarySource'];
+      /**
+       * Object Id
+       * Format: uuid
+       */
+      object_id: string;
+      language: components['schemas']['SummaryLanguage'];
+    };
+    /**
+     * SummarySource
+     * @enum {string}
+     */
+    SummarySource: 'forum_topic' | 'group_chat';
     /**
      * TagCountOutput
      * @description How many public reviews about the profile carry one ready-made tag.
@@ -25195,6 +25277,125 @@ export interface operations {
       };
       /** @description Text not found or not readable */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI quota exceeded */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  summarize_discussion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SummaryRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SummaryOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AI provider consent required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Discussion unavailable or empty */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Chat summaries unavailable */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -44730,6 +44931,120 @@ export interface operations {
         };
       };
       /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  update_chat_summary_settings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        chat_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatSummarySettings'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatSummarySettings'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Only the organizer can change AI summaries */
       403: {
         headers: {
           [name: string]: unknown;

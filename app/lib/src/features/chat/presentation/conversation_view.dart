@@ -259,6 +259,7 @@ class ConversationHeader extends StatelessWidget
     this.onMembers,
     this.onNotifications,
     this.privacyAction,
+    this.summarySettings,
     super.key,
   });
 
@@ -271,6 +272,7 @@ class ConversationHeader extends StatelessWidget
   final VoidCallback? onMembers;
   final VoidCallback? onNotifications;
   final Widget? privacyAction;
+  final Widget? summarySettings;
 
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -340,6 +342,7 @@ class ConversationHeader extends StatelessWidget
             onPressed: onNotifications,
             icon: const Icon(Icons.notifications_outlined),
           ),
+        ?summarySettings,
         ?privacyAction,
       ],
     );

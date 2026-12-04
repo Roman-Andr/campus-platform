@@ -814,6 +814,8 @@ class ChatStore {
             interactionId: cached.interactionId,
             listingTitle: cached.listingTitle,
             organizerId: cached.organizerId,
+            summaryEnabled: cached.summaryEnabled,
+            summaryChangedAt: cached.summaryChangedAt,
             createdAt: cached.createdAt,
             updatedAt: delivered.createdAt,
             participants: cached.participants,

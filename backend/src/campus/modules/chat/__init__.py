@@ -10,7 +10,11 @@ from campus.modules.chat import consumers as _consumers  # noqa: F401
 from campus.modules.chat import export as _export  # noqa: F401
 from campus.modules.chat import retention as _retention  # noqa: F401
 from campus.modules.chat.api import router
-from campus.modules.chat.groups import sync_group_chat
+from campus.modules.chat.groups import (
+    SUMMARY_UNAVAILABLE,
+    require_group,
+    sync_group_chat,
+)
 from campus.modules.chat.models import (
     GROUP_CHAT_KINDS,
     GROUP_CHATS,
@@ -57,6 +61,7 @@ __all__ = [
     "PERSONAL_KIND",
     "PRESENCE_TOPIC",
     "READ_TOPIC",
+    "SUMMARY_UNAVAILABLE",
     "Chat",
     "ChatMember",
     "ChatMessage",
@@ -81,6 +86,7 @@ __all__ = [
     "post_message",
     "purge_message_versions",
     "readable_message",
+    "require_group",
     "require_membership",
     "router",
     "snapshot_message",
