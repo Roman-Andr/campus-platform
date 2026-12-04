@@ -5,7 +5,7 @@ import type { components } from './schema';
 type Schemas = components['schemas'];
 export type ForumSection = Schemas['SectionOutput'];
 export type ForumTopic = Schemas['TopicOutput'];
-export type TopicFlags = Schemas['TopicFlags'];
+export type TopicFlags = Partial<Schemas['TopicFlags']>;
 
 const root = config.apiUrl + '/admin/forum';
 const sectionPath = (id: string) => `/sections/${encodeURIComponent(id)}`;

@@ -199,10 +199,8 @@ async def read_forum_evidence(
     cutoff = clock.now() - settings.publication_retention
     title = None
     if case.target_type == ComplaintTargetType.PUBLICATION:
-        item: Publication | PublicationComment = await get_topic(
-            session, case.target_id
-        )
-        topic = item
+        topic = await get_topic(session, case.target_id)
+        item: Publication | PublicationComment = topic
         title = topic.title
         versions = [
             EvidenceRevision(body=row.body, title=row.title, replaced_at=row.created_at)

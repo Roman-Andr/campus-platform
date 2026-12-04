@@ -213,7 +213,7 @@ async def list_forum_sections(
 async def topic_list(
     session: DbSession,
     actor: Permissions,
-    query: Select[tuple[Publication, ForumSection]],
+    query: Select[Publication, ForumSection],
     offset: int,
     limit: int,
 ) -> TopicList:
@@ -265,8 +265,8 @@ async def list_forum_topics(  # noqa: PLR0913, PLR0917 - request context and pag
 
 
 def matches(document: ColumnElement[str], query: str) -> ColumnElement[bool]:
-    ru = literal_column("'russian'::regconfig")
-    en = literal_column("'english'::regconfig")
+    ru: ColumnElement[str] = literal_column("'russian'::regconfig")
+    en: ColumnElement[str] = literal_column("'english'::regconfig")
     vector = func.to_tsvector(ru, document).op("||")(func.to_tsvector(en, document))
     terms = func.plainto_tsquery(ru, query).op("||")(func.plainto_tsquery(en, query))
     return vector.bool_op("@@")(terms)
@@ -518,10 +518,10 @@ async def create_forum_comment(
         session, topic, actor.user_id, body, data.parent_id, settings
     )
     parent = await get_comment(session, data.parent_id) if data.parent_id else None
-    recipients = {topic.author_id: "forum.topic_reply"}
+    recipients = {topic.author_id: ["forum.topic_reply"]}
     if parent is not None:
-        recipients[parent.author_id] = "forum.comment_reply"
-    for recipient, kind in recipients.items():
+        recipients.setdefault(parent.author_id, []).insert(0, "forum.comment_reply")
+    for recipient, kinds in recipients.items():
         if recipient is None or recipient == actor.user_id:
             continue
         visible = await session.scalar(
@@ -530,11 +530,13 @@ async def create_forum_comment(
                 await visible_sections(session, recipient),
             )
         )
-        if (
-            visible is None
-            or kind
-            in (await effective_settings(session, recipient, settings)).disabled_types
-        ):
+        if visible is None:
+            continue
+        disabled = (
+            await effective_settings(session, recipient, settings)
+        ).disabled_types
+        kind = next((kind for kind in kinds if kind not in disabled), None)
+        if kind is None:
             continue
         notify(
             session,

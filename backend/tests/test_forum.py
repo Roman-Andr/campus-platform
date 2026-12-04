@@ -145,13 +145,15 @@ async def test_forum_scoped_visibility_and_headman(  # noqa: PLR0913, PLR0917 - 
         sections = (await call(account, "GET", f"{FORUM}/sections")).json()["items"]
         assert area not in {item["id"] for item in sections}
         assert (await call(account, "GET", path)).status_code == 404
-    assert (await call(borrower, "GET", f"{FORUM}/search?q=runner")).json()[
+    assert (await call(borrower, "GET", f"{FORUM}/search?q=running")).json()[
         "items"
     ] == []
     assert (
         await complain(borrower, "publication", topic_id, reason)
     ).status_code == 404
     await confirm_areas(borrower, kind)
+    visible = await call(borrower, "GET", f"{FORUM}/search?q=running")
+    assert [item["id"] for item in visible.json()["items"]] == [topic_id]
     await grant(borrower, Role.HEADMAN, places)
     answer = await comment(owner, path, body="Электрички ходят утром")
     assert (

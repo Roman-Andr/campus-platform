@@ -53,9 +53,12 @@ async def add_comment(  # noqa: PLR0913, PLR0917 - validated comment and request
     )
     if parent_id is not None:
         parent = await get_comment(session, parent_id)
-        if parent.publication_id != publication.id:
+        if (
+            parent.publication_id != publication.id
+            or parent.status != PostStatus.PUBLISHED
+        ):
             raise ProblemError(NOT_FOUND)
-        if parent.parent_id is not None or parent.status != PostStatus.PUBLISHED:
+        if parent.parent_id is not None:
             raise ProblemError(CONFLICT)
     now = clock.now()
     count = await session.scalar(
