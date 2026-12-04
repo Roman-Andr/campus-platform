@@ -113,6 +113,11 @@ async def _source_text(
     return text, str(listing.version)
 
 
+async def _cached_text(redis: Redis, key: str) -> str | None:
+    text = await redis.get(key)
+    return text.decode() if isinstance(text, bytes) else text
+
+
 async def translate_object(  # noqa: PLR0913 - request context and gateway
     session: DbSession,
     principal: Principal,
@@ -132,7 +137,7 @@ async def translate_object(  # noqa: PLR0913 - request context and gateway
         f"{revision}:{digest}:{data.target_language}"
     )
     try:
-        if (cached := await redis.get(key)) is not None:
+        if (cached := await _cached_text(redis, key)) is not None:
             return TranslationOutput(text=cached)
         # Release the read transaction before waiting for Redis or the provider.
         # The gateway opens separate transactions for consent and accounting.
@@ -145,7 +150,7 @@ async def translate_object(  # noqa: PLR0913 - request context and gateway
         ):
             if not await health.available():
                 raise ProblemError(AI_UNAVAILABLE)
-            if (cached := await redis.get(key)) is not None:
+            if (cached := await _cached_text(redis, key)) is not None:
                 if not await ai_provider_allowed(session, principal.user_id):
                     raise ProblemError(AI_CONSENT_REQUIRED)
                 return TranslationOutput(text=cached)
