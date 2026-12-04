@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { api, enterPanel, seed, strings, test } from './fixtures/panel';
-import type { DashboardStatistics } from '../src/api/dashboard';
+import type { components } from '../src/api/schema';
 
 test('downloads a localized dashboard CSV using the applied dates and area', async ({ page }) => {
   const { dashboard } = strings('ru');
@@ -14,7 +14,7 @@ test('downloads a localized dashboard CSV using the applied dates and area', asy
   const end = '2026-12-03';
   const filename = `campus-activity-${start}-${end}.csv`;
   const csv = Buffer.from('\uFEFFДата,DAU,WAU,MAU,Новые регистрации\r\n2026-12-01,5,8,10,1\r\n');
-  const report: DashboardStatistics = {
+  const report: components['schemas']['DashboardStatistics'] = {
     start,
     end,
     today: end,
