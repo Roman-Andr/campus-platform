@@ -6615,6 +6615,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityFrozen => 'Frozen';
 
   @override
+  String get pageSubscribe => 'Subscribe';
+
+  @override
+  String get pageSubscribed => 'Subscribed';
+
+  @override
+  String pageSubscriberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscribers',
+      one: '1 subscriber',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pageSubscriptionsTitle => 'My subscriptions';
+
+  @override
+  String get pageSubscriptionsEmpty => 'You have no page subscriptions.';
+
+  @override
+  String get pageSubscriptionsPrevious => 'Previous page';
+
+  @override
+  String get pageSubscriptionsNext => 'Next page';
+
+  @override
+  String get notificationTypePagePublication =>
+      'New posts from pages you follow';
+
+  @override
+  String get notificationOpenPage => 'Open page';
+
+  @override
   String get communityCreateClub => 'Create club';
 
   @override

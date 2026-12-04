@@ -15,6 +15,9 @@ class CommunityPageOutput {
     required this.frozen,
     required this.canPublish,
     required this.canTemporarilyHide,
+    required this.subscriberCount,
+    required this.subscribed,
+    required this.canSubscribe,
     required this.cover,
     this.additionalProperties = const {},
   });
@@ -43,6 +46,9 @@ class CommunityPageOutput {
       frozen: json["frozen"] as bool,
       canPublish: json["can_publish"] as bool,
       canTemporarilyHide: json["can_temporarily_hide"] as bool,
+      subscriberCount: _readJsonInteger(json["subscriber_count"]),
+      subscribed: json["subscribed"] as bool,
+      canSubscribe: json["can_subscribe"] as bool,
       cover: CommunityPageOutputCover.fromJson(json["cover"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -71,6 +77,12 @@ class CommunityPageOutput {
 
   final bool canTemporarilyHide;
 
+  final int subscriberCount;
+
+  final bool subscribed;
+
+  final bool canSubscribe;
+
   final CommunityPageOutputCover cover;
 
   static const _knownKeys = <String>{
@@ -84,6 +96,9 @@ class CommunityPageOutput {
     "frozen",
     "can_publish",
     "can_temporarily_hide",
+    "subscriber_count",
+    "subscribed",
+    "can_subscribe",
     "cover",
   };
 
@@ -102,6 +117,19 @@ class CommunityPageOutput {
     "frozen": this.frozen,
     "can_publish": this.canPublish,
     "can_temporarily_hide": this.canTemporarilyHide,
+    "subscriber_count": this.subscriberCount,
+    "subscribed": this.subscribed,
+    "can_subscribe": this.canSubscribe,
     "cover": this.cover.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

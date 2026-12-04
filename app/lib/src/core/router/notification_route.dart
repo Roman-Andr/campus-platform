@@ -6,6 +6,10 @@ import 'app_router.dart';
 /// The server puts the object into `params` of the notification payload; the
 /// client only maps the known types, so a new type never opens a wrong screen.
 String? notificationRoute(String type, Map<String, Object?> data) {
+  if (type == 'page.published') {
+    final id = data['page_id'];
+    return id is String && id.isNotEmpty ? AppRoutes.communityPageOf(id) : null;
+  }
   if (type == 'listing.saved_search') {
     final id = data['saved_search_id'];
     return id is String && id.isNotEmpty ? AppRoutes.savedSearchOf(id) : null;

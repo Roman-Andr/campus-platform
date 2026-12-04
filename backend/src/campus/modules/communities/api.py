@@ -12,7 +12,17 @@ from campus.core import clock
 from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.i18n import N_
-from campus.core.web import DbSession, Instant, ProblemError, api_router
+from campus.core.outbox import add_message
+from campus.core.web import (
+    DbSession,
+    Instant,
+    PageQuery,
+    Problem,
+    ProblemError,
+    api_router,
+)
+from campus.core.web.pagination import Page as CursorPage
+from campus.core.web.pagination import paginate
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.communities.media import (
     attach_cover,
@@ -33,6 +43,15 @@ from campus.modules.communities.service import (
     require_club,
     require_post_editor,
     set_owner,
+)
+from campus.modules.communities.subscriptions import (
+    FAN_OUT_PAGE_POST,
+    SUBSCRIBER_ACCOUNT_TYPES,
+    can_view_page_content,
+    page_content_visible,
+    subscribe,
+    subscription_summary,
+    unsubscribe,
 )
 from campus.modules.files import File, PhotoOutput
 from campus.modules.identity import (
@@ -56,6 +75,7 @@ from campus.modules.publications import (
     Page,
     PageEditor,
     PageKind,
+    PageSubscription,
     PostHideSource,
     PostStatus,
     PublicationVersion,
@@ -99,7 +119,15 @@ class CommunityPageOutput(BaseModel):
     frozen: bool
     can_publish: bool
     can_temporarily_hide: bool
+    subscriber_count: int
+    subscribed: bool
+    can_subscribe: bool
     cover: PhotoOutput | None
+
+
+class PageSubscriptionOutput(BaseModel):
+    id: UUID
+    name: str
 
 
 class EditorOutput(BaseModel):
@@ -178,6 +206,9 @@ async def page_output(
 ) -> CommunityPageOutput:
     file_id = await session.scalar(select(File.id).where(File.page_id == page.id))
     covers = await photos(session, [file_id] if file_id else [], settings)
+    subscriber_count, subscribed = await subscription_summary(
+        session, page.id, actor.user_id
+    )
     return CommunityPageOutput(
         id=page.id,
         kind=PageKind(page.kind),
@@ -191,6 +222,10 @@ async def page_output(
         frozen=page.frozen,
         can_publish=not page.frozen and await can_edit(session, page, actor),
         can_temporarily_hide=own_area(page, actor),
+        subscriber_count=subscriber_count,
+        subscribed=subscribed,
+        can_subscribe=actor.account_type in SUBSCRIBER_ACCOUNT_TYPES
+        and await can_view_page_content(session, page.id, actor),
         cover=covers[0] if covers else None,
     )
 
@@ -250,6 +285,50 @@ async def list_community_pages(  # noqa: PLR0913, PLR0917 - list controls
     return CommunityPageList(
         items=[await page_output(session, page, actor, settings) for page in pages]
     )
+
+
+@router.get("/subscriptions")
+async def list_page_subscriptions(
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    params: PageQuery,
+) -> CursorPage[PageSubscriptionOutput]:
+    query = (
+        select(Page)
+        .join(PageSubscription, PageSubscription.page_id == Page.id)
+        .join(User, User.id == PageSubscription.user_id)
+        .where(
+            User.id == actor.user_id,
+            Page.deleted_at.is_(None),
+            page_content_visible(has_role(actor, Role.ADMINISTRATOR)),
+        )
+        .order_by(Page.id)
+    )
+    return await paginate(
+        session,
+        query,
+        params,
+        PageSubscriptionOutput,
+        settings=settings,
+        context=f"page-subscriptions:{actor.user_id}",
+    )
+
+
+@router.put(
+    "/{page_id}/subscription", status_code=204, responses={404: {"model": Problem}}
+)
+async def subscribe_to_page(
+    page_id: UUID, session: DbSession, actor: Permissions
+) -> None:
+    await subscribe(session, page_id, actor)
+
+
+@router.delete("/{page_id}/subscription", status_code=204)
+async def unsubscribe_from_page(
+    page_id: UUID, session: DbSession, actor: Permissions
+) -> None:
+    await unsubscribe(session, page_id, actor.user_id)
 
 
 @router.get("/{page_id}")
@@ -512,6 +591,8 @@ async def list_page_posts(  # noqa: PLR0913, PLR0917 - request context and pagin
 ) -> PagePostList:
     response.headers["Cache-Control"] = "private, no-store"
     page = await get_page(session, page_id)
+    if not await can_view_page_content(session, page.id, actor):
+        raise ProblemError(FORBIDDEN)
     editor = await can_edit(session, page, actor)
     visible = (Post.status == PostStatus.PUBLISHED) | (
         (Post.status == PostStatus.HIDDEN) & (Post.author_id == actor.user_id)
@@ -590,6 +671,7 @@ async def publish_page_post(
         raise ProblemError(FORBIDDEN)
     post = Post(kind="post", page_id=page.id, author_id=actor.user_id)
     await write_post(session, post, data, actor, settings, create=True)
+    add_message(session, FAN_OUT_PAGE_POST, {"post_id": str(post.id)})
     return await post_output(session, page, post, actor, settings, editor=True)
 
 

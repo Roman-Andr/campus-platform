@@ -175,6 +175,12 @@ class _ProfileDetails extends ConsumerWidget {
           onTap: () => context.push(AppRoutes.favorites),
         ),
         _ProfileLink(
+          key: const Key('profile-page-subscriptions'),
+          icon: Icons.subscriptions_outlined,
+          label: l10n.pageSubscriptionsTitle,
+          onTap: () => context.push(AppRoutes.pageSubscriptions),
+        ),
+        _ProfileLink(
           key: const Key('profile-settings-link'),
           icon: Icons.settings_outlined,
           label: l10n.settingsTitle,
