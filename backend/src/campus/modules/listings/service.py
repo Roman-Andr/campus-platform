@@ -136,6 +136,11 @@ MEETING_TIME_INVALID = ProblemType(
     N_("Invalid meeting time"),
     N_("The meeting time must be in the future."),
 )
+FOOD_MEETING_TOO_LATE = ProblemType(
+    "food_meeting_too_late",
+    422,
+    N_("The meeting must take place by the food availability deadline."),
+)
 MEETING_PLACE_INVALID = ProblemType(
     "meeting_place_invalid",
     422,
@@ -435,6 +440,7 @@ RESERVE_SELECTION_KINDS = frozenset({"help", LOST_AND_FOUND_KIND})
 # Item kinds whose accepted reservation expires unless a meeting is scheduled.
 RESERVATION_KINDS = frozenset({"giveaway", "exchange", "loan"})
 RESERVATION_EXPIRED = "reservation_expired"
+FOOD_EXPIRED = N_("The food offer expired and the reservation was cancelled.")
 EXCHANGE_OFFER_DECLINED = "another_offer_accepted"
 # A started interaction keeps its completion path after a block. Rejected and
 # cancelled applications never count as a relation for the "related" policy.
@@ -1049,7 +1055,11 @@ async def clear_waitlist(session: AsyncSession, listing: Listing, reason: str) -
     for entry in entries:
         previous = entry.status
         entry.status = WaitlistStatus.REMOVED
-        if previous == WaitlistStatus.OFFERED:
+        # The food-expiry and offer jobs can both be due after scheduler lag.
+        # The offer handler sees REMOVED under the listing lock.
+        if previous == WaitlistStatus.OFFERED and not (
+            listing.is_food and reason == "listing_expired"
+        ):
             await cancel_deadline(session, offer_key(entry.id))
         record_waitlist(
             session, listing, None, "waitlist_cleared", entry, previous, reason=reason
@@ -1170,6 +1180,8 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     if entry is None:
         return None
     expires_at = now + offer_timeout
+    if listing.food_deadline is not None:
+        expires_at = min(expires_at, listing.food_deadline)
     if starts_at is not None:
         expires_at = min(expires_at, starts_at - open_all_before)
     previous = entry.status
@@ -1190,17 +1202,18 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
         },
         message=LISTING_OFFER,
     )
-    await schedule_deadline(
-        session,
-        "listing.offer",
-        expires_at,
-        {
-            "entry_id": str(entry.id),
-            "offer_timeout": int(offer_timeout.total_seconds()),
-            "open_all_before": int(open_all_before.total_seconds()),
-        },
-        key=offer_key(entry.id),
-    )
+    if expires_at != listing.food_deadline:
+        await schedule_deadline(
+            session,
+            "listing.offer",
+            expires_at,
+            {
+                "entry_id": str(entry.id),
+                "offer_timeout": int(offer_timeout.total_seconds()),
+                "open_all_before": int(open_all_before.total_seconds()),
+            },
+            key=offer_key(entry.id),
+        )
     return entry
 
 
@@ -1253,9 +1266,7 @@ async def claim_offer(
         listing_id=listing.id,
         participant_id=user.id,
         participant=user,
-        response_due_at=clock.now() + settings.listing_response_timeout
-        if TYPE_POLICIES[listing.kind].author_response_deadline
-        else None,
+        response_due_at=author_response_due_at(listing, settings),
         # New rows start without relationships; validation reads them.
         meeting=None,
         options=[],
@@ -1268,17 +1279,7 @@ async def claim_offer(
     await cancel_deadline(session, offer_key(entry.id))
     change_listing(session, listing, ListingStatus.BUSY, user.id, "reserved")
     record_waitlist(session, listing, user.id, "offer_accepted", entry, previous)
-    if interaction.response_due_at is not None:
-        await schedule_deadline(
-            session,
-            "listing.author_response",
-            interaction.response_due_at,
-            {
-                "listing_id": str(listing.id),
-                "interaction_id": str(interaction.id),
-            },
-            key=f"interaction:{interaction.id}",
-        )
+    await schedule_author_response(session, listing, interaction)
     return interaction
 
 
@@ -2636,6 +2637,28 @@ async def hand_over_loan(  # noqa: PLR0913 - the parts of a trusted action
     await session.flush()
 
 
+def author_response_due_at(listing: Listing, settings: Settings) -> datetime | None:
+    if not TYPE_POLICIES[listing.kind].author_response_deadline:
+        return None
+    due_at = clock.now() + settings.listing_response_timeout
+    return min(due_at, listing.food_deadline or due_at)
+
+
+async def schedule_author_response(
+    session: AsyncSession, listing: Listing, interaction: Interaction
+) -> None:
+    due_at = interaction.response_due_at
+    if due_at is None or due_at == listing.food_deadline:
+        return
+    await schedule_deadline(
+        session,
+        "listing.author_response",
+        due_at,
+        {"listing_id": str(listing.id), "interaction_id": str(interaction.id)},
+        key=reservation_key(interaction.id),
+    )
+
+
 async def schedule_reservation(
     session: AsyncSession,
     listing: Listing,
@@ -2649,7 +2672,11 @@ async def schedule_reservation(
     # author response timer, so the pending response time no longer applies.
     interaction.response_due_at = None
     due_at = clock.now() + settings.listing_reservation_timeout
-    interaction.reservation_due_at = due_at
+    interaction.reservation_due_at = min(due_at, listing.food_deadline or due_at)
+    if interaction.reservation_due_at == listing.food_deadline:
+        # Listing expiry owns cancellation at this boundary.
+        await cancel_deadline(session, reservation_key(interaction.id))
+        return
     await schedule_deadline(
         session,
         "listing.reservation",
@@ -2744,6 +2771,9 @@ async def expire_reservation(session: AsyncSession, job: JobInfo) -> None:
         or interaction.reservation_due_at > clock.now()
     ):
         return
+    if listing.food_deadline is not None and listing.food_deadline <= clock.now():
+        await expire(session, listing)
+        return
     meeting = await session.scalar(
         select(Meeting).where(Meeting.interaction_id == interaction.id)
     )
@@ -2791,19 +2821,73 @@ async def has_executor(session: AsyncSession, listing_id: UUID) -> bool:
     return selected is not None
 
 
+async def cancel_expired_food_reservation(
+    session: AsyncSession, listing: Listing
+) -> None:
+    reservations = await session.scalars(
+        select(Interaction).where(
+            Interaction.listing_id == listing.id,
+            Interaction.status.in_(
+                (InteractionStatus.PENDING, InteractionStatus.ACCEPTED)
+            ),
+        )
+    )
+    for interaction in reservations:
+        previous = interaction.status
+        interaction.status = InteractionStatus.CANCELLED
+        interaction.response_due_at = None
+        interaction.reservation_due_at = None
+        interaction.cancelled_by = CancellationActor.SYSTEM.value
+        interaction.late_cancelled = False
+        # Any timer already claimed will see the cancellation under the listing lock.
+        append_event(
+            session,
+            listing,
+            None,
+            RESERVATION_EXPIRED,
+            previous,
+            interaction,
+            reason="listing_expired",
+            details={"late": False},
+        )
+        notify(
+            session,
+            {listing.author_id, interaction.participant_id},
+            "listing.cancelled",
+            {
+                "listing_id": str(listing.id),
+                "interaction_id": str(interaction.id),
+                "reason": "listing_expired",
+            },
+            message=FOOD_EXPIRED,
+        )
+
+
 async def expire(session: AsyncSession, listing: Listing) -> None:
-    """Accepted interactions survive closure and may finish afterwards.
+    """Accepted interactions normally survive closure and may finish afterwards.
 
     A help request with a selected executor does not close on its
     availability deadline: it continues until the executor finishes or
     refuses. Without an executor the request closes and its reserve is
     rejected.
     """
-    if listing.status not in (ListingStatus.ACTIVE, ListingStatus.BUSY):
+    hidden_food = listing.is_food and listing.status == ListingStatus.HIDDEN
+    if not hidden_food and listing.status not in (
+        ListingStatus.ACTIVE,
+        ListingStatus.BUSY,
+    ):
         return
     if listing.kind == "help" and await has_executor(session, listing.id):
         return
-    change_listing(session, listing, ListingStatus.EXPIRED, None, "expired")
+    if hidden_food:
+        if listing.held_status in (ListingStatus.ACTIVE, ListingStatus.BUSY):
+            listing.held_status = ListingStatus.EXPIRED
+            listing.archived_at = clock.now()
+            listing.version += 1
+    else:
+        change_listing(session, listing, ListingStatus.EXPIRED, None, "expired")
+    if listing.is_food:
+        await cancel_expired_food_reservation(session, listing)
     await reject_pending(session, listing, "listing_expired")
     await clear_waitlist(session, listing, "listing_expired")
     await session.flush()
@@ -3038,6 +3122,14 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         }[expected]
         if actor_id != allowed_id:
             raise ProblemError(FORBIDDEN)
+    if (
+        listing.food_deadline is not None
+        and listing.food_deadline <= clock.now()
+        and actor_id is not None
+        and not moderator
+        and sanction_reason is None
+    ):
+        raise ProblemError(CONFLICT)
     if interaction.status == InteractionStatus.PENDING and sanction_reason is None:
         require_live(listing)
         if (
@@ -3276,10 +3368,18 @@ def validate_place(place: str, settings: Settings) -> str:
     return normalized
 
 
-def validate_meeting(time: datetime, place: str, settings: Settings) -> str:
+def validate_meeting(
+    time: datetime,
+    place: str,
+    settings: Settings,
+    *,
+    food_deadline: datetime | None = None,
+) -> str:
     """Return the normalized place; reject a past time and a bad place."""
     if time <= clock.now():
         raise ProblemError(MEETING_TIME_INVALID)
+    if food_deadline is not None and time > food_deadline:
+        raise ProblemError(FOOD_MEETING_TOO_LATE)
     return validate_place(place, settings)
 
 

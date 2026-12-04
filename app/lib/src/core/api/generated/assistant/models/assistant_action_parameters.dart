@@ -7,6 +7,9 @@ class AssistantActionParameters {
     this.slotCount,
     this.joinQueue,
     this.startsAt,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.foodExpiresAt,
     this.timezone,
     this.interactionId,
     this.additionalProperties = const {},
@@ -31,6 +34,11 @@ class AssistantActionParameters {
         startsAt: json.containsKey("starts_at")
             ? json["starts_at"] as String?
             : null,
+        foodExpiresAt: json.containsKey("food_expires_at")
+            ? json["food_expires_at"] == null
+                  ? null
+                  : DateTime.parse(json["food_expires_at"] as String).toUtc()
+            : null,
         timezone: json.containsKey("timezone")
             ? json["timezone"] as String?
             : null,
@@ -53,6 +61,9 @@ class AssistantActionParameters {
 
   final String? startsAt;
 
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? foodExpiresAt;
+
   final String? timezone;
 
   final String? interactionId;
@@ -63,6 +74,7 @@ class AssistantActionParameters {
     "slot_count",
     "join_queue",
     "starts_at",
+    "food_expires_at",
     "timezone",
     "interaction_id",
   };
@@ -77,6 +89,8 @@ class AssistantActionParameters {
     if (this.slotCount != null) "slot_count": this.slotCount,
     if (this.joinQueue != null) "join_queue": this.joinQueue,
     if (this.startsAt != null) "starts_at": this.startsAt,
+    if (this.foodExpiresAt != null)
+      "food_expires_at": this.foodExpiresAt?.toUtc().toIso8601String(),
     if (this.timezone != null) "timezone": this.timezone,
     if (this.interactionId != null) "interaction_id": this.interactionId,
   };

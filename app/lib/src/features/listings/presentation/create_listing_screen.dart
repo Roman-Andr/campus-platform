@@ -22,7 +22,9 @@ import '../application/listings.dart';
 import '../application/loan_config.dart';
 import '../data/item_draft_store.dart';
 import '../domain/event.dart';
+import '../domain/food.dart';
 import '../domain/loan.dart';
+import 'components/food_publication_fields.dart';
 import 'components/item_editor_fields.dart';
 import 'components/listing_editor_binding.dart';
 import 'components/listing_trust.dart';
@@ -144,6 +146,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     final String value => Audience.fromJson(value),
     _ => widget.initial?.audience ?? Audience.students,
   };
+  late final _foodLifetime = TextEditingController(
+    text: _restored['foodLifetime'] as String?,
+  );
   late String? _categoryId =
       _restored['categoryId'] as String? ?? widget.initial?.categoryId;
   List<int> _originalPhotoKeys = const [];
@@ -168,6 +173,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     'scope': _scope.toJson(),
     'audience': _audience.toJson(),
     'categoryId': _categoryId,
+    'foodLifetime': _foodLifetime.text,
     'trustMinimum': _trust.minimum.text,
     'trustNoShows': _trust.noUncontestedNoShows,
     'listingId': _submission.listingId,
@@ -274,6 +280,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
         _scope != (widget.initial?.visibility ?? Visibility.city) ||
         _audience != (widget.initial?.audience ?? Audience.students) ||
         _categoryId != widget.initial?.categoryId ||
+        _foodLifetime.text.isNotEmpty ||
         !listEquals(
           photos.map((slot) => slot.key).toList(),
           _originalPhotoKeys,
@@ -319,6 +326,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
     _description.dispose();
     _exchangeTerms.dispose();
     _loanDays.dispose();
+    _foodLifetime.dispose();
     _trust.dispose();
     super.dispose();
   }
@@ -390,6 +398,7 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
               )) {
         return;
       }
+      final maxFoodMinutes = _foodLifetimeLimit(categories);
       final fields =
           _attempt?.fields ??
           GiveawayInput(
@@ -400,6 +409,9 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
             visibility: _scope,
             audience: _effectiveAudience(profile),
             categoryId: _categoryId,
+            foodExpiresAt: !draft && maxFoodMinutes != null
+                ? foodDeadline(_foodLifetime.text, maxFoodMinutes)
+                : null,
             draft: draft,
           );
       if (durable && !_committed && _attempt == null) {
@@ -780,7 +792,14 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
               kind: _kind,
               onChanged: initial != null || _locked
                   ? null
-                  : (kind) => setState(() => _kind = kind),
+                  : (kind) => setState(() {
+                      if (kind != _kind &&
+                          _foodLifetimeLimit(categories.value) != null) {
+                        _categoryId = null;
+                        _foodLifetime.clear();
+                      }
+                      _kind = kind;
+                    }),
             ),
             FormSection(
               title: l.itemEditorDetails,
@@ -822,7 +841,20 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
                     ),
                   ],
                   const SizedBox(height: CampusSpace.md),
-                  _categoryField(categories),
+                  KeyedSubtree(
+                    key: ValueKey(_kind),
+                    child: _categoryField(categories),
+                  ),
+                  if (_foodLifetimeLimit(categories.value)
+                      case final maxMinutes? when initial == null) ...[
+                    const SizedBox(height: CampusSpace.md),
+                    FoodPublicationFields(
+                      lifetime: _foodLifetime,
+                      maxMinutes: maxMinutes,
+                      publishing: () => !_validatingDraft,
+                      enabled: !_locked,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -928,9 +960,23 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
       ? context.l10n.signInNameRequired
       : null;
 
+  int? _foodLifetimeLimit(List<CategoryOutput>? categories) =>
+      _kind == 'giveaway'
+      ? categories
+            ?.where((category) => category.id == _categoryId)
+            .firstOrNull
+            ?.foodLifetimeMinutes
+      : null;
+
   Widget _categoryField(AsyncValue<List<CategoryOutput>> categories) {
     final l = context.l10n;
-    final items = categories.value;
+    final initial = widget.initial;
+    final published = initial != null && initial.status != ListingStatus.draft;
+    final items = categories.value?.where((item) {
+      if (published && initial.isFood) return item.id == initial.categoryId;
+      return item.foodLifetimeMinutes == null ||
+          (_kind == 'giveaway' && !published);
+    }).toList();
     if (items == null && categories.isLoading) {
       return Text(l.itemEditorLoadingCategories);
     }
@@ -964,7 +1010,10 @@ class _ItemEditorState extends ConsumerState<_ItemEditor> {
           : l.profileChoose,
       onChanged: _locked
           ? null
-          : (value) => setState(() => _categoryId = value),
+          : (value) => setState(() {
+              if (value != _categoryId) _foodLifetime.clear();
+              _categoryId = value;
+            }),
     );
   }
 }

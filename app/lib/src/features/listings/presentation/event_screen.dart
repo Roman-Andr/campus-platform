@@ -393,7 +393,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
               slot.phase == PhotoSlotPhase.ready ||
               slot.phase == PhotoSlotPhase.local,
         );
-    final categories = editing ? null : ref.watch(listingCategoriesProvider);
+    final categories = editing
+        ? null
+        : ref.watch(nonFoodListingCategoriesProvider);
     final item = _current;
     final timezone =
         item?.cityTimezone ?? user?.cityTimezone ?? draftTimezone ?? 'UTC';

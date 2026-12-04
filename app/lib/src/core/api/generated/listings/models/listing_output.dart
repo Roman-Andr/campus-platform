@@ -34,6 +34,7 @@ class ListingOutput {
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.expiresAt,
+    this.isFood = false,
     required this.categoryId,
 
     /// Direction of a skill listing; null otherwise.
@@ -154,6 +155,7 @@ class ListingOutput {
       expiresAt: json["expires_at"] == null
           ? null
           : DateTime.parse(json["expires_at"] as String).toUtc(),
+      isFood: json.containsKey("is_food") ? json["is_food"] as bool : false,
       categoryId: json["category_id"] as String?,
       direction: json.containsKey("direction")
           ? json["direction"] == null
@@ -340,6 +342,8 @@ class ListingOutput {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime? expiresAt;
 
+  final bool isFood;
+
   final String? categoryId;
 
   /// Direction of a skill listing; null otherwise.
@@ -447,6 +451,7 @@ class ListingOutput {
     "version",
     "created_at",
     "expires_at",
+    "is_food",
     "category_id",
     "direction",
     "tags",
@@ -506,6 +511,7 @@ class ListingOutput {
     "version": this.version,
     "created_at": this.createdAt.toUtc().toIso8601String(),
     "expires_at": this.expiresAt?.toUtc().toIso8601String(),
+    "is_food": this.isFood,
     "category_id": this.categoryId,
     if (this.direction != null) "direction": this.direction?.toJson(),
     if (this.tags != null) "tags": this.tags?.map((item) => item).toList(),
