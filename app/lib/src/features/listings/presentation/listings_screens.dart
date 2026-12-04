@@ -32,8 +32,8 @@ import '../domain/lost_and_found.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
 import 'cancellation.dart';
-import 'components/food_publication_fields.dart';
 import 'collective_listing_screen.dart';
+import 'components/food_publication_fields.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'create_listing_screen.dart';
@@ -924,8 +924,9 @@ class ListingOwnerActions extends ConsumerWidget {
                   maxMinutes: foodLimit,
                   label: draft ? l.listingPublish : l.listingRepublish,
                 );
-                if (body == null || !context.mounted)
+                if (body == null || !context.mounted) {
                   throw const CancellationDismissed();
+                }
               } else {
                 body = null;
               }

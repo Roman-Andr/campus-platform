@@ -10,6 +10,7 @@ import time_machine
 
 from campus.core import clock
 from tests.test_assistant import allow_actions, dialogue, resolve, script
+from tests.test_identity import Auth
 from tests.test_listing_reservation_exchange import (
     accept_meeting,
     deadlines,
@@ -32,14 +33,16 @@ from tests.test_listings import (
     reserve,
     staff,
 )
-from tests.test_profile import Account, Auth, Places
+from tests.test_profile import Account, Places
 
 __all__ = ["auth", "borrower", "long_lived_test_access", "owner", "places", "staff"]
 
 
 @pytest.fixture
 async def food_category(owner: Account) -> dict[str, Any]:
-    rows = (await request(owner, "GET", "/categories")).json()["items"]
+    rows: list[dict[str, Any]] = (await request(owner, "GET", "/categories")).json()[
+        "items"
+    ]
     return next(row for row in rows if row["code"] == "food")
 
 
