@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart'
     show BackButton, CallbackShortcuts;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../features/forum/forum_screens.dart';
 import '../../features/account_deletion/presentation/account_deletion_screen.dart';
 import '../../features/account_emails/presentation/account_emails_screen.dart';
 import '../../features/account_restriction/application/account_restriction_check.dart';
@@ -30,6 +29,7 @@ import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
 import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
+import '../../features/forum/forum_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
 import '../../features/listings/presentation/create_lost_and_found_screen.dart';
