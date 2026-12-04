@@ -189,6 +189,10 @@ class Settings(BaseSettings):
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_provider_cooldown_seconds: int = Field(default=30, gt=0)
     ai_translation_cache_seconds: int = Field(default=86_400, gt=0)
+    ai_summary_cache_seconds: int = Field(default=86_400, gt=0)
+    ai_summary_max_chat_messages: int = Field(default=30, gt=0)
+    ai_summary_max_forum_replies: int = Field(default=50, gt=0)
+    ai_summary_max_characters: int = Field(default=6000, gt=0)
     campus_search_query_max_length: int = Field(default=200, gt=0)
     campus_search_candidates: int = Field(default=60, ge=1, le=100)
     forum_embedding_cron: str = "* * * * *"

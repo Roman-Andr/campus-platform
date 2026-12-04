@@ -7039,6 +7039,44 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get discussionSummary => 'At a glance';
+
+  @override
+  String get discussionSummaryClose => 'Close';
+
+  @override
+  String get discussionSummaryConsent =>
+      'Allow sending requests to the AI provider to get a summary.';
+
+  @override
+  String get discussionSummaryQuota =>
+      'The AI quota has been reached. Try again later.';
+
+  @override
+  String get discussionSummaryUnavailable => 'The AI summary is unavailable.';
+
+  @override
+  String get chatSummarySettings => 'Chat AI summary settings';
+
+  @override
+  String get chatSummarySwitch => 'Enable AI summaries';
+
+  @override
+  String get chatSummarySharing =>
+      'When a member requests a summary, recent messages are sent to the AI provider with participant names masked.';
+
+  @override
+  String get chatSummaryAvailable => 'AI summaries available in this chat';
+
+  @override
+  String get chatSummaryEnabledEvent =>
+      'AI summaries were enabled in this chat';
+
+  @override
+  String get chatSummaryDisabledEvent =>
+      'AI summaries were disabled in this chat';
+
+  @override
   String get campusSearchField => 'Search campus';
 
   @override

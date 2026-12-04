@@ -12308,6 +12308,72 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} ответ} few{{count} ответа} many{{count} ответов} other{{count} ответа}}'**
   String weeklyDigestReplies(int count);
 
+  /// Действие и заголовок окна краткого пересказа.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кратко о главном'**
+  String get discussionSummary;
+
+  /// Закрывает окно краткого пересказа.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get discussionSummaryClose;
+
+  /// Нет согласия на передачу запроса провайдеру.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите передачу запросов ИИ-провайдеру, чтобы получить пересказ.'**
+  String get discussionSummaryConsent;
+
+  /// Лимит запросов на пересказ исчерпан.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лимит запросов к ИИ исчерпан. Попробуйте позже.'**
+  String get discussionSummaryQuota;
+
+  /// Пересказ недоступен в этом чате или у провайдера.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-пересказ недоступен.'**
+  String get discussionSummaryUnavailable;
+
+  /// Название настроек пересказа группового чата.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки ИИ-пересказа чата'**
+  String get chatSummarySettings;
+
+  /// Переключатель пересказа для создателя чата.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить ИИ-пересказ'**
+  String get chatSummarySwitch;
+
+  /// Пояснение о передаче последних сообщений провайдеру.
+  ///
+  /// In ru, this message translates to:
+  /// **'Когда участник запрашивает пересказ, последние сообщения отправляются ИИ-провайдеру с заменой имён участников.'**
+  String get chatSummarySharing;
+
+  /// Метка в шапке группового чата при включённом пересказе.
+  ///
+  /// In ru, this message translates to:
+  /// **'В чате доступен ИИ-пересказ'**
+  String get chatSummaryAvailable;
+
+  /// Событие включения пересказа в чате.
+  ///
+  /// In ru, this message translates to:
+  /// **'В чате включили ИИ-пересказ'**
+  String get chatSummaryEnabledEvent;
+
+  /// Событие выключения пересказа в чате.
+  ///
+  /// In ru, this message translates to:
+  /// **'В чате выключили ИИ-пересказ'**
+  String get chatSummaryDisabledEvent;
+
   /// Label of the campus-wide search field.
   ///
   /// In ru, this message translates to:

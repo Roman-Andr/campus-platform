@@ -192,7 +192,7 @@ async def prepare(session, settings, load, source_commit):
                 session, Principal(actor, device.id), document, accepted=True
             )
         tokens[str(actor)] = (
-            await issue_tokens(session, device, user, settings)
+            await issue_tokens(session, device, user, settings, now=now)
         ).access_token
 
     now_scheduled = clock.now()
