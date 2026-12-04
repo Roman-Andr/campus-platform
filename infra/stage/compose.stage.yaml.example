@@ -1,0 +1,5 @@
+# Requires Compose v2.24.4+ for !override.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:18880:80"

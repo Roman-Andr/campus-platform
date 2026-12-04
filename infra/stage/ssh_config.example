@@ -1,0 +1,7 @@
+Host campus-stage-edge
+    HostName rs.romanandr.ru
+    User campus-tunnel
+    IdentityFile ~/.ssh/campus-stage-tunnel
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    RemoteForward 127.0.0.1:18880 127.0.0.1:18880

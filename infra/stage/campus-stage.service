@@ -1,0 +1,18 @@
+[Unit]
+Description=Campus demo Compose project
+Requires=podman.socket
+After=podman.socket
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=CAMPUS_STAGE_ROOT=%h/.local/share/campus-stage
+Environment=DOCKER_HOST=unix://%t/podman/podman.sock
+EnvironmentFile=%h/.local/share/campus-stage/stage.env
+ExecStart=%h/.local/share/campus-stage/bin/deploy.sh --start
+ExecStop=%h/.local/share/campus-stage/bin/deploy.sh --stop
+TimeoutStartSec=20min
+TimeoutStopSec=5min
+
+[Install]
+WantedBy=default.target

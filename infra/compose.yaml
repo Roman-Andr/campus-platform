@@ -358,6 +358,8 @@ services:
       - ${CADDY_HTTPS_PORT:-443}:443/udp
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/download.caddy:/etc/caddy/download.caddy:ro
+      - ${CAMPUS_DOWNLOAD_ROOT:-./download}:/srv/download:ro
       - ${CAMPUS_WEB_ROOT:-./web}:/srv/web:ro
       # Certificates and ACME account; losing them triggers re-issuance.
       - caddy-data:/data
