@@ -48,6 +48,7 @@ from campus.modules.ai.model_data import data_block
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
+from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import MemberReads, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
@@ -65,6 +66,7 @@ class _Text:
     instructions: str = ""
     history: tuple[tuple[str, str], ...] = ()
     tool_schema_bytes: int | None = None
+    data_field: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +76,25 @@ class _Embed:
     model: str | None
     timeout: float | None
     deadline: float | None
+
+
+async def _provider_inputs(
+    session: AsyncSession, call: _Text | _Embed
+) -> tuple[tuple[str, ...], Pseudonyms]:
+    if isinstance(call, _Embed):
+        return await pseudonymize(session, (call.text,))
+    if call.data_field is not None:
+        (source,), aliases = await pseudonymize(session, (call.prompt,))
+        return (data_block(call.data_field, source), call.instructions), aliases
+    inputs = (
+        call.prompt,
+        call.instructions,
+        *(text for pair in call.history for text in pair),
+    )
+    masked, aliases = await pseudonymize(session, inputs)
+    if call.tool_schema_bytes is not None:
+        masked = (data_block("campus_user_request", masked[0]), *masked[1:])
+    return masked, aliases
 
 
 def _provider_timeout(call: _Text | _Embed, settings: Settings) -> float:
@@ -135,16 +156,28 @@ class AiGateway:
     """Use a session factory so usage commits independently of feature writes."""
 
     def __init__(
-        self, sessions: async_sessionmaker[AsyncSession], settings: Settings
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        settings: Settings,
+        *,
+        text_health: TextProviderHealth | None = None,
     ) -> None:
         self._sessions = sessions
         self._settings = settings
+        self._text_health = text_health
 
     async def generate_text(
-        self, user_id: UUID, prompt: str, *, instructions: str = ""
+        self,
+        user_id: UUID,
+        prompt: str,
+        *,
+        instructions: str = "",
+        data_field: str | None = None,
     ) -> str:
         """Generate text with untrusted content in the user message only."""
-        return await self._call(user_id, _Text(prompt, instructions))
+        return await self._call(
+            user_id, _Text(prompt, instructions, data_field=data_field)
+        )
 
     async def embed(  # noqa: PLR0913 - caller-specific embedding budget and model
         self,
@@ -459,6 +492,7 @@ class AiGateway:
         )
         if not settings.ai_model.strip() or not default_model:
             raise ProblemError(AI_UNAVAILABLE)
+        health = self._text_health if not embedding else None
 
         async with self._sessions.begin() as session:
             policy = effective_policy(await policy_row(session, lock="read"), settings)
@@ -466,18 +500,7 @@ class AiGateway:
                 raise ProblemError(AI_UNAVAILABLE)
             if user_id is not None:
                 await self._check_consent(session, user_id)
-            inputs = (
-                (call.text,)
-                if isinstance(call, _Embed)
-                else (
-                    call.prompt,
-                    call.instructions,
-                    *(text for pair in call.history for text in pair),
-                )
-            )
-            masked, aliases = await pseudonymize(session, inputs)
-            if isinstance(call, _Text) and call.tool_schema_bytes is not None:
-                masked = (data_block("campus_user_request", masked[0]), *masked[1:])
+            masked, aliases = await _provider_inputs(session, call)
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
             estimated = sum(len(value.encode()) for value in masked[:2]) + history_cost
@@ -505,13 +528,19 @@ class AiGateway:
             else:
                 async with self._provider_access(user_id):
                     yield prepared
-        except ModelHTTPError, UserError, ImportError, ValueError, OpenAIError:
+        except (
+            ModelHTTPError,
+            UserError,
+            ImportError,
+            ValueError,
+            OpenAIError,
+            AgentRunError,
+            TimeoutError,
+        ) as error:
             if not prepared.initial_finished:
-                prepared.charged = prepared.usage.total_tokens
-            raise ProblemError(AI_UNAVAILABLE) from None
-        except AgentRunError, TimeoutError:
-            if not prepared.initial_finished:
-                prepared.charged = prepared.usage.total_tokens or prepared.charged
+                prepared.charged = _failed_charge(prepared, error)
+            if health is not None:
+                await health.mark_unavailable()
             raise ProblemError(AI_UNAVAILABLE) from None
         finally:
             with CancelScope(shield=True):
@@ -528,6 +557,14 @@ class AiGateway:
             if user_id is not None:
                 await self._check_consent(session, user_id)
             yield
+
+
+def _failed_charge(prepared: _Prepared, error: Exception) -> int | None:
+    if isinstance(
+        error, (ModelHTTPError, UserError, ImportError, ValueError, OpenAIError)
+    ):
+        return prepared.usage.total_tokens
+    return prepared.usage.total_tokens or prepared.charged
 
 
 async def _text_fragments(

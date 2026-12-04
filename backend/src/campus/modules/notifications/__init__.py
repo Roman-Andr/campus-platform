@@ -2,6 +2,7 @@
 
 # Importing registers the FCM channel and its consent/session consumers.
 from campus.modules.notifications import fcm as _fcm  # noqa: F401
+from campus.modules.notifications import telegram_delivery as _telegram_delivery  # noqa: F401
 from campus.modules.notifications.api import router
 from campus.modules.notifications.delivery import (
     NotificationEvent,

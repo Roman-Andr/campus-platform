@@ -11474,6 +11474,36 @@ abstract class AppLocalizations {
   /// **'Получение бейджа'**
   String get notificationTypeBadgeAwarded;
 
+  /// Action to translate user-written text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевести'**
+  String get translateText;
+
+  /// Action to return to the original user-written text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать оригинал'**
+  String get showOriginalText;
+
+  /// Translation rejected because AI provider consent is missing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для перевода нужно согласие на передачу запросов ИИ-провайдеру.'**
+  String get translationConsentRequired;
+
+  /// Translation rejected because the shared AI quota is exhausted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Квота ИИ исчерпана.'**
+  String get translationQuotaExceeded;
+
+  /// Translation rejected because the service or provider is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевод временно недоступен.'**
+  String get translationUnavailable;
+
   /// communitiesTitle
   ///
   /// In ru, this message translates to:
@@ -11731,6 +11761,96 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'У вас нет клубов, где вы можете редактировать публикации.'**
   String get communityNoEditableClubs;
+
+  /// telegramBotTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления в Telegram'**
+  String get telegramBotTitle;
+
+  /// telegramBotConnected
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключены'**
+  String get telegramBotConnected;
+
+  /// telegramBotDisconnected
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключите бота, чтобы получать уведомления в Telegram.'**
+  String get telegramBotDisconnected;
+
+  /// telegramBotPaused
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка приостановлена'**
+  String get telegramBotPaused;
+
+  /// telegramBotConsentRequired
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите трансграничную передачу данных, чтобы подключить бота.'**
+  String get telegramBotConsentRequired;
+
+  /// telegramBotConnect
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключить Telegram-бота'**
+  String get telegramBotConnect;
+
+  /// telegramBotDisconnect
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить бота'**
+  String get telegramBotDisconnect;
+
+  /// telegramBotNewLink
+  ///
+  /// In ru, this message translates to:
+  /// **'Получить новую ссылку'**
+  String get telegramBotNewLink;
+
+  /// telegramBotConsentSettings
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки согласий'**
+  String get telegramBotConsentSettings;
+
+  /// telegramBotOpen
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть в Telegram'**
+  String get telegramBotOpen;
+
+  /// telegramBotOpenFailed
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть Telegram. Попробуйте ещё раз.'**
+  String get telegramBotOpenFailed;
+
+  /// telegramBotRefresh
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить подключение'**
+  String get telegramBotRefresh;
+
+  /// telegramBotCode
+  ///
+  /// In ru, this message translates to:
+  /// **'Код от бота'**
+  String get telegramBotCode;
+
+  /// telegramBotConfirm
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить подключение'**
+  String get telegramBotConfirm;
+
+  /// telegramBotInvalidCode
+  ///
+  /// In ru, this message translates to:
+  /// **'Код подключения неверен или просрочен.'**
+  String get telegramBotInvalidCode;
 }
 
 class _AppLocalizationsDelegate

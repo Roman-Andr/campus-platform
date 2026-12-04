@@ -18,11 +18,13 @@ import '../../chat/presentation/chat_actions.dart';
 import '../../communities/community_screens.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
+import '../../translation/presentation/translatable_text.dart';
 import '../application/listings.dart';
 import '../application/waitlist.dart';
 import '../domain/loan.dart';
 import 'cancellation.dart';
 import 'components/food_time_left.dart';
+import 'components/listing_translation.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'exchange_widgets.dart';
@@ -342,9 +344,7 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
           _ItemHeader(
             clubPageId: item.clubPageId,
             gallery: ListingGallery(id: item.id, immersive: true),
-            title: item.title,
-            description: item.description,
-            exchangeTerms: item.exchangeTerms,
+            listing: item,
             kindLabel: listingKindName(l, item.kind),
             status: item.status == ListingStatus.active && unexpired
                 ? null
@@ -502,10 +502,8 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
 class _ItemHeader extends StatelessWidget {
   const _ItemHeader({
     required this.gallery,
+    required this.listing,
     required this.clubPageId,
-    required this.title,
-    required this.description,
-    required this.exchangeTerms,
     required this.kindLabel,
     required this.status,
     required this.author,
@@ -515,10 +513,8 @@ class _ItemHeader extends StatelessWidget {
   });
 
   final Widget gallery;
+  final ListingOutput listing;
   final String? clubPageId;
-  final String title;
-  final String description;
-  final String? exchangeTerms;
   final String kindLabel;
   final StatusViewData? status;
   final AuthorViewData author;
@@ -543,18 +539,33 @@ class _ItemHeader extends StatelessWidget {
             if (clubPageId case final pageId?) ClubListingLink(pageId: pageId),
           ],
         ),
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        TranslatableText(
+          original: listing.title,
+          objectId: listingTranslationId(listing),
+          source: TranslationSource.listingTitle,
+          buildText: (_, value) => Semantics(
+            header: true,
+            child: Text(
+              value,
+              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
-        Text(description, style: text.bodyMedium),
-        if (exchangeTerms case final terms? when terms.isNotEmpty) ...[
+        TranslatableText(
+          original: listing.description,
+          objectId: listingTranslationId(listing),
+          source: TranslationSource.listingDescription,
+          buildText: (_, value) => Text(value, style: text.bodyMedium),
+        ),
+        if (listing.exchangeTerms case final terms? when terms.isNotEmpty) ...[
           const SizedBox(height: CampusSpace.sm),
           SectionHeading(title: context.l10n.itemExchangeTerms),
-          Text(terms, style: text.bodyMedium),
+          TranslatableText(
+            original: terms,
+            objectId: listingTranslationId(listing),
+            source: TranslationSource.listingExchangeTerms,
+            buildText: (_, value) => Text(value, style: text.bodyMedium),
+          ),
         ],
         const SizedBox(height: CampusSpace.sm),
         ListingDetailCard(

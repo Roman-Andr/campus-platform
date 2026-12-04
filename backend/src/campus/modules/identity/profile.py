@@ -644,9 +644,10 @@ async def get_telegram_link(
     request: Request, session: DbSession, principal: CurrentUser
 ) -> TelegramLinkStatus:
     """Show whether the signed-in account has enabled Telegram sign-in."""
+    link = await session.get(TelegramLink, principal.user_id)
     return TelegramLinkStatus(
         enabled=telegram_enabled(request.app.state.settings),
-        linked=await session.get(TelegramLink, principal.user_id) is not None,
+        linked=link is not None and link.mini_app_linked,
     )
 
 

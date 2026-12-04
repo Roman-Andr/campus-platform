@@ -16,6 +16,7 @@ import '../../account_restriction/application/account_restriction_check.dart';
 import '../../auth/presentation/sign_out.dart';
 import '../../data_exports/presentation/data_exports_screen.dart';
 import '../../profile/application/my_profile.dart';
+import '../../translation/application/translation.dart';
 import '../application/consents.dart';
 import 'consent_documents.dart';
 import 'consent_history.dart';
@@ -74,6 +75,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
     ref.invalidate(myProfileProvider);
     ref.read(consentGateProvider.notifier).finish(accepted: true);
     ref.invalidate(consentHistoryProvider);
+    ref.invalidate(translationAvailableProvider);
   });
 
   Future<void> _change(DocumentOutput document, bool accepted) async {
@@ -109,6 +111,7 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
       ref.invalidate(myProfileProvider);
       ref.invalidate(consentStatusProvider);
       ref.invalidate(consentHistoryProvider);
+      ref.invalidate(translationAvailableProvider);
       await ref.read(consentStatusProvider.future);
     });
   }

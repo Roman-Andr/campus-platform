@@ -71,6 +71,12 @@ class FakeHttpAdapter implements HttpClientAdapter {
     this.skillMatches = const {'items': <Object?>[], 'next_page': null},
     this.blocks = const {'items': <Object?>[], 'next_page': null},
     this.photo,
+    this.telegramBot = const {
+      'enabled': false,
+      'linked': false,
+      'consent_allowed': false,
+      'confirmation_pending': false,
+    },
     this.accountDeletionStatus = const {
       'scheduled_at': null,
       'postponed': false,
@@ -95,6 +101,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
 
   /// The profile photo `GET /api/v1/me/photo` returns; `null`: none (404).
   Map<String, Object?>? photo;
+
+  /// Set to null to route Telegram channel status through queued replies.
+  final Map<String, Object?>? telegramBot;
 
   /// Set to null to exercise the account deletion endpoint with queued replies.
   final Map<String, Object?>? accountDeletionStatus;
@@ -166,6 +175,11 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if (telegramBot != null &&
+        options.method == 'GET' &&
+        options.path == '$mePath/telegram-bot') {
+      return jsonBody(200, telegramBot);
+    }
     if (accountDeletionStatus != null &&
         options.method == 'GET' &&
         options.path == '$mePath/account-deletion') {
@@ -173,6 +187,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
     }
     if (options.method == 'GET' && options.path == '$mePath/points') {
       return problemBody(404, 'point_account_not_found');
+    }
+    if (options.method == 'GET' && options.path == '$mePath/ai/usage') {
+      return jsonBody(200, unavailableAiUsage);
     }
     if (skillMatches != null &&
         options.method == 'GET' &&
@@ -237,6 +254,16 @@ class FakeHttpAdapter implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+const unavailableAiUsage = {
+  'day': '2026-12-04',
+  'month': '2026-12-01',
+  'daily_requests_remaining': 0,
+  'daily_tokens_remaining': 0,
+  'monthly_chat_tokens_remaining': 0,
+  'monthly_embedding_tokens_remaining': 0,
+  'translation_available': false,
+};
 
 /// A JSON response with [status].
 ResponseBody jsonBody(

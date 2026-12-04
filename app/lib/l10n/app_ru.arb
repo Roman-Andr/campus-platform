@@ -6256,6 +6256,26 @@
   "@notificationTypeBadgeAwarded": {
     "description": "Label of the badge award notification type."
   },
+  "translateText": "Перевести",
+  "@translateText": {
+    "description": "Action to translate user-written text."
+  },
+  "showOriginalText": "Показать оригинал",
+  "@showOriginalText": {
+    "description": "Action to return to the original user-written text."
+  },
+  "translationConsentRequired": "Для перевода нужно согласие на передачу запросов ИИ-провайдеру.",
+  "@translationConsentRequired": {
+    "description": "Translation rejected because AI provider consent is missing."
+  },
+  "translationQuotaExceeded": "Квота ИИ исчерпана.",
+  "@translationQuotaExceeded": {
+    "description": "Translation rejected because the shared AI quota is exhausted."
+  },
+  "translationUnavailable": "Перевод временно недоступен.",
+  "@translationUnavailable": {
+    "description": "Translation rejected because the service or provider is unavailable."
+  },
   "communitiesTitle": "Страницы сообществ",
   "@communitiesTitle": {"description": "communitiesTitle"},
   "communitiesEmpty": "Страниц пока нет",
@@ -6341,5 +6361,65 @@
   "communityClubEvent": "Опубликовать мероприятие клуба",
   "@communityClubEvent": {"description": "Create a tagged club event."},
   "communityNoEditableClubs": "У вас нет клубов, где вы можете редактировать публикации.",
-  "@communityNoEditableClubs": {"description": "Empty editable club list."}
+  "@communityNoEditableClubs": {"description": "Empty editable club list."},
+  "telegramBotTitle": "Уведомления в Telegram",
+  "@telegramBotTitle": {
+    "description": "telegramBotTitle"
+  },
+  "telegramBotConnected": "Подключены",
+  "@telegramBotConnected": {
+    "description": "telegramBotConnected"
+  },
+  "telegramBotDisconnected": "Подключите бота, чтобы получать уведомления в Telegram.",
+  "@telegramBotDisconnected": {
+    "description": "telegramBotDisconnected"
+  },
+  "telegramBotPaused": "Доставка приостановлена",
+  "@telegramBotPaused": {
+    "description": "telegramBotPaused"
+  },
+  "telegramBotConsentRequired": "Разрешите трансграничную передачу данных, чтобы подключить бота.",
+  "@telegramBotConsentRequired": {
+    "description": "telegramBotConsentRequired"
+  },
+  "telegramBotConnect": "Подключить Telegram-бота",
+  "@telegramBotConnect": {
+    "description": "telegramBotConnect"
+  },
+  "telegramBotDisconnect": "Отключить бота",
+  "@telegramBotDisconnect": {
+    "description": "telegramBotDisconnect"
+  },
+  "telegramBotNewLink": "Получить новую ссылку",
+  "@telegramBotNewLink": {
+    "description": "telegramBotNewLink"
+  },
+  "telegramBotConsentSettings": "Настройки согласий",
+  "@telegramBotConsentSettings": {
+    "description": "telegramBotConsentSettings"
+  },
+  "telegramBotOpen": "Открыть в Telegram",
+  "@telegramBotOpen": {
+    "description": "telegramBotOpen"
+  },
+  "telegramBotOpenFailed": "Не удалось открыть Telegram. Попробуйте ещё раз.",
+  "@telegramBotOpenFailed": {
+    "description": "telegramBotOpenFailed"
+  },
+  "telegramBotRefresh": "Проверить подключение",
+  "@telegramBotRefresh": {
+    "description": "telegramBotRefresh"
+  },
+  "telegramBotCode": "Код от бота",
+  "@telegramBotCode": {
+    "description": "telegramBotCode"
+  },
+  "telegramBotConfirm": "Подтвердить подключение",
+  "@telegramBotConfirm": {
+    "description": "telegramBotConfirm"
+  },
+  "telegramBotInvalidCode": "Код подключения неверен или просрочен.",
+  "@telegramBotInvalidCode": {
+    "description": "telegramBotInvalidCode"
+  }
 }
