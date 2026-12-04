@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../calendar/presentation/add_to_calendar.dart';
 import '../application/booking.dart';
 import '../domain/booking_grid.dart';
 
@@ -390,6 +391,7 @@ class _MyResourceBookingsScreenState
                   itemBuilder: (context, index) {
                     final item = items[index];
                     return ListTile(
+                      key: ValueKey(item.id),
                       title: Text(item.resourceName),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +408,9 @@ class _MyResourceBookingsScreenState
                             ),
                           ),
                           if (item.cancelledAt != null)
-                            Text(l10n.bookingCancelled),
+                            Text(l10n.bookingCancelled)
+                          else
+                            AddToCalendar.booking(bookingId: item.id),
                           if (item.canCancel)
                             TextButton(
                               onPressed: _submitting

@@ -2,7 +2,7 @@
 
 import asyncio
 import hashlib
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import httpx2
@@ -23,8 +23,18 @@ from tests.test_listings_skills import (
     slot,
 )
 from tests.test_profile import Account, Places, moscow_profile
+from tests.test_resource_booking import book, cancel, resource, start
 
-__all__ = ["auth", "borrower", "long_lived_test_access", "owner", "places", "staff"]
+__all__ = [
+    "auth",
+    "borrower",
+    "long_lived_test_access",
+    "owner",
+    "places",
+    "resource",
+    "staff",
+    "start",
+]
 SETTINGS_PATH = "/api/v1/me/calendar-feed"
 
 
@@ -183,6 +193,59 @@ async def test_withdrawal_and_rejoining_keep_one_event_uid(
     restored = entries(await client.get(url))[uid]
     assert restored["STATUS"] == "CONFIRMED"
     assert int(str(restored["SEQUENCE"])) > int(str(tombstone["SEQUENCE"]))
+
+
+async def test_booking_calendar_scope_status_and_retention(
+    owner: Account, borrower: Account, staff: Account, resource: str, start: datetime
+) -> None:
+    settings(owner, calendar_cancellation_retention=timedelta(days=1))
+    created = await book(borrower, resource, start, count=2)
+    assert created.status_code == 201, created.text
+    booking_id = created.json()["id"]
+    other = await book(owner, resource, start + timedelta(hours=1))
+    assert other.status_code == 201, other.text
+    uid = f"booking-{booking_id}@campus"
+    other_uid = f"booking-{other.json()['id']}@campus"
+    path = f"/api/v1/me/resource-bookings/{booking_id}.ics"
+    borrower_url, owner_url = await asyncio.gather(feed_url(borrower), feed_url(owner))
+    client = borrower.auth.client
+    headers = {"Accept-Language": "en"}
+
+    subscribed = entries(await client.get(borrower_url, headers=headers))
+    assert set(subscribed) == {uid}
+    assert set(entries(await client.get(owner_url))) == {other_uid}
+    active = subscribed[uid]
+    assert active["SUMMARY"] == "Meeting room"
+    assert active["STATUS"] == "CONFIRMED"
+    assert active.decoded("DTSTART") == start
+    assert active.decoded("DTEND") == start + timedelta(hours=1)
+    assert str(active["URL"]).endswith("/#/my/resource-bookings")
+    assert "ATTENDEE" not in active
+
+    assert (await client.get(path)).status_code == 401
+    for account in (owner, staff):
+        denied = await client.get(path, headers=account.headers)
+        assert denied.status_code == 404
+        assert denied.headers["Content-Type"] == "application/problem+json"
+        assert denied.headers["Cache-Control"] == "private, no-store"
+    download = await client.get(path, headers={**borrower.headers, **headers})
+    assert download.headers["Content-Disposition"] == (
+        'attachment; filename="campus-booking.ics"'
+    )
+    assert entries(download)[uid].to_ical() == active.to_ical()
+
+    cancelled = await cancel(borrower, created)
+    assert cancelled.status_code == 200, cancelled.text
+    tombstone = entries(await client.get(borrower_url))[uid]
+    assert tombstone["STATUS"] == "CANCELLED"
+    assert int(str(tombstone["SEQUENCE"])) > int(str(active["SEQUENCE"]))
+    assert tombstone.decoded("LAST-MODIFIED") >= active.decoded("LAST-MODIFIED")
+    assert tombstone.decoded("DTSTART") == active.decoded("DTSTART")
+    assert tombstone.decoded("DTEND") == active.decoded("DTEND")
+    assert set(entries(await client.get(owner_url))) == {other_uid}
+    with time_machine.travel(clock.now() + timedelta(days=1, seconds=1), tick=False):
+        assert entries(await client.get(borrower_url)) == {}
+        assert set(entries(await client.get(owner_url))) == {other_uid}
 
 
 async def test_single_event_respects_card_visibility(
