@@ -152,16 +152,22 @@ async def link_telegram(
     linked = await session.scalar(
         insert(TelegramLink)
         .values(user_id=user_id, telegram_user_id=launch.telegram_user_id)
-        .on_conflict_do_update(
-            index_elements=[TelegramLink.user_id],
-            set_={"mini_app_linked": True},
-            where=(
-                (TelegramLink.telegram_user_id == launch.telegram_user_id)
-                & TelegramLink.mini_app_linked.is_(False)
-            ),
-        )
+        .on_conflict_do_nothing()
         .returning(TelegramLink.user_id)
     )
+    if linked is None:
+        # Only a bot link for this same account and Telegram identity can
+        # gain Mini App sign-in. A collision on either unique key stays a 409.
+        linked = await session.scalar(
+            update(TelegramLink)
+            .where(
+                TelegramLink.user_id == user_id,
+                TelegramLink.telegram_user_id == launch.telegram_user_id,
+                TelegramLink.mini_app_linked.is_(False),
+            )
+            .values(mini_app_linked=True)
+            .returning(TelegramLink.user_id)
+        )
     if linked is None:
         raise ProblemError(TELEGRAM_LINK_CONFLICT)
     await _audit_link(session, user_id, linked=True)

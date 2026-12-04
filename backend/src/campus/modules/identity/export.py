@@ -49,9 +49,9 @@ class ProfileRecord(BaseModel):
 class TelegramLinkRecord(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     telegram_user_id: int
-    mini_app_linked: bool
-    bot_chat_id: int | None
-    bot_linked_at: Instant | None
+    mini_app_linked: bool = True
+    bot_chat_id: int | None = None
+    bot_linked_at: Instant | None = None
     linked_at: Instant
 
 

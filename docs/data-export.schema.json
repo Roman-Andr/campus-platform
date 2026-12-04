@@ -890,11 +890,42 @@
     },
     "TelegramLinkRecord": {
       "properties": {
+        "bot_chat_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bot Chat Id"
+        },
+        "bot_linked_at": {
+          "anyOf": [
+            {
+              "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bot Linked At"
+        },
         "linked_at": {
           "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
           "format": "date-time",
           "title": "Linked At",
           "type": "string"
+        },
+        "mini_app_linked": {
+          "default": true,
+          "title": "Mini App Linked",
+          "type": "boolean"
         },
         "telegram_user_id": {
           "title": "Telegram User Id",

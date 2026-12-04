@@ -239,11 +239,31 @@ async def test_first_link_requires_owner_confirmation_and_serializes(
     winner = owner if confirmations[0].status_code == 204 else borrower
     status = await auth.client.get(STATUS, headers=winner.headers)
     assert status.json()["linked"]
+    mini_path = "/api/v1/me/telegram"
+    mini_status = await auth.client.get(mini_path, headers=winner.headers)
+    assert not mini_status.json()["linked"]
+    upgrade = await auth.client.put(
+        mini_path,
+        headers=headers(winner),
+        json={"init_data": signed_launch(101)},
+    )
+    assert upgrade.status_code == 204, upgrade.text
+    loser = borrower if winner is owner else owner
+    conflict = await auth.client.put(
+        mini_path,
+        headers=headers(loser),
+        json={"init_data": signed_launch(101)},
+    )
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["code"] == "telegram_link_conflict"
     assert (
         await auth.client.delete(STATUS, headers=headers(winner))
     ).status_code == 204
     await auth.db.rollback()
-    assert await auth.db.get(TelegramLink, user_id(winner)) is None
+    link = await auth.db.get(TelegramLink, user_id(winner))
+    assert link is not None
+    assert link.mini_app_linked
+    assert link.bot_chat_id is None
     actions = await auth.db.scalars(
         select(AuditRecord.action).where(
             AuditRecord.action.like("identity.telegram_bot.%")
