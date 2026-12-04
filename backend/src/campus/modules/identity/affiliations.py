@@ -16,7 +16,8 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import InstrumentedAttribute, Mapped, mapped_column
+from sqlalchemy.sql import ColumnElement
 
 from campus.core import clock
 from campus.core.audit import AuditRecord, record_action
@@ -154,23 +155,33 @@ async def user_affiliations(session: AsyncSession, user_id: UUID) -> list[Affili
     )
 
 
+def confirmed_area_filters(
+    dormitory_id: UUID | InstrumentedAttribute[UUID | None] | None,
+    faculty_id: UUID | InstrumentedAttribute[UUID | None] | None,
+) -> tuple[ColumnElement[bool], ...]:
+    """Current proofs of membership that agree with the user's profile."""
+    return (
+        Affiliation.state == AffiliationState.CONFIRMED,
+        or_(Affiliation.expires_at.is_(None), Affiliation.expires_at > clock.now()),
+        or_(
+            and_(
+                Affiliation.kind == AreaKind.DORMITORY,
+                Affiliation.dormitory_id == dormitory_id,
+            ),
+            and_(
+                Affiliation.kind == AreaKind.FACULTY,
+                Affiliation.faculty_id == faculty_id,
+            ),
+        ),
+    )
+
+
 async def confirmed_areas(session: AsyncSession, user: User) -> dict[AreaKind, UUID]:
     """Current, unexpired memberships agreeing with the profile."""
     rows = await session.scalars(
         select(Affiliation).where(
             Affiliation.user_id == user.id,
-            Affiliation.state == AffiliationState.CONFIRMED,
-            or_(Affiliation.expires_at.is_(None), Affiliation.expires_at > clock.now()),
-            or_(
-                and_(
-                    Affiliation.kind == AreaKind.DORMITORY,
-                    Affiliation.dormitory_id == user.dormitory_id,
-                ),
-                and_(
-                    Affiliation.kind == AreaKind.FACULTY,
-                    Affiliation.faculty_id == user.faculty_id,
-                ),
-            ),
+            *confirmed_area_filters(user.dormitory_id, user.faculty_id),
         )
     )
     return {AreaKind(row.kind): row.area_id for row in rows}

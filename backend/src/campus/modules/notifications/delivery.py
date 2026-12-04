@@ -17,7 +17,11 @@ from campus.core.i18n import N_, translate
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
 from campus.modules.identity import Session
-from campus.modules.notifications.events import IMPORTANT_TYPES, SAVED_SEARCH_MATCHES
+from campus.modules.notifications.events import (
+    IMPORTANT_TYPES,
+    PAGE_PUBLISHED,
+    SAVED_SEARCH_MATCHES,
+)
 from campus.modules.notifications.models import (
     GroupedEvent,
     Inbox,
@@ -39,6 +43,7 @@ NOTIFICATION_TYPES = frozenset(
         "reputation.badge_awarded",
         "listing.activity",
         SAVED_SEARCH_MATCHES,
+        PAGE_PUBLISHED,
         "listing.cancelled",
         "listing.waitlist_joined",
         "listing.waitlist_cleared",

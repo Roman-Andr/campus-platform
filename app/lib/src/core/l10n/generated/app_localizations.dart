@@ -11618,6 +11618,60 @@ abstract class AppLocalizations {
   /// **'Заморожен'**
   String get communityFrozen;
 
+  /// Subscribe to a page
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписаться'**
+  String get pageSubscribe;
+
+  /// Active subscription; pressing the button unsubscribes
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы подписаны'**
+  String get pageSubscribed;
+
+  /// Number of subscribers to a page
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} подписчик} few{{count} подписчика} many{{count} подписчиков} other{{count} подписчика}}'**
+  String pageSubscriberCount(int count);
+
+  /// Title of the signed-in user's page subscription list
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои подписки'**
+  String get pageSubscriptionsTitle;
+
+  /// Empty state for the page subscription list
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас пока нет подписок на страницы.'**
+  String get pageSubscriptionsEmpty;
+
+  /// Navigate to the previous page of subscriptions
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущая страница'**
+  String get pageSubscriptionsPrevious;
+
+  /// Navigate to the next page of subscriptions
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая страница'**
+  String get pageSubscriptionsNext;
+
+  /// Notification category for new posts from followed pages
+  ///
+  /// In ru, this message translates to:
+  /// **'Новые публикации на страницах ваших подписок'**
+  String get notificationTypePagePublication;
+
+  /// Open the page from the publication notification
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть страницу'**
+  String get notificationOpenPage;
+
   /// communityCreateClub
   ///
   /// In ru, this message translates to:
