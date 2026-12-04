@@ -1988,3 +1988,111 @@ msgstr ""
 
 msgid "Select one existing dormitory or faculty."
 msgstr ""
+
+msgid "AI requests"
+msgstr ""
+
+msgid "Cancellations after acceptance"
+msgstr ""
+
+msgid "Case type"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Completed"
+msgstr ""
+
+msgid "Completions with a meeting"
+msgstr ""
+
+msgid "Confirmed action share"
+msgstr ""
+
+msgid "Confirmed actions"
+msgstr ""
+
+msgid "DAU"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Decisions on own cases"
+msgstr ""
+
+msgid "Estimated cost (USD)"
+msgstr ""
+
+msgid "Expired action share"
+msgstr ""
+
+msgid "Expired actions"
+msgstr ""
+
+msgid "Input tokens"
+msgstr ""
+
+msgid "Late cancellations"
+msgstr ""
+
+msgid "MAU"
+msgstr ""
+
+msgid "Median (h)"
+msgstr ""
+
+msgid "New registrations"
+msgstr ""
+
+msgid "No-shows"
+msgstr ""
+
+msgid "Offline QR completions"
+msgstr ""
+
+msgid "Open and overdue at period end"
+msgstr ""
+
+msgid "Output tokens"
+msgstr ""
+
+msgid "P90 (h)"
+msgstr ""
+
+msgid "Proposed actions"
+msgstr ""
+
+msgid "Published"
+msgstr ""
+
+msgid "QR completions"
+msgstr ""
+
+msgid "QR share of completions with a meeting"
+msgstr ""
+
+msgid "Rejected action share"
+msgstr ""
+
+msgid "Rejected actions"
+msgstr ""
+
+msgid "Resolved"
+msgstr ""
+
+msgid "Resolved late"
+msgstr ""
+
+msgid "Scenario"
+msgstr ""
+
+msgid "Target (h)"
+msgstr ""
+
+msgid "Tokens without a breakdown"
+msgstr ""
+
+msgid "WAU"
+msgstr ""

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import type { AuditRecord } from './api/audit';
@@ -101,6 +101,7 @@ const backend = ({
   role = 'moderator',
   getAudit = () => Response.json({ items: [], next_page: null }),
   getDashboard = () => Response.json(report),
+  exportDashboard = () => new Response(null, { status: 404 }),
   verification = () => new Response(null, { status: 204 }),
   confirmation = () => Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
 }: {
@@ -109,6 +110,7 @@ const backend = ({
   role?: string;
   getAudit?: (params: URLSearchParams) => Response;
   getDashboard?: (params: URLSearchParams) => Response;
+  exportDashboard?: (target: URL) => Response;
   verification?: () => Response;
   confirmation?: () => Response;
 } = {}) => {
@@ -124,6 +126,12 @@ const backend = ({
       expect(headers.get('Idempotency-Key')).toBeNull();
       expect(headers.get('Accept-Language')).toMatch(/^(en|ru)$/);
       return getAudit(target.searchParams);
+    }
+    if (target.pathname.startsWith(`${dashboardPath}/export/`)) {
+      expect(headers.get('Authorization')).toBe('Bearer access');
+      expect(headers.get('Accept')).toContain('text/csv');
+      expect(headers.get('Accept-Language')).toBe('en');
+      return exportDashboard(target);
     }
     switch (target.pathname) {
       case dashboardPath:
@@ -384,6 +392,76 @@ describe('App', () => {
 
     await click(user, labels.reset);
     expect(await screen.findByRole('heading', { name: labels.activity })).toBeInTheDocument();
+  });
+
+  it('downloads the selected dashboard table with the applied filters', async () => {
+    const filename = `campus-ai-${day}-${day}.csv`;
+    const exportDashboard = vi
+      .fn<(target: URL) => Response>()
+      .mockImplementationOnce(() =>
+        response(422, 'dashboard_area_invalid', 'Select an existing area.'),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Response('\uFEFFDate,AI requests\r\n2026-12-03,7\r\n', {
+            headers: {
+              'Content-Type': 'text/csv',
+              'Content-Disposition': `attachment; filename="${filename}"`,
+            },
+          }),
+      );
+    backend({ role: 'administrator', exportDashboard });
+    await panelAuth.signIn('staff@example.edu', '123456');
+    await panelAuth.verifyCode('234567');
+    await panelAuth.authProvider.login();
+    const createObjectURL = vi.fn(() => 'blob:dashboard');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = revokeObjectURL;
+      },
+    );
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      expect(this.href).toBe('blob:dashboard');
+      expect(this.download).toBe(filename);
+    });
+    try {
+      render(<App />);
+      const user = userEvent.setup();
+      const labels = en.app.dashboard;
+      await screen.findByRole('heading', { name: labels.ai });
+      await user.click(screen.getByRole('combobox', { name: labels.area }));
+      await user.click(screen.getByRole('option', { name: /Dubki/ }));
+      await click(user, labels.apply);
+      fireEvent.change(screen.getByLabelText(labels.start), { target: { value: '2026-12-01' } });
+      const selectAi = async () => {
+        await click(user, labels.exportCsv);
+        await user.click(await screen.findByRole('menuitem', { name: labels.ai }));
+      };
+      await selectAi();
+      expect(await screen.findByRole('alert')).toHaveTextContent('Select an existing area.');
+      expect(download).not.toHaveBeenCalled();
+      await selectAi();
+      await waitFor(() => {
+        expect(download).toHaveBeenCalledOnce();
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:dashboard');
+      });
+      const [request] = exportDashboard.mock.lastCall ?? [];
+      expect(request?.pathname).toBe(`${dashboardPath}/export/ai`);
+      expect(Object.fromEntries(request?.searchParams ?? [])).toEqual({
+        start: day,
+        end: day,
+        dormitory_id: userId,
+      });
+      expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/csv' }));
+    } finally {
+      download.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows the second-factor lock deadline with its timezone', async () => {

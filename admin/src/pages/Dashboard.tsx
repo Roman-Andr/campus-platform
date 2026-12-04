@@ -1,20 +1,38 @@
 import {
   Button,
   LinearProgress,
+  Menu,
   MenuItem,
   Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
+import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { Title, useLocaleState, usePermissions, useTranslate } from 'react-admin';
 import { Navigate } from 'react-router-dom';
-import { useDashboard, type DashboardFilters } from '../api/dashboard';
+import {
+  downloadDashboardReport,
+  useDashboard,
+  type DashboardFilters,
+  type DashboardReportName,
+} from '../api/dashboard';
 import { useReferenceList } from '../api/referenceData';
 import { DashboardReport } from './dashboard/DashboardReport';
 import { queueRoute } from './moderation/QueuePage';
 import { RequestError } from './moderation/shared';
+
+const reportLabels: Record<DashboardReportName, string> = {
+  activity: 'activityDaily',
+  scenarios: 'listingsDaily',
+  categories: 'categories',
+  trust: 'trust',
+  'moderation-daily': 'slaDaily',
+  'moderation-summary': 'sla',
+  ai: 'ai',
+};
+const reports = Object.keys(reportLabels) as DashboardReportName[];
 
 export function Dashboard() {
   const { permissions, isPending, error } = usePermissions<string[]>();
@@ -30,6 +48,11 @@ function Statistics() {
   const [filters, setFilters] = useState<DashboardFilters>({});
   const [dates, setDates] = useState<Pick<DashboardFilters, 'start' | 'end'>>({});
   const [area, setArea] = useState('');
+  const [exportMenu, setExportMenu] = useState<HTMLElement | null>(null);
+  const csv = useMutation({
+    mutationFn: ([report, applied]: Parameters<typeof downloadDashboardReport>) =>
+      downloadDashboardReport(report, applied),
+  });
   const dashboard = useDashboard(filters);
   const dormitories = useReferenceList('dormitories');
   const faculties = useReferenceList('faculties');
@@ -118,8 +141,43 @@ function Statistics() {
           >
             {t('app.dashboard.reset')}
           </Button>
+          <Button
+            id="dashboard-export-button"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(exportMenu)}
+            aria-controls={exportMenu ? 'dashboard-export-menu' : undefined}
+            disabled={!data || dashboard.isFetching || dashboard.isError || csv.isPending}
+            onClick={(event) => {
+              setExportMenu(event.currentTarget);
+            }}
+          >
+            {t('app.dashboard.exportCsv')}
+          </Button>
+          <Menu
+            anchorEl={exportMenu}
+            open={Boolean(exportMenu)}
+            onClose={() => {
+              setExportMenu(null);
+            }}
+            slotProps={{
+              list: { id: 'dashboard-export-menu', 'aria-labelledby': 'dashboard-export-button' },
+            }}
+          >
+            {reports.map((report) => (
+              <MenuItem
+                key={report}
+                onClick={() => {
+                  setExportMenu(null);
+                  if (data) csv.mutate([report, { ...filters, start: data.start, end: data.end }]);
+                }}
+              >
+                {t(`app.dashboard.${reportLabels[report]}`)}
+              </MenuItem>
+            ))}
+          </Menu>
         </Stack>
         <RequestError error={dormitories.error ?? faculties.error} />
+        <RequestError error={csv.error} />
       </Paper>
       {dashboard.isFetching && <LinearProgress />}
       <RequestError error={dashboard.error} />
