@@ -637,6 +637,10 @@ class ChatHistory extends _$ChatHistory {
     Map<String, Object?> event,
   ) async {
     final action = event['action'];
+    if (action == 'summary_settings') {
+      await _refreshDialog(generation, owner);
+      return;
+    }
     final sequence = _intOf(event['sequence']);
     final messageId = event['message_id'];
     final version = _intOf(event['version']);

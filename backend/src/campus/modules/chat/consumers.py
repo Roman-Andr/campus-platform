@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
+from campus.modules.chat.groups import SUMMARY_TOPIC
 from campus.modules.chat.models import Chat
 from campus.modules.chat.service import (
     MESSAGE_TOPIC,
@@ -31,6 +32,7 @@ from campus.modules.realtime import (
 )
 
 
+@outbox_handlers.register(SUMMARY_TOPIC)
 @outbox_handlers.register(MESSAGE_TOPIC)
 async def _publish_message(session: AsyncSession, job: JobInfo) -> None:
     """Publish metadata only, also for rows queued before the payload change."""
