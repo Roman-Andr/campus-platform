@@ -197,12 +197,6 @@ class RealtimeService extends _$RealtimeService {
   }
 
   Future<void> _start(_Channel entry) async {
-    entry.setStatus(phase: RealtimeSubscriptionPhase.subscribing);
-    _publish(
-      phase: _hadConnection
-          ? RealtimeConnectionPhase.reconnecting
-          : RealtimeConnectionPhase.connecting,
-    );
     await _connect();
     if (!_channels.containsKey(entry.channel.name)) return;
     await entry.sdk.subscribe();
