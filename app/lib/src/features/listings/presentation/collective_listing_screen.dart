@@ -6,6 +6,7 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
@@ -137,6 +138,14 @@ class CollectiveListingScreen extends ConsumerWidget {
           if (fresh && participant)
             EventAttendanceParticipantAction(item: item),
           if (user != null) EventNoShowAction(item: item),
+          if (fresh &&
+              user != null &&
+              item.status != ListingStatus.draft &&
+              item.status != ListingStatus.hidden)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AddToCalendar(listingId: item.id),
+            ),
         ],
         if (purchase) ...[
           if (purchaseStageOf(item) == PurchaseStage.fixed)
