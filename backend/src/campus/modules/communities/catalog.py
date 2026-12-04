@@ -208,17 +208,14 @@ async def club_catalog(  # noqa: PLR0913, PLR0917 - search and paging context
         settings=settings,
         context=f"clubs:{actor_id}:{search}",
     )
-    cover_by_club = dict(
-        (
-            await session.execute(
-                select(File.page_id, File.id).where(
-                    File.page_id.in_([club.id for club in result.items])
-                )
-            )
+    cover_rows = await session.execute(
+        select(File.page_id, File.id).where(
+            File.page_id.in_([club.id for club in result.items])
         )
-        .tuples()
-        .all()
     )
+    cover_by_club = {
+        page_id: file_id for page_id, file_id in cover_rows if page_id is not None
+    }
     covers = {
         photo.id: photo
         for photo in await photos(session, list(cover_by_club.values()), settings)
