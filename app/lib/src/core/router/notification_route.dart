@@ -10,6 +10,7 @@ String? notificationRoute(String type, Map<String, Object?> data) {
     final id = data['saved_search_id'];
     return id is String && id.isNotEmpty ? AppRoutes.savedSearchOf(id) : null;
   }
+  if (type == 'reputation.badge_awarded') return AppRoutes.profile;
   if (type == 'message.received') {
     final chatId = data['chat_id'];
     if (chatId is! String || chatId.isEmpty) return null;

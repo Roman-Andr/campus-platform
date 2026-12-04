@@ -258,16 +258,10 @@ async def trust_counters(
     return int(row[0]), int(row[1])
 
 
-async def compute_aggregates(
-    session: AsyncSession,
-    user_id: UUID,
-    settings: Settings,
-    now: datetime | None = None,
-) -> ProfileAggregates:
-    """Recompute every stored field of one profile from the primary data."""
-    moment = now or clock.now()
+def monthly_pair_interactions(user_id: UUID) -> Any:
+    """Rank the completed interactions of each pair in the rating month."""
     interactions = _pair_interactions(user_id).subquery()
-    ranked = select(
+    return select(
         interactions.c.interaction_id,
         interactions.c.completion_weight,
         func.row_number()
@@ -283,6 +277,17 @@ async def compute_aggregates(
         )
         .label("place"),
     ).subquery()
+
+
+async def compute_aggregates(
+    session: AsyncSession,
+    user_id: UUID,
+    settings: Settings,
+    now: datetime | None = None,
+) -> ProfileAggregates:
+    """Recompute every stored field of one profile from the primary data."""
+    moment = now or clock.now()
+    ranked = monthly_pair_interactions(user_id)
     ratings = await session.execute(
         select(Review.rating, ranked.c.completion_weight)
         .join(ranked, ranked.c.interaction_id == Review.interaction_id)
@@ -504,14 +509,14 @@ async def profile_reputation(
 
 def queue_profile_refresh(session: AsyncSession, users: Iterable[UUID]) -> None:
     """Queue the background refresh of ``users`` in the current transaction."""
+    from campus.modules.reputation.badges import BADGE_CHECK_TOPIC  # noqa: PLC0415
+
     unique = sorted({user_id for user_id in users if user_id is not None}, key=str)
     if not unique:
         return
-    add_message(
-        session,
-        PROFILE_AGGREGATE_TOPIC,
-        {"users": [str(user_id) for user_id in unique]},
-    )
+    payload = {"users": [str(user_id) for user_id in unique]}
+    add_message(session, PROFILE_AGGREGATE_TOPIC, payload)
+    add_message(session, BADGE_CHECK_TOPIC, payload)
 
 
 @outbox_handlers.register(PROFILE_AGGREGATE_TOPIC)

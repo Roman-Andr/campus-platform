@@ -94,6 +94,8 @@ class PublicProfile {
     this.tags = const [],
     this.details,
     this.detailsHidden = false,
+    this.badges = const [],
+    this.badgeProgress = const [],
   });
 
   /// Maps the server response.
@@ -165,8 +167,13 @@ class PublicProfile {
             )
           : null,
       detailsHidden: output.detailsHidden,
+      badges: output.badges ?? const [],
+      badgeProgress: output.badgeProgress ?? const [],
     );
   }
+
+  final List<BadgeOutput> badges;
+  final List<BadgeProgressOutput> badgeProgress;
 
   final String id;
   final String firstName;

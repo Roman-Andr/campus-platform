@@ -550,6 +550,74 @@ msgid ""
 "continue."
 msgstr "Достигнут лимит поиска в Кампусе. Уточните вопрос, чтобы продолжить."
 
+msgid "I can't change your privacy."
+msgstr "Я не могу изменить приватность."
+
+msgid "Open your profile privacy settings to manage visibility."
+msgstr "Откройте настройки приватности в профиле."
+
+msgid "I can't confirm a meeting or handover."
+msgstr "Я не могу подтвердить встречу или передачу."
+
+msgid "Open the interaction to confirm it."
+msgstr "Откройте взаимодействие для подтверждения."
+
+msgid "I can't delete accounts."
+msgstr "Я не могу удалить аккаунт."
+
+msgid "Open Settings to delete your account."
+msgstr "Откройте «Настройки», чтобы удалить его."
+
+msgid "I can't mark a no-show."
+msgstr "Я не могу отметить неявку."
+
+msgid "Open the interaction to report it."
+msgstr "Откройте взаимодействие, чтобы сообщить о ней."
+
+msgid "I can't mark payments."
+msgstr "Я не могу отметить оплату."
+
+msgid "Open the purchase to manage payment."
+msgstr "Откройте закупку, чтобы управлять оплатой."
+
+msgid "I can't perform moderation or admin actions. Use the admin panel."
+msgstr ""
+"Я не могу выполнять действия модератора или администратора. Откройте "
+"веб-панель администратора."
+
+msgid "I can't post reviews."
+msgstr "Я не могу оставить отзыв."
+
+msgid "Open the completed interaction to leave one."
+msgstr "Откройте завершённое взаимодействие, чтобы оставить его."
+
+msgid "I can't read private conversations."
+msgstr "Я не могу прочитать личную переписку."
+
+msgid "Open Chats to read your own."
+msgstr "Откройте «Чаты», чтобы прочитать свои сообщения."
+
+msgid "I can't save instructions for future replies."
+msgstr "Я не могу сохранять инструкции для будущих ответов."
+
+msgid "I can't show someone else's bookings."
+msgstr "Я не могу показать чужие брони."
+
+msgid "Open your activity screen to see your bookings."
+msgstr "Откройте экран «Активность», чтобы посмотреть свои брони."
+
+msgid "I can't submit complaints."
+msgstr "Я не могу отправить жалобу."
+
+msgid "Use Report in the listing, profile, or chat."
+msgstr "Нажмите «Пожаловаться» в объявлении, профиле или чате."
+
+msgid "I can't transfer points."
+msgstr "Я не могу перевести баллы."
+
+msgid "Open Time Bank to see how points are transferred."
+msgstr "Откройте тайм-банк, чтобы узнать, как переводятся баллы."
+
 msgid "Idempotency key missing"
 msgstr "Нет ключа идемпотентности"
 
@@ -1821,6 +1889,9 @@ msgstr "Укажите часовой пояс из базы IANA."
 msgid "Use a wall time without a UTC offset."
 msgstr "Укажите время без смещения часового пояса."
 
+msgid "Use the Confirm button on the action card."
+msgstr "Нажмите «Подтвердить» в карточке действия."
+
 #, python-brace-format
 msgid "Use up to {count} tags, each between 1 and {length} characters."
 msgstr ""
@@ -1976,3 +2047,6 @@ msgstr "Достигнут лимит сохранённых поисков."
 
 msgid "There are new listings for your saved search."
 msgstr "Появились новые объявления по вашему сохранённому поиску."
+
+msgid "You earned a badge."
+msgstr "Вы получили бейдж."

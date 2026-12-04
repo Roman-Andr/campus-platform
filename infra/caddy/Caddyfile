@@ -41,6 +41,15 @@
 		reverse_proxy api:8000
 	}
 
+	@android_app_links {
+		path /.well-known/assetlinks.json
+		expression `{env.CAMPUS_ANDROID_CERT_SHA256}.matches('^([A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$')`
+	}
+	handle @android_app_links {
+		header Content-Type application/json
+		respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.romanandr.campus","sha256_cert_fingerprints":["{env.CAMPUS_ANDROID_CERT_SHA256}"]}}]`
+	}
+
 	# Centrifugo's browser transports only.
 	handle /connection/* {
 		reverse_proxy centrifugo:8000

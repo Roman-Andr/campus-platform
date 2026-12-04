@@ -3,6 +3,7 @@
 import base64
 import binascii
 import math
+import re
 from datetime import date, time, timedelta
 from enum import StrEnum
 from functools import lru_cache
@@ -17,6 +18,8 @@ from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_valida
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
+
+from campus.core.assistant_guard_config import DEFAULT_PHRASE_RULES, PhraseRules
 
 ENCRYPTION_KEY_SIZE = 32
 AI_MAX_DAILY_REQUESTS = 2**31 - 1  # PostgreSQL integer request counter.
@@ -146,6 +149,26 @@ class Settings(BaseSettings):
     assistant_clarification_limit: int = Field(default=3, gt=0)
     assistant_read_calls: int = Field(default=4, gt=0)
     assistant_read_result_bytes: int = Field(default=4096, ge=128)
+    assistant_guard_phrases: PhraseRules = Field(
+        default_factory=DEFAULT_PHRASE_RULES.copy,
+    )
+    assistant_guard_min_matches: int = Field(default=2, ge=1, le=2)
+
+    @field_validator("assistant_guard_phrases")
+    @classmethod
+    def _validate_guard_phrases(cls, rules: PhraseRules) -> PhraseRules:
+        if rules.keys() != DEFAULT_PHRASE_RULES.keys():
+            raise ValueError("Provide phrase rules for every assistant guard intent")
+        for patterns in rules.values():
+            for pattern in patterns:
+                if not pattern.strip():
+                    raise ValueError("Assistant guard patterns must be nonempty")
+                try:
+                    re.compile(pattern)
+                except re.error as exc:
+                    raise ValueError("Invalid assistant guard pattern") from exc
+        return rules
+
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     listing_search_rrf_k: int = Field(default=60, gt=0)
@@ -1004,6 +1027,18 @@ class Settings(BaseSettings):
             " whose reviews enter the rating."
         ),
     )
+    # Achievement thresholds (specification, Appendix 4).
+    badge_first_step: int = Field(default=1, ge=1)
+    badge_generous_hand: int = Field(default=5, ge=1)
+    badge_mentor: int = Field(default=10, ge=1)
+    badge_lifelong_student: int = Field(default=5, ge=1)
+    badge_helping_hand: int = Field(default=10, ge=1)
+    badge_organizer: int = Field(default=3, ge=1)
+    badge_organizer_attendees: int = Field(default=5, ge=1)
+    badge_group_buyer: int = Field(default=3, ge=1)
+    badge_ride_sharer: int = Field(default=5, ge=1)
+    badge_good_find: int = Field(default=1, ge=1)
+    badge_reliable: int = Field(default=20, ge=1)
     # Reviews (specification, 5.1.1, module 5, item 6; appendix 4): one
     # review per participant within the window after the completion; mutual
     # reviews are revealed when both exist or when the window closes.

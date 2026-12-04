@@ -26,7 +26,10 @@ const _webRefresh = '/api/v1/auth/web/refresh';
 const _webSignIn = '/api/v1/auth/web/sign-in';
 
 class FakeTelegram extends TelegramMiniApp {
-  FakeTelegram({this.canScanQr = true});
+  FakeTelegram({this.canScanQr = true, this.startParameter});
+
+  @override
+  final String? startParameter;
 
   @override
   final bool canScanQr;
