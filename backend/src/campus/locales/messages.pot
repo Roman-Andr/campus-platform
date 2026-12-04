@@ -151,6 +151,9 @@ msgstr ""
 msgid "AI settings have changed. Reload and try again."
 msgstr ""
 
+msgid "AI summary is unavailable in this chat"
+msgstr ""
+
 msgid "AI temporarily unavailable"
 msgstr ""
 

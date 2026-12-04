@@ -4230,5 +4230,16 @@
   "weeklyDigestTopics": "Popular dormitory discussions",
   "weeklyDigestEmptySection": "No items to show",
   "weeklyDigestLoadFailed": "Could not open the digest",
-  "weeklyDigestReplies": "{count, plural, one{1 reply} other{{count} replies}}"
+  "weeklyDigestReplies": "{count, plural, one{1 reply} other{{count} replies}}",
+  "discussionSummary": "At a glance",
+  "discussionSummaryClose": "Close",
+  "discussionSummaryConsent": "Allow sending requests to the AI provider to get a summary.",
+  "discussionSummaryQuota": "The AI quota has been reached. Try again later.",
+  "discussionSummaryUnavailable": "The AI summary is unavailable.",
+  "chatSummarySettings": "Chat AI summary settings",
+  "chatSummarySwitch": "Enable AI summaries",
+  "chatSummarySharing": "When a member requests a summary, recent messages are sent to the AI provider with participant names masked.",
+  "chatSummaryAvailable": "AI summaries available in this chat",
+  "chatSummaryEnabledEvent": "AI summaries were enabled in this chat",
+  "chatSummaryDisabledEvent": "AI summaries were disabled in this chat"
 }

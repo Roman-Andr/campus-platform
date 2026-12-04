@@ -38,6 +38,7 @@ enum ProblemCodeValue {
   bookingSlotBusy("booking_slot_busy"),
   bookingSlotLimit("booking_slot_limit"),
   bookingStarted("booking_started"),
+  chatSummaryUnavailable("chat-summary-unavailable"),
   chatForbidden("chat_forbidden"),
   chatGroupManaged("chat_group_managed"),
   chatLinkInvalid("chat_link_invalid"),
@@ -398,6 +399,9 @@ sealed class ProblemCode {
   );
   static const bookingStarted = ProblemCodeKnown(
     ProblemCodeValue.bookingStarted,
+  );
+  static const chatSummaryUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.chatSummaryUnavailable,
   );
   static const chatForbidden = ProblemCodeKnown(ProblemCodeValue.chatForbidden);
   static const chatGroupManaged = ProblemCodeKnown(
