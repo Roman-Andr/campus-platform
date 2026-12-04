@@ -22,6 +22,8 @@ import 'models/public_profile_output.dart' as models show PublicProfileOutput;
 import 'models/public_profile_output_photo.dart' as models show ProfilePhoto;
 import 'models/public_profile_output_skills.dart' as models show SkillsOutput;
 import 'models/skills_input.dart' as models show SkillsInput;
+import 'models/telegram_launch_input.dart' as models show TelegramLaunchInput;
+import 'models/telegram_link_status.dart' as models show TelegramLinkStatus;
 
 class ProfileClient {
   ProfileClient(this._transport);
@@ -399,6 +401,104 @@ class ProfileClient {
       cancelToken: cancelToken,
     );
     return models.AreaPrivacy.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Get Telegram Link
+  ///
+  /// Show whether the signed-in account has enabled Telegram sign-in.
+  Future<models.TelegramLinkStatus> getTelegramLink({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/telegram",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.TelegramLinkStatus.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Create Telegram Link
+  ///
+  /// Link the signed Telegram identity to the current Campus account.
+  Future<void> createTelegramLink({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.TelegramLaunchInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/telegram",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Delete Telegram Link
+  ///
+  /// Remove the current account's Telegram sign-in method.
+  Future<void> deleteTelegramLink({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/telegram",
+      options: _options,
+      cancelToken: cancelToken,
+    );
   }
 
   /// Get Privacy

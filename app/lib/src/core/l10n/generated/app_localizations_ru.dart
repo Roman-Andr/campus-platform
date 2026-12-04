@@ -6405,4 +6405,35 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get savedSearchOpen => 'Открыть поиск';
+
+  @override
+  String get telegramLinkAtSignIn => 'Привязать Telegram для следующих входов';
+
+  @override
+  String get telegramProfileTitle => 'Вход через Telegram';
+
+  @override
+  String get telegramProfileLinked => 'Аккаунт Telegram привязан';
+
+  @override
+  String get telegramProfileUnlinked =>
+      'В следующий раз можно войти через этот аккаунт Telegram';
+
+  @override
+  String get telegramLink => 'Привязать';
+
+  @override
+  String get telegramUnlink => 'Отвязать';
+
+  @override
+  String get telegramLinkConflict =>
+      'Этот аккаунт Telegram или Кампуса уже привязан. Можно войти только по коду из письма.';
+
+  @override
+  String get telegramLaunchInvalid =>
+      'Чтобы привязать аккаунт, откройте Кампус заново из Telegram.';
+
+  @override
+  String get telegramSignInUnavailable =>
+      'Вход через Telegram недоступен. Используйте код из письма.';
 }

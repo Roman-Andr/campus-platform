@@ -52,9 +52,17 @@ from campus.modules.identity.affiliations import (
 )
 from campus.modules.identity.annual_status import confirmation_deadline
 from campus.modules.identity.consents import cross_border_allowed
-from campus.modules.identity.models import Block, NameChange, User
+from campus.modules.identity.models import Block, NameChange, TelegramLink, User
 from campus.modules.identity.privacy import serialize_contact_pair
 from campus.modules.identity.roles import FORBIDDEN, RoleOutput, user_roles
+from campus.modules.identity.telegram import (
+    TelegramLaunchInput,
+    TelegramLinkStatus,
+    link_telegram,
+    telegram_enabled,
+    unlink_telegram,
+    validate_telegram_launch,
+)
 from campus.modules.university import AccountType, City, Dormitory, Faculty
 
 AccountKind = Literal["student", "employee", "alumni", "former_employee"]
@@ -629,3 +637,43 @@ async def update_privacy(
     user.area_privacy = data.details_policy
     await session.flush()
     return PrivacyOutput(details_policy=data.details_policy)
+
+
+@router.get("/telegram")
+async def get_telegram_link(
+    request: Request, session: DbSession, principal: CurrentUser
+) -> TelegramLinkStatus:
+    """Show whether the signed-in account has enabled Telegram sign-in."""
+    return TelegramLinkStatus(
+        enabled=telegram_enabled(request.app.state.settings),
+        linked=await session.get(TelegramLink, principal.user_id) is not None,
+    )
+
+
+@router.put(
+    "/telegram",
+    status_code=204,
+    responses={
+        409: {"model": Problem, "description": "Launch used or link already claimed."},
+        503: {"model": Problem, "description": "Telegram sign-in is disabled."},
+    },
+)
+async def create_telegram_link(
+    data: TelegramLaunchInput,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> Response:
+    """Link the signed Telegram identity to the current Campus account."""
+    launch = validate_telegram_launch(data.init_data, request.app.state.settings)
+    await lock_affiliation_user(session, principal.user_id)
+    await link_telegram(session, principal.user_id, launch)
+    return Response(status_code=204)
+
+
+@router.delete("/telegram", status_code=204)
+async def delete_telegram_link(session: DbSession, principal: CurrentUser) -> Response:
+    """Remove the current account's Telegram sign-in method."""
+    await lock_affiliation_user(session, principal.user_id)
+    await unlink_telegram(session, principal.user_id)
+    return Response(status_code=204)
