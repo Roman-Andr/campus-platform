@@ -486,6 +486,9 @@ msgstr ""
 msgid "Idempotency key reused"
 msgstr ""
 
+msgid "Insufficient points"
+msgstr ""
+
 msgid "Interaction already completed"
 msgstr ""
 
@@ -833,6 +836,9 @@ msgstr ""
 msgid "Places are open to everyone; book now."
 msgstr ""
 
+msgid "Point account not found"
+msgstr ""
+
 msgid "Profile incomplete"
 msgstr ""
 
@@ -885,6 +891,9 @@ msgid "Read my bookings, sign-ups and applications"
 msgstr ""
 
 msgid "Read my listings"
+msgstr ""
+
+msgid "Read my points balance"
 msgstr ""
 
 msgid "Read my resource bookings"
@@ -1445,6 +1454,9 @@ msgid ""
 msgstr ""
 
 msgid "The requested resource does not exist."
+msgstr ""
+
+msgid "The reservation would bring the available balance below its minimum."
 msgstr ""
 
 msgid "The resource does not support this method."

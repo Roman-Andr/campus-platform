@@ -167,6 +167,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
         options.path == '$mePath/account-deletion') {
       return jsonBody(200, accountDeletionStatus);
     }
+    if (options.method == 'GET' && options.path == '$mePath/points') {
+      return problemBody(404, 'point_account_not_found');
+    }
     sent.add(SentRequest(options));
     if (categories != null && options.path == '/api/v1/listings/categories') {
       return jsonBody(200, categories);

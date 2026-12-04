@@ -9,7 +9,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from campus.modules import identity, university
+from campus.modules import identity, points, university
 from campus.seed.sample_options import ACCOUNT_TYPES, SampleOptions
 from campus.seed.sample_rows import Rows
 
@@ -27,13 +27,14 @@ class Account:
     kind: str
 
 
-async def create_accounts(
+async def create_accounts(  # noqa: PLR0913 - seed parameters
     session: AsyncSession,
     options: SampleOptions,
     rng: Random,
     now: datetime,
     *,
     joined_at: datetime,
+    points_start_units: int,
 ) -> list[Account]:
     reference = university.read_seed_file(university.DEFAULT_SEED_FILE)
     await university.seed_reference_data(session, reference)
@@ -78,6 +79,21 @@ async def create_accounts(
         account = Account(uuid7(), city, faculty_id, dormitory_id, kind)
         accounts.append(account)
         add_account(rows, index, account, now, joined_at)
+        rows.add(
+            points.PointAccount,
+            user_id=account.id,
+            balance_units=points_start_units,
+            reserved_units=0,
+            version=1,
+        )
+        rows.add(
+            points.PointOperation,
+            user_id=account.id,
+            kind=points.OperationKind.START,
+            balance_delta=points_start_units,
+            reserved_delta=0,
+            created_at=joined_at,
+        )
         if len(accounts) % ACCOUNT_BATCH_SIZE == 0:
             await rows.flush(session)
     rows.add(identity.Block, blocker_id=accounts[0].id, blocked_id=accounts[1].id)

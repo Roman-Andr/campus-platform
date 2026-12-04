@@ -32,6 +32,7 @@ from campus.modules.listings import (
     WaitlistEntry,
     WaitlistStatus,
     apply_listing_sanction,
+    lock_listing_point_payers,
 )
 from campus.modules.moderation.complaints import (
     _advisory_lock,
@@ -158,7 +159,9 @@ async def block_account(  # noqa: PLR0913 - sanction context
         ends_at=ends_at,
     )
     session.add(block)
-    for listing in await affected_listings(session, user_id):
+    listings = await affected_listings(session, user_id)
+    await lock_listing_point_payers(session, listings)
+    for listing in listings:
         obligations = await apply_listing_sanction(
             session,
             listing,

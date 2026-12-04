@@ -62,6 +62,7 @@ from campus.modules.identity.restrictions import (
 )
 from campus.modules.identity.roles import FORBIDDEN
 from campus.modules.identity.sessions import revoke_sessions
+from campus.modules.points import open_account
 from campus.modules.university import EmailDomain
 
 EMAIL_CONFLICT = ProblemType("email_conflict", 409, N_("E-mail address already in use"))
@@ -79,9 +80,11 @@ REFRESH_INVALID = ProblemType("refresh_token_invalid", 401, N_("Invalid refresh 
 REFRESH_TOKEN_MAX_LENGTH = 256
 PANEL_COOKIE = "__Secure-campus-panel-refresh"
 PANEL_COOKIE_PATH = "/api/v1/auth/panel"
-PANEL_COOKIE_HEADERS = {
+WEB_COOKIE = "__Secure-campus-web-refresh"
+WEB_COOKIE_PATH = "/api/v1/auth/web"
+COOKIE_HEADERS = {
     "Set-Cookie": {
-        "description": "Panel refresh cookie (Secure, HttpOnly, SameSite=Strict).",
+        "description": "Refresh cookie (Secure, HttpOnly, SameSite=Strict).",
         "schema": {"type": "string"},
     },
     "Cache-Control": {"description": "Always no-store.", "schema": {"type": "string"}},
@@ -90,6 +93,11 @@ PANEL_FORBIDDEN_RESPONSE = {
     "model": Problem,
     "description": "A trusted Origin and the admin client platform are required.",
 }
+WEB_FORBIDDEN_RESPONSE = {
+    "model": Problem,
+    "description": "An allowed Origin and the web client platform are required.",
+}
+COOKIE_PLATFORMS = (ClientPlatform.ADMIN, ClientPlatform.WEB)
 MAIL_SUBJECT = N_("Your Campus sign-in code")
 CONFIRM_SUBJECT = N_("Your Campus e-mail confirmation code")
 CONFIRM_TEXT = N_(
@@ -172,6 +180,15 @@ class PanelTokens(BaseModel):
     user: UserOutput
 
 
+class WebTokens(PanelTokens):
+    account_block: AccountBlockInfo | None = None
+
+
+class WebDeviceInput(PanelDeviceInput):
+    pass
+
+
+WebCookie = Annotated[str | None, Cookie(alias=WEB_COOKIE)]
 PanelCookie = Annotated[str | None, Cookie(alias=PANEL_COOKIE)]
 
 
@@ -193,9 +210,27 @@ async def require_panel_origin(
         raise ProblemError(FORBIDDEN)
 
 
+async def require_web_origin(
+    request: Request,
+    origin: Annotated[
+        str | None, Header(description="Browser origin of the student web app.")
+    ] = None,
+) -> None:
+    settings: Settings = request.app.state.settings
+    if (
+        request.headers["X-Client-Platform"] != ClientPlatform.WEB
+        or len(request.headers.getlist("origin")) != 1
+        or origin not in settings.web_allowed_origins
+    ):
+        raise ProblemError(FORBIDDEN)
+
+
 async def require_json_sign_in(request: Request) -> None:
-    if request.headers["X-Client-Platform"] == ClientPlatform.ADMIN:
+    platform = request.headers["X-Client-Platform"]
+    if platform == ClientPlatform.ADMIN:
         raise ProblemError(PANEL_SESSION_REQUIRED)
+    if platform == ClientPlatform.WEB:
+        raise ProblemError(FORBIDDEN)
 
 
 def token_hash(token: str) -> str:
@@ -214,13 +249,19 @@ async def check_token_replay(session: DbSession) -> None:
         .where(
             RefreshToken.token_hash == token_hash(credentials["refresh_token"]),
             Session.revoked_at.is_(None),
-            Session.platform != ClientPlatform.ADMIN,
+            Session.platform.not_in(COOKIE_PLATFORMS),
         )
         .with_for_update(of=Session)
     )
     if device is None:
         raise ProblemError(UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})
-    block = await active_block(session, device.user_id)
+    await update_replayed_block(session, replay, credentials, device.user_id)
+
+
+async def update_replayed_block(
+    session: DbSession, replay: Response, credentials: dict[str, object], user_id: UUID
+) -> None:
+    block = await active_block(session, user_id)
     block_info = (
         AccountBlockInfo.model_validate(block).model_dump(mode="json")
         if (block is not None)
@@ -397,7 +438,10 @@ async def issue_tokens(
     "/sign-in",
     dependencies=[Depends(require_json_sign_in), Depends(check_token_replay)],
     responses={
-        403: {"model": Problem, "description": "Use panel cookie sign-in."},
+        403: {
+            "model": Problem,
+            "description": "Browser clients must use cookie sign-in.",
+        },
         409: {"model": Problem, "description": "Address already claimed."},
     },
 )
@@ -469,6 +513,7 @@ async def sign_in_device(
                 await session.flush()
         except IntegrityError:
             raise ProblemError(EMAIL_CONFLICT) from None
+        await open_account(session, user.id, settings)
         # Subsequent sign-in codes for this address replace this challenge.
         challenge.user_id = user.id
         await confirm_from_address(session, user, data.email, settings)
@@ -510,13 +555,19 @@ async def sign_in_device(
     return await issue_tokens(session, device, user, settings, now=clock.now())
 
 
+async def require_non_web_refresh(request: Request) -> None:
+    if request.headers["X-Client-Platform"] == ClientPlatform.WEB:
+        raise ProblemError(FORBIDDEN)
+
+
 @router.post(
     "/token/refresh",
-    dependencies=[Depends(check_token_replay)],
+    dependencies=[Depends(require_non_web_refresh), Depends(check_token_replay)],
     responses={
         403: {
             "model": Problem,
-            "description": "account_blocked: the current block revoked this session. "
+            "description": "The web client must use cookie refresh. "
+            "account_blocked: the current block revoked this session. "
             "An unused, unexpired refresh token and its device ID confirm ownership. "
             "detail is the reason and available_at is the end (omitted if indefinite). "
             "This response issues no credentials.",
@@ -526,7 +577,7 @@ async def sign_in_device(
 async def refresh_tokens(
     data: RefreshInput, request: Request, session: DbSession
 ) -> Tokens:
-    return await rotate_tokens(data, request, session, panel=False)
+    return await rotate_tokens(data, request, session)
 
 
 async def find_refresh_token(session: DbSession, value: str) -> RefreshToken | None:
@@ -536,7 +587,11 @@ async def find_refresh_token(session: DbSession, value: str) -> RefreshToken | N
 
 
 async def rotate_tokens(
-    data: RefreshInput, request: Request, session: DbSession, *, panel: bool
+    data: RefreshInput,
+    request: Request,
+    session: DbSession,
+    *,
+    cookie_platform: ClientPlatform | None = None,
 ) -> Tokens:
     token = await find_refresh_token(session, data.refresh_token)
     if token is None:
@@ -548,11 +603,12 @@ async def rotate_tokens(
     )
     if device is None:
         raise ProblemError(REFRESH_INVALID)
-    if panel != (device.platform == ClientPlatform.ADMIN):
+    session_transport = device.platform if device.platform in COOKIE_PLATFORMS else None
+    if cookie_platform != session_transport:
         raise ProblemError(REFRESH_INVALID)
     # Multiple tabs share the cookie. A stale tab must not revoke the newer
-    # panel session when its own device ID differs from the cookie's session.
-    if panel and device.device_id != data.device_id:
+    # browser session when its own device ID differs from the cookie's session.
+    if cookie_platform is not None and device.device_id != data.device_id:
         raise ProblemError(REFRESH_INVALID)
     await session.refresh(token)
     # A web panel session also ends by its short lifetime and idle limit.
@@ -602,12 +658,23 @@ async def rotate_tokens(
     )
 
 
-def set_panel_cookie(response: Response, value: str, max_age: int) -> None:
+def set_refresh_cookie(
+    response: Response,
+    value: str,
+    max_age: int,
+    *,
+    platform: ClientPlatform,
+) -> None:
+    name, path = (
+        (PANEL_COOKIE, PANEL_COOKIE_PATH)
+        if platform == ClientPlatform.ADMIN
+        else (WEB_COOKIE, WEB_COOKIE_PATH)
+    )
     response.set_cookie(
-        PANEL_COOKIE,
+        name,
         value,
         max_age=max_age,
-        path=PANEL_COOKIE_PATH,
+        path=path,
         secure=True,
         httponly=True,
         samesite="strict",
@@ -624,10 +691,11 @@ async def panel_token_output(
     device = await session.get(Session, token.session_id)
     assert device is not None  # noqa: S101 - foreign key
     deadline = min(device.created_at + settings.panel_session_ttl, token.expires_at)
-    set_panel_cookie(
+    set_refresh_cookie(
         response,
         tokens.refresh_token,
         max(0, int((deadline - clock.now()).total_seconds())),
+        platform=ClientPlatform.ADMIN,
     )
     return PanelTokens.model_validate(tokens.model_dump())
 
@@ -635,10 +703,27 @@ async def panel_token_output(
 async def check_panel_replay(
     request: Request, session: DbSession, refresh_cookie: PanelCookie = None
 ) -> None:
+    await check_cookie_replay(request, session, refresh_cookie, ClientPlatform.ADMIN)
+
+
+async def check_web_replay(
+    request: Request, session: DbSession, refresh_cookie: WebCookie = None
+) -> None:
+    await check_cookie_replay(request, session, refresh_cookie, ClientPlatform.WEB)
+
+
+async def check_cookie_replay(
+    request: Request,
+    session: DbSession,
+    refresh_cookie: str | None,
+    platform: ClientPlatform,
+) -> None:
     replay = replayed_response()
     if replay is None:
         return
-    cookie = SimpleCookie(replay.headers["Set-Cookie"])[PANEL_COOKIE]
+    panel = platform == ClientPlatform.ADMIN
+    name = PANEL_COOKIE if panel else WEB_COOKIE
+    cookie = SimpleCookie(replay.headers["Set-Cookie"])[name]
     issued = await find_refresh_token(session, cookie.value)
     if issued is None:
         raise ProblemError(REFRESH_INVALID)
@@ -650,10 +735,11 @@ async def check_panel_replay(
     settings: Settings = request.app.state.settings
     if (
         device is None
+        or device.platform != platform
         or device.revoked_at is not None
         or issued.used_at is not None
         or issued.expires_at <= now
-        or panel_session_expired(device, settings, now)
+        or (panel and panel_session_expired(device, settings, now))
     ):
         raise ProblemError(REFRESH_INVALID)
     if request.url.path.endswith("/refresh"):
@@ -669,9 +755,18 @@ async def check_panel_replay(
         ):
             raise ProblemError(REFRESH_INVALID)
     del replay.headers["Set-Cookie"]
-    deadline = min(device.created_at + settings.panel_session_ttl, issued.expires_at)
-    set_panel_cookie(
-        replay, cookie.value, max(0, int((deadline - now).total_seconds()))
+    deadline = issued.expires_at
+    if panel:
+        deadline = min(device.created_at + settings.panel_session_ttl, deadline)
+    else:
+        await update_replayed_block(
+            session, replay, json.loads(bytes(replay.body)), device.user_id
+        )
+    set_refresh_cookie(
+        replay,
+        cookie.value,
+        max(0, int((deadline - now).total_seconds())),
+        platform=platform,
     )
 
 
@@ -679,7 +774,7 @@ async def check_panel_replay(
     "/panel/sign-in",
     dependencies=[Depends(require_panel_origin), Depends(check_panel_replay)],
     responses={
-        200: {"headers": PANEL_COOKIE_HEADERS},
+        200: {"headers": COOKIE_HEADERS},
         403: PANEL_FORBIDDEN_RESPONSE,
         409: {"model": Problem, "description": "Address already claimed."},
     },
@@ -696,7 +791,7 @@ async def panel_sign_in(
     "/panel/refresh",
     dependencies=[Depends(require_panel_origin), Depends(check_panel_replay)],
     responses={
-        200: {"headers": PANEL_COOKIE_HEADERS},
+        200: {"headers": COOKIE_HEADERS},
         403: {
             "model": Problem,
             "description": "The panel Origin or platform is forbidden, or the account "
@@ -718,13 +813,42 @@ async def panel_refresh(
         RefreshInput(refresh_token=refresh_cookie, device_id=data.device_id),
         request,
         session,
-        panel=True,
+        cookie_platform=ClientPlatform.ADMIN,
     )
     return await panel_token_output(request, response, session, tokens)
 
 
 async def panel_logout_device(
     data: PanelDeviceInput, session: DbSession, refresh_cookie: PanelCookie = None
+) -> Session | None:
+    return await cookie_logout_device(
+        data, session, refresh_cookie, ClientPlatform.ADMIN
+    )
+
+
+async def web_logout_device(
+    data: WebDeviceInput, session: DbSession, refresh_cookie: WebCookie = None
+) -> Session | None:
+    device = await cookie_logout_device(
+        data, session, refresh_cookie, ClientPlatform.WEB
+    )
+    replay = replayed_response()
+    if (
+        replay is not None
+        and "Set-Cookie" in replay.headers
+        and device is not None
+        and device.revoked_at is None
+    ):
+        # A retry from another tab must not clear a newly established session.
+        del replay.headers["Set-Cookie"]
+    return device
+
+
+async def cookie_logout_device(
+    data: PanelDeviceInput,
+    session: DbSession,
+    refresh_cookie: str | None,
+    platform: ClientPlatform,
 ) -> Session | None:
     device = None
     if refresh_cookie and len(refresh_cookie) <= REFRESH_TOKEN_MAX_LENGTH:
@@ -733,7 +857,7 @@ async def panel_logout_device(
             .join(RefreshToken, RefreshToken.session_id == Session.id)
             .where(
                 RefreshToken.token_hash == token_hash(refresh_cookie),
-                Session.platform == ClientPlatform.ADMIN,
+                Session.platform == platform,
                 Session.device_id == data.device_id,
             )
             .with_for_update(of=Session)
@@ -748,7 +872,7 @@ async def panel_logout_device(
     "/panel/sign-out",
     status_code=204,
     dependencies=[Depends(require_panel_origin)],
-    responses={204: {"headers": PANEL_COOKIE_HEADERS}, 403: PANEL_FORBIDDEN_RESPONSE},
+    responses={204: {"headers": COOKIE_HEADERS}, 403: PANEL_FORBIDDEN_RESPONSE},
 )
 async def panel_sign_out(
     request: Request,
@@ -764,7 +888,7 @@ async def panel_sign_out(
     response = Response(status_code=204)
     if cookie_device is not None:
         await revoke_sessions(request, session, [cookie_device])
-        set_panel_cookie(response, "", 0)
+        set_refresh_cookie(response, "", 0, platform=ClientPlatform.ADMIN)
     elif (principal := request.state.principal) is not None:
         # An older tab can still sign out with its own access token when
         # another tab has replaced the shared refresh cookie.
@@ -779,6 +903,87 @@ async def panel_sign_out(
         )
         if device is not None:
             await revoke_sessions(request, session, [device])
+    return response
+
+
+async def web_token_output(
+    response: Response, session: DbSession, tokens: Tokens
+) -> WebTokens:
+    token = await find_refresh_token(session, tokens.refresh_token)
+    assert token is not None  # noqa: S101 - issued in this transaction
+    set_refresh_cookie(
+        response,
+        tokens.refresh_token,
+        max(0, int((token.expires_at - clock.now()).total_seconds())),
+        platform=ClientPlatform.WEB,
+    )
+    return WebTokens.model_validate(tokens.model_dump())
+
+
+@router.post(
+    "/web/sign-in",
+    dependencies=[Depends(require_web_origin), Depends(check_web_replay)],
+    responses={
+        200: {"headers": COOKIE_HEADERS},
+        403: WEB_FORBIDDEN_RESPONSE,
+        409: {"model": Problem, "description": "Address already claimed."},
+    },
+)
+async def web_sign_in(
+    data: SignInInput, request: Request, response: Response, session: DbSession
+) -> WebTokens:
+    """Start a student web session with its refresh token in a cookie."""
+    tokens = await sign_in_device(data, request, session)
+    return await web_token_output(response, session, tokens)
+
+
+@router.post(
+    "/web/refresh",
+    dependencies=[Depends(require_web_origin), Depends(check_web_replay)],
+    responses={
+        200: {"headers": COOKIE_HEADERS},
+        403: {
+            "model": Problem,
+            "description": "The web Origin or platform is forbidden, or the account "
+            "was blocked and its session revoked (account_blocked).",
+        },
+    },
+)
+async def web_refresh(
+    data: WebDeviceInput,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    refresh_cookie: WebCookie = None,
+) -> WebTokens:
+    """Rotate the refresh cookie and issue a new access token for this device."""
+    if not refresh_cookie or len(refresh_cookie) > REFRESH_TOKEN_MAX_LENGTH:
+        raise ProblemError(REFRESH_INVALID)
+    tokens = await rotate_tokens(
+        RefreshInput(refresh_token=refresh_cookie, device_id=data.device_id),
+        request,
+        session,
+        cookie_platform=ClientPlatform.WEB,
+    )
+    return await web_token_output(response, session, tokens)
+
+
+@router.post(
+    "/web/sign-out",
+    status_code=204,
+    dependencies=[Depends(require_web_origin)],
+    responses={204: {"headers": COOKIE_HEADERS}, 403: WEB_FORBIDDEN_RESPONSE},
+)
+async def web_sign_out(
+    request: Request,
+    session: DbSession,
+    cookie_device: Annotated[Session | None, Depends(web_logout_device)],
+) -> Response:
+    """Revoke the student web session and clear its refresh cookie."""
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    if cookie_device is not None:
+        await revoke_sessions(request, session, [cookie_device])
+        set_refresh_cookie(response, "", 0, platform=ClientPlatform.WEB)
     return response
 
 

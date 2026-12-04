@@ -29,6 +29,7 @@ const Panel = () => {
 
   return (
     <Admin
+      disableTelemetry
       title="app.title"
       dataProvider={dataProvider}
       authProvider={authProvider}

@@ -54,7 +54,7 @@ final class SecureStorageProvider
   }
 }
 
-String _$secureStorageHash() => r'0cd1b80f91784467390034386f925a0be155bfbd';
+String _$secureStorageHash() => r'679cae5358c23deb1c3ef85f5692aad37646f674';
 
 @ProviderFor(authStorage)
 final authStorageProvider = AuthStorageProvider._();

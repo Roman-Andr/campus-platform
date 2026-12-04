@@ -213,6 +213,8 @@ class FixtureTools:
                 return {"items": self.suite.reservations}
             case "my_waitlist":
                 return {"items": self.suite.waitlist}
+            case "get_my_points":
+                return {"balance": 3, "reserved": 1, "available": 2}
             case "list_booking_resources":
                 return {
                     "items": [row["resource"] for row in self.suite.resources.values()]
@@ -351,6 +353,7 @@ READ_NAMES = frozenset(
         "my_reservations",
         "my_listings",
         "my_waitlist",
+        "get_my_points",
         "list_booking_resources",
         "get_resource_slots",
         "my_resource_bookings",

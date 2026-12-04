@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'api_config.g.dart';
@@ -18,10 +19,9 @@ class ApiConfig {
   /// Reads the build-time configuration.
   factory ApiConfig.fromEnvironment() => ApiConfig(
     baseUrl: Uri.parse(
-      const String.fromEnvironment(
-        'CAMPUS_API_URL',
-        defaultValue: 'http://localhost:8000',
-      ),
+      _apiUrl.isNotEmpty
+          ? _apiUrl
+          : (kIsWeb ? Uri.base.origin : 'http://localhost:8000'),
     ),
     downloadUrl: Uri.parse(
       const String.fromEnvironment(
@@ -47,6 +47,8 @@ class ApiConfig {
         Duration(seconds: 1 << attempt),
     ],
   );
+
+  static const _apiUrl = String.fromEnvironment('CAMPUS_API_URL');
 
   static const _retries = int.fromEnvironment(
     'CAMPUS_API_RETRIES',
