@@ -16,6 +16,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/router/campus_shortcuts.dart';
 import '../../../core/widgets/saved_data_notice.dart';
 import '../../affiliations/domain/affiliation.dart';
+import '../../campus_search/search_results.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/domain/feed.dart';
@@ -67,6 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     text: _selection == null ? ref.read(_searchProvider) : _selection!.query,
   );
   Timer? debounce;
+  CampusSearchScope? _searchScope;
 
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
@@ -130,9 +132,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _openFilters(FeedFilters filters) async {
+    final searchScopes =
+        !widget.items && _selection == null && search.text.trim().isNotEmpty;
     final selection = await showCampusSheet<DiscoverySelection>(
       context: context,
-      builder: (_) => Consumer(
+      builder: (sheetContext) => Consumer(
         builder: (_, ref, _) {
           final categories = ref.watch(listingCategoriesProvider).value ?? [];
           final city = ref.watch(myProfileProvider).value?.cityId;
@@ -142,6 +146,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           return DiscoveryFiltersSheet(
             selection: (area: area, filters: filters),
             items: widget.items,
+            searchScopes: searchScopes
+                ? _searchScopeOptions(context, null, (scope) {
+                    if (scope == null) return;
+                    Navigator.pop(sheetContext);
+                    _submitSearch(search.text);
+                    _chooseSearchScope(scope);
+                  })
+                : null,
             categories: {for (final item in categories) item.id: item.name},
             dormitories: {for (final item in dormitories) item.id: item.name},
           );
@@ -157,23 +169,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final query = _selection == null
         ? ref.watch(_searchProvider)
         : _selection!.query ?? '';
-    final filters = _selection?.filters ?? ref.watch(_filtersProvider).value;
+    final generalSearch = !widget.items && _selection == null;
+    final scope = generalSearch ? _searchScope : null;
+    final scopedQuery = scope == null || query.isEmpty
+        ? null
+        : (
+            scope: scope,
+            text: query,
+            language: Localizations.localeOf(context).languageCode,
+          );
+    final filters = scope == null
+        ? _selection?.filters ?? ref.watch(_filtersProvider).value
+        : null;
     final showingResults =
         _selection != null ||
         widget.items ||
+        scope != null ||
         query.isNotEmpty ||
         !(filters?.isEmpty ?? true);
     final profile = ref.watch(myProfileProvider);
     final kind = affiliationKind(area);
     final viewer = profile.hasError || profile.isLoading ? null : profile.value;
-    final checkingArea = kind != null && profile.isLoading;
-    final limitedArea = kind != null && viewer?.confirmedAreaId(kind) == null;
+    final checkingArea = scope == null && kind != null && profile.isLoading;
+    final limitedArea =
+        scope == null && kind != null && viewer?.confirmedAreaId(kind) == null;
     final provider = listingFeedProvider(
       area,
       items: widget.items,
       selection: _selection,
     );
-    final feed = limitedArea || checkingArea ? null : ref.watch(provider);
+    final feed = scope != null || limitedArea || checkingArea
+        ? null
+        : ref.watch(provider);
     final online = ref.watch(networkStatusProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -271,12 +298,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         actions: [
-          SavedSearchActions(
-            filters: filters,
-            area: area,
-            items: widget.items,
-            query: () => search.text.trim(),
-          ),
+          if (scope == null)
+            SavedSearchActions(
+              filters: filters,
+              area: area,
+              items: widget.items,
+              query: () => search.text.trim(),
+            ),
           const NotificationsButton(),
           IconButton(
             key: const Key('home-favorites'),
@@ -291,6 +319,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
+            if (scope != null) {
+              if (scopedQuery != null) {
+                final results = campusSearchProvider(scopedQuery);
+                try {
+                  ref.invalidate(results);
+                  await ref.read(results.future);
+                } on Object {
+                  // The results view renders the error and retry action.
+                }
+              }
+              return;
+            }
             if (home && kind == null) {
               ref.invalidate(skillMatchesProvider(true));
             }
@@ -338,7 +378,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         );
                       },
                       onSubmitted: _submitSearch,
-                      decoration: _searchDecoration(context, home: home),
+                      decoration: _searchDecoration(
+                        context,
+                        home: home,
+                        general: scope != null,
+                      ),
                     ),
                   ),
                   if (compactHeader)
@@ -356,6 +400,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                 ],
               ),
+              if (scope != null)
+                _searchScopeOptions(context, scope, _chooseSearchScope),
+              if (scopedQuery != null)
+                CampusSearchResultsView(
+                  key: ValueKey(scopedQuery),
+                  query: scopedQuery,
+                ),
               if (filters != null && !compactHeader)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: CampusSpace.sm),
@@ -580,13 +631,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _chooseSearchScope(CampusSearchScope? scope) {
+    if (scope == _searchScope) return;
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() => _searchScope = scope);
+  }
+
+  Widget _searchScopeOptions(
+    BuildContext context,
+    CampusSearchScope? scope,
+    ValueChanged<CampusSearchScope?> choose,
+  ) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(top: CampusSpace.sm),
+      child: Wrap(
+        spacing: CampusSpace.sm,
+        children: [
+          for (final (option, label) in [
+            (null, l.campusSearchListings),
+            (CampusSearchScope.forum, l.forumTitle),
+            (CampusSearchScope.skills, l.profileSkills),
+            (CampusSearchScope.reference, l.campusReferenceTitle),
+          ])
+            ChoiceChip(
+              label: Text(label),
+              selected: option == scope,
+              onSelected: (_) => choose(option),
+            ),
+        ],
+      ),
+    );
+  }
+
   InputDecoration _searchDecoration(
     BuildContext context, {
     required bool home,
+    required bool general,
   }) {
     final l = context.l10n;
     final base = InputDecoration(
-      labelText: l.feedSearch,
+      labelText: general ? l.campusSearchField : l.feedSearch,
       prefixIcon: Icon(Icons.search, size: home ? CampusSpace.lg : null),
       isDense: home,
       constraints: home

@@ -15,6 +15,7 @@ import 'exports.dart'
         AssistantClient,
         AuthenticationClient,
         CampusReferenceClient,
+        CampusSearchClient,
         ChatsClient,
         CommunityPagesClient,
         ComplaintsClient,
@@ -96,6 +97,8 @@ final class CampusApi {
       clients.AuthenticationClient(_client);
   late final clients.CampusReferenceClient campusReference =
       clients.CampusReferenceClient(_client);
+  late final clients.CampusSearchClient campusSearch =
+      clients.CampusSearchClient(_client);
   late final clients.ChatsClient chats = clients.ChatsClient(_client);
   late final clients.CommunityPagesClient communityPages =
       clients.CommunityPagesClient(_client);
