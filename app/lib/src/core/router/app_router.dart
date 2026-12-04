@@ -127,6 +127,9 @@ abstract final class AppRoutes {
   static const dataExports = '/settings/data-exports';
   static const blockedDataExports = '/account-blocked/data-exports';
   static const complaints = '/profile/complaints';
+  static const pageSubscriptions = '/profile/subscriptions';
+  static String communityPageOf(String id) =>
+      '$communityPath/${Uri.encodeComponent(id)}';
   static const appearance = '/settings/appearance';
   static const settingsLanguage = '/settings/language';
   static const keyboardHelp = '/settings/keyboard';
@@ -456,6 +459,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: clubCatalogPath,
         builder: (context, state) => const ClubCatalogScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pageSubscriptions,
+        builder: (context, state) => const MyPageSubscriptionsScreen(),
       ),
       GoRoute(
         path: communityPath,

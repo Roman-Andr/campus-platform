@@ -32,7 +32,8 @@ async def serialize_contact_pair(
 
 
 def contact_block_exists(
-    first: UUID, second: UUID | SQLColumnExpression[UUID]
+    first: UUID | SQLColumnExpression[UUID],
+    second: UUID | SQLColumnExpression[UUID] | SQLColumnExpression[UUID | None],
 ) -> Exists:
     """A directional block in either direction of the same contact pair."""
     return (

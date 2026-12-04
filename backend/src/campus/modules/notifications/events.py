@@ -11,6 +11,7 @@ from campus.core.outbox import add_message
 
 WEEKLY_DIGEST = "campus.weekly_digest"
 SAVED_SEARCH_MATCHES = "listing.saved_search"
+PAGE_PUBLISHED = "page.published"
 
 LISTING_CHANGED = N_("There is an update to your listing.")
 HELP_EXECUTOR_SELECTED = N_("You were selected to help with the request.")

@@ -511,6 +511,11 @@ bool _isImportant(String type) => switch (type) {
     Icons.bookmark_border,
     route == null ? null : l10n.savedSearchOpen,
   ),
+  'page.published' => (
+    l10n.notificationTypePagePublication,
+    Icons.subscriptions_outlined,
+    route == null ? null : l10n.notificationOpenPage,
+  ),
   _ when item.type.startsWith('listing.') => (
     l10n.notificationsCategoryListings,
     Icons.inventory_2_outlined,

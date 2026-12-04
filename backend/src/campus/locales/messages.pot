@@ -91,6 +91,9 @@ msgid ""
 "skill, loan or help interaction, or for an event."
 msgstr ""
 
+msgid "A page you follow has a new post."
+msgstr ""
+
 msgid "A participant asks to leave the purchase."
 msgstr ""
 

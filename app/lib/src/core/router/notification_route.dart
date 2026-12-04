@@ -13,6 +13,10 @@ String? notificationRoute(String type, Map<String, Object?> data) {
         ? AppRoutes.weeklyDigestOf(id)
         : null;
   }
+  if (type == 'page.published') {
+    final id = data['page_id'];
+    return id is String && id.isNotEmpty ? AppRoutes.communityPageOf(id) : null;
+  }
   if (type == 'forum.topic_reply' || type == 'forum.comment_reply') {
     final id = data['topic_id'];
     return id is String && id.isNotEmpty ? forumTopicPath(id) : null;

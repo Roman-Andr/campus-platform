@@ -19,6 +19,7 @@ from campus.core.outbox import OutboxMessage, outbox_handlers
 from campus.modules.identity import Session
 from campus.modules.notifications.events import (
     IMPORTANT_TYPES,
+    PAGE_PUBLISHED,
     SAVED_SEARCH_MATCHES,
     WEEKLY_DIGEST,
 )
@@ -43,6 +44,7 @@ NOTIFICATION_TYPES = frozenset(
         "reputation.badge_awarded",
         "listing.activity",
         SAVED_SEARCH_MATCHES,
+        PAGE_PUBLISHED,
         "listing.cancelled",
         "listing.waitlist_joined",
         "listing.waitlist_cleared",
