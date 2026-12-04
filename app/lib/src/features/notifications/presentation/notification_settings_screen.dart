@@ -257,8 +257,8 @@ class _NotificationSettingsScreenState
                       tone: NoticeTone.warning,
                     ),
             ),
-          _typesSection(l10n, current.types, busy),
           _browserSection(l10n, current.browserTypes, busy),
+          _typesSection(l10n, current.types, busy),
         ],
       ],
       actions: [

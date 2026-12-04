@@ -32,7 +32,6 @@ Future<void> main() async {
       webPushRuntimeProvider.overrideWith((ref) => webPush),
       beforeSignOutProvider.overrideWithValue(() async {
         await push?.signingOut();
-        await webPush?.signingOut();
         await desktop?.signingOut();
       }),
     ],

@@ -24,13 +24,11 @@ class WebPushRuntime extends ValueNotifier<WebPushStatus>
   CancelToken _session = CancelToken();
   String? _key;
   Future<void>? _pending;
-  bool _signingOut = false;
 
   NotificationsClient get _api =>
       _container.read(campusApiProvider).notifications;
 
   bool get _signedIn =>
-      !_signingOut &&
       _container.read(authStatusProvider).value ==
           AuthenticationStatus.authenticated &&
       _container.read(accountRestrictionProvider) == null;
@@ -67,7 +65,6 @@ class WebPushRuntime extends ValueNotifier<WebPushStatus>
     _session.cancel();
     _session = CancelToken();
     _key = null;
-    _signingOut = false;
     value = WebPushStatus.loading;
   }
 
@@ -168,19 +165,6 @@ class WebPushRuntime extends ValueNotifier<WebPushStatus>
       await disableBrowserPush();
     } on Object {
       // Session revocation still prevents any future server delivery.
-    }
-  }
-
-  Future<void> signingOut() async {
-    _signingOut = true;
-    _session.cancel();
-    await _pending;
-    await _clearBrowser();
-    if (_container.read(accountRestrictionProvider) != null) return;
-    try {
-      await _api.unregisterWebPush();
-    } on DioException {
-      // The normal sign-out request also revokes the session.
     }
   }
 
