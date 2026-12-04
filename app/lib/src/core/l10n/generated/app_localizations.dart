@@ -12307,6 +12307,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'{count, plural, one{{count} ответ} few{{count} ответа} many{{count} ответов} other{{count} ответа}}'**
   String weeklyDigestReplies(int count);
+
+  /// Label of the campus-wide search field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по кампусу'**
+  String get campusSearchField;
+
+  /// Listings scope in general search.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявления'**
+  String get campusSearchListings;
+
+  /// Empty result heading in campus-wide search.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ничего не найдено'**
+  String get campusSearchEmpty;
 }
 
 class _AppLocalizationsDelegate

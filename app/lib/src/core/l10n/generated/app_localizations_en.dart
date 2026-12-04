@@ -7037,4 +7037,13 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get campusSearchField => 'Search campus';
+
+  @override
+  String get campusSearchListings => 'Listings';
+
+  @override
+  String get campusSearchEmpty => 'No matching results';
 }

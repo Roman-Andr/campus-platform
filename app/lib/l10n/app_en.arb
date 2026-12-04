@@ -4261,5 +4261,11 @@
   "weeklyDigestTopics": "Popular dormitory discussions",
   "weeklyDigestEmptySection": "No items to show",
   "weeklyDigestLoadFailed": "Could not open the digest",
-  "weeklyDigestReplies": "{count, plural, one{1 reply} other{{count} replies}}"
+  "weeklyDigestReplies": "{count, plural, one{1 reply} other{{count} replies}}",
+  "@campusSearchField": { "description": "Label of the campus-wide search field." },
+  "campusSearchField": "Search campus",
+  "@campusSearchListings": { "description": "Listings scope in general search." },
+  "campusSearchListings": "Listings",
+  "@campusSearchEmpty": { "description": "Empty result heading in campus-wide search." },
+  "campusSearchEmpty": "No matching results"
 }

@@ -6576,5 +6576,11 @@
   "weeklyDigestLoadFailed": "Не удалось открыть дайджест",
   "@weeklyDigestLoadFailed": {"description": "Weekly digest interface text."},
   "weeklyDigestReplies": "{count, plural, one{{count} ответ} few{{count} ответа} many{{count} ответов} other{{count} ответа}}",
-  "@weeklyDigestReplies": {"placeholders": {"count": {"type": "int"}}}
+  "@weeklyDigestReplies": {"placeholders": {"count": {"type": "int"}}},
+  "@campusSearchField": { "description": "Label of the campus-wide search field." },
+  "campusSearchField": "Поиск по кампусу",
+  "@campusSearchListings": { "description": "Listings scope in general search." },
+  "campusSearchListings": "Объявления",
+  "@campusSearchEmpty": { "description": "Empty result heading in campus-wide search." },
+  "campusSearchEmpty": "Ничего не найдено"
 }

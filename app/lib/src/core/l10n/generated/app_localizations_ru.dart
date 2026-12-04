@@ -7047,4 +7047,13 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get campusSearchField => 'Поиск по кампусу';
+
+  @override
+  String get campusSearchListings => 'Объявления';
+
+  @override
+  String get campusSearchEmpty => 'Ничего не найдено';
 }

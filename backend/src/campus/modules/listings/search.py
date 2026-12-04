@@ -1,13 +1,10 @@
 """Hybrid ranking of candidates from the same catalog scope."""
 
-import asyncio
 import base64
-from collections import defaultdict
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-import structlog
 from sqlalchemy import (
     ColumnElement,
     Select,
@@ -26,9 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import contains_eager
 
 from campus.core.config import Settings
-from campus.core.web import ProblemError
+from campus.core.search import bilingual_terms, reciprocal_rank
 from campus.core.web.pagination import PageParams
-from campus.modules.ai import AiGateway, Embedding, embedding_model, index_vector
+from campus.modules.ai import embedding_model, index_vector, query_embedding
 from campus.modules.identity import ai_provider_allowed
 from campus.modules.listings.embedding_models import (
     ListingEmbedding,
@@ -36,45 +33,6 @@ from campus.modules.listings.embedding_models import (
     listing_text_hash,
 )
 from campus.modules.listings.models import Listing, Skill
-
-logger = structlog.get_logger(__name__)
-_pending_queries: set[asyncio.Task[Embedding]] = set()
-
-
-def _finish_query(task: asyncio.Task[Embedding]) -> None:
-    _pending_queries.discard(task)
-    try:
-        task.result()
-    except asyncio.CancelledError, ProblemError:
-        pass
-    except Exception:
-        logger.exception("listing_query_embedding_failed")
-
-
-async def _query_embedding(
-    sessions: async_sessionmaker[AsyncSession],
-    settings: Settings,
-    user_id: UUID,
-    q: str,
-    model: str,
-) -> Embedding | None:
-    deadline = asyncio.get_running_loop().time() + settings.ai_embedding_timeout
-    call = asyncio.create_task(
-        AiGateway(sessions, settings).embed(
-            user_id, q, input_type="query", model=model, deadline=deadline
-        )
-    )
-    _pending_queries.add(call)
-    call.add_done_callback(_finish_query)
-    try:
-        done, _ = await asyncio.wait({call}, timeout=settings.ai_embedding_timeout)
-        if done:
-            return call.result()
-    except ProblemError:
-        pass
-    # An expired gateway deadline prevents new provider work. Keep the task
-    # alive to settle any reserved quota without delaying full-text fallback.
-    return None
 
 
 async def _semantic_candidates(  # noqa: PLR0913, PLR0917
@@ -88,7 +46,7 @@ async def _semantic_candidates(  # noqa: PLR0913, PLR0917
     active = await session.get(ListingEmbeddingState, 1)
     if active is None:
         return []
-    embedding = await _query_embedding(
+    embedding = await query_embedding(
         sessions, settings, user_id, q, active.active_model
     )
     if embedding is None or (vector := index_vector(embedding.vector)) is None:
@@ -139,14 +97,6 @@ async def _semantic_candidates(  # noqa: PLR0913, PLR0917
         await savepoint.rollback()
 
 
-def _fuse(lexical: list[UUID], semantic: list[UUID], k: int) -> list[UUID]:
-    scores: dict[UUID, float] = defaultdict(float)
-    for candidates in (lexical, semantic):
-        for rank, listing_id in enumerate(candidates, start=1):
-            scores[listing_id] += 1 / (k + rank)
-    return sorted(scores, key=lambda listing_id: (-scores[listing_id], listing_id))
-
-
 def encode_search_cursor(promoted: list[UUID], cursor: str) -> str:
     if not promoted:
         return cursor
@@ -171,9 +121,7 @@ def lexical_search(
     scope: Select[Listing], q: str
 ) -> tuple[Select[Listing], ColumnElement[bool], ColumnElement[float]]:
     """Match bilingual titles, descriptions and skill tags."""
-    terms = func.plainto_tsquery("russian", q).op("||")(
-        func.plainto_tsquery("english", q)
-    )
+    terms = bilingual_terms(q)
     query = scope.outerjoin(Skill, Skill.listing_id == Listing.id)
     search_vector = Listing.search_vector.op("||")(
         func.coalesce(Skill.tags_search_vector, literal_column("''::tsvector"))
@@ -214,7 +162,7 @@ async def search_query(  # noqa: PLR0913, PLR0917
                     .limit(settings.listing_search_candidates)
                 )
             )
-            promoted = _fuse(lexical, semantic, settings.listing_search_rrf_k)
+            promoted = reciprocal_rank(lexical, semantic, settings.listing_search_rrf_k)
     elif include_semantic and promoted:
         # Paging reuses the first page's ranks. Only current consent permits
         # including semantic-only matches from that page's candidate set.

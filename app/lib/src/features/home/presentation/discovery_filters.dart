@@ -24,6 +24,7 @@ class DiscoveryFiltersSheet extends StatefulWidget {
     required this.categories,
     required this.dormitories,
     required this.items,
+    this.searchScopes,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class DiscoveryFiltersSheet extends StatefulWidget {
   final Map<String, String> categories;
   final Map<String, String> dormitories;
   final bool items;
+  final Widget? searchScopes;
 
   @override
   State<DiscoveryFiltersSheet> createState() => _DiscoveryFiltersSheetState();
@@ -59,6 +61,7 @@ class _DiscoveryFiltersSheetState extends State<DiscoveryFiltersSheet> {
               children: [
                 SectionHeading(title: l.discoveryFilters),
                 if (widget.items) Text(l.discoveryThingsHint),
+                ?widget.searchScopes,
                 CampusFilterField(
                   key: const Key('feed-filter-area'),
                   label: l.discoveryArea,
