@@ -65,8 +65,9 @@ class SkillMatchesScreen extends ConsumerWidget {
           child: RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(skillMatchesProvider(true));
+              ref.invalidate(provider);
               try {
-                await ref.refresh(provider.future);
+                await ref.read(provider.future);
               } on Object {
                 // The async state renders the latest request error.
               }
