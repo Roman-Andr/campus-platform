@@ -92,15 +92,8 @@ async def unbind(account: Account) -> httpx2.Response:
 
 async def subscriptions(auth: Auth) -> dict[UUID, str]:
     await auth.db.rollback()
-    return dict(
-        (
-            await auth.db.execute(
-                select(WebPushSubscription.session_id, WebPushSubscription.endpoint)
-            )
-        )
-        .tuples()
-        .all()
-    )
+    rows = await auth.db.scalars(select(WebPushSubscription))
+    return {row.session_id: row.endpoint for row in rows}
 
 
 async def test_registration_is_owner_scoped_and_idempotent(
@@ -115,7 +108,9 @@ async def test_registration_is_owner_scoped_and_idempotent(
     key = uuid4()
     responses = await asyncio.gather(bind(owner, key=key), bind(owner, key=key))
     assert [response.status_code for response in responses] == [204, 204]
-    assert (await bind(owner, ENDPOINT + "rotated", key)).status_code == 409
+    reused = await bind(owner, ENDPOINT + "rotated", key)
+    assert reused.status_code == 422
+    assert reused.json()["code"] == "idempotency_key_reused"
     assert await subscriptions(auth) == {sid: ENDPOINT}
 
     assert (await unbind(borrower)).status_code == 204
