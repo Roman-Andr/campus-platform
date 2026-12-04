@@ -188,6 +188,9 @@ msgstr "Исчерпана квота ИИ"
 msgid "AI settings have changed. Reload and try again."
 msgstr "Настройки ИИ изменились. Обновите страницу и повторите попытку."
 
+msgid "AI summary is unavailable in this chat"
+msgstr "ИИ-пересказ в этом чате недоступен"
+
 msgid "AI temporarily unavailable"
 msgstr "ИИ временно недоступен"
 

@@ -47,10 +47,9 @@ async def _deliver_index_request(_session: AsyncSession, job: JobInfo) -> None:
     await index_listing_task.kiq(listing_id)  # type: ignore[call-overload]
 
 
-def _pending(model: str) -> Select[UUID]:
-    return select(Listing.id).where(
+def _pending(model: str, settings: Settings) -> Select[UUID]:
+    pending = select(Listing.id).where(
         open_listing(clock.now()),
-        ai_provider_granted(Listing.author_id),
         ~select(ListingEmbedding.listing_id)
         .where(
             ListingEmbedding.listing_id == Listing.id,
@@ -59,6 +58,9 @@ def _pending(model: str) -> Select[UUID]:
         )
         .exists(),
     )
+    if not settings.ai_embedding_local:
+        pending = pending.where(ai_provider_granted(Listing.author_id))
+    return pending
 
 
 async def _index_one(resources: WorkerResources, listing_id: UUID, model: str) -> None:
@@ -70,7 +72,10 @@ async def _index_one(resources: WorkerResources, listing_id: UUID, model: str) -
                     Listing.title,
                     Listing.description,
                     listing_text_hash().label("text_hash"),
-                ).where(Listing.id == listing_id, Listing.id.in_(_pending(model)))
+                ).where(
+                    Listing.id == listing_id,
+                    Listing.id.in_(_pending(model, resources.settings)),
+                )
             )
         ).one_or_none()
     if source is None:
@@ -165,7 +170,7 @@ async def refresh_embeddings(resources: WorkerResources) -> None:
         if not await _claim_indexing(session):
             return
         state = await _state(session, model)
-        pending = _pending(model)
+        pending = _pending(model, resources.settings)
         scan = pending
         if state.scan_after is not None:
             scan = scan.where(Listing.id > state.scan_after)

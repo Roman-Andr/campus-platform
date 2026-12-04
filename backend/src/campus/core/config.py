@@ -150,6 +150,9 @@ class Settings(BaseSettings):
 
     ai_model: str = ""
     ai_embedding_model: str = ""
+    ai_embedding_base_url: AnyHttpUrl | None = None
+    ai_embedding_api_key: SecretStr | None = None
+    ai_embedding_local: bool = False
     assistant_history_retention: timedelta = Field(
         default=timedelta(days=30), gt=timedelta(0)
     )
@@ -186,6 +189,10 @@ class Settings(BaseSettings):
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
     ai_provider_cooldown_seconds: int = Field(default=30, gt=0)
     ai_translation_cache_seconds: int = Field(default=86_400, gt=0)
+    ai_summary_cache_seconds: int = Field(default=86_400, gt=0)
+    ai_summary_max_chat_messages: int = Field(default=30, gt=0)
+    ai_summary_max_forum_replies: int = Field(default=50, gt=0)
+    ai_summary_max_characters: int = Field(default=6000, gt=0)
     reference_max_bytes: int = Field(default=20 * 1024**2, ge=1, le=20 * 1024**2)
     reference_upload_ttl: timedelta = Field(
         default=timedelta(minutes=30), gt=timedelta(0)
@@ -224,6 +231,16 @@ class Settings(BaseSettings):
         default=2_000_000, ge=0, le=AI_MAX_QUOTA_TOKENS
     )
     ai_monthly_alert_percent: int = Field(default=80, gt=0, le=100)
+
+    @model_validator(mode="after")
+    def _check_embedding_endpoint(self) -> Self:
+        key = self.ai_embedding_api_key
+        has_key = key is not None and bool(key.get_secret_value().strip())
+        if (self.ai_embedding_base_url is not None) != has_key:
+            raise ValueError("The embedding base URL and API key must be set together")
+        if self.ai_embedding_local and self.ai_embedding_base_url is None:
+            raise ValueError("Local embeddings require a dedicated embedding endpoint")
+        return self
 
     @model_validator(mode="after")
     def _check_ai_reserve(self) -> Self:

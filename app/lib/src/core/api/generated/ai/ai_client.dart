@@ -5,6 +5,8 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/ai_usage.dart' as models show AiUsage;
+import 'models/summary_output.dart' as models show SummaryOutput;
+import 'models/summary_request.dart' as models show SummaryRequest;
 import 'models/translation_output.dart' as models show TranslationOutput;
 import 'models/translation_request.dart' as models show TranslationRequest;
 
@@ -79,5 +81,43 @@ class AiClient {
     return models.TranslationOutput.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Summarize Discussion
+  ///
+  /// Summarize a visible forum topic or an opted-in group chat.
+  Future<models.SummaryOutput> summarizeDiscussion({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.SummaryRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/discussion-summaries",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SummaryOutput.fromJson(response.data as Map<String, Object?>);
   }
 }
