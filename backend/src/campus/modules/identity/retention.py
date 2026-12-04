@@ -30,6 +30,8 @@ from campus.modules.identity.models import (
     Session,
     SignInActivity,
     SignInCode,
+    TelegramBotChallenge,
+    TelegramBotUpdateReceipt,
     TelegramLaunchUse,
 )
 
@@ -96,7 +98,21 @@ async def delete_expired_telegram_launches(
         expired = await db.execute(
             delete(TelegramLaunchUse).where(TelegramLaunchUse.expires_at <= clock.now())
         )
-    return {"launches": _rowcount(expired)}
+        challenges = await db.execute(
+            delete(TelegramBotChallenge).where(
+                TelegramBotChallenge.expires_at <= clock.now()
+            )
+        )
+        updates = await db.execute(
+            delete(TelegramBotUpdateReceipt).where(
+                TelegramBotUpdateReceipt.expires_at <= clock.now()
+            )
+        )
+    return {
+        "launches": _rowcount(expired),
+        "bot_challenges": _rowcount(challenges),
+        "bot_updates": _rowcount(updates),
+    }
 
 
 @register_cleanup("sign_in_activity")

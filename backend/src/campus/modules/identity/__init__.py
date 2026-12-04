@@ -54,6 +54,7 @@ from campus.modules.identity.models import (
     SignInCode,
     SkillKind,
     SkillTag,
+    TelegramLink,
     User,
     UserEmail,
     UserSkill,
@@ -142,6 +143,12 @@ from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
 from campus.modules.identity.skills import SkillsOutput, SkillTagOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
+from campus.modules.identity.telegram_bot import bot_enabled, disconnect_bot
+from campus.modules.identity.telegram_bot_api import router as telegram_bot_router
+from campus.modules.identity.telegram_updates import (
+    poll_updates,
+    telegram_webhook_router,
+)
 from campus.modules.identity.user_directory import (
     AdminIdentityProfile,
     AdminUserFilters,
@@ -205,6 +212,7 @@ __all__ = [
     "SkillTag",
     "SkillTagOutput",
     "SkillsOutput",
+    "TelegramLink",
     "User",
     "UserEmail",
     "UserSkill",
@@ -219,6 +227,7 @@ __all__ = [
     "assign_role",
     "audit_official_list",
     "blocked_between",
+    "bot_enabled",
     "check_account_access",
     "check_consents",
     "confirm_affiliation",
@@ -230,6 +239,7 @@ __all__ = [
     "cross_border_allowed",
     "current_affiliation",
     "delete_expired_credentials",
+    "disconnect_bot",
     "email_router",
     "erase_identity",
     "export_addresses",
@@ -240,6 +250,7 @@ __all__ = [
     "lock_official_lists",
     "locked_upload",
     "notify_account_security",
+    "poll_updates",
     "privacy_router",
     "profile_router",
     "publish_document",
@@ -267,6 +278,8 @@ __all__ = [
     "session_consumers",
     "sessions_router",
     "skills_router",
+    "telegram_bot_router",
+    "telegram_webhook_router",
     "user_affiliations",
     "user_role_assignments",
     "user_roles",

@@ -6724,4 +6724,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityNoEditableClubs => 'You have no clubs you can edit.';
+
+  @override
+  String get telegramBotTitle => 'Telegram notifications';
+
+  @override
+  String get telegramBotConnected => 'Connected';
+
+  @override
+  String get telegramBotDisconnected =>
+      'Connect the bot to receive notifications in Telegram.';
+
+  @override
+  String get telegramBotPaused => 'Delivery paused';
+
+  @override
+  String get telegramBotConsentRequired =>
+      'Allow cross-border transfer to connect the bot.';
+
+  @override
+  String get telegramBotConnect => 'Connect Telegram bot';
+
+  @override
+  String get telegramBotDisconnect => 'Disconnect bot';
+
+  @override
+  String get telegramBotNewLink => 'Get a new link';
+
+  @override
+  String get telegramBotConsentSettings => 'Consent settings';
+
+  @override
+  String get telegramBotOpen => 'Open in Telegram';
+
+  @override
+  String get telegramBotOpenFailed => 'Could not open Telegram. Try again.';
+
+  @override
+  String get telegramBotRefresh => 'Check connection';
+
+  @override
+  String get telegramBotCode => 'Code from the bot';
+
+  @override
+  String get telegramBotConfirm => 'Confirm connection';
+
+  @override
+  String get telegramBotInvalidCode => 'The code is invalid or expired.';
 }

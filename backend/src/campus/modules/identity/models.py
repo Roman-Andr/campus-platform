@@ -126,6 +126,36 @@ class TelegramLink(Base):
     telegram_user_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     linked_at: Mapped[datetime] = mapped_column(default=clock.now)
 
+    mini_app_linked: Mapped[bool] = mapped_column(server_default=text("true"))
+    bot_chat_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    bot_linked_at: Mapped[datetime | None]
+    bot_locale: Mapped[str | None] = mapped_column(String(2))
+
+
+class TelegramBotChallenge(Base):
+    """One expiring link challenge per Campus account."""
+
+    __tablename__ = "identity_telegram_bot_challenge"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+    confirmation_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    telegram_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    chat_id: Mapped[int | None] = mapped_column(BigInteger)
+    locale: Mapped[str | None] = mapped_column(String(2))
+
+
+class TelegramBotUpdateReceipt(Base):
+    __tablename__ = "identity_telegram_bot_update"
+
+    update_id: Mapped[int] = mapped_column(
+        BigInteger, primary_key=True, autoincrement=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
 
 class TelegramLaunchUse(Base):
     """A successfully used signature, retained until it expires."""

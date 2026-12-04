@@ -22,6 +22,11 @@ import 'models/public_profile_output.dart' as models show PublicProfileOutput;
 import 'models/public_profile_output_photo.dart' as models show ProfilePhoto;
 import 'models/public_profile_output_skills.dart' as models show SkillsOutput;
 import 'models/skills_input.dart' as models show SkillsInput;
+import 'models/telegram_bot_confirmation.dart'
+    as models
+    show TelegramBotConfirmation;
+import 'models/telegram_bot_link_url.dart' as models show TelegramBotLinkUrl;
+import 'models/telegram_bot_status.dart' as models show TelegramBotStatus;
 import 'models/telegram_launch_input.dart' as models show TelegramLaunchInput;
 import 'models/telegram_link_status.dart' as models show TelegramLinkStatus;
 
@@ -497,6 +502,128 @@ class ProfileClient {
     await _transport.request<dynamic>(
       "/api/v1/me/telegram",
       options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Get Telegram Bot
+  Future<models.TelegramBotStatus> getTelegramBot({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/telegram-bot",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.TelegramBotStatus.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Delete Telegram Bot
+  Future<void> deleteTelegramBot({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/telegram-bot",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Create Telegram Bot Link
+  Future<models.TelegramBotLinkUrl> createTelegramBotLink({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/telegram-bot/link",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.TelegramBotLinkUrl.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Confirm Telegram Bot
+  Future<void> confirmTelegramBot({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.TelegramBotConfirmation body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/telegram-bot/confirm",
+      options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }
