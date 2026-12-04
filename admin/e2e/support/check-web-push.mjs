@@ -34,8 +34,10 @@ export async function enableWebPush(page, origin, id, timeout) {
   }, subscription);
   await page.context().grantPermissions(['notifications'], { origin });
   await page.evaluate(() => {
-    location.hash = '/settings/notifications';
+    history.pushState(null, '', '/settings/notifications');
+    window.dispatchEvent(new PopStateEvent('popstate'));
   });
+  await expect(page).toHaveURL(origin + '/settings/notifications', { timeout });
   const enable = page.getByRole('button', { name: 'Enable on this browser' });
   await expect(enable).toBeVisible({ timeout });
   assert.deepEqual(await page.evaluate(() => window.campusPermissionRequests), []);
