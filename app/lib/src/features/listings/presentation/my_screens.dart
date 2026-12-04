@@ -13,6 +13,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../communities/club_listing_tag.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/offline_qr_entry.dart';
@@ -36,6 +37,7 @@ import 'lesson_widgets.dart';
 import 'listing_photos.dart';
 import 'listings_screens.dart';
 import 'loan_widgets.dart';
+import 'local_drafts_list.dart';
 import 'meeting_screen.dart';
 import 'no_meeting_screen.dart';
 import 'no_show_screen.dart';
@@ -194,19 +196,26 @@ class OwnListingsTab extends ConsumerWidget {
     return PagedSnapshot(
       key: ValueKey(section),
       scrollKey: PageStorageKey(section),
-      header: Wrap(
-        spacing: CampusSpace.sm,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final value in MySection.values)
-            ChoiceChip(
-              key: Key('my-section-${value.name}'),
-              label: Text(mySectionName(l, value)),
-              selected: section == value,
-              onSelected: (_) => onFilter(value),
-            ),
+          Wrap(
+            spacing: CampusSpace.sm,
+            children: [
+              for (final value in MySection.values)
+                ChoiceChip(
+                  key: Key('my-section-${value.name}'),
+                  label: Text(mySectionName(l, value)),
+                  selected: section == value,
+                  onSelected: (_) => onFilter(value),
+                ),
+            ],
+          ),
+          if (section == MySection.drafts) const LocalDraftsList(),
         ],
       ),
       snapshot: ref.watch(provider),
+      cacheArea: 'my:listings/${section.name}',
       rows: (page) => [
         for (final item in page.items)
           TaskCard(
@@ -348,6 +357,7 @@ class _ParticipationTabState extends ConsumerState<ParticipationTab>
         ],
       ),
       snapshot: participation,
+      cacheArea: 'my:participation',
       empty: l.activityParticipationEmpty,
       rows: (_) => [
         for (final row in rows) ...[
@@ -447,6 +457,7 @@ class WaitlistTab extends ConsumerWidget {
         ],
       ),
       snapshot: ref.watch(myWaitlistProvider),
+      cacheArea: 'my:waitlist',
       empty: archived ? l.activityQueueArchiveEmpty : l.waitlistEmpty,
       rows: (page) {
         if (archived) {
@@ -839,6 +850,7 @@ Future<void> _toggle(
 class PagedSnapshot<P> extends StatefulWidget {
   const PagedSnapshot({
     required this.snapshot,
+    this.cacheArea,
     required this.rows,
     required this.hasMore,
     required this.more,
@@ -849,6 +861,7 @@ class PagedSnapshot<P> extends StatefulWidget {
     super.key,
   });
   final AsyncValue<Snapshot<P>> snapshot;
+  final String? cacheArea;
   final List<Widget> Function(P page) rows;
   final bool Function(P page) hasMore;
   final Future<void> Function() more;
@@ -897,7 +910,10 @@ class _PagedSnapshotState<P> extends State<PagedSnapshot<P>> {
           for (final item in [
             widget.header,
             if (snapshot?.offline ?? false)
-              InlineNotice(key: const Key('my-offline'), message: l.savedCopy),
+              SavedDataNotice(
+                key: const Key('my-offline'),
+                area: widget.cacheArea,
+              ),
             if (failure != null)
               InlineNotice(
                 message: apiFailureMessage(l, failure),

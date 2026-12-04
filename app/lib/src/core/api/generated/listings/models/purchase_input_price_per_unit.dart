@@ -4,8 +4,8 @@ class PurchaseInputPricePerUnit {
   PurchaseInputPricePerUnit._(this._json, this.hasNumber, this.hasString);
 
   factory PurchaseInputPricePerUnit.fromJson(Object? json) {
-    final hasNumber = _matches261(json);
-    final hasString = _matches262(json);
+    final hasNumber = _matches263(json);
+    final hasString = _matches264(json);
     if (!(hasNumber || hasString)) {
       throw const FormatException(
         "No matching PurchaseInputPricePerUnit variant.",
@@ -39,9 +39,9 @@ class PurchaseInputPricePerUnit {
   Object? toJson() => _copyJson(_json);
 }
 
-bool _matches261(Object? value) =>
+bool _matches263(Object? value) =>
     (value is! num || (value > 0.0)) && (((value is num && value.isFinite)));
-bool _matches262(Object? value) => ((value is String));
+bool _matches264(Object? value) => ((value is String));
 Object? _copyJson(Object? value) {
   return switch (value) {
     Map<String, Object?> map => map.map(

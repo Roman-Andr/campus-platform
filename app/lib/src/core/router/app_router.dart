@@ -444,6 +444,10 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       GoRoute(
+        path: clubCatalogPath,
+        builder: (context, state) => const ClubCatalogScreen(),
+      ),
+      GoRoute(
         path: communityPath,
         builder: (context, state) => const CommunitiesScreen(),
         routes: [

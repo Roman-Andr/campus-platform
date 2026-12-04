@@ -9,9 +9,15 @@ export type AreaPageInput = Schemas['AreaPageInput'];
 const root = config.apiUrl + '/admin/community-pages';
 const pageUrl = (id: string) => `${root}/${encodeURIComponent(id)}`;
 
-export async function listCommunities(after: string | null, signal?: AbortSignal) {
-  const url = after ? `${root}?after=${encodeURIComponent(after)}` : root;
-  const { json } = await httpClient(url, { signal });
+export async function listCommunities(
+  after: string | null,
+  inactiveOnly: boolean,
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams();
+  if (after) params.set('after', after);
+  if (inactiveOnly) params.set('inactive', 'true');
+  const { json } = await httpClient(params.size ? `${root}?${params}` : root, { signal });
   return json as Schemas['CommunityPageList'];
 }
 

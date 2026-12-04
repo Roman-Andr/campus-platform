@@ -10,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
@@ -108,6 +109,7 @@ class _PurchasePaymentState extends ConsumerState<_PurchasePayment>
   }
 
   Future<void> _submit(PaymentStateOutput state, {bool? approve}) async {
+    if (!ref.read(networkStatusProvider)) return;
     if (_busy) return;
     final claim = state.claim;
     final decision = approve == null || claim is! PaymentClaimOutput
@@ -168,7 +170,7 @@ class _PurchasePaymentState extends ConsumerState<_PurchasePayment>
     final live =
         widget.listing.status == ListingStatus.active ||
         widget.listing.status == ListingStatus.busy;
-    final canAct = fresh && !_busy && live;
+    final canAct = ref.watch(networkStatusProvider) && fresh && !_busy && live;
     final (label, tone) = issued
         ? (l.purchaseShareIssued, NoticeTone.success)
         : _paymentStatus(

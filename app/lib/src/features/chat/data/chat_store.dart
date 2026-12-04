@@ -35,6 +35,17 @@ class ChatStore {
     ];
   }
 
+  Future<void> _recordSnapshot(String owner, String area) => db
+      .into(db.listingFeeds)
+      .insertOnConflictUpdate(
+        ListingFeedsCompanion.insert(
+          owner: owner,
+          area: area,
+          payload: '{}',
+          savedAt: Value(clock.now()),
+        ),
+      );
+
   int _dialogRevision = 0;
   final _readRevisions = <(String, String), int>{};
 
@@ -54,6 +65,7 @@ class ChatStore {
               row.chatId.isNotIn(chats.map((chat) => chat.id)),
         ))
         .go();
+    await _recordSnapshot(owner, 'chat:dialogs');
     return saved;
   });
 
@@ -204,6 +216,7 @@ class ChatStore {
           preferCachedTarget: quoteRevision == null,
         );
       }
+      await _recordSnapshot(owner, 'chat:history/$chatId');
     });
   }
 

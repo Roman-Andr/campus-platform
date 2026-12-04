@@ -10,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
@@ -251,8 +252,10 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
     final today = tz.TZDateTime.from(clock.now(), cityLocation(timezone));
     final firstDate = DateTime(today.year, today.month, today.day);
     final lastDate = firstDate.add(config.listingLifetime);
+    observeDraft();
     return ListingEditorFrame(
       key: draftFormKey,
+      onDraftChanged: observeDraft,
       loadingDraft: !draftLoaded,
       saveDraft: saveLocalDraft,
       title: l.purchaseCreateTitle,
@@ -643,7 +646,8 @@ class _PurchaseParticipation extends ConsumerWidget {
     final live =
         listing.status == ListingStatus.active ||
         listing.status == ListingStatus.busy;
-    final canAct = fresh && state is AsyncData && live;
+    final canAct =
+        ref.watch(networkStatusProvider) && fresh && state is AsyncData && live;
     if (entry != null && waitlistIsActive(entry.status)) {
       return Column(
         spacing: CampusSpace.sm,
@@ -684,7 +688,10 @@ class _PurchaseParticipation extends ConsumerWidget {
             ),
           ),
         if (listing.purchasePaymentStarted)
-          PurchasePaymentLink(listingId: listing.id, enabled: fresh),
+          PurchasePaymentLink(
+            listingId: listing.id,
+            enabled: fresh && ref.watch(networkStatusProvider),
+          ),
         if (collecting || fixed)
           _PurchaseJoinForm(listing: listing, enabled: canAct, fixed: fixed)
         else if (!listing.purchasePaymentStarted)
@@ -888,7 +895,7 @@ class _PurchaseOwnShare extends ConsumerWidget {
               key: ValueKey('purchase-change-${share.id}-${share.units}'),
               listing: listing,
               share: share,
-              enabled: fresh,
+              enabled: fresh && ref.watch(networkStatusProvider),
             ),
             ListingAction(
               label: l.purchaseShareLeave,
@@ -917,7 +924,10 @@ class _PurchaseOwnShare extends ConsumerWidget {
           if (meeting?.location case final place?)
             PurchasePickup(listing: listing, time: time, place: place),
         if (listing.purchasePaymentStarted)
-          PurchasePaymentLink(listingId: listing.id, enabled: fresh),
+          PurchasePaymentLink(
+            listingId: listing.id,
+            enabled: fresh && ref.watch(networkStatusProvider),
+          ),
         if (stage == PurchaseStage.fixed)
           InteractionDisputes(
             listing: listing,
@@ -1282,7 +1292,10 @@ class PurchaseCompositionSection extends ConsumerWidget {
               listingId: listingId,
               listing: listing,
               item: item,
-              fresh: fresh && compositionState is AsyncData,
+              fresh:
+                  ref.watch(networkStatusProvider) &&
+                  fresh &&
+                  compositionState is AsyncData,
             ),
         ],
       ),

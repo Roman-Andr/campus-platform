@@ -13,47 +13,60 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final online = ref.watch(networkStatusProvider);
-    if (online) return child;
     final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Material(
-          color: colors.inverseSurface,
-          child: SafeArea(
-            bottom: false,
-            child: Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.cloud_off_outlined,
-                      size: 18,
-                      color: colors.onInverseSurface,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        context.l10n.offlineBanner,
-                        style: TextStyle(color: colors.onInverseSurface),
+        if (online)
+          const SizedBox.shrink()
+        else
+          Material(
+            color: colors.inverseSurface,
+            child: SafeArea(
+              bottom: false,
+              child: Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.cloud_off_outlined,
+                        size: 18,
+                        color: colors.onInverseSurface,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.offlineBanner,
+                              style: TextStyle(color: colors.onInverseSurface),
+                            ),
+                            Text(
+                              context.l10n.offlineActionsHint,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: colors.onInverseSurface),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         // The strip already takes the status bar area.
         Expanded(
           child: MediaQuery.removePadding(
             context: context,
-            removeTop: true,
+            removeTop: !online,
             child: child,
           ),
         ),

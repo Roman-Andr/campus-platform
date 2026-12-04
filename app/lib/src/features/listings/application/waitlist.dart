@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
+import 'my_listings.dart';
 
 part 'waitlist.g.dart';
 
@@ -51,6 +53,15 @@ String _two(int value) => value.toString().padLeft(2, '0');
 /// A 404 is the normal answer when the user is not queued, not an error.
 @Riverpod(retry: waitlistRetry)
 Future<WaitlistEntryOutput?> myWaitlistEntry(Ref ref, String listingId) async {
+  if (!ref.watch(networkStatusProvider)) {
+    final page = await ref.watch(myWaitlistProvider.future);
+    return page.page.items
+        .where(
+          (item) =>
+              item.listingId == listingId && waitlistIsActive(item.status),
+        )
+        .firstOrNull;
+  }
   final WaitlistEntryOutput entry;
   try {
     entry = await ref
@@ -73,6 +84,12 @@ Future<WaitlistEntryOutput?> myWaitlistEntry(Ref ref, String listingId) async {
 final waitlistEntryByIdProvider = FutureProvider.autoDispose
     .family<WaitlistEntryOutput?, (String, String)>((ref, target) async {
       final (listingId, entryId) = target;
+      if (!ref.watch(networkStatusProvider)) {
+        final page = await ref.watch(myWaitlistProvider.future);
+        return page.page.items
+            .where((item) => item.listingId == listingId && item.id == entryId)
+            .firstOrNull;
+      }
       try {
         return await ref
             .watch(campusApiProvider)

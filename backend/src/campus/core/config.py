@@ -656,6 +656,10 @@ class Settings(BaseSettings):
         default=timedelta(hours=1), gt=timedelta(0)
     )
     club_coeditor_limit: int = Field(default=10, ge=1)
+    club_inactivity_months: int = Field(default=6, ge=1)
+    club_inactivity_cron: str = "34 * * * *"
+    club_similarity_threshold: float = Field(default=0.3, gt=0, le=1)
+    club_suggestion_limit: int = Field(default=5, ge=1)
     publication_comment_max_length: int = Field(default=2000, gt=0)
     publication_comment_rate_limit: int = Field(default=10, gt=0)
     publication_retention: timedelta = Field(default=timedelta(days=30), gt=timedelta())

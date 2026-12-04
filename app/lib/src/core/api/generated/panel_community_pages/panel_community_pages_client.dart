@@ -19,7 +19,7 @@ class PanelCommunityPagesClient {
 
   final Dio _transport;
 
-  /// List Community Pages
+  /// Admin List Community Pages
   Future<models.CommunityPageList> adminListCommunityPages({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -34,6 +34,7 @@ class PanelCommunityPagesClient {
     String? after,
     int? limit,
     bool? editableClubs,
+    bool? inactive,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -49,6 +50,7 @@ class PanelCommunityPagesClient {
         if (after != null) "after": after,
         if (limit != null) "limit": limit,
         if (editableClubs != null) "editable_clubs": editableClubs,
+        if (inactive != null) "inactive": inactive,
       },
       cancelToken: cancelToken,
     );

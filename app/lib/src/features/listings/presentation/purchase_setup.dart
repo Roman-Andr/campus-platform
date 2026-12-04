@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
@@ -131,7 +132,11 @@ class _PurchasePaymentSetupState extends ConsumerState<PurchasePaymentSetup>
   }
 
   Future<void> _save(_Setup mode) async {
-    if (_busy || !(_form.currentState?.validate() ?? false)) return;
+    if (_busy ||
+        ref.read(networkAvailabilityProvider).value == false ||
+        !(_form.currentState?.validate() ?? false)) {
+      return;
+    }
     final price = mode == _Setup.price
         ? ActualPurchasePrice(
             pricePerUnit: ActualPurchasePricePricePerUnit.fromJson(
@@ -205,6 +210,8 @@ class _PurchasePaymentSetupState extends ConsumerState<PurchasePaymentSetup>
   Widget build(BuildContext context) {
     super.build(context);
     final l = context.l10n;
+    final online = ref.watch(networkStatusProvider);
+    final disconnected = ref.watch(networkAvailabilityProvider).value == false;
     final mode = _editing;
     final stale = _stale || !widget.fresh || widget.listing.version != _version;
     final allowed =
@@ -226,12 +233,14 @@ class _PurchasePaymentSetupState extends ConsumerState<PurchasePaymentSetup>
               if (!_started)
                 OutlinedButton(
                   key: const Key('purchase-edit-price'),
-                  onPressed: widget.fresh ? () => _open(_Setup.price) : null,
+                  onPressed: online && widget.fresh
+                      ? () => _open(_Setup.price)
+                      : null,
                   child: Text(l.purchaseChangePrice),
                 ),
               FilledButton(
                 key: const Key('purchase-setup-pickup'),
-                onPressed: widget.fresh
+                onPressed: online && widget.fresh
                     ? () => _open(_started ? _Setup.reschedule : _Setup.start)
                     : null,
                 child: Text(
@@ -353,6 +362,7 @@ class _PurchasePaymentSetupState extends ConsumerState<PurchasePaymentSetup>
                     key: const Key('purchase-save-setup'),
                     onPressed:
                         _busy ||
+                            disconnected ||
                             stale ||
                             !stillApplicable ||
                             (mode != _Setup.price && _serverNow == null)

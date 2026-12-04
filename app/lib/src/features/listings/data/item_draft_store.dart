@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,9 +22,18 @@ abstract interface class ItemDraftStore {
   Future<void> remove(String owner, String entry);
 }
 
-final itemDraftStoreProvider = Provider<ItemDraftStore>(
-  (ref) => DriftItemDraftStore(ref.watch(appDatabaseProvider)),
-);
+final itemDraftStoreProvider = Provider<ItemDraftStore>((ref) {
+  final storage = ref.watch(authStorageProvider);
+  return DriftItemDraftStore(
+    ref.watch(appDatabaseProvider),
+    canWrite: (owner) async {
+      final session = storage.current?.sessionIdentity;
+      return session != null &&
+          await storage.cacheNamespace() == owner &&
+          storage.current?.sessionIdentity == session;
+    },
+  );
+});
 
 final itemDraftSessionProvider = FutureProvider.autoDispose
     .family<(String, ItemDraft?)?, (String, Object)>((ref, route) async {
@@ -38,8 +48,15 @@ final itemDraftSessionProvider = FutureProvider.autoDispose
 /// Keep each photo in its own row so encoding never needs a single large
 /// string for all the photos. The form and photo order commit together.
 class DriftItemDraftStore implements ItemDraftStore {
-  const DriftItemDraftStore(this._db);
+  const DriftItemDraftStore(this._db, {this.canWrite});
   final AppDatabase _db;
+  final Future<bool> Function(String owner)? canWrite;
+
+  Future<void> _requireSession(String owner) async {
+    if (await canWrite?.call(owner) == false) {
+      throw StateError('Listing draft session ended');
+    }
+  }
 
   String _key(String entry) => 'item-draft:$entry';
 
@@ -54,8 +71,45 @@ class DriftItemDraftStore implements ItemDraftStore {
   Future<void> _write(String owner, String key, String value) => _db
       .into(_db.listingFeeds)
       .insertOnConflictUpdate(
-        ListingFeed(owner: owner, area: key, payload: value),
+        ListingFeed(
+          owner: owner,
+          area: key,
+          payload: value,
+          savedAt: clock.now(),
+        ),
       );
+
+  Stream<List<({String entry, String title})>> watchDrafts(String owner) =>
+      (_db.select(_db.listingFeeds)
+            ..where(
+              (row) =>
+                  row.owner.equals(owner) &
+                  row.area.like('item-draft:%') &
+                  row.area.like('item-draft:%:%').not(),
+            )
+            ..orderBy([(row) => OrderingTerm.desc(row.savedAt)]))
+          .watch()
+          .map(
+            (rows) => [
+              for (final row in rows)
+                (
+                  entry: row.area.substring('item-draft:'.length),
+                  title: _draftTitle(row.payload),
+                ),
+            ],
+          );
+
+  String _draftTitle(String payload) {
+    try {
+      final json = jsonDecode(payload) as Map<String, Object?>;
+      final form = json['form'] as Map<String, Object?>;
+      return (form['title'] as String? ?? '').trim();
+    } on FormatException {
+      return '';
+    } on TypeError {
+      return '';
+    }
+  }
 
   @override
   Future<ItemDraft?> load(String owner, String entry) =>
@@ -77,6 +131,7 @@ class DriftItemDraftStore implements ItemDraftStore {
   @override
   Future<void> save(String owner, String entry, ItemDraft draft) =>
       _db.transaction(() async {
+        await _requireSession(owner);
         final key = _key(entry);
         await remove(owner, entry);
         await _write(owner, key, _metadata(draft));
@@ -91,14 +146,19 @@ class DriftItemDraftStore implements ItemDraftStore {
   });
 
   @override
-  Future<void> updateForm(String owner, String entry, ItemDraft draft) async {
-    final updated =
-        await (_db.update(_db.listingFeeds)..where(
-              (row) => row.owner.equals(owner) & row.area.equals(_key(entry)),
-            ))
-            .write(ListingFeedsCompanion(payload: Value(_metadata(draft))));
-    if (updated != 1) throw StateError('Item draft was removed during save');
-  }
+  Future<void> updateForm(String owner, String entry, ItemDraft draft) =>
+      _db.transaction(() async {
+        await _requireSession(owner);
+        final updated =
+            await (_db.update(_db.listingFeeds)..where(
+                  (row) =>
+                      row.owner.equals(owner) & row.area.equals(_key(entry)),
+                ))
+                .write(ListingFeedsCompanion(payload: Value(_metadata(draft))));
+        if (updated != 1) {
+          throw StateError('Item draft was removed during save');
+        }
+      });
 
   @override
   Future<void> remove(String owner, String entry) {

@@ -24,6 +24,13 @@ test('a moderator can force a transfer from a frozen club', async () => {
         }),
       );
     }
+    if (url === `${endpoint}?inactive=true`) {
+      return Promise.resolve(
+        Response.json({
+          items: [{ id: 'old-club', kind: 'club', name: 'Chess', inactive: true }],
+        }),
+      );
+    }
     if (url === `${endpoint}/club/editors`) return Promise.resolve(Response.json({ items: [] }));
     if (url === `${endpoint}/club/transfer`)
       return Promise.resolve(new Response(null, { status: 204 }));
@@ -48,6 +55,11 @@ test('a moderator can force a transfer from a frozen club', async () => {
     </MemoryRouter>,
   );
   const user = userEvent.setup();
+  const inactiveOnly = screen.getByRole('checkbox', { name: words.inactiveOnly });
+  await user.click(inactiveOnly);
+  expect(await screen.findByRole('button', { name: 'Chess' })).toBeInTheDocument();
+  expect(screen.getByText(`· ${words.inactive}`)).toBeInTheDocument();
+  await user.click(inactiveOnly);
   await user.click(await screen.findByRole('button', { name: 'Robotics' }));
   expect(screen.queryByRole('button', { name: words.create })).not.toBeInTheDocument();
   await user.type(screen.getByLabelText(words.recipient), 'student-id');

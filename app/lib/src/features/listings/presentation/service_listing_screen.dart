@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
@@ -52,7 +53,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
   Object? _responseError;
 
   Future<void> _respond() async {
-    if (_responding) return;
+    if (_responding || !ref.read(networkStatusProvider)) return;
     setState(() {
       _responding = true;
       _responseError = null;
@@ -103,6 +104,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
         (user.accountType == UserOutputAccountType.student ||
             (user.accountType == UserOutputAccountType.employee &&
                 listing.audience != Audience.students));
+    final online = ref.watch(networkStatusProvider);
     final canStart =
         canApply &&
         participation?.hasValue == true &&
@@ -333,7 +335,7 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             key: const Key('help-respond'),
             label: l.helpRespond,
             busy: _responding,
-            onPressed: conflict ? null : _respond,
+            onPressed: conflict || !online ? null : _respond,
           ),
         if (!help &&
             canStart &&
@@ -341,7 +343,9 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             !lessonHasActiveLesson(mine))
           FilledButton.icon(
             key: const Key('lesson-propose'),
-            onPressed: () => openLessonForm(context, ref, listing),
+            onPressed: online
+                ? () => openLessonForm(context, ref, listing)
+                : null,
             icon: const Icon(Icons.event_available_outlined),
             label: Text(l.lessonPropose),
           ),

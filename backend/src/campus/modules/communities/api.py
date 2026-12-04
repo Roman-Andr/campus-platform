@@ -13,7 +13,17 @@ from campus.core.audit import record_action
 from campus.core.config import Settings
 from campus.core.i18n import N_
 from campus.core.web import DbSession, Instant, ProblemError, api_router
+from campus.core.web.pagination import Page as CursorPage
+from campus.core.web.pagination import PageQuery
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.communities.catalog import (
+    ClubCard,
+    ClubOrder,
+    ClubSuggestions,
+    club_catalog,
+    club_editor,
+    suggest_clubs,
+)
 from campus.modules.communities.media import (
     attach_cover,
     expire_media,
@@ -95,6 +105,7 @@ class CommunityPageOutput(BaseModel):
     owner_id: UUID | None
     transfer_to_id: UUID | None
     frozen: bool
+    inactive: bool
     can_publish: bool
     can_temporarily_hide: bool
     cover: PhotoOutput | None
@@ -180,6 +191,7 @@ async def page_output(
         if actor.user_id in (page.owner_id, page.transfer_to_id)
         else None,
         frozen=page.frozen,
+        inactive=page.inactive,
         can_publish=not page.frozen and await can_edit(session, page, actor),
         can_temporarily_hide=own_area(page, actor),
         cover=covers[0] if covers else None,
@@ -214,7 +226,6 @@ async def post_output(  # noqa: PLR0913 - output context
 
 
 @router.get("")
-@admin_router.get("", operation_id="admin_list_community_pages")
 async def list_community_pages(  # noqa: PLR0913, PLR0917 - list controls
     session: DbSession,
     actor: Permissions,
@@ -223,23 +234,100 @@ async def list_community_pages(  # noqa: PLR0913, PLR0917 - list controls
     limit: ListLimit = 50,
     editable_clubs: bool = False,
 ) -> CommunityPageList:
+    return await _list_community_pages(
+        session,
+        actor,
+        settings,
+        after=after,
+        limit=limit,
+        editable_clubs=editable_clubs,
+        panel=False,
+    )
+
+
+@admin_router.get("", operation_id="admin_list_community_pages")
+async def admin_list_community_pages(  # noqa: PLR0913, PLR0917 - list controls
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    after: UUID | None = None,
+    limit: ListLimit = 50,
+    editable_clubs: bool = False,
+    inactive: bool | None = None,
+) -> CommunityPageList:
+    return await _list_community_pages(
+        session,
+        actor,
+        settings,
+        after=after,
+        limit=limit,
+        editable_clubs=editable_clubs,
+        panel=True,
+        inactive=inactive,
+    )
+
+
+async def _list_community_pages(  # noqa: PLR0913 - list controls
+    session: DbSession,
+    actor: Permissions,
+    settings: Settings,
+    *,
+    after: UUID | None,
+    limit: int,
+    editable_clubs: bool,
+    panel: bool,
+    inactive: bool | None = None,
+) -> CommunityPageList:
     query = select(Page).where(
         Page.kind != PageKind.PERSONAL, Page.deleted_at.is_(None)
     )
     if editable_clubs:
-        memberships = select(PageEditor.page_id).where(
-            PageEditor.user_id == actor.user_id
-        )
         query = query.where(
             Page.kind == PageKind.CLUB,
             ~Page.frozen,
-            (Page.owner_id == actor.user_id) | Page.id.in_(memberships),
+            club_editor(actor.user_id),
         )
+    elif not panel:
+        query = query.where(~Page.inactive | (Page.transfer_to_id == actor.user_id))
+    if inactive is not None:
+        query = query.where(Page.inactive == inactive)
     if after is not None:
         query = query.where(Page.id > after)
     pages = await session.scalars(query.order_by(Page.id).limit(limit))
     return CommunityPageList(
         items=[await page_output(session, page, actor, settings) for page in pages]
+    )
+
+
+@router.get("/clubs")
+async def list_clubs(  # noqa: PLR0913, PLR0917 - list controls
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    response: Response,
+    page: PageQuery,
+    q: str = "",
+    order_by: ClubOrder = ClubOrder.ACTIVITY,
+) -> CursorPage[ClubCard]:
+    response.headers["Cache-Control"] = "private, no-store"
+    search = clean(q, settings.listing_description_max_length)
+    return await club_catalog(session, actor.user_id, settings, page, search, order_by)
+
+
+@router.get("/clubs/suggestions")
+async def list_club_suggestions(
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    response: Response,
+    _profile: ProfiledUser,
+    name: str,
+) -> ClubSuggestions:
+    response.headers["Cache-Control"] = "private, no-store"
+    if actor.account_type != "student":
+        raise ProblemError(FORBIDDEN)
+    return await suggest_clubs(
+        session, actor.user_id, clean(name, settings.listing_title_max_length), settings
     )
 
 
@@ -581,6 +669,9 @@ async def publish_page_post(
         raise ProblemError(FORBIDDEN)
     post = Post(kind="post", page_id=page.id, author_id=actor.user_id)
     await write_post(session, post, data, actor, settings, create=True)
+    if page.kind == PageKind.CLUB:
+        page.last_published_at = post.created_at
+        page.inactive = False
     return await post_output(session, page, post, actor, settings, editor=True)
 
 

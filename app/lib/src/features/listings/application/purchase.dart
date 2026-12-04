@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/database/offline_snapshot.dart';
 
 part 'purchase.g.dart';
 
@@ -18,10 +19,14 @@ Duration? purchaseRetry(int retryCount, Object error) => null;
 @Riverpod(retry: purchaseRetry)
 Future<PurchaseShareOutput?> myPurchaseShare(Ref ref, String listingId) async {
   try {
-    return await ref
-        .watch(campusApiProvider)
-        .listings
-        .myPurchaseShare(listingId: listingId);
+    final api = ref.watch(campusApiProvider).listings;
+    return await offlineSnapshot<PurchaseShareOutput>(
+      ref,
+      'purchase-share/$listingId',
+      fetch: () => api.myPurchaseShare(listingId: listingId),
+      decode: PurchaseShareOutput.fromJson,
+      encode: (share) => share.toJson(),
+    );
   } on Object catch (error) {
     if (ApiFailure.from(error) case ProblemFailure(status: 404)) return null;
     rethrow;

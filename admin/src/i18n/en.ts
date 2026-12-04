@@ -272,6 +272,8 @@ export const en = {
     communities: {
       title: 'Community pages',
       frozen: 'Frozen',
+      inactive: 'Inactive',
+      inactiveOnly: 'Inactive clubs only',
       create: 'Create area page',
       city: 'City',
       kind: 'Page type',

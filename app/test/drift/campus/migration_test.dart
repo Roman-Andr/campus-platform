@@ -1,5 +1,5 @@
 import 'package:campus/src/core/database/app_database.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +36,20 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle();
     expect(userVersion.read<int>('user_version'), database.schemaVersion);
+  });
+
+  test('v5 cache and draft payloads survive without a fabricated timestamp', () async {
+    final schema = await verifier.schemaAt(5);
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    schema.rawDatabase.execute(
+      "INSERT INTO listing_feeds VALUES ('owner', 'item-draft:giveaway', '{}')",
+    );
+    await verifier.migrateAndValidate(database, 6);
+    final row = await database.select(database.listingFeeds).getSingle();
+    expect(row.area, 'item-draft:giveaway');
+    expect(row.payload, '{}');
+    expect(row.savedAt, isNull);
   });
 
   // Every exported version must upgrade to every later one.

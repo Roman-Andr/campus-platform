@@ -246,8 +246,19 @@ class $ListingFeedsTable extends ListingFeeds
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _savedAtMeta = const VerificationMeta(
+    'savedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [owner, area, payload];
+  late final GeneratedColumn<DateTime> savedAt = GeneratedColumn<DateTime>(
+    'saved_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [owner, area, payload, savedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -284,6 +295,12 @@ class $ListingFeedsTable extends ListingFeeds
     } else if (isInserting) {
       context.missing(_payloadMeta);
     }
+    if (data.containsKey('saved_at')) {
+      context.handle(
+        _savedAtMeta,
+        savedAt.isAcceptableOrUnknown(data['saved_at']!, _savedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -305,6 +322,10 @@ class $ListingFeedsTable extends ListingFeeds
         DriftSqlType.string,
         data['${effectivePrefix}payload'],
       )!,
+      savedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}saved_at'],
+      ),
     );
   }
 
@@ -318,10 +339,12 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
   final String owner;
   final String area;
   final String payload;
+  final DateTime? savedAt;
   const ListingFeed({
     required this.owner,
     required this.area,
     required this.payload,
+    this.savedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -329,6 +352,9 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
     map['owner'] = Variable<String>(owner);
     map['area'] = Variable<String>(area);
     map['payload'] = Variable<String>(payload);
+    if (!nullToAbsent || savedAt != null) {
+      map['saved_at'] = Variable<DateTime>(savedAt);
+    }
     return map;
   }
 
@@ -337,6 +363,9 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
       owner: Value(owner),
       area: Value(area),
       payload: Value(payload),
+      savedAt: savedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedAt),
     );
   }
 
@@ -349,6 +378,7 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
       owner: serializer.fromJson<String>(json['owner']),
       area: serializer.fromJson<String>(json['area']),
       payload: serializer.fromJson<String>(json['payload']),
+      savedAt: serializer.fromJson<DateTime?>(json['savedAt']),
     );
   }
   @override
@@ -358,20 +388,27 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
       'owner': serializer.toJson<String>(owner),
       'area': serializer.toJson<String>(area),
       'payload': serializer.toJson<String>(payload),
+      'savedAt': serializer.toJson<DateTime?>(savedAt),
     };
   }
 
-  ListingFeed copyWith({String? owner, String? area, String? payload}) =>
-      ListingFeed(
-        owner: owner ?? this.owner,
-        area: area ?? this.area,
-        payload: payload ?? this.payload,
-      );
+  ListingFeed copyWith({
+    String? owner,
+    String? area,
+    String? payload,
+    Value<DateTime?> savedAt = const Value.absent(),
+  }) => ListingFeed(
+    owner: owner ?? this.owner,
+    area: area ?? this.area,
+    payload: payload ?? this.payload,
+    savedAt: savedAt.present ? savedAt.value : this.savedAt,
+  );
   ListingFeed copyWithCompanion(ListingFeedsCompanion data) {
     return ListingFeed(
       owner: data.owner.present ? data.owner.value : this.owner,
       area: data.area.present ? data.area.value : this.area,
       payload: data.payload.present ? data.payload.value : this.payload,
+      savedAt: data.savedAt.present ? data.savedAt.value : this.savedAt,
     );
   }
 
@@ -380,37 +417,42 @@ class ListingFeed extends DataClass implements Insertable<ListingFeed> {
     return (StringBuffer('ListingFeed(')
           ..write('owner: $owner, ')
           ..write('area: $area, ')
-          ..write('payload: $payload')
+          ..write('payload: $payload, ')
+          ..write('savedAt: $savedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(owner, area, payload);
+  int get hashCode => Object.hash(owner, area, payload, savedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ListingFeed &&
           other.owner == this.owner &&
           other.area == this.area &&
-          other.payload == this.payload);
+          other.payload == this.payload &&
+          other.savedAt == this.savedAt);
 }
 
 class ListingFeedsCompanion extends UpdateCompanion<ListingFeed> {
   final Value<String> owner;
   final Value<String> area;
   final Value<String> payload;
+  final Value<DateTime?> savedAt;
   final Value<int> rowid;
   const ListingFeedsCompanion({
     this.owner = const Value.absent(),
     this.area = const Value.absent(),
     this.payload = const Value.absent(),
+    this.savedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ListingFeedsCompanion.insert({
     required String owner,
     required String area,
     required String payload,
+    this.savedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : owner = Value(owner),
        area = Value(area),
@@ -419,12 +461,14 @@ class ListingFeedsCompanion extends UpdateCompanion<ListingFeed> {
     Expression<String>? owner,
     Expression<String>? area,
     Expression<String>? payload,
+    Expression<DateTime>? savedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (owner != null) 'owner': owner,
       if (area != null) 'area': area,
       if (payload != null) 'payload': payload,
+      if (savedAt != null) 'saved_at': savedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -433,12 +477,14 @@ class ListingFeedsCompanion extends UpdateCompanion<ListingFeed> {
     Value<String>? owner,
     Value<String>? area,
     Value<String>? payload,
+    Value<DateTime?>? savedAt,
     Value<int>? rowid,
   }) {
     return ListingFeedsCompanion(
       owner: owner ?? this.owner,
       area: area ?? this.area,
       payload: payload ?? this.payload,
+      savedAt: savedAt ?? this.savedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -455,6 +501,9 @@ class ListingFeedsCompanion extends UpdateCompanion<ListingFeed> {
     if (payload.present) {
       map['payload'] = Variable<String>(payload.value);
     }
+    if (savedAt.present) {
+      map['saved_at'] = Variable<DateTime>(savedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -467,6 +516,7 @@ class ListingFeedsCompanion extends UpdateCompanion<ListingFeed> {
           ..write('owner: $owner, ')
           ..write('area: $area, ')
           ..write('payload: $payload, ')
+          ..write('savedAt: $savedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3570,6 +3620,7 @@ typedef $$ListingFeedsTableCreateCompanionBuilder =
       required String owner,
       required String area,
       required String payload,
+      Value<DateTime?> savedAt,
       Value<int> rowid,
     });
 typedef $$ListingFeedsTableUpdateCompanionBuilder =
@@ -3577,6 +3628,7 @@ typedef $$ListingFeedsTableUpdateCompanionBuilder =
       Value<String> owner,
       Value<String> area,
       Value<String> payload,
+      Value<DateTime?> savedAt,
       Value<int> rowid,
     });
 
@@ -3601,6 +3653,11 @@ class $$ListingFeedsTableFilterComposer
 
   ColumnFilters<String> get payload => $composableBuilder(
     column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get savedAt => $composableBuilder(
+    column: $table.savedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3628,6 +3685,11 @@ class $$ListingFeedsTableOrderingComposer
     column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get savedAt => $composableBuilder(
+    column: $table.savedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ListingFeedsTableAnnotationComposer
@@ -3647,6 +3709,9 @@ class $$ListingFeedsTableAnnotationComposer
 
   GeneratedColumn<String> get payload =>
       $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get savedAt =>
+      $composableBuilder(column: $table.savedAt, builder: (column) => column);
 }
 
 class $$ListingFeedsTableTableManager
@@ -3683,11 +3748,13 @@ class $$ListingFeedsTableTableManager
                 Value<String> owner = const Value.absent(),
                 Value<String> area = const Value.absent(),
                 Value<String> payload = const Value.absent(),
+                Value<DateTime?> savedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListingFeedsCompanion(
                 owner: owner,
                 area: area,
                 payload: payload,
+                savedAt: savedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3695,11 +3762,13 @@ class $$ListingFeedsTableTableManager
                 required String owner,
                 required String area,
                 required String payload,
+                Value<DateTime?> savedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ListingFeedsCompanion.insert(
                 owner: owner,
                 area: area,
                 payload: payload,
+                savedAt: savedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -25,6 +25,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
     this.isWeb = false,
     String Function()? newDeviceId,
     this.onRestrictionChanged,
+    this.clearSessionData,
   }) : _newDeviceId = newDeviceId ?? const Uuid().v7;
 
   static const refreshTokenKey = 'auth.refresh_token';
@@ -35,6 +36,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
   final FlutterSecureStorage _storage;
   final String Function() _newDeviceId;
   final void Function(AccountRestriction?)? onRestrictionChanged;
+  final Future<void> Function()? clearSessionData;
   AuthToken? _current;
 
   AuthToken? get current => _current;
@@ -103,6 +105,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
       await _storage.delete(key: refreshTokenKey);
       await _storage.delete(key: cacheNamespaceKey);
       _cacheNamespace = null;
+      await clearSessionData?.call();
     });
   }
 

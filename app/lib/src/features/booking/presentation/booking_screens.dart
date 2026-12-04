@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../calendar/presentation/add_to_calendar.dart';
 import '../application/booking.dart';
 import '../domain/booking_grid.dart';
@@ -90,7 +92,7 @@ class _ResourceSlotsScreenState extends ConsumerState<ResourceSlotsScreen> {
   Future<void> _submit(
     Future<Object?> Function(BookingClient api) action,
   ) async {
-    if (_submitting) return;
+    if (_submitting || !ref.read(networkStatusProvider)) return;
     setState(() => _submitting = true);
     try {
       await action(ref.read(campusApiProvider).booking);
@@ -259,7 +261,7 @@ class _ResourceSlotsScreenState extends ConsumerState<ResourceSlotsScreen> {
             children: [
               if (slot.available)
                 TextButton(
-                  onPressed: _submitting
+                  onPressed: _submitting || !ref.watch(networkStatusProvider)
                       ? null
                       : () => _book(
                           slot,
@@ -273,7 +275,7 @@ class _ResourceSlotsScreenState extends ConsumerState<ResourceSlotsScreen> {
                 ),
               if (slot.canJoinWaitlist)
                 TextButton(
-                  onPressed: _submitting
+                  onPressed: _submitting || !ref.watch(networkStatusProvider)
                       ? null
                       : () => _submit(
                           (api) => api.joinResourceSlotQueue(
@@ -309,7 +311,7 @@ class _ResourceSlotsScreenState extends ConsumerState<ResourceSlotsScreen> {
     QueuePosition queue,
     QueueReplyDecision decision,
   ) {
-    if (_submitting) return null;
+    if (_submitting || !ref.watch(networkStatusProvider)) return null;
     return () => _submit(
       (api) => api.replyToResourceSlotQueue(
         resourceId: widget.resourceId,
@@ -336,7 +338,7 @@ class _MyResourceBookingsScreenState
   bool _submitting = false;
 
   Future<void> _cancel(String id) async {
-    if (_submitting) return;
+    if (_submitting || !ref.read(networkStatusProvider)) return;
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -355,7 +357,9 @@ class _MyResourceBookingsScreenState
         ],
       ),
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || confirmed != true || !ref.read(networkStatusProvider)) {
+      return;
+    }
     setState(() => _submitting = true);
     try {
       await ref
@@ -381,57 +385,62 @@ class _MyResourceBookingsScreenState
     final bookings = ref.watch(myResourceBookingsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.bookingMine)),
-      body: bookings.when(
-        loading: _loading,
-        error: (error, _) => ApiErrorView(
-          error: error,
-          onRetry: () => ref.invalidate(myResourceBookingsProvider),
-        ),
-        data: (result) {
-          final items = [
-            ...result.items.where((item) => item.canCancel).toList().reversed,
-            ...result.items.where((item) => !item.canCancel),
-          ];
-          return items.isEmpty
-              ? Center(child: Text(l10n.bookingNoBookings))
-              : ListView.builder(
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return ListTile(
-                      key: ValueKey(item.id),
-                      title: Text(item.resourceName),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.bookingTimeRange(
-                              _time(
-                                context,
-                                item.startsAt,
-                                item.timezone,
-                                includeDate: true,
+      body: SavedDataView(
+        area: 'snapshot:resource-bookings',
+        child: bookings.when(
+          loading: _loading,
+          error: (error, _) => ApiErrorView(
+            error: error,
+            onRetry: () => ref.invalidate(myResourceBookingsProvider),
+          ),
+          data: (result) {
+            final items = [
+              ...result.items.where((item) => item.canCancel).toList().reversed,
+              ...result.items.where((item) => !item.canCancel),
+            ];
+            return items.isEmpty
+                ? Center(child: Text(l10n.bookingNoBookings))
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      return ListTile(
+                        key: ValueKey(item.id),
+                        title: Text(item.resourceName),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.bookingTimeRange(
+                                _time(
+                                  context,
+                                  item.startsAt,
+                                  item.timezone,
+                                  includeDate: true,
+                                ),
+                                _time(context, item.endsAt, item.timezone),
                               ),
-                              _time(context, item.endsAt, item.timezone),
                             ),
-                          ),
-                          if (item.cancelledAt != null)
-                            Text(l10n.bookingCancelled)
-                          else
-                            AddToCalendar.booking(bookingId: item.id),
-                          if (item.canCancel)
-                            TextButton(
-                              onPressed: _submitting
-                                  ? null
-                                  : () => _cancel(item.id),
-                              child: Text(l10n.bookingCancel),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-        },
+                            if (item.cancelledAt != null)
+                              Text(l10n.bookingCancelled)
+                            else
+                              AddToCalendar.booking(bookingId: item.id),
+                            if (item.canCancel)
+                              TextButton(
+                                onPressed:
+                                    _submitting ||
+                                        !ref.watch(networkStatusProvider)
+                                    ? null
+                                    : () => _cancel(item.id),
+                                child: Text(l10n.bookingCancel),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+          },
+        ),
       ),
     );
   }
