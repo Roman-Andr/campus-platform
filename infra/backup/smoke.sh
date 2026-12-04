@@ -52,7 +52,7 @@ cleanup() {
         restore_db logs --no-color --tail 120 restore >&2 || true
     fi
     restore_db down --volumes >/dev/null || true
-    source_db down --volumes >/dev/null || true
+    source_db down --timeout 10 --volumes >/dev/null || true
     rm -rf "$private"
 }
 trap cleanup EXIT
@@ -128,7 +128,7 @@ rpo=$((failure_epoch - marker_epoch))
 # Stop S3 and prove an active probe reports the stalled archive.
 source_db stop rustfs
 expect_failure on_source campus-walg check
-source_db stop postgres
+source_db stop --timeout 10 postgres
 source_db up -d --wait --wait-timeout 90 rustfs
 
 export CAMPUS_RESTORE_BACKUP="$second" CAMPUS_RESTORE_TARGET="$target"
