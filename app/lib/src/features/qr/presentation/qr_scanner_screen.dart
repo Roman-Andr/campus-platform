@@ -241,6 +241,16 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!meetingQrCameraSupported) {
+      return ConfirmationCodeScreen(
+        flow: (
+          listingId: widget.listingId,
+          interactionId: widget.interactionId,
+          action: widget.action,
+          presenting: false,
+        ),
+      );
+    }
     final l = context.l10n;
     final interaction = ref.watch(meetingInteractionProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));

@@ -260,6 +260,13 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze --no-pub
+      - name: Browser QR key tests
+        run: flutter test --no-pub --platform=chrome test/features/qr/browser_device_keys_test.dart
+      - name: Verify browser and desktop signatures with the QR API
+        working-directory: backend
+        env:
+          QR_CLIENT_INTEROP: "1"
+        run: uv run --frozen pytest --no-cov -q tests/test_qr_client_interop.py
       # Generated code is committed: regenerate it and fail on any change.
       - name: Generated code is up to date
         run: |

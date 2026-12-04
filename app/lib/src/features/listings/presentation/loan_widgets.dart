@@ -18,8 +18,10 @@ import '../../../core/router/app_router.dart';
 import '../../disputes/presentation/dispute_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/application/offline_qr_queue.dart';
+import '../../qr/application/qr_providers.dart';
 import '../../qr/domain/qr_availability.dart';
 import '../../qr/presentation/offline_qr_entry.dart';
+import '../../qr/presentation/qr_camera.dart';
 import '../../qr/presentation/qr_presenter_screen.dart';
 import '../../qr/presentation/qr_scanner_screen.dart';
 import '../../qr/presentation/qr_summary.dart';
@@ -331,6 +333,10 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
       // The status row of the interaction already explains this ending.
       return const SizedBox.shrink();
     }
+    final canShowQr =
+        (step == LoanStep.accepted || step == LoanStep.issued) &&
+        canPresentMeetingQr(ref);
+    final canScanQr = meetingQrCameraSupported;
     final config = ref.watch(loanConfigProvider);
     final me = ref.watch(myProfileProvider).value?.id;
     final borrower = loanIsBorrower(item, me);
@@ -411,9 +417,10 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
             ],
             if (step == LoanStep.accepted && me != null) ...[
               const SizedBox(height: 8),
-              Text(l.loanHandoverHint),
+              if (canShowQr || canScanQr) Text(l.loanHandoverHint),
+              if (canShowQr && !canScanQr) Text(l.offlineQrHint),
               const SizedBox(height: 8),
-              if (owner)
+              if (owner && canShowQr)
                 _QrButton(
                   key: const Key('loan-show-handover'),
                   onPressed: () => context.push(
@@ -426,7 +433,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_2,
                   label: l.loanShowHandover,
                 ),
-              if (borrower)
+              if (borrower && canScanQr)
                 _QrButton(
                   key: const Key('loan-scan-handover'),
                   onPressed: () => context.push(
@@ -447,9 +454,10 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
             ],
             if (step == LoanStep.issued && me != null) ...[
               const SizedBox(height: 8),
-              Text(l.loanReturnHint),
+              if (canShowQr || canScanQr) Text(l.loanReturnHint),
+              if (canShowQr && !canScanQr) Text(l.offlineQrHint),
               const SizedBox(height: 8),
-              if (borrower)
+              if (borrower && canShowQr)
                 _QrButton(
                   key: const Key('loan-show-return'),
                   onPressed: () => context.push(
@@ -462,7 +470,7 @@ class _LoanSummaryState extends ConsumerState<LoanSummary>
                   icon: Icons.qr_code_2,
                   label: l.loanShowReturn,
                 ),
-              if (owner)
+              if (owner && canScanQr)
                 _QrButton(
                   key: const Key('loan-scan-return'),
                   onPressed: () => context.push(

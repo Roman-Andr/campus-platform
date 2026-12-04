@@ -3,6 +3,7 @@ import 'package:campus/src/features/qr/data/device_key_manager.dart';
 import 'package:campus/src/features/qr/data/device_key_store.dart';
 import 'package:campus/src/features/qr/domain/base64url.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
@@ -18,6 +19,27 @@ StoredDeviceKey storedKey({List<int>? seed}) => StoredDeviceKey(
 );
 
 void main() {
+  test(
+    'native key storage restores the same key only within its scope',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      const storage = FlutterSecureStorage();
+      final registrar = FakeDeviceKeyRegistrar((_) async => qrKeyId);
+      DeviceKeyManager manager(String scope) => DeviceKeyManager(
+        SecureDeviceKeyStore(storage, () async => scope),
+        registrar,
+      );
+
+      final first = await manager('desktop-session').ensure();
+      final restored = await manager('desktop-session').registeredKey();
+      expect(restored?.keyId, first.keyId);
+      expect(restored?.publicKey, first.publicKey);
+      expect(await manager('next-session').registeredKey(), isNull);
+      expect(registrar.calls, hasLength(1));
+      expect(await storage.readAll(), hasLength(3));
+    },
+  );
+
   group('DeviceKeyManager', () {
     test('generates and registers a key on first use', () async {
       final store = InMemoryDeviceKeyStore();

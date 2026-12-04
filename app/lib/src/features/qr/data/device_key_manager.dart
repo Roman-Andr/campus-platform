@@ -14,6 +14,15 @@ abstract interface class DeviceKeyRegistrar {
   });
 }
 
+abstract interface class DeviceKeys {
+  Future<QrSigningKey> ensure();
+  Future<QrSigningKey?> registeredKey();
+}
+
+abstract interface class BrowserDeviceKeys implements DeviceKeys {
+  Future<bool> available();
+}
+
 /// Owns the Ed25519 key of this installation.
 ///
 /// The private half is generated once on the device, kept in the secure
@@ -22,7 +31,7 @@ abstract interface class DeviceKeyRegistrar {
 /// different one is registered, so replacing the key after a reinstall or a
 /// sign-in keeps old installations from showing accepted codes (ТЗ п. 5.1.1,
 /// модуль 5, пункт 1).
-class DeviceKeyManager {
+class DeviceKeyManager implements DeviceKeys {
   DeviceKeyManager(
     this._store,
     this._registrar, {
@@ -40,6 +49,7 @@ class DeviceKeyManager {
 
   /// Loads the existing registered key without contacting the server or
   /// generating new material. A pending registration cannot sign offline.
+  @override
   Future<QrSigningKey?> registeredKey() async {
     final stored = await _store.read();
     final keyId = stored?.keyId;
@@ -59,6 +69,7 @@ class DeviceKeyManager {
   /// generated and registered instead; its registration revokes the previous
   /// one. A failed request keeps the stored material and its
   /// `Idempotency-Key`, so repeating [ensure] repeats the same request.
+  @override
   Future<QrSigningKey> ensure() =>
       _registration ??= _ensure().whenComplete(() => _registration = null);
 

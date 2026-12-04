@@ -7,12 +7,30 @@ import 'qr_document.dart';
 /// public half.
 class QrSigningKey {
   const QrSigningKey({
-    required this.keyPair,
-    required this.keyId,
-    required this.publicKey,
-  });
+    required SimpleKeyPair keyPair,
+    required String keyId,
+    required String publicKey,
+  }) : this._(keyId, publicKey, keyPair, null);
 
-  final SimpleKeyPair keyPair;
+  const QrSigningKey.withSigner({
+    required String keyId,
+    required String publicKey,
+    required Future<List<int>> Function(List<int>) sign,
+  }) : this._(keyId, publicKey, null, sign);
+
+  const QrSigningKey._(this.keyId, this.publicKey, this._keyPair, this._sign);
+
+  final SimpleKeyPair? _keyPair;
+  final Future<List<int>> Function(List<int>)? _sign;
+
+  Future<List<int>> sign(List<int> bytes, {Ed25519? algorithm}) async {
+    final sign = _sign;
+    if (sign != null) return sign(bytes);
+    return (await (algorithm ?? Ed25519()).sign(
+      bytes,
+      keyPair: _keyPair!,
+    )).bytes;
+  }
 
   /// Server ID of the registered public key, sent inside signed payloads.
   final String keyId;
@@ -58,12 +76,9 @@ Future<QrScanDocument> signQrPayload({
 }) async {
   final bytes = tryBase64UrlDecode(encodedPayload);
   if (bytes == null) throw const FormatException('Invalid QR payload encoding');
-  final signature = await (algorithm ?? Ed25519()).sign(
-    bytes,
-    keyPair: key.keyPair,
-  );
+  final signature = await key.sign(bytes, algorithm: algorithm);
   return QrScanDocument(
     payload: encodedPayload,
-    signature: base64UrlNoPadding(signature.bytes),
+    signature: base64UrlNoPadding(signature),
   );
 }
