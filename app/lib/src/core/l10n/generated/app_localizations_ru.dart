@@ -6472,4 +6472,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String foodTimeLeftHours(int hours, int minutes) {
     return 'Еда доступна ещё $hours ч $minutes мин';
   }
+
+  @override
+  String get skillMatchesTitle => 'Подходящие пары';
+
+  @override
+  String get skillMatchesAll => 'Все пары';
+
+  @override
+  String get skillMatchesEmpty => 'Пока нет подходящих пар';
+
+  @override
+  String get skillMatchesHide => 'Не показывать';
+
+  @override
+  String skillMatchesCan(String skills) {
+    return 'Умеет: $skills';
+  }
+
+  @override
+  String skillMatchesWants(String skills) {
+    return 'Хочет научиться: $skills';
+  }
 }

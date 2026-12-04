@@ -44,12 +44,14 @@ from campus.modules.identity.emails import router as email_router
 from campus.modules.identity.export import export_addresses
 from campus.modules.identity.models import (
     Block,
+    HiddenSkillMatch,
     NameChange,
     RecoveryCode,
     RefreshToken,
     SecondFactor,
     Session,
     SignInCode,
+    SkillKind,
     SkillTag,
     User,
     UserEmail,
@@ -70,7 +72,11 @@ from campus.modules.identity.official_lists import (
     lock_official_lists,
     locked_upload,
 )
-from campus.modules.identity.privacy import blocked_between, serialize_contact_pair
+from campus.modules.identity.privacy import (
+    blocked_between,
+    contact_block_exists,
+    serialize_contact_pair,
+)
 from campus.modules.identity.profile import (
     AccountKind,
     AreaProfileOutput,
@@ -92,6 +98,7 @@ from campus.modules.identity.restrictions import (
     AccountBlock,
     AccountBlockInfo,
     AdminUserBlock,
+    active_account_block_exists,
     active_block,
     admin_user_blocks,
     check_account_access,
@@ -132,7 +139,7 @@ from campus.modules.identity.session_events import (
 from campus.modules.identity.sessions import revoke_user_sessions
 from campus.modules.identity.sessions import router as sessions_router
 from campus.modules.identity.skill_seed import seed_skill_tags
-from campus.modules.identity.skills import SkillsOutput, user_skills
+from campus.modules.identity.skills import SkillsOutput, SkillTagOutput, user_skills
 from campus.modules.identity.skills import router as skills_router
 from campus.modules.identity.user_directory import (
     AdminIdentityProfile,
@@ -172,6 +179,7 @@ __all__ = [
     "DocumentKind",
     "DocumentVersion",
     "FirstAdminInput",
+    "HiddenSkillMatch",
     "InheritedNoShow",
     "ListFailure",
     "ListStatus",
@@ -191,11 +199,14 @@ __all__ = [
     "Session",
     "SessionsRevoked",
     "SignInCode",
+    "SkillKind",
     "SkillTag",
+    "SkillTagOutput",
     "SkillsOutput",
     "User",
     "UserEmail",
     "UserSkill",
+    "active_account_block_exists",
     "active_block",
     "admin_identity_profile",
     "admin_router",
@@ -212,6 +223,7 @@ __all__ = [
     "confirmed_areas",
     "consent_consumers",
     "consent_router",
+    "contact_block_exists",
     "create_first_admin",
     "cross_border_allowed",
     "current_affiliation",
