@@ -117,6 +117,61 @@ BotFather (`/newapp`) с тем же HTTPS-адресом. Во Flutter пере
 `Secure; HttpOnly; SameSite=Strict`. Браузерный Telegram Web открывает
 Mini App во вложенном фрейме и не поддерживается с этой политикой cookie.
 
+### Telegram-бот уведомлений
+
+Переиспользуйте бота Mini App или создайте его через `@BotFather` командой
+`/newbot`. Выключите добавление бота в группы в BotFather: подключение
+работает в личном чате. В серверном `.env` задайте:
+
+| Переменная | Значение |
+| --- | --- |
+| `CAMPUS_TELEGRAM_BOT_TOKEN` | Секрет BotFather для API и воркера |
+| `CAMPUS_TELEGRAM_BOT_USERNAME` | Имя бота без `@` |
+| `CAMPUS_TELEGRAM_WEB_APP_URL` | Публичный URL студенческого веб-клиента |
+| `CAMPUS_TELEGRAM_WEBHOOK_SECRET` | Отдельный секрет, например из `openssl rand -hex 32` |
+| `CAMPUS_TELEGRAM_BOT_PROXY` | Необязательный исходящий HTTP(S)-прокси для Bot API |
+| `CAMPUS_TELEGRAM_MAIN_MINI_APP` | `true`, если для бота настроен Main Mini App |
+| `CAMPUS_TELEGRAM_APP_NAME` | Необязательное короткое имя Mini App для ссылок `startapp`. Зарегистрируйте его у того же бота |
+| `CAMPUS_TELEGRAM_BOT_MODE` | `webhook` в развёртывании, `polling` в локальной разработке |
+| `CAMPUS_TELEGRAM_BOT_API_URL` | Адрес Bot API. Для тестов используйте поддельный сервер |
+| `CAMPUS_TELEGRAM_BOT_LINK_TTL`, `CAMPUS_TELEGRAM_BOT_LINK_TOKEN_BYTES` | Срок ссылки и длина токена, по умолчанию 10 минут и 32 байта |
+| `CAMPUS_TELEGRAM_BOT_TIMEOUT`, `CAMPUS_TELEGRAM_BOT_POLL_TIMEOUT` | Таймаут запроса и ожидание обновлений при polling, в секундах |
+| `CAMPUS_TELEGRAM_BOT_MESSAGES_PER_SECOND`, `CAMPUS_TELEGRAM_BOT_CHAT_INTERVAL_MS` | Общая частота и минимальный интервал для одного чата. Redis координирует процессы |
+| `CAMPUS_TELEGRAM_BOT_UPDATE_RETENTION` | Срок хранения идентификаторов обработанных команд, по умолчанию 2 дня |
+
+Примените миграции и запустите API и воркер. В настройках бота отправьте
+запрос `setWebhook` к Bot API, передав такие поля:
+
+```json
+{
+  "url": "https://campus.example/api/v1/telegram/webhook",
+  "secret_token": "<CAMPUS_TELEGRAM_WEBHOOK_SECRET>",
+  "allowed_updates": ["message"],
+  "max_connections": 1
+}
+```
+
+Caddy передаёт этот HTTPS-маршрут по существующему правилу `/api/*`.
+API сравнивает секрет с заголовком `X-Telegram-Bot-Api-Secret-Token`.
+При работе через прокси сохраните этот заголовок. Проверьте URL и очередь
+доставки команд через `getWebhookInfo`.
+
+Для локального polling используйте тестового бота или поддельный Bot API
+без установленного webhook. Задайте `CAMPUS_TELEGRAM_BOT_MODE=polling`
+для API и воркера и запустите один процесс:
+
+```sh
+docker compose run --rm worker python -m campus.worker.poll_telegram
+```
+
+Пользователь разрешает трансграничную передачу, получает ссылку в профиле
+и открывает её в Telegram. Для первого подключения код из личного чата
+подтверждается в профиле. При существующей привязке Mini App подключение
+происходит по команде `/start`. Отсоединить канал можно в профиле или
+командой `/stop`. Отзыв согласия сразу приостанавливает доставку. Кнопка в
+уведомлении открывает объект через проверку владельца в ленте. Уведомления
+без маршрута к объекту открывают ленту.
+
 ### Web Push
 
 Для API и воркера укажите в `.env` один и тот же закрытый ключ VAPID

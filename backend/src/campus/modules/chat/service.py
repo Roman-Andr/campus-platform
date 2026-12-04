@@ -256,6 +256,22 @@ async def visible_message(
     )
 
 
+async def readable_message(
+    session: AsyncSession, message_id: UUID, user_id: UUID
+) -> ChatMessageHistory | None:
+    """Read a live or archived message through the caller's active membership."""
+    return await session.scalar(
+        select(ChatMessageHistory)
+        .join(ChatMember, ChatMember.chat_id == ChatMessageHistory.chat_id)
+        .where(
+            ChatMessageHistory.id == message_id,
+            ChatMessageHistory.deleted_at.is_(None),
+            ChatMember.user_id == user_id,
+            ChatMember.left_at.is_(None),
+        )
+    )
+
+
 async def message_photos(
     session: AsyncSession,
     message_id: UUID,

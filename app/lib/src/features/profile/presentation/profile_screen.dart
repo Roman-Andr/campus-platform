@@ -29,6 +29,7 @@ import 'profile_badges_section.dart';
 import 'profile_layout.dart';
 import 'profile_photo_editor.dart';
 import 'profile_reputation_section.dart';
+import 'telegram_bot_tile.dart';
 import 'telegram_profile_tile.dart';
 
 /// The signed-in user's own profile, with a way to change it.
@@ -66,6 +67,7 @@ class ProfileScreen extends ConsumerWidget {
             ref.invalidate(publicProfile);
             ref.invalidate(reputation);
             ref.invalidate(myProfileProvider);
+            ref.invalidate(telegramBotStatusProvider(user.id));
             ref.invalidate(mySkillsProvider);
             ref.invalidate(myPhotoProvider);
             ref.invalidate(myPointsProvider);
@@ -107,6 +109,7 @@ class _ProfileDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final telegram = ref.watch(telegramStatusProvider(user.id)).value;
+    final bot = ref.watch(telegramBotStatusProvider(user.id)).value;
     final telegramInitData = ref.watch(telegramMiniAppProvider)?.initData;
     final photo = ref.watch(myPhotoProvider).value;
     final points = ref.watch(myPointsProvider).value;
@@ -196,6 +199,8 @@ class _ProfileDetails extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.profileEmails),
             ),
+            if (bot != null && (bot.enabled || bot.linked))
+              TelegramBotTile(key: ValueKey(user.id), userId: user.id),
             if (telegram != null &&
                 (telegram.linked ||
                     (telegram.enabled && telegramInitData?.isNotEmpty == true)))

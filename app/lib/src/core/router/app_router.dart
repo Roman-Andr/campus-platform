@@ -90,6 +90,7 @@ import 'campus_shortcuts.dart';
 import 'deferred_location.dart';
 import 'destinations.dart';
 import 'listing_links.dart';
+import 'notification_route.dart';
 
 part 'app_router.g.dart';
 
@@ -242,9 +243,10 @@ abstract final class AppRoutes {
 GoRouter appRouter(Ref ref) {
   final deferred = DeferredLocation();
   final rootNavigator = GlobalKey<NavigatorState>();
-  final launch = ListingLinks.fromTelegram(
-    ref.read(telegramMiniAppProvider)?.startParameter,
-  );
+  final startParameter = ref.read(telegramMiniAppProvider)?.startParameter;
+  final launch =
+      telegramNotificationLocation(startParameter) ??
+      ListingLinks.fromTelegram(startParameter);
   final platformPath = Uri.parse(
     WidgetsBinding.instance.platformDispatcher.defaultRouteName,
   ).path;
@@ -416,7 +418,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (context, state) => const NotificationsScreen(),
+        builder: (context, state) => NotificationsScreen(
+          notificationId: notificationLinkId(state.uri.queryParameters['open']),
+        ),
       ),
       GoRoute(
         path: AppRoutes.skillMatches,

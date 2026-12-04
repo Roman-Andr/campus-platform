@@ -170,6 +170,8 @@ class Settings(BaseSettings):
         return rules
 
     ai_timeout: float = Field(default=15.0, gt=0, allow_inf_nan=False)
+    ai_provider_cooldown_seconds: int = Field(default=30, gt=0)
+    ai_translation_cache_seconds: int = Field(default=86_400, gt=0)
     ai_embedding_timeout: float = Field(default=0.3, gt=0, allow_inf_nan=False)
     listing_search_rrf_k: int = Field(default=60, gt=0)
     listing_search_candidates: int = Field(default=60, ge=1, le=100)
@@ -279,13 +281,36 @@ class Settings(BaseSettings):
     )
 
     telegram_bot_token: SecretStr | None = Field(
-        default=None, description="BotFather token for Telegram Mini App sign-in."
+        default=None, description="BotFather token shared by the bot and Mini App."
     )
     telegram_init_data_max_age: timedelta = Field(
         default=timedelta(hours=24),
         gt=timedelta(0),
         description="Maximum age of signed Telegram Mini App launch data.",
     )
+
+    telegram_bot_username: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_]{5,32}$"
+    )
+    telegram_bot_mode: Literal["webhook", "polling"] = "webhook"
+    telegram_webhook_secret: SecretStr | None = None
+    telegram_bot_api_url: AnyHttpUrl = AnyHttpUrl("https://api.telegram.org")
+    telegram_bot_proxy: SecretStr | None = None
+    telegram_web_app_url: AnyHttpUrl | None = None
+    telegram_main_mini_app: bool = False
+    telegram_app_name: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_]{3,30}$")
+    telegram_bot_link_ttl: timedelta = Field(
+        default=timedelta(minutes=10), gt=timedelta(0)
+    )
+    # 48 bytes encode to Telegram's maximum of 64 base64url characters.
+    telegram_bot_link_token_bytes: int = Field(default=32, ge=16, le=48)
+    telegram_bot_update_retention: timedelta = Field(
+        default=timedelta(days=2), ge=timedelta(days=1)
+    )
+    telegram_bot_timeout: float = Field(default=5, gt=0)
+    telegram_bot_poll_timeout: int = Field(default=25, ge=1, le=50)
+    telegram_bot_messages_per_second: int = Field(default=25, ge=1, le=30)
+    telegram_bot_chat_interval_ms: int = Field(default=1000, ge=1000)
 
     auth_secret_key: SecretStr | None = Field(default=None, min_length=32)
     registration_guard_secret: SecretStr | None = Field(default=None, min_length=32)
@@ -409,6 +434,15 @@ class Settings(BaseSettings):
         ge=timedelta(0),
         description="Shortest time between two name changes (Appendix 4).",
     )
+
+    @field_validator("telegram_webhook_secret")
+    @classmethod
+    def _validate_telegram_secret(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and not re.fullmatch(
+            r"[A-Za-z0-9_-]{1,256}", value.get_secret_value()
+        ):
+            raise ValueError("Invalid Telegram webhook secret format.")
+        return value
 
     @field_validator("panel_allowed_origins", "web_allowed_origins")
     @classmethod
