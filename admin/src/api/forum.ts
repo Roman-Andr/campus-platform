@@ -39,3 +39,9 @@ export const updateTopic = (id: string, body: TopicFlags, key: string) =>
   write(`/topics/${encodeURIComponent(id)}/flags`, 'PATCH', body, key);
 export const removeForumContent = (caseId: string, reason: string, key: string) =>
   write(`${casePath(caseId)}/content`, 'DELETE', { reason }, key);
+
+export const solvableReplies = (topicId: string, offset: number, signal?: AbortSignal) =>
+  read<Schemas['SolvableReplies']>(
+    `/topics/${encodeURIComponent(topicId)}/solvable-replies?offset=${String(offset)}`,
+    signal,
+  );

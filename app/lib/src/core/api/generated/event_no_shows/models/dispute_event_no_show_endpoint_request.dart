@@ -44,8 +44,8 @@ class EventDisputeOpenInput implements DisputeEventNoShowEndpointRequest {
 sealed class DisputeEventNoShowEndpointRequest {
   factory DisputeEventNoShowEndpointRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches415(json)) "EventDisputeOpenInput",
-      if (_matches420(json)) "Null",
+      if (_matches420(json)) "EventDisputeOpenInput",
+      if (_matches425(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -71,25 +71,25 @@ class DisputeEventNoShowEndpointRequestNull
   Object? toJson() => value;
 }
 
-bool _matches415(Object? value) => (_matches416(value));
-bool _matches416(Object? value) =>
+bool _matches420(Object? value) => (_matches421(value));
+bool _matches421(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("attachment_file_ids") ||
-        _matches417(value["attachment_file_ids"])) &&
+        _matches422(value["attachment_file_ids"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("reason") ||
-        _matches418(value["reason"])) &&
+        _matches423(value["reason"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(
           const <String>{"attachment_file_ids", "reason"}.contains,
         )) &&
     ((value is Map<String, Object?>));
-bool _matches417(Object? value) =>
+bool _matches422(Object? value) =>
     (value is! List<Object?> || (value.length <= 10)) &&
-    (value is! List<Object?> || value.skip(0).every(_matches419)) &&
+    (value is! List<Object?> || value.skip(0).every(_matches424)) &&
     ((value is List<Object?>));
-bool _matches419(Object? value) => ((value is String));
-bool _matches418(Object? value) =>
+bool _matches424(Object? value) => ((value is String));
+bool _matches423(Object? value) =>
     (value is! String || (value.runes.length >= 1)) &&
     ((value is String) || (value == null));
-bool _matches420(Object? value) => ((value == null));
+bool _matches425(Object? value) => ((value == null));

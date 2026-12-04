@@ -177,6 +177,14 @@ class Publication(Entity):
     )
     title: Mapped[str | None]
     solved: Mapped[bool] = mapped_column(default=False)
+    accepted_comment_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(
+            "publication_comment.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_publication_accepted_comment_id",
+        )
+    )
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), default=list)
     status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
     hide_source: Mapped[str | None] = mapped_column(String(16))

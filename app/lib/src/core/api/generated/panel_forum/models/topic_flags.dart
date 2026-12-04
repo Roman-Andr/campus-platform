@@ -3,6 +3,7 @@
 class TopicFlags {
   const TopicFlags({
     this.solved,
+    this.acceptedCommentId,
     this.closed,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -16,6 +17,9 @@ class TopicFlags {
     }
     return TopicFlags(
       solved: json.containsKey("solved") ? json["solved"] as bool? : null,
+      acceptedCommentId: json.containsKey("accepted_comment_id")
+          ? json["accepted_comment_id"] as String?
+          : null,
       closed: json.containsKey("closed") ? json["closed"] as bool? : null,
       pinnedUntil: json.containsKey("pinned_until")
           ? json["pinned_until"] == null
@@ -28,6 +32,8 @@ class TopicFlags {
 
   final bool? solved;
 
+  final String? acceptedCommentId;
+
   final bool? closed;
 
   /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -37,6 +43,7 @@ class TopicFlags {
 
   static const _knownKeys = <String>{
     "solved",
+    "accepted_comment_id",
     "closed",
     "pinned_until",
     "unpin",
@@ -44,6 +51,8 @@ class TopicFlags {
 
   Map<String, Object?> toJson() => {
     if (this.solved != null) "solved": this.solved,
+    if (this.acceptedCommentId != null)
+      "accepted_comment_id": this.acceptedCommentId,
     if (this.closed != null) "closed": this.closed,
     if (this.pinnedUntil != null)
       "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
