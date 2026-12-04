@@ -4220,5 +4220,143 @@
   "forumNextPage": "Next page",
   "forumTopicReplyNotification": "Replies to your forum topics",
   "forumCommentReplyNotification": "Replies to your forum comments",
-  "complaintTargetComment": "Comment"
+  "complaintTargetComment": "Comment",
+  "communityNewPoll": "New poll",
+  "@communityNewPoll": {
+    "description": "New poll"
+  },
+  "pollQuestion": "Question",
+  "@pollQuestion": {
+    "description": "Question"
+  },
+  "pollOption": "Option {number}",
+  "@pollOption": {
+    "description": "Option",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pollAddOption": "Add option",
+  "@pollAddOption": {
+    "description": "Add option"
+  },
+  "pollRemoveOption": "Remove option",
+  "@pollRemoveOption": {
+    "description": "Remove option"
+  },
+  "pollAnonymous": "Anonymous poll",
+  "@pollAnonymous": {
+    "description": "Anonymous poll"
+  },
+  "pollOpen": "Open poll",
+  "@pollOpen": {
+    "description": "Open poll"
+  },
+  "pollMultiple": "Allow multiple options",
+  "@pollMultiple": {
+    "description": "Allow multiple options"
+  },
+  "pollAllowChanges": "Allow vote changes",
+  "@pollAllowChanges": {
+    "description": "Allow vote changes"
+  },
+  "pollDeadline": "Set deadline",
+  "@pollDeadline": {
+    "description": "Set deadline"
+  },
+  "pollClearDeadline": "Remove deadline",
+  "@pollClearDeadline": {
+    "description": "Remove deadline"
+  },
+  "pollFutureDeadline": "Choose a deadline in the future.",
+  "@pollFutureDeadline": {
+    "description": "Choose a deadline in the future."
+  },
+  "pollEndsAt": "Ends at {date}",
+  "@pollEndsAt": {
+    "description": "Ends at",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pollEnded": "Voting ended",
+  "@pollEnded": {
+    "description": "Voting ended"
+  },
+  "pollChooseSingle": "Choose one option.",
+  "@pollChooseSingle": {
+    "description": "Choose one option."
+  },
+  "pollChooseMultiple": "Choose one or more options.",
+  "@pollChooseMultiple": {
+    "description": "Choose one or more options."
+  },
+  "pollOptionVotes": "Votes: {count}",
+  "@pollOptionVotes": {
+    "description": "Votes:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollYourChoice": "Your choice · Votes: {count}",
+  "@pollYourChoice": {
+    "description": "Your choice · Votes:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollTotalVotes": "Total voters: {count}",
+  "@pollTotalVotes": {
+    "description": "Total voters:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollYouVoted": "You voted",
+  "@pollYouVoted": {
+    "description": "You voted"
+  },
+  "pollVote": "Vote",
+  "@pollVote": {
+    "description": "Vote"
+  },
+  "pollChangeVote": "Change vote",
+  "@pollChangeVote": {
+    "description": "Change vote"
+  },
+  "pollVoters": "Voters for {option}",
+  "@pollVoters": {
+    "description": "Voters for",
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "pollNoVoters": "No voters to show",
+  "@pollNoVoters": {
+    "description": "No voters to show"
+  },
+  "pollPreviousVoters": "Previous page",
+  "@pollPreviousVoters": {
+    "description": "Previous page"
+  },
+  "pollNextVoters": "Next page",
+  "@pollNextVoters": {
+    "description": "Next page"
+  },
+  "pollCloseVoters": "Close",
+  "@pollCloseVoters": {
+    "description": "Close"
+  }
 }

@@ -27,8 +27,10 @@ import 'models/page_club_card.dart' as models show PageClubCard;
 import 'models/page_page_subscription_output.dart'
     as models
     show PagePageSubscriptionOutput;
+import 'models/page_poll_voter.dart' as models show PagePollVoter;
 import 'models/page_post_input.dart' as models show PagePostInput;
 import 'models/page_post_list.dart' as models show PagePostList;
+import 'models/poll_vote_input.dart' as models show PollVoteInput;
 
 class CommunityPagesClient {
   CommunityPagesClient(this._transport);
@@ -646,6 +648,109 @@ class CommunityPagesClient {
     return models.PagePostOutput.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Vote On Page Poll
+  Future<void> voteOnPagePoll({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required models.PollVoteInput body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/vote",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// List Page Poll Voters
+  Future<models.PagePollVoter> listPagePollVoters({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String pageId,
+    required String postId,
+    required String optionId,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(pageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(postId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(optionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/" +
+          Uri.encodeComponent(pageId) +
+          "/posts/" +
+          Uri.encodeComponent(postId) +
+          "/options/" +
+          Uri.encodeComponent(optionId) +
+          "/voters",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PagePollVoter.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Edit Page Post

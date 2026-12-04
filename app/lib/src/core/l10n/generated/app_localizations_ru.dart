@@ -6969,4 +6969,97 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get complaintTargetComment => 'Комментарий';
+
+  @override
+  String get communityNewPoll => 'Новый опрос';
+
+  @override
+  String get pollQuestion => 'Вопрос';
+
+  @override
+  String pollOption(int number) {
+    return 'Вариант $number';
+  }
+
+  @override
+  String get pollAddOption => 'Добавить вариант';
+
+  @override
+  String get pollRemoveOption => 'Удалить вариант';
+
+  @override
+  String get pollAnonymous => 'Анонимный опрос';
+
+  @override
+  String get pollOpen => 'Открытый опрос';
+
+  @override
+  String get pollMultiple => 'Разрешить несколько вариантов';
+
+  @override
+  String get pollAllowChanges => 'Разрешить смену голоса';
+
+  @override
+  String get pollDeadline => 'Установить срок';
+
+  @override
+  String get pollClearDeadline => 'Убрать срок';
+
+  @override
+  String get pollFutureDeadline => 'Выберите срок в будущем.';
+
+  @override
+  String pollEndsAt(String date) {
+    return 'До $date';
+  }
+
+  @override
+  String get pollEnded => 'Голосование завершено';
+
+  @override
+  String get pollChooseSingle => 'Выберите один вариант.';
+
+  @override
+  String get pollChooseMultiple => 'Выберите один или несколько вариантов.';
+
+  @override
+  String pollOptionVotes(int count) {
+    return 'Голосов: $count';
+  }
+
+  @override
+  String pollYourChoice(int count) {
+    return 'Ваш выбор · Голосов: $count';
+  }
+
+  @override
+  String pollTotalVotes(int count) {
+    return 'Всего проголосовало: $count';
+  }
+
+  @override
+  String get pollYouVoted => 'Вы голосовали';
+
+  @override
+  String get pollVote => 'Голосовать';
+
+  @override
+  String get pollChangeVote => 'Изменить голос';
+
+  @override
+  String pollVoters(String option) {
+    return 'Кто выбрал «$option»';
+  }
+
+  @override
+  String get pollNoVoters => 'Нет участников для показа';
+
+  @override
+  String get pollPreviousVoters => 'Предыдущая страница';
+
+  @override
+  String get pollNextVoters => 'Следующая страница';
+
+  @override
+  String get pollCloseVoters => 'Закрыть';
 }

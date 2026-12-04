@@ -17,6 +17,7 @@ import '../complaints/presentation/complaint_form.dart';
 import '../forum/forum_screens.dart';
 import '../profile/application/my_profile.dart';
 import 'club_catalog.dart';
+import 'page_polls.dart';
 
 const communityPath = '/community-pages';
 const clubCatalogPath = '/clubs';
@@ -547,6 +548,14 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
     if (mounted && saved == true) _refresh();
   }
 
+  Future<void> _poll([PagePostOutput? initial]) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => PollEditorDialog(page: widget.page, initial: initial),
+    );
+    if (mounted && saved == true) _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -678,6 +687,13 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                   onPressed: _saving ? null : _post,
                   child: Text(l.communityNewPost),
                 ),
+              if (page.canPublish &&
+                  page.pollMinOptions != null &&
+                  page.pollMaxOptions != null)
+                OutlinedButton(
+                  onPressed: _saving ? null : _poll,
+                  child: Text(l.communityNewPoll),
+                ),
               if (page.canPublish && page.kind == PageKind.club)
                 TextButton(
                   onPressed: () => context.push(
@@ -771,6 +787,13 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                         if (post.pinnedUntil != null) Text(l.communityPinned),
                         if (post.closed) Text(l.communityClosed),
                         if (post.body.isNotEmpty) Text(post.body),
+                        if (post.poll case final PollResult poll)
+                          PagePollBallot(
+                            key: ValueKey(post.id),
+                            post: post,
+                            poll: poll,
+                            onVote: () => ref.invalidate(_postsProvider(id)),
+                          ),
                         for (final photo in post.photos)
                           AspectRatio(
                             aspectRatio: 1.6,
@@ -788,11 +811,22 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                                 subject: post.pageName,
                               ),
                             if (post.canEdit) ...[
-                              if (post.status == PostStatus.published)
+                              if (post.status == PostStatus.published &&
+                                  switch (post.poll) {
+                                    final PollResult poll =>
+                                      poll.totalVotes == 0 &&
+                                          page.pollMinOptions != null &&
+                                          page.pollMaxOptions != null,
+                                    _ => true,
+                                  })
                                 IconButton(
                                   tooltip: l.communityEdit,
                                   icon: const Icon(Icons.edit_outlined),
-                                  onPressed: _saving ? null : () => _post(post),
+                                  onPressed: _saving
+                                      ? null
+                                      : () => post.poll is PollResult
+                                            ? _poll(post)
+                                            : _post(post),
                                 ),
                               IconButton(
                                 tooltip: l.communityDelete,

@@ -6529,5 +6529,143 @@
   "forumCommentReplyNotification": "Ответы на ваши комментарии на форуме",
   "@forumCommentReplyNotification": {"description": "Forum interface text."},
   "complaintTargetComment": "Комментарий",
-  "@complaintTargetComment": {"description": "Forum interface text."}
+  "@complaintTargetComment": {"description": "Forum interface text."},
+  "communityNewPoll": "Новый опрос",
+  "@communityNewPoll": {
+    "description": "New poll"
+  },
+  "pollQuestion": "Вопрос",
+  "@pollQuestion": {
+    "description": "Question"
+  },
+  "pollOption": "Вариант {number}",
+  "@pollOption": {
+    "description": "Option",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pollAddOption": "Добавить вариант",
+  "@pollAddOption": {
+    "description": "Add option"
+  },
+  "pollRemoveOption": "Удалить вариант",
+  "@pollRemoveOption": {
+    "description": "Remove option"
+  },
+  "pollAnonymous": "Анонимный опрос",
+  "@pollAnonymous": {
+    "description": "Anonymous poll"
+  },
+  "pollOpen": "Открытый опрос",
+  "@pollOpen": {
+    "description": "Open poll"
+  },
+  "pollMultiple": "Разрешить несколько вариантов",
+  "@pollMultiple": {
+    "description": "Allow multiple options"
+  },
+  "pollAllowChanges": "Разрешить смену голоса",
+  "@pollAllowChanges": {
+    "description": "Allow vote changes"
+  },
+  "pollDeadline": "Установить срок",
+  "@pollDeadline": {
+    "description": "Set deadline"
+  },
+  "pollClearDeadline": "Убрать срок",
+  "@pollClearDeadline": {
+    "description": "Remove deadline"
+  },
+  "pollFutureDeadline": "Выберите срок в будущем.",
+  "@pollFutureDeadline": {
+    "description": "Choose a deadline in the future."
+  },
+  "pollEndsAt": "До {date}",
+  "@pollEndsAt": {
+    "description": "Ends at",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pollEnded": "Голосование завершено",
+  "@pollEnded": {
+    "description": "Voting ended"
+  },
+  "pollChooseSingle": "Выберите один вариант.",
+  "@pollChooseSingle": {
+    "description": "Choose one option."
+  },
+  "pollChooseMultiple": "Выберите один или несколько вариантов.",
+  "@pollChooseMultiple": {
+    "description": "Choose one or more options."
+  },
+  "pollOptionVotes": "Голосов: {count}",
+  "@pollOptionVotes": {
+    "description": "Votes:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollYourChoice": "Ваш выбор · Голосов: {count}",
+  "@pollYourChoice": {
+    "description": "Your choice · Votes:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollTotalVotes": "Всего проголосовало: {count}",
+  "@pollTotalVotes": {
+    "description": "Total voters:",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pollYouVoted": "Вы голосовали",
+  "@pollYouVoted": {
+    "description": "You voted"
+  },
+  "pollVote": "Голосовать",
+  "@pollVote": {
+    "description": "Vote"
+  },
+  "pollChangeVote": "Изменить голос",
+  "@pollChangeVote": {
+    "description": "Change vote"
+  },
+  "pollVoters": "Кто выбрал «{option}»",
+  "@pollVoters": {
+    "description": "Voters for",
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "pollNoVoters": "Нет участников для показа",
+  "@pollNoVoters": {
+    "description": "No voters to show"
+  },
+  "pollPreviousVoters": "Предыдущая страница",
+  "@pollPreviousVoters": {
+    "description": "Previous page"
+  },
+  "pollNextVoters": "Следующая страница",
+  "@pollNextVoters": {
+    "description": "Next page"
+  },
+  "pollCloseVoters": "Закрыть",
+  "@pollCloseVoters": {
+    "description": "Close"
+  }
 }
