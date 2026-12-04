@@ -1,11 +1,10 @@
 FROM docker.io/pgvector/pgvector:0.8.7-pg18-trixie
 
 # WAL-G publishes a PostgreSQL binary for Linux amd64. Pin its release digest.
-ARG TARGETARCH
 RUN set -eux; \
-    test "$TARGETARCH" = amd64; \
+    test "$(dpkg --print-architecture)" = amd64; \
     apt-get update; \
-    apt-get install -y --no-install-recommends curl libbrotli1 liblzo2-2 libsodium23; \
+    apt-get install -y --no-install-recommends ca-certificates curl libbrotli1 liblzo2-2 libsodium23; \
     rm -rf /var/lib/apt/lists/*; \
     curl --fail --show-error --silent --location --retry 3 \
       https://github.com/wal-g/wal-g/releases/download/v3.0.10/wal-g-pg-22.04-amd64 \
