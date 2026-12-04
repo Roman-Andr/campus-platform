@@ -29,12 +29,17 @@ signed=build/release/campus.apk
 "$apksigner" sign --ks "${CAMPUS_ANDROID_KEYSTORE:?}" --ks-type PKCS12 \
   --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
   --ks-key-alias "${ANDROID_KEY_ALIAS:?}" --out "$signed" "$apk"
-verification=$("$apksigner" verify --min-sdk-version 26 --verbose --print-certs "$signed")
-fingerprint=$(awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print tolower($2)}' <<< "$verification")
-if [[ $fingerprint != "${expected_fingerprint,,}" ]] ||
-  ! grep -Fxq 'Number of signers: 1' <<< "$verification"; then
+# Hash the certificate bytes instead of relying on the SDK's display labels.
+verification=$("$apksigner" verify --min-sdk-version 26 --print-certs-pem "$signed")
+if [[ $(grep -Fc -- '-----BEGIN CERTIFICATE-----' <<< "$verification") != 1 ]]; then
+  echo "::error::Expected exactly one APK signer certificate"
+  printf '%s\n' "$verification"
+  exit 1
+fi
+fingerprint=$(openssl x509 -outform DER <<< "$verification" | sha256sum | cut -d ' ' -f1)
+if [[ $fingerprint != "${expected_fingerprint,,}" ]]; then
   printf '::error::APK certificate fingerprint mismatch (expected %s, got %s)\n' \
-    "$expected_fingerprint" "${fingerprint:-missing}"
+    "$expected_fingerprint" "$fingerprint"
   exit 1
 fi
 echo "Verified the APK signer and minimum SDK 26"
