@@ -10,6 +10,9 @@ class NotificationSettingsPatch {
 
     /// Types to enable or disable; other types keep their state.
     this.types,
+
+    /// Additional type preferences for Web Push.
+    this.browserTypes,
     this.quietHours,
 
     /// Replaces the whole set of muted chats; requires version.
@@ -30,6 +33,13 @@ class NotificationSettingsPatch {
           ? json["types"] == null
                 ? null
                 : (json["types"] as Map<String, Object?>).map(
+                    (key, item) => MapEntry(key, item as bool),
+                  )
+          : null,
+      browserTypes: json.containsKey("browser_types")
+          ? json["browser_types"] == null
+                ? null
+                : (json["browser_types"] as Map<String, Object?>).map(
                     (key, item) => MapEntry(key, item as bool),
                   )
           : null,
@@ -56,6 +66,9 @@ class NotificationSettingsPatch {
   /// Types to enable or disable; other types keep their state.
   final Map<String, bool>? types;
 
+  /// Additional type preferences for Web Push.
+  final Map<String, bool>? browserTypes;
+
   final NotificationSettingsPatchQuietHours? quietHours;
 
   /// Replaces the whole set of muted chats; requires version.
@@ -64,6 +77,7 @@ class NotificationSettingsPatch {
   static const _knownKeys = <String>{
     "version",
     "types",
+    "browser_types",
     "quiet_hours",
     "muted_chat_ids",
   };
@@ -72,6 +86,10 @@ class NotificationSettingsPatch {
     if (this.version != null) "version": this.version,
     if (this.types != null)
       "types": this.types?.map((key, item) => MapEntry(key, item)),
+    if (this.browserTypes != null)
+      "browser_types": this.browserTypes?.map(
+        (key, item) => MapEntry(key, item),
+      ),
     if (this.quietHours != null) "quiet_hours": this.quietHours?.toJson(),
     if (this.mutedChatIds != null)
       "muted_chat_ids": this.mutedChatIds?.map((item) => item).toList(),

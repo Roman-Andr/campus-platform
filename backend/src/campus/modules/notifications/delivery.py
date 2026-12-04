@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID, uuid5
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from campus.core.event_dispatch import EventConsumers
 from campus.core.i18n import N_, translate
 from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage, outbox_handlers
+from campus.modules.identity import Session
 from campus.modules.notifications.events import IMPORTANT_TYPES, SAVED_SEARCH_MATCHES
 from campus.modules.notifications.models import (
     GroupedEvent,
@@ -25,7 +26,10 @@ from campus.modules.notifications.models import (
     PendingGroup,
     Reminder,
 )
-from campus.modules.notifications.preferences import external_delivery_allowed
+from campus.modules.notifications.preferences import (
+    external_delivery_allowed,
+    push_chat_allowed,
+)
 
 # A producer can only address explicit recipients. Payloads contain no fetched
 # content; the owning domain authorizes recipients in its source transaction.
@@ -316,7 +320,11 @@ type ChannelAdapter = Callable[[AsyncSession, Notification, UUID], Awaitable[Non
 
 
 def register_channel(
-    name: str, *, cross_border: bool = False, in_app: bool = False
+    name: str,
+    *,
+    cross_border: bool = False,
+    in_app: bool = False,
+    browser: bool = False,
 ) -> Callable[[ChannelAdapter], ChannelAdapter]:
     """Register a delivery adapter, retried independently per channel.
 
@@ -339,7 +347,7 @@ def register_channel(
             if notification is None:
                 return
             if not in_app and not await external_delivery_allowed(
-                session, notification
+                session, notification, browser=browser
             ):
                 return
             if cross_border:
@@ -371,6 +379,41 @@ async def publish_realtime(
         {
             "notification_id": str(notification.id),
             "sequence": notification.sequence,
+        },
+        delivery_id,
+    )
+
+
+@register_channel("desktop")
+async def publish_desktop_notification(
+    session: AsyncSession, notification: Notification, delivery_id: UUID
+) -> None:
+    """Tell running desktops to resolve an eligible message in their inbox."""
+    if notification.type != "message.received":
+        return
+    has_desktop = await session.scalar(
+        select(
+            exists().where(
+                Session.user_id == notification.recipient_id,
+                Session.platform == "desktop",
+                Session.revoked_at.is_(None),
+            )
+        )
+    )
+    if not has_desktop or not await push_chat_allowed(
+        session, notification, get_settings()
+    ):
+        return
+
+    from campus.modules.realtime import publish_personal  # noqa: PLC0415 - import cycle
+
+    await publish_personal(
+        notification.recipient_id,
+        {
+            "desktop_notification": {
+                "id": str(notification.id),
+                "sequence": notification.sequence,
+            }
         },
         delivery_id,
     )

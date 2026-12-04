@@ -281,7 +281,10 @@ enum ProblemCodeValue {
   telegramSignInDisabled("telegram_sign_in_disabled"),
   trustThreshold("trust_threshold"),
   unauthorized("unauthorized"),
-  validationFailed("validation_failed");
+  validationFailed("validation_failed"),
+  webPushEndpointInvalid("web_push_endpoint_invalid"),
+  webPushPlatformForbidden("web_push_platform_forbidden"),
+  webPushUnavailable("web_push_unavailable");
 
   const ProblemCodeValue(this.value);
   final String value;
@@ -1057,6 +1060,15 @@ sealed class ProblemCode {
   static const unauthorized = ProblemCodeKnown(ProblemCodeValue.unauthorized);
   static const validationFailed = ProblemCodeKnown(
     ProblemCodeValue.validationFailed,
+  );
+  static const webPushEndpointInvalid = ProblemCodeKnown(
+    ProblemCodeValue.webPushEndpointInvalid,
+  );
+  static const webPushPlatformForbidden = ProblemCodeKnown(
+    ProblemCodeValue.webPushPlatformForbidden,
+  );
+  static const webPushUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.webPushUnavailable,
   );
   factory ProblemCode.fromJson(Object? json) {
     if (!(json is String)) {

@@ -117,6 +117,20 @@ BotFather (`/newapp`) с тем же HTTPS-адресом. Во Flutter пере
 `Secure; HttpOnly; SameSite=Strict`. Браузерный Telegram Web открывает
 Mini App во вложенном фрейме и не поддерживается с этой политикой cookie.
 
+### Web Push
+
+Для API и воркера укажите в `.env` один и тот же закрытый ключ VAPID
+в `CAMPUS_WEB_PUSH_VAPID_PRIVATE_KEY` (32 байта P-256 в base64url без
+паддинга) и контактный URI `mailto:` или `https:` в
+`CAMPUS_WEB_PUSH_VAPID_SUBJECT`. Браузер получает открытый ключ от API.
+Смена пары VAPID требует заново включить уведомления в браузерах.
+
+Воркер отправляет запросы на HTTPS-узлы из
+`CAMPUS_WEB_PUSH_ALLOWED_HOSTS`. Лимит ожидания запроса и время хранения
+сообщения у push-провайдера задают `CAMPUS_WEB_PUSH_TIMEOUT` и
+`CAMPUS_WEB_PUSH_TTL_SECONDS`. Для Safari на iPhone и iPad студент
+добавляет сайт на экран «Домой» и включает уведомления оттуда.
+
 ## Сервисы
 
 | Сервис       | Назначение                                     | Готовность                 |
