@@ -13,6 +13,8 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
+import '../../profile/application/my_profile.dart';
+import '../../profile/presentation/telegram_bot_tile.dart';
 import '../application/notification_settings.dart';
 import '../application/push_permission.dart';
 import 'notification_settings_labels.dart';
@@ -322,6 +324,8 @@ class _NotificationSettingsScreenState
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(AppRoutes.consents),
         ),
+        if (ref.watch(myProfileProvider).value case final user?)
+          TelegramBotTile(key: ValueKey(user.id), userId: user.id),
         const Divider(),
         for (final entry in confirmed.entries)
           SwitchListTile(

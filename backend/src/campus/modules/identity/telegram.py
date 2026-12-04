@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -136,7 +136,11 @@ async def lock_linked_telegram_user(
     # The join can see a link that was deleted while waiting for the account.
     if user is not None:
         link = await session.get(TelegramLink, user.id)
-        if link is not None and link.telegram_user_id == launch.telegram_user_id:
+        if (
+            link is not None
+            and link.mini_app_linked
+            and link.telegram_user_id == launch.telegram_user_id
+        ):
             return user
     raise ProblemError(TELEGRAM_UNLINKED)
 
@@ -148,7 +152,14 @@ async def link_telegram(
     linked = await session.scalar(
         insert(TelegramLink)
         .values(user_id=user_id, telegram_user_id=launch.telegram_user_id)
-        .on_conflict_do_nothing()
+        .on_conflict_do_update(
+            index_elements=[TelegramLink.user_id],
+            set_={"mini_app_linked": True},
+            where=(
+                (TelegramLink.telegram_user_id == launch.telegram_user_id)
+                & TelegramLink.mini_app_linked.is_(False)
+            ),
+        )
         .returning(TelegramLink.user_id)
     )
     if linked is None:
@@ -157,13 +168,20 @@ async def link_telegram(
 
 
 async def unlink_telegram(session: AsyncSession, user_id: UUID) -> None:
-    removed = await session.scalar(
-        delete(TelegramLink)
-        .where(TelegramLink.user_id == user_id)
-        .returning(TelegramLink.user_id)
-    )
-    if removed is not None:
-        await _audit_link(session, user_id, linked=False)
+    link = await session.get(TelegramLink, user_id)
+    if link is None or not link.mini_app_linked:
+        return
+    if link.bot_chat_id is None:
+        await session.execute(
+            delete(TelegramLink).where(TelegramLink.user_id == user_id)
+        )
+    else:
+        await session.execute(
+            update(TelegramLink)
+            .where(TelegramLink.user_id == user_id)
+            .values(mini_app_linked=False)
+        )
+    await _audit_link(session, user_id, linked=False)
 
 
 async def _audit_link(session: AsyncSession, user_id: UUID, *, linked: bool) -> None:

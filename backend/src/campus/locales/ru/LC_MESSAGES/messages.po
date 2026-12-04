@@ -209,6 +209,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
 
+msgid "Allow cross-border transfer before connecting Telegram notifications"
+msgstr "Разрешите трансграничную передачу данных, чтобы подключить уведомления в Telegram"
+
 msgid "An assistant reply is already in progress"
 msgstr "Ассистент уже отвечает"
 
@@ -303,6 +306,12 @@ msgstr "Уведомление о безопасности аккаунта Ка
 
 msgid "Campus administrator transition deferred"
 msgstr "Переход администратора Кампуса отложен"
+
+msgid "Campus notifications are connected."
+msgstr "Уведомления Кампуса подключены."
+
+msgid "Campus notifications are disconnected."
+msgstr "Уведомления Кампуса отключены."
 
 msgid "Campus pass"
 msgstr "Пропуск"
@@ -524,6 +533,10 @@ msgstr "Укажите причину длиной от 1 до {max} симво�
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr "Введите код из приложения-аутентификатора, чтобы открыть веб-панель."
 
+#, python-brace-format
+msgid "Enter this code in your Campus profile to connect: {code}"
+msgstr "Для подключения введите этот код в профиле Кампуса: {code}"
+
 msgid "Exchange terms are too long."
 msgstr "Условия обмена слишком длинные."
 
@@ -638,6 +651,9 @@ msgstr "Внутренняя ошибка"
 
 msgid "Invalid Telegram launch data"
 msgstr "Некорректные данные запуска Telegram"
+
+msgid "Invalid Telegram webhook secret"
+msgstr "Неверный секрет вебхука Telegram"
 
 msgid "Invalid attached messages"
 msgstr "Некорректные приложенные сообщения"
@@ -955,6 +971,9 @@ msgstr "Использовать код взаимодействия могут 
 msgid "Only {available} units are available."
 msgstr "Доступно только {available} ед."
 
+msgid "Open"
+msgstr "Открыть"
+
 msgid "Open Campus to download your data before the export expires."
 msgstr "Откройте Кампус, чтобы скачать свои данные до истечения срока выгрузки."
 
@@ -1203,8 +1222,17 @@ msgstr "Данные запуска Telegram уже использованы"
 msgid "Telegram launch data expired"
 msgstr "Срок действия данных запуска Telegram истёк"
 
+msgid "Telegram notifications are already connected"
+msgstr "Уведомления в Telegram уже подключены"
+
+msgid "Telegram notifications are unavailable"
+msgstr "Уведомления в Telegram недоступны"
+
 msgid "Telegram sign-in is unavailable"
 msgstr "Вход через Telegram недоступен"
+
+msgid "Telegram update processing is temporarily unavailable"
+msgstr "Обработка команд Telegram временно недоступна"
 
 msgid "The CSV file exceeds the allowed size."
 msgstr "Файл CSV превышает допустимый размер."
@@ -1223,6 +1251,9 @@ msgstr "Подпись QR-кода неверна."
 
 msgid "The QR code time is ahead of the server clock by too much."
 msgstr "Время QR-кода слишком опережает серверные часы."
+
+msgid "The Telegram connection code is invalid or expired"
+msgstr "Код подключения Telegram неверен или истёк"
 
 msgid "The X-Client-Platform and X-Client-Version headers are required."
 msgstr "Нужны заголовки X-Client-Platform и X-Client-Version."
@@ -1782,6 +1813,9 @@ msgstr "Появилось обновление вашего объявлени�
 msgid "There is no current offer for this slot."
 msgstr "Для этого слота нет действующего предложения."
 
+msgid "This Campus link is invalid, expired, or already used."
+msgstr "Ссылка Кампуса неверна, просрочена или уже использована."
+
 msgid "This Idempotency-Key was already used for a different request."
 msgstr "Этот Idempotency-Key уже использован для другого запроса."
 
@@ -1965,6 +1999,9 @@ msgstr "Нельзя пожаловаться на себя"
 
 msgid "You do not meet this listing's trust requirements."
 msgstr "Вы не проходите порог доверия для этого объявления."
+
+msgid "You have a new Campus notification."
+msgstr "У вас новое уведомление в Кампусе."
 
 msgid "You have a new chat message."
 msgstr "У вас новое сообщение в чате."

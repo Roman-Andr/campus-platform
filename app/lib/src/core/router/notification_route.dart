@@ -84,3 +84,27 @@ String? notificationRoute(String type, Map<String, Object?> data) {
     _ => null,
   };
 }
+
+final _notificationId = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+);
+
+String? notificationLinkId(String? value) =>
+    value != null && _notificationId.hasMatch(value) ? value : null;
+
+/// Telegram launch parameters only select an inbox item. The authenticated
+/// API checks ownership before the app receives a route to the object.
+String? telegramNotificationLocation(String? initData) {
+  if (initData == null || initData.isEmpty) return null;
+  final String? start;
+  try {
+    start = Uri.splitQueryString(initData)['start_param'];
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null;
+  }
+  if (start == null || !start.startsWith('n_')) return null;
+  final id = notificationLinkId(start.substring(2));
+  return id == null ? null : '${AppRoutes.notifications}?open=$id';
+}

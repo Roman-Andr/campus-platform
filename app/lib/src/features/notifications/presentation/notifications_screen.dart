@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -23,7 +24,9 @@ import 'notification_row.dart';
 /// Newest first, newest pages on scroll and a pull-to-refresh; realtime only
 /// wakes the screen up, every change is reloaded from the API.
 class NotificationsScreen extends ConsumerStatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({this.notificationId, super.key});
+
+  final String? notificationId;
 
   @override
   ConsumerState<NotificationsScreen> createState() =>
@@ -39,6 +42,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   ({NotificationOutput item, Object error})? _readFailure;
   bool _reading = false;
   bool _loadingMore = false;
+  CancelToken? _linkRequest;
 
   @override
   void initState() {
@@ -47,12 +51,44 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     _scroll.addListener(_onScroll);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_feed.watchRealtime());
+    _resolveDeepLink();
+  }
+
+  @override
+  void didUpdateWidget(NotificationsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notificationId != oldWidget.notificationId) _resolveDeepLink();
+  }
+
+  void _resolveDeepLink() {
+    _linkRequest?.cancel();
+    final id = widget.notificationId;
+    if (id == null) return;
+    final request = _linkRequest = CancelToken();
+    unawaited(_openDeepLink(id, request));
+  }
+
+  Future<void> _openDeepLink(String id, CancelToken request) async {
+    try {
+      final item = await ref
+          .read(campusApiProvider)
+          .notifications
+          .getNotification(notificationId: id, cancelToken: request);
+      if (!mounted || request.isCancelled) return;
+      final route = notificationRoute(item.type, item.params);
+      if (route == null) return;
+      if (!item.read) unawaited(_markRead(item));
+      context.go(route);
+    } on DioException {
+      // Leave the user in the inbox if this link is unavailable.
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
+    _linkRequest?.cancel();
     unawaited(_feed.unwatchRealtime());
     super.dispose();
   }

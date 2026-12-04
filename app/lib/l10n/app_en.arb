@@ -4031,5 +4031,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "telegramBotTitle": "Telegram notifications",
+  "telegramBotConnected": "Connected",
+  "telegramBotDisconnected": "Connect the bot to receive notifications in Telegram.",
+  "telegramBotPaused": "Delivery paused",
+  "telegramBotConsentRequired": "Allow cross-border transfer to connect the bot.",
+  "telegramBotConnect": "Connect Telegram bot",
+  "telegramBotDisconnect": "Disconnect bot",
+  "telegramBotNewLink": "Get a new link",
+  "telegramBotConsentSettings": "Consent settings",
+  "telegramBotOpen": "Open in Telegram",
+  "telegramBotOpenFailed": "Could not open Telegram. Try again.",
+  "telegramBotRefresh": "Check connection",
+  "telegramBotCode": "Code from the bot",
+  "telegramBotConfirm": "Confirm connection",
+  "telegramBotInvalidCode": "The code is invalid or expired."
 }

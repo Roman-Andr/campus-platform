@@ -11239,6 +11239,96 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Хочет научиться: {skills}'**
   String skillMatchesWants(String skills);
+
+  /// telegramBotTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления в Telegram'**
+  String get telegramBotTitle;
+
+  /// telegramBotConnected
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключены'**
+  String get telegramBotConnected;
+
+  /// telegramBotDisconnected
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключите бота, чтобы получать уведомления в Telegram.'**
+  String get telegramBotDisconnected;
+
+  /// telegramBotPaused
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка приостановлена'**
+  String get telegramBotPaused;
+
+  /// telegramBotConsentRequired
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите трансграничную передачу данных, чтобы подключить бота.'**
+  String get telegramBotConsentRequired;
+
+  /// telegramBotConnect
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключить Telegram-бота'**
+  String get telegramBotConnect;
+
+  /// telegramBotDisconnect
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить бота'**
+  String get telegramBotDisconnect;
+
+  /// telegramBotNewLink
+  ///
+  /// In ru, this message translates to:
+  /// **'Получить новую ссылку'**
+  String get telegramBotNewLink;
+
+  /// telegramBotConsentSettings
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки согласий'**
+  String get telegramBotConsentSettings;
+
+  /// telegramBotOpen
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть в Telegram'**
+  String get telegramBotOpen;
+
+  /// telegramBotOpenFailed
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть Telegram. Попробуйте ещё раз.'**
+  String get telegramBotOpenFailed;
+
+  /// telegramBotRefresh
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить подключение'**
+  String get telegramBotRefresh;
+
+  /// telegramBotCode
+  ///
+  /// In ru, this message translates to:
+  /// **'Код от бота'**
+  String get telegramBotCode;
+
+  /// telegramBotConfirm
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить подключение'**
+  String get telegramBotConfirm;
+
+  /// telegramBotInvalidCode
+  ///
+  /// In ru, this message translates to:
+  /// **'Код подключения неверен или просрочен.'**
+  String get telegramBotInvalidCode;
 }
 
 class _AppLocalizationsDelegate

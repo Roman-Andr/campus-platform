@@ -84,6 +84,8 @@ import '../l10n/l10n.dart';
 import 'adaptive_panes.dart';
 import 'app_shell.dart';
 import 'campus_shortcuts.dart';
+import '../telegram/telegram_mini_app.dart';
+import 'notification_route.dart';
 import 'deferred_location.dart';
 import 'destinations.dart';
 
@@ -234,9 +236,13 @@ abstract final class AppRoutes {
 GoRouter appRouter(Ref ref) {
   final deferred = DeferredLocation();
   final rootNavigator = GlobalKey<NavigatorState>();
+  final telegramLocation = telegramNotificationLocation(
+    ref.read(telegramMiniAppProvider)?.initData,
+  );
   final router = GoRouter(
     navigatorKey: rootNavigator,
-    initialLocation: AppRoutes.home,
+    initialLocation: telegramLocation ?? AppRoutes.home,
+    overridePlatformDefaultLocation: telegramLocation != null,
     redirect: (context, state) => _redirect(ref, state, deferred),
     routes: [
       _campusShell(rootNavigator),
@@ -389,7 +395,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (context, state) => const NotificationsScreen(),
+        builder: (context, state) => NotificationsScreen(
+          notificationId: notificationLinkId(state.uri.queryParameters['open']),
+        ),
       ),
       GoRoute(
         path: AppRoutes.skillMatches,

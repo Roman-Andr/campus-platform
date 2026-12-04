@@ -6456,4 +6456,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String skillMatchesWants(String skills) {
     return 'Хочет научиться: $skills';
   }
+
+  @override
+  String get telegramBotTitle => 'Уведомления в Telegram';
+
+  @override
+  String get telegramBotConnected => 'Подключены';
+
+  @override
+  String get telegramBotDisconnected =>
+      'Подключите бота, чтобы получать уведомления в Telegram.';
+
+  @override
+  String get telegramBotPaused => 'Доставка приостановлена';
+
+  @override
+  String get telegramBotConsentRequired =>
+      'Разрешите трансграничную передачу данных, чтобы подключить бота.';
+
+  @override
+  String get telegramBotConnect => 'Подключить Telegram-бота';
+
+  @override
+  String get telegramBotDisconnect => 'Отключить бота';
+
+  @override
+  String get telegramBotNewLink => 'Получить новую ссылку';
+
+  @override
+  String get telegramBotConsentSettings => 'Настройки согласий';
+
+  @override
+  String get telegramBotOpen => 'Открыть в Telegram';
+
+  @override
+  String get telegramBotOpenFailed =>
+      'Не удалось открыть Telegram. Попробуйте ещё раз.';
+
+  @override
+  String get telegramBotRefresh => 'Проверить подключение';
+
+  @override
+  String get telegramBotCode => 'Код от бота';
+
+  @override
+  String get telegramBotConfirm => 'Подтвердить подключение';
+
+  @override
+  String get telegramBotInvalidCode => 'Код подключения неверен или просрочен.';
 }

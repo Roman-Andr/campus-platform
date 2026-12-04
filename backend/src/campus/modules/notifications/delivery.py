@@ -324,8 +324,7 @@ def register_channel(
     the saved feed row. Adapters that must not run at all without consent
     register with cross_border=True; an adapter that sends a reduced,
     non-personal payload without consent (FCM) rechecks the live decision
-    itself. External providers stay disabled until configured
-    (#88 / Telegram are separate).
+    itself. External providers stay disabled until configured.
     """
     register = notification_consumers.register_handler(name)
 

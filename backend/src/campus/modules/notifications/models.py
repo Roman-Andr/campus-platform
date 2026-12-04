@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Time,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -58,6 +59,7 @@ class Notification(Entity):
     event_count: Mapped[int] = mapped_column(BigInteger, default=1, server_default="1")
     # Important events bypass grouping, quiet hours and open-chat suppression.
     important: Mapped[bool] = mapped_column(default=False)
+    telegram_delivered: Mapped[bool] = mapped_column(server_default=false())
 
 
 class PendingGroup(Base):

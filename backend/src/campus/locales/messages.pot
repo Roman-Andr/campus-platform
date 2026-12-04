@@ -170,6 +170,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr ""
 
+msgid "Allow cross-border transfer before connecting Telegram notifications"
+msgstr ""
+
 msgid "An assistant reply is already in progress"
 msgstr ""
 
@@ -257,6 +260,12 @@ msgid "Campus account security notification"
 msgstr ""
 
 msgid "Campus administrator transition deferred"
+msgstr ""
+
+msgid "Campus notifications are connected."
+msgstr ""
+
+msgid "Campus notifications are disconnected."
 msgstr ""
 
 msgid "Campus pass"
@@ -466,6 +475,10 @@ msgstr ""
 msgid "Enter the code of your authenticator app to open the web panel."
 msgstr ""
 
+#, python-brace-format
+msgid "Enter this code in your Campus profile to connect: {code}"
+msgstr ""
+
 msgid "Exchange terms are too long."
 msgstr ""
 
@@ -577,6 +590,9 @@ msgid "Internal error"
 msgstr ""
 
 msgid "Invalid Telegram launch data"
+msgstr ""
+
+msgid "Invalid Telegram webhook secret"
 msgstr ""
 
 msgid "Invalid attached messages"
@@ -885,6 +901,9 @@ msgstr ""
 msgid "Only {available} units are available."
 msgstr ""
 
+msgid "Open"
+msgstr ""
+
 msgid "Open Campus to download your data before the export expires."
 msgstr ""
 
@@ -1129,7 +1148,16 @@ msgstr ""
 msgid "Telegram launch data expired"
 msgstr ""
 
+msgid "Telegram notifications are already connected"
+msgstr ""
+
+msgid "Telegram notifications are unavailable"
+msgstr ""
+
 msgid "Telegram sign-in is unavailable"
+msgstr ""
+
+msgid "Telegram update processing is temporarily unavailable"
 msgstr ""
 
 msgid "The CSV file exceeds the allowed size."
@@ -1148,6 +1176,9 @@ msgid "The QR code signature is invalid."
 msgstr ""
 
 msgid "The QR code time is ahead of the server clock by too much."
+msgstr ""
+
+msgid "The Telegram connection code is invalid or expired"
 msgstr ""
 
 msgid "The X-Client-Platform and X-Client-Version headers are required."
@@ -1679,6 +1710,9 @@ msgstr ""
 msgid "There is no current offer for this slot."
 msgstr ""
 
+msgid "This Campus link is invalid, expired, or already used."
+msgstr ""
+
 msgid "This Idempotency-Key was already used for a different request."
 msgstr ""
 
@@ -1851,6 +1885,9 @@ msgid "You cannot complain about yourself"
 msgstr ""
 
 msgid "You do not meet this listing's trust requirements."
+msgstr ""
+
+msgid "You have a new Campus notification."
 msgstr ""
 
 msgid "You have a new chat message."

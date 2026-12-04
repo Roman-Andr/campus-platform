@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from uuid import UUID
 
+from redis.asyncio import Redis
 from sqlalchemy import String, cast, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -171,3 +172,26 @@ async def external_delivery_allowed(
         return True
     timezone = await user_timezone(session, notification.recipient_id, settings)
     return not quiet_hours_active(moment or clock.now(), current, timezone)
+
+
+async def chat_delivery_allowed(
+    session: AsyncSession, notification: Notification, settings: Settings
+) -> bool:
+    """Apply the live chat access and open-chat policy shared by push channels."""
+    chat_id = muted_chat_id(notification)
+    if chat_id is None:
+        return True
+    if not await is_chat_member(session, notification.recipient_id, chat_id):
+        return False
+    if notification.important or settings.redis_url is None:
+        return True
+    from campus.modules.chat import chat_is_open  # noqa: PLC0415 - import cycle
+
+    async with Redis.from_url(settings.redis_url.get_secret_value()) as redis:
+        return not await chat_is_open(
+            session,
+            redis,
+            chat_id=chat_id,
+            user_id=notification.recipient_id,
+            settings=settings,
+        )

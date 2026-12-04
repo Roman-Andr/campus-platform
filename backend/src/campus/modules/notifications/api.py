@@ -178,6 +178,29 @@ async def notification_feed(  # noqa: PLR0913, PLR0917 - request dependencies
     )
 
 
+@router.get("/items/{notification_id}")
+async def get_notification(
+    notification_id: UUID, session: DbSession, principal: CurrentUser
+) -> NotificationOutput:
+    """Resolve a deep link through the authenticated recipient's inbox."""
+    row = (
+        await session.execute(
+            select(Notification, Inbox.read_sequence)
+            .join(Inbox, Inbox.user_id == Notification.recipient_id)
+            .where(
+                Notification.id == notification_id,
+                Notification.recipient_id == principal.user_id,
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        raise ProblemError(NOT_FOUND)
+    item, read_sequence = row
+    result = NotificationOutput.model_validate(item)
+    result.read = item.sequence <= read_sequence
+    return result
+
+
 @router.post("/read")
 async def read_notifications(
     body: ReadInput, session: DbSession, principal: CurrentUser
