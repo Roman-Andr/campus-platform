@@ -13,6 +13,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
+import '../../communities/club_listing_tag.dart';
 import '../../profile/application/my_profile.dart';
 import '../../qr/presentation/offline_qr_entry.dart';
 import '../../qr/presentation/qr_summary.dart';
@@ -217,11 +218,20 @@ class OwnListingsTab extends ConsumerWidget {
             ),
             leading: ListingThumbnail(listing: item),
             onOpen: () => context.push('/listings/${item.id}'),
-            actions:
-                item.authorId == me &&
-                    (item.status == ListingStatus.draft ||
-                        item.status == ListingStatus.expired)
-                ? ListingOwnerActions(item: item)
+            actions: item.authorId == me
+                ? Wrap(
+                    spacing: CampusSpace.sm,
+                    children: [
+                      if (item.status == ListingStatus.draft ||
+                          item.status == ListingStatus.expired)
+                        ListingOwnerActions(item: item),
+                      if (item.kind != 'publication' &&
+                          item.status != ListingStatus.hidden &&
+                          (section != MySection.archive ||
+                              item.status == ListingStatus.expired))
+                        ClubListingTagButton(item: item),
+                    ],
+                  )
                 : null,
           ),
       ],

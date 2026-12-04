@@ -6583,6 +6583,136 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationTypeBadgeAwarded => 'Получение бейджа';
 
   @override
+  String get communitiesTitle => 'Страницы сообществ';
+
+  @override
+  String get communitiesEmpty => 'Страниц пока нет';
+
+  @override
+  String get communityClub => 'Клуб';
+
+  @override
+  String get communityDormitory => 'Общежитие';
+
+  @override
+  String get communityFaculty => 'Факультет';
+
+  @override
+  String get communityFrozen => 'Заморожен';
+
+  @override
+  String get communityCreateClub => 'Создать клуб';
+
+  @override
+  String get communityName => 'Название';
+
+  @override
+  String get communityDescription => 'Описание';
+
+  @override
+  String get communityCover => 'Выбрать обложку';
+
+  @override
+  String get communityReplaceCover => 'Заменить обложку';
+
+  @override
+  String get communityPosts => 'Публикации';
+
+  @override
+  String get communityNoPosts => 'Публикаций пока нет';
+
+  @override
+  String get communityListings => 'Объявления клуба';
+
+  @override
+  String get communityNoListings => 'Нет активных объявлений клуба';
+
+  @override
+  String get communityNewPost => 'Новая публикация';
+
+  @override
+  String get communityAddEditor => 'Назначить соредактора';
+
+  @override
+  String get communityRemoveEditor => 'Снять соредактора';
+
+  @override
+  String get communityOfferTransfer => 'Предложить передачу клуба';
+
+  @override
+  String get communityTransferPending => 'Ожидается принятие передачи клуба';
+
+  @override
+  String get communityUserId => 'ID пользователя';
+
+  @override
+  String get communityAccept => 'Принять передачу';
+
+  @override
+  String get communityCancel => 'Отмена';
+
+  @override
+  String get communitySave => 'Сохранить';
+
+  @override
+  String get communityEdit => 'Изменить публикацию';
+
+  @override
+  String get communityDelete => 'Удалить';
+
+  @override
+  String get communityDeletePost => 'Удалить публикацию?';
+
+  @override
+  String get communityDeleteClub => 'Удалить клуб';
+
+  @override
+  String get communityRetry => 'Повторить';
+
+  @override
+  String get communityHidden => 'Скрыто модерацией';
+
+  @override
+  String get communityHide => 'Временно скрыть';
+
+  @override
+  String get communityHideReason => 'Причина скрытия';
+
+  @override
+  String get communityEdited => 'Изменено';
+
+  @override
+  String get communityPinned => 'Закреплено';
+
+  @override
+  String get communityClosed => 'Комментарии закрыты';
+
+  @override
+  String get communityPinUntil => 'Закрепить до';
+
+  @override
+  String get communityUnpin => 'Снять закрепление';
+
+  @override
+  String get communityPostBody => 'Текст публикации';
+
+  @override
+  String get communityClubTag => 'Отметка клуба';
+
+  @override
+  String get communityNoClubTag => 'Без отметки клуба';
+
+  @override
+  String get complaintTargetPublication => 'Публикация сообщества';
+
+  @override
+  String get communityClubEvent => 'Опубликовать мероприятие клуба';
+
+  @override
+  String get communityNoEditableClubs =>
+      'У вас нет клубов, где вы можете редактировать публикации.';
+
+  @override
   String get telegramBotTitle => 'Уведомления в Telegram';
 
   @override

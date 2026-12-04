@@ -68,12 +68,14 @@ from campus.modules.listings.service import (
     visible,
 )
 from campus.modules.notifications import notify
+from campus.modules.publications import require_club_editor
 from campus.modules.university import City
 
 __all__ = ["router"]
 
 
 class ScheduledSignupInput(ItemInput):
+    club_page_id: UUID | None = None
     starts_at: Instant
     location: str
     capacity: int = Field(ge=1)
@@ -156,6 +158,8 @@ async def publish_scheduled_listing(
     await check_publish_access(session, user, data.visibility, data.audience)
     check_expected_publish_area(user, data.visibility, data.expected_area_id)
     await check_category(session, data.category_id)
+    if data.club_page_id is not None:
+        await require_club_editor(session, data.club_page_id, principal.user_id)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
     listing = Listing(
@@ -176,6 +180,7 @@ async def publish_scheduled_listing(
         else None,
         status=ListingStatus.ACTIVE,
         category_id=data.category_id,
+        club_page_id=data.club_page_id,
         expires_at=ends_at,
         event_starts_at=data.starts_at,
         event_ends_at=ends_at,

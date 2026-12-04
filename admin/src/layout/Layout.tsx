@@ -1,3 +1,4 @@
+import GroupsIcon from '@mui/icons-material/Groups';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import PeopleIcon from '@mui/icons-material/People';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
@@ -28,6 +29,13 @@ const Menu = () => {
           to="/moderation-queue"
           primaryText="app.queue.title"
           leftIcon={<GavelIcon />}
+        />
+      )}
+      {permissions?.some((role) => role === 'moderator' || role === 'administrator') && (
+        <RaMenu.Item
+          to="/community-pages"
+          primaryText="app.communities.title"
+          leftIcon={<GroupsIcon />}
         />
       )}
       {permissions?.includes('administrator') && (

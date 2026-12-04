@@ -102,6 +102,9 @@ msgstr "Модератор заблокировал ваш аккаунт."
 msgid "A moderator or an administrator has no scope."
 msgstr "У модератора и администратора нет области."
 
+msgid "A moderator removed your post."
+msgstr "Модератор удалил вашу публикацию."
+
 msgid "A no-show can be marked only 24 hours after the agreed meeting time."
 msgstr ""
 "Неявку можно отметить только через 24 часа после согласованного времени "
@@ -1314,6 +1317,9 @@ msgstr "Дедлайн сбора должен быть в будущем и н�
 
 msgid "The collection of the purchase ends soon."
 msgstr "Сбор закупки скоро завершится."
+
+msgid "The community action conflicts with its current state."
+msgstr "Действие недоступно в текущем состоянии сообщества."
 
 msgid "The complaint reason code is already used"
 msgstr "Код причины жалобы уже используется"

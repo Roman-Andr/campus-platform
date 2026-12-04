@@ -1,0 +1,927 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/api_client.dart' hide PhotoOutput;
+import '../../core/api/api_failure_message.dart';
+import '../../core/api/generated/panel_community_pages/models/community_page_output_cover.dart';
+import '../../core/api/mutation_keys.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/photos/photo_image.dart';
+import '../../core/photos/photo_upload.dart';
+import '../complaints/presentation/complaint_form.dart';
+import '../profile/application/my_profile.dart';
+
+const communityPath = '/community-pages';
+
+final editableClubsProvider = FutureProvider.autoDispose((ref) async {
+  final api = ref.watch(campusApiProvider).communityPages;
+  const limit = 50;
+  final clubs = <CommunityPageOutput>[];
+  List<CommunityPageOutput> batch;
+  do {
+    batch = (await api.listCommunityPages(
+      after: clubs.lastOrNull?.id,
+      limit: limit,
+      editableClubs: true,
+    )).items;
+    clubs.addAll(batch);
+  } while (batch.length == limit);
+  return clubs;
+});
+
+final _communitiesProvider = FutureProvider.autoDispose((ref) async {
+  final api = ref.watch(campusApiProvider).communityPages;
+  final pages = <CommunityPageOutput>[];
+  const limit = 50;
+  List<CommunityPageOutput> batch;
+  do {
+    batch = (await api.listCommunityPages(
+      after: pages.lastOrNull?.id,
+      limit: limit,
+    )).items;
+    pages.addAll(batch);
+  } while (batch.length == limit);
+  return pages;
+});
+
+final _pageProvider = FutureProvider.autoDispose.family((ref, String id) {
+  return ref
+      .watch(campusApiProvider)
+      .communityPages
+      .getCommunityPage(pageId: id);
+});
+
+final _postsProvider = FutureProvider.autoDispose.family((
+  ref,
+  String id,
+) async {
+  final api = ref.watch(campusApiProvider).communityPages;
+  const limit = 30;
+  final posts = <PagePostOutput>[];
+  List<PagePostOutput> batch;
+  do {
+    batch = (await api.listPagePosts(
+      pageId: id,
+      offset: posts.length,
+      limit: limit,
+    )).items;
+    posts.addAll(batch);
+  } while (batch.length == limit);
+  return posts;
+});
+
+final _clubListingsProvider = FutureProvider.autoDispose.family((
+  ref,
+  String id,
+) async {
+  final api = ref.watch(campusApiProvider).listings;
+  final listings = <ListingOutput>[];
+  String? cursor;
+  do {
+    final page = await api.listingFeed(clubPageId: id, cursor: cursor);
+    listings.addAll(page.items);
+    cursor = page.nextPage;
+  } while (cursor != null);
+  return listings;
+});
+
+final _editorsProvider = FutureProvider.autoDispose.family((
+  ref,
+  String id,
+) async {
+  return (await ref
+          .watch(campusApiProvider)
+          .communityPages
+          .listClubEditors(pageId: id))
+      .items;
+});
+
+class ClubListingLink extends ConsumerWidget {
+  const ClubListingLink({required this.pageId, super.key});
+
+  final String pageId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final club = ref.watch(_pageProvider(pageId)).value;
+    if (club == null) return const SizedBox.shrink();
+    return ActionChip(
+      avatar: const Icon(Icons.groups_outlined),
+      label: Text(club.name),
+      onPressed: () => context.push('$communityPath/$pageId'),
+    );
+  }
+}
+
+class CommunitiesScreen extends ConsumerWidget {
+  const CommunitiesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final pages = ref.watch(_communitiesProvider);
+    final user = ref.watch(myProfileProvider).value;
+    final student = user?.accountType == UserOutputAccountType.student;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.communitiesTitle)),
+      floatingActionButton: student
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final created = await showDialog<CommunityPageOutput>(
+                  context: context,
+                  builder: (_) => const _CreateClubDialog(),
+                );
+                if (!context.mounted || created == null) return;
+                ref.invalidate(_communitiesProvider);
+                ref.invalidate(editableClubsProvider);
+                await context.push('$communityPath/${created.id}');
+              },
+              icon: const Icon(Icons.add),
+              label: Text(l.communityCreateClub),
+            )
+          : null,
+      body: pages.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) =>
+            _LoadError(error, () => ref.invalidate(_communitiesProvider)),
+        data: (items) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(_communitiesProvider);
+            await ref.read(_communitiesProvider.future);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 88),
+            children: [
+              if (items.isEmpty) ListTile(title: Text(l.communitiesEmpty)),
+              for (final page in items)
+                ListTile(
+                  leading: const Icon(Icons.groups_outlined),
+                  title: Text(page.name),
+                  subtitle: Text(
+                    page.transferToId != null && page.transferToId == user?.id
+                        ? l.communityTransferPending
+                        : switch (page.kind) {
+                            PageKind.club =>
+                              page.frozen ? l.communityFrozen : l.communityClub,
+                            PageKind.dormitory => l.communityDormitory,
+                            PageKind.faculty => l.communityFaculty,
+                            _ => l.communitiesTitle,
+                          },
+                  ),
+                  onTap: () => context.push('$communityPath/${page.id}'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CommunityScreen extends ConsumerWidget {
+  const CommunityScreen({required this.id, super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final result = ref.watch(_pageProvider(id));
+    return Scaffold(
+      appBar: AppBar(title: Text(result.value?.name ?? l.communitiesTitle)),
+      body: result.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) =>
+            _LoadError(error, () => ref.invalidate(_pageProvider(id))),
+        data: (page) => _CommunityBody(page: page),
+      ),
+    );
+  }
+}
+
+class _CommunityBody extends ConsumerStatefulWidget {
+  const _CommunityBody({required this.page});
+  final CommunityPageOutput page;
+
+  @override
+  ConsumerState<_CommunityBody> createState() => _CommunityBodyState();
+}
+
+class _CommunityBodyState extends ConsumerState<_CommunityBody> {
+  final _keys = MutationKeys();
+  bool _saving = false;
+  Object? _error;
+
+  void _refresh() {
+    ref.invalidate(_pageProvider(widget.page.id));
+    ref.invalidate(_postsProvider(widget.page.id));
+    ref.invalidate(_editorsProvider(widget.page.id));
+    ref.invalidate(_clubListingsProvider(widget.page.id));
+    ref.invalidate(_communitiesProvider);
+    ref.invalidate(editableClubsProvider);
+  }
+
+  Future<void> _change(
+    String intent,
+    Future<void> Function(Options) send,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await send(Options(headers: {'Idempotency-Key': _keys.of(intent)}));
+      _keys.done(intent);
+      if (mounted) _refresh();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _post([PagePostOutput? initial]) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _PostDialog(page: widget.page, initial: initial),
+    );
+    if (mounted && saved == true) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final page = widget.page;
+    final id = page.id;
+    final user = ref.watch(myProfileProvider).value;
+    final owner = user != null && page.ownerId == user.id;
+    final offered = user != null && page.transferToId == user.id;
+    final api = ref.watch(campusApiProvider);
+    final posts = ref.watch(_postsProvider(id));
+    final listings = page.kind == PageKind.club
+        ? ref.watch(_clubListingsProvider(id))
+        : null;
+    final editors = owner && page.kind == PageKind.club
+        ? ref.watch(_editorsProvider(id))
+        : null;
+
+    Future<void> member(bool transfer) async {
+      final target = await _prompt(
+        context,
+        transfer ? l.communityOfferTransfer : l.communityAddEditor,
+        l.communityUserId,
+      );
+      if (target == null || !mounted) return;
+      final data = MemberInput(userId: target);
+      await _change(
+        '${transfer ? 'transfer' : 'editor'}:$target',
+        (options) => transfer
+            ? api.communityPages.offerClubTransfer(
+                pageId: id,
+                body: data,
+                options: options,
+              )
+            : api.communityPages.addClubEditor(
+                pageId: id,
+                body: data,
+                options: options,
+              ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        _refresh();
+        await ref.read(_postsProvider(id).future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          if (page.cover case final PhotoOutput cover)
+            AspectRatio(
+              aspectRatio: 2.5,
+              child: CampusPhoto(url: cover.url, cacheKey: 'cover:${cover.id}'),
+            ),
+          if (page.description.isNotEmpty) Text(page.description),
+          if (page.frozen) Text(l.communityFrozen),
+          if (_error case final error?) Text(apiFailureMessage(l, error)),
+          if (offered || (owner && page.transferToId != null))
+            ListTile(
+              title: Text(l.communityTransferPending),
+              subtitle: owner ? Text(page.transferToId!) : null,
+              trailing: TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => _change(
+                        'cancel',
+                        (options) => api.communityPages.cancelClubTransfer(
+                          pageId: id,
+                          options: options,
+                        ),
+                      ),
+                child: Text(l.communityCancel),
+              ),
+              leading: offered
+                  ? IconButton(
+                      tooltip: l.communityAccept,
+                      icon: const Icon(Icons.check),
+                      onPressed: _saving
+                          ? null
+                          : () => _change(
+                              'accept',
+                              (options) =>
+                                  api.communityPages.acceptClubTransfer(
+                                    pageId: id,
+                                    options: options,
+                                  ),
+                            ),
+                    )
+                  : null,
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (page.canPublish)
+                FilledButton(
+                  onPressed: _saving ? null : _post,
+                  child: Text(l.communityNewPost),
+                ),
+              if (page.canPublish && page.kind == PageKind.club)
+                TextButton(
+                  onPressed: () => context.push(
+                    Uri(
+                      path: '/event/new',
+                      queryParameters: {'club': id},
+                    ).toString(),
+                  ),
+                  child: Text(l.communityClubEvent),
+                ),
+              if (owner && page.kind == PageKind.club) ...[
+                TextButton(
+                  onPressed: _saving ? null : () => member(false),
+                  child: Text(l.communityAddEditor),
+                ),
+                TextButton(
+                  onPressed: _saving ? null : () => member(true),
+                  child: Text(l.communityOfferTransfer),
+                ),
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          if (!await _confirm(context, l.communityDeleteClub) ||
+                              !context.mounted) {
+                            return;
+                          }
+                          await _change(
+                            'delete-club',
+                            (options) => api.communityPages.deleteClub(
+                              pageId: id,
+                              options: options,
+                            ),
+                          );
+                          if (context.mounted && _error == null) {
+                            context.go(communityPath);
+                          }
+                        },
+                  child: Text(l.communityDeleteClub),
+                ),
+              ],
+            ],
+          ),
+          if (editors != null)
+            ...editors.when(
+              error: (error, _) => [Text(apiFailureMessage(l, error))],
+              loading: () => [const LinearProgressIndicator()],
+              data: (items) => [
+                for (final editor in items)
+                  ListTile(
+                    title: Text(editor.name),
+                    trailing: IconButton(
+                      tooltip: l.communityRemoveEditor,
+                      icon: const Icon(Icons.person_remove_outlined),
+                      onPressed: _saving
+                          ? null
+                          : () => _change(
+                              'remove:${editor.id}',
+                              (options) => api.communityPages.deleteClubEditor(
+                                pageId: id,
+                                userId: editor.id,
+                                options: options,
+                              ),
+                            ),
+                    ),
+                  ),
+              ],
+            ),
+          Text(l.communityPosts, style: Theme.of(context).textTheme.titleLarge),
+          ...posts.when(
+            loading: () => [const LinearProgressIndicator()],
+            error: (error, _) => [
+              _LoadError(error, () => ref.invalidate(_postsProvider(id))),
+            ],
+            data: (items) => [
+              if (items.isEmpty) ListTile(title: Text(l.communityNoPosts)),
+              for (final post in items)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          post.pageName,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (post.status == PostStatus.hidden)
+                          Text(l.communityHidden),
+                        if (post.editedAt != null) Text(l.communityEdited),
+                        if (post.pinnedUntil != null) Text(l.communityPinned),
+                        if (post.closed) Text(l.communityClosed),
+                        if (post.body.isNotEmpty) Text(post.body),
+                        for (final photo in post.photos)
+                          AspectRatio(
+                            aspectRatio: 1.6,
+                            child: CampusPhoto(
+                              url: photo.url,
+                              cacheKey: 'post:${photo.id}',
+                            ),
+                          ),
+                        Wrap(
+                          children: [
+                            if (post.status == PostStatus.published)
+                              ReportContentButton(
+                                type: ComplaintTargetType.publication,
+                                id: post.id,
+                                subject: post.pageName,
+                              ),
+                            if (post.canEdit) ...[
+                              if (post.status == PostStatus.published)
+                                IconButton(
+                                  tooltip: l.communityEdit,
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: _saving ? null : () => _post(post),
+                                ),
+                              IconButton(
+                                tooltip: l.communityDelete,
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: _saving
+                                    ? null
+                                    : () async {
+                                        if (!await _confirm(
+                                              context,
+                                              l.communityDeletePost,
+                                            ) ||
+                                            !mounted) {
+                                          return;
+                                        }
+                                        await _change(
+                                          'delete:${post.id}',
+                                          (options) =>
+                                              api.communityPages.deletePagePost(
+                                                pageId: id,
+                                                postId: post.id,
+                                                options: options,
+                                              ),
+                                        );
+                                      },
+                              ),
+                            ],
+                            if (page.canTemporarilyHide &&
+                                post.status == PostStatus.published)
+                              IconButton(
+                                tooltip: l.communityHide,
+                                icon: const Icon(Icons.visibility_off_outlined),
+                                onPressed: _saving
+                                    ? null
+                                    : () async {
+                                        final reason = await _prompt(
+                                          context,
+                                          l.communityHide,
+                                          l.communityHideReason,
+                                        );
+                                        if (reason == null || !mounted) return;
+                                        await _change(
+                                          'hide:${post.id}:$reason',
+                                          (options) async {
+                                            await api.moderationSanctions
+                                                .temporarilyHideContent(
+                                                  targetType:
+                                                      ComplaintTargetType
+                                                          .publication,
+                                                  targetId: post.id,
+                                                  body: HideInput(
+                                                    reason: reason,
+                                                  ),
+                                                  options: options,
+                                                );
+                                          },
+                                        );
+                                      },
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (listings != null) ...[
+            Text(
+              l.communityListings,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            ...listings.when(
+              loading: () => [const LinearProgressIndicator()],
+              error: (error, _) => [
+                _LoadError(
+                  error,
+                  () => ref.invalidate(_clubListingsProvider(id)),
+                ),
+              ],
+              data: (items) => [
+                if (items.isEmpty) ListTile(title: Text(l.communityNoListings)),
+                for (final item in items)
+                  ListTile(
+                    title: Text(item.title),
+                    subtitle: Text(item.authorName),
+                    onTap: () => context.push('/listings/${item.id}'),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError(this.error, this.retry);
+  final Object error;
+  final VoidCallback retry;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(apiFailureMessage(context.l10n, error)),
+    trailing: IconButton(
+      tooltip: context.l10n.communityRetry,
+      icon: const Icon(Icons.refresh),
+      onPressed: retry,
+    ),
+  );
+}
+
+Future<bool> _confirm(BuildContext context, String title) async {
+  final l = context.l10n;
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.communityCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.communityDelete),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+Future<String?> _prompt(BuildContext context, String title, String label) {
+  return showDialog<String>(
+    context: context,
+    builder: (context) {
+      var value = '';
+      return AlertDialog(
+        title: Text(title),
+        content: TextField(
+          autofocus: true,
+          decoration: InputDecoration(labelText: label),
+          onChanged: (text) => value = text.trim(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.communityCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (value.isNotEmpty) Navigator.pop(context, value);
+            },
+            child: Text(context.l10n.communitySave),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _CreateClubDialog extends ConsumerStatefulWidget {
+  const _CreateClubDialog();
+
+  @override
+  ConsumerState<_CreateClubDialog> createState() => _CreateClubDialogState();
+}
+
+class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
+  final _keys = MutationKeys();
+  String _name = '';
+  String _description = '';
+  String? _cover;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = apiFailureMessage(context.l10n, error));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.communityCreateClub),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              decoration: InputDecoration(labelText: l.communityName),
+              enabled: !_busy,
+              onChanged: (value) => setState(() => _name = value.trim()),
+            ),
+            TextField(
+              decoration: InputDecoration(labelText: l.communityDescription),
+              maxLines: 3,
+              enabled: !_busy,
+              onChanged: (value) => _description = value.trim(),
+            ),
+            OutlinedButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      final ids = await _pickPhotos(ref, 1);
+                      if (mounted && ids.isNotEmpty) {
+                        setState(() => _cover = ids.single);
+                      }
+                    }),
+              child: Text(
+                _cover == null ? l.communityCover : l.communityReplaceCover,
+              ),
+            ),
+            if (_error case final error?) Text(error),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(l.communityCancel),
+        ),
+        FilledButton(
+          onPressed: _busy || _name.isEmpty
+              ? null
+              : () => _run(() async {
+                  final data = CommunityPageInput(
+                    name: _name,
+                    description: _description,
+                    coverId: _cover,
+                  );
+                  final created = await ref
+                      .read(campusApiProvider)
+                      .communityPages
+                      .createClub(
+                        body: data,
+                        options: Options(
+                          headers: {
+                            'Idempotency-Key': _keys.of(jsonEncode(data)),
+                          },
+                        ),
+                      );
+                  if (context.mounted) Navigator.pop(context, created);
+                }),
+          child: Text(l.communitySave),
+        ),
+      ],
+    );
+  }
+}
+
+class _PostDialog extends ConsumerStatefulWidget {
+  const _PostDialog({required this.page, this.initial});
+  final CommunityPageOutput page;
+  final PagePostOutput? initial;
+
+  @override
+  ConsumerState<_PostDialog> createState() => _PostDialogState();
+}
+
+class _PostDialogState extends ConsumerState<_PostDialog> {
+  final _keys = MutationKeys();
+  late final _body = TextEditingController(text: widget.initial?.body);
+  late final _ids =
+      widget.initial?.photos.map((photo) => photo.id).toList() ?? <String>[];
+  late bool _closed = widget.initial?.closed ?? false;
+  late DateTime? _pin = widget.initial?.pinnedUntil;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = apiFailureMessage(context.l10n, error));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _choosePin() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _pin?.toLocal() ?? now,
+      firstDate: now,
+      lastDate: DateTime(now.year + 5),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_pin?.toLocal() ?? now),
+    );
+    if (time == null || !mounted) return;
+    setState(
+      () => _pin = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final limit = ref.watch(photoConfigProvider).listingLimit;
+    final initial = widget.initial;
+    return AlertDialog(
+      title: Text(initial == null ? l.communityNewPost : l.communityEdit),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _body,
+              autofocus: true,
+              maxLines: 5,
+              enabled: !_busy,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: l.communityPostBody),
+            ),
+            for (final (index, id) in _ids.indexed)
+              ListTile(
+                title: Text(l.photoCount(index + 1, _ids.length)),
+                trailing: IconButton(
+                  tooltip: l.photoRemove,
+                  icon: const Icon(Icons.close),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _ids.remove(id)),
+                ),
+              ),
+            TextButton(
+              onPressed: _busy || _ids.length >= limit
+                  ? null
+                  : () => _run(() async {
+                      final ids = await _pickPhotos(ref, limit - _ids.length);
+                      if (mounted) setState(() => _ids.addAll(ids));
+                    }),
+              child: Text(l.photoChoose),
+            ),
+            SwitchListTile(
+              title: Text(l.communityClosed),
+              value: _closed,
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _closed = value),
+            ),
+            ListTile(
+              title: Text(l.communityPinUntil),
+              subtitle: _pin == null
+                  ? null
+                  : Text(
+                      '${MaterialLocalizations.of(context).formatCompactDate(_pin!.toLocal())} '
+                      '${TimeOfDay.fromDateTime(_pin!.toLocal()).format(context)}',
+                    ),
+              onTap: _busy ? null : _choosePin,
+              trailing: _pin == null
+                  ? null
+                  : IconButton(
+                      tooltip: l.communityUnpin,
+                      icon: const Icon(Icons.close),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _pin = null),
+                    ),
+            ),
+            if (_error case final error?) Text(error),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(l.communityCancel),
+        ),
+        FilledButton(
+          onPressed: _busy || (_body.text.trim().isEmpty && _ids.isEmpty)
+              ? null
+              : () => _run(() async {
+                  final body = PagePostInput(
+                    body: _body.text.trim(),
+                    photoIds: _ids,
+                    pinnedUntil: _pin,
+                    closed: _closed,
+                  );
+                  final options = Options(
+                    headers: {'Idempotency-Key': _keys.of(jsonEncode(body))},
+                  );
+                  final api = ref.read(campusApiProvider).communityPages;
+                  if (initial == null) {
+                    await api.publishPagePost(
+                      pageId: widget.page.id,
+                      body: body,
+                      options: options,
+                    );
+                  } else {
+                    await api.editPagePost(
+                      pageId: widget.page.id,
+                      postId: initial.id,
+                      body: body,
+                      options: options,
+                    );
+                  }
+                  if (context.mounted) Navigator.pop(context, true);
+                }),
+          child: Text(l.communitySave),
+        ),
+      ],
+    );
+  }
+}
+
+Future<List<String>> _pickPhotos(WidgetRef ref, int limit) async {
+  final picker = ref.read(photoPickerProvider);
+  final uploader = ref.read(photoUploaderProvider);
+  final files = await picker.gallery(limit: limit);
+  final ids = <String>[];
+  for (final file in files) {
+    final uploaded = await uploader.upload(
+      await file.readAsBytes(),
+      filename: file.name,
+    );
+    if (photoFileStatus(uploaded) != PhotoFileStatus.ready) {
+      throw const FormatException('Photo rejected');
+    }
+    ids.add(uploaded.id);
+  }
+  return ids;
+}

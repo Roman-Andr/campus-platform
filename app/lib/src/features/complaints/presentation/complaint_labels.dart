@@ -9,6 +9,7 @@ String complaintTargetLabel(AppLocalizations l, ComplaintTargetType target) =>
         ComplaintTargetTypeValue.message => l.complaintTargetMessage,
         ComplaintTargetTypeValue.review => l.complaintTargetReview,
         ComplaintTargetTypeValue.profile => l.complaintTargetProfile,
+        ComplaintTargetTypeValue.publication => l.complaintTargetPublication,
       },
       ComplaintTargetTypeUnknown() => l.complaintTargetOther,
     };
