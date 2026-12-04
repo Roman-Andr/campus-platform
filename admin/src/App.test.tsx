@@ -304,6 +304,8 @@ describe('App', () => {
     await user.clear(recovery);
     await user.type(recovery, 'vwxyz-fghjk');
     await click(user, login.action.verify);
+    await screen.findByRole('menuitem', { name: en.app.queue.title });
+    expect(window.location.hash).toBe('#/moderation-queue');
     expect(
       await screen.findByRole('heading', { name: en.app.queue.title, level: 1 }),
     ).toBeInTheDocument();
