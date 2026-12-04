@@ -6597,6 +6597,44 @@ class AppLocalizationsEn extends AppLocalizations {
       'Translation is temporarily unavailable.';
 
   @override
+  String get clubCatalogTitle => 'Clubs';
+
+  @override
+  String get clubCatalogSearch => 'Search by name or description';
+
+  @override
+  String get clubCatalogSort => 'Sort by';
+
+  @override
+  String get clubCatalogByActivity => 'Latest publication';
+
+  @override
+  String get clubCatalogByName => 'Name';
+
+  @override
+  String get clubCatalogEmpty => 'No clubs found.';
+
+  @override
+  String get clubCatalogLoadMore => 'Load more clubs';
+
+  @override
+  String clubCatalogPostCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count publications',
+      one: '1 publication',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubCatalogInactive => 'Inactive';
+
+  @override
+  String get clubCatalogSimilar => 'Clubs with similar names';
+
+  @override
   String get communitiesTitle => 'Community pages';
 
   @override
