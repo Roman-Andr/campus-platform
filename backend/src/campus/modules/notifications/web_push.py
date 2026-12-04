@@ -67,7 +67,9 @@ def vapid_public_key(settings: Settings) -> str | None:
         or not settings.web_push_vapid_subject
     ):
         return None
-    vapid = Vapid.from_raw(settings.web_push_vapid_private_key.get_secret_value())
+    vapid = Vapid.from_raw(
+        settings.web_push_vapid_private_key.get_secret_value().encode("ascii")
+    )
     raw = vapid.public_key.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
     return urlsafe_b64encode(raw).decode().rstrip("=")
 
@@ -106,7 +108,7 @@ async def send_web_push(
             "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
         }
     )
-    vapid = Vapid.from_raw(private_key.get_secret_value())
+    vapid = Vapid.from_raw(private_key.get_secret_value().encode("ascii"))
     headers = vapid.sign(
         {
             "aud": f"https://{endpoint.host}",
