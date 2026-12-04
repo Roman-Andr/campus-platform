@@ -23,6 +23,10 @@ class ChatOutput {
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.updatedAt,
     required this.participants,
+    this.summaryEnabled = false,
+
+    /// RFC 3339 instant with an explicit offset; returned in UTC.
+    this.summaryChangedAt,
     this.lastMessage,
 
     /// Read cursor and unread count of the current member.
@@ -58,6 +62,14 @@ class ChatOutput {
             (item) => ParticipantOutput.fromJson(item as Map<String, Object?>),
           )
           .toList(),
+      summaryEnabled: json.containsKey("summary_enabled")
+          ? json["summary_enabled"] as bool
+          : false,
+      summaryChangedAt: json.containsKey("summary_changed_at")
+          ? json["summary_changed_at"] == null
+                ? null
+                : DateTime.parse(json["summary_changed_at"] as String).toUtc()
+          : null,
       lastMessage: json.containsKey("last_message")
           ? json["last_message"] == null
                 ? null
@@ -98,6 +110,11 @@ class ChatOutput {
 
   final List<ParticipantOutput> participants;
 
+  final bool summaryEnabled;
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime? summaryChangedAt;
+
   final ChatOutputLastMessage? lastMessage;
 
   /// Read cursor and unread count of the current member.
@@ -116,6 +133,8 @@ class ChatOutput {
     "created_at",
     "updated_at",
     "participants",
+    "summary_enabled",
+    "summary_changed_at",
     "last_message",
     "read_state",
     "peer_read_through_sequence",
@@ -135,6 +154,9 @@ class ChatOutput {
     "created_at": this.createdAt.toUtc().toIso8601String(),
     "updated_at": this.updatedAt.toUtc().toIso8601String(),
     "participants": this.participants.map((item) => item.toJson()).toList(),
+    "summary_enabled": this.summaryEnabled,
+    if (this.summaryChangedAt != null)
+      "summary_changed_at": this.summaryChangedAt?.toUtc().toIso8601String(),
     if (this.lastMessage != null) "last_message": this.lastMessage?.toJson(),
     if (this.readState != null) "read_state": this.readState?.toJson(),
     if (this.peerReadThroughSequence != null)
