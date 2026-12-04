@@ -6,6 +6,8 @@ enum DisputeActionValue {
   complete("complete"),
   confirmPayment("confirm_payment"),
   rejectPayment("reject_payment"),
+  reducePoints("reduce_points"),
+  cancelPoints("cancel_points"),
   lateQr("late_qr"),
   legacy("legacy");
 
@@ -23,6 +25,12 @@ sealed class DisputeAction {
   );
   static const rejectPayment = DisputeActionKnown(
     DisputeActionValue.rejectPayment,
+  );
+  static const reducePoints = DisputeActionKnown(
+    DisputeActionValue.reducePoints,
+  );
+  static const cancelPoints = DisputeActionKnown(
+    DisputeActionValue.cancelPoints,
   );
   static const lateQr = DisputeActionKnown(DisputeActionValue.lateQr);
   static const legacy = DisputeActionKnown(DisputeActionValue.legacy);

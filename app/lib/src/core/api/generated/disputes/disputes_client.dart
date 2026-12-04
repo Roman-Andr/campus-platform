@@ -19,6 +19,9 @@ import 'models/list_my_disputes_order_by.dart'
 import 'models/page_dispute_summary_out.dart'
     as models
     show PageDisputeSummaryOut;
+import 'models/points_dispute_eligibility.dart'
+    as models
+    show PointsDisputeEligibility;
 
 class DisputesClient {
   DisputesClient(this._transport);
@@ -120,6 +123,44 @@ class DisputesClient {
       cancelToken: cancelToken,
     );
     return models.DisputeDetailOut.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Get Points Dispute Eligibility
+  ///
+  /// Return the opening deadline for an eligible participant and transfer.
+  Future<models.PointsDisputeEligibility> getPointsDisputeEligibility({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required String interactionId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/disputes/points-eligibility",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "listing_id": listingId,
+        "interaction_id": interactionId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PointsDisputeEligibility.fromJson(
       response.data as Map<String, Object?>,
     );
   }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +9,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../application/settings_controller.dart';
 import 'settings_preference_screen.dart';
 
@@ -122,7 +121,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           OutlinedButton.icon(
             key: const Key('sign-out'),
-            onPressed: () => unawaited(ref.read(authServiceProvider).signOut()),
+            onPressed: () => signOut(context, ref.read(authServiceProvider)),
             icon: const Icon(Icons.logout),
             label: Text(l10n.signOut),
           ),
