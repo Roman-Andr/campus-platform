@@ -239,6 +239,9 @@ services:
     environment:
       CENTRIFUGO_CLIENT_PROXY_CONNECT_ENABLED: "true"
       CENTRIFUGO_CLIENT_PROXY_CONNECT_ENDPOINT: http://api:8000/_internal/realtime/connect
+      # Mobile browsers can send a late application-level pong under load.
+      # Keep the timeout below the default 25s ping interval.
+      CENTRIFUGO_CLIENT_PONG_TIMEOUT: ${CENTRIFUGO_CLIENT_PONG_TIMEOUT:-15s}
       # Use a nonzero close delay: zero selects Centrifugo's 25s default.
       # Reconnects recheck the session via the connect proxy. The refresh
       # proxy would extend sockets on transport errors.

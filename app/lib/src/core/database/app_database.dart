@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/qr/domain/qr_document.dart';
@@ -24,7 +27,30 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openDefault());
+  AppDatabase([QueryExecutor? executor]) : this._(executor, Completer<bool>());
+
+  AppDatabase._(QueryExecutor? executor, this._persistent)
+    : _usesWebStorage = kIsWeb && executor == null,
+      super(executor ?? _openDefault(_persistent));
+
+  final Completer<bool> _persistent;
+  final bool _usesWebStorage;
+  Future<bool>? _feedCacheAvailable;
+
+  /// Drift can use transient SQLite for preferences and live chat when the
+  /// browser denies both OPFS and IndexedDB. In that case skip feed caching.
+  Future<bool> get feedCacheAvailable => _feedCacheAvailable ??= _usesWebStorage
+      ? _detectPersistentStorage()
+      : Future.value(true);
+
+  Future<bool> _detectPersistentStorage() async {
+    try {
+      await customSelect('SELECT 1').get();
+      return await _persistent.future;
+    } on Object {
+      return false;
+    }
+  }
 
   static const databaseName = 'campus';
 
@@ -92,13 +118,17 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  static QueryExecutor _openDefault() => driftDatabase(
-    name: databaseName,
-    web: DriftWebOptions(
-      sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-      driftWorker: Uri.parse('drift_worker.js'),
-    ),
-  );
+  static QueryExecutor _openDefault(Completer<bool> persistent) =>
+      driftDatabase(
+        name: databaseName,
+        web: DriftWebOptions(
+          sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+          driftWorker: Uri.parse('drift_worker.js'),
+          onResult: (result) => persistent.complete(
+            result.chosenImplementation.storageApi != null,
+          ),
+        ),
+      );
 }
 
 /// The app-wide database. Overridden with an in-memory database in tests.

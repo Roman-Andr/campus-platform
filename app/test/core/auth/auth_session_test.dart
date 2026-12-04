@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/auth/account_restriction.dart';
@@ -8,10 +9,10 @@ import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/features/qr/data/device_key_store.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../helpers/fake_api.dart';
@@ -55,6 +56,155 @@ void main() {
       container.read(authStatusProvider).value;
 
   setUp(() => server = FakeHttpAdapter());
+
+  group('browser cookie sessions', () {
+    const webRefresh = '/api/v1/auth/web/refresh';
+    const webSignIn = '/api/v1/auth/web/sign-in';
+    const webSignOut = '/api/v1/auth/web/sign-out';
+
+    Map<String, Object?> webTokens(int version, {int expiresIn = 900}) {
+      final payload = base64Url.encode(utf8.encode('{"sid":"server-session"}'));
+      return tokensJson(version, expiresIn: expiresIn)
+        ..remove('refresh_token')
+        ..['access_token'] = 'header.$payload.signature-$version';
+    }
+
+    ProviderContainer browser() {
+      final container = ProviderContainer(
+        overrides: apiOverrides(
+          adapter: server,
+          secure: signedInStorage,
+          overrides: [
+            authStorageProvider.overrideWith(
+              (ref) => AuthStorage(const FlutterSecureStorage(), isWeb: true),
+            ),
+          ],
+        ),
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test(
+      'restores and rotates without persisting browser credentials',
+      () async {
+        var rotations = 0;
+        server.route((request) {
+          if (request.path != webRefresh) return jsonBody(200);
+          expect(request.extra['withCredentials'], isTrue);
+          expect(request.headers['Cookie'], isNull);
+          expect(request.headers['Origin'], isNull);
+          expect(request.headers['Idempotency-Key'], isNotNull);
+          rotations++;
+          return jsonBody(
+            200,
+            webTokens(rotations, expiresIn: rotations == 1 ? 0 : 900),
+          );
+        });
+
+        final container = browser();
+        expect(
+          await container.read(authStatusProvider.future),
+          AuthenticationStatus.authenticated,
+        );
+        final storage = container.read(authStorageProvider);
+        expect(await storage.cacheNamespace(), 'server-session');
+        expect((await storage.read())?.refreshToken, isNull);
+        await Future.wait([
+          protectedRequest(container),
+          protectedRequest(container),
+        ]);
+
+        expect(rotations, 2);
+        expect(await storage.cacheNamespace(), 'server-session');
+        expect(await secureContents(), {
+          AuthStorage.deviceIdKey: signedInStorage[AuthStorage.deviceIdKey],
+        });
+        for (final request in sentTo(webRefresh)) {
+          expect(request.json, {
+            'device_id': signedInStorage[AuthStorage.deviceIdKey],
+          });
+        }
+        expect(sentTo(_refresh), isEmpty);
+      },
+    );
+
+    test('keeps a web session active when cookie removal fails', () async {
+      server.route(
+        (request) => switch (request.path) {
+          webRefresh => jsonBody(200, webTokens(1)),
+          webSignOut => problemBody(500, 'unexpected'),
+          _ => throw StateError('Unexpected path'),
+        },
+      );
+      final container = browser();
+      await container.read(authStatusProvider.future);
+      final service = container.read(authServiceProvider);
+
+      await expectLater(service.signOut(), throwsA(isA<DioException>()));
+      expect(status(container), AuthenticationStatus.authenticated);
+      expect(
+        await container.read(authStorageProvider).cacheNamespace(),
+        'server-session',
+      );
+    });
+
+    testWidgets('shows signed-in UI only while a cookie session is active', (
+      tester,
+    ) async {
+      server.route(
+        (request) => switch (request.path) {
+          webRefresh => problemBody(401, 'refresh_invalid'),
+          webSignIn => jsonBody(200, webTokens(1)),
+          webSignOut => jsonBody(204),
+          _ => throw StateError('Unexpected path'),
+        },
+      );
+      final container = browser();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  final active =
+                      ref.watch(authStatusProvider).value ==
+                      AuthenticationStatus.authenticated;
+                  return TextButton(
+                    onPressed: () async {
+                      final service = ref.read(authServiceProvider);
+                      if (active) {
+                        await service.signOut();
+                      } else {
+                        await service.signIn(
+                          email: 'student@edu.hse.ru',
+                          code: '123456',
+                        );
+                      }
+                    },
+                    child: Text(active ? 'Sign out' : 'Sign in'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out'), findsOneWidget);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(sentTo(webSignIn), hasLength(1));
+      expect(sentTo(webSignOut).single.json, {
+        'device_id': signedInStorage[AuthStorage.deviceIdKey],
+      });
+      expect(container.read(authStorageProvider).current, isNull);
+    });
+  });
 
   group('restoring the session', () {
     test('a saved refresh token means signed in', () async {

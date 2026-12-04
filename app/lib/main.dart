@@ -38,12 +38,13 @@ Future<void> main() async {
   );
   // Load language and theme before the first frame to avoid a flash of
   // default settings; a failure falls back to defaults inside the app.
-  await container
+  final settings = container
       .read(settingsControllerProvider.future)
       .then<void>((_) {}, onError: (Object _) {});
-  // Restore the session before the first frame, so the app opens on the
-  // right screen: home when signed in, otherwise sign-in.
+  // On the web, opening SQLite and restoring the cookie can run concurrently.
+  if (!kIsWeb) await settings;
   await container.read(authStatusProvider.future);
+  await settings;
   // The durable chat queue is part of the app session: a process restart
   // resumes saved messages and reconnects without opening a chat screen.
   startChatQueueRuntime(container);

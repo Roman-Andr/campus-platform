@@ -1,32 +1,69 @@
 import assert from 'node:assert/strict';
-import { createHash, createECDH } from 'node:crypto';
+import { createECDH, createHash, randomBytes } from 'node:crypto';
 
-import { chromium } from '@playwright/test';
+import { expect } from '@playwright/test';
 
-const origin = 'https://localhost';
-const endpoint = 'https://fcm.googleapis.com/fcm/send/ci-fixture';
-const reference = { id: '01890a5d-ac96-774b-bcce-b302099a8061', sequence: 42 };
-const binding = createHash('sha256').update(endpoint).digest('hex');
-const vapid = createECDH('prime256v1').generateKeys().toString('base64url');
-const browser = await chromium.launch();
-try {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'en-US' });
-  const tab = await context.newPage();
-  const workerReady = context.waitForEvent(
-    'serviceworker',
-    (worker) => worker.url() === `${origin}/campus-push-worker.js`,
-  );
-  await tab.goto(origin);
-  assert.equal(await tab.evaluate((key) => window.campusPush.prepare(key), vapid), null);
-  assert.equal(await tab.evaluate(() => Notification.permission), 'default');
-  const worker = await workerReady;
-  await context.grantPermissions(['notifications'], { origin });
+const registration = '/api/v1/notifications/web-push/subscription';
+
+export async function enableWebPush(page, origin, id, timeout) {
+  const subscription = {
+    endpoint: `https://fcm.googleapis.com/fcm/send/${id}`,
+    keys: {
+      p256dh: createECDH('prime256v1').generateKeys().toString('base64url'),
+      auth: randomBytes(16).toString('base64url'),
+    },
+  };
+  // Keep Chromium's permission and actual service worker. Replace only the
+  // browser vendor's subscription service, which requires external credentials.
+  await page.evaluate((subscription) => {
+    let active = null;
+    PushManager.prototype.getSubscription = async () => active;
+    PushManager.prototype.subscribe = async ({ applicationServerKey }) => {
+      active = {
+        options: { applicationServerKey },
+        toJSON: () => subscription,
+      };
+      return active;
+    };
+    window.campusPermissionRequests = [];
+    const requestPermission = Notification.requestPermission.bind(Notification);
+    Notification.requestPermission = () => {
+      window.campusPermissionRequests.push(navigator.userActivation.isActive);
+      return requestPermission();
+    };
+  }, subscription);
+  await page.context().grantPermissions(['notifications'], { origin });
+  await page.evaluate(() => {
+    location.hash = '/settings/notifications';
+  });
+  const enable = page.getByRole('button', { name: 'Enable on this browser' });
+  await expect(enable).toBeVisible({ timeout });
+  assert.deepEqual(await page.evaluate(() => window.campusPermissionRequests), []);
+  const [registered] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === registration && response.request().method() === 'PUT',
+      { timeout },
+    ),
+    enable.click({ force: true }),
+  ]);
+  assert.equal(registered.status(), 204);
+  assert.deepEqual(await page.evaluate(() => window.campusPermissionRequests), [true]);
+  return subscription.endpoint;
+}
+
+export async function receiveWithTabClosed(tab, endpoint, reference, origin) {
+  const context = tab.context();
+  const worker = context
+    .serviceWorkers()
+    .find((candidate) => candidate.url() === `${origin}/campus-push-worker.js`);
+  assert.ok(worker, 'The browser did not register the Campus Push worker');
+  const binding = createHash('sha256').update(endpoint).digest('hex');
   await tab.close();
   assert.equal(context.pages().length, 0);
 
-  // The push service and browser chrome are outside the test. Inject a
-  // received push into the deployed worker and inspect Chromium's real
-  // notification store after the tab has closed.
+  // Inject a received push at the vendor boundary. The deployed service worker
+  // must put a real notification in Chromium's notification store.
   const result = await worker.evaluate(
     async ({ endpoint, reference, binding }) => {
       self.registration.pushManager.getSubscription = async () => ({ endpoint });
@@ -42,11 +79,11 @@ try {
 
       await dispatch(new PushEvent('push', { data: JSON.stringify({ ...reference, binding }) }));
       const [notification] = await self.registration.getNotifications({ tag: reference.id });
-      if (!notification) throw new Error('No notification with the student tab closed');
+      if (!notification) throw new Error('No notification with the Campus tab closed');
       const { body } = notification;
 
-      // A synthetic notificationclick has no browser user activation. Capture
-      // the requested destination, then visit it in a real new page below.
+      // Synthetic clicks lack native user activation. Capture the requested
+      // URL and open it in a real new page with the authenticated session.
       let destination;
       self.clients.openWindow = async (url) => {
         destination = url;
@@ -61,14 +98,6 @@ try {
   const destination = new URL(result.destination);
   assert.equal(destination.origin, origin);
   assert.equal(destination.pathname, '/');
-  const opened = await context.newPage();
-  await opened.goto(destination.href);
-  const pending = await opened.evaluate(() => window.campusPush.takeOpen());
-  assert.deepEqual(JSON.parse(pending), reference);
-  assert.equal(new URL(opened.url()).searchParams.has('campus-push'), false);
-  console.log(
-    'Chromium handled a PushEvent with the Campus tab closed and resolved the cold-start reference under Caddy CSP.',
-  );
-} finally {
-  await browser.close();
+  assert.deepEqual(JSON.parse(destination.searchParams.get('campus-push')), reference);
+  return destination;
 }

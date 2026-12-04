@@ -97,9 +97,15 @@ ssh -N -L 8025:127.0.0.1:18825 root@rs.romanandr.ru
 - Используются только тестовые данные; справочники и документы согласий
   загружены демонстрационным seed.
 - Бакет RustFS приватный, CORS разрешает браузерный origin приложения.
-- Веб-клиент собран с
-  `--dart-define=CAMPUS_API_URL=https://campus.romanandr.ru` и
-  `--no-web-resources-cdn`.
+- Команда сборки веб-клиента (из каталога `app/`):
+
+  ```sh
+  flutter build web \
+    --dart-define=CAMPUS_API_URL=https://campus.romanandr.ru \
+    --dart-define=CAMPUS_REALTIME_URL=wss://campus.romanandr.ru/connection/websocket \
+    --no-web-resources-cdn
+  ```
+
 - В конфигурации контейнеров API, воркера и планировщика домены Campus
   закреплены через `extra_hosts` за IP VPS из-за старых DNS-ответов WSL.
   При смене IP эти записи нужно обновить.
