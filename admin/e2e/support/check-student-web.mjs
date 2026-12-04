@@ -117,7 +117,7 @@ async function assertCredentials(response, page, cookie) {
   assert.ok(!storage.includes('auth.refresh_token'), 'Legacy refresh storage remains');
 }
 
-async function signIn(page, context, data) {
+async function signIn(page, data) {
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   await enableSemantics(page);
   await expect(getCode(page)).toBeEnabled({ timeout });
@@ -141,14 +141,7 @@ async function signIn(page, context, data) {
   ]);
   assert.equal(response.status(), 200);
   await response.finished();
-  await expect.poll(async () => (await cookies(context)).length, { timeout }).toBe(1);
-  const [cookie] = await cookies(context);
-  assert.ok(cookie?.httpOnly && cookie.secure);
-  assert.equal(cookie.sameSite, 'Strict');
-  assert.equal(cookie.path, '/api/v1/auth/web');
-  assert.equal(cookie.domain, 'localhost');
-  await assertCredentials(response, page, cookie);
-  return cookie;
+  return response;
 }
 
 async function runSession(browser, persistent) {
@@ -158,7 +151,20 @@ async function runSession(browser, persistent) {
     const page = await context.newPage();
     const assertPolicy = await watchPolicy(page);
     const listing = semanticsText(page, data.listing);
-    const cookie = await signIn(page, context, data);
+    const signedIn = await signIn(page, data);
+    // The Firefox automation API enumerates non-private cookies. Inspect
+    // cookie attributes in regular contexts and exercise private cookies
+    // through the requests the browser makes during reload and sign-out.
+    let cookie;
+    if (persistent) {
+      await expect.poll(async () => (await cookies(context)).length, { timeout }).toBe(1);
+      [cookie] = await cookies(context);
+      assert.ok(cookie.httpOnly && cookie.secure);
+      assert.equal(cookie.sameSite, 'Strict');
+      assert.equal(cookie.path, '/api/v1/auth/web');
+      assert.equal(cookie.domain, 'localhost');
+      await assertCredentials(signedIn, page, cookie);
+    }
     await expect(listing).toBeVisible({ timeout });
 
     await openRoute(page, `/chats/${data.chat}`);
@@ -175,10 +181,11 @@ async function runSession(browser, persistent) {
     ]);
     await response.finished();
     await enableSemantics(page);
-    const [rotated] = await cookies(context);
-    assert.ok(rotated?.value && rotated.value !== cookie.value, 'Cookie did not rotate');
-    await assertCredentials(response, page, rotated);
+    assert.equal(response.status(), 200);
     if (persistent) {
+      const [rotated] = await cookies(context);
+      assert.ok(rotated?.value && rotated.value !== cookie.value, 'Cookie did not rotate');
+      await assertCredentials(response, page, rotated);
       await expect(listing).toBeVisible({ timeout });
     } else {
       await expect(semanticsText(page, /Can't reach the server/)).toBeVisible({ timeout });
@@ -202,9 +209,13 @@ async function runSession(browser, persistent) {
     ]);
     assert.equal(signedOut.status(), 204);
     await expect(getCode(page)).toBeEnabled({ timeout });
-    assert.equal((await cookies(context)).length, 0);
+    if (persistent) assert.equal((await cookies(context)).length, 0);
 
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    const [signedOutRefresh] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/refresh'),
+      page.reload({ waitUntil: 'domcontentloaded' }),
+    ]);
+    assert.equal(signedOutRefresh.status(), 401);
     await enableSemantics(page);
     await expect(getCode(page)).toBeEnabled({ timeout });
     assertPolicy();
@@ -281,7 +292,8 @@ for (const persistent of [true, false]) {
     firefoxUserPrefs: persistent
       ? {}
       : {
-          'dom.indexedDB.enabled': false,
+          'browser.privatebrowsing.autostart': true,
+          'dom.indexedDB.privateBrowsing.enabled': false,
           'dom.fs.enabled': false,
         },
   });
