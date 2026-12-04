@@ -368,6 +368,8 @@ jobs:
           docker compose --env-file .env.example -f compose.yaml \
             run --rm --no-deps -T caddy \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Verify GlitchTip on an isolated Compose stack
+        run: glitchtip/check.sh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

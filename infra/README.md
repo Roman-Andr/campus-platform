@@ -432,6 +432,9 @@ override), `CAMPUS_ENVIRONMENT=production`, домены, новые секре�
 настоящий SMTP-сервер (`CAMPUS_SMTP_*`, `CAMPUS_MAIL_FROM`).
 Порты наружу открывает только Caddy (80, 443 TCP и UDP).
 
+Сбор ошибок можно включить профилем `glitchtip`. Настройка DSN,
+ресурсы и проверка описаны в [инструкции GlitchTip](glitchtip/README.md).
+
 ## Конфигурация и секреты
 
 Все параметры и секреты — в `infra/.env` (в репозиторий не попадает),

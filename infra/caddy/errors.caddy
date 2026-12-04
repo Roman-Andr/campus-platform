@@ -1,0 +1,19 @@
+# Shared by the direct TLS listener and the staging HTTP listener behind nginx.
+(glitchtip_ingest) {
+	@envelopes {
+		method POST OPTIONS
+		path_regexp ^/api/[1-9][0-9]{0,18}/envelope/$
+	}
+	handle @envelopes {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy glitchtip:8000 {
+			header_up -Cookie
+			header_down -Set-Cookie
+		}
+	}
+	handle {
+		respond 404
+	}
+}
