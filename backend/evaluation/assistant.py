@@ -50,6 +50,7 @@ from campus.modules.ai.actions import (
 )
 from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gateway import _model_history, _model_settings
+from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.model_data import data_block
 from campus.modules.ai.read_tools import (
     _listing_ids,
@@ -427,7 +428,15 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     actions: dict[str, Any],
 ) -> Trace:
     trace = Trace()
+    started = monotonic()
     settings = fixture.settings
+    if (
+        reply := guard_reply(turn.prompt, settings, settings.default_locale)
+    ) is not None:
+        trace.fragments.append(reply)
+        trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
+        return trace
+
     tools = [
         Tool.from_schema(
             fixture.tool_function(name, trace, read=name in reads),
@@ -444,7 +453,12 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
         "temperature": TEMPERATURE,
     }
     messages, _ = _model_history(
-        tuple(text for pair in reversed(history) for text in pair), settings
+        tuple(
+            text
+            for pair in provider_history(reversed(history), settings)
+            for text in pair
+        ),
+        settings,
     )
     limits = UsageLimits(
         request_limit=settings.assistant_read_calls

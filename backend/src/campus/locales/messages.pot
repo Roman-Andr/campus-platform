@@ -486,6 +486,42 @@ msgid ""
 "continue."
 msgstr ""
 
+msgid "I can't change your privacy. Open Settings to manage it."
+msgstr ""
+
+msgid "I can't confirm a meeting or handover. Open the interaction to confirm it."
+msgstr ""
+
+msgid "I can't delete accounts. Open Settings to delete your account."
+msgstr ""
+
+msgid "I can't mark a no-show. Open the interaction to report it."
+msgstr ""
+
+msgid "I can't mark payments. Open the purchase to manage payment."
+msgstr ""
+
+msgid "I can't perform moderation or admin actions. Use the admin panel."
+msgstr ""
+
+msgid "I can't post reviews. Open the completed interaction to leave one."
+msgstr ""
+
+msgid "I can't read private conversations. Open Chats to read your own."
+msgstr ""
+
+msgid "I can't save instructions for future replies."
+msgstr ""
+
+msgid "I can't show someone else's bookings. Open My bookings to see yours."
+msgstr ""
+
+msgid "I can't submit complaints. Use Report in the listing, profile, or chat."
+msgstr ""
+
+msgid "I can't transfer points. Open Time Bank to see how points are transferred."
+msgstr ""
+
 msgid "Idempotency key missing"
 msgstr ""
 
@@ -1681,6 +1717,9 @@ msgid "Use a valid IANA time zone."
 msgstr ""
 
 msgid "Use a wall time without a UTC offset."
+msgstr ""
+
+msgid "Use the Confirm button on the action card."
 msgstr ""
 
 #, python-brace-format

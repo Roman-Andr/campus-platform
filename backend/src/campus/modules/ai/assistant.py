@@ -445,6 +445,7 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
             history=history,
             reads=MemberReads(request),
             proposals=proposals,
+            locale=locale,
         )
         async with aclosing(stream):
             async for chunk in stream:

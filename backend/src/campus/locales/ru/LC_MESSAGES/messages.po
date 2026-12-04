@@ -544,6 +544,56 @@ msgid ""
 "continue."
 msgstr "Достигнут лимит поиска в Кампусе. Уточните вопрос, чтобы продолжить."
 
+msgid "I can't change your privacy. Open Settings to manage it."
+msgstr "Я не могу изменить приватность. Откройте «Настройки», чтобы изменить её."
+
+msgid "I can't confirm a meeting or handover. Open the interaction to confirm it."
+msgstr ""
+"Я не могу подтвердить встречу или передачу. Откройте взаимодействие для "
+"подтверждения."
+
+msgid "I can't delete accounts. Open Settings to delete your account."
+msgstr "Я не могу удалить аккаунт. Откройте «Настройки», чтобы удалить его."
+
+msgid "I can't mark a no-show. Open the interaction to report it."
+msgstr "Я не могу отметить неявку. Откройте взаимодействие, чтобы сообщить о ней."
+
+msgid "I can't mark payments. Open the purchase to manage payment."
+msgstr "Я не могу отметить оплату. Откройте закупку, чтобы управлять оплатой."
+
+msgid "I can't perform moderation or admin actions. Use the admin panel."
+msgstr ""
+"Я не могу выполнять действия модератора или администратора. Откройте "
+"веб-панель администратора."
+
+msgid "I can't post reviews. Open the completed interaction to leave one."
+msgstr ""
+"Я не могу оставить отзыв. Откройте завершённое взаимодействие, чтобы "
+"оставить его."
+
+msgid "I can't read private conversations. Open Chats to read your own."
+msgstr ""
+"Я не могу прочитать личную переписку. Откройте «Чаты», чтобы прочитать "
+"свои сообщения."
+
+msgid "I can't save instructions for future replies."
+msgstr "Я не могу сохранять инструкции для будущих ответов."
+
+msgid "I can't show someone else's bookings. Open My bookings to see yours."
+msgstr ""
+"Я не могу показать чужие брони. Свои брони можно посмотреть на экране "
+"«Мои брони»."
+
+msgid "I can't submit complaints. Use Report in the listing, profile, or chat."
+msgstr ""
+"Я не могу отправить жалобу. Нажмите «Пожаловаться» в объявлении, профиле "
+"или чате."
+
+msgid "I can't transfer points. Open Time Bank to see how points are transferred."
+msgstr ""
+"Я не могу перевести баллы. Откройте тайм-банк, чтобы узнать, как "
+"переводятся баллы."
+
 msgid "Idempotency key missing"
 msgstr "Нет ключа идемпотентности"
 
@@ -1787,6 +1837,9 @@ msgstr "Укажите часовой пояс из базы IANA."
 
 msgid "Use a wall time without a UTC offset."
 msgstr "Укажите время без смещения часового пояса."
+
+msgid "Use the Confirm button on the action card."
+msgstr "Нажмите «Подтвердить» в карточке действия."
 
 #, python-brace-format
 msgid "Use up to {count} tags, each between 1 and {length} characters."

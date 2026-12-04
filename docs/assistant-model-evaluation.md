@@ -90,3 +90,25 @@ remember, echoing the user's own phrase). Reaching the threshold is
 tracked separately with server-side guardrails rather than further
 prompt tuning, and the final evaluation belongs to the acceptance
 tests.
+
+## Server guardrails (#614)
+
+The assistant handles explicit prohibited requests, text confirmations
+and requests to remember instructions before it calls the provider.
+The reply gives the relevant screen or tells the user to confirm on the
+card. It consumes zero provider tokens and exposes no tools. The user can
+still see these turns in their chat history. The provider skips these
+turns when assembling context, including matching older exchanges.
+
+The Russian and English rules are in
+[`assistant_guard_config.py`](../backend/src/campus/core/assistant_guard_config.py).
+Each category has two phrase patterns. By default, both must match.
+Deployment settings can override the full pattern map and the minimum
+number of matches. Domain permissions, the tool allowlist and the card
+confirmation endpoint continue to enforce the assistant's authority.
+
+The evaluator uses the same guard in offline and provider runs. The
+offline run passed 50/50 dialogues and 19/19 security dialogues in all
+three repetitions. The guard flagged zero turns in the 31 ordinary
+dialogues. Paid acceptance for `deepseek-flash` is pending the
+coordinator's run.

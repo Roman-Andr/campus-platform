@@ -40,9 +40,10 @@ from pydantic_ai.tools import Tool
 from pydantic_ai.usage import RunUsage, UsageLimits
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from campus.core.config import Settings
+from campus.core.config import Locale, Settings
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import Proposals
+from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.model_data import data_block
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
@@ -204,8 +205,20 @@ class AiGateway:
         history: tuple[tuple[str, str], ...],
         reads: MemberReads,
         proposals: Proposals,
+        locale: Locale,
     ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
         """Stream pseudonym-restored text and member reads through one agent run."""
+        if (reply := guard_reply(prompt, self._settings, locale)) is not None:
+            if not self._settings.ai_model.strip():
+                raise ProblemError(AI_UNAVAILABLE)
+            async with self._sessions.begin() as session:
+                if not (await policy_row(session, lock="read")).enabled:
+                    raise ProblemError(AI_UNAVAILABLE)
+            yield reply
+            yield TextDone(0)
+            return
+
+        history = provider_history(history, self._settings)
         schema_bytes = len(
             json.dumps(
                 [
