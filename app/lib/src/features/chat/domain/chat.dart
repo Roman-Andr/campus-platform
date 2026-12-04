@@ -235,7 +235,7 @@ List<ChatThreadItem> chatThread({
 }
 
 bool isGroupChat(ChatOutput chat) =>
-    chat.kind == 'event' || chat.kind == 'purchase';
+    const {'event', 'purchase', 'ride'}.contains(chat.kind);
 
 /// The participant of [chat] other than [myId], if the API returned both.
 ParticipantOutput? otherParticipant(ChatOutput chat, String? myId) {

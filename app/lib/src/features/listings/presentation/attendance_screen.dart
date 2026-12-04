@@ -26,6 +26,7 @@ import '../application/attendance.dart';
 import '../application/attendance_config.dart';
 import '../application/listings.dart';
 import '../domain/attendance.dart';
+import '../domain/event.dart' show rideKind, usesEventSignup;
 import 'event_screen.dart' show EventSummary;
 import 'listings_screens.dart' show listingFailureMessage;
 
@@ -85,7 +86,7 @@ class _EventAttendanceScreenState extends ConsumerState<EventAttendanceScreen>
         ],
       ),
       data: (item) {
-        if (item.kind != 'event') {
+        if (!usesEventSignup(item.kind)) {
           return ConfirmationFlowScaffold(
             title: l.attendanceTitle,
             children: [InlineNotice(message: l.attendanceUnavailable)],
@@ -320,7 +321,9 @@ class _OrganizerAttendanceScreenState
     final state = ref.watch(organizerAttendanceProvider(_listingId));
     final mode = state.value?.mode;
     return ConfirmationFlowScaffold(
-      title: l.attendanceTitle,
+      title: widget.item.kind == rideKind
+          ? l.rideAttendanceTitle
+          : l.attendanceTitle,
       wrapBody: (body) => RealtimeStatusBanner(child: body),
       footer: [
         if (!cancelled &&
@@ -624,13 +627,19 @@ class _ParticipantAttendanceScreenState
         : attendancePhase(window, clock.now());
     final mode = listingAttendanceMode(widget.item);
     return ConfirmationFlowScaffold(
-      title: l.attendanceTitle,
+      title: widget.item.kind == rideKind
+          ? l.rideAttendanceTitle
+          : l.attendanceTitle,
       footer: [
         OutlinedButton.icon(
           key: const Key('attendance-reload'),
           onPressed: () => ref.invalidate(listingProvider(_listingId)),
           icon: const Icon(Icons.refresh),
-          label: Text(l.attendanceReloadEvent),
+          label: Text(
+            widget.item.kind == rideKind
+                ? l.errorRetry
+                : l.attendanceReloadEvent,
+          ),
         ),
       ],
       children: [

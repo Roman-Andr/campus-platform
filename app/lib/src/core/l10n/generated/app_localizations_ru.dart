@@ -6314,4 +6314,59 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get disputePointsAccountClosed =>
       'Возврат не выполнен, так как один из счетов закрыт.';
+
+  @override
+  String get listingKindRide => 'Поездка';
+
+  @override
+  String get rideCreate => 'Опубликовать поездку';
+
+  @override
+  String get rideEdit => 'Изменить поездку';
+
+  @override
+  String get rideEditorReadOnly =>
+      'Название, описание и аудитория не меняются. Участники получат уведомление, если изменятся условия поездки.';
+
+  @override
+  String get rideDepartureTime => 'Время отправления';
+
+  @override
+  String get rideDeparturePlace => 'Место отправления';
+
+  @override
+  String get rideDestination => 'Место назначения';
+
+  @override
+  String rideDepartureValue(String value) {
+    return 'Отправление: $value';
+  }
+
+  @override
+  String rideDeparturePlaceValue(String value) {
+    return 'Место сбора: $value';
+  }
+
+  @override
+  String rideDestinationValue(String value) {
+    return 'Место назначения: $value';
+  }
+
+  @override
+  String get rideTimeInvalid => 'Время отправления должно быть в будущем.';
+
+  @override
+  String get rideCostNotice => 'Стоимость сервис не делит.';
+
+  @override
+  String get rideAttendanceTitle => 'Отметка на поездке';
+
+  @override
+  String get chatRideGroup => 'Чат поездки';
+
+  @override
+  String get rideNoShowAction => 'Поездка не состоялась';
+
+  @override
+  String get rideNoShowResultAction => 'Итог поездки';
 }

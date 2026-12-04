@@ -50,7 +50,9 @@ String eventFailureMessage(AppLocalizations l, Object error) =>
 /// only the schedule, location and capacity afterwards, so the form keeps the
 /// remaining fields read-only.
 class CreateEventScreen extends ConsumerStatefulWidget {
-  const CreateEventScreen({this.initial, super.key});
+  const CreateEventScreen({this.initial, this.ride = false, super.key});
+
+  final bool ride;
 
   /// The event to edit; `null` when creating a new one.
   final ListingOutput? initial;
@@ -60,12 +62,14 @@ class CreateEventScreen extends ConsumerStatefulWidget {
 }
 
 class EventCreateRoute extends StatelessWidget {
-  const EventCreateRoute({super.key});
+  const EventCreateRoute({this.ride = false, super.key});
+
+  final bool ride;
 
   @override
   Widget build(BuildContext context) => ProviderScope(
     overrides: [listingPhotoDraftProvider.overrideWith(ListingPhotoDraft.new)],
-    child: const CreateEventScreen(),
+    child: CreateEventScreen(ride: ride),
   );
 }
 
@@ -76,7 +80,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     checkpointDraft,
   );
   @override
-  String get draftKind => 'event';
+  String get draftKind => _ride ? rideKind : 'event';
+
+  bool get _ride => widget.ride || widget.initial?.kind == rideKind;
 
   @override
   String? get draftListingId => widget.initial?.id;
@@ -90,6 +96,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     'title': title.text,
     'description': description.text,
     'location': location.text,
+    if (_ride) 'destination': destination.text,
     'capacity': capacity.text,
     'startsAt': startsAt.toUtc().toIso8601String(),
     'endsAt': endsAt.toUtc().toIso8601String(),
@@ -123,6 +130,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       categoryId = draft['categoryId'] as String?;
     }
     location.text = draft.text('location');
+    destination.text = draft.text('destination');
     capacity.text = draft.text('capacity');
     startsAt = draft.date('startsAt') ?? startsAt;
     endsAt = draft.date('endsAt') ?? endsAt;
@@ -165,6 +173,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
   final title = TextEditingController();
   final description = TextEditingController();
   final location = TextEditingController();
+  final destination = TextEditingController();
   final capacity = TextEditingController();
 
   late DateTime startsAt;
@@ -183,6 +192,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     title.text = item?.title ?? '';
     description.text = item?.description ?? '';
     location.text = item?.eventLocation ?? '';
+    destination.text = item?.rideDestination ?? '';
     capacity.text = item?.eventCapacity?.toString() ?? '';
     startsAt = item?.eventStartsAt ?? now.add(const Duration(days: 1));
     endsAt = item?.eventEndsAt ?? startsAt.add(const Duration(hours: 2));
@@ -200,6 +210,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     title.dispose();
     description.dispose();
     location.dispose();
+    destination.dispose();
     capacity.dispose();
     _trust.dispose();
     super.dispose();
@@ -209,7 +220,22 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     final api = ref.read(campusApiProvider).listings;
     final item = _current;
     final seats = int.parse(capacity.text.trim());
-    if (item != null) {
+    if (item != null && _ride) {
+      final body = RideEdit(
+        trustMinCompleted: _trust.minimumChange(widget.initial!),
+        trustNoUncontestedNoShows: _trust.noShowsChange(widget.initial!),
+        version: _draftVersion ?? item.version,
+        startsAt: startsAt,
+        location: location.text.trim(),
+        destination: destination.text.trim(),
+        capacity: seats,
+      );
+      await _mutation.save(
+        body,
+        (options) =>
+            api.editRide(listingId: item.id, body: body, options: options),
+      );
+    } else if (item != null) {
       final body = EventEdit(
         trustMinCompleted: _trust.minimumChange(widget.initial!),
         trustNoUncontestedNoShows: _trust.noShowsChange(widget.initial!),
@@ -235,25 +261,47 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       await photos.uploadLocal();
       if (!mounted || !photos.allReady) return;
       final employee = user?.accountType == UserOutputAccountType.employee;
-      final body = EventInput(
-        trustMinCompleted: _trust.minimumForCreation,
-        trustNoUncontestedNoShows: _trust.noShowsForCreation,
-        title: title.text.trim(),
-        description: description.text.trim(),
-        visibility: scope,
-        audience: employee ? Audience.community : audience,
-        categoryId: categoryId,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        location: location.text.trim(),
-        capacity: seats,
-        photoIds: photos.readyIds,
-        expectedAreaId: _draftScope.snapshot(user, scope),
-      );
-      await _mutation.save(
-        body,
-        (options) => api.publishEvent(body: body, options: options),
-      );
+      if (_ride) {
+        final body = RideInput(
+          trustMinCompleted: _trust.minimumForCreation,
+          trustNoUncontestedNoShows: _trust.noShowsForCreation,
+          title: title.text.trim(),
+          description: description.text.trim(),
+          visibility: scope,
+          audience: employee ? Audience.community : audience,
+          categoryId: categoryId,
+          startsAt: startsAt,
+          destination: destination.text.trim(),
+          location: location.text.trim(),
+          capacity: seats,
+          photoIds: photos.readyIds,
+          expectedAreaId: _draftScope.snapshot(user, scope),
+        );
+        await _mutation.save(
+          body,
+          (options) => api.publishRide(body: body, options: options),
+        );
+      } else {
+        final body = EventInput(
+          trustMinCompleted: _trust.minimumForCreation,
+          trustNoUncontestedNoShows: _trust.noShowsForCreation,
+          title: title.text.trim(),
+          description: description.text.trim(),
+          visibility: scope,
+          audience: employee ? Audience.community : audience,
+          categoryId: categoryId,
+          startsAt: startsAt,
+          endsAt: endsAt,
+          location: location.text.trim(),
+          capacity: seats,
+          photoIds: photos.readyIds,
+          expectedAreaId: _draftScope.snapshot(user, scope),
+        );
+        await _mutation.save(
+          body,
+          (options) => api.publishEvent(body: body, options: options),
+        );
+      }
     }
     if (!mounted) return;
     await discardPublishedDraft();
@@ -267,18 +315,25 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
     required DateTime? start,
     required DateTime? end,
     required String? place,
+    required String? destination,
     required String? seats,
   }) {
     final l = context.l10n;
     return [
       if (start != null)
         EditorSnapshotValue(
-          l.eventStartsAt,
+          _ride ? l.rideDepartureTime : l.eventStartsAt,
           editorCityTime(l, start, timezone),
         ),
-      if (end != null)
+      if (!_ride && end != null)
         EditorSnapshotValue(l.eventEndsAt, editorCityTime(l, end, timezone)),
-      if (place != null) EditorSnapshotValue(l.eventLocation, place),
+      if (place != null)
+        EditorSnapshotValue(
+          _ride ? l.rideDeparturePlace : l.eventLocation,
+          place,
+        ),
+      if (_ride && destination != null)
+        EditorSnapshotValue(l.rideDestination, destination),
       if (seats != null) EditorSnapshotValue(l.eventCapacity, seats),
     ];
   }
@@ -302,6 +357,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
           start: latest.eventStartsAt,
           end: latest.eventEndsAt,
           place: latest.eventLocation,
+          destination: latest.rideDestination,
           seats: latest.eventCapacity?.toString(),
         ),
       ],
@@ -354,7 +410,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
       key: draftFormKey,
       loadingDraft: !draftLoaded,
       saveDraft: saveLocalDraft,
-      title: editing ? l.eventEdit : l.eventCreate,
+      title: _ride
+          ? (editing ? l.rideEdit : l.rideCreate)
+          : (editing ? l.eventEdit : l.eventCreate),
       submitLabel: editing ? l.listingSaveChanges : l.listingPublish,
       submitKey: const Key('event-submit'),
       enabled:
@@ -384,6 +442,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
                 start: startsAt,
                 end: endsAt,
                 place: location.text.trim(),
+                destination: destination.text.trim(),
                 seats: capacity.text.trim(),
               ),
               EditorSnapshotValue(l.listingScope, scopeName(l, scope)),
@@ -405,7 +464,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
         if (item != null)
           FormSection(
             title: item.title,
-            description: l.eventEditorReadOnly,
+            description: _ride ? l.rideEditorReadOnly : l.eventEditorReadOnly,
             child: EditorFieldGroup(
               children: [
                 Text(item.description),
@@ -502,13 +561,14 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
           child: EditorFieldGroup(
             children: [
               EditorDateTimeField(
-                label: l.eventStartsAt,
+                label: _ride ? l.rideDepartureTime : l.eventStartsAt,
                 value: startsAt,
                 timezone: timezone,
                 firstDate: firstDate,
                 lastDate: lastDate,
-                validator: () =>
-                    startsAt.isAfter(clock.now()) ? null : l.eventTimeInvalid,
+                validator: () => startsAt.isAfter(clock.now())
+                    ? null
+                    : (_ride ? l.rideTimeInvalid : l.eventTimeInvalid),
                 onChanged: (value) => setState(() {
                   startsAt = value;
                   if (!endsAt.isAfter(startsAt)) {
@@ -516,30 +576,45 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
                   }
                 }),
               ),
-              EditorDateTimeField(
-                label: l.eventEndsAt,
-                value: endsAt,
-                timezone: timezone,
-                firstDate: firstDate,
-                lastDate: lastDate,
-                validator: () =>
-                    endsAt.isAfter(startsAt) ? null : l.eventTimeInvalid,
-                onChanged: (value) => setState(() => endsAt = value),
-              ),
+              if (!_ride)
+                EditorDateTimeField(
+                  label: l.eventEndsAt,
+                  value: endsAt,
+                  timezone: timezone,
+                  firstDate: firstDate,
+                  lastDate: lastDate,
+                  validator: () =>
+                      endsAt.isAfter(startsAt) ? null : l.eventTimeInvalid,
+                  onChanged: (value) => setState(() => endsAt = value),
+                ),
             ],
           ),
         ),
         FormSection(
-          title: l.eventEditorVenue,
+          title: _ride ? l.rideDeparturePlace : l.eventEditorVenue,
           child: TextFormField(
             key: const Key('event-location'),
             controller: location,
-            decoration: InputDecoration(labelText: l.eventLocation),
+            decoration: InputDecoration(
+              labelText: _ride ? l.rideDeparturePlace : l.eventLocation,
+            ),
             validator: (value) => value == null || value.trim().isEmpty
                 ? l.listingEditorRequired
                 : null,
           ),
         ),
+        if (_ride)
+          FormSection(
+            title: l.rideDestination,
+            child: TextFormField(
+              key: const Key('ride-destination'),
+              controller: destination,
+              decoration: InputDecoration(labelText: l.rideDestination),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? l.listingEditorRequired
+                  : null,
+            ),
+          ),
         FormSection(
           title: l.eventEditorCapacity,
           description: registered == null
@@ -680,6 +755,7 @@ class EventSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final ride = listing.kind == rideKind;
     final startsAt = listing.eventStartsAt;
     final endsAt = listing.eventEndsAt;
     final location = listing.eventLocation;
@@ -700,7 +776,13 @@ class EventSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: showIcons ? CampusSpace.sm : 0,
       children: [
-        if (startsAt != null && endsAt != null)
+        if (ride && startsAt != null)
+          fact(
+            l.rideDepartureValue(time(startsAt)),
+            Icons.schedule_outlined,
+            'ride-departure',
+          )
+        else if (startsAt != null && endsAt != null)
           fact(
             l.eventTimeRange(time(startsAt), time(endsAt)),
             Icons.event_outlined,
@@ -708,10 +790,19 @@ class EventSummary extends StatelessWidget {
           ),
         if (location != null && location.isNotEmpty)
           fact(
-            l.eventLocationValue(location),
+            ride
+                ? l.rideDeparturePlaceValue(location)
+                : l.eventLocationValue(location),
             Icons.place_outlined,
             'event-location-value',
           ),
+        if (listing.rideDestination case final destination? when ride)
+          fact(
+            l.rideDestinationValue(destination),
+            Icons.flag_outlined,
+            'ride-destination-value',
+          ),
+        if (ride) Text(l.rideCostNotice),
         if (remaining != null && (remaining > 0 || showEmptySeats))
           fact(
             eventSeatsText(l, remaining),
@@ -823,7 +914,7 @@ class _EventSeatSectionState extends ConsumerState<EventSeatSection> {
                       revokeListingGroup(
                         ref,
                         seat.listing.id,
-                        ListChatsKind.event,
+                        signupGroupKind(seat.listing.kind),
                       );
                     }
                   },
@@ -996,7 +1087,7 @@ class EventOwnerActions extends ConsumerWidget {
       key: const Key('event-edit'),
       onPressed: () => context.push('/event/${item.id}/edit'),
       icon: const Icon(Icons.edit_outlined),
-      label: Text(l.eventEdit),
+      label: Text(item.kind == rideKind ? l.rideEdit : l.eventEdit),
     );
   }
 }
