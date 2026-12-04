@@ -1,0 +1,193 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/release/**
+      - .github/workflows/release.yml
+      - app/android/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Build and verify signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: ${{ github.ref_type == 'tag' && 'release' || 'release-smoke' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ $TAG =~ ^v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]
+          [[ $TAG != v0.0.0 ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - run: flutter pub get --enforce-lockfile
+        working-directory: app
+      - name: Sign with an ephemeral test certificate
+        if: github.event_name == 'pull_request'
+        run: |
+          export CAMPUS_ANDROID_KEYSTORE="$RUNNER_TEMP/campus-smoke.p12"
+          export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          export ANDROID_KEY_ALIAS=smoke
+          trap 'rm -f "$CAMPUS_ANDROID_KEYSTORE"' EXIT
+          keytool -genkeypair -storetype PKCS12 -keystore "$CAMPUS_ANDROID_KEYSTORE" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" \
+            -keyalg RSA -dname CN=CampusSmoke -validity 7
+          fingerprint=$(keytool -exportcert -keystore "$CAMPUS_ANDROID_KEYSTORE" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" |
+            sha256sum | cut -d ' ' -f1)
+          .github/release/android.sh 0.1.0 "$fingerprint"
+      - name: Sign with the release certificate
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          umask 077
+          export CAMPUS_ANDROID_KEYSTORE="$RUNNER_TEMP/campus-release.p12"
+          trap 'rm -f "$CAMPUS_ANDROID_KEYSTORE"' EXIT
+          printf '%s' "${ANDROID_KEYSTORE_BASE64:?Missing release keystore}" |
+            base64 --decode > "$CAMPUS_ANDROID_KEYSTORE"
+          unset ANDROID_KEYSTORE_BASE64
+          .github/release/android.sh "${TAG#v}" \
+            cbb1bee3c2c4b16dfcf4165bea17c1cb1abe2c1a34a9799efa1e8c46e8c471cd
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: signed-apk
+          path: app/build/release/campus.apk
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed-apk
+          path: release
+      - name: Publish APK and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release.json"; then
+            if jq -e '.assets | any(.name == "campus.apk")' "$RUNNER_TEMP/release.json"; then
+              echo "APK is already attached to $TAG"
+            else
+              gh release upload "$TAG" release/campus.apk
+            fi
+            if jq -e '.isDraft' "$RUNNER_TEMP/release.json"; then
+              gh release edit "$TAG" --draft=false
+            fi
+            exit
+          fi
+          previous=$(git tag --merged HEAD --sort=-version:refname |
+            awk -v tag="$TAG" '$0 != tag && /^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found=1 }')
+          range=HEAD
+          if [[ -n $previous ]]; then range="$previous..HEAD"; fi
+          git log "$range" --format=%s |
+            awk '/^[a-z]+(\([^)]*\))?!?: / {print "- " $0}' > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" release/campus.apk
+
+  desktop:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/desktop-build.yml
+
+  attach-desktop:
+    name: Attach available desktop packages
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.desktop.result != 'skipped' }}
+    needs: [publish, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: packages
+          merge-multiple: true
+      - name: Attach packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          for asset in packages/*; do
+            gh release upload "$TAG" "$asset" --clobber
+          done
+
+  attach-web:
+    name: Attach the web bundle from tag CI
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download tag CI's web artifact
+        run: |
+          for attempt in {1..120}; do
+            run=$(gh run list --workflow ci.yml --event push --branch "$TAG" --limit 1 \
+              --json databaseId,status --jq '.[0] | select(. != null)')
+            if [[ -n $run ]]; then
+              id=$(jq -r '.databaseId' <<< "$run")
+              if gh run download "$id" --name campus-web --dir web 2>/dev/null; then
+                tar -czf campus-web.tar.gz -C web .
+                gh release upload "$TAG" campus-web.tar.gz --clobber
+                exit
+              fi
+              if [[ $(jq -r '.status' <<< "$run") == completed ]]; then
+                break
+              fi
+            fi
+            sleep 15
+          done
+          echo "::warning::Tag CI did not provide a web artifact"

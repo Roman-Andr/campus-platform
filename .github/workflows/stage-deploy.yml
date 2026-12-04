@@ -1,0 +1,43 @@
+name: Stage deployment
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/stage-deploy.yml
+      - infra/stage/**
+      - infra/caddy/**
+      - infra/compose.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify deployment and download
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the release poller and rollback
+        run: |
+          sudo apt-get install -y qrencode
+          python3 infra/stage/test_stage.py
+      - name: Check the Compose overlay
+        working-directory: infra
+        run: |
+          docker compose --env-file .env.example -f compose.yaml \
+            -f stage/compose.stage.yaml.example config --format=json |
+            jq -e '.services.caddy.ports |
+              length == 1 and .[0].host_ip == "127.0.0.1" and .[0].target == 80'
+      - name: Serve the download page with Caddy
+        run: |
+          work=$(mktemp -d)
+          python3 infra/stage/render-download.py Roman-Andr/campus-platform /dev/null "$work"
+          cp infra/caddy/download.caddy "$work/"
+          printf ':8080 {\nimport download.caddy\n}\n' > "$work/Caddyfile"
+          docker run --rm -d --name campus-download-fixture -p 127.0.0.1:18888:8080 \
+            -v "$work:/etc/caddy:ro" -v "$work:/srv/download:ro" caddy:2.11.9-alpine
+          trap 'docker rm -f campus-download-fixture' EXIT
+          curl -fsS --retry 3 --retry-connrefused -D "$work/headers" \
+            http://127.0.0.1:18888/download > "$work/response"
+          grep -qi '^cache-control: no-cache' "$work/headers"
+          grep -q 'releases/latest' "$work/response"

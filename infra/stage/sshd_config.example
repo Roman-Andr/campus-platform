@@ -1,0 +1,14 @@
+# Set globally, before Match sections.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+Match User campus-tunnel
+    AuthenticationMethods publickey
+    AllowTcpForwarding remote
+    PermitListen 127.0.0.1:18880
+    AllowAgentForwarding no
+    AllowStreamLocalForwarding no
+    X11Forwarding no
+    PermitTunnel no
+    PermitTTY no
+    MaxSessions 0

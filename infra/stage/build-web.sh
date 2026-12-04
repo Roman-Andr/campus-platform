@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+snapshot=$1
+version=$2
+build_number=$3
+
+(
+  cd "$snapshot/app"
+  defines=(
+    "--dart-define=CAMPUS_API_URL=${STAGE_WEB_ORIGIN:?}"
+    "--dart-define=CAMPUS_REALTIME_URL=${STAGE_REALTIME_URL:?}"
+    "--dart-define=CAMPUS_DOMAIN=${STAGE_DOMAIN:?}"
+  )
+  if [[ -n ${STAGE_TELEGRAM_BOT_USERNAME:-} ]]; then
+    defines+=("--dart-define=CAMPUS_TELEGRAM_BOT_USERNAME=$STAGE_TELEGRAM_BOT_USERNAME")
+  fi
+  if [[ -n ${STAGE_TELEGRAM_APP_NAME:-} ]]; then
+    defines+=("--dart-define=CAMPUS_TELEGRAM_APP_NAME=$STAGE_TELEGRAM_APP_NAME")
+  fi
+  flutter pub get --enforce-lockfile
+  tool/build_web.sh --no-pub --build-name "$version" --build-number "$build_number" "${defines[@]}"
+)
+(
+  cd "$snapshot/admin"
+  npm ci
+  npm run build
+)
+mkdir -p "$snapshot/infra/web"
+mv "$snapshot/app/build/web" "$snapshot/infra/web/student"
+mv "$snapshot/admin/dist" "$snapshot/infra/web/admin"

@@ -1,0 +1,8 @@
+@campus_download path /download /download/
+handle @campus_download {
+	root * /srv/download
+	header Cache-Control "no-cache"
+	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'"
+	rewrite * /index.html
+	file_server
+}
