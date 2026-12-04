@@ -66,12 +66,16 @@ function getCode(page) {
   return page.getByRole('button', { name: 'Get code', exact: true });
 }
 
-function apiResponse(page, path, method = 'POST') {
-  return page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === path && response.request().method() === method,
-    { timeout },
-  );
+async function apiResponse(page, path, method = 'POST') {
+  try {
+    return await page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === path && response.request().method() === method,
+      { timeout },
+    );
+  } catch (error) {
+    throw new Error(`No ${method} ${path} response`, { cause: error });
+  }
 }
 
 async function enter(page, value) {
@@ -118,15 +122,23 @@ async function signIn(page, context, data) {
   await enableSemantics(page);
   await expect(getCode(page)).toBeEnabled({ timeout });
   await enter(page, data.email);
-  const delivery = apiResponse(page, '/api/v1/auth/sign-in-codes');
-  await getCode(page).click({ force: true });
-  assert.equal((await delivery).status(), 202);
+  const [delivery] = await Promise.all([
+    apiResponse(page, '/api/v1/auth/sign-in-codes'),
+    getCode(page).click({ force: true }),
+  ]);
+  assert.equal(delivery.status(), 202);
 
   const code = fixture('mail', data.email);
   await expect(semanticsText(page, 'Code from the e-mail')).toBeVisible({ timeout });
-  const signedIn = apiResponse(page, '/api/v1/auth/web/sign-in');
-  await enter(page, code);
-  const response = await signedIn;
+  assert.match(code, /^\d{6}$/, 'Fixture did not return a six-digit code');
+  // The code screen autofocuses its editor. Fill Flutter's actual browser
+  // input so the framework receives the six digits as one input event.
+  const editor = page.locator('input.flt-text-editing:focus');
+  await editor.waitFor({ state: 'attached', timeout });
+  const [response] = await Promise.all([
+    apiResponse(page, '/api/v1/auth/web/sign-in'),
+    editor.fill(code, { timeout }),
+  ]);
   await response.finished();
   const [cookie] = await cookies(context);
   assert.ok(cookie?.httpOnly && cookie.secure);
@@ -155,9 +167,10 @@ async function runSession(browser, persistent) {
     const feed = (url) => url.pathname === feedPath;
     await page.route(feed, (route) => route.abort('internetdisconnected'));
     await openRoute(page, '/');
-    const refresh = apiResponse(page, '/api/v1/auth/web/refresh');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    const response = await refresh;
+    const [response] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/refresh'),
+      page.reload({ waitUntil: 'domcontentloaded' }),
+    ]);
     await response.finished();
     await enableSemantics(page);
     const [rotated] = await cookies(context);
@@ -169,9 +182,11 @@ async function runSession(browser, persistent) {
       await expect(semanticsText(page, /Can't reach the server/)).toBeVisible({ timeout });
       await expect(listing).toHaveCount(0);
       await page.unroute(feed);
-      const retry = apiResponse(page, feedPath, 'GET');
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      assert.equal((await retry).status(), 200);
+      const [retry] = await Promise.all([
+        apiResponse(page, feedPath, 'GET'),
+        page.reload({ waitUntil: 'domcontentloaded' }),
+      ]);
+      assert.equal(retry.status(), 200);
       await enableSemantics(page);
       await expect(listing).toBeVisible({ timeout });
     }
@@ -179,9 +194,11 @@ async function runSession(browser, persistent) {
     await openRoute(page, '/settings');
     const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
     await signOut.waitFor({ timeout });
-    const signedOut = apiResponse(page, '/api/v1/auth/web/sign-out');
-    await signOut.click({ force: true });
-    assert.equal((await signedOut).status(), 204);
+    const [signedOut] = await Promise.all([
+      apiResponse(page, '/api/v1/auth/web/sign-out'),
+      signOut.click({ force: true }),
+    ]);
+    assert.equal(signedOut.status(), 204);
     await expect(getCode(page)).toBeEnabled({ timeout });
     assert.equal((await cookies(context)).length, 0);
 
