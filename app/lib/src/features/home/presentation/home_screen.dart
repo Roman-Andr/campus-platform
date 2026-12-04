@@ -323,7 +323,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (scopedQuery != null) {
                 final results = campusSearchProvider(scopedQuery);
                 try {
-                  await ref.refresh(results.future);
+                  ref.invalidate(results);
+                  await ref.read(results.future);
                 } on Object {
                   // The results view renders the error and retry action.
                 }
