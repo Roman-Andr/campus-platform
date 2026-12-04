@@ -500,8 +500,7 @@ void main() {
       expect(keys.single, isNotEmpty);
     });
 
-    testWidgets('a device without a camera explains why scanning is not '
-        'available', (tester) async {
+    testWidgets('a scan link opens numeric entry on desktop', (tester) async {
       english(tester);
       final server = loanQrServer(
         serverNow: () => DateTime.utc(2027, 1, 15, 12),
@@ -519,10 +518,8 @@ void main() {
         qrScanPath(qrListingId, qrInteractionId, action: QrAction.loanHandover),
       );
 
-      expect(
-        find.text('Camera scanning is not available on this device.'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('confirmation-code-input')), findsOneWidget);
+      expect(find.text('Scan with camera'), findsNothing);
     });
   });
 }
