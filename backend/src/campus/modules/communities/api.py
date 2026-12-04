@@ -1,0 +1,723 @@
+"""Community pages, editorial actions and the panel's staff operations."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import case, select
+from sqlalchemy.dialects.postgresql import insert
+
+from campus.core import clock
+from campus.core.audit import record_action
+from campus.core.config import Settings
+from campus.core.web import DbSession, Instant, ProblemError, api_router
+from campus.core.web.problems import NOT_FOUND
+from campus.modules.communities.media import (
+    attach_cover,
+    expire_media,
+    photos,
+    set_post_photos,
+)
+from campus.modules.communities.service import (
+    assign_editor,
+    can_edit,
+    get_page,
+    get_post,
+    has_role,
+    lock_candidate,
+    own_area,
+    remove_club,
+    remove_editor,
+    require_club,
+    require_post_editor,
+    set_owner,
+)
+from campus.modules.files import File, PhotoOutput
+from campus.modules.identity import (
+    FORBIDDEN,
+    Permissions,
+    ProfiledUser,
+    Role,
+    User,
+    require_roles,
+)
+from campus.modules.listings import ListingStatus, locked
+from campus.modules.publications import (
+    CONFLICT,
+    Page,
+    PageEditor,
+    PageKind,
+    PostHideSource,
+    PostStatus,
+    PublicationVersion,
+)
+from campus.modules.publications import Publication as Post
+from campus.modules.university import Dormitory, Faculty
+
+router = api_router(prefix="/community-pages", tags=["Community pages"])
+admin_router = api_router(prefix="/community-pages", tags=["Panel community pages"])
+
+
+def request_settings(request: Request) -> Settings:
+    return request.app.state.settings  # type: ignore[no-any-return]
+
+
+CommunitySettings = Annotated[Settings, Depends(request_settings)]
+ListLimit = Annotated[int, Query(ge=1, le=100)]
+
+
+class CommunityPageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    description: str = ""
+    cover_id: UUID | None = None
+
+
+class AreaPageInput(CommunityPageInput):
+    kind: PageKind
+    area_id: UUID
+
+
+class CommunityPageOutput(BaseModel):
+    id: UUID
+    kind: PageKind
+    name: str
+    description: str
+    area_id: UUID | None
+    owner_id: UUID | None
+    transfer_to_id: UUID | None
+    frozen: bool
+    can_publish: bool
+    can_temporarily_hide: bool
+    cover: PhotoOutput | None
+
+
+class EditorOutput(BaseModel):
+    id: UUID
+    name: str
+    assigned_at: Instant
+
+
+class EditorList(BaseModel):
+    items: list[EditorOutput]
+
+
+class CommunityPageList(BaseModel):
+    items: list[CommunityPageOutput]
+
+
+class MemberInput(BaseModel):
+    user_id: UUID
+
+
+class PagePostInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body: str
+    photo_ids: list[UUID] = Field(default_factory=list)
+    pinned_until: Instant | None = None
+    closed: bool = False
+
+
+class PagePostOutput(BaseModel):
+    id: UUID
+    page_id: UUID
+    page_name: str
+    body: str
+    photos: list[PhotoOutput]
+    status: PostStatus
+    hide_source: PostHideSource | None
+    created_at: Instant
+    edited_at: Instant | None
+    pinned_until: Instant | None
+    closed: bool
+    can_edit: bool
+
+
+class PagePostList(BaseModel):
+    items: list[PagePostOutput]
+
+
+class PostRevision(BaseModel):
+    body: str
+    photos: list[PhotoOutput]
+    replaced_at: Instant
+
+
+class PostEvidence(BaseModel):
+    post: PagePostOutput
+    versions: list[PostRevision]
+
+
+class ClubTagInput(BaseModel):
+    listing_id: UUID
+    tagged: bool = True
+
+
+def clean(value: str, limit: int, *, required: bool = False) -> str:
+    value = value.strip()
+    if (required and not value) or len(value) > limit or "\x00" in value:
+        raise ProblemError(CONFLICT)
+    return value
+
+
+async def page_output(
+    session: DbSession,
+    page: Page,
+    actor: Permissions,
+    settings: Settings,
+) -> CommunityPageOutput:
+    file_id = await session.scalar(select(File.id).where(File.page_id == page.id))
+    covers = await photos(session, [file_id] if file_id else [], settings)
+    return CommunityPageOutput(
+        id=page.id,
+        kind=PageKind(page.kind),
+        name=page.name,
+        description=page.description,
+        area_id=page.dormitory_id or page.faculty_id,
+        owner_id=page.owner_id,
+        transfer_to_id=page.transfer_to_id
+        if actor.user_id in (page.owner_id, page.transfer_to_id)
+        else None,
+        frozen=page.frozen,
+        can_publish=not page.frozen and await can_edit(session, page, actor),
+        can_temporarily_hide=own_area(page, actor),
+        cover=covers[0] if covers else None,
+    )
+
+
+async def post_output(  # noqa: PLR0913 - output context
+    session: DbSession,
+    page: Page,
+    post: Post,
+    actor: Permissions,
+    settings: Settings,
+    *,
+    editor: bool,
+) -> PagePostOutput:
+    return PagePostOutput(
+        id=post.id,
+        page_id=page.id,
+        page_name=page.name,
+        body=post.body or "",
+        photos=await photos(session, post.photo_ids, settings),
+        status=PostStatus(post.status),
+        hide_source=PostHideSource(post.hide_source) if post.hide_source else None,
+        created_at=post.created_at,
+        edited_at=post.edited_at,
+        pinned_until=post.pinned_until
+        if post.pinned_until and post.pinned_until > clock.now()
+        else None,
+        closed=post.closed,
+        can_edit=editor or post.author_id == actor.user_id,
+    )
+
+
+@router.get("")
+@admin_router.get("", operation_id="admin_list_community_pages")
+async def list_community_pages(  # noqa: PLR0913, PLR0917 - list controls
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    after: UUID | None = None,
+    limit: ListLimit = 50,
+    editable_clubs: bool = False,
+) -> CommunityPageList:
+    query = select(Page).where(
+        Page.kind != PageKind.PERSONAL, Page.deleted_at.is_(None)
+    )
+    if editable_clubs:
+        memberships = select(PageEditor.page_id).where(
+            PageEditor.user_id == actor.user_id
+        )
+        query = query.where(
+            Page.kind == PageKind.CLUB,
+            ~Page.frozen,
+            (Page.owner_id == actor.user_id) | Page.id.in_(memberships),
+        )
+    if after is not None:
+        query = query.where(Page.id > after)
+    pages = await session.scalars(query.order_by(Page.id).limit(limit))
+    return CommunityPageList(
+        items=[await page_output(session, page, actor, settings) for page in pages]
+    )
+
+
+@router.get("/{page_id}")
+async def get_community_page(
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+) -> CommunityPageOutput:
+    return await page_output(session, await get_page(session, page_id), actor, settings)
+
+
+@router.post("/clubs", status_code=201)
+async def create_club(
+    data: CommunityPageInput,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    _profile: ProfiledUser,
+) -> CommunityPageOutput:
+    if actor.account_type != "student":
+        raise ProblemError(FORBIDDEN)
+    await lock_candidate(session, actor.user_id)
+    page = Page(
+        kind=PageKind.CLUB,
+        owner_id=actor.user_id,
+        name=clean(data.name, settings.listing_title_max_length, required=True),
+        description=clean(data.description, settings.listing_description_max_length),
+    )
+    session.add(page)
+    await session.flush()
+    if data.cover_id is not None:
+        await attach_cover(session, page, actor.user_id, data.cover_id)
+    return await page_output(session, page, actor, settings)
+
+
+@admin_router.post(
+    "/areas", status_code=201, dependencies=[Depends(require_roles(Role.ADMINISTRATOR))]
+)
+async def create_area_community_page(
+    data: AreaPageInput,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+) -> CommunityPageOutput:
+    if data.kind not in (PageKind.DORMITORY, PageKind.FACULTY):
+        raise ProblemError(CONFLICT)
+    model = Dormitory if data.kind == PageKind.DORMITORY else Faculty
+    if (
+        await session.get(
+            model, data.area_id, with_for_update={"read": True, "key_share": True}
+        )
+        is None
+    ):
+        raise ProblemError(NOT_FOUND)
+    page_id = await session.scalar(
+        insert(Page)
+        .values(
+            kind=data.kind,
+            dormitory_id=data.area_id if data.kind == PageKind.DORMITORY else None,
+            faculty_id=data.area_id if data.kind == PageKind.FACULTY else None,
+            name=clean(data.name, settings.listing_title_max_length, required=True),
+            description=clean(
+                data.description, settings.listing_description_max_length
+            ),
+        )
+        .on_conflict_do_nothing()
+        .returning(Page.id)
+    )
+    if page_id is None:
+        raise ProblemError(CONFLICT)
+    page = await session.get_one(Page, page_id)
+    if data.cover_id is not None:
+        await attach_cover(session, page, actor.user_id, data.cover_id)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.page.create",
+        object_type="community_page",
+        object_id=page.id,
+    )
+    return await page_output(session, page, actor, settings)
+
+
+@router.get("/{page_id}/editors")
+@admin_router.get("/{page_id}/editors", operation_id="admin_list_club_editors")
+async def list_club_editors(
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> EditorList:
+    page = await get_page(session, page_id)
+    require_club(page)
+    if page.owner_id != actor.user_id and not (
+        has_role(actor, Role.ADMINISTRATOR) or has_role(actor, Role.MODERATOR)
+    ):
+        raise ProblemError(FORBIDDEN)
+    rows = await session.execute(
+        select(User.id, User.first_name, User.last_name, PageEditor.assigned_at)
+        .join(PageEditor, PageEditor.user_id == User.id)
+        .where(PageEditor.page_id == page_id)
+        .order_by(PageEditor.assigned_at, User.id)
+    )
+    return EditorList(
+        items=[
+            EditorOutput(
+                id=user_id,
+                name=" ".join(part for part in (first, last) if part),
+                assigned_at=assigned,
+            )
+            for user_id, first, last, assigned in rows
+        ]
+    )
+
+
+@router.post("/{page_id}/editors", status_code=204)
+async def add_club_editor(
+    page_id: UUID,
+    data: MemberInput,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+) -> None:
+    await lock_candidate(session, data.user_id)
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if page.owner_id != actor.user_id:
+        raise ProblemError(FORBIDDEN)
+    await assign_editor(session, page, data.user_id, settings)
+
+
+@router.delete("/{page_id}/editors/{user_id}", status_code=204)
+async def delete_club_editor(
+    page_id: UUID,
+    user_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if page.owner_id != actor.user_id:
+        raise ProblemError(FORBIDDEN)
+    await remove_editor(session, page, user_id)
+
+
+@admin_router.delete("/{page_id}/editors/{user_id}", status_code=204)
+async def staff_remove_club_editor(
+    page_id: UUID,
+    user_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    await remove_editor(session, page, user_id)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.editor.remove",
+        object_type="community_page",
+        object_id=page.id,
+        participant_ids=[user_id],
+    )
+
+
+@router.put("/{page_id}/transfer", status_code=204)
+async def offer_club_transfer(
+    page_id: UUID,
+    data: MemberInput,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    await lock_candidate(session, data.user_id)
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if page.owner_id != actor.user_id:
+        raise ProblemError(FORBIDDEN)
+    if page.owner_id == data.user_id:
+        raise ProblemError(CONFLICT)
+    page.transfer_to_id = data.user_id
+
+
+@router.delete("/{page_id}/transfer", status_code=204)
+async def cancel_club_transfer(
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if actor.user_id not in (page.owner_id, page.transfer_to_id):
+        raise ProblemError(FORBIDDEN)
+    page.transfer_to_id = None
+
+
+@router.post("/{page_id}/transfer/accept", status_code=204)
+async def accept_club_transfer(
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    await lock_candidate(session, actor.user_id)
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if actor.user_id != page.transfer_to_id:
+        raise ProblemError(FORBIDDEN)
+    await set_owner(session, page, actor.user_id, actor.user_id)
+
+
+@admin_router.put("/{page_id}/transfer", status_code=204)
+async def force_club_transfer(
+    page_id: UUID,
+    data: MemberInput,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    await lock_candidate(session, data.user_id)
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    await set_owner(session, page, data.user_id, actor.user_id)
+
+
+@router.delete("/{page_id}", status_code=204)
+@admin_router.delete("/{page_id}", status_code=204, operation_id="admin_delete_club")
+async def delete_club(
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if page.owner_id != actor.user_id and not has_role(actor, Role.ADMINISTRATOR):
+        raise ProblemError(FORBIDDEN)
+    await remove_club(session, page)
+    cover = await session.scalar(
+        select(File).where(File.page_id == page_id).with_for_update()
+    )
+    if cover is not None:
+        await expire_media(session, cover)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.club.delete",
+        object_type="community_page",
+        object_id=page.id,
+    )
+
+
+@router.get("/{page_id}/posts")
+async def list_page_posts(  # noqa: PLR0913, PLR0917 - request context and pagination
+    page_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    response: Response,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: ListLimit = 30,
+) -> PagePostList:
+    response.headers["Cache-Control"] = "private, no-store"
+    page = await get_page(session, page_id)
+    editor = await can_edit(session, page, actor)
+    visible = (Post.status == PostStatus.PUBLISHED) | (
+        (Post.status == PostStatus.HIDDEN) & (Post.author_id == actor.user_id)
+    )
+    posts = await session.scalars(
+        select(Post)
+        .where(Post.page_id == page.id, visible)
+        .order_by(
+            case((Post.pinned_until > clock.now(), 1), else_=0).desc(),
+            Post.created_at.desc(),
+            Post.id.desc(),
+        )
+        .offset(offset)
+        .limit(limit)
+    )
+    return PagePostList(
+        items=[
+            await post_output(session, page, post, actor, settings, editor=editor)
+            for post in posts
+        ]
+    )
+
+
+async def write_post(  # noqa: PLR0913 - write context
+    session: DbSession,
+    post: Post,
+    data: PagePostInput,
+    actor: Permissions,
+    settings: Settings,
+    *,
+    create: bool = False,
+) -> None:
+    body = clean(data.body, settings.listing_description_max_length)
+    if (not body and not data.photo_ids) or (
+        data.pinned_until and data.pinned_until <= clock.now()
+    ):
+        raise ProblemError(CONFLICT)
+    if create:
+        post.body = body
+        session.add(post)
+        await session.flush()
+    elif body != post.body or data.photo_ids != post.photo_ids:
+        session.add(
+            PublicationVersion(
+                publication_id=post.id,
+                body=post.body or "",
+                photo_ids=post.photo_ids,
+            )
+        )
+        post.edited_at = clock.now()
+    post.body = body
+    post.closed = data.closed
+    post.pinned_until = data.pinned_until
+    await set_post_photos(session, post, actor.user_id, data.photo_ids, settings)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.post.publish" if create else "community.post.edit",
+        object_type="publication",
+        object_id=post.id,
+    )
+
+
+@router.post("/{page_id}/posts", status_code=201)
+async def publish_page_post(
+    page_id: UUID,
+    data: PagePostInput,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+) -> PagePostOutput:
+    page = await get_page(session, page_id, lock=True)
+    if page.frozen:
+        raise ProblemError(CONFLICT)
+    if not await can_edit(session, page, actor):
+        raise ProblemError(FORBIDDEN)
+    post = Post(kind="post", page_id=page.id, author_id=actor.user_id)
+    await write_post(session, post, data, actor, settings, create=True)
+    return await post_output(session, page, post, actor, settings, editor=True)
+
+
+async def page_post(
+    session: DbSession, page_id: UUID, post_id: UUID
+) -> tuple[Page, Post]:
+    page = await get_page(session, page_id, lock=True)
+    post = await get_post(session, post_id, lock=True)
+    if post.page_id != page.id:
+        raise ProblemError(NOT_FOUND)
+    return page, post
+
+
+@router.put("/{page_id}/posts/{post_id}")
+async def edit_page_post(  # noqa: PLR0913, PLR0917 - route parameters and context
+    page_id: UUID,
+    post_id: UUID,
+    data: PagePostInput,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+) -> PagePostOutput:
+    page, post = await page_post(session, page_id, post_id)
+    await require_post_editor(session, page, post, actor)
+    if post.status != PostStatus.PUBLISHED:
+        raise ProblemError(CONFLICT)
+    await write_post(session, post, data, actor, settings)
+    return await post_output(session, page, post, actor, settings, editor=True)
+
+
+def mark_deleted(post: Post) -> None:
+    if post.status == PostStatus.DELETED:
+        raise ProblemError(CONFLICT)
+    post.status = PostStatus.DELETED
+    post.hide_source = None
+    post.deleted_at = clock.now()
+    post.pinned_until = None
+    post.moderation_decision_id = None
+
+
+@router.delete("/{page_id}/posts/{post_id}", status_code=204)
+async def delete_page_post(
+    page_id: UUID,
+    post_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    page, post = await page_post(session, page_id, post_id)
+    await require_post_editor(session, page, post, actor)
+    mark_deleted(post)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.post.delete",
+        object_type="publication",
+        object_id=post.id,
+    )
+
+
+@admin_router.get("/posts/{post_id}/evidence")
+async def read_page_post_evidence(
+    post_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    response: Response,
+) -> PostEvidence:
+    response.headers["Cache-Control"] = "private, no-store"
+    post = await get_post(session, post_id)
+    cutoff = clock.now() - settings.publication_retention
+    page = await session.get(Page, post.page_id) if post.page_id else None
+    if page is None or (post.deleted_at and post.deleted_at <= cutoff):
+        raise ProblemError(NOT_FOUND)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.post.evidence",
+        object_type="publication",
+        object_id=post.id,
+    )
+    versions = await session.scalars(
+        select(PublicationVersion)
+        .where(
+            PublicationVersion.publication_id == post.id,
+            PublicationVersion.created_at > cutoff,
+        )
+        .order_by(PublicationVersion.created_at.desc(), PublicationVersion.id.desc())
+    )
+    return PostEvidence(
+        post=await post_output(session, page, post, actor, settings, editor=False),
+        versions=[
+            PostRevision(
+                body=version.body,
+                replaced_at=version.created_at,
+                photos=await photos(session, version.photo_ids, settings),
+            )
+            for version in versions
+        ],
+    )
+
+
+@admin_router.delete("/posts/{post_id}", status_code=204)
+async def moderate_page_post_delete(
+    post_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    post = await get_post(session, post_id, lock=True)
+    mark_deleted(post)
+    await record_action(
+        session,
+        actor_id=actor.user_id,
+        action="community.post.moderate_delete",
+        object_type="publication",
+        object_id=post.id,
+    )
+
+
+@router.put("/{page_id}/listing-tag", status_code=204)
+async def set_club_listing_tag(
+    page_id: UUID,
+    data: ClubTagInput,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    listing = await locked(session, data.listing_id)
+    actor.require_author(listing.author_id)
+    page = await get_page(session, page_id, lock=True)
+    require_club(page)
+    if not data.tagged:
+        if listing.club_page_id == page.id:
+            listing.club_page_id = None
+        return
+    if (
+        page.frozen
+        or listing.kind == "publication"
+        or listing.status == ListingStatus.HIDDEN
+    ):
+        raise ProblemError(CONFLICT)
+    if not await can_edit(session, page, actor):
+        raise ProblemError(FORBIDDEN)
+    listing.club_page_id = page.id

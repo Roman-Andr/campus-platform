@@ -33,8 +33,8 @@ class QuietHoursPatch implements NotificationSettingsPatchQuietHours {
 sealed class NotificationSettingsPatchQuietHours {
   factory NotificationSettingsPatchQuietHours.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches158(json)) "QuietHoursPatch",
-      if (_matches163(json)) "Null",
+      if (_matches165(json)) "QuietHoursPatch",
+      if (_matches170(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -60,21 +60,21 @@ class NotificationSettingsPatchQuietHoursNull
   Object? toJson() => value;
 }
 
-bool _matches158(Object? value) => (_matches159(value));
-bool _matches159(Object? value) =>
+bool _matches165(Object? value) => (_matches166(value));
+bool _matches166(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("enabled") ||
-        _matches160(value["enabled"])) &&
+        _matches167(value["enabled"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("start") ||
-        _matches161(value["start"])) &&
+        _matches168(value["start"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("end") ||
-        _matches162(value["end"])) &&
+        _matches169(value["end"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(const <String>{"enabled", "start", "end"}.contains)) &&
     ((value is Map<String, Object?>));
-bool _matches160(Object? value) => ((value is bool) || (value == null));
-bool _matches161(Object? value) => ((value is String) || (value == null));
-bool _matches162(Object? value) => ((value is String) || (value == null));
-bool _matches163(Object? value) => ((value == null));
+bool _matches167(Object? value) => ((value is bool) || (value == null));
+bool _matches168(Object? value) => ((value is String) || (value == null));
+bool _matches169(Object? value) => ((value is String) || (value == null));
+bool _matches170(Object? value) => ((value == null));

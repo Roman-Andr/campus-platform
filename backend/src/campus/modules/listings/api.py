@@ -179,7 +179,8 @@ from campus.modules.listings.service import (
     waitlist_position,
 )
 from campus.modules.notifications import notify
-from campus.modules.publications import Publication
+from campus.modules.publications import Page as CommunityPage
+from campus.modules.publications import PageKind, Publication
 from campus.modules.university import AccountType, City, Dormitory, Faculty
 
 router = api_router(
@@ -441,6 +442,7 @@ class ListingOutput(BaseModel):
     expires_at: Instant | None
     is_food: bool = False
     category_id: UUID | None
+    club_page_id: UUID | None = None
     direction: SkillDirection | None = Field(
         default=None, description="Direction of a skill listing; null otherwise."
     )
@@ -1582,6 +1584,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
     ] = None,
     category_id: UUID | None = None,
     dormitory_id: UUID | None = None,
+    club_page_id: UUID | None = None,
     q: Annotated[
         str | None,
         Query(
@@ -1614,6 +1617,14 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
         Listing.created_at <= snapshot,
         unblocked_listing(user.id),
     )
+    if club_page_id is not None:
+        query = query.join(
+            CommunityPage, CommunityPage.id == Listing.club_page_id
+        ).where(
+            Listing.club_page_id == club_page_id,
+            CommunityPage.kind == PageKind.CLUB,
+            CommunityPage.deleted_at.is_(None),
+        )
     if area != Visibility.CITY:
         query = query.where(Listing.visibility.in_([area, Visibility.UNIVERSITY]))
     if catalog is ListingCatalog.ITEMS:
@@ -1667,6 +1678,7 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
             q,
             # Preserve existing cursor contexts when no catalog was selected.
             *([catalog] if catalog is not None else []),
+            *([str(club_page_id)] if club_page_id is not None else []),
         ]
     )
     result = await paginate(
@@ -2101,7 +2113,7 @@ async def create_publication(
     )
     session.add(listing)
     await session.flush()
-    session.add(Publication(listing_id=listing.id))
+    session.add(Publication(id=listing.id, listing_id=listing.id))
     record(session, listing, user.id, "published", None)
     return listing
 

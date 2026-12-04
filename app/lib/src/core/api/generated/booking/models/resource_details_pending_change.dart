@@ -42,8 +42,8 @@ class PendingResourceChange implements ResourceDetailsPendingChange {
 sealed class ResourceDetailsPendingChange {
   factory ResourceDetailsPendingChange.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches136(json)) "PendingResourceChange",
-      if (_matches153(json)) "Null",
+      if (_matches143(json)) "PendingResourceChange",
+      if (_matches160(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -68,20 +68,20 @@ class ResourceDetailsPendingChangeNull implements ResourceDetailsPendingChange {
   Object? toJson() => value;
 }
 
-bool _matches136(Object? value) => (_matches137(value));
-bool _matches137(Object? value) =>
+bool _matches143(Object? value) => (_matches144(value));
+bool _matches144(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("effective_at")) &&
     (value is! Map<String, Object?> || value.containsKey("settings")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("effective_at") ||
-        _matches138(value["effective_at"])) &&
+        _matches145(value["effective_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("settings") ||
-        _matches139(value["settings"])) &&
+        _matches146(value["settings"])) &&
     ((value is Map<String, Object?>));
-bool _matches138(Object? value) => ((value is String));
-bool _matches139(Object? value) => (_matches140(value));
-bool _matches140(Object? value) =>
+bool _matches145(Object? value) => ((value is String));
+bool _matches146(Object? value) => (_matches147(value));
+bool _matches147(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("hours")) &&
     (value is! Map<String, Object?> || value.containsKey("slot_minutes")) &&
     (value is! Map<String, Object?> ||
@@ -90,82 +90,82 @@ bool _matches140(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("city_id")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("hours") ||
-        _matches141(value["hours"])) &&
+        _matches148(value["hours"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("slot_minutes") ||
-        _matches142(value["slot_minutes"])) &&
+        _matches149(value["slot_minutes"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("consecutive_limit") ||
-        _matches143(value["consecutive_limit"])) &&
+        _matches150(value["consecutive_limit"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("daily_limit") ||
-        _matches144(value["daily_limit"])) &&
+        _matches151(value["daily_limit"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("city_id") ||
-        _matches145(value["city_id"])) &&
+        _matches152(value["city_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("dormitory_id") ||
-        _matches146(value["dormitory_id"])) &&
+        _matches153(value["dormitory_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("faculty_id") ||
-        _matches147(value["faculty_id"])) &&
+        _matches154(value["faculty_id"])) &&
     ((value is Map<String, Object?>));
-bool _matches141(Object? value) =>
+bool _matches148(Object? value) =>
     (value is! List<Object?> || (value.length <= 1440)) &&
-    (value is! List<Object?> || value.skip(0).every(_matches148)) &&
+    (value is! List<Object?> || value.skip(0).every(_matches155)) &&
     ((value is List<Object?>));
-bool _matches148(Object? value) => (_matches149(value));
-bool _matches149(Object? value) =>
+bool _matches155(Object? value) => (_matches156(value));
+bool _matches156(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("weekday")) &&
     (value is! Map<String, Object?> || value.containsKey("opens")) &&
     (value is! Map<String, Object?> || value.containsKey("closes")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("weekday") ||
-        _matches150(value["weekday"])) &&
+        _matches157(value["weekday"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("opens") ||
-        _matches151(value["opens"])) &&
+        _matches158(value["opens"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("closes") ||
-        _matches152(value["closes"])) &&
+        _matches159(value["closes"])) &&
     ((value is Map<String, Object?>));
-bool _matches150(Object? value) =>
+bool _matches157(Object? value) =>
     (value is! num || (value >= 0.0)) &&
     (value is! num || (value <= 6.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches151(Object? value) =>
+bool _matches158(Object? value) =>
     (value is! num || (value >= 0.0)) &&
     (value is! num || (value < 1440.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches152(Object? value) =>
+bool _matches159(Object? value) =>
     (value is! num || (value > 0.0)) &&
     (value is! num || (value <= 1440.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches142(Object? value) =>
+bool _matches149(Object? value) =>
     (value is! num || (value > 0.0)) &&
     (value is! num || (value <= 1440.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches143(Object? value) =>
+bool _matches150(Object? value) =>
     (value is! num || (value > 0.0)) &&
     (value is! num || (value <= 1440.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches144(Object? value) =>
+bool _matches151(Object? value) =>
     (value is! num || (value > 0.0)) &&
     (value is! num || (value <= 1440.0)) &&
     ((value is num &&
         (value is int ||
             (value.isFinite && value == value.truncateToDouble()))));
-bool _matches145(Object? value) => ((value is String));
-bool _matches146(Object? value) => ((value is String) || (value == null));
-bool _matches147(Object? value) => ((value is String) || (value == null));
-bool _matches153(Object? value) => ((value == null));
+bool _matches152(Object? value) => ((value is String));
+bool _matches153(Object? value) => ((value is String) || (value == null));
+bool _matches154(Object? value) => ((value is String) || (value == null));
+bool _matches160(Object? value) => ((value == null));

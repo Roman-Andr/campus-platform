@@ -6,8 +6,8 @@ import 'skill_format.dart';
 sealed class ListingEditPreferredFormat {
   factory ListingEditPreferredFormat.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches134(json)) "SkillFormat",
-      if (_matches135(json)) "Null",
+      if (_matches141(json)) "SkillFormat",
+      if (_matches142(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -41,8 +41,8 @@ class ListingEditPreferredFormatNull implements ListingEditPreferredFormat {
   Object? toJson() => value;
 }
 
-bool _matches134(Object? value) => (_matches126(value));
-bool _matches126(Object? value) =>
+bool _matches141(Object? value) => (_matches133(value));
+bool _matches133(Object? value) =>
     (const <Object?>["in_person", "online", "any"].contains(value)) &&
     ((value is String));
-bool _matches135(Object? value) => ((value == null));
+bool _matches142(Object? value) => ((value == null));

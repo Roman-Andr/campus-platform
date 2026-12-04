@@ -1,0 +1,255 @@
+"""Community permissions, ownership races and evidence retention on PostgreSQL."""
+
+import asyncio
+from datetime import timedelta
+from typing import Any
+from uuid import UUID
+
+import pytest
+import time_machine
+from sqlalchemy import select
+
+from campus.core import clock
+from campus.core.audit import AuditRecord
+from campus.core.student_status import student_exited
+from campus.modules.communities.media import purge_publications
+from campus.modules.identity import Role, User
+from campus.modules.publications import Publication, PublicationVersion
+from tests.test_complaints import call, complain, decide, reason
+from tests.test_disputes import administrator, grant, moderator, new_student
+from tests.test_identity import Auth
+from tests.test_listings import auth, borrower, owner, places, staff
+from tests.test_profile import Account, Places
+from tests.test_qr import user_id
+
+__all__ = [
+    "administrator",
+    "auth",
+    "borrower",
+    "moderator",
+    "owner",
+    "places",
+    "reason",
+    "staff",
+]
+
+PAGES = "/api/v1/community-pages"
+PANEL = "/api/v1/admin/community-pages"
+POST = {"body": "Club news"}
+
+
+async def club(account: Account) -> str:
+    result = await call(account, "POST", f"{PAGES}/clubs", {"name": "Robotics"})
+    assert result.status_code == 201, result.text
+    return str(result.json()["id"])
+
+
+async def member(account: Account, page: str, target: Account, operation: str) -> int:
+    target_id = user_id(target)
+    transfer = operation == "transfer"
+    result = await call(
+        account,
+        "PUT" if transfer else "POST",
+        f"{PAGES}/{page}/{operation}",
+        {"user_id": str(target_id)},
+    )
+    return result.status_code
+
+
+async def post(account: Account, page: str) -> dict[str, Any]:
+    result = await call(account, "POST", f"{PAGES}/{page}/posts", POST)
+    assert result.status_code == 201, result.text
+    return dict(result.json())
+
+
+async def test_club_permissions_and_retention(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    staff: Account,
+    moderator: Account,
+) -> None:
+    assert (
+        await call(staff, "POST", f"{PAGES}/clubs", {"name": "Staff club"})
+    ).status_code == 403
+    page = await club(owner)
+    assert (
+        await call(borrower, "POST", f"{PAGES}/{page}/posts", POST)
+    ).status_code == 403
+    assert (
+        await call(moderator, "POST", f"{PAGES}/{page}/posts", POST)
+    ).status_code == 403
+    assert await member(owner, page, borrower, "editors") == 204
+    assert await member(borrower, page, owner, "editors") == 403
+    item = await post(borrower, page)
+    assert item["page_name"] == "Robotics"
+    assert "author_id" not in item
+    path = f"{PAGES}/{page}/posts/{item['id']}"
+    assert (await call(staff, "PUT", path, POST)).status_code == 403
+    assert (await call(staff, "DELETE", path)).status_code == 403
+    assert (
+        await call(owner, "PUT", path, {"body": "Update", "closed": True})
+    ).status_code == 200
+
+    evidence = await call(moderator, "GET", f"{PANEL}/posts/{item['id']}/evidence")
+    assert evidence.status_code == 200, evidence.text
+    assert evidence.json()["versions"][0]["body"] == POST["body"]
+    async with auth.app.state.session_factory() as db:
+        audit = await db.scalar(
+            select(AuditRecord).where(
+                AuditRecord.object_id == UUID(item["id"]),
+                AuditRecord.action == "community.post.publish",
+            )
+        )
+        assert audit is not None
+        assert audit.actor_id == user_id(borrower)
+
+    assert (
+        await call(owner, "DELETE", f"{PAGES}/{page}/editors/{user_id(borrower)}")
+    ).status_code == 204
+    assert (await call(borrower, "DELETE", path)).status_code == 204
+    assert (await call(owner, "PUT", path, POST)).status_code == 409
+    assert (await call(owner, "DELETE", path)).status_code == 409
+    assert (await call(borrower, "DELETE", f"{PAGES}/{page}")).status_code == 403
+    assert (await call(moderator, "DELETE", f"{PANEL}/{page}")).status_code == 403
+
+    retention = auth.settings.publication_retention
+    with time_machine.travel(
+        clock.now() + retention - timedelta(minutes=1), tick=False
+    ):
+        async with auth.app.state.session_factory.begin() as db:
+            assert await purge_publications(db, auth.settings) == 0
+    with time_machine.travel(
+        clock.now() + retention + timedelta(minutes=1), tick=False
+    ):
+        async with auth.app.state.session_factory.begin() as db:
+            assert await purge_publications(db, auth.settings) == 1
+            assert await db.get(Publication, UUID(item["id"])) is None
+            assert (
+                await db.scalar(
+                    select(PublicationVersion.id).where(
+                        PublicationVersion.publication_id == UUID(item["id"])
+                    )
+                )
+                is None
+            )
+
+
+async def test_club_editor_limit_and_accepted_transfer(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    places: Places,
+) -> None:
+    auth.app.state.settings = auth.settings.model_copy(
+        update={"club_coeditor_limit": 1}
+    )
+    other = await new_student(auth, places, 44)
+    page = await club(owner)
+    statuses = await asyncio.gather(
+        member(owner, page, borrower, "editors"),
+        member(owner, page, other, "editors"),
+    )
+    assert sorted(statuses) == [204, 409]
+    assert await member(owner, page, borrower, "transfer") == 204
+    accept = f"{PAGES}/{page}/transfer/accept"
+    assert (await call(other, "POST", accept)).status_code == 403
+    pending = await call(owner, "GET", f"{PAGES}/{page}")
+    assert pending.json()["owner_id"] == str(user_id(owner))
+    responses = await asyncio.gather(
+        call(borrower, "POST", accept), call(borrower, "POST", accept)
+    )
+    assert sorted(response.status_code for response in responses) == [204, 403]
+    accepted = await call(borrower, "GET", f"{PAGES}/{page}")
+    assert accepted.json()["owner_id"] == str(user_id(borrower))
+    assert accepted.json()["transfer_to_id"] is None
+
+
+async def test_successor_freeze_and_forced_transfer(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    moderator: Account,
+    places: Places,
+) -> None:
+    other = await new_student(auth, places, 45)
+    page = await club(owner)
+    empty = await club(owner)
+    assert await member(owner, page, borrower, "editors") == 204
+    assert await member(owner, page, other, "editors") == 204
+    owner_id = user_id(owner)
+    async with auth.app.state.session_factory.begin() as db:
+        user = await db.get_one(User, owner_id, with_for_update=True)
+        user.account_type = "alumni"
+        await student_exited(db, owner_id)
+    successor = await call(borrower, "GET", f"{PAGES}/{page}")
+    assert successor.json()["owner_id"] == str(user_id(borrower))
+    frozen = await call(other, "GET", f"{PAGES}/{empty}")
+    assert frozen.json()["frozen"]
+    assert frozen.json()["owner_id"] is None
+    assert (
+        await call(other, "POST", f"{PAGES}/{empty}/posts", POST)
+    ).status_code == 409
+    force = await call(
+        moderator, "PUT", f"{PANEL}/{empty}/transfer", {"user_id": str(user_id(other))}
+    )
+    assert force.status_code == 204, force.text
+    await post(other, empty)
+
+
+@pytest.mark.parametrize("kind", ["dormitory", "faculty"])
+async def test_area_page_role_and_scope(  # noqa: PLR0913, PLR0917 - role fixtures
+    administrator: Account,
+    moderator: Account,
+    borrower: Account,
+    owner: Account,
+    places: Places,
+    kind: str,
+) -> None:
+    area_id = places.dubki if kind == "dormitory" else places.economics
+    data = {"name": "Official notices", "kind": kind, "area_id": str(area_id)}
+    assert (await call(moderator, "POST", f"{PANEL}/areas", data)).status_code == 403
+    response = await call(administrator, "POST", f"{PANEL}/areas", data)
+    assert response.status_code == 201, response.text
+    page = response.json()["id"]
+    assert (
+        await call(administrator, "POST", f"{PANEL}/areas", data)
+    ).status_code == 409
+    assert (await call(owner, "POST", f"{PAGES}/{page}/posts", POST)).status_code == 403
+    if kind == "dormitory":
+        await grant(owner, Role.HEADMAN, places)
+        assert (await post(owner, page))["page_name"] == "Official notices"
+    assert (
+        await call(borrower, "POST", f"{PAGES}/{page}/posts", POST)
+    ).status_code == 403
+    assert (await post(administrator, page))["page_name"] == "Official notices"
+
+
+async def test_reports_hide_and_restore_page_posts(
+    auth: Auth,
+    owner: Account,
+    borrower: Account,
+    moderator: Account,
+    reason: str,
+) -> None:
+    auth.app.state.settings = auth.settings.model_copy(
+        update={"complaint_hide_threshold": 0.25}
+    )
+    page = await club(owner)
+    item = await post(owner, page)
+    reported = await complain(borrower, "publication", item["id"], reason)
+    assert reported.status_code == 201, reported.text
+    public = await call(borrower, "GET", f"{PAGES}/{page}/posts")
+    assert public.json()["items"] == []
+    hidden = await call(owner, "GET", f"{PAGES}/{page}/posts")
+    assert hidden.json()["items"][0]["hide_source"] == "automatic"
+    case = await call(
+        moderator, "GET", f"/api/v1/admin/complaint-cases/{reported.json()['case_id']}"
+    )
+    assert case.status_code == 200, case.text
+    result = await decide(
+        moderator, reported.json()["case_id"], "dismiss", case.json()["version"]
+    )
+    assert result.status_code == 200, result.text
+    restored = await call(borrower, "GET", f"{PAGES}/{page}/posts")
+    assert restored.json()["items"][0]["status"] == "published"

@@ -11,6 +11,7 @@ from campus.core import clock
 from campus.core.audit import AuditRecord, record_action
 from campus.core.config import Settings
 from campus.core.i18n import N_
+from campus.core.student_status import student_exited
 from campus.core.web import ProblemError, ProblemType
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.identity import (
@@ -159,6 +160,8 @@ async def block_account(  # noqa: PLR0913 - sanction context
         ends_at=ends_at,
     )
     session.add(block)
+    if ends_at is None:
+        await student_exited(session, user_id)
     listings = await affected_listings(session, user_id)
     await lock_listing_point_payers(session, listings)
     for listing in listings:

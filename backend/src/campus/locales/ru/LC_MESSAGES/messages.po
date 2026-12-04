@@ -1213,6 +1213,9 @@ msgstr "Дедлайн сбора должен быть в будущем и н�
 msgid "The collection of the purchase ends soon."
 msgstr "Сбор закупки скоро завершится."
 
+msgid "The community action conflicts with its current state."
+msgstr "Действие недоступно в текущем состоянии сообщества."
+
 msgid "The complaint reason code is already used"
 msgstr "Код причины жалобы уже используется"
 

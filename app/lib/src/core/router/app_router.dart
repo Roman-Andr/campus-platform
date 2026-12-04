@@ -24,6 +24,7 @@ import '../../features/calendar/presentation/calendar_subscription_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/chat/presentation/chat_search_screen.dart';
 import '../../features/chat/presentation/chats_screen.dart';
+import '../../features/communities/community_screens.dart';
 import '../../features/complaints/presentation/complaints_screen.dart';
 import '../../features/consents/presentation/consents_screen.dart';
 import '../../features/data_exports/presentation/data_exports_screen.dart';
@@ -388,6 +389,17 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.notifications,
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: communityPath,
+        builder: (context, state) => const CommunitiesScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) =>
+                CommunityScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.userProfilePath,

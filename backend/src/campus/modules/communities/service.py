@@ -1,0 +1,198 @@
+"""Page permissions and ownership. All membership writes lock the page row."""
+
+from uuid import UUID
+
+from sqlalchemy import delete, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from campus.core import clock
+from campus.core.audit import record_action
+from campus.core.config import Settings
+from campus.core.student_status import on_student_exit
+from campus.core.web import ProblemError
+from campus.core.web.problems import NOT_FOUND
+from campus.modules.identity import (
+    FORBIDDEN,
+    AccountBlock,
+    PermissionContext,
+    Role,
+    User,
+)
+from campus.modules.publications import CONFLICT, Page, PageEditor, PageKind, PostStatus
+from campus.modules.publications import Publication as Post
+
+
+def has_role(actor: PermissionContext, role: Role) -> bool:
+    return any(assignment.role == role for assignment in actor.roles)
+
+
+def own_area(page: Page, actor: PermissionContext) -> bool:
+    return page.kind in (PageKind.DORMITORY, PageKind.FACULTY) and any(
+        assignment.role == Role.HEADMAN
+        and assignment.dormitory_id == page.dormitory_id
+        and assignment.faculty_id == page.faculty_id
+        for assignment in actor.roles
+    )
+
+
+async def can_edit(session: AsyncSession, page: Page, actor: PermissionContext) -> bool:
+    if page.kind == PageKind.CLUB:
+        return page.owner_id == actor.user_id or (
+            await session.get(PageEditor, (page.id, actor.user_id)) is not None
+        )
+    return own_area(page, actor) or has_role(actor, Role.ADMINISTRATOR)
+
+
+async def get_page(session: AsyncSession, page_id: UUID, *, lock: bool = False) -> Page:
+    page = await session.get(
+        Page, page_id, with_for_update=lock, populate_existing=lock
+    )
+    if page is None or page.deleted_at is not None or page.kind == PageKind.PERSONAL:
+        raise ProblemError(NOT_FOUND)
+    return page
+
+
+def eligible_students():
+    permanent_block = (
+        select(AccountBlock.id)
+        .where(
+            AccountBlock.user_id == User.id,
+            AccountBlock.ends_at.is_(None),
+            AccountBlock.lifted_at.is_(None),
+        )
+        .exists()
+    )
+    return (
+        User.account_type == "student",
+        User.anonymized_at.is_(None),
+        ~permanent_block,
+    )
+
+
+async def lock_candidate(session: AsyncSession, user_id: UUID) -> None:
+    # Lock the candidate first, in the same order as account exit events.
+    await session.scalar(
+        select(User.id).where(User.id == user_id).with_for_update(key_share=True)
+    )
+    user = await session.scalar(
+        select(User.id).where(User.id == user_id, *eligible_students())
+    )
+    if user is None:
+        raise ProblemError(CONFLICT)
+
+
+def require_club(page: Page) -> None:
+    if page.kind != PageKind.CLUB:
+        raise ProblemError(CONFLICT)
+
+
+async def assign_editor(
+    session: AsyncSession, page: Page, user_id: UUID, settings: Settings
+) -> None:
+    if user_id == page.owner_id or await session.get(PageEditor, (page.id, user_id)):
+        raise ProblemError(CONFLICT)
+    editors = await session.scalars(
+        select(PageEditor.user_id).where(PageEditor.page_id == page.id)
+    )
+    if len(editors.all()) >= settings.club_coeditor_limit:
+        raise ProblemError(CONFLICT)
+    session.add(PageEditor(page_id=page.id, user_id=user_id))
+
+
+async def remove_editor(session: AsyncSession, page: Page, user_id: UUID) -> None:
+    editor = await session.get(PageEditor, (page.id, user_id))
+    if editor is None:
+        raise ProblemError(NOT_FOUND)
+    await session.delete(editor)
+
+
+async def set_owner(
+    session: AsyncSession, page: Page, user_id: UUID | None, actor_id: UUID | None
+) -> None:
+    previous = page.owner_id
+    await session.execute(
+        delete(PageEditor).where(
+            PageEditor.page_id == page.id, PageEditor.user_id == user_id
+        )
+    )
+    page.owner_id = user_id
+    page.frozen = user_id is None
+    page.transfer_to_id = None
+    await record_action(
+        session,
+        actor_id=actor_id,
+        action="community.club.transfer",
+        object_type="community_page",
+        object_id=page.id,
+        before={"owner_id": previous},
+        after={"owner_id": user_id, "frozen": page.frozen},
+    )
+
+
+@on_student_exit
+async def remove_student(session: AsyncSession, user_id: UUID) -> None:
+    await session.flush()
+    edited = select(PageEditor.page_id).where(PageEditor.user_id == user_id)
+    pages = await session.scalars(
+        select(Page)
+        .where(
+            Page.kind == PageKind.CLUB,
+            Page.deleted_at.is_(None),
+            or_(
+                Page.owner_id == user_id,
+                Page.transfer_to_id == user_id,
+                Page.id.in_(edited),
+            ),
+        )
+        .order_by(Page.id)
+        .with_for_update()
+    )
+    for page in pages:
+        if page.transfer_to_id == user_id:
+            page.transfer_to_id = None
+        if page.owner_id == user_id:
+            successor = await session.scalar(
+                select(PageEditor.user_id)
+                .join(User, User.id == PageEditor.user_id)
+                .where(PageEditor.page_id == page.id, *eligible_students())
+                .order_by(PageEditor.assigned_at, PageEditor.user_id)
+                .limit(1)
+            )
+            await set_owner(session, page, successor, None)
+        await session.execute(
+            delete(PageEditor).where(
+                PageEditor.page_id == page.id, PageEditor.user_id == user_id
+            )
+        )
+
+
+async def remove_club(session: AsyncSession, page: Page) -> None:
+    now = clock.now()
+    page.deleted_at = now
+    page.transfer_to_id = None
+    await session.execute(
+        update(Post)
+        .where(Post.page_id == page.id, Post.status != PostStatus.DELETED)
+        .values(
+            status=PostStatus.DELETED,
+            hide_source=None,
+            deleted_at=now,
+            pinned_until=None,
+        )
+    )
+
+
+async def get_post(session: AsyncSession, post_id: UUID, *, lock: bool = False) -> Post:
+    post = await session.get(
+        Post, post_id, with_for_update=lock, populate_existing=lock
+    )
+    if post is None or post.kind != "post":
+        raise ProblemError(NOT_FOUND)
+    return post
+
+
+async def require_post_editor(
+    session: AsyncSession, page: Page, post: Post, actor: PermissionContext
+) -> None:
+    if post.author_id != actor.user_id and not await can_edit(session, page, actor):
+        raise ProblemError(FORBIDDEN)

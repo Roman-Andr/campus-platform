@@ -11203,6 +11203,252 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Еда доступна ещё {hours} ч {minutes} мин'**
   String foodTimeLeftHours(int hours, int minutes);
+
+  /// communitiesTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Страницы сообществ'**
+  String get communitiesTitle;
+
+  /// communitiesEmpty
+  ///
+  /// In ru, this message translates to:
+  /// **'Страниц пока нет'**
+  String get communitiesEmpty;
+
+  /// communityClub
+  ///
+  /// In ru, this message translates to:
+  /// **'Клуб'**
+  String get communityClub;
+
+  /// communityDormitory
+  ///
+  /// In ru, this message translates to:
+  /// **'Общежитие'**
+  String get communityDormitory;
+
+  /// communityFaculty
+  ///
+  /// In ru, this message translates to:
+  /// **'Факультет'**
+  String get communityFaculty;
+
+  /// communityFrozen
+  ///
+  /// In ru, this message translates to:
+  /// **'Заморожен'**
+  String get communityFrozen;
+
+  /// communityCreateClub
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать клуб'**
+  String get communityCreateClub;
+
+  /// communityName
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get communityName;
+
+  /// communityDescription
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get communityDescription;
+
+  /// communityCover
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать обложку'**
+  String get communityCover;
+
+  /// communityReplaceCover
+  ///
+  /// In ru, this message translates to:
+  /// **'Заменить обложку'**
+  String get communityReplaceCover;
+
+  /// communityPosts
+  ///
+  /// In ru, this message translates to:
+  /// **'Публикации'**
+  String get communityPosts;
+
+  /// communityNoPosts
+  ///
+  /// In ru, this message translates to:
+  /// **'Публикаций пока нет'**
+  String get communityNoPosts;
+
+  /// communityListings
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявления клуба'**
+  String get communityListings;
+
+  /// communityNoListings
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет активных объявлений клуба'**
+  String get communityNoListings;
+
+  /// communityNewPost
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая публикация'**
+  String get communityNewPost;
+
+  /// communityAddEditor
+  ///
+  /// In ru, this message translates to:
+  /// **'Назначить соредактора'**
+  String get communityAddEditor;
+
+  /// communityRemoveEditor
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять соредактора'**
+  String get communityRemoveEditor;
+
+  /// communityOfferTransfer
+  ///
+  /// In ru, this message translates to:
+  /// **'Предложить передачу клуба'**
+  String get communityOfferTransfer;
+
+  /// communityTransferPending
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидается принятие передачи клуба'**
+  String get communityTransferPending;
+
+  /// communityUserId
+  ///
+  /// In ru, this message translates to:
+  /// **'ID пользователя'**
+  String get communityUserId;
+
+  /// communityAccept
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять передачу'**
+  String get communityAccept;
+
+  /// communityCancel
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get communityCancel;
+
+  /// communitySave
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить'**
+  String get communitySave;
+
+  /// communityEdit
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить публикацию'**
+  String get communityEdit;
+
+  /// communityDelete
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить'**
+  String get communityDelete;
+
+  /// communityDeletePost
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить публикацию?'**
+  String get communityDeletePost;
+
+  /// communityDeleteClub
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить клуб'**
+  String get communityDeleteClub;
+
+  /// communityRetry
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get communityRetry;
+
+  /// communityHidden
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыто модерацией'**
+  String get communityHidden;
+
+  /// communityHide
+  ///
+  /// In ru, this message translates to:
+  /// **'Временно скрыть'**
+  String get communityHide;
+
+  /// communityHideReason
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина скрытия'**
+  String get communityHideReason;
+
+  /// communityEdited
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменено'**
+  String get communityEdited;
+
+  /// communityPinned
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплено'**
+  String get communityPinned;
+
+  /// communityClosed
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарии закрыты'**
+  String get communityClosed;
+
+  /// communityPinUntil
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить до'**
+  String get communityPinUntil;
+
+  /// communityUnpin
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять закрепление'**
+  String get communityUnpin;
+
+  /// communityPostBody
+  ///
+  /// In ru, this message translates to:
+  /// **'Текст публикации'**
+  String get communityPostBody;
+
+  /// communityClubTag
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка клуба'**
+  String get communityClubTag;
+
+  /// communityNoClubTag
+  ///
+  /// In ru, this message translates to:
+  /// **'Без отметки клуба'**
+  String get communityNoClubTag;
+
+  /// complaintTargetPublication
+  ///
+  /// In ru, this message translates to:
+  /// **'Публикация сообщества'**
+  String get complaintTargetPublication;
 }
 
 class _AppLocalizationsDelegate

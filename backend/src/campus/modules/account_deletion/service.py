@@ -12,6 +12,7 @@ from campus.core.anonymization import AccountAnonymized, dispatch_account_anonym
 from campus.core.config import Settings
 from campus.core.i18n import N_, translate
 from campus.core.mail import queue_email
+from campus.core.student_status import student_exited
 from campus.core.web import FieldError, ProblemError
 from campus.modules.identity import (
     INACTIVE_ACCOUNT_TYPES,
@@ -159,6 +160,7 @@ async def _anonymize_due(
     anonymized_at = clock.now()
     await retain_registration_guard(session, user.id, settings, no_shows, anonymized_at)
     await erase_identity(session, user, anonymized_at=anonymized_at)
+    await student_exited(session, user.id)
     return True
 
 

@@ -1,21 +1,141 @@
-"""Publication identity anchored in the shared feed aggregate.
+"""Shared publication identity, community pages and retained revisions."""
 
-Text, author and audience scope live in the referenced listing root. This
-base is shared by informational notices and future forum/page content;
-comments, reactions and pages can reference its stable publication ID.
-"""
-
+from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import ForeignKey
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
-from campus.core.db import Base
+from campus.core import clock
+from campus.core.db import Base, Entity
 
 
-class Publication(Base):
-    """A publication has no listing item or participation scenario."""
+class PageKind(StrEnum):
+    DORMITORY = "dormitory"
+    FACULTY = "faculty"
+    CLUB = "club"
+    PERSONAL = "personal"
+
+
+class PostStatus(StrEnum):
+    PUBLISHED = "published"
+    HIDDEN = "hidden"
+    DELETED = "deleted"
+
+
+class PostHideSource(StrEnum):
+    HEADMAN = "headman"
+    AUTOMATIC = "automatic"
+    MODERATOR = "moderator"
+
+
+class Page(Entity):
+    __tablename__ = "community_page"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('dormitory', 'faculty', 'club', 'personal') "
+            "AND (kind = 'dormitory') = (dormitory_id IS NOT NULL) "
+            "AND (kind = 'faculty') = (faculty_id IS NOT NULL)",
+            name="placement",
+        ),
+        CheckConstraint(
+            "(kind = 'club' AND frozen = (owner_id IS NULL)) OR "
+            "(kind != 'club' AND NOT frozen AND "
+            "(kind = 'personal') = (owner_id IS NOT NULL))",
+            name="ownership",
+        ),
+        Index("ix_community_page_owner_id", "owner_id"),
+        Index("ix_community_page_transfer_to_id", "transfer_to_id"),
+        Index(
+            "uq_community_page_personal_owner",
+            "owner_id",
+            unique=True,
+            postgresql_where=text("kind = 'personal'"),
+        ),
+    )
+
+    kind: Mapped[str] = mapped_column(String(16))
+    dormitory_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("university_dormitory.id"), unique=True
+    )
+    faculty_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("university_faculty.id"), unique=True
+    )
+    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
+    transfer_to_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
+    name: Mapped[str]
+    description: Mapped[str]
+    frozen: Mapped[bool] = mapped_column(default=False)
+    deleted_at: Mapped[datetime | None]
+
+
+class PageEditor(Base):
+    __tablename__ = "community_page_editor"
+    __table_args__ = (Index("ix_community_page_editor_user_id", "user_id"),)
+
+    page_id: Mapped[UUID] = mapped_column(
+        ForeignKey("community_page.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id"), primary_key=True
+    )
+    assigned_at: Mapped[datetime] = mapped_column(default=clock.now)
+
+
+class Publication(Entity):
+    """The same ID anchors feed notices and standalone page publications."""
 
     __tablename__ = "publication"
+    __table_args__ = (
+        CheckConstraint(
+            "(kind = 'notice' AND listing_id = id AND listing_id IS NOT NULL "
+            "AND page_id IS NULL AND author_id IS NULL AND body IS NULL) OR "
+            "(kind = 'post' AND listing_id IS NULL AND page_id IS NOT NULL "
+            "AND author_id IS NOT NULL AND body IS NOT NULL)",
+            name="placement",
+        ),
+        CheckConstraint(
+            "status IN ('published', 'hidden', 'deleted') "
+            "AND (status = 'hidden') = (hide_source IS NOT NULL) "
+            "AND (status = 'deleted') = (deleted_at IS NOT NULL) "
+            "AND (hide_source IS NULL OR hide_source IN "
+            "('automatic', 'headman', 'moderator'))",
+            name="lifecycle",
+        ),
+        Index("ix_publication_page_id_created_at", "page_id", "created_at", "id"),
+        Index("ix_publication_deleted_at", "deleted_at"),
+    )
 
-    listing_id: Mapped[UUID] = mapped_column(ForeignKey("listing.id"), primary_key=True)
+    listing_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("listing.id"), unique=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), default="notice")
+    page_id: Mapped[UUID | None] = mapped_column(ForeignKey("community_page.id"))
+    author_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
+    body: Mapped[str | None]
+    photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), default=list)
+    status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
+    hide_source: Mapped[str | None] = mapped_column(String(16))
+    moderation_decision_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("audit_record.id")
+    )
+    edited_at: Mapped[datetime | None]
+    pinned_until: Mapped[datetime | None]
+    closed: Mapped[bool] = mapped_column(default=False)
+    deleted_at: Mapped[datetime | None]
+
+
+class PublicationVersion(Entity):
+    __tablename__ = "publication_version"
+    __table_args__ = (
+        Index("ix_publication_version_created_at", "created_at"),
+        Index("ix_publication_version_publication_id", "publication_id"),
+    )
+
+    publication_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication.id", ondelete="CASCADE")
+    )
+    body: Mapped[str]
+    photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))

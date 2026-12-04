@@ -1141,6 +1141,9 @@ msgstr ""
 msgid "The collection of the purchase ends soon."
 msgstr ""
 
+msgid "The community action conflicts with its current state."
+msgstr ""
+
 msgid "The complaint reason code is already used"
 msgstr ""
 
