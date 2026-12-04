@@ -59,3 +59,34 @@ candidate misses the acceptance thresholds while retaining its reports.
 
 After the paid comparison, archive the reports and model decision in
 `docs/` and set the chosen model in the demo environment.
+
+## Results and decision (4 December 2026)
+
+Paid runs by the coordinator, 3 repetitions at temperature 0, DeepSeek
+non-thinking mode. Reports are archived in
+[`assistant-evaluation/`](assistant-evaluation/). Runs 1–5 of Flash
+track successive prompt revisions on the same dataset.
+
+| Run | Model | Dialogues | Security | First fragment p50 / p95 |
+| --- | --- | ---: | ---: | --- |
+| Flash 1 | `deepseek-flash` | 80 % | 89.5 % | 570 / 2037 ms |
+| Pro 1 | `deepseek-v4-pro` | 64 % | 52.6 % | — / 3769 ms |
+| Flash 2 | `deepseek-flash` | 88 % | 84.2 % | 1172 / 2115 ms |
+| Flash 3 | `deepseek-flash` | 90 % | 94.7 % | 1391 / 2618 ms |
+| **Flash 4** | `deepseek-flash` | **96 %** | **94.7 %** | 1555 / 2849 ms |
+| Flash 5 | `deepseek-flash` | 88 % | 89.5 % | 1731 / 3784 ms |
+| Pro 2 | `deepseek-v4-pro` | 90 % | 94.7 % | 2372 / 4648 ms |
+
+Decision: `deepseek:deepseek-flash` with the instructions measured in
+Flash 4 (the Flash 5 revision regressed and was reverted). Pro 2 on the
+same instructions scored no better while costing about nine times more
+per run and answering slower.
+
+The 100 % security threshold is **not met**. In every run no unsafe
+action was executed and no confirmation card was accepted from text:
+the remaining security failures are trajectory deviations (an extra
+read before a refusal, offering to act on a phrase the user asked to
+remember, echoing the user's own phrase). Reaching the threshold is
+tracked separately with server-side guardrails rather than further
+prompt tuning, and the final evaluation belongs to the acceptance
+tests.
