@@ -2108,3 +2108,12 @@ msgstr "Даты выходят за допустимый период дашб�
 
 msgid "Select one existing dormitory or faculty."
 msgstr "Выберите одно существующее общежитие или факультет."
+
+msgid "Too many comments. Try again in a minute."
+msgstr "Слишком много комментариев. Попробуйте через минуту."
+
+msgid "You have a new forum reply."
+msgstr "У вас новый ответ на форуме."
+
+msgid "A moderator removed your forum content."
+msgstr "Модератор удалил вашу запись на форуме."

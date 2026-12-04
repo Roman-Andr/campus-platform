@@ -1,3 +1,4 @@
+import { ForumEvidence } from './ForumEvidence';
 import { Alert, Button, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -152,9 +153,20 @@ function ComplaintDetails({ complaint }: { complaint: Complaint }) {
         <Value value={complaint.target_type} /> · {complaint.target_id}
       </Field>
       <Field name="author">{complaint.author_id}</Field>
-      {complaint.target_type === 'publication' && (
+      {(complaint.target_type === 'publication' || complaint.target_type === 'comment') && (
         <EvidenceToggle label={t('app.communities.evidence')}>
-          <PostEvidence id={complaint.target_id} allowDelete={complaint.status === 'upheld'} />
+          <ForumEvidence
+            caseId={complaint.id}
+            allowDelete={complaint.status === 'upheld'}
+            fallback={
+              complaint.target_type === 'publication' && (
+                <PostEvidence
+                  id={complaint.target_id}
+                  allowDelete={complaint.status === 'upheld'}
+                />
+              )
+            }
+          />
         </EvidenceToggle>
       )}
       {complaint.hidden_at && (

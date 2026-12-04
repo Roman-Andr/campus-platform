@@ -14,6 +14,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
 import '../complaints/presentation/complaint_form.dart';
+import '../forum/forum_screens.dart';
 import '../profile/application/my_profile.dart';
 import 'club_catalog.dart';
 
@@ -137,6 +138,11 @@ class CommunitiesScreen extends ConsumerWidget {
             onPressed: () => context.push(clubCatalogPath),
             icon: const Icon(Icons.groups_outlined),
             label: Text(l.clubCatalogTitle),
+          ),
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l.forumTitle,
+            onPressed: () => context.push(forumPath),
           ),
         ],
       ),
