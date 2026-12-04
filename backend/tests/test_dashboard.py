@@ -1,7 +1,8 @@
 """Known-answer dashboard queries and filtering on PostgreSQL."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 import time_machine
@@ -21,6 +22,7 @@ from campus.modules.listings import (
 )
 from campus.modules.moderation import Appeal, ComplaintCase, Dispute
 from tests.test_audit import Staff, staff
+from tests.test_identity import Auth, refresh
 from tests.test_profile import Places, auth, places
 
 __all__ = ["auth", "places", "staff"]
@@ -66,6 +68,27 @@ async def test_default_bounds_and_problems(staff: Staff, places: Places) -> None
         assert response.status_code == 422
         assert response.headers["content-type"] == "application/problem+json"
         assert response.json()["code"] == code
+
+
+async def test_refresh_records_activity_while_account_is_locked(auth: Auth) -> None:
+    tokens = await auth.login()
+    user_id = UUID(tokens["user"]["id"])
+    # A concurrent sign-in can already hold this lock while it is waiting
+    # to revoke the session that the refresh is rotating.
+    await auth.db.scalar(select(User.id).where(User.id == user_id).with_for_update())
+    try:
+        async with asyncio.timeout(5):
+            response = await refresh(auth, tokens["refresh_token"])
+        assert response.status_code == 200, response.text
+    finally:
+        await auth.db.rollback()
+
+    count = await auth.db.scalar(
+        select(func.count())
+        .select_from(SignInActivity)
+        .where(SignInActivity.user_id == user_id)
+    )
+    assert count == 2
 
 
 async def add_activity(staff: Staff, places: Places) -> None:

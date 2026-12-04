@@ -210,9 +210,10 @@ class SignInActivity(Base):
 
     __tablename__ = "identity_sign_in_activity"
 
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
-    )
+    # A refresh holds the session lock while sign-in can hold the user lock
+    # and wait for that session. An FK check here would invert that order.
+    # The live session supplies the user ID and erase_identity deletes the log.
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
     occurred_at: Mapped[datetime] = mapped_column(primary_key=True, index=True)
 
 

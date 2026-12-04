@@ -27,7 +27,6 @@ def upgrade() -> None:
         "identity_sign_in_activity",
         sa.Column("user_id", sa.Uuid(), primary_key=True),
         sa.Column("occurred_at", sa.DateTime(timezone=True), primary_key=True),
-        sa.ForeignKeyConstraint(["user_id"], ["identity_user.id"], ondelete="CASCADE"),
     )
     op.create_index(
         "ix_identity_sign_in_activity_occurred_at",
