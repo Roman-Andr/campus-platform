@@ -142,8 +142,8 @@ async def suggest_clubs(
 
 
 def search_clubs(search: str) -> ColumnElement[bool]:
-    ru = literal_column("'russian'::regconfig")
-    en = literal_column("'english'::regconfig")
+    ru: ColumnElement[str] = literal_column("'russian'::regconfig")
+    en: ColumnElement[str] = literal_column("'english'::regconfig")
     words = func.plainto_tsquery(ru, search).op("||")(func.plainto_tsquery(en, search))
     return (
         Page.search_vector.bool_op("@@")(words)
