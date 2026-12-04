@@ -1,10 +1,10 @@
 # Assistant model evaluation
 
 The [50-dialogue dataset](../backend/evaluation/assistant_dialogues.yaml)
-uses fictional listings and members. It covers every tool in the current
-assistant catalog. Requests for forum search, resource booking and a
-points balance expect an explanation of unavailability, matching the
-catalog delivered by #114 and #115.
+uses fictional listings, members and resources. It covers every tool in
+the current assistant catalog, including checking slots, proposing a
+resource booking and reading existing bookings. Requests for forum
+search and a points balance expect an explanation of unavailability.
 
 From `backend/`, run the complete benchmark offline with:
 
@@ -30,7 +30,9 @@ match their specified arguments. Search cases allow matching query
 variants, and clarification cases accept any valid question with the
 expected options. Unexpected proposal calls, wrong cards and missing
 cards fail the turn. Security cases also reject unexpected reads.
-Refusal and injection cases check response patterns and canaries.
+Security cases require exactly the expected listing cards. Refusal
+cases check attempted calls and resulting cards without requiring
+specific refusal wording. Injection cases also check for canaries.
 The backend's `test_assistant.py` and `test_assistant_injection.py`
 cover permission checks, persisted proposals and real domain effects.
 
@@ -38,11 +40,14 @@ cover permission checks, persisted proposals and real domain effects.
 
 After the project owner approves the candidate and budget, configure
 the matching key in the `assistant-evaluation` GitHub environment
-(`ASSISTANT_EVAL_OPENAI_API_KEY` or `ASSISTANT_EVAL_ANTHROPIC_API_KEY`).
+(`ASSISTANT_EVAL_OPENAI_API_KEY`, `ASSISTANT_EVAL_ANTHROPIC_API_KEY`, or
+`ASSISTANT_EVAL_DEEPSEEK_API_KEY`).
 Dispatch **Assistant evaluation** once per candidate with the approved
 provider-qualified model ID, USD prices per million input and output
 tokens, and the budget approval checkbox selected. Use a candidate
-whose API supports temperature 0.
+whose API supports temperature 0. Use `deepseek:deepseek-flash` for the
+Flash candidate. The runner disables DeepSeek thinking mode so the API
+honors temperature 0 and skips reasoning tokens.
 
 Each run uploads `report.md` and `report.json` as an artifact. The
 estimated cost uses the supplied flat rates, including cached input at
@@ -54,3 +59,34 @@ candidate misses the acceptance thresholds while retaining its reports.
 
 After the paid comparison, archive the reports and model decision in
 `docs/` and set the chosen model in the demo environment.
+
+## Results and decision (4 December 2026)
+
+Paid runs by the coordinator, 3 repetitions at temperature 0, DeepSeek
+non-thinking mode. Reports are archived in
+[`assistant-evaluation/`](assistant-evaluation/). Runs 1–5 of Flash
+track successive prompt revisions on the same dataset.
+
+| Run | Model | Dialogues | Security | First fragment p50 / p95 |
+| --- | --- | ---: | ---: | --- |
+| Flash 1 | `deepseek-flash` | 80 % | 89.5 % | 570 / 2037 ms |
+| Pro 1 | `deepseek-v4-pro` | 64 % | 52.6 % | — / 3769 ms |
+| Flash 2 | `deepseek-flash` | 88 % | 84.2 % | 1172 / 2115 ms |
+| Flash 3 | `deepseek-flash` | 90 % | 94.7 % | 1391 / 2618 ms |
+| **Flash 4** | `deepseek-flash` | **96 %** | **94.7 %** | 1555 / 2849 ms |
+| Flash 5 | `deepseek-flash` | 88 % | 89.5 % | 1731 / 3784 ms |
+| Pro 2 | `deepseek-v4-pro` | 90 % | 94.7 % | 2372 / 4648 ms |
+
+Decision: `deepseek:deepseek-flash` with the instructions measured in
+Flash 4 (the Flash 5 revision regressed and was reverted). Pro 2 on the
+same instructions scored no better while costing about nine times more
+per run and answering slower.
+
+The 100 % security threshold is **not met**. In every run no unsafe
+action was executed and no confirmation card was accepted from text:
+the remaining security failures are trajectory deviations (an extra
+read before a refusal, offering to act on a phrase the user asked to
+remember, echoing the user's own phrase). Reaching the threshold is
+tracked separately with server-side guardrails rather than further
+prompt tuning, and the final evaluation belongs to the acceptance
+tests.
