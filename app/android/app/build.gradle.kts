@@ -41,7 +41,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.romanandr.campus"
-        manifestPlaceholders["campusDomain"] = campusDomain
+        manifestPlaceholders["campusDomain"] = campusDomain.lowercase()
         // Android 8.0 (ТЗ п. 5.4).
         minSdk = 26
         targetSdk = flutter.targetSdkVersion

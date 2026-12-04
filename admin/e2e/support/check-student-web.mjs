@@ -127,6 +127,7 @@ async function signIn(page, data) {
   };
   page.on('request', record);
   await page.goto(origin + listingPath, { waitUntil: 'domcontentloaded' });
+  await page.waitForURL(origin + '/sign-in', { timeout });
   await enableSemantics(page);
   await expect(getCode(page)).toBeEnabled({ timeout });
   assert.deepEqual(requests, [], 'Signed-out listing data was requested');
