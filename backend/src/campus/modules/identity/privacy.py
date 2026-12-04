@@ -9,8 +9,9 @@ old state and commit after the new one.
 
 from uuid import UUID
 
-from sqlalchemy import and_, exists, or_, select, text
+from sqlalchemy import SQLColumnExpression, and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.expression import Exists
 
 from campus.modules.identity.models import Block
 
@@ -30,22 +31,23 @@ async def serialize_contact_pair(
     )
 
 
-async def blocked_between(session: AsyncSession, first: UUID, second: UUID) -> bool:
-    """Whether either user has blocked the other."""
-    found = await session.scalar(
-        select(
-            exists().where(
-                or_(
-                    and_(
-                        Block.blocker_id == first,
-                        Block.blocked_id == second,
-                    ),
-                    and_(
-                        Block.blocker_id == second,
-                        Block.blocked_id == first,
-                    ),
-                )
+def contact_block_exists(
+    first: UUID, second: UUID | SQLColumnExpression[UUID]
+) -> Exists:
+    """A directional block in either direction of the same contact pair."""
+    return (
+        select(Block.blocker_id)
+        .where(
+            or_(
+                and_(Block.blocker_id == first, Block.blocked_id == second),
+                and_(Block.blocker_id == second, Block.blocked_id == first),
             )
         )
+        .exists()
     )
+
+
+async def blocked_between(session: AsyncSession, first: UUID, second: UUID) -> bool:
+    """Whether either user has blocked the other."""
+    found = await session.scalar(select(contact_block_exists(first, second)))
     return bool(found)

@@ -278,6 +278,20 @@ class UserSkill(Base):
     )
 
 
+class HiddenSkillMatch(Base):
+    """A directional dismissal of a skill suggestion."""
+
+    __tablename__ = "identity_hidden_skill_match"
+    __table_args__ = (CheckConstraint("user_id <> match_id", name="different_users"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    match_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
 class NameChange(Entity):
     """One change of the user's name (specification, 5.1.1, module 1,
     item 2). Append-only: a database trigger rejects updates and deletes."""
