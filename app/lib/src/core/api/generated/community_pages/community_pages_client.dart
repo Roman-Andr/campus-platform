@@ -19,8 +19,11 @@ import '../panel_community_pages/models/member_input.dart'
 import '../panel_community_pages/models/page_post_output.dart'
     as models
     show PagePostOutput;
+import 'models/club_order.dart' as models show ClubOrder;
+import 'models/club_suggestions.dart' as models show ClubSuggestions;
 import 'models/club_tag_input.dart' as models show ClubTagInput;
 import 'models/community_page_input.dart' as models show CommunityPageInput;
+import 'models/page_club_card.dart' as models show PageClubCard;
 import 'models/page_page_subscription_output.dart'
     as models
     show PagePageSubscriptionOutput;
@@ -66,6 +69,118 @@ class CommunityPagesClient {
       cancelToken: cancelToken,
     );
     return models.CommunityPageList.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Clubs
+  Future<models.PageClubCard> listClubs({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? q,
+    models.ClubOrder? orderBy,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/clubs",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (q != null) "q": q,
+        if (orderBy != null) "order_by": orderBy.toJson(),
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageClubCard.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Create Club
+  Future<models.CommunityPageOutput> createClub({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.CommunityPageInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/clubs",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.CommunityPageOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// List Club Suggestions
+  Future<models.ClubSuggestions> listClubSuggestions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/community-pages/clubs/suggestions",
+      options: _options,
+      queryParameters: <String, Object?>{"name": name},
+      cancelToken: cancelToken,
+    );
+    return models.ClubSuggestions.fromJson(
       response.data as Map<String, Object?>,
     );
   }
@@ -238,44 +353,6 @@ class CommunityPagesClient {
       "/api/v1/community-pages/" + Uri.encodeComponent(pageId),
       options: _options,
       cancelToken: cancelToken,
-    );
-  }
-
-  /// Create Club
-  Future<models.CommunityPageOutput> createClub({
-    Map<String, Object?> extra = const {
-      "openapi.security": [
-        {"HTTPBearer": []},
-      ],
-      "openapi.securitySchemes": {
-        "HTTPBearer": {"type": "http", "scheme": "bearer"},
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.CommunityPageInput body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 201),
-    );
-    final response = await _transport.request<dynamic>(
-      "/api/v1/community-pages/clubs",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.CommunityPageOutput.fromJson(
-      response.data as Map<String, Object?>,
     );
   }
 

@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:uuid/uuid.dart';
@@ -9,6 +12,7 @@ import '../../../../core/l10n/l10n.dart';
 import '../../../affiliations/domain/affiliation.dart';
 import '../../../profile/application/my_profile.dart';
 import '../../data/item_draft_store.dart';
+import 'draft_autosave.dart';
 
 mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String get draftKind;
@@ -23,6 +27,9 @@ mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String? _draftOwner;
   String draftIdentity = const Uuid().v7();
   String? draftTimezone;
+  final _autosave = DraftAutosave<(String, List<ItemDraftPhoto>)>(
+    (a, b) => a.$1 == b.$1 && listEquals(a.$2, b.$2),
+  );
   bool _loadingDraft = true;
   bool get draftLoaded => !_loadingDraft;
   bool _draftRestored = false;
@@ -57,20 +64,39 @@ mixin LocalListingDraft<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
   }
 
+  ItemDraft _localSnapshot() => ItemDraft({
+    ...snapshotDraft(),
+    'identity': draftIdentity,
+    'timezone':
+        ref.read(myProfileProvider).value?.cityTimezone ?? draftTimezone,
+  }, snapshotDraftPhotos());
+
+  void observeDraft() {
+    final owner = _draftOwner;
+    if (owner == null || _loadingDraft) return;
+    final draft = _localSnapshot();
+    final form = {...draft.form}..remove('timezone');
+    final store = ref.read(itemDraftStoreProvider);
+    _autosave.observe(
+      (jsonEncode(form), draft.photos),
+      () => store.save(owner, _entry, draft),
+      () {
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(context.l10n.listingLocalDraftSaveFailed)),
+          );
+        }
+      },
+    );
+  }
+
   Future<void> saveLocalDraft() async {
     final owner = _draftOwner;
     if (owner == null) {
       throw StateError('Listing draft storage is unavailable.');
     }
-    final form = {
-      ...snapshotDraft(),
-      'identity': draftIdentity,
-      'timezone':
-          ref.read(myProfileProvider).value?.cityTimezone ?? draftTimezone,
-    };
-    await ref
-        .read(itemDraftStoreProvider)
-        .save(owner, _entry, ItemDraft(form, snapshotDraftPhotos()));
+    final draft = _localSnapshot();
+    await ref.read(itemDraftStoreProvider).save(owner, _entry, draft);
     if (mounted) _refreshDraftEntry();
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -14,8 +15,10 @@ import '../../core/photos/photo_image.dart';
 import '../../core/photos/photo_upload.dart';
 import '../complaints/presentation/complaint_form.dart';
 import '../profile/application/my_profile.dart';
+import 'club_catalog.dart';
 
 const communityPath = '/community-pages';
+const clubCatalogPath = '/clubs';
 
 final editableClubsProvider = FutureProvider.autoDispose((ref) async {
   final api = ref.watch(campusApiProvider).communityPages;
@@ -137,19 +140,19 @@ class CommunitiesScreen extends ConsumerWidget {
     final user = ref.watch(myProfileProvider).value;
     final student = user?.accountType == UserOutputAccountType.student;
     return Scaffold(
-      appBar: AppBar(title: Text(l.communitiesTitle)),
+      appBar: AppBar(
+        title: Text(l.communitiesTitle),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(clubCatalogPath),
+            icon: const Icon(Icons.groups_outlined),
+            label: Text(l.clubCatalogTitle),
+          ),
+        ],
+      ),
       floatingActionButton: student
           ? FloatingActionButton.extended(
-              onPressed: () async {
-                final created = await showDialog<CommunityPageOutput>(
-                  context: context,
-                  builder: (_) => const _CreateClubDialog(),
-                );
-                if (!context.mounted || created == null) return;
-                ref.invalidate(_communitiesProvider);
-                ref.invalidate(editableClubsProvider);
-                await context.push('$communityPath/${created.id}');
-              },
+              onPressed: () => _openCreateClub(context, ref),
               icon: const Icon(Icons.add),
               label: Text(l.communityCreateClub),
             )
@@ -188,6 +191,211 @@ class CommunitiesScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+Future<void> _openCreateClub(BuildContext context, WidgetRef ref) async {
+  final created = await showDialog<CommunityPageOutput>(
+    context: context,
+    builder: (_) => const _CreateClubDialog(),
+  );
+  if (!context.mounted || created == null) return;
+  ref.invalidate(_communitiesProvider);
+  ref.invalidate(editableClubsProvider);
+  ref.invalidate(clubCatalogProvider);
+  await context.push('$communityPath/${created.id}');
+}
+
+class ClubCatalogScreen extends ConsumerStatefulWidget {
+  const ClubCatalogScreen({super.key});
+
+  @override
+  ConsumerState<ClubCatalogScreen> createState() => _ClubCatalogScreenState();
+}
+
+class _ClubCatalogScreenState extends ConsumerState<ClubCatalogScreen> {
+  String _search = '';
+  ClubOrder _order = ClubOrder.activity;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final user = ref.watch(myProfileProvider).value;
+    final query = (search: _search, order: _order);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.clubCatalogTitle)),
+      floatingActionButton: user?.accountType == UserOutputAccountType.student
+          ? FloatingActionButton.extended(
+              onPressed: () => _openCreateClub(context, ref),
+              icon: const Icon(Icons.add),
+              label: Text(l.communityCreateClub),
+            )
+          : null,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    TextField(
+                      decoration: InputDecoration(
+                        labelText: l.clubCatalogSearch,
+                        prefixIcon: const Icon(Icons.search),
+                      ),
+                      onChanged: (value) {
+                        _debounce?.cancel();
+                        _debounce = Timer(clubSearchDelay, () {
+                          setState(() => _search = value.trim());
+                        });
+                      },
+                    ),
+                    DropdownButtonFormField<ClubOrder>(
+                      initialValue: _order,
+                      decoration: InputDecoration(labelText: l.clubCatalogSort),
+                      items: [
+                        DropdownMenuItem(
+                          value: ClubOrder.activity,
+                          child: Text(l.clubCatalogByActivity),
+                        ),
+                        DropdownMenuItem(
+                          value: ClubOrder.name2,
+                          child: Text(l.clubCatalogByName),
+                        ),
+                      ],
+                      onChanged: (order) {
+                        if (order != null) setState(() => _order = order);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _ClubResults(key: ValueKey(query), query: query),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClubResults extends ConsumerStatefulWidget {
+  const _ClubResults({required this.query, super.key});
+
+  final ClubCatalogQuery query;
+
+  @override
+  ConsumerState<_ClubResults> createState() => _ClubResultsState();
+}
+
+class _ClubResultsState extends ConsumerState<_ClubResults> {
+  bool _loadingMore = false;
+  Object? _error;
+
+  Future<void> _loadMore() async {
+    setState(() {
+      _loadingMore = true;
+      _error = null;
+    });
+    try {
+      await ref.read(clubCatalogProvider(widget.query).notifier).loadNext();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final provider = clubCatalogProvider(widget.query);
+    return ref
+        .watch(provider)
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) =>
+              _LoadError(error, () => ref.invalidate(provider)),
+          data: (page) => RefreshIndicator(
+            onRefresh: () async {
+              setState(() => _error = null);
+              ref.invalidate(provider);
+              await ref.read(provider.future);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+              children: [
+                if (page.items.isEmpty)
+                  ListTile(title: Text(l.clubCatalogEmpty)),
+                for (final club in page.items) _ClubCard(club: club),
+                if (_error case final error?) _LoadError(error, _loadMore),
+                if (page.nextPage != null && _error == null)
+                  Center(
+                    child: OutlinedButton(
+                      onPressed: _loadingMore ? null : _loadMore,
+                      child: Text(l.clubCatalogLoadMore),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+  }
+}
+
+class _ClubCard extends StatelessWidget {
+  const _ClubCard({required this.club});
+
+  final ClubCard club;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Card(
+      child: ListTile(
+        leading: SizedBox(
+          width: 56,
+          height: 56,
+          child: switch (club.cover) {
+            PhotoOutput(:final id, :final previewUrl) => CampusPhoto(
+              url: previewUrl,
+              cacheKey: '$id/preview',
+            ),
+            _ => const PhotoPlaceholder(icon: Icons.groups_outlined),
+          },
+        ),
+        title: Text(club.name),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (club.description.isNotEmpty)
+              Text(
+                club.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            Text(l.clubCatalogPostCount(club.publicationCount)),
+            if (club.frozen) Text(l.communityFrozen),
+            if (club.inactive) Text(l.clubCatalogInactive),
+          ],
+        ),
+        onTap: () => context.push('$communityPath/${club.id}'),
       ),
     );
   }
@@ -302,6 +510,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
     ref.invalidate(_clubListingsProvider(widget.page.id));
     ref.invalidate(_communitiesProvider);
     ref.invalidate(editableClubsProvider);
+    ref.invalidate(clubCatalogProvider);
   }
 
   Future<void> _change(
@@ -420,6 +629,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             ],
           ),
           if (page.frozen) Text(l.communityFrozen),
+          if (page.inactive) Text(l.clubCatalogInactive),
           if (_error case final error?) Text(apiFailureMessage(l, error)),
           if (offered || (owner && page.transferToId != null))
             ListTile(
@@ -773,6 +983,9 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final suggestions = _name.isEmpty
+        ? const <SimilarClub>[]
+        : ref.watch(clubSuggestionsProvider(_name)).asData?.value ?? [];
     return AlertDialog(
       title: Text(l.communityCreateClub),
       content: SingleChildScrollView(
@@ -785,6 +998,20 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
               enabled: !_busy,
               onChanged: (value) => setState(() => _name = value.trim()),
             ),
+            if (suggestions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.clubCatalogSimilar,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    for (final club in suggestions) Text(club.name),
+                  ],
+                ),
+              ),
             TextField(
               decoration: InputDecoration(labelText: l.communityDescription),
               maxLines: 3,

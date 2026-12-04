@@ -19,6 +19,8 @@ class ListingFeeds extends Table {
   TextColumn get area => text()();
   TextColumn get payload => text()();
 
+  DateTimeColumn get savedAt => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {owner, area};
 }

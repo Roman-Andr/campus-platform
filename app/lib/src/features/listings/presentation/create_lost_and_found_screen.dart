@@ -7,16 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/interceptors.dart';
-import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
+import '../data/item_draft_store.dart';
 import '../domain/lost_and_found.dart';
 import 'components/listing_editor.dart';
 import 'components/listing_editor_binding.dart';
@@ -43,11 +44,11 @@ class CreateLostAndFoundScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateLostAndFoundScreenState
-    extends ConsumerState<CreateLostAndFoundScreen> {
+    extends ConsumerState<CreateLostAndFoundScreen>
+    with LocalListingDraft<CreateLostAndFoundScreen> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _place = TextEditingController();
-  final _keys = MutationKeys();
   final _draftScope = ListingDraftScope();
   LostAndFoundDirection _direction = LostAndFoundDirection.lost;
   LostAndFoundCategory _category = LostAndFoundCategory.item;
@@ -58,6 +59,48 @@ class _CreateLostAndFoundScreenState
   bool _pickingPhotos = false;
 
   bool get _isDocument => _category == LostAndFoundCategory.document;
+
+  @override
+  String get draftKind => lostAndFoundKind;
+
+  @override
+  Map<String, Object?> snapshotDraft() => {
+    'title': _isDocument ? '' : _title.text,
+    'description': _isDocument ? '' : _description.text,
+    'place': _place.text,
+    'direction': _direction.toJson(),
+    'category': _category.toJson(),
+    'document': _document.toJson(),
+    'visibility': _scope.toJson(),
+    'audience': _audience.toJson(),
+    'date': _date?.toIso8601String(),
+    'area': _draftScope.snapshot(ref.read(myProfileProvider).value, _scope),
+  };
+
+  @override
+  List<ItemDraftPhoto> snapshotDraftPhotos() => [
+    if (!_isDocument)
+      for (final photo in ref.read(listingPhotoDraftProvider))
+        if (photo.bytes case final bytes?) (name: photo.name, bytes: bytes),
+  ];
+
+  @override
+  void restoreDraftPhotos(ItemDraft draft) =>
+      ref.read(listingPhotoDraftProvider.notifier).restoreLocal(draft.photos);
+
+  @override
+  void restoreDraft(Map<String, Object?> draft) {
+    _title.text = draft.text('title');
+    _description.text = draft.text('description');
+    _place.text = draft.text('place');
+    _direction = LostAndFoundDirection.fromJson(draft.text('direction'));
+    _category = LostAndFoundCategory.fromJson(draft.text('category'));
+    _document = LostAndFoundDocument.fromJson(draft.text('document'));
+    _scope = draft.visibility ?? _scope;
+    _audience = draft.audience ?? _audience;
+    _date = draft.date('date');
+    _draftScope.restore(draft['area'] as String?);
+  }
 
   @override
   void dispose() {
@@ -89,16 +132,19 @@ class _CreateLostAndFoundScreenState
           : _audience,
       expectedAreaId: _draftScope.snapshot(user, _scope),
     );
-    final intent = jsonEncode(body.toJson());
+    final key = const Uuid().v5(draftIdentity, jsonEncode(body.toJson()));
+    await checkpointDraft();
+    if (!mounted || !ref.read(networkStatusProvider)) return;
     final result = await ref
         .read(campusApiProvider)
         .listings
         .publishLostAndFound(
           body: body,
-          options: Options(headers: {idempotencyKeyHeader: _keys.of(intent)}),
+          options: Options(headers: {idempotencyKeyHeader: key}),
         );
     if (!mounted) return;
-    _keys.done(intent);
+    await discardPublishedDraft();
+    if (!mounted) return;
     refreshListings(ref);
     context.replace('/listings/${result.id}');
   }
@@ -121,16 +167,22 @@ class _CreateLostAndFoundScreenState
     final l = context.l10n;
     final user = ref.watch(myProfileProvider).value;
     final online = ref.watch(networkStatusProvider);
+    ref.watch(listingPhotoDraftProvider);
     final scopes = listingEditorScopes(user);
     final cityNow = tz.TZDateTime.from(
       clock.now(),
-      cityLocation(user?.cityTimezone ?? 'UTC'),
+      cityLocation(user?.cityTimezone ?? draftTimezone ?? 'UTC'),
     );
     final today = DateTime(cityNow.year, cityNow.month, cityNow.day);
     final date = _date ?? today;
     final employee = user?.accountType == UserOutputAccountType.employee;
 
+    observeDraft();
     return ListingEditorFrame(
+      key: draftFormKey,
+      loadingDraft: !draftLoaded,
+      saveDraft: saveLocalDraft,
+      onDraftChanged: observeDraft,
       title: l.listingKindLostAndFound,
       submitLabel: l.listingPublish,
       submitKey: const Key('lost-found-publish'),
@@ -239,7 +291,7 @@ class _CreateLostAndFoundScreenState
           ),
         if (!_isDocument)
           ListingPhotosField(
-            enabled: online,
+            enabled: draftLoaded,
             deferUpload: true,
             onPickingChanged: (value) => setState(() => _pickingPhotos = value),
           ),

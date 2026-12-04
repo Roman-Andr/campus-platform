@@ -812,6 +812,7 @@ void main() {
     await openChat(tester);
 
     expect(find.text('Saved offline'), findsOneWidget);
+    expect(api.sendCalls, isEmpty);
     expect(
       find.text(
         'No network. The message will be sent when the connection returns.',

@@ -13,6 +13,7 @@ class CommunityPageOutput {
     required this.ownerId,
     required this.transferToId,
     required this.frozen,
+    required this.inactive,
     required this.canPublish,
     required this.canTemporarilyHide,
     required this.subscriberCount,
@@ -44,6 +45,7 @@ class CommunityPageOutput {
       ownerId: json["owner_id"] as String?,
       transferToId: json["transfer_to_id"] as String?,
       frozen: json["frozen"] as bool,
+      inactive: json["inactive"] as bool,
       canPublish: json["can_publish"] as bool,
       canTemporarilyHide: json["can_temporarily_hide"] as bool,
       subscriberCount: _readJsonInteger(json["subscriber_count"]),
@@ -73,6 +75,8 @@ class CommunityPageOutput {
 
   final bool frozen;
 
+  final bool inactive;
+
   final bool canPublish;
 
   final bool canTemporarilyHide;
@@ -94,6 +98,7 @@ class CommunityPageOutput {
     "owner_id",
     "transfer_to_id",
     "frozen",
+    "inactive",
     "can_publish",
     "can_temporarily_hide",
     "subscriber_count",
@@ -115,6 +120,7 @@ class CommunityPageOutput {
     "owner_id": this.ownerId,
     "transfer_to_id": this.transferToId,
     "frozen": this.frozen,
+    "inactive": this.inactive,
     "can_publish": this.canPublish,
     "can_temporarily_hide": this.canTemporarilyHide,
     "subscriber_count": this.subscriberCount,

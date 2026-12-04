@@ -14,6 +14,7 @@ import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/router/campus_shortcuts.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
@@ -490,9 +491,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   final refreshing = feed.isRefreshing;
                   return [
                     if (!online)
-                      InlineNotice(
-                        message: l.savedCopy,
-                        tone: NoticeTone.warning,
+                      SavedDataNotice(
+                        area: filters == null
+                            ? null
+                            : searchCacheKey(
+                                area,
+                                filters,
+                                query,
+                                items: widget.items,
+                              ),
                       ),
                     if (refreshing)
                       LinearProgressIndicator(

@@ -9,8 +9,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'src/app.dart';
 import 'src/core/api/client_info.dart';
+import 'src/core/api/network_recovery.dart';
 import 'src/core/auth/auth_service.dart';
 import 'src/core/auth/auth_session.dart';
+import 'src/core/database/app_database.dart';
 import 'src/features/chat/application/chat_queue.dart';
 import 'src/features/notifications/application/android_push_runtime.dart';
 import 'src/features/notifications/application/desktop_notification_runtime.dart';
@@ -32,6 +34,11 @@ Future<void> main() async {
     overrides: [
       clientInfoProvider.overrideWithValue(ClientInfo.current(package)),
       webPushRuntimeProvider.overrideWith((ref) => webPush),
+      if (!kIsWeb)
+        clearNativeSessionDataProvider.overrideWith((ref) {
+          final database = ref.read(appDatabaseProvider);
+          return database.clearPrivateData;
+        }),
       beforeSignOutProvider.overrideWithValue(() async {
         await push?.signingOut();
         await desktop?.signingOut();
@@ -49,6 +56,7 @@ Future<void> main() async {
   await settings;
   // The durable chat queue is part of the app session: a process restart
   // resumes saved messages and reconnects without opening a chat screen.
+  if (!kIsWeb) container.read(networkRecoveryProvider);
   startChatQueueRuntime(container);
   if (supportsOfflineQr) startOfflineQrQueueRuntime(container);
   if (supportsWebPush) webPush = WebPushRuntime(container)..start();

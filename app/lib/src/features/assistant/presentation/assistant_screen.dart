@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
@@ -89,7 +90,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _send() async {
     final text = _composer.text.trim();
-    if (_busy ||
+    if (!ref.read(networkStatusProvider) ||
+        _busy ||
         _limit == null ||
         _consentRequired ||
         text.isEmpty ||
@@ -152,7 +154,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     AssistantActionCard card,
     AssistantDecision decision,
   ) async {
-    if (_busy) return false;
+    if (_busy || !ref.read(networkStatusProvider)) return false;
     _start();
     final key = '${card.id}/${decision.name}';
     try {
@@ -240,7 +242,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || _busy) return;
+    if (confirmed != true ||
+        !mounted ||
+        _busy ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
     _start();
     const intent = 'clear';
     try {
@@ -265,13 +272,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final error = _error;
-    final canCompose = _limit != null && !_busy && !_consentRequired;
+    final online = ref.watch(networkStatusProvider);
+    final canCompose = online && _limit != null && !_busy && !_consentRequired;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.assistantTitle),
         actions: [
           IconButton(
-            onPressed: _busy || _limit == null ? null : _clear,
+            onPressed: !online || _busy || _limit == null ? null : _clear,
             icon: const Icon(Icons.delete_outline),
             tooltip: l10n.assistantClear,
           ),
@@ -284,7 +292,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               InlineNotice(
                 message: l10n.assistantConsentRequired,
                 action: TextButton(
-                  onPressed: _reviewConsent,
+                  onPressed: online ? _reviewConsent : null,
                   child: Text(l10n.assistantReviewConsent),
                 ),
               ),
@@ -298,7 +306,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               InlineNotice(
                 message: _failureMessage(l10n, error),
                 tone: NoticeTone.error,
-                action: _limit == null
+                action: online && _limit == null
                     ? TextButton(onPressed: _load, child: Text(l10n.errorRetry))
                     : null,
               ),
@@ -338,7 +346,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               key: ValueKey(card.id),
                               card: _resolvedActions[card.id] ?? card,
                               error: _actionErrors[card.id],
-                              onConfirm: _busy
+                              onConfirm: _busy || !online
                                   ? null
                                   : () => _resolve(
                                       card,
@@ -346,7 +354,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           ? AssistantDecision.sendDraft
                                           : AssistantDecision.confirm,
                                     ),
-                              onReject: _busy
+                              onReject: _busy || !online
                                   ? null
                                   : () => _resolve(
                                       card,
@@ -360,7 +368,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       ),
                     if (_cursor case final cursor?)
                       TextButton(
-                        onPressed: _busy ? null : () => _load(cursor: cursor),
+                        onPressed: _busy || !online
+                            ? null
+                            : () => _load(cursor: cursor),
                         child: Text(l10n.assistantEarlier),
                       ),
                     if (_exchanges.isEmpty && _prompt == null && _limit != null)

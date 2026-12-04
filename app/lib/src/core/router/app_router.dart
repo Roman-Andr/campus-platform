@@ -430,6 +430,10 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const SkillMatchesScreen(),
       ),
       GoRoute(
+        path: clubCatalogPath,
+        builder: (context, state) => const ClubCatalogScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.pageSubscriptions,
         builder: (context, state) => const MyPageSubscriptionsScreen(),
       ),

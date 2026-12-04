@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/account_restriction.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/database/offline_snapshot.dart';
 
 part 'my_profile.g.dart';
 
@@ -26,7 +27,13 @@ class MyProfile extends _$MyProfile {
     }
     final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
     ref.onDispose(lifecycle.dispose);
-    return ref.read(campusApiProvider).profile.getMe();
+    return offlineSnapshot<UserOutput>(
+      ref,
+      'profile',
+      fetch: ref.read(campusApiProvider).profile.getMe,
+      decode: UserOutput.fromJson,
+      encode: (user) => user.toJson(),
+    );
   }
 
   /// Saves the whole profile; throws when the server rejects it.

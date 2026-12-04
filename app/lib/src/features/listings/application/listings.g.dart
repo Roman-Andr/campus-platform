@@ -50,7 +50,7 @@ final class ListingFeedProvider
   }
 }
 
-String _$listingFeedHash() => r'0f0603405f3bdd111efbc7d6d331659a91bcf5a5';
+String _$listingFeedHash() => r'aa1ca3bf749283f3ab1099c92da367aa1a399561';
 
 final class ListingFeedFamily extends $Family
     with
@@ -211,7 +211,7 @@ final class ListingProvider
   }
 }
 
-String _$listingHash() => r'09a7f2ea7b1dd4c6cee226f5624817553e936bfd';
+String _$listingHash() => r'e02f82532c8e3a4abde1bec11c3a13f2594a89be';
 
 final class ListingFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<ListingOutput>, String> {
