@@ -9,6 +9,7 @@ from campus.core import clock
 from campus.core.i18n import N_, translate
 from campus.core.outbox import add_message
 
+WEEKLY_DIGEST = "campus.weekly_digest"
 SAVED_SEARCH_MATCHES = "listing.saved_search"
 PAGE_PUBLISHED = "page.published"
 

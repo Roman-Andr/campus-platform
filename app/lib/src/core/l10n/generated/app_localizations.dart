@@ -12175,6 +12175,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Комментарий'**
   String get complaintTargetComment;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Еженедельный дайджест'**
+  String get weeklyDigestTitle;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дайджест в приложении'**
+  String get weeklyDigestInApp;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дайджест по почте'**
+  String get weeklyDigestEmail;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык письма с дайджестом'**
+  String get weeklyDigestEmailLanguage;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшие мероприятия'**
+  String get weeklyDigestEvents;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытые совместные закупки'**
+  String get weeklyDigestPurchases;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Популярные обсуждения общежития'**
+  String get weeklyDigestTopics;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет записей'**
+  String get weeklyDigestEmptySection;
+
+  /// Weekly digest interface text.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть дайджест'**
+  String get weeklyDigestLoadFailed;
+
+  /// No description provided for @weeklyDigestReplies.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} ответ} few{{count} ответа} many{{count} ответов} other{{count} ответа}}'**
+  String weeklyDigestReplies(int count);
 }
 
 class _AppLocalizationsDelegate

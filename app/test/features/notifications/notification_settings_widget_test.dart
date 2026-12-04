@@ -68,6 +68,12 @@ void main() {
             ...settings['quiet_hours']! as Map<String, Object?>,
             ...?patch['quiet_hours'] as Map<String, Object?>?,
           },
+          for (final field in [
+            'digest_in_app',
+            'digest_email',
+            'digest_email_locale',
+          ])
+            if (patch.containsKey(field)) field: patch[field],
           'muted_chat_ids':
               patch['muted_chat_ids'] ?? settings['muted_chat_ids'],
         };
@@ -129,6 +135,23 @@ void main() {
       if (request.path == notificationSettingsPath && request.method == method)
         request,
   ];
+
+  testWidgets('saves each digest channel independently', (tester) async {
+    await openSettings(tester);
+    final inApp = find.widgetWithText(SwitchListTile, 'In-app digest');
+    final email = find.widgetWithText(SwitchListTile, 'Email digest');
+
+    await tap(tester, inApp);
+    await tap(tester, find.text('Save changes'));
+    expect(settings['digest_in_app'], isFalse);
+    expect(settings.containsKey('digest_email'), isFalse);
+    expect(tester.widget<SwitchListTile>(email).value, isTrue);
+
+    await tap(tester, email);
+    await tap(tester, find.text('Save changes'));
+    expect(settings['digest_email'], isFalse);
+    expect(tester.widget<SwitchListTile>(inApp).value, isFalse);
+  });
 
   testWidgets('saves browser notification types independently', (tester) async {
     await openSettings(tester);

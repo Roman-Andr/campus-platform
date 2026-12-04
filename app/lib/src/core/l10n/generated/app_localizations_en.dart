@@ -6960,4 +6960,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get complaintTargetComment => 'Comment';
+
+  @override
+  String get weeklyDigestTitle => 'Weekly digest';
+
+  @override
+  String get weeklyDigestInApp => 'In-app digest';
+
+  @override
+  String get weeklyDigestEmail => 'Email digest';
+
+  @override
+  String get weeklyDigestEmailLanguage => 'Digest email language';
+
+  @override
+  String get weeklyDigestEvents => 'Upcoming events';
+
+  @override
+  String get weeklyDigestPurchases => 'Open group purchases';
+
+  @override
+  String get weeklyDigestTopics => 'Popular dormitory discussions';
+
+  @override
+  String get weeklyDigestEmptySection => 'No items to show';
+
+  @override
+  String get weeklyDigestLoadFailed => 'Could not open the digest';
+
+  @override
+  String weeklyDigestReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+    );
+    return '$_temp0';
+  }
 }
