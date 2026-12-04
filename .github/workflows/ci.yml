@@ -23,7 +23,6 @@ env:
 
 jobs:
   changes:
-    if: github.event_name != 'workflow_dispatch'
     name: Changed layers
     runs-on: ubuntu-latest
     permissions:
@@ -421,28 +420,3 @@ jobs:
             ${{ needs.changes.outputs.backend == 'true' && 'app, admin, infra'
               || 'backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra' }}
           jobs: ${{ toJSON(needs) }}
-
-  issue-604-fixture:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.50.0"
-          cache: true
-          pub-cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: >-
-          flutter test --no-pub --update-goldens
-          test/features/chat/chat_screen_test.dart
-          test/features/chat/chat_list_redesign_test.dart
-      - uses: actions/upload-artifact@v7
-        with:
-          name: issue-604-chat-fixtures
-          path: app/test/features/chat/goldens/*.png
-          if-no-files-found: error
