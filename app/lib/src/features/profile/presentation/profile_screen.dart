@@ -62,6 +62,7 @@ class ProfileScreen extends ConsumerWidget {
             final reputation = profileReputationProvider(user.id);
             ref.invalidate(reputation);
             ref.invalidate(myProfileProvider);
+            ref.invalidate(telegramBotStatusProvider(user.id));
             ref.invalidate(mySkillsProvider);
             ref.invalidate(myPhotoProvider);
             ref.invalidate(myPointsProvider);
@@ -99,6 +100,7 @@ class _ProfileDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final telegram = ref.watch(telegramStatusProvider(user.id)).value;
+    final bot = ref.watch(telegramBotStatusProvider(user.id)).value;
     final telegramInitData = ref.watch(telegramMiniAppProvider)?.initData;
     final photo = ref.watch(myPhotoProvider).value;
     final points = ref.watch(myPointsProvider).value;
@@ -181,7 +183,8 @@ class _ProfileDetails extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.profileEmails),
             ),
-            TelegramBotTile(key: ValueKey(user.id), userId: user.id),
+            if (bot != null && (bot.enabled || bot.linked))
+              TelegramBotTile(key: ValueKey(user.id), userId: user.id),
             if (telegram != null &&
                 (telegram.linked ||
                     (telegram.enabled && telegramInitData?.isNotEmpty == true)))
