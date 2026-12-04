@@ -44,7 +44,12 @@ from campus.modules.identity import (
     require_roles,
 )
 from campus.modules.listings import ListingStatus, locked
-from campus.modules.moderation import CONTENT_REMOVE_ACTION, HideInput
+from campus.modules.moderation import (
+    CONTENT_REMOVE_ACTION,
+    ComplaintCase,
+    ComplaintTargetType,
+    HideInput,
+)
 from campus.modules.notifications import notify
 from campus.modules.publications import (
     CONFLICT,
@@ -658,12 +663,25 @@ async def read_page_post_evidence(
     page = await session.get(Page, post.page_id) if post.page_id else None
     if page is None or (post.deleted_at and post.deleted_at <= cutoff):
         raise ProblemError(NOT_FOUND)
+    case_id = await session.scalar(
+        select(ComplaintCase.id)
+        .where(
+            ComplaintCase.target_type == ComplaintTargetType.PUBLICATION,
+            ComplaintCase.target_id == post.id,
+        )
+        .order_by(ComplaintCase.created_at.desc(), ComplaintCase.id.desc())
+        .limit(1)
+    )
+    if case_id is None and post.moderation_decision_id is None:
+        raise ProblemError(NOT_FOUND)
     await record_action(
         session,
         actor_id=actor.user_id,
         action="community.post.evidence",
         object_type="publication",
         object_id=post.id,
+        participant_ids=[post.author_id] if post.author_id else [],
+        details={"case_id": case_id},
     )
     versions = await session.scalars(
         select(PublicationVersion)

@@ -100,6 +100,23 @@ final _editorsProvider = FutureProvider.autoDispose.family((
       .items;
 });
 
+class ClubListingLink extends ConsumerWidget {
+  const ClubListingLink({required this.pageId, super.key});
+
+  final String pageId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final club = ref.watch(_pageProvider(pageId)).value;
+    if (club == null) return const SizedBox.shrink();
+    return ActionChip(
+      avatar: const Icon(Icons.groups_outlined),
+      label: Text(club.name),
+      onPressed: () => context.push('$communityPath/$pageId'),
+    );
+  }
+}
+
 class CommunitiesScreen extends ConsumerWidget {
   const CommunitiesScreen({super.key});
 

@@ -66,12 +66,13 @@ async def post(account: Account, page: str) -> dict[str, Any]:
 
 
 async def test_club_permissions_and_retention(
-    auth: Auth,
     owner: Account,
     borrower: Account,
     staff: Account,
     moderator: Account,
+    reason: str,
 ) -> None:
+    auth = owner.auth
     assert (
         await call(staff, "POST", f"{PAGES}/clubs", {"name": "Staff club"})
     ).status_code == 403
@@ -94,7 +95,12 @@ async def test_club_permissions_and_retention(
         await call(owner, "PUT", path, {"body": "Update", "closed": True})
     ).status_code == 200
 
-    evidence = await call(moderator, "GET", f"{PANEL}/posts/{item['id']}/evidence")
+    evidence_path = f"{PANEL}/posts/{item['id']}/evidence"
+    assert (await call(moderator, "GET", evidence_path)).status_code == 404
+    report = await complain(staff, "publication", item["id"], reason)
+    assert report.status_code == 201, report.text
+    assert (await call(staff, "GET", evidence_path)).status_code == 403
+    evidence = await call(moderator, "GET", evidence_path)
     assert evidence.status_code == 200, evidence.text
     assert evidence.json()["versions"][0]["body"] == POST["body"]
     async with auth.app.state.session_factory() as db:

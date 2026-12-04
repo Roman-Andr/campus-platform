@@ -51,6 +51,7 @@ class CollectiveListingScreen extends ConsumerWidget {
     final purchase = isPurchase(item);
     final fresh = listing is AsyncData;
     return ListingDetailPage(
+      clubPageId: item.clubPageId,
       title: item.title,
       appBarTitle: l.listingDetails,
       appBarActions: [
