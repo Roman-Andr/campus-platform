@@ -50,7 +50,7 @@ final class ListingFeedProvider
   }
 }
 
-String _$listingFeedHash() => r'c060048f644b2ace890d9b7907943ff6cf70620e';
+String _$listingFeedHash() => r'0f0603405f3bdd111efbc7d6d331659a91bcf5a5';
 
 final class ListingFeedFamily extends $Family
     with
