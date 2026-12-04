@@ -1,0 +1,22 @@
+name: Uptime observer
+
+on:
+  pull_request:
+    paths:
+      - 'infra/uptime/**'
+      - '.github/workflows/uptime-monitor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uptime-observer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify systemd units
+        run: systemd-analyze verify infra/uptime/campus-uptime.{service,timer}
+      - name: Verify failure, recovery and monthly availability
+        run: python3 -B infra/uptime/test_monitor.py
