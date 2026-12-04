@@ -2,6 +2,7 @@
 
 import 'community_page_output_cover.dart';
 import 'page_post_output_hide_source.dart';
+import 'page_post_output_poll.dart';
 import 'post_status.dart';
 
 class PagePostOutput {
@@ -24,6 +25,7 @@ class PagePostOutput {
     required this.pinnedUntil,
     required this.closed,
     required this.canEdit,
+    this.poll,
     this.additionalProperties = const {},
   });
 
@@ -56,6 +58,11 @@ class PagePostOutput {
           : DateTime.parse(json["pinned_until"] as String).toUtc(),
       closed: json["closed"] as bool,
       canEdit: json["can_edit"] as bool,
+      poll: json.containsKey("poll")
+          ? json["poll"] == null
+                ? null
+                : PagePostOutputPoll.fromJson(json["poll"])
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -90,6 +97,8 @@ class PagePostOutput {
 
   final bool canEdit;
 
+  final PagePostOutputPoll? poll;
+
   static const _knownKeys = <String>{
     "id",
     "page_id",
@@ -103,6 +112,7 @@ class PagePostOutput {
     "pinned_until",
     "closed",
     "can_edit",
+    "poll",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -122,5 +132,6 @@ class PagePostOutput {
     "pinned_until": this.pinnedUntil?.toUtc().toIso8601String(),
     "closed": this.closed,
     "can_edit": this.canEdit,
+    if (this.poll != null) "poll": this.poll?.toJson(),
   };
 }

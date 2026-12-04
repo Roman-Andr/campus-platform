@@ -16,7 +16,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core import clock
@@ -151,7 +151,7 @@ class Publication(Entity):
             "(kind = 'notice' AND listing_id = id AND listing_id IS NOT NULL "
             "AND page_id IS NULL AND author_id IS NULL AND body IS NULL "
             "AND forum_section_id IS NULL AND title IS NULL) OR "
-            "(kind = 'post' AND listing_id IS NULL AND page_id IS NOT NULL "
+            "(kind IN ('post', 'poll') AND listing_id IS NULL AND page_id IS NOT NULL "
             "AND author_id IS NOT NULL AND body IS NOT NULL "
             "AND forum_section_id IS NULL AND title IS NULL) OR "
             "(kind = 'topic' AND listing_id IS NULL AND page_id IS NULL "
@@ -214,6 +214,44 @@ class Publication(Entity):
     deleted_at: Mapped[datetime | None]
 
 
+class Poll(Base):
+    __tablename__ = "publication_poll"
+
+    publication_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication.id", ondelete="CASCADE"), primary_key=True
+    )
+    options: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    anonymous: Mapped[bool]
+    multiple: Mapped[bool]
+    allow_changes: Mapped[bool]
+    ends_at: Mapped[datetime | None]
+
+
+class PollVote(Base):
+    __tablename__ = "publication_poll_vote"
+    __table_args__ = (
+        Index(
+            "uq_publication_poll_vote_account",
+            "poll_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("user_id IS NOT NULL"),
+        ),
+        Index("ix_publication_poll_vote_poll_id", "poll_id"),
+        Index("ix_publication_poll_vote_user_id", "user_id"),
+        CheckConstraint("cardinality(option_ids) > 0", name="nonempty"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.uuidv7())
+    poll_id: Mapped[UUID] = mapped_column(
+        ForeignKey("publication_poll.publication_id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="SET NULL")
+    )
+    option_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))
+
+
 class PublicationVersion(Entity):
     __tablename__ = "publication_version"
     __table_args__ = (
@@ -228,6 +266,7 @@ class PublicationVersion(Entity):
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid))
 
     title: Mapped[str | None]
+    poll: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class ForumSection(Entity):

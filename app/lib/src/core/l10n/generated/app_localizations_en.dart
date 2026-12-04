@@ -7084,4 +7084,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get campusSearchEmpty => 'No matching results';
+
+  @override
+  String get communityNewPoll => 'New poll';
+
+  @override
+  String get pollQuestion => 'Question';
+
+  @override
+  String pollOption(int number) {
+    return 'Option $number';
+  }
+
+  @override
+  String get pollAddOption => 'Add option';
+
+  @override
+  String get pollRemoveOption => 'Remove option';
+
+  @override
+  String get pollAnonymous => 'Anonymous poll';
+
+  @override
+  String get pollOpen => 'Open poll';
+
+  @override
+  String get pollMultiple => 'Allow multiple options';
+
+  @override
+  String get pollAllowChanges => 'Allow vote changes';
+
+  @override
+  String get pollDeadline => 'Set deadline';
+
+  @override
+  String get pollClearDeadline => 'Remove deadline';
+
+  @override
+  String get pollFutureDeadline => 'Choose a deadline in the future.';
+
+  @override
+  String pollEndsAt(String date) {
+    return 'Ends at $date';
+  }
+
+  @override
+  String get pollEnded => 'Voting ended';
+
+  @override
+  String get pollChooseSingle => 'Choose one option.';
+
+  @override
+  String get pollChooseMultiple => 'Choose one or more options.';
+
+  @override
+  String pollOptionVotes(int count) {
+    return 'Votes: $count';
+  }
+
+  @override
+  String pollYourChoice(int count) {
+    return 'Your choice · Votes: $count';
+  }
+
+  @override
+  String pollTotalVotes(int count) {
+    return 'Total voters: $count';
+  }
+
+  @override
+  String get pollYouVoted => 'You voted';
+
+  @override
+  String get pollVote => 'Vote';
+
+  @override
+  String get pollChangeVote => 'Change vote';
+
+  @override
+  String pollVoters(String option) {
+    return 'Voters for $option';
+  }
+
+  @override
+  String get pollNoVoters => 'No voters to show';
+
+  @override
+  String get pollPreviousVoters => 'Previous page';
+
+  @override
+  String get pollNextVoters => 'Next page';
+
+  @override
+  String get pollCloseVoters => 'Close';
 }
