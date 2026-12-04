@@ -29,6 +29,10 @@ async def policy_row(
     )
 
 
+async def ai_enabled(session: AsyncSession) -> bool:
+    return (await policy_row(session)).enabled
+
+
 def effective_policy(row: AiPolicyRow, settings: Settings) -> AiPolicy:
     return AiPolicy(
         enabled=row.enabled,

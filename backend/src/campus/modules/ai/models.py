@@ -188,6 +188,7 @@ class RequestCharge(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     requested_at: Mapped[datetime] = mapped_column(index=True)
     embedding: Mapped[bool]
+    local: Mapped[bool] = mapped_column(server_default=text("false"))
     input_tokens: Mapped[int]
     output_tokens: Mapped[int]
     unallocated_tokens: Mapped[int]

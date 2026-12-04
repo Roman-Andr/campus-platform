@@ -10,7 +10,7 @@ INDEX_DIMENSIONS = 3072
 
 
 def embedding_model(settings: Settings) -> str:
-    return settings.ai_embedding_model.strip() if settings.ai_model.strip() else ""
+    return settings.ai_embedding_model.strip()
 
 
 def index_vector(vector: Sequence[float]) -> list[float] | None:

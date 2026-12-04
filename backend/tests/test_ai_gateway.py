@@ -185,7 +185,7 @@ async def test_requires_current_separate_consent_and_honors_both_revocations(
     auth: Auth,
 ) -> None:
     user, headers = await login(auth)
-    disabled = build(auth, ai_model="")
+    disabled = build(auth, ai_model="", ai_embedding_model="")
     with pytest.raises(ProblemError) as error:
         await disabled.generate_text(user, "hello")
     problem(error, "ai-unavailable", 503)
