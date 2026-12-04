@@ -11006,6 +11006,102 @@ abstract class AppLocalizations {
   /// **'Возврат не выполнен, так как один из счетов закрыт.'**
   String get disputePointsAccountClosed;
 
+  /// No description provided for @listingKindRide.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поездка'**
+  String get listingKindRide;
+
+  /// No description provided for @rideCreate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать поездку'**
+  String get rideCreate;
+
+  /// No description provided for @rideEdit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить поездку'**
+  String get rideEdit;
+
+  /// No description provided for @rideEditorReadOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название, описание и аудитория не меняются. Участники получат уведомление, если изменятся условия поездки.'**
+  String get rideEditorReadOnly;
+
+  /// No description provided for @rideDepartureTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время отправления'**
+  String get rideDepartureTime;
+
+  /// No description provided for @rideDeparturePlace.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место отправления'**
+  String get rideDeparturePlace;
+
+  /// No description provided for @rideDestination.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место назначения'**
+  String get rideDestination;
+
+  /// No description provided for @rideDepartureValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправление: {value}'**
+  String rideDepartureValue(String value);
+
+  /// No description provided for @rideDeparturePlaceValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место сбора: {value}'**
+  String rideDeparturePlaceValue(String value);
+
+  /// No description provided for @rideDestinationValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место назначения: {value}'**
+  String rideDestinationValue(String value);
+
+  /// No description provided for @rideTimeInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Время отправления должно быть в будущем.'**
+  String get rideTimeInvalid;
+
+  /// No description provided for @rideCostNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стоимость сервис не делит.'**
+  String get rideCostNotice;
+
+  /// No description provided for @rideAttendanceTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка на поездке'**
+  String get rideAttendanceTitle;
+
+  /// No description provided for @chatRideGroup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат поездки'**
+  String get chatRideGroup;
+
+  /// No description provided for @rideNoShowAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поездка не состоялась'**
+  String get rideNoShowAction;
+
+  /// No description provided for @rideNoShowResultAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итог поездки'**
+  String get rideNoShowResultAction;
+
   /// Saved searches
   ///
   /// In ru, this message translates to:

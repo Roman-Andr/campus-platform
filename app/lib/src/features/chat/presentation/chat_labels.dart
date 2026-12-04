@@ -94,6 +94,7 @@ String chatDisplayName(AppLocalizations l10n, ChatOutput chat, String? myId) {
 
 String? chatGroupLabel(AppLocalizations l10n, String kind) => switch (kind) {
   'event' => l10n.chatEventGroup,
+  'ride' => l10n.chatRideGroup,
   'purchase' => l10n.chatPurchaseGroup,
   _ => null,
 };

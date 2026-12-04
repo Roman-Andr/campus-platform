@@ -86,6 +86,7 @@ from campus.modules.listings.feed import (
 from campus.modules.listings.models import (
     LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
+    SIGNUP_KINDS,
     AttendanceMode,
     Audience,
     CancellationActor,
@@ -459,12 +460,17 @@ class ListingOutput(BaseModel):
     trust_min_completed: int = 0
     trust_no_uncontested_no_shows: bool = False
     event_starts_at: Instant | None = None
-    event_ends_at: Instant | None = None
+    event_ends_at: Instant | None = Field(
+        default=None, description="Event end or ride check-in cutoff."
+    )
+    ride_destination: str | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     event_location: str | None = None
     event_capacity: int | None = None
     event_attendance_mode: AttendanceMode | None = Field(
         default=None,
-        description="How the organiser marks attendance; null for non-events.",
+        description="Attendance mode for events and rides.",
     )
     remaining_places: int | None = None
     purchase_unit_price: Decimal | None = Field(
@@ -2885,7 +2891,7 @@ async def cancel_my_listing_interaction(
         or interaction.participant_id != principal.user_id
     ):
         raise ProblemError(NOT_FOUND)
-    if listing.kind not in {*ITEM_KINDS, *RESERVE_SELECTION_KINDS, "event"}:
+    if listing.kind not in {*ITEM_KINDS, *RESERVE_SELECTION_KINDS, *SIGNUP_KINDS}:
         raise ProblemError(CONFLICT)
     await transition(
         session,
@@ -3025,10 +3031,10 @@ async def meeting_context(
         raise ProblemError(NOT_FOUND)
     if actor_id not in (listing.author_id, interaction.participant_id):
         raise ProblemError(FORBIDDEN)
-    if interaction.status != InteractionStatus.ACCEPTED or listing.kind in (
-        "event",
+    if interaction.status != InteractionStatus.ACCEPTED or listing.kind in {
+        *SIGNUP_KINDS,
         "purchase",
-    ):
+    }:
         raise ProblemError(MEETING_STATE)
     return listing, interaction
 

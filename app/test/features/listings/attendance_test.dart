@@ -60,6 +60,25 @@ void main() {
   final endsAt = DateTime.utc(2026, 12, 1, 20);
 
   group('attendance window', () {
+    test('ride check-in is symmetric around departure', () {
+      final cutoff = startsAt.add(const Duration(minutes: 25));
+      final listing = ListingOutput.fromJson({
+        ...eventListingJson(
+          startsAt: startsAt.toIso8601String(),
+          endsAt: cutoff.toIso8601String(),
+        ),
+        'kind': 'ride',
+      });
+      final window = attendanceWindow(
+        listing,
+        opensBefore: const Duration(hours: 1),
+      )!;
+      expect(window.opensAt, startsAt.subtract(const Duration(minutes: 25)));
+      expect(window.closesAt, cutoff);
+      expect(attendancePhase(window, window.opensAt), AttendancePhase.open);
+      expect(attendancePhase(window, cutoff), AttendancePhase.open);
+    });
+
     test('opens thirty minutes before the start and closes with the end', () {
       final listing = eventListing(startsAt: startsAt, endsAt: endsAt);
       final window = attendanceWindow(

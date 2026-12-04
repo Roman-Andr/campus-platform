@@ -38,6 +38,9 @@ class ListingRecord(BaseModel):
     event_ends_at: Instant | None
     event_location: str | None
     event_capacity: int | None
+    ride_destination: str | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     purchase_unit_price: Decimal | None
     purchase_min_units: int | None
     purchase_max_units: int | None
@@ -84,7 +87,9 @@ class InteractionWithHistory(InteractionRecord):
 async def export_listings(session: AsyncSession, user_id: UUID) -> list[ListingRecord]:
     rows = await session.scalars(
         select(Listing)
-        .options(lazyload("*"), joinedload(Listing.lost_and_found))
+        .options(
+            lazyload("*"), joinedload(Listing.lost_and_found), joinedload(Listing.ride)
+        )
         .where(Listing.author_id == user_id)
         .order_by(Listing.id)
     )

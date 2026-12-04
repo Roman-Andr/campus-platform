@@ -31022,6 +31022,170 @@
         }
       }
     },
+    "/api/v1/listings/rides": {
+      "post": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "Publish Ride",
+        "operationId": "publish_ride",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/api/v1/listings/{listing_id}/signup": {
       "post": {
         "tags": [
@@ -31262,6 +31426,180 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EventEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "401": {
+            "description": "Invalid, expired or revoked authentication (unauthorized).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "The client version is too old (client_update_required).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error (internal_error).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{listing_id}/ride": {
+      "patch": {
+        "tags": [
+          "Listings"
+        ],
+        "summary": "Edit Ride",
+        "operationId": "edit_ride",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClientPlatform",
+              "description": "Client application."
+            },
+            "description": "Client application."
+          },
+          {
+            "name": "X-Client-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Client version, e.g. 1.4.0.",
+              "examples": [
+                "1.0.0"
+              ],
+              "title": "X-Client-Version"
+            },
+            "description": "Client version, e.g. 1.4.0."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Unique per operation; a repeat with the same key within 24 hours returns the original response."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideEdit"
               }
             }
           }
@@ -35508,7 +35846,8 @@
               "enum": [
                 "personal",
                 "event",
-                "purchase"
+                "purchase",
+                "ride"
               ],
               "type": "string",
               "title": "Kind"
@@ -48360,7 +48699,7 @@
             ],
             "format": "uuid",
             "title": "Organizer Id",
-            "description": "Author of the listing; set for the group chats of events and purchases only."
+            "description": "Author of the listing; set for group chats."
           },
           "created_at": {
             "type": "string",
@@ -51092,12 +51431,6 @@
             "title": "Starts At",
             "description": "RFC 3339 instant with an explicit offset; returned in UTC."
           },
-          "ends_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Ends At",
-            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
-          },
           "location": {
             "type": "string",
             "title": "Location"
@@ -51106,6 +51439,12 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Capacity"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
           }
         },
         "additionalProperties": false,
@@ -51113,9 +51452,9 @@
         "required": [
           "version",
           "starts_at",
-          "ends_at",
           "location",
-          "capacity"
+          "capacity",
+          "ends_at"
         ],
         "title": "EventEdit"
       },
@@ -51174,12 +51513,6 @@
             "title": "Starts At",
             "description": "RFC 3339 instant with an explicit offset; returned in UTC."
           },
-          "ends_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Ends At",
-            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
-          },
           "location": {
             "type": "string",
             "title": "Location"
@@ -51204,6 +51537,12 @@
             },
             "type": "array",
             "title": "Photo Ids"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
           }
         },
         "additionalProperties": false,
@@ -51212,9 +51551,9 @@
           "title",
           "description",
           "starts_at",
-          "ends_at",
           "location",
-          "capacity"
+          "capacity",
+          "ends_at"
         ],
         "title": "EventInput"
       },
@@ -52901,8 +53240,12 @@
               "null"
             ],
             "format": "date-time",
-            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "description": "Event end or ride check-in cutoff.",
             "title": "Event Ends At"
+          },
+          "ride_destination": {
+            "type": "string",
+            "title": "Ride Destination"
           },
           "event_location": {
             "type": [
@@ -52919,7 +53262,7 @@
             "title": "Event Capacity"
           },
           "event_attendance_mode": {
-            "description": "How the organiser marks attendance; null for non-events.",
+            "description": "Attendance mode for events and rides.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AttendanceMode"
@@ -59300,6 +59643,159 @@
           "server_time"
         ],
         "title": "ReviewStateOutput"
+      },
+      "RideEdit": {
+        "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Capacity"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "starts_at",
+          "location",
+          "capacity",
+          "destination"
+        ],
+        "title": "RideEdit"
+      },
+      "RideInput": {
+        "properties": {
+          "trust_min_completed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Trust Min Completed",
+            "description": "Minimum completed interactions, or zero for no minimum."
+          },
+          "trust_no_uncontested_no_shows": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "title": "Trust No Uncontested No Shows"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility",
+            "default": "city"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience",
+            "default": "students"
+          },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "draft": {
+            "type": "boolean",
+            "const": false,
+            "title": "Draft",
+            "default": false
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC."
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Capacity"
+          },
+          "expected_area_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "title": "Expected Area Id"
+          },
+          "photo_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Photo Ids"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "starts_at",
+          "location",
+          "capacity",
+          "destination"
+        ],
+        "title": "RideInput",
+        "description": "Publish a ride with its departure time, place and available seats."
       },
       "Role": {
         "type": "string",

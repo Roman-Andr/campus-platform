@@ -10,7 +10,9 @@ import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/events.dart';
 import '../application/listings.dart';
+import '../domain/event.dart';
 import '../domain/purchase.dart';
 import 'attendance_screen.dart';
 import 'cancellation.dart';
@@ -45,7 +47,7 @@ class CollectiveListingScreen extends ConsumerWidget {
           UserOutputAccountType.employee => item.audience == Audience.community,
           _ => false,
         };
-    final event = item.kind == 'event';
+    final event = usesEventSignup(item.kind);
     final purchase = isPurchase(item);
     final fresh = listing is AsyncData;
     return ListingDetailPage(
@@ -135,10 +137,15 @@ class CollectiveListingScreen extends ConsumerWidget {
           if (participant) EventSeatSection(listing: item, fresh: fresh),
           if (owner) EventParticipantsList(listingId: item.id),
           if (fresh && owner) EventAttendanceOwnerAction(item: item),
-          if (fresh && participant)
+          if (fresh &&
+              participant &&
+              (item.kind != rideKind ||
+                  ref.watch(eventSeatProvider(item.id)).value?.status ==
+                      EventSeatStatus.registered))
             EventAttendanceParticipantAction(item: item),
           if (user != null) EventNoShowAction(item: item),
-          if (fresh &&
+          if (item.kind == 'event' &&
+              fresh &&
               user != null &&
               item.status != ListingStatus.draft &&
               item.status != ListingStatus.hidden)
@@ -170,7 +177,7 @@ class CollectiveListingScreen extends ConsumerWidget {
         if (user != null && (event || purchase))
           ListingGroupChatButton(
             listingId: item.id,
-            kind: event ? ListChatsKind.event : ListChatsKind.purchase,
+            kind: event ? signupGroupKind(item.kind) : ListChatsKind.purchase,
           ),
         if (owner && fresh)
           if (event || purchase)

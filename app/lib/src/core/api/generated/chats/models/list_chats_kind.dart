@@ -3,7 +3,8 @@
 enum ListChatsKindValue {
   personal("personal"),
   event("event"),
-  purchase("purchase");
+  purchase("purchase"),
+  ride("ride");
 
   const ListChatsKindValue(this.value);
   final String value;
@@ -14,6 +15,7 @@ sealed class ListChatsKind {
   static const personal = ListChatsKindKnown(ListChatsKindValue.personal);
   static const event = ListChatsKindKnown(ListChatsKindValue.event);
   static const purchase = ListChatsKindKnown(ListChatsKindValue.purchase);
+  static const ride = ListChatsKindKnown(ListChatsKindValue.ride);
   factory ListChatsKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "ListChatsKind");

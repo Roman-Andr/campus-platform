@@ -44,7 +44,15 @@ void wide(WidgetTester tester) {
 
 /// The event state that the UI mutates through real requests.
 class FakeEventBackend {
-  FakeEventBackend({this.capacity = 1, this.title = 'Campus concert'});
+  FakeEventBackend({
+    this.capacity = 1,
+    this.title = 'Campus concert',
+    this.ride = false,
+  });
+
+  final bool ride;
+  String get kind => ride ? 'ride' : 'event';
+  String? destination;
 
   final String id = 'event-1';
   final String author = organizerId;
@@ -61,21 +69,27 @@ class FakeEventBackend {
   late final DateTime startsAt = DateTime.now().toUtc().add(
     const Duration(days: 3),
   );
-  late final DateTime endsAt = startsAt.add(const Duration(hours: 2));
+  late final DateTime endsAt = startsAt.add(
+    ride ? const Duration(minutes: 30) : const Duration(hours: 2),
+  );
 
   int get remaining => capacity - registered;
 
-  Map<String, Object?> listing() => eventListingJson(
-    id: id,
-    author: author,
-    status: status,
-    title: title,
-    capacity: capacity,
-    remaining: remaining,
-    startsAt: startsAt.toIso8601String(),
-    endsAt: endsAt.toIso8601String(),
-    location: location,
-  );
+  Map<String, Object?> listing() => {
+    ...eventListingJson(
+      id: id,
+      author: author,
+      status: status,
+      title: title,
+      capacity: capacity,
+      remaining: remaining,
+      startsAt: startsAt.toIso8601String(),
+      endsAt: endsAt.toIso8601String(),
+      location: location,
+    ),
+    'kind': kind,
+    if (destination != null) 'ride_destination': destination,
+  };
 
   Map<String, Object?> interaction(String participant, {String? status}) => {
     'id': 'interaction-$participant',
@@ -96,7 +110,7 @@ class FakeEventBackend {
     'created_at': '2026-11-14T00:00:00Z',
     'listing': {
       'id': id,
-      'kind': 'event',
+      'kind': kind,
       'title': title,
       'status': 'active',
       'city_timezone': 'Europe/Moscow',
@@ -138,7 +152,7 @@ class FakeEventBackend {
           if (participants.contains(viewer))
             chatJson(
               id: testChatId,
-              kind: 'event',
+              kind: kind,
               listingId: id,
               listingTitle: title,
             ).toJson(),
@@ -194,9 +208,11 @@ class FakeEventBackend {
         ]),
       );
     }
-    if (method == 'POST' && path == '/api/v1/listings/events') {
+    if (method == 'POST' &&
+        path == '/api/v1/listings/${ride ? 'rides' : 'events'}') {
       final body = jsonDecode(options.data! as String) as Map<String, Object?>;
       title = body['title']! as String;
+      destination = body['destination'] as String?;
       location = body['location']! as String;
       capacity = body['capacity']! as int;
       return jsonBody(201, listing());
@@ -250,6 +266,7 @@ Future<void> publish(
   required String title,
   required String location,
   required String capacity,
+  String? destination,
 }) async {
   final category = find.byKey(const Key('event-category'));
   await tester.ensureVisible(category);
@@ -263,6 +280,11 @@ Future<void> publish(
     'Meet in the hall',
   );
   await tester.enterText(find.byKey(const Key('event-location')), location);
+  if (destination != null) {
+    final field = find.byKey(const Key('ride-destination'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, destination);
+  }
   await tester.enterText(find.byKey(const Key('event-capacity')), capacity);
   await tester.ensureVisible(find.byKey(const Key('event-submit')));
   await tester.tap(find.byKey(const Key('event-submit')));
@@ -270,6 +292,58 @@ Future<void> publish(
 }
 
 void main() {
+  testWidgets('a ride publishes a destination and reuses the seat flow', (
+    tester,
+  ) async {
+    english(tester);
+    wide(tester);
+    final backend = FakeEventBackend(ride: true);
+    final server = serverFor(backend, organizerId);
+    final container = await open(tester, server, '/ride/new');
+    await publish(
+      tester,
+      title: 'Station ride',
+      location: 'North gate',
+      destination: 'Central station',
+      capacity: '1',
+    );
+    final post = server.sent.singleWhere(
+      (request) =>
+          request.method == 'POST' && request.path == '/api/v1/listings/rides',
+    );
+    expect(post.json['destination'], 'Central station');
+    expect(post.json['location'], 'North gate');
+    expect(post.json['starts_at'], isNotNull);
+    expect(post.json['ends_at'], isNull);
+    expect(post.json['capacity'], 1);
+
+    unawaited(container.read(appRouterProvider).push('/listings/event-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Destination: Central station'), findsOneWidget);
+    expect(find.text('Campus does not split the cost.'), findsOneWidget);
+
+    final participant = serverFor(backend, participantId);
+    await restart(tester, participant, '/listings/event-1');
+    await tester.ensureVisible(find.byKey(const Key('event-signup')));
+    await tester.tap(find.byKey(const Key('event-signup')));
+    await tester.pumpAndSettle();
+    expect(find.text('You are registered'), findsOneWidget);
+    expect(find.byKey(const Key('event-attendance-open')), findsOneWidget);
+    expect(
+      participant.sent.any(
+        (request) =>
+            request.path == '/api/v1/chats' && request.query['kind'] == 'ride',
+      ),
+      isTrue,
+    );
+
+    await restart(tester, serverFor(backend, queuedId), '/listings/event-1');
+    await tester.ensureVisible(find.byKey(const Key('event-join-queue')));
+    await tester.tap(find.byKey(const Key('event-join-queue')));
+    await tester.pumpAndSettle();
+    expect(find.text('You are in the queue'), findsOneWidget);
+  });
+
   testWidgets('the form publishes the schedule, place and seat limit', (
     tester,
   ) async {

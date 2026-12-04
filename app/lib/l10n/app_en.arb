@@ -3900,6 +3900,56 @@
   "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
   "disputePointsAccountClosed": "The refund could not be applied because a points account was closed.",
   "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."},
+  "listingKindRide": "Ride",
+  "@listingKindRide": {},
+  "rideCreate": "Publish a ride",
+  "@rideCreate": {},
+  "rideEdit": "Edit ride",
+  "@rideEdit": {},
+  "rideEditorReadOnly": "The title, description and audience are fixed. Participants are notified if departure details change.",
+  "@rideEditorReadOnly": {},
+  "rideDepartureTime": "Departure time",
+  "@rideDepartureTime": {},
+  "rideDeparturePlace": "Departure place",
+  "@rideDeparturePlace": {},
+  "rideDestination": "Destination",
+  "@rideDestination": {},
+  "rideDepartureValue": "Departure: {value}",
+  "@rideDepartureValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDeparturePlaceValue": "Meeting point: {value}",
+  "@rideDeparturePlaceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDestinationValue": "Destination: {value}",
+  "@rideDestinationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideTimeInvalid": "Departure must be in the future.",
+  "@rideTimeInvalid": {},
+  "rideCostNotice": "Campus does not split the cost.",
+  "@rideCostNotice": {},
+  "rideAttendanceTitle": "Ride check-in",
+  "@rideAttendanceTitle": {},
+  "chatRideGroup": "Ride group",
+  "@chatRideGroup": {},
+  "rideNoShowAction": "The ride did not take place",
+  "@rideNoShowAction": {},
+  "rideNoShowResultAction": "Ride result",
+  "@rideNoShowResultAction": {},
   "savedSearchesTitle": "Saved searches",
   "savedSearchSave": "Save search",
   "savedSearchName": "Search name",

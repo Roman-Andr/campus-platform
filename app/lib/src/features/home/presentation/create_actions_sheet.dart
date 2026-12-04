@@ -57,6 +57,7 @@ class CreateActionsSheet extends ConsumerWidget {
       ],
       if (canCreate || offlineItems) ...[
         (l.listingKindEvent, '/event/new', Icons.event_outlined),
+        (l.listingKindRide, '/ride/new', Icons.directions_car_outlined),
         (
           l.listingKindPurchase,
           '/purchase/new',
