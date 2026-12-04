@@ -7,6 +7,7 @@ replaced or removed photo is deleted from the storage at once, so its
 already issued links stop working; its record follows with the expiry job.
 """
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import Request, Response
@@ -90,6 +91,22 @@ async def profile_photo(
     """The user's profile photo with fresh signed links, or ``None``."""
     file = await session.scalar(select(File).where(File.profile_user_id == user_id))
     return None if file is None else photo_output(settings, file)
+
+
+async def profile_photos(
+    session: AsyncSession, settings: Settings, user_ids: Sequence[UUID]
+) -> dict[UUID, ProfilePhoto]:
+    """Sign the current photos of the supplied profiles in one lookup."""
+    if not user_ids:
+        return {}
+    files = await session.scalars(
+        select(File).where(File.profile_user_id.in_(user_ids))
+    )
+    return {
+        file.profile_user_id: photo_output(settings, file)
+        for file in files
+        if file.profile_user_id is not None
+    }
 
 
 @router.get("", responses={404: {"model": Problem, "description": "No photo."}})

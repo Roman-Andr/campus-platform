@@ -3949,5 +3949,39 @@
   "rideNoShowAction": "The ride did not take place",
   "@rideNoShowAction": {},
   "rideNoShowResultAction": "Ride result",
-  "@rideNoShowResultAction": {}
+  "@rideNoShowResultAction": {},
+  "skillMatchesTitle": "Skill matches",
+  "@skillMatchesTitle": {
+    "description": "Heading of the skill matches section in the feed."
+  },
+  "skillMatchesAll": "All matches",
+  "@skillMatchesAll": {
+    "description": "Opens the full list of skill matches and titles that screen."
+  },
+  "skillMatchesEmpty": "No skill matches yet",
+  "@skillMatchesEmpty": {
+    "description": "Empty state on the full list of skill matches."
+  },
+  "skillMatchesHide": "Hide suggestion",
+  "@skillMatchesHide": {
+    "description": "Dismisses a skill match for the current user."
+  },
+  "skillMatchesCan": "Can teach: {skills}",
+  "@skillMatchesCan": {
+    "description": "Skills the suggested member can teach.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  },
+  "skillMatchesWants": "Wants to learn: {skills}",
+  "@skillMatchesWants": {
+    "description": "Skills the suggested member wants to learn.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  }
 }

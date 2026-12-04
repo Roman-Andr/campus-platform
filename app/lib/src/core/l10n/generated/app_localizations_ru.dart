@@ -6369,4 +6369,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get rideNoShowResultAction => 'Итог поездки';
+
+  @override
+  String get skillMatchesTitle => 'Подходящие пары';
+
+  @override
+  String get skillMatchesAll => 'Все пары';
+
+  @override
+  String get skillMatchesEmpty => 'Пока нет подходящих пар';
+
+  @override
+  String get skillMatchesHide => 'Не показывать';
+
+  @override
+  String skillMatchesCan(String skills) {
+    return 'Умеет: $skills';
+  }
+
+  @override
+  String skillMatchesWants(String skills) {
+    return 'Хочет научиться: $skills';
+  }
 }

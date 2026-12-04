@@ -980,6 +980,9 @@ msgstr "Просмотр моего баланса баллов"
 msgid "Read my resource bookings"
 msgstr "Посмотреть мои брони ресурсов"
 
+msgid "Read my skill matches"
+msgstr "Посмотреть мои пары по навыкам"
+
 msgid "Read my waitlist entries"
 msgstr "Просмотр моих мест в очередях"
 

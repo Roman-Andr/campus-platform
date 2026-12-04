@@ -12,6 +12,7 @@ from campus.core.outbox import OutboxMessage, add_message
 from campus.modules.identity.affiliations import Affiliation
 from campus.modules.identity.models import (
     Block,
+    HiddenSkillMatch,
     NameChange,
     RecoveryCode,
     RefreshToken,
@@ -70,6 +71,14 @@ async def erase_identity(
     )
     await session.execute(
         delete(IdempotencyKey).where(IdempotencyKey.scope == str(user.id))
+    )
+    await session.execute(
+        delete(HiddenSkillMatch).where(
+            or_(
+                HiddenSkillMatch.user_id == user.id,
+                HiddenSkillMatch.match_id == user.id,
+            )
+        )
     )
     await session.execute(
         delete(RefreshToken).where(RefreshToken.session_id.in_(session_ids))

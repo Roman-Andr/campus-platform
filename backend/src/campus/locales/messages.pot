@@ -908,6 +908,9 @@ msgstr ""
 msgid "Read my resource bookings"
 msgstr ""
 
+msgid "Read my skill matches"
+msgstr ""
+
 msgid "Read my waitlist entries"
 msgstr ""
 

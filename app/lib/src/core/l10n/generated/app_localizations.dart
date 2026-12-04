@@ -11101,6 +11101,42 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Итог поездки'**
   String get rideNoShowResultAction;
+
+  /// Heading of the skill matches section in the feed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подходящие пары'**
+  String get skillMatchesTitle;
+
+  /// Opens the full list of skill matches and titles that screen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все пары'**
+  String get skillMatchesAll;
+
+  /// Empty state on the full list of skill matches.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока нет подходящих пар'**
+  String get skillMatchesEmpty;
+
+  /// Dismisses a skill match for the current user.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не показывать'**
+  String get skillMatchesHide;
+
+  /// Skills the suggested member can teach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Умеет: {skills}'**
+  String skillMatchesCan(String skills);
+
+  /// Skills the suggested member wants to learn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хочет научиться: {skills}'**
+  String skillMatchesWants(String skills);
 }
 
 class _AppLocalizationsDelegate

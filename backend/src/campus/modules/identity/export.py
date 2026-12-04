@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campus.core.data_export import register_export_section
 from campus.core.web import Instant
 from campus.modules.identity.consents import ConsentDecision, DocumentVersion
-from campus.modules.identity.models import User, UserEmail, UserSkill
+from campus.modules.identity.models import HiddenSkillMatch, User, UserEmail, UserSkill
 
 
 class AddressRecord(BaseModel):
@@ -43,6 +43,7 @@ class ProfileRecord(BaseModel):
 class ProfileSection(ProfileRecord):
     addresses: list[AddressRecord]
     skills: list[SkillRecord]
+    hidden_skill_match_ids: list[UUID]
 
 
 class ConsentRecord(BaseModel):
@@ -74,10 +75,16 @@ async def export_profile(session: AsyncSession, user_id: UUID) -> ProfileSection
         .where(UserSkill.user_id == user_id)
         .order_by(UserSkill.kind, UserSkill.tag_id)
     )
+    hidden_matches = await session.scalars(
+        select(HiddenSkillMatch.match_id)
+        .where(HiddenSkillMatch.user_id == user_id)
+        .order_by(HiddenSkillMatch.match_id)
+    )
     return ProfileSection(
         **ProfileRecord.model_validate(user).model_dump(),
         addresses=await export_addresses(session, user),
         skills=[SkillRecord.model_validate(row) for row in skills],
+        hidden_skill_match_ids=list(hidden_matches),
     )
 
 
