@@ -59,7 +59,11 @@ trap cleanup EXIT
 
 on_source() { source_db exec -T --user postgres postgres "$@"; }
 sql() { on_source psql -XAtq -v ON_ERROR_STOP=1 -d "$POSTGRES_DB" -U "$POSTGRES_USER" "$@"; }
-s3() { aws --no-cli-pager --endpoint-url "$s3_endpoint" s3api "$@"; }
+s3() {
+    local endpoint
+    endpoint=$(source_db port rustfs 9000)
+    aws --no-cli-pager --endpoint-url "http://$endpoint" s3api "$@"
+}
 assert() {
     if [[ $1 != "$2" ]]; then
         printf '%s (expected %s, got %s)\n' "$3" "$2" "$1" >&2
@@ -87,7 +91,6 @@ reject_restore() {
 
 source_db build postgres
 source_db up -d --wait --wait-timeout 90 rustfs
-s3_endpoint="http://$(source_db port rustfs 9000)"
 s3 create-bucket --bucket "$bucket"
 source_db up -d --wait --wait-timeout 90 postgres
 on_source postgres --version
