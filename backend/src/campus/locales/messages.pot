@@ -1982,3 +1982,9 @@ msgstr ""
 
 msgid "You earned a badge."
 msgstr ""
+
+msgid "The dashboard dates are outside the allowed period."
+msgstr ""
+
+msgid "Select one existing dormitory or faculty."
+msgstr ""

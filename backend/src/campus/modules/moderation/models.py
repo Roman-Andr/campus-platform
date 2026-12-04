@@ -221,7 +221,7 @@ class Dispute(Entity):
     opened_at: Mapped[datetime] = mapped_column(default=clock.now)
     # The opener's account of the case; the mark itself keeps its reason.
     statement: Mapped[str | None] = mapped_column(Text)
-    resolved_at: Mapped[datetime | None]
+    resolved_at: Mapped[datetime | None] = mapped_column(index=True)
     # The decision in force and the moderator's justification.
     action: Mapped[str | None] = mapped_column(String(32))
     resolution: Mapped[str | None] = mapped_column(Text)
@@ -355,7 +355,7 @@ class ComplaintCase(Entity):
     # The head of the queue: hidden content and threshold or headman cases.
     priority: Mapped[bool] = mapped_column(default=False)
     prioritized_at: Mapped[datetime | None]
-    decided_at: Mapped[datetime | None]
+    decided_at: Mapped[datetime | None] = mapped_column(index=True)
     decided_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity_user.id"))
     decision_reason: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(default=1)

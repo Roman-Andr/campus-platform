@@ -692,7 +692,7 @@ class Interaction(Entity):
     # Set together when the interaction is completed: how it was confirmed
     # and the weight its review contributes to the rating.
     completion_method: Mapped[str | None] = mapped_column(String(16))
-    completed_at: Mapped[datetime | None]
+    completed_at: Mapped[datetime | None] = mapped_column(index=True)
     completion_weight: Mapped[float | None]
 
     # Set when the interaction is cancelled: who ended it, why (the author's
@@ -983,6 +983,16 @@ class ListingEvent(Entity):
             "created_at",
             "listing_id",
             postgresql_where=text("action = 'published'"),
+        ),
+        Index(
+            "ix_listing_event_interaction_time",
+            "created_at",
+            postgresql_where=text("interaction_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_listing_event_offline_qr",
+            "interaction_id",
+            postgresql_where=text("offline_qr"),
         ),
         # The first accepted event is the interaction's acceptance time; the
         # offline QR lower bound reads it without a duplicate column.
