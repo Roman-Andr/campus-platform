@@ -10,6 +10,7 @@ from sqlalchemy import (
     ColumnElement,
     ForeignKey,
     Select,
+    Uuid,
     and_,
     func,
     literal_column,
@@ -19,6 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql.selectable import Subquery
 
 from campus.core.db import Base
 from campus.core.search import bilingual_terms
@@ -31,8 +33,6 @@ from campus.modules.publications import (
     PublicationComment,
     visible_sections,
 )
-
-type ForumRow = tuple[UUID, UUID, UUID | None, UUID | None, str, str, str, str]
 
 
 class ForumEmbedding(Base):
@@ -61,18 +61,18 @@ class ForumEmbedding(Base):
 
 def forum_documents(
     visibility: ColumnElement[bool] | None = None,
-) -> Select[ForumRow]:
+) -> Subquery:
     title = func.coalesce(Publication.title, "")
     body = func.coalesce(Publication.body, "")
     scope = (
         Publication.status == PostStatus.PUBLISHED,
         visibility if visibility is not None else true(),
     )
-    topics: Select[Any] = (
+    topics = (
         select(
             Publication.id.label("id"),
             Publication.id.label("topic_id"),
-            literal_column("NULL::uuid").label("comment_id"),
+            literal_column("NULL::uuid", Uuid()).label("comment_id"),
             Publication.author_id.label("author_id"),
             title.label("title"),
             body.label("snippet"),
@@ -97,8 +97,7 @@ def forum_documents(
         .join(ForumSection, ForumSection.id == Publication.forum_section_id)
         .where(*scope, PublicationComment.status == PostStatus.PUBLISHED)
     )
-    sources = union_all(topics, replies).subquery()
-    return select(*sources.c)
+    return union_all(topics, replies).subquery()
 
 
 def document_hash(text: ColumnElement[str]) -> ColumnElement[bytes]:
@@ -108,7 +107,7 @@ def document_hash(text: ColumnElement[str]) -> ColumnElement[bytes]:
 async def forum_search(
     session: AsyncSession, user_id: UUID, q: str, model: str
 ) -> Select[Any]:
-    sources = forum_documents(await visible_sections(session, user_id)).subquery()
+    sources = forum_documents(await visible_sections(session, user_id))
     terms = bilingual_terms(q)
     return select(
         sources.c.id,

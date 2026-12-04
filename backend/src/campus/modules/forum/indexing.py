@@ -29,7 +29,7 @@ async def refresh_forum_embeddings(resources: WorkerResources) -> None:
             select(func.pg_try_advisory_xact_lock(func.hashtextextended(INDEX_TASK, 0)))
         ):
             return
-        sources = forum_documents().subquery()
+        sources = forum_documents()
         digest = document_hash(sources.c.document).label("text_hash")
         batch = (
             await lock.execute(
