@@ -8,6 +8,13 @@
 	}
 }
 
+import errors.caddy
+
+{$CAMPUS_ERRORS_DOMAIN:errors.localhost} {
+	import security_headers
+	import glitchtip_ingest
+}
+
 (static_spa) {
 	root * {args[0]}
 	header ?Cache-Control "no-cache"
