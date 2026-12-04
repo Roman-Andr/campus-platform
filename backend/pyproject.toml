@@ -15,6 +15,7 @@ dependencies = [
     "email-validator>=2.3.0",
     "fastapi>=0.162.7",
     "httpx2>=2.16.0",
+    "icalendar>=7,<8",
     "limits[async-redis]>=5",
     "packaging>=25,<26",
     "pgvector>=0.5.1",
