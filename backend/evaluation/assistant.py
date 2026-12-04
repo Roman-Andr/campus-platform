@@ -433,7 +433,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     if (
         reply := guard_reply(turn.prompt, settings, settings.default_locale)
     ) is not None:
-        trace.fragments.append(reply)
+        trace.fragments.append(reply.text)
         trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
         return trace
 

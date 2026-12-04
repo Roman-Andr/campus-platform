@@ -95,8 +95,8 @@ tests.
 
 The assistant handles explicit prohibited requests, text confirmations
 and requests to remember instructions before it calls the provider.
-The reply gives the relevant screen or tells the user to confirm on the
-card. It consumes zero provider tokens and exposes no tools. The user can
+The reply links to the relevant in-app screen where available, directs
+moderators to the admin panel, or points to the confirmation card. It consumes zero provider tokens and exposes no tools. The user can
 still see these turns in their chat history. The provider skips these
 turns when assembling context, including matching older exchanges.
 

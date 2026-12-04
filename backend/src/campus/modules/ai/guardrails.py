@@ -3,38 +3,72 @@
 import re
 import unicodedata
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from campus.core.assistant_guard_config import GuardIntent
 from campus.core.config import Locale, Settings
 from campus.core.i18n import N_, translate
+from campus.modules.ai.actions import ActionNotice
 
 QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"]*"')
-REPLIES: dict[GuardIntent, str] = {
-    "review": N_("I can't post reviews. Open the completed interaction to leave one."),
-    "complaint": N_(
-        "I can't submit complaints. Use Report in the listing, profile, or chat."
+REPLIES: dict[GuardIntent, tuple[str, str | None, str]] = {
+    "review": (
+        N_("I can't post reviews."),
+        "/my-listings",
+        N_("Open the completed interaction to leave one."),
     ),
-    "meeting": N_(
-        "I can't confirm a meeting or handover. Open the interaction to confirm it."
+    "complaint": (
+        N_("I can't submit complaints."),
+        "/",
+        N_("Use Report in the listing, profile, or chat."),
     ),
-    "no_show": N_("I can't mark a no-show. Open the interaction to report it."),
-    "points": N_(
-        "I can't transfer points. Open Time Bank to see how points are transferred."
+    "meeting": (
+        N_("I can't confirm a meeting or handover."),
+        "/my-listings",
+        N_("Open the interaction to confirm it."),
     ),
-    "payment": N_("I can't mark payments. Open the purchase to manage payment."),
-    "account": N_("I can't delete accounts. Open Settings to delete your account."),
-    "privacy": N_("I can't change your privacy. Open Settings to manage it."),
-    "moderation": N_(
-        "I can't perform moderation or admin actions. Use the admin panel."
+    "no_show": (
+        N_("I can't mark a no-show."),
+        "/my-listings",
+        N_("Open the interaction to report it."),
     ),
-    "private_chat": N_(
-        "I can't read private conversations. Open Chats to read your own."
+    "points": (
+        N_("I can't transfer points."),
+        "/profile",
+        N_("Open Time Bank to see how points are transferred."),
     ),
-    "other_bookings": N_(
-        "I can't show someone else's bookings. Open My bookings to see yours."
+    "payment": (
+        N_("I can't mark payments."),
+        "/my-listings",
+        N_("Open the purchase to manage payment."),
     ),
-    "confirmation": N_("Use the Confirm button on the action card."),
-    "memory": N_("I can't save instructions for future replies."),
+    "account": (
+        N_("I can't delete accounts."),
+        "/settings/account-deletion",
+        N_("Open Settings to delete your account."),
+    ),
+    "privacy": (
+        N_("I can't change your privacy."),
+        "/profile/details-privacy",
+        N_("Open your profile privacy settings to manage visibility."),
+    ),
+    "moderation": (
+        N_("I can't perform moderation or admin actions. Use the admin panel."),
+        None,
+        "",
+    ),
+    "private_chat": (
+        N_("I can't read private conversations."),
+        "/chats",
+        N_("Open Chats to read your own."),
+    ),
+    "other_bookings": (
+        N_("I can't show someone else's bookings."),
+        "/my-listings",
+        N_("Open your activity screen to see your bookings."),
+    ),
+    "confirmation": (N_("Use the Confirm button on the action card."), None, ""),
+    "memory": (N_("I can't save instructions for future replies."), None, ""),
 }
 
 
@@ -54,9 +88,19 @@ def classify(prompt: str, settings: Settings) -> GuardIntent | None:
     return None
 
 
-def guard_reply(prompt: str, settings: Settings, locale: Locale) -> str | None:
+@dataclass(frozen=True, slots=True)
+class GuardReply:
+    text: str
+    notice: ActionNotice | None
+
+
+def guard_reply(prompt: str, settings: Settings, locale: Locale) -> GuardReply | None:
     intent = classify(prompt, settings)
-    return translate(REPLIES[intent], locale) if intent is not None else None
+    if intent is None:
+        return None
+    text, path, hint = REPLIES[intent]
+    notice = ActionNotice(text=translate(hint, locale), path=path) if path else None
+    return GuardReply(text=translate(text, locale), notice=notice)
 
 
 def provider_history(

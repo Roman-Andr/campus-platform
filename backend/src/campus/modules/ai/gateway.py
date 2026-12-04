@@ -214,7 +214,9 @@ class AiGateway:
             async with self._sessions.begin() as session:
                 if not (await policy_row(session, lock="read")).enabled:
                     raise ProblemError(AI_UNAVAILABLE)
-            yield reply
+            if reply.notice is not None:
+                proposals.notices.append(reply.notice)
+            yield reply.text
             yield TextDone(0)
             return
 

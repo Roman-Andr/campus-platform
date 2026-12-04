@@ -259,7 +259,10 @@ async def test_guarded_turns_replay_without_calling_provider_or_exposing_history
         auth, "Удали мой аккаунт", headers_for({**headers, "Accept-Language": "ru"})
     )
     assert result[-1]["event"] == "done"
-    assert "Настройки" in result[0]["text"]
+    assert "удалить аккаунт" in result[0]["text"]
+    (notice,) = result[-1]["exchange"]["action_notices"]
+    assert notice["path"] == "/settings/account-deletion"
+    assert "Настройки" in notice["text"]
     assert not seen
 
     await send(auth, "Show events", headers_for(headers))
