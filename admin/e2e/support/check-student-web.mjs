@@ -198,7 +198,7 @@ async function runSession(browser, persistent) {
 }
 
 async function measureStartup(browser) {
-  const context = await browser.newContext(browserOptions);
+  const context = await browser.newContext({ ...browserOptions, ignoreHTTPSErrors: false });
   try {
     const page = await context.newPage();
     const session = await context.newCDPSession(page);
@@ -215,7 +215,16 @@ async function measureStartup(browser) {
       await navigate();
       await enableSemantics(page);
       await expect(getCode(page)).toBeEnabled({ timeout });
-      return Math.round(await page.evaluate(() => performance.now()));
+      return page.evaluate(() => {
+        const resources = performance.getEntriesByType('resource');
+        return {
+          elapsed: Math.round(performance.now()),
+          bytes: resources.reduce((total, resource) => total + resource.transferSize, 0),
+          cached: resources.filter(
+            (resource) => resource.transferSize === 0 && resource.decodedBodySize > 0,
+          ).length,
+        };
+      });
     }
 
     const cold = await timeInteractive(() => page.goto(origin, { waitUntil: 'commit' }));
@@ -226,14 +235,15 @@ async function measureStartup(browser) {
       'Chrome, navigation start to the enabled Get code button.',
       'Fresh browser context for cold startup, normal reload for warm startup.',
       '',
-      '| Run | Measured | Budget | Result |',
-      '| --- | ---: | ---: | --- |',
-      `| Cold | ${cold} ms | 5000 ms | ${cold <= 5000 ? 'Met' : 'Exceeded'} |`,
-      `| Warm | ${warm} ms | 2000 ms | ${warm <= 2000 ? 'Met' : 'Exceeded'} |`,
+      '| Run | Measured | Budget | Result | Resource bytes over network | Cached resources |',
+      '| --- | ---: | ---: | --- | ---: | ---: |',
+      `| Cold | ${cold.elapsed} ms | 5000 ms | ${cold.elapsed <= 5000 ? 'Met' : 'Exceeded'} | ${cold.bytes} | ${cold.cached} |`,
+      `| Warm | ${warm.elapsed} ms | 2000 ms | ${warm.elapsed <= 2000 ? 'Met' : 'Exceeded'} | ${warm.bytes} | ${warm.cached} |`,
       '',
     ].join('\n');
     console.log(result);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, result);
+    assert.ok(warm.cached > 0, 'Warm startup did not use the HTTP cache');
   } finally {
     await context.close();
   }

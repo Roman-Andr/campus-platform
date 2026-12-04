@@ -383,6 +383,11 @@ jobs:
           npm ci
           npm run build
           npx playwright install --with-deps chromium firefox chrome
+      - name: Generate a signing key for the isolated web stand
+        run: |
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "CAMPUS_AUTH_SECRET_KEY=$key" >> "$GITHUB_ENV"
       - name: Serve bundles through Caddy
         run: |
           cp -a ../app/build/web/. web/student/
@@ -398,6 +403,18 @@ jobs:
           docker compose --env-file .env.example -f compose.yaml exec -T api campus-seed
           docker compose --env-file .env.example -f compose.yaml \
             cp ../admin/e2e/support/scenario.py api:/tmp/student-scenario.py
+      - name: Trust the local Caddy authority in Chrome
+        run: |
+          sudo apt-get install -y libnss3-tools
+          docker compose --env-file .env.example -f compose.yaml cp \
+            caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/campus-web-root.crt"
+          campus_nss_db="$HOME/.pki/nssdb"
+          mkdir -p "$campus_nss_db"
+          if [ ! -f "$campus_nss_db/cert9.db" ]; then
+            certutil -N --empty-password -d "sql:$campus_nss_db"
+          fi
+          certutil -A -d "sql:$campus_nss_db" -n "Campus CI Caddy" -t "C,," \
+            -i "$RUNNER_TEMP/campus-web-root.crt"
       - name: Verify student sessions and measure startup
         run: node ../admin/e2e/support/check-student-web.mjs
       - name: Report web stand logs
