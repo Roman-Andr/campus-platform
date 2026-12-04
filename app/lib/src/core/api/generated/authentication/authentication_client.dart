@@ -10,6 +10,8 @@ import 'models/panel_tokens.dart' as models show PanelTokens;
 import 'models/refresh_input.dart' as models show RefreshInput;
 import 'models/sign_in_input.dart' as models show SignInInput;
 import 'models/tokens.dart' as models show Tokens;
+import 'models/web_device_input.dart' as models show WebDeviceInput;
+import 'models/web_tokens.dart' as models show WebTokens;
 
 class AuthenticationClient {
   AuthenticationClient(this._transport);
@@ -225,6 +227,131 @@ class AuthenticationClient {
     );
     await _transport.request<dynamic>(
       "/api/v1/auth/panel/sign-out",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Web Sign In
+  ///
+  /// Start a student web session with its refresh token in a cookie.
+  Future<models.WebTokens> webSignIn({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the student web app.
+    String? origin,
+    String? secureCampusWebRefresh,
+    required models.SignInInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusWebRefresh != null)
+        "__Secure-campus-web-refresh=" +
+            Uri.encodeComponent(secureCampusWebRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/sign-in",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebTokens.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Web Refresh
+  ///
+  /// Rotate the refresh cookie and issue a new access token for this device.
+  Future<models.WebTokens> webRefresh({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the student web app.
+    String? origin,
+    String? secureCampusWebRefresh,
+    required models.WebDeviceInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusWebRefresh != null)
+        "__Secure-campus-web-refresh=" +
+            Uri.encodeComponent(secureCampusWebRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/refresh",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebTokens.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Web Sign Out
+  ///
+  /// Revoke the student web session and clear its refresh cookie.
+  Future<void> webSignOut({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Browser origin of the student web app.
+    String? origin,
+    String? secureCampusWebRefresh,
+    required models.WebDeviceInput body,
+  }) async {
+    final _cookies = <String>[
+      if (secureCampusWebRefresh != null)
+        "__Secure-campus-web-refresh=" +
+            Uri.encodeComponent(secureCampusWebRefresh.toString()),
+    ];
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (origin != null) "origin": origin,
+        if (_cookies.isNotEmpty) 'Cookie': _cookies.join('; '),
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/web/sign-out",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

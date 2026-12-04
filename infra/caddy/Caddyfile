@@ -1,27 +1,73 @@
-# Single entry point: HTTPS (and WSS) only, plain HTTP is redirected.
-# For `localhost` and `*.localhost` Caddy issues certificates from its own
-# local CA; for a public domain it obtains and renews them via ACME.
+# Caddy issues local certificates for *.localhost and uses ACME in production.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age={$CAMPUS_HSTS_MAX_AGE:31536000}"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+	}
+}
+
+(static_spa) {
+	root * {args[0]}
+	header ?Cache-Control "no-cache"
+
+	# Serve real assets before the SPA fallback, and keep missing assets as 404s.
+	@immutable {
+		file
+		path_regexp {args[1]}
+	}
+	header @immutable Cache-Control "public, max-age={$CAMPUS_WEB_CACHE_MAX_AGE:31536000}, immutable"
+
+	@navigation {
+		method GET HEAD
+		header Accept *text/html*
+		not path_regexp "[.][^/]+$"
+	}
+	handle @navigation {
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		file_server
+	}
+}
 
 {$CAMPUS_DOMAIN} {
 	encode zstd gzip
+	import security_headers
 
 	handle /api/* {
 		reverse_proxy api:8000
 	}
 
-	# Centrifugo client transports (WebSocket and fallbacks). Its server
-	# API and admin endpoints are not exposed.
+	# Centrifugo's browser transports only.
 	handle /connection/* {
 		reverse_proxy centrifugo:8000
 	}
 
 	handle {
-		respond 404
+		header Content-Security-Policy "default-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$CAMPUS_STORAGE_ORIGIN}; font-src 'self' data:; connect-src 'self' {$CAMPUS_REALTIME_ORIGIN} {$CAMPUS_STORAGE_ORIGIN}; manifest-src 'self'"
+		import static_spa /srv/web/student "(^/main[.]dart[.]|^/assets/.*[.])[0-9a-f]{8}([.]|$)"
 	}
 }
 
-# S3 endpoint for pre-signed upload and download URLs. Pre-signed URLs
-# sign the host, so object storage gets its own domain instead of a path.
+# Separate origin for the administrative UI and its host-only session.
+{$CAMPUS_ADMIN_DOMAIN} {
+	encode zstd gzip
+	import security_headers
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		header Content-Security-Policy "default-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$CAMPUS_STORAGE_ORIGIN}; font-src 'self' data:; connect-src 'self' {$CAMPUS_STORAGE_ORIGIN}"
+		import static_spa /srv/web/admin "^/assets/.*-[A-Za-z0-9_-]{8,}[.](js|css|woff2|png|svg|webp)$"
+	}
+}
+
+# Signed S3 URLs include their host.
 {$CAMPUS_STORAGE_DOMAIN} {
 	reverse_proxy rustfs:9000
 }

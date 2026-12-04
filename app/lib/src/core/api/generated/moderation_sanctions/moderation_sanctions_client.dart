@@ -12,7 +12,7 @@ import 'models/hide_input.dart' as models show HideInput;
 import 'models/hide_output.dart' as models show HideOutput;
 import 'models/obligation_output.dart' as models show ObligationOutput;
 import 'models/page_obligation_output.dart' as models show PageObligationOutput;
-import 'models/tokens_account_block.dart' as models show AccountBlockInfo;
+import 'models/web_tokens_account_block.dart' as models show AccountBlockInfo;
 
 class ModerationSanctionsClient {
   ModerationSanctionsClient(this._transport);
