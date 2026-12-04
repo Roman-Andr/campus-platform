@@ -122,6 +122,9 @@ async def test_registration_is_owner_scoped_and_idempotent(
     assert await subscriptions(auth) == {sid: ENDPOINT}
     assert (await bind(owner, ENDPOINT + "rotated")).status_code == 204
     assert await subscriptions(auth) == {sid: ENDPOINT + "rotated"}
+    edge = "https://wns2-example.notify.windows.com/w/?token=example"
+    assert (await bind(owner, edge)).status_code == 204
+    assert await subscriptions(auth) == {sid: edge}
     assert (await unbind(owner)).status_code == 204
     assert await subscriptions(auth) == {}
 

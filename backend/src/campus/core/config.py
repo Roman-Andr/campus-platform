@@ -1072,6 +1072,7 @@ class Settings(BaseSettings):
                 "fcm.googleapis.com",
                 "updates.push.services.mozilla.com",
                 "*.push.apple.com",
+                "*.notify.windows.com",
             }
         ),
         description="Allowed HTTPS push service hosts or *.domain patterns.",
