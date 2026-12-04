@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 23:39+0300\n"
+"POT-Creation-Date: 2026-12-04 01:06+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -544,6 +544,9 @@ msgstr "Нет ключа идемпотентности"
 msgid "Idempotency key reused"
 msgstr "Ключ идемпотентности уже использован"
 
+msgid "Insufficient points"
+msgstr "Недостаточно баллов"
+
 msgid "Interaction already completed"
 msgstr "Взаимодействие уже завершено"
 
@@ -905,6 +908,9 @@ msgstr "Фото недоступно"
 msgid "Places are open to everyone; book now."
 msgstr "Места открыты для всех; бронируйте сейчас."
 
+msgid "Point account not found"
+msgstr "Счёт баллов не найден"
+
 msgid "Profile incomplete"
 msgstr "Профиль не заполнен"
 
@@ -958,6 +964,9 @@ msgstr "Просмотр моих броней, записей и отклико
 
 msgid "Read my listings"
 msgstr "Просмотр моих объявлений"
+
+msgid "Read my points balance"
+msgstr "Просмотр моего баланса баллов"
 
 msgid "Read my resource bookings"
 msgstr "Посмотреть мои брони ресурсов"
@@ -1543,6 +1552,9 @@ msgstr ""
 
 msgid "The requested resource does not exist."
 msgstr "Запрошенный ресурс не существует."
+
+msgid "The reservation would bring the available balance below its minimum."
+msgstr "После резерва доступный баланс оказался бы ниже допустимого минимума."
 
 msgid "The resource does not support this method."
 msgstr "Ресурс не поддерживает этот метод."

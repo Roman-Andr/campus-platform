@@ -30,8 +30,10 @@ from campus.modules.listings import (
     PaymentClaim,
     PaymentClaimStatus,
     lock_deletion_listings,
+    lock_listing_point_payers,
 )
 from campus.modules.moderation import Dispute, DisputeStatus
+from campus.modules.points import close_account
 from campus.modules.reputation import snapshot_no_shows
 
 logger = structlog.get_logger(__name__)
@@ -128,7 +130,7 @@ async def _anonymize_due(
     if user is None:
         return False
 
-    await lock_deletion_listings(session, user.id)
+    listings = await lock_deletion_listings(session, user.id)
     obligations = await deletion_obligations(session, user.id)
     if not obligations:
         try:
@@ -151,7 +153,9 @@ async def _anonymize_due(
     if settings.registration_guard_secret is None:
         raise RuntimeError("CAMPUS_REGISTRATION_GUARD_SECRET is required")
     no_shows = await snapshot_no_shows(session, user.id)
+    await lock_listing_point_payers(session, listings, account_id=user.id)
     await dispatch_account_anonymized(session, AccountAnonymized(user.id, settings))
+    await close_account(session, user.id)
     anonymized_at = clock.now()
     await retain_registration_guard(session, user.id, settings, no_shows, anonymized_at)
     await erase_identity(session, user, anonymized_at=anonymized_at)
