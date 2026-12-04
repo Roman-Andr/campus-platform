@@ -73,6 +73,17 @@ expect_failure() {
     fi
 }
 backup_names() { on_source wal-g backup-list --json | jq -r '.[].backup_name' | sort; }
+reject_restore() {
+    local diagnostic
+    # The fixture errors are permanent. Skip WAL-G's download retry backoff.
+    if diagnostic=$(restore_db run --rm -T -e WALG_DOWNLOAD_CONCURRENCY=1 \
+        -e WALG_DOWNLOAD_FILE_RETRIES=0 restore 2>&1); then
+        printf 'Restore unexpectedly accepted an unreadable backup\n' >&2
+        exit 1
+    fi
+    printf '%s\n' "$diagnostic"
+    [[ $diagnostic == *'failed to extract files'* ]]
+}
 
 source_db build postgres
 source_db up -d --wait --wait-timeout 90 rustfs
@@ -144,14 +155,14 @@ assert "$(restored_sql -d "$POSTGRES_DB" -c 'SELECT string_agg(id::text, chr(44)
 assert "$(restored_sql -d glitchtip -c 'SELECT marker FROM recovery_probe')" \
     glitchtip-ok 'GlitchTip database'
 restore_db down --volumes
+report=$(printf 'RustFS drill: WAL archive delay %ss, marker-to-loss RPO %ss, isolated restore %ss.' \
+    "$archive_delay" "$rpo" "$restore_seconds")
+printf '%s\n' "$report"
 
 # A different encryption key must fail during backup-fetch.
 sed "s/^WALG_LIBSODIUM_KEY=.*/WALG_LIBSODIUM_KEY=$wrong_key/" \
     "$CAMPUS_BACKUP_ENV_FILE" > "$private/wrong-key.env"
-expect_failure env CAMPUS_RESTORE_ENV_FILE="$private/wrong-key.env" \
-    docker compose -p "$project-restore" --env-file .env.example \
-    -f backup/compose.restore.yaml -f backup/compose.restore-smoke.yaml \
-    run --rm -T restore
+CAMPUS_RESTORE_ENV_FILE="$private/wrong-key.env" reject_restore
 restore_db down --volumes
 
 # Damage a data object of the selected base and require another failed fetch.
@@ -161,11 +172,8 @@ object=$(s3 list-objects-v2 --bucket "$bucket" \
 [[ $object == "$prefix/basebackups_005/$second/tar_partitions/"* ]]
 printf 'damaged archive object\n' > "$private/corrupt"
 s3 put-object --bucket "$bucket" --key "$object" --body "$private/corrupt"
-expect_failure restore_db run --rm -T restore
+reject_restore
 
-report=$(printf 'RustFS drill: WAL archive delay %ss, marker-to-loss RPO %ss, isolated restore %ss.' \
-    "$archive_delay" "$rpo" "$restore_seconds")
-printf '%s\n' "$report"
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
     printf '%s\n' "$report" >> "$GITHUB_STEP_SUMMARY"
 fi
