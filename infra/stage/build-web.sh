@@ -23,7 +23,7 @@ build_number=$3
   trap 'mv pubspec.yaml.original pubspec.yaml' EXIT
   sed -i "s/^version:.*/version: $version+$build_number/" pubspec.yaml
   flutter pub get --enforce-lockfile
-  tool/build_web.sh --no-pub "${defines[@]}"
+  tool/build_web.sh "${defines[@]}"
 )
 (
   cd "$snapshot/admin"

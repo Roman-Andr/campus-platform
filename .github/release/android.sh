@@ -12,7 +12,8 @@ domain=${CAMPUS_DOMAIN:-campus.romanandr.ru}
 api=${CAMPUS_API_URL:-https://$domain}
 realtime=${CAMPUS_REALTIME_URL:-wss://$domain/connection/websocket}
 download=${CAMPUS_DOWNLOAD_URL:-https://$domain/download}
-flutter build apk --release --no-pub \
+# The build regenerates native plugin registration in release mode.
+flutter build apk --release \
   --build-name "$version" --build-number "$build_number" \
   --dart-define="CAMPUS_DOMAIN=$domain" \
   --dart-define="CAMPUS_API_URL=$api" \
