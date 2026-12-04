@@ -304,6 +304,8 @@ ChatOutput _copyChatReadState(
   interactionId: chat.interactionId,
   listingTitle: chat.listingTitle,
   organizerId: chat.organizerId,
+  summaryEnabled: chat.summaryEnabled,
+  summaryChangedAt: chat.summaryChangedAt,
   createdAt: chat.createdAt,
   updatedAt: chat.updatedAt,
   participants: chat.participants,
