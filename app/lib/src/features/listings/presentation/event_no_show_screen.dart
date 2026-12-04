@@ -19,7 +19,7 @@ import '../../profile/application/my_profile.dart';
 import '../application/events.dart' show eventSeatProvider;
 import '../application/listings.dart';
 import '../application/no_show.dart';
-import '../domain/event.dart' show EventSeatStatus;
+import '../domain/event.dart' show EventSeatStatus, rideKind;
 import '../domain/no_show.dart';
 import 'event_screen.dart' show EventSummary;
 import 'interaction_form_fields.dart';
@@ -57,7 +57,9 @@ class EventNoShowAction extends ConsumerWidget {
         onPressed: () => context.push(eventNoShowPath(item.id)),
         icon: const Icon(Icons.event_busy_outlined),
         label: Text(
-          organizer ? l.eventNoShowResultAction : l.eventNoShowAction,
+          item.kind == rideKind
+              ? (organizer ? l.rideNoShowResultAction : l.rideNoShowAction)
+              : (organizer ? l.eventNoShowResultAction : l.eventNoShowAction),
         ),
       ),
     );

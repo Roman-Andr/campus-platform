@@ -14,7 +14,7 @@ class ChatOutput {
     /// Title of the linked listing, if the chat has one.
     this.listingTitle,
 
-    /// Author of the listing; set for the group chats of events and purchases only.
+    /// Author of the listing; set for group chats.
     this.organizerId,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
@@ -87,7 +87,7 @@ class ChatOutput {
   /// Title of the linked listing, if the chat has one.
   final String? listingTitle;
 
-  /// Author of the listing; set for the group chats of events and purchases only.
+  /// Author of the listing; set for group chats.
   final String? organizerId;
 
   /// RFC 3339 instant with an explicit offset; returned in UTC.

@@ -208,10 +208,7 @@ class ChatOutput(BaseModel):
     )
     organizer_id: UUID | None = Field(
         default=None,
-        description=(
-            "Author of the listing; set for the group chats of events and"
-            " purchases only."
-        ),
+        description=("Author of the listing; set for group chats."),
     )
     created_at: Instant
     updated_at: Instant
@@ -630,7 +627,7 @@ async def list_chats(  # noqa: PLR0913, PLR0917 - query fields
     order_by: Literal[
         "-updated_at", "updated_at", "-created_at", "created_at"
     ] = "-updated_at",
-    kind: Literal["personal", "event", "purchase"] | None = None,
+    kind: Literal["personal", "event", "purchase", "ride"] | None = None,
 ) -> Page[ChatOutput]:
     """List the current user's chats, the most recently active first.
 

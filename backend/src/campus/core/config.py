@@ -791,6 +791,11 @@ class Settings(BaseSettings):
         ge=timedelta(0),
         description="How long before an event starts attendance opens.",
     )
+    ride_attendance_margin: timedelta = Field(
+        default=timedelta(minutes=30),
+        gt=timedelta(0),
+        description="How long before and after departure ride check-in is open.",
+    )
     event_attendance_code_ttl: timedelta = Field(
         default=timedelta(seconds=30),
         gt=timedelta(0),
@@ -1183,6 +1188,9 @@ class Settings(BaseSettings):
     def _check_no_show_windows(self) -> Self:
         if self.no_show_auto_after <= self.no_show_mark_after:
             msg = "no_show_auto_after must exceed no_show_mark_after"
+            raise ValueError(msg)
+        if self.ride_attendance_margin > self.event_no_show_after:
+            msg = "ride_attendance_margin must not exceed event_no_show_after"
             raise ValueError(msg)
         if self.event_no_show_votes_window <= self.event_no_show_after:
             msg = "event_no_show_votes_window must exceed event_no_show_after"

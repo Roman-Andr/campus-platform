@@ -137,7 +137,7 @@ class ListingTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final publication = item.kind == 'publication';
-    final event = item.kind == 'event';
+    final event = usesEventSignup(item.kind);
     final help = isHelpRequest(item);
     final purchase = isPurchase(item);
     final notice = item.lostAndFoundDetails;
@@ -150,7 +150,7 @@ class ListingTile extends ConsumerWidget {
         : skill
         ? l.listingKindSkill
         : event
-        ? l.listingKindEvent
+        ? listingKindName(l, item.kind)
         : help
         ? l.listingKindHelp
         : purchase
@@ -233,7 +233,7 @@ class ListingScreen extends ConsumerWidget {
       );
     }
     if (listing.value case final item?
-        when (item.kind == 'event' ||
+        when (usesEventSignup(item.kind) ||
                 item.kind == 'publication' ||
                 isPurchase(item)) &&
             !listingAccessLost(listing.error)) {

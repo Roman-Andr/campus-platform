@@ -32,6 +32,7 @@ from campus.modules.listings.indexing import queue_embedding
 from campus.modules.listings.models import (
     LOST_AND_FOUND_KIND,
     PERMANENT_KINDS,
+    SIGNUP_KINDS,
     Audience,
     CancellationActor,
     CompletionMethod,
@@ -85,7 +86,7 @@ from campus.modules.points import (
 from campus.modules.university import AccountType
 
 # Listing kinds whose accepted participation opens one group chat.
-GROUP_CHAT_KINDS = frozenset({"event", "purchase"})
+GROUP_CHAT_KINDS = frozenset({*SIGNUP_KINDS, "purchase"})
 
 
 async def sync_group_chat(session: AsyncSession, listing: Listing) -> None:
@@ -399,8 +400,11 @@ class TypePolicy:
 
 
 TYPE_POLICIES = {
-    "event": TypePolicy(
-        False, capacity=1, start_time=lambda listing: listing.event_starts_at
+    **dict.fromkeys(
+        SIGNUP_KINDS,
+        TypePolicy(
+            False, capacity=1, start_time=lambda listing: listing.event_starts_at
+        ),
     ),
     "giveaway": TypePolicy(author_response_deadline=True, capacity=1),
     # A loan is booked like a giveaway but has a handover stage inside
@@ -882,10 +886,10 @@ async def has_free_slot(session: AsyncSession, listing: Listing) -> bool:
         return await purchase_available_units(session, listing) > 0
     capacity = (
         listing.event_capacity
-        if listing.kind == "event"
+        if listing.kind in SIGNUP_KINDS
         else TYPE_POLICIES[listing.kind].capacity
     )
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         return bool(listing.remaining_places)
     if capacity is None:
         return True
@@ -956,7 +960,7 @@ async def join_waitlist(  # noqa: PLR0912 - capacity and purchase rules
     units: int | None = None,
 ) -> WaitlistEntry:
     """Take the last place of the queue, when the listing has no free slot."""
-    if listing.kind == "event" and (
+    if listing.kind in SIGNUP_KINDS and (
         listing.event_starts_at is None or listing.event_starts_at <= clock.now()
     ):
         raise ProblemError(CONFLICT)
@@ -987,7 +991,7 @@ async def join_waitlist(  # noqa: PLR0912 - capacity and purchase rules
     )
     if participating is not None:
         raise ProblemError(WAITLIST_PARTICIPATING)
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         free = (listing.remaining_places or 0) > len(
             await event_offers(session, listing)
         )
@@ -1079,7 +1083,7 @@ async def open_to_all(session: AsyncSession, listing: Listing) -> None:
             ListingEvent.action == "waitlist_opened",
         )
     )
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         # A new cancellation or edit can reopen places; processing the
         # scheduled boundary after a request must not notify the queue twice.
         latest = await session.scalar(
@@ -1134,7 +1138,7 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     The caller holds the listing row lock, so the offer and the slot check
     are serialized with reservations and other queue changes.
     """
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         await offer_event_places(session, listing, offer_timeout, open_all_before)
         return None
     if listing.kind == "purchase":
@@ -1235,7 +1239,7 @@ async def claim_offer(
     """
     if entry.offer_expires_at is None or entry.offer_expires_at <= clock.now():
         raise ProblemError(OFFER_EXPIRED)
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         return await accept_event_offer(session, listing, user, settings, entry)
     if listing.kind == "purchase":
         return await claim_purchase_offer(session, listing, user, settings, entry)
@@ -1340,7 +1344,7 @@ async def expire_offer(
 ) -> None:
     """Mark an unconfirmed offer expired and move it to the next member."""
     if (
-        listing.kind == "event"
+        listing.kind in SIGNUP_KINDS
         and listing.event_starts_at is not None
         and listing.event_starts_at - clock.now() <= open_all_before
     ):
@@ -2187,7 +2191,7 @@ async def cancel_listing_by_author(
         interaction.cancelled_by = CancellationActor.AUTHOR.value
         interaction.cancellation_reason = reason
         interaction.late_cancelled = False
-        if listing.kind == "event":
+        if listing.kind in SIGNUP_KINDS:
             listing.event_registered = max(0, listing.event_registered - 1)
         details: dict[str, Any] = {"after_acceptance": True, "late": False}
         if stage is not None:
@@ -3131,7 +3135,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
         listing.kind not in RESERVE_SELECTION_KINDS
         or previous == InteractionStatus.ACCEPTED
     )
-    if listing.kind == "event":
+    if listing.kind in SIGNUP_KINDS:
         if (
             target == InteractionStatus.CANCELLED
             and previous == InteractionStatus.ACCEPTED
@@ -3688,7 +3692,7 @@ async def remind_meeting(session: AsyncSession, job: JobInfo) -> None:
     notify(
         session,
         {interaction.participant_id}
-        if listing.kind == "event"
+        if listing.kind in SIGNUP_KINDS
         else {listing.author_id, interaction.participant_id},
         "listing.meeting.reminder",
         {

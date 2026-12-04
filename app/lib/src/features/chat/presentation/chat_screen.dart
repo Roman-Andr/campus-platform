@@ -684,9 +684,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             CampusSpace.md,
         group: group,
         subtitle: group
-            ? chat.kind == 'event'
-                  ? l10n.chatEventGroup
-                  : l10n.chatPurchaseGroup
+            ? switch (chat.kind) {
+                'event' => l10n.chatEventGroup,
+                'ride' => l10n.chatRideGroup,
+                _ => l10n.chatPurchaseGroup,
+              }
             : null,
         onOpenContext:
             (group && listingId != null) || (hasListingCard && keyboardOpen)

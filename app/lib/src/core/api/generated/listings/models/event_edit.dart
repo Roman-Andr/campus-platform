@@ -9,11 +9,11 @@ class EventEdit {
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.startsAt,
+    required this.location,
+    required this.capacity,
 
     /// RFC 3339 instant with an explicit offset; returned in UTC.
     required this.endsAt,
-    required this.location,
-    required this.capacity,
   });
 
   factory EventEdit.fromJson(Map<String, Object?> json) {
@@ -32,9 +32,9 @@ class EventEdit {
           : null,
       version: _readJsonInteger(json["version"]),
       startsAt: DateTime.parse(json["starts_at"] as String).toUtc(),
-      endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
       location: json["location"] as String,
       capacity: _readJsonInteger(json["capacity"]),
+      endsAt: DateTime.parse(json["ends_at"] as String).toUtc(),
     );
   }
 
@@ -48,21 +48,21 @@ class EventEdit {
   /// RFC 3339 instant with an explicit offset; returned in UTC.
   final DateTime startsAt;
 
-  /// RFC 3339 instant with an explicit offset; returned in UTC.
-  final DateTime endsAt;
-
   final String location;
 
   final int capacity;
+
+  /// RFC 3339 instant with an explicit offset; returned in UTC.
+  final DateTime endsAt;
 
   static const _knownKeys = <String>{
     "trust_min_completed",
     "trust_no_uncontested_no_shows",
     "version",
     "starts_at",
-    "ends_at",
     "location",
     "capacity",
+    "ends_at",
   };
 
   Map<String, Object?> toJson() => {
@@ -72,9 +72,9 @@ class EventEdit {
       "trust_no_uncontested_no_shows": this.trustNoUncontestedNoShows,
     "version": this.version,
     "starts_at": this.startsAt.toUtc().toIso8601String(),
-    "ends_at": this.endsAt.toUtc().toIso8601String(),
     "location": this.location,
     "capacity": this.capacity,
+    "ends_at": this.endsAt.toUtc().toIso8601String(),
   };
 }
 

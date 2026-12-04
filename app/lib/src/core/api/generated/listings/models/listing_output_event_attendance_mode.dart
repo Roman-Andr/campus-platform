@@ -2,7 +2,7 @@
 
 import 'attendance_mode.dart';
 
-/// How the organiser marks attendance; null for non-events.
+/// Attendance mode for events and rides.
 sealed class ListingOutputEventAttendanceMode {
   factory ListingOutputEventAttendanceMode.fromJson(Object? json) {
     final matches = <String>[
