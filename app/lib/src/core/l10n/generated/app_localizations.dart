@@ -11444,6 +11444,12 @@ abstract class AppLocalizations {
   /// **'Не показывать'**
   String get skillMatchesHide;
 
+  /// Близкий по смыслу тег
+  ///
+  /// In ru, this message translates to:
+  /// **'{skill} ≈ {viewerSkill}'**
+  String skillMatchesSimilar(String skill, String viewerSkill);
+
   /// Skills the suggested member can teach.
   ///
   /// In ru, this message translates to:

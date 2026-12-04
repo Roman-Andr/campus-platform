@@ -16,10 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.db import create_session_factory
+from campus.core.jobs import JobInfo
 from campus.core.outbox import OutboxMessage
 from campus.modules.identity import AccountBlock, User, UserEmail
 from campus.modules.listings import Listing, ListingStatus
 from campus.modules.notifications import WEEKLY_DIGEST
+from campus.modules.notifications.delivery import persist_notifications
 from campus.modules.publications import ForumSection, PostStatus, PublicationComment
 from campus.modules.weekly_digest.email import ONE_CLICK, signature, unsubscribe_path
 from campus.modules.weekly_digest.models import WeeklyDigest
@@ -210,6 +212,21 @@ async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
     await auth.db.commit()
     current = (await auth.client.get(path, headers=owner.headers)).json()
     assert current["events"] == current["purchases"] == current["topics"] == []
+
+    queued = await auth.db.scalar(
+        select(OutboxMessage).where(
+            OutboxMessage.topic == "notifications.send",
+            OutboxMessage.payload["event_id"].astext == str(row.id),
+        )
+    )
+    assert queued is not None
+    await persist_notifications(
+        auth.db, JobInfo(queued.id, queued.topic, queued.payload, 1)
+    )
+    await auth.db.commit()
+    assert not any(
+        item["type"] == WEEKLY_DIGEST for item in (await feed(owner))["items"]
+    )
 
 
 async def test_mail_preferences_and_public_unsubscribe(  # noqa: PLR0913, PLR0917

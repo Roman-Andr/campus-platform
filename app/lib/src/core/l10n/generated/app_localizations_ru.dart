@@ -6567,6 +6567,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get skillMatchesHide => 'Не показывать';
 
   @override
+  String skillMatchesSimilar(String skill, String viewerSkill) {
+    return '$skill ≈ $viewerSkill';
+  }
+
+  @override
   String skillMatchesCan(String skills) {
     return 'Умеет: $skills';
   }

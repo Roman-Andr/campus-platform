@@ -186,12 +186,29 @@ async def generate_in_zone(
 
 
 @register_validator(WEEKLY_DIGEST)
-async def in_app_enabled(session: AsyncSession, event: NotificationEvent) -> bool:
+async def in_app_digest_available(
+    session: AsyncSession, event: NotificationEvent
+) -> bool:
     (user_id,) = event.recipients
-    if await eligible_recipient(session, user_id) is None:
+    user = await eligible_recipient(session, user_id)
+    if user is None:
         return False
     await lock_notification_settings(session, user_id)
-    return (await effective_settings(session, user_id, get_settings())).digest_in_app
+    settings = get_settings()
+    prefs = await effective_settings(session, user_id, settings)
+    if not prefs.digest_in_app:
+        return False
+    digest = await session.scalar(
+        select(WeeklyDigest).where(
+            WeeklyDigest.user_id == user_id, WeeklyDigest.id == event.event_id
+        )
+    )
+    return (
+        digest is not None
+        and (
+            await digest_content(session, user, settings, clock.now(), digest)
+        ).has_items
+    )
 
 
 async def _generate(context: Annotated[Context, TaskiqDepends()]) -> None:
