@@ -48,7 +48,8 @@ class DiscoveryListingCard extends StatelessWidget {
       if (isPurchase(item)) purchaseCollectedLabel(l, item),
       if (kind == FeedKind.loan && item.loanDays != null)
         l.loanPeriodShort(item.loanDays!),
-      if (kind == FeedKind.event && seats.isNotEmpty) seats,
+      if ((kind == FeedKind.event || kind == FeedKind.ride) && seats.isNotEmpty)
+        seats,
       if (direction != null) skillDirectionLabel(l, direction),
     ];
     final metadata = Column(
@@ -219,6 +220,7 @@ class _ListingKindIcon extends StatelessWidget {
       FeedKind.skill => Icons.school_outlined,
       FeedKind.publication => Icons.campaign_outlined,
       FeedKind.event => Icons.event_outlined,
+      FeedKind.ride => Icons.directions_car_outlined,
       FeedKind.help => Icons.volunteer_activism_outlined,
       FeedKind.lostAndFound => Icons.manage_search,
       FeedKind.purchase => Icons.shopping_basket_outlined,

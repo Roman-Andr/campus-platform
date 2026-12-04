@@ -5969,22 +5969,90 @@
   "@disputePointsBalanceFloor": {"description": "Reason the refund was smaller than the decision."},
   "disputePointsAccountClosed": "Возврат не выполнен, так как один из счетов закрыт.",
   "@disputePointsAccountClosed": {"description": "Reason a refund was not applied."},
+  "listingKindRide": "Поездка",
+  "@listingKindRide": {},
+  "rideCreate": "Опубликовать поездку",
+  "@rideCreate": {},
+  "rideEdit": "Изменить поездку",
+  "@rideEdit": {},
+  "rideEditorReadOnly": "Название, описание и аудитория не меняются. Участники получат уведомление, если изменятся условия поездки.",
+  "@rideEditorReadOnly": {},
+  "rideDepartureTime": "Время отправления",
+  "@rideDepartureTime": {},
+  "rideDeparturePlace": "Место отправления",
+  "@rideDeparturePlace": {},
+  "rideDestination": "Место назначения",
+  "@rideDestination": {},
+  "rideDepartureValue": "Отправление: {value}",
+  "@rideDepartureValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDeparturePlaceValue": "Место сбора: {value}",
+  "@rideDeparturePlaceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideDestinationValue": "Место назначения: {value}",
+  "@rideDestinationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rideTimeInvalid": "Время отправления должно быть в будущем.",
+  "@rideTimeInvalid": {},
+  "rideCostNotice": "Стоимость сервис не делит.",
+  "@rideCostNotice": {},
+  "rideAttendanceTitle": "Отметка на поездке",
+  "@rideAttendanceTitle": {},
+  "chatRideGroup": "Чат поездки",
+  "@chatRideGroup": {},
+  "rideNoShowAction": "Поездка не состоялась",
+  "@rideNoShowAction": {},
+  "rideNoShowResultAction": "Итог поездки",
+  "@rideNoShowResultAction": {},
   "telegramLinkAtSignIn": "Привязать Telegram для следующих входов",
-  "@telegramLinkAtSignIn": {"description": "Option on the e-mail code and registration screens."},
+  "@telegramLinkAtSignIn": {
+    "description": "Option on the e-mail code and registration screens."
+  },
   "telegramProfileTitle": "Вход через Telegram",
-  "@telegramProfileTitle": {"description": "Account profile label for the Telegram link."},
+  "@telegramProfileTitle": {
+    "description": "Account profile label for the Telegram link."
+  },
   "telegramProfileLinked": "Аккаунт Telegram привязан",
-  "@telegramProfileLinked": {"description": "State of the Telegram link in the profile."},
+  "@telegramProfileLinked": {
+    "description": "State of the Telegram link in the profile."
+  },
   "telegramProfileUnlinked": "В следующий раз можно войти через этот аккаунт Telegram",
-  "@telegramProfileUnlinked": {"description": "Description of linking from the profile."},
+  "@telegramProfileUnlinked": {
+    "description": "Description of linking from the profile."
+  },
   "telegramLink": "Привязать",
-  "@telegramLink": {"description": "Button to link Telegram to the current account."},
+  "@telegramLink": {
+    "description": "Button to link Telegram to the current account."
+  },
   "telegramUnlink": "Отвязать",
-  "@telegramUnlink": {"description": "Button to remove a Telegram sign-in link."},
+  "@telegramUnlink": {
+    "description": "Button to remove a Telegram sign-in link."
+  },
   "telegramLinkConflict": "Этот аккаунт Telegram или Кампуса уже привязан. Можно войти только по коду из письма.",
-  "@telegramLinkConflict": {"description": "Error when either account already has a different Telegram link."},
+  "@telegramLinkConflict": {
+    "description": "Error when either account already has a different Telegram link."
+  },
   "telegramLaunchInvalid": "Чтобы привязать аккаунт, откройте Кампус заново из Telegram.",
-  "@telegramLaunchInvalid": {"description": "Error when a fresh Telegram launch is needed."},
+  "@telegramLaunchInvalid": {
+    "description": "Error when a fresh Telegram launch is needed."
+  },
   "telegramSignInUnavailable": "Вход через Telegram недоступен. Используйте код из письма.",
-  "@telegramSignInUnavailable": {"description": "Error when Telegram sign-in is disabled."}
+  "@telegramSignInUnavailable": {
+    "description": "Error when Telegram sign-in is disabled."
+  }
 }

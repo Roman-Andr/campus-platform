@@ -60,6 +60,8 @@ import 'models/purchase_input.dart' as models show PurchaseInput;
 import 'models/purchase_pickup_input.dart' as models show PurchasePickupInput;
 import 'models/purchase_share_output.dart' as models show PurchaseShareOutput;
 import 'models/purchase_share_output_meeting.dart' as models show MeetingOutput;
+import 'models/ride_edit.dart' as models show RideEdit;
+import 'models/ride_input.dart' as models show RideInput;
 import 'models/share_input.dart' as models show ShareInput;
 import 'models/signup_input.dart' as models show SignupInput;
 import 'models/signup_output.dart' as models show SignupOutput;
@@ -2820,6 +2822,42 @@ class ListingsClient {
     return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Publish Ride
+  Future<models.ListingOutput> publishRide({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.RideInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/rides",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Signup Event
   Future<models.SignupOutput> signupEvent({
     Map<String, Object?> extra = const {
@@ -2893,6 +2931,46 @@ class ListingsClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/listings/" + Uri.encodeComponent(listingId) + "/event",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ListingOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Edit Ride
+  Future<models.ListingOutput> editRide({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String listingId,
+    required models.RideEdit body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(listingId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/listings/" + Uri.encodeComponent(listingId) + "/ride",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

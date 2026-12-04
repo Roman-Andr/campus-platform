@@ -1,6 +1,13 @@
 import '../../../core/api/api_client.dart';
 import '../../../core/l10n/l10n.dart';
 
+const rideKind = 'ride';
+
+bool usesEventSignup(String kind) => kind == 'event' || kind == rideKind;
+
+ListChatsKind signupGroupKind(String kind) =>
+    kind == rideKind ? ListChatsKind.ride : ListChatsKind.event;
+
 /// How the seats of an event are offered to the current user.
 ///
 /// The server answers a signup with `registered`, `queued` or `full`; the

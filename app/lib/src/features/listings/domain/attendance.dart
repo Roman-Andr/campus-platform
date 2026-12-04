@@ -2,6 +2,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import 'event.dart' show rideKind;
 
 /// How the organiser marks attendance, when the listing carries a known mode.
 AttendanceMode? listingAttendanceMode(ListingOutput listing) =>
@@ -43,7 +44,9 @@ AttendanceWindow? attendanceWindow(
   final endsAt = listing.eventEndsAt;
   if (startsAt == null || endsAt == null) return null;
   return AttendanceWindow(
-    opensAt: startsAt.subtract(opensBefore),
+    opensAt: startsAt.subtract(
+      listing.kind == rideKind ? endsAt.difference(startsAt) : opensBefore,
+    ),
     closesAt: endsAt,
   );
 }

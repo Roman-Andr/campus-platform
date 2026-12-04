@@ -1,14 +1,14 @@
 """Store Telegram account links and launch replay protection.
 
 Revision ID: 5dc3a2e14262
-Revises: 133a00000001
+Revises: 136a00000001
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "5dc3a2e14262"
-down_revision = "133a00000001"
+down_revision = "136a00000001"
 branch_labels = None
 depends_on = None
 

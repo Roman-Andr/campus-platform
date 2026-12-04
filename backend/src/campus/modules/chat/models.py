@@ -42,7 +42,7 @@ from campus.core import clock
 from campus.core.db import Base, Entity
 
 PERSONAL_KIND = "personal"
-GROUP_CHAT_KINDS = ("event", "purchase")
+GROUP_CHAT_KINDS = ("event", "purchase", "ride")
 GROUP_CHATS = frozenset(GROUP_CHAT_KINDS)
 
 
@@ -64,16 +64,16 @@ class Chat(Entity):
 
     __tablename__ = "chat"
     __table_args__ = (
-        CheckConstraint("kind IN ('personal','event','purchase')", name="kind"),
+        CheckConstraint("kind IN ('personal','event','purchase','ride')", name="kind"),
         CheckConstraint(
             "(kind = 'personal' AND user_low_id IS NOT NULL "
             "AND user_high_id IS NOT NULL AND user_low_id <> user_high_id) OR "
-            "(kind IN ('event','purchase') AND user_low_id IS NULL "
+            "(kind IN ('event','purchase','ride') AND user_low_id IS NULL "
             "AND user_high_id IS NULL)",
             name="members_by_kind",
         ),
         CheckConstraint(
-            "(kind IN ('event','purchase') AND listing_id IS NOT NULL "
+            "(kind IN ('event','purchase','ride') AND listing_id IS NOT NULL "
             "AND interaction_id IS NULL) OR kind = 'personal'",
             name="group_listing",
         ),
@@ -108,7 +108,7 @@ class Chat(Entity):
             "uq_chat_listing_group",
             "listing_id",
             unique=True,
-            postgresql_where=text("kind IN ('event','purchase')"),
+            postgresql_where=text("kind IN ('event','purchase','ride')"),
         ),
     )
 

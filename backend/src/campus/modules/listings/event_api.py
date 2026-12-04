@@ -28,11 +28,14 @@ from campus.modules.listings.api import (
     user_for,
 )
 from campus.modules.listings.models import (
+    RIDE_KIND,
+    SIGNUP_KINDS,
     AttendanceMode,
     Interaction,
     InteractionStatus,
     Listing,
     ListingStatus,
+    Ride,
     Visibility,
     WaitlistEntry,
     WaitlistStatus,
@@ -61,6 +64,7 @@ from campus.modules.listings.service import (
     schedule_event_open,
     schedule_meeting_reminders,
     validate_event,
+    validate_place,
     visible,
 )
 from campus.modules.notifications import notify
@@ -69,9 +73,8 @@ from campus.modules.university import City
 __all__ = ["router"]
 
 
-class EventInput(GiveawayInput):
+class ScheduledSignupInput(GiveawayInput):
     starts_at: Instant
-    ends_at: Instant
     location: str
     capacity: int = Field(ge=1)
     draft: Literal[False] = False
@@ -79,13 +82,30 @@ class EventInput(GiveawayInput):
     photo_ids: list[UUID] = Field(default_factory=list)
 
 
-class EventEdit(TrustThresholdInput):
+class EventInput(ScheduledSignupInput):
+    ends_at: Instant
+
+
+class RideInput(ScheduledSignupInput):
+    """Publish a ride with its departure time, place and available seats."""
+
+    destination: str
+
+
+class ScheduledSignupEdit(TrustThresholdInput):
     model_config = ConfigDict(extra="forbid")
     version: int = Field(ge=1)
     starts_at: Instant
-    ends_at: Instant
     location: str
     capacity: int = Field(ge=1)
+
+
+class EventEdit(ScheduledSignupEdit):
+    ends_at: Instant
+
+
+class RideEdit(ScheduledSignupEdit):
+    destination: str
 
 
 class SignupInput(BaseModel):
@@ -103,8 +123,35 @@ class SignupOutput(BaseModel):
 async def publish_event(
     data: EventInput, request: Request, session: DbSession, principal: ProfiledUser
 ) -> ListingOutput:
-    settings: Settings = request.app.state.settings
-    location = validate_event(data.starts_at, data.ends_at, data.location, settings)
+    return await publish_scheduled_listing(
+        data, session, principal, request.app.state.settings
+    )
+
+
+@router.post("/rides", status_code=201)
+async def publish_ride(
+    data: RideInput, request: Request, session: DbSession, principal: ProfiledUser
+) -> ListingOutput:
+    return await publish_scheduled_listing(
+        data, session, principal, request.app.state.settings
+    )
+
+
+async def publish_scheduled_listing(
+    data: EventInput | RideInput,
+    session: DbSession,
+    principal: ProfiledUser,
+    settings: Settings,
+) -> ListingOutput:
+    if isinstance(data, RideInput):
+        kind = RIDE_KIND
+        ride = Ride(destination=validate_place(data.destination, settings))
+        ends_at = data.starts_at + settings.ride_attendance_margin
+    else:
+        kind = "event"
+        ride = None
+        ends_at = data.ends_at
+    location = validate_event(data.starts_at, ends_at, data.location, settings)
     user = await lock_affiliation_user(session, principal.user_id)
     await check_publish_access(session, user, data.visibility, data.audience)
     check_expected_publish_area(user, data.visibility, data.expected_area_id)
@@ -115,7 +162,8 @@ async def publish_event(
         author=user,
         author_id=user.id,
         author_dormitory_id=user.dormitory_id,
-        kind="event",
+        kind=kind,
+        ride=ride,
         title=data.title,
         description=data.description,
         visibility=data.visibility,
@@ -128,9 +176,9 @@ async def publish_event(
         else None,
         status=ListingStatus.ACTIVE,
         category_id=data.category_id,
-        expires_at=data.ends_at,
+        expires_at=ends_at,
         event_starts_at=data.starts_at,
-        event_ends_at=data.ends_at,
+        event_ends_at=ends_at,
         event_location=location,
         event_capacity=data.capacity,
         event_registered=0,
@@ -169,7 +217,7 @@ async def signup_event(
         raise ProblemError(NOT_FOUND)
     require_live(listing)
     if (
-        listing.kind != "event"
+        listing.kind not in SIGNUP_KINDS
         or listing.event_starts_at is None
         or listing.event_starts_at <= clock.now()
     ):
@@ -249,28 +297,65 @@ async def edit_event(
     session: DbSession,
     principal: ProfiledUser,
 ) -> ListingOutput:
+    return await edit_scheduled_listing(
+        listing_id, data, session, principal, request.app.state.settings
+    )
+
+
+@router.patch("/{listing_id}/ride")
+async def edit_ride(
+    listing_id: UUID,
+    data: RideEdit,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput:
+    return await edit_scheduled_listing(
+        listing_id, data, session, principal, request.app.state.settings
+    )
+
+
+async def edit_scheduled_listing(
+    listing_id: UUID,
+    data: EventEdit | RideEdit,
+    session: DbSession,
+    principal: ProfiledUser,
+    settings: Settings,
+) -> ListingOutput:
     listing = await locked(session, listing_id)
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
-    if listing.kind != "event":
+    ride_edit = isinstance(data, RideEdit)
+    if listing.kind != (RIDE_KIND if ride_edit else "event") or (
+        ride_edit
+        and (listing.event_starts_at is None or listing.event_starts_at <= clock.now())
+    ):
         raise ProblemError(CONFLICT)
     require_live(listing)
     if listing.version != data.version:
         raise ProblemError(STALE, version=listing.version)
-    settings: Settings = request.app.state.settings
-    location = validate_event(data.starts_at, data.ends_at, data.location, settings)
+    if isinstance(data, RideEdit):
+        ends_at = data.starts_at + settings.ride_attendance_margin
+        destination = validate_place(data.destination, settings)
+    else:
+        ends_at = data.ends_at
+        destination = None
+    location = validate_event(data.starts_at, ends_at, data.location, settings)
     if data.capacity < listing.event_registered:
         raise ProblemError(EVENT_CAPACITY_CONFLICT)
     changed = (
         listing.event_starts_at,
         listing.event_ends_at,
         listing.event_location,
-    ) != (data.starts_at, data.ends_at, location)
+        listing.ride_destination,
+    ) != (data.starts_at, ends_at, location, destination)
+    if listing.ride is not None:
+        listing.ride.destination = destination
     # Replace all pending offers using the new capacity and start time.
     await release_event_offers(session, listing)
-    listing.event_starts_at, listing.event_ends_at = data.starts_at, data.ends_at
+    listing.event_starts_at, listing.event_ends_at = data.starts_at, ends_at
     listing.event_location, listing.event_capacity = location, data.capacity
-    listing.expires_at = data.ends_at
+    listing.expires_at = ends_at
     data.apply_trust_threshold(listing)
     listing.version += 1
     participants = list(
@@ -302,8 +387,9 @@ async def edit_event(
                 {
                     "listing_id": str(listing.id),
                     "starts_at": data.starts_at.isoformat(),
-                    "ends_at": data.ends_at.isoformat(),
+                    "ends_at": ends_at.isoformat(),
                     "location": location,
+                    **({"destination": destination} if ride_edit else {}),
                 },
                 message=EVENT_CONDITIONS_CHANGED,
             )
