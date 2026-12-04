@@ -286,7 +286,7 @@ async def test_delivery_retry_replay_settings_and_revocation(
                 [
                     {
                         "text": "Open",
-                        "url": f"https://campus.example/#/notifications?open={item.id}",
+                        "url": f"https://campus.example/notifications?open={item.id}",
                     }
                 ]
             ]
@@ -341,7 +341,7 @@ def test_mini_app_url(bot: FakeBotApi, auth: Auth) -> None:
     assert delivery.notification_url(main_app, notification_id) == (
         f"https://t.me/campus_fixture_bot?startapp=n_{notification_id}"
     )
-    named_app = settings.model_copy(update={"telegram_mini_app_name": "campus"})
+    named_app = settings.model_copy(update={"telegram_app_name": "campus"})
     assert delivery.notification_url(named_app, notification_id) == (
         f"https://t.me/campus_fixture_bot/campus?startapp=n_{notification_id}"
     )

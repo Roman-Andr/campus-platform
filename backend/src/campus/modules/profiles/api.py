@@ -47,10 +47,17 @@ from campus.modules.identity import (
     SkillsOutput,
     User,
     area_profile_output,
+    blocked_between,
     user_skills,
 )
 from campus.modules.listings import shared_interaction
-from campus.modules.reputation import ProfileReputationOutput, public_reputation
+from campus.modules.reputation import (
+    BadgeOutput,
+    BadgeProgressOutput,
+    ProfileReputationOutput,
+    profile_badges,
+    public_reputation,
+)
 from campus.modules.university import AccountType, City, Dormitory, Faculty
 
 router = api_router(
@@ -97,6 +104,10 @@ class PublicProfileOutput(AreaProfileOutput):
     )
     skills: SkillsOutput | None = Field(description="Empty on a limited profile.")
     reputation: ProfileReputationOutput
+    badges: list[BadgeOutput] = Field(default_factory=list)
+    badge_progress: list[BadgeProgressOutput] = Field(
+        default_factory=list, description="Only populated for the profile owner."
+    )
     details: ProfileDetailsOutput | None = Field(
         description="Dormitory, faculty and course; empty when hidden by the"
         " privacy settings, not filled in yet or on a limited profile."
@@ -165,7 +176,18 @@ async def public_profile(
         else AreaProfileOutput()
     )
     first_name, last_name = user.display_names(locale)
+    own = user.id == reader.id
+    badges: list[BadgeOutput] = []
+    badge_progress: list[BadgeProgressOutput] = []
+    if user.anonymized_at is None and (
+        own or (not limited and not await blocked_between(session, user.id, reader.id))
+    ):
+        badges, badge_progress = await profile_badges(
+            session, user.id, settings, locale, own=own
+        )
     return PublicProfileOutput(
+        badges=badges,
+        badge_progress=badge_progress,
         id=user.id,
         first_name=first_name,
         last_name=last_name,

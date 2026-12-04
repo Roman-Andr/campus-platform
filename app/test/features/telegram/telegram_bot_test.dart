@@ -14,12 +14,9 @@ const _botPath = '/api/v1/me/telegram-bot';
 void main() {
   test('only inbox UUIDs can be selected by the Mini App launch parameter', () {
     const id = '01890a5d-ac96-774b-bcce-b302099a8061';
-    expect(
-      telegramNotificationLocation('start_param=n_$id&hash=fixture'),
-      '/notifications?open=$id',
-    );
-    expect(telegramNotificationLocation('start_param=n_%2Fsettings'), isNull);
-    expect(telegramNotificationLocation('start_param=%'), isNull);
+    expect(telegramNotificationLocation('n_$id'), '/notifications?open=$id');
+    expect(telegramNotificationLocation('n_%2Fsettings'), isNull);
+    expect(telegramNotificationLocation('listing_$id'), isNull);
     expect(telegramNotificationLocation(''), isNull);
   });
 

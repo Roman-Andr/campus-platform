@@ -215,8 +215,8 @@ async def test_offline_qr_completes_and_records_offline_chronology(
     assert events[0].details["method"] == "qr"
     after = await counts(owner, UUID(interaction["id"]))
     assert after[0] == before[0] + 1
-    # Listing closed, completion recorded, profile aggregates refreshed.
-    assert after[1] == before[1] + 3
+    # Listing closed, completion recorded, profile refresh and badge check queued.
+    assert after[1] == before[1] + 4
     assert after[2:] == (1, 1)
 
 
@@ -326,8 +326,8 @@ async def test_parallel_same_submission_completes_once(
     assert rejected.json()["code"] == "qr_already_confirmed"
     after = await counts(owner, UUID(interaction["id"]))
     assert after[0] == before[0] + 1
-    # Listing closed, completion recorded, profile aggregates refreshed.
-    assert after[1] == before[1] + 3
+    # Listing closed, completion recorded, profile refresh and badge check queued.
+    assert after[1] == before[1] + 4
     assert after[2:] == (1, 1)
 
 

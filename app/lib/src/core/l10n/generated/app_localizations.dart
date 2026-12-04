@@ -1892,6 +1892,72 @@ abstract class AppLocalizations {
   /// **'Объявление изменилось. Откройте его заново перед правкой.'**
   String get listingVersionConflict;
 
+  /// Action for sharing a listing link.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поделиться'**
+  String get listingShare;
+
+  /// Action for sharing a link that opens the listing in Telegram.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поделиться ссылкой для Telegram'**
+  String get listingShareTelegram;
+
+  /// Confirmation that a listing link was copied to the clipboard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ссылка скопирована'**
+  String get listingLinkCopied;
+
+  /// Error after sharing or copying a listing link fails.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось поделиться ссылкой'**
+  String get listingShareFailed;
+
+  /// Title and action for an event or ride poster with a QR code.
+  ///
+  /// In ru, this message translates to:
+  /// **'QR для афиши'**
+  String get listingPoster;
+
+  /// Action to dismiss the QR poster.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get listingPosterClose;
+
+  /// Action to save a QR poster as a PNG image.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить PNG'**
+  String get listingPosterSavePng;
+
+  /// Action to save a QR poster as a printable PDF.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить PDF для печати'**
+  String get listingPosterSavePdf;
+
+  /// Action to share the PNG poster on Android.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить PNG'**
+  String get listingPosterSharePng;
+
+  /// Action to share the PDF poster on Android.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить PDF'**
+  String get listingPosterSharePdf;
+
+  /// Error shown when creating or saving a QR poster fails.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось экспортировать афишу'**
+  String get listingPosterExportFailed;
+
   /// No description provided for @listingUnavailable.
   ///
   /// In ru, this message translates to:
@@ -11239,6 +11305,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Хочет научиться: {skills}'**
   String skillMatchesWants(String skills);
+
+  /// Heading of the badge section of a profile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бейджи'**
+  String get profileBadges;
+
+  /// Label that expands progress toward badge awards.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прогресс по другим бейджам'**
+  String get profileBadgeProgress;
+
+  /// Number of completed activities toward a badge.
+  ///
+  /// In ru, this message translates to:
+  /// **'{current} из {target}'**
+  String profileBadgeCount(int current, int target);
+
+  /// Reason why the Reliable badge is unavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Засчитанная неявка мешает получить бейдж.'**
+  String get profileBadgeBlockedByNoShows;
+
+  /// Label of the badge award notification type.
+  ///
+  /// In ru, this message translates to:
+  /// **'Получение бейджа'**
+  String get notificationTypeBadgeAwarded;
 
   /// telegramBotTitle
   ///

@@ -32,6 +32,7 @@ from campus.modules.notifications.preferences import external_delivery_allowed
 NOTIFICATION_TYPES = frozenset(
     {
         "ai.quota_warning",
+        "reputation.badge_awarded",
         "listing.activity",
         "listing.cancelled",
         "listing.waitlist_joined",

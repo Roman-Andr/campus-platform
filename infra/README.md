@@ -63,6 +63,30 @@ CI проверяет вход, обновление сессии, ленту, �
 хранилища. Замеры холодной и повторной загрузки при 10 Мбит/с
 публикуются в отчёте задания Infrastructure.
 
+### Ссылки на объявления и Android App Links
+
+Канонический адрес объявления — `https://$CAMPUS_DOMAIN/listings/<id>`.
+В Android домен для ссылки и фильтра намерений берётся из одного
+`--dart-define=CAMPUS_DOMAIN=<домен>`. Передайте этот же define для
+настольных сборок на другом домене. По умолчанию нативные сборки используют
+`campus.romanandr.ru`, веб — домен, с которого загружен клиент. При сборке
+веба для отдельного канонического домена передайте define в
+`app/tool/build_web.sh`.
+
+1. Получите SHA-256 отпечаток сертификата, которым подписан распространяемый
+   APK (`apksigner verify --print-certs app-release.apk` или раздел
+   App signing в Play Console при использовании Play App Signing).
+2. Запишите отпечаток в `CAMPUS_ANDROID_CERT_SHA256` в `infra/.env`
+   как 32 пары hex-цифр, разделённые двоеточиями. Пересоздайте сервис Caddy.
+   Проверьте, что `https://$CAMPUS_DOMAIN/.well-known/assetlinks.json`
+   отдаёт HTTP 200 и `Content-Type: application/json`.
+3. Установите подписанный APK. На Android 12+ выполните
+   `adb shell pm verify-app-links --re-verify io.github.romanandr.campus`,
+   затем дождитесь `verified` в выводе
+   `adb shell pm get-app-links io.github.romanandr.campus`. Откройте ссылку
+   на объявление из другого приложения с остановленным и запущенным
+   «Кампусом».
+
 ### Telegram Mini App
 
 1. Создайте бота через `@BotFather` командой `/newbot`. Сохраните
@@ -82,6 +106,13 @@ CI проверяет вход, обновление сессии, ленту, �
    В Android и iOS проверьте встроенный сканер встречи и ввод кода.
    В настольном приложении Telegram доступен ввод кода.
 
+Для ссылок на конкретные объявления создайте именованное приложение в
+BotFather (`/newapp`) с тем же HTTPS-адресом. Во Flutter передайте
+`--dart-define=CAMPUS_TELEGRAM_BOT_USERNAME=<бот без @>` и
+`--dart-define=CAMPUS_TELEGRAM_APP_NAME=<короткое имя приложения>`.
+В меню «Поделиться» появится действие для ссылки
+`https://t.me/<бот>/<app>?startapp=listing_<id>`.
+
 Для сессии нужен WebView приложения Telegram с поддержкой cookie
 `Secure; HttpOnly; SameSite=Strict`. Браузерный Telegram Web открывает
 Mini App во вложенном фрейме и не поддерживается с этой политикой cookie.
@@ -100,7 +131,7 @@ Mini App во вложенном фрейме и не поддерживаетс
 | `CAMPUS_TELEGRAM_WEBHOOK_SECRET` | Отдельный секрет, например из `openssl rand -hex 32` |
 | `CAMPUS_TELEGRAM_BOT_PROXY` | Необязательный исходящий HTTP(S)-прокси для Bot API |
 | `CAMPUS_TELEGRAM_MAIN_MINI_APP` | `true`, если для бота настроен Main Mini App |
-| `CAMPUS_TELEGRAM_MINI_APP_NAME` | Необязательное короткое имя Mini App для ссылок `startapp`. Зарегистрируйте его у того же бота |
+| `CAMPUS_TELEGRAM_APP_NAME` | Необязательное короткое имя Mini App для ссылок `startapp`. Зарегистрируйте его у того же бота |
 | `CAMPUS_TELEGRAM_BOT_MODE` | `webhook` в развёртывании, `polling` в локальной разработке |
 | `CAMPUS_TELEGRAM_BOT_API_URL` | Адрес Bot API. Для тестов используйте поддельный сервер |
 | `CAMPUS_TELEGRAM_BOT_LINK_TTL`, `CAMPUS_TELEGRAM_BOT_LINK_TOKEN_BYTES` | Срок ссылки и длина токена, по умолчанию 10 минут и 32 байта |

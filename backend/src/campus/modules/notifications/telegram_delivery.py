@@ -23,13 +23,13 @@ GENERIC = N_("You have a new Campus notification.")
 
 
 def notification_url(settings: Settings, notification_id: UUID) -> str:
-    if settings.telegram_main_mini_app or settings.telegram_mini_app_name:
+    if settings.telegram_main_mini_app or settings.telegram_app_name:
         url = f"https://t.me/{settings.telegram_bot_username}"
-        if settings.telegram_mini_app_name:
-            url += f"/{settings.telegram_mini_app_name}"
+        if settings.telegram_app_name:
+            url += f"/{settings.telegram_app_name}"
         return f"{url}?startapp=n_{notification_id}"
     base = str(settings.telegram_web_app_url).rstrip("/")
-    return f"{base}/#/notifications?{urlencode({'open': str(notification_id)})}"
+    return f"{base}/notifications?{urlencode({'open': str(notification_id)})}"
 
 
 @register_channel("telegram", cross_border=True)

@@ -22,6 +22,7 @@ import 'event_no_show_screen.dart';
 import 'event_screen.dart';
 import 'interaction_widgets.dart';
 import 'listing_photos.dart';
+import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'publication_screen.dart';
@@ -54,6 +55,8 @@ class CollectiveListingScreen extends ConsumerWidget {
       title: item.title,
       appBarTitle: l.listingDetails,
       appBarActions: [
+        if (fresh && ListingShareButton.available(item))
+          ListingShareButton(listing: item),
         if (viewer &&
             fresh &&
             item.status != ListingStatus.hidden &&

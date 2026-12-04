@@ -20,6 +20,25 @@ for site in "$student" "$admin"; do
   test "$(curl -sk -o /dev/null -w '%{http_code}' "$site/missing.js")" = 404
 done
 
+echo 'Checking Android App Links association'
+assetlinks="$student/.well-known/assetlinks.json"
+headers "$assetlinks" | grep -Eiq '^content-type: application/json'
+curl -skf "$assetlinks" | python3 -c '
+import json
+import os
+import sys
+
+assert json.load(sys.stdin) == [{
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.romanandr.campus",
+        "sha256_cert_fingerprints": [os.environ["CAMPUS_ANDROID_CERT_SHA256"]],
+    },
+}]
+'
+test "$(curl -sk -o /dev/null -w '%{http_code}' "$admin/.well-known/assetlinks.json")" = 404
+
 echo 'Checking application CSP policies'
 student_csp=$(headers "$student/" | awk 'tolower($1) == "content-security-policy:"')
 admin_csp=$(headers "$admin/" | awk 'tolower($1) == "content-security-policy:"')

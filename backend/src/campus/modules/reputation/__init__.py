@@ -39,6 +39,12 @@ from campus.modules.reputation.attendance import (
     set_attendance_mode,
 )
 from campus.modules.reputation.attendance_api import attendance_router
+from campus.modules.reputation.badges import (
+    BadgeOutput,
+    BadgeProgressOutput,
+    backfill_badges,
+    profile_badges,
+)
 from campus.modules.reputation.models import (
     REVIEW_KINDS,
     AttendanceRecord,
@@ -149,6 +155,8 @@ __all__ = [
     "AttendanceOverview",
     "AttendanceRecord",
     "AttendanceResult",
+    "BadgeOutput",
+    "BadgeProgressOutput",
     "CodeIssue",
     "CodeResult",
     "ConfirmationCode",
@@ -179,6 +187,7 @@ __all__ = [
     "arm_no_show_timer",
     "attendance_router",
     "attendance_window",
+    "backfill_badges",
     "base64url_decode",
     "base64url_encode",
     "check_in_self",
@@ -216,6 +225,7 @@ __all__ = [
     "own_review",
     "pair_reviews",
     "payload_digest",
+    "profile_badges",
     "profile_reputation",
     "public",
     "public_key_bytes",

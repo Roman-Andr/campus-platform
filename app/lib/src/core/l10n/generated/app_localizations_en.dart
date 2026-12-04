@@ -1038,6 +1038,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'The listing changed. Reopen it before editing.';
 
   @override
+  String get listingShare => 'Share';
+
+  @override
+  String get listingShareTelegram => 'Share Telegram link';
+
+  @override
+  String get listingLinkCopied => 'Link copied';
+
+  @override
+  String get listingShareFailed => 'Could not share the link';
+
+  @override
+  String get listingPoster => 'Poster QR code';
+
+  @override
+  String get listingPosterClose => 'Close';
+
+  @override
+  String get listingPosterSavePng => 'Save PNG';
+
+  @override
+  String get listingPosterSavePdf => 'Save printable PDF';
+
+  @override
+  String get listingPosterSharePng => 'Share PNG';
+
+  @override
+  String get listingPosterSharePdf => 'Share PDF';
+
+  @override
+  String get listingPosterExportFailed => 'Could not export the poster';
+
+  @override
   String get listingUnavailable =>
       'The listing is unavailable. It may have been removed or access has changed.';
 
@@ -6456,6 +6489,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String skillMatchesWants(String skills) {
     return 'Wants to learn: $skills';
   }
+
+  @override
+  String get profileBadges => 'Badges';
+
+  @override
+  String get profileBadgeProgress => 'Progress toward other badges';
+
+  @override
+  String profileBadgeCount(int current, int target) {
+    return '$current of $target';
+  }
+
+  @override
+  String get profileBadgeBlockedByNoShows =>
+      'A counted no-show prevents this award.';
+
+  @override
+  String get notificationTypeBadgeAwarded => 'Badge earned';
 
   @override
   String get telegramBotTitle => 'Telegram notifications';

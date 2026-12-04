@@ -87,6 +87,7 @@ import 'app_shell.dart';
 import 'campus_shortcuts.dart';
 import 'deferred_location.dart';
 import 'destinations.dart';
+import 'listing_links.dart';
 import 'notification_route.dart';
 
 part 'app_router.g.dart';
@@ -96,7 +97,6 @@ abstract final class AppRoutes {
   static const home = CampusDestination.homeLocation;
   static const tasks = CampusDestination.tasksLocation;
   static const things = '/things';
-  static const _listingPath = '/listings/:id';
 
   static String thingsOf(Visibility area) => area == Visibility.city
       ? things
@@ -236,13 +236,19 @@ abstract final class AppRoutes {
 GoRouter appRouter(Ref ref) {
   final deferred = DeferredLocation();
   final rootNavigator = GlobalKey<NavigatorState>();
-  final telegramLocation = telegramNotificationLocation(
-    ref.read(telegramMiniAppProvider)?.initData,
-  );
+  final startParameter = ref.read(telegramMiniAppProvider)?.startParameter;
+  final launch =
+      telegramNotificationLocation(startParameter) ??
+      ListingLinks.fromTelegram(startParameter);
+  final platformPath = Uri.parse(
+    WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+  ).path;
+  final useLaunch =
+      launch != null && (platformPath == '/' || platformPath.isEmpty);
   final router = GoRouter(
     navigatorKey: rootNavigator,
-    initialLocation: telegramLocation ?? AppRoutes.home,
-    overridePlatformDefaultLocation: telegramLocation != null,
+    initialLocation: useLaunch ? launch : AppRoutes.home,
+    overridePlatformDefaultLocation: useLaunch,
     redirect: (context, state) => _redirect(ref, state, deferred),
     routes: [
       _campusShell(rootNavigator),
@@ -640,7 +646,7 @@ ShellRoute _campusShell(GlobalKey<NavigatorState> rootNavigator) {
                 PanePrompt(context.l10n.listingPanePrompt),
           ),
           GoRoute(
-            path: AppRoutes._listingPath,
+            path: ListingLinks.route,
             builder: (context, state) => ListingScreen(
               key: ValueKey(state.pathParameters['id']),
               id: state.pathParameters['id']!,
@@ -962,6 +968,11 @@ GoRoute _branchRoute(
 };
 
 String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
+  if (state.fullPath == ListingLinks.route && state.uri.hasAuthority) {
+    // Android delivers the full URI through Flutter's platform route channel.
+    return ListingLinks.fromEnvironment().fromAppLink(state.uri) ??
+        AppRoutes.home;
+  }
   final location = state.matchedLocation;
   // A rejected version takes precedence over session and profile state.
   if (ref.read(clientUpdateRequiredProvider) != null) {
@@ -1039,6 +1050,10 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
       }
       if (location == AppRoutes.accountDeletion) return null;
       final user = ref.read(myProfileProvider).value;
+      if (user == null && state.fullPath == ListingLinks.route) {
+        rememberDestination();
+        return AppRoutes.home;
+      }
       if (user?.profileComplete == false) {
         rememberDestination();
         if (location != AppRoutes.profileSetup) return AppRoutes.profileSetup;
@@ -1056,7 +1071,10 @@ String? _redirect(Ref ref, GoRouterState state, DeferredLocation deferred) {
             (location == AppRoutes.home ? null : AppRoutes.home);
       }
     case AuthenticationStatus.initial || null:
-      if (auth.hasError) return signingIn ? null : AppRoutes.signIn;
+      if (auth.hasError) {
+        rememberDestination();
+        return signingIn ? null : AppRoutes.signIn;
+      }
       if (signingIn || location == AppRoutes.sessionLoading) return null;
       rememberDestination();
       return AppRoutes.sessionLoading;

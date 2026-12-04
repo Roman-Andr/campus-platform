@@ -6,6 +6,7 @@ import 'app_router.dart';
 /// The server puts the object into `params` of the notification payload; the
 /// client only maps the known types, so a new type never opens a wrong screen.
 String? notificationRoute(String type, Map<String, Object?> data) {
+  if (type == 'reputation.badge_awarded') return AppRoutes.profile;
   if (type == 'message.received') {
     final chatId = data['chat_id'];
     if (chatId is! String || chatId.isEmpty) return null;
@@ -94,17 +95,8 @@ String? notificationLinkId(String? value) =>
 
 /// Telegram launch parameters only select an inbox item. The authenticated
 /// API checks ownership before the app receives a route to the object.
-String? telegramNotificationLocation(String? initData) {
-  if (initData == null || initData.isEmpty) return null;
-  final String? start;
-  try {
-    start = Uri.splitQueryString(initData)['start_param'];
-  } on FormatException {
-    return null;
-  } on ArgumentError {
-    return null;
-  }
-  if (start == null || !start.startsWith('n_')) return null;
-  final id = notificationLinkId(start.substring(2));
+String? telegramNotificationLocation(String? startParameter) {
+  if (startParameter == null || !startParameter.startsWith('n_')) return null;
+  final id = notificationLinkId(startParameter.substring(2));
   return id == null ? null : '${AppRoutes.notifications}?open=$id';
 }

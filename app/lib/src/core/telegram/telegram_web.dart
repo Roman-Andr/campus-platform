@@ -14,6 +14,7 @@ extension type _Telegram._(JSObject _) implements JSObject {
 
 extension type _WebApp._(JSObject _) implements JSObject {
   external String get initData;
+  external _InitData get initDataUnsafe;
   external String get platform;
   external String get colorScheme;
   @JS('BackButton')
@@ -25,6 +26,11 @@ extension type _WebApp._(JSObject _) implements JSObject {
   external void offEvent(String event, JSFunction callback);
   external void showScanQrPopup(JSObject params, JSFunction callback);
   external void closeScanQrPopup();
+}
+
+extension type _InitData._(JSObject _) implements JSObject {
+  @JS('start_param')
+  external String? get startParameter;
 }
 
 extension type _BackButton._(JSObject _) implements JSObject {
@@ -55,6 +61,9 @@ class _TelegramWebApp extends TelegramMiniApp {
 
   @override
   String get initData => _app.initData;
+
+  @override
+  String? get startParameter => _app.initDataUnsafe.startParameter;
 
   @override
   bool get isDark => _app.colorScheme == 'dark';
