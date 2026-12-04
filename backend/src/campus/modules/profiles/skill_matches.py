@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, and_, func, literal, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Bundle
@@ -145,7 +145,7 @@ def _matching_tags(viewer_id: UUID, model: str, min_similarity: float) -> Subque
     # matching. Prefer an exact tag, then the closest viewer tag.
     return (
         select(edges.c.kind, edges.c.viewer_tag_id, edges.c.candidate_tag_id)
-        .distinct(edges.c.kind, edges.c.candidate_tag_id)
+        .ext(distinct_on(edges.c.kind, edges.c.candidate_tag_id))
         .order_by(
             edges.c.kind,
             edges.c.candidate_tag_id,
