@@ -270,6 +270,12 @@ class PublicationComment(Entity):
         Index("ix_publication_comment_thread", "publication_id", "created_at", "id"),
         Index("ix_publication_comment_parent", "publication_id", "parent_id"),
         Index("ix_publication_comment_deleted", "deleted_at"),
+        Index(
+            "ix_publication_comment_forum_fts",
+            "forum_search_vector",
+            postgresql_using="gin",
+            postgresql_where=text("status = 'published'"),
+        ),
     )
 
     publication_id: Mapped[UUID] = mapped_column(
