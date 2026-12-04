@@ -21,6 +21,7 @@ READ_LABELS = {
     "listing_feed": N_("Browse or search listings"),
     "get_listing": N_("Read a listing"),
     "get_public_profile": N_("Read a public profile"),
+    "list_skill_matches": N_("Read my skill matches"),
     "get_my_points": N_("Read my points balance"),
     "my_listings": N_("Read my listings"),
     "my_reservations": N_("Read my bookings, sign-ups and applications"),
@@ -63,6 +64,7 @@ _FORWARDED_HEADERS = (
     "Accept-Language",
 )
 _OMITTED_FIELDS = {
+    "avatar_url",
     "claim_description",
     "hidden_reason",
     "photo",

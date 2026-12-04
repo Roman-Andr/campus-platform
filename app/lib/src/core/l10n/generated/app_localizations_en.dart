@@ -6436,6 +6436,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get skillMatchesTitle => 'Skill matches';
+
+  @override
+  String get skillMatchesAll => 'All matches';
+
+  @override
+  String get skillMatchesEmpty => 'No skill matches yet';
+
+  @override
+  String get skillMatchesHide => 'Hide suggestion';
+
+  @override
+  String skillMatchesCan(String skills) {
+    return 'Can teach: $skills';
+  }
+
+  @override
+  String skillMatchesWants(String skills) {
+    return 'Wants to learn: $skills';
+  }
+
+  @override
   String get communitiesTitle => 'Community pages';
 
   @override

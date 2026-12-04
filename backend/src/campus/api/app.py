@@ -145,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915
     app.include_router(reputation.reputation_router, prefix=API_PREFIX)
     app.include_router(profiles.affiliation_router, prefix=API_PREFIX)
     app.include_router(profiles.router, prefix=API_PREFIX)
+    app.include_router(profiles.skill_matches_router, prefix=API_PREFIX)
     # The client generator assigns shared models to their first route tag.
     app.include_router(admin.user_directory_router, prefix=API_PREFIX)
     app.include_router(ai.assistant_router, prefix=API_PREFIX)

@@ -102,6 +102,9 @@ msgstr "Модератор заблокировал ваш аккаунт."
 msgid "A moderator or an administrator has no scope."
 msgstr "У модератора и администратора нет области."
 
+msgid "A moderator removed your post."
+msgstr "Модератор удалил вашу публикацию."
+
 msgid "A no-show can be marked only 24 hours after the agreed meeting time."
 msgstr ""
 "Неявку можно отметить только через 24 часа после согласованного времени "
@@ -991,6 +994,9 @@ msgstr "Просмотр моего баланса баллов"
 
 msgid "Read my resource bookings"
 msgstr "Посмотреть мои брони ресурсов"
+
+msgid "Read my skill matches"
+msgstr "Посмотреть мои пары по навыкам"
 
 msgid "Read my waitlist entries"
 msgstr "Просмотр моих мест в очередях"

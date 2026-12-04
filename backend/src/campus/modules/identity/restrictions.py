@@ -12,6 +12,7 @@ from sqlalchemy import (
     ColumnElement,
     ForeignKey,
     Index,
+    SQLColumnExpression,
     String,
     and_,
     func,
@@ -21,6 +22,7 @@ from sqlalchemy import (
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Bundle, Mapped, mapped_column
+from sqlalchemy.sql.expression import Exists
 
 from campus.core import clock
 from campus.core.audit import REASON_MAX_LENGTH
@@ -117,6 +119,14 @@ def _block_is_active(at: datetime) -> ColumnElement[bool]:
     return and_(
         AccountBlock.lifted_at.is_(None),
         or_(AccountBlock.ends_at.is_(None), AccountBlock.ends_at > at),
+    )
+
+
+def active_account_block_exists(user_id: SQLColumnExpression[UUID]) -> Exists:
+    return (
+        select(AccountBlock.id)
+        .where(AccountBlock.user_id == user_id, _block_is_active(clock.now()))
+        .exists()
     )
 
 

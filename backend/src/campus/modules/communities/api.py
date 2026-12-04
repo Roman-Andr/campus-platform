@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from campus.core import clock
 from campus.core.audit import record_action
 from campus.core.config import Settings
+from campus.core.i18n import N_
 from campus.core.web import DbSession, Instant, ProblemError, api_router
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.communities.media import (
@@ -44,7 +45,7 @@ from campus.modules.identity import (
 )
 from campus.modules.listings import ListingStatus, locked
 from campus.modules.moderation import CONTENT_REMOVE_ACTION, HideInput
-from campus.modules.notifications import CONTENT_HIDDEN, notify
+from campus.modules.notifications import notify
 from campus.modules.publications import (
     CONFLICT,
     Page,
@@ -723,7 +724,7 @@ async def moderate_page_post_delete(
             "hidden": True,
             "reason": data.reason,
         },
-        message=CONTENT_HIDDEN,
+        message=N_("A moderator removed your post."),
         event_id=decision.id,
     )
 

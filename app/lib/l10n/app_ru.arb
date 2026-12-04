@@ -6098,6 +6098,40 @@
       }
     }
   },
+  "skillMatchesTitle": "Подходящие пары",
+  "@skillMatchesTitle": {
+    "description": "Heading of the skill matches section in the feed."
+  },
+  "skillMatchesAll": "Все пары",
+  "@skillMatchesAll": {
+    "description": "Opens the full list of skill matches and titles that screen."
+  },
+  "skillMatchesEmpty": "Пока нет подходящих пар",
+  "@skillMatchesEmpty": {
+    "description": "Empty state on the full list of skill matches."
+  },
+  "skillMatchesHide": "Не показывать",
+  "@skillMatchesHide": {
+    "description": "Dismisses a skill match for the current user."
+  },
+  "skillMatchesCan": "Умеет: {skills}",
+  "@skillMatchesCan": {
+    "description": "Skills the suggested member can teach.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  },
+  "skillMatchesWants": "Хочет научиться: {skills}",
+  "@skillMatchesWants": {
+    "description": "Skills the suggested member wants to learn.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  },
   "communitiesTitle": "Страницы сообществ",
   "@communitiesTitle": {"description": "communitiesTitle"},
   "communitiesEmpty": "Страниц пока нет",

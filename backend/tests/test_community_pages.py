@@ -219,13 +219,24 @@ async def test_area_page_role_and_scope(  # noqa: PLR0913, PLR0917 - role fixtur
         await call(administrator, "POST", f"{PANEL}/areas", data)
     ).status_code == 409
     assert (await call(owner, "POST", f"{PAGES}/{page}/posts", POST)).status_code == 403
-    if kind == "dormitory":
-        await grant(owner, Role.HEADMAN, places)
-        assert (await post(owner, page))["page_name"] == "Official notices"
+    await grant(owner, Role.HEADMAN, places)
+    scoped_post = await call(owner, "POST", f"{PAGES}/{page}/posts", POST)
+    assert scoped_post.status_code == (201 if kind == "dormitory" else 403)
     assert (
         await call(borrower, "POST", f"{PAGES}/{page}/posts", POST)
     ).status_code == 403
-    assert (await post(administrator, page))["page_name"] == "Official notices"
+    item = await post(administrator, page)
+    assert item["page_name"] == "Official notices"
+    hide = f"/api/v1/moderation/content/publication/{item['id']}/hide"
+    assert (
+        await call(borrower, "POST", hide, {"reason": "Check this"})
+    ).status_code == 403
+    result = await call(owner, "POST", hide, {"reason": "Check this"})
+    assert result.status_code == (201 if kind == "dormitory" else 403)
+    if kind == "dormitory":
+        read = await call(administrator, "GET", f"{PAGES}/{page}/posts")
+        hidden = next(post for post in read.json()["items"] if post["id"] == item["id"])
+        assert hidden["hide_source"] == "headman"
 
 
 async def test_reports_hide_and_restore_page_posts(

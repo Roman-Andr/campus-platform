@@ -77,6 +77,9 @@ msgstr ""
 msgid "A moderator or an administrator has no scope."
 msgstr ""
 
+msgid "A moderator removed your post."
+msgstr ""
+
 msgid "A no-show can be marked only 24 hours after the agreed meeting time."
 msgstr ""
 
@@ -918,6 +921,9 @@ msgid "Read my points balance"
 msgstr ""
 
 msgid "Read my resource bookings"
+msgstr ""
+
+msgid "Read my skill matches"
 msgstr ""
 
 msgid "Read my waitlist entries"
