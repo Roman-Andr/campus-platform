@@ -15,7 +15,7 @@ from campus.core.telegram_bot import TelegramBotApi, TelegramRejectedError
 from campus.modules.identity import TelegramLink, User, bot_enabled, disconnect_bot
 from campus.modules.notifications.delivery import register_channel
 from campus.modules.notifications.models import Notification
-from campus.modules.notifications.preferences import chat_delivery_allowed
+from campus.modules.notifications.preferences import push_chat_allowed
 
 logger = structlog.get_logger(__name__)
 OPEN = N_("Open")
@@ -57,7 +57,7 @@ async def deliver_telegram(
         or link.bot_chat_id is None
         or link.bot_linked_at is None
         or notification.created_at < link.bot_linked_at
-        or not await chat_delivery_allowed(session, notification, settings)
+        or not await push_chat_allowed(session, notification, settings)
     ):
         return
     locale = cast("Locale", link.bot_locale or settings.default_locale)

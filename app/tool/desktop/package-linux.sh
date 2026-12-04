@@ -30,7 +30,7 @@ Package: $APP_NAME
 Version: $APP_VERSION
 Architecture: amd64
 Maintainer: Campus project <noreply@github.com>
-Depends: libgtk-3-0, libsecret-1-0
+Depends: libgtk-3-0, libsecret-1-0, libnotify4, libayatana-appindicator3-1
 Description: Student community client for Campus
 EOF
 deb="$output/${APP_NAME}_${ASSET_VERSION}_amd64.deb"

@@ -15,6 +15,10 @@ import 'models/notification_settings_patch.dart'
 import 'models/push_token_input.dart' as models show PushTokenInput;
 import 'models/read_cursor.dart' as models show ReadCursor;
 import 'models/read_input.dart' as models show ReadInput;
+import 'models/web_push_config.dart' as models show WebPushConfig;
+import 'models/web_push_subscription_input.dart'
+    as models
+    show WebPushSubscriptionInput;
 
 class NotificationsClient {
   NotificationsClient(this._transport);
@@ -280,6 +284,102 @@ class NotificationsClient {
     );
     await _transport.request<dynamic>(
       "/api/v1/notifications/push-token",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Read Web Push Config
+  ///
+  /// Return the public VAPID key when the service is configured.
+  Future<models.WebPushConfig> readWebPushConfig({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/notifications/web-push/config",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.WebPushConfig.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Register Web Push
+  ///
+  /// Replace this browser session's push subscription.
+  Future<void> registerWebPush({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.WebPushSubscriptionInput body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/notifications/web-push/subscription",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Unregister Web Push
+  ///
+  /// Remove the browser subscription of the current session.
+  Future<void> unregisterWebPush({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/notifications/web-push/subscription",
       options: _options,
       cancelToken: cancelToken,
     );

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: campus 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 01:06+0300\n"
+"POT-Creation-Date: 2026-12-04 05:09+0300\n"
 "PO-Revision-Date: 2026-11-14 02:41+0300\n"
 "Last-Translator: \n"
 "Language: ru\n"
@@ -1904,6 +1904,9 @@ msgstr "Слишком много запросов"
 msgid "Unknown notification type"
 msgstr "Неизвестный тип уведомления"
 
+msgid "Unsupported browser push service."
+msgstr "Служба push-уведомлений браузера не поддерживается."
+
 msgid "Update required"
 msgstr "Требуется обновление"
 
@@ -1954,6 +1957,12 @@ msgid "Wait until current commitments end before changing the schedule or area."
 msgstr ""
 "Дождитесь завершения броней и очереди перед изменением расписания или "
 "области."
+
+msgid "Web Push is available to browser sessions."
+msgstr "Push-уведомления доступны в браузерных сессиях."
+
+msgid "Web Push is temporarily unavailable."
+msgstr "Push-уведомления в браузере временно недоступны."
 
 msgid "Web panel session expired"
 msgstr "Сессия веб-панели истекла"

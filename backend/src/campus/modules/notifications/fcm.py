@@ -39,7 +39,7 @@ from campus.modules.identity import (
 )
 from campus.modules.notifications.delivery import register_channel
 from campus.modules.notifications.models import Notification, PushToken
-from campus.modules.notifications.preferences import chat_delivery_allowed
+from campus.modules.notifications.preferences import push_chat_allowed
 
 logger = structlog.get_logger(__name__)
 
@@ -255,7 +255,7 @@ async def deliver_push(
     if not tokens:
         return
     settings = get_settings()
-    if not await chat_delivery_allowed(session, notification, settings):
+    if not await push_chat_allowed(session, notification, settings):
         return
     await lock_consent_state(session, notification.recipient_id)
     allowed = await cross_border_allowed(session, notification.recipient_id)

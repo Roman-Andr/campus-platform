@@ -1,6 +1,15 @@
 name: Desktop packages
 
 on:
+  pull_request:
+    paths:
+      - app/lib/src/features/notifications/**/desktop_*.dart
+      - app/linux/**
+      - app/macos/**
+      - app/windows/**
+      - app/pubspec.lock
+      - app/tool/desktop/**
+      - .github/workflows/desktop*.yml
   push:
     tags: ["v*"]
   workflow_dispatch:

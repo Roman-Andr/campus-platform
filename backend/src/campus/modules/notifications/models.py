@@ -124,6 +124,22 @@ class PushToken(Entity):
     )
 
 
+class WebPushSubscription(Entity):
+    """A browser subscription bound to one active web session."""
+
+    __tablename__ = "notification_web_push_subscription"
+
+    endpoint: Mapped[str] = mapped_column(String(2048), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(87))
+    auth: Mapped[str] = mapped_column(String(22))
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), index=True
+    )
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_session.id", ondelete="CASCADE"), unique=True
+    )
+
+
 class Reminder(Base):
     """Current schedule projected by the owning domain in its transaction."""
 
@@ -161,6 +177,9 @@ class NotificationSettings(Base):
     quiet_hours_end: Mapped[time] = mapped_column(Time)
     # Types the user turned off; empty means all notifications are enabled.
     disabled_types: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    browser_disabled_types: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
     created_at: Mapped[datetime] = mapped_column(default=clock.now)
     updated_at: Mapped[datetime] = mapped_column(default=clock.now, onupdate=clock.now)
 
