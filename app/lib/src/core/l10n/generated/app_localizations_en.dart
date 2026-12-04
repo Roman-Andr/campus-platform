@@ -6191,4 +6191,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarAdd => 'Add to calendar';
+
+  @override
+  String get resourceManagementTitle => 'My resources';
+
+  @override
+  String get resourceManagementForbidden =>
+      'You do not manage any resource areas.';
+
+  @override
+  String get resourceManagementCreate => 'Create resource';
+
+  @override
+  String get resourceManagementEdit => 'Edit resource';
+
+  @override
+  String get resourceManagementArchived => 'Archived';
+
+  @override
+  String get resourceManagementArchive => 'Archive resource';
+
+  @override
+  String get resourceManagementArchiveHint =>
+      'Existing bookings will remain valid. Waitlist entries will be closed.';
+
+  @override
+  String get resourceManagementSave => 'Save';
+
+  @override
+  String get resourceManagementNameRu => 'Name in Russian';
+
+  @override
+  String get resourceManagementNameEn => 'Name in English';
+
+  @override
+  String get resourceManagementDescription => 'Description';
+
+  @override
+  String get resourceManagementArea => 'Area';
+
+  @override
+  String get resourceManagementStep => 'Slot length in minutes';
+
+  @override
+  String get resourceManagementConsecutive => 'Consecutive slots per person';
+
+  @override
+  String get resourceManagementDaily => 'Daily slots per person';
+
+  @override
+  String get resourceManagementHours => 'Opening hours';
+
+  @override
+  String get resourceManagementAddHours => 'Add opening window';
+
+  @override
+  String get resourceManagementRemoveHours => 'Remove opening window';
+
+  @override
+  String get resourceManagementDay => 'Day of the week';
+
+  @override
+  String get resourceManagementOpens => 'Opens';
+
+  @override
+  String get resourceManagementCloses => 'Closes';
+
+  @override
+  String get resourceManagementTimeFormat => 'HH:mm';
+
+  @override
+  String get resourceManagementTime => 'Use HH:mm. End of day is 24:00.';
+
+  @override
+  String get resourceManagementRequired => 'Required';
+
+  @override
+  String get resourceManagementInteger => 'Enter a whole number';
+
+  @override
+  String resourceManagementRetryAfter(String date) {
+    return 'Current commitments end by $date. Try saving the changes after that.';
+  }
+
+  @override
+  String resourceManagementPending(String date) {
+    return 'Schedule or area change pending until $date.';
+  }
 }

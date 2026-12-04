@@ -6191,4 +6191,92 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get calendarAdd => 'Добавить в календарь';
+
+  @override
+  String get resourceManagementTitle => 'Мои ресурсы';
+
+  @override
+  String get resourceManagementForbidden =>
+      'У вас нет областей для ведения ресурсов.';
+
+  @override
+  String get resourceManagementCreate => 'Создать ресурс';
+
+  @override
+  String get resourceManagementEdit => 'Изменить ресурс';
+
+  @override
+  String get resourceManagementArchived => 'В архиве';
+
+  @override
+  String get resourceManagementArchive => 'Архивировать ресурс';
+
+  @override
+  String get resourceManagementArchiveHint =>
+      'Действующие брони сохранятся. Очередь будет закрыта.';
+
+  @override
+  String get resourceManagementSave => 'Сохранить';
+
+  @override
+  String get resourceManagementNameRu => 'Название на русском';
+
+  @override
+  String get resourceManagementNameEn => 'Название на английском';
+
+  @override
+  String get resourceManagementDescription => 'Описание';
+
+  @override
+  String get resourceManagementArea => 'Область';
+
+  @override
+  String get resourceManagementStep => 'Длительность слота в минутах';
+
+  @override
+  String get resourceManagementConsecutive => 'Слотов подряд на человека';
+
+  @override
+  String get resourceManagementDaily => 'Слотов в сутки на человека';
+
+  @override
+  String get resourceManagementHours => 'Часы работы';
+
+  @override
+  String get resourceManagementAddHours => 'Добавить период работы';
+
+  @override
+  String get resourceManagementRemoveHours => 'Удалить период работы';
+
+  @override
+  String get resourceManagementDay => 'День недели';
+
+  @override
+  String get resourceManagementOpens => 'Открытие';
+
+  @override
+  String get resourceManagementCloses => 'Закрытие';
+
+  @override
+  String get resourceManagementTimeFormat => 'ЧЧ:ММ';
+
+  @override
+  String get resourceManagementTime =>
+      'Введите время в формате ЧЧ:ММ. Конец дня — 24:00.';
+
+  @override
+  String get resourceManagementRequired => 'Обязательное поле';
+
+  @override
+  String get resourceManagementInteger => 'Введите целое число';
+
+  @override
+  String resourceManagementRetryAfter(String date) {
+    return 'Текущие обязательства действуют до $date. После этого попробуйте сохранить изменения снова.';
+  }
+
+  @override
+  String resourceManagementPending(String date) {
+    return 'Изменение расписания или области запланировано на $date.';
+  }
 }

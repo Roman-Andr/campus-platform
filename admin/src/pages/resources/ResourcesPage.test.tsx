@@ -1,0 +1,165 @@
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AdminContext } from 'react-admin';
+import { MemoryRouter } from 'react-router-dom';
+import type { ManagedResource } from '../../api/resources';
+import { i18nProvider } from '../../i18n';
+import { en } from '../../i18n/en';
+import { ResourcesPage } from './ResourcesPage';
+
+vi.mock('../../providers', async () => {
+  const { createHttpClient } = await import('../../providers/httpClient');
+  return { httpClient: createHttpClient({ getLocale: () => i18nProvider.getLocale() }) };
+});
+
+const labels = en.app.resources;
+const city = { id: 'minsk', name: 'Minsk', code: 'minsk', timezone: 'Europe/Minsk' };
+const resource: ManagedResource = {
+  id: 'room',
+  version: 1,
+  city_id: city.id,
+  dormitory_id: null,
+  faculty_id: null,
+  name_en: 'Meeting room',
+  name_ru: 'Переговорная',
+  slot_minutes: 30,
+  consecutive_limit: 2,
+  daily_limit: 3,
+  active: true,
+  hours: [{ weekday: 0, opens: 480, closes: 600 }],
+};
+
+async function mount(handle: (url: URL, request: RequestInit) => Response) {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((url, request) => {
+    if (typeof url !== 'string') throw new Error('Expected request URL');
+    const target = new URL(url, 'http://localhost');
+    if (target.pathname === '/api/v1/university/cities') {
+      return Promise.resolve(Response.json({ items: [city] }));
+    }
+    if (target.pathname.startsWith('/api/v1/university/')) {
+      return Promise.resolve(Response.json({ items: [] }));
+    }
+    return Promise.resolve(handle(target, request ?? {}));
+  });
+  await i18nProvider.changeLocale('en');
+  render(
+    <MemoryRouter>
+      <AdminContext i18nProvider={i18nProvider} queryClient={new QueryClient()}>
+        <ResourcesPage />
+      </AdminContext>
+    </MemoryRouter>,
+  );
+  return { fetch, user: userEvent.setup() };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+it('creates a bilingual resource with hours and an idempotency key', async () => {
+  let created: unknown;
+  const { user } = await mount((url, request) => {
+    if (url.pathname.endsWith('/managed')) {
+      return Response.json({ items: created ? [resource] : [], areas: [] });
+    }
+    expect(url.pathname).toBe('/api/v1/resources');
+    expect(request.method).toBe('POST');
+    expect(new Headers(request.headers).get('Idempotency-Key')).toBeTruthy();
+    if (typeof request.body !== 'string') throw new Error('Expected JSON request body');
+    created = JSON.parse(request.body);
+    return Response.json(resource, { status: 201 });
+  });
+  const create = await screen.findByRole('button', { name: labels.create });
+  await waitFor(() => expect(create).toBeEnabled());
+  await user.click(create);
+  const form = within(screen.getByRole('dialog'));
+  await user.type(form.getByRole('textbox', { name: labels.name_ru }), resource.name_ru);
+  await user.type(form.getByRole('textbox', { name: labels.name_en }), resource.name_en);
+  await user.type(form.getByRole('textbox', { name: labels.description }), 'Ground floor');
+  await user.click(form.getByRole('combobox', { name: labels.city }));
+  await user.click(screen.getByRole('option', { name: city.name }));
+  await user.type(form.getByRole('textbox', { name: labels.slot_minutes }), '30');
+  await user.type(form.getByRole('textbox', { name: labels.consecutive_limit }), '2');
+  await user.type(form.getByRole('textbox', { name: labels.daily_limit }), '3');
+  await user.click(form.getByRole('button', { name: labels.addHours }));
+  await user.type(form.getByRole('textbox', { name: labels.opens }), '08:00');
+  await user.type(form.getByRole('textbox', { name: labels.closes }), '10:00');
+  await user.click(form.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText(resource.name_en)).toBeInTheDocument();
+  expect(created).toMatchObject({
+    city_id: city.id,
+    name_en: resource.name_en,
+    name_ru: resource.name_ru,
+    description: 'Ground floor',
+    hours: resource.hours,
+    slot_minutes: 30,
+    daily_limit: 3,
+    consecutive_limit: 2,
+  });
+});
+
+it('shows field validation, pending schedule and archived resource filters', async () => {
+  let current = resource;
+  const requests: string[] = [];
+  const { user } = await mount((url, request) => {
+    requests.push(url.search);
+    if (url.pathname.endsWith('/managed')) {
+      return Response.json({ items: [current], areas: [] });
+    }
+    expect(request.method).toBe('PUT');
+    expect(new Headers(request.headers).get('Idempotency-Key')).toBeTruthy();
+    if (typeof request.body !== 'string') throw new Error('Expected JSON request body');
+    const body = JSON.parse(request.body) as ManagedResource;
+    if (body.consecutive_limit === 2 && body.active) {
+      return Response.json(
+        {
+          type: 'urn:problem:campus:validation_failed',
+          title: 'Invalid request',
+          code: 'validation_failed',
+          status: 422,
+          errors: [
+            { pointer: '#/hours/0/closes', detail: 'Window is too short', code: 'value_error' },
+          ],
+        },
+        { status: 422 },
+      );
+    }
+    current = {
+      ...resource,
+      active: body.active,
+      version: current.version + 1,
+      pending_change: body.active
+        ? { effective_at: '2026-12-18T07:00:00Z', settings: { ...body, city_id: city.id } }
+        : null,
+    };
+    return Response.json(current);
+  });
+  const edit = await screen.findByRole('button', { name: labels.edit });
+  await waitFor(() => expect(edit).toBeEnabled());
+  await user.click(edit);
+  const form = within(screen.getByRole('dialog'));
+  await user.click(form.getByRole('button', { name: 'Save' }));
+  expect(await form.findByText('Window is too short')).toBeInTheDocument();
+  expect(form.getByRole('textbox', { name: labels.closes })).toHaveAccessibleDescription(
+    'Window is too short',
+  );
+  const limit = form.getByRole('textbox', { name: labels.consecutive_limit });
+  await user.clear(limit);
+  await user.type(limit, '1');
+  await user.click(form.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText(/pending until/)).toBeInTheDocument();
+  expect(requests).toContain('?version=1&defer=true');
+
+  await user.click(await screen.findByRole('button', { name: labels.edit }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('button', { name: labels.archive }));
+  await user.click(dialog.getByRole('button', { name: labels.archive }));
+  expect(await screen.findByRole('cell', { name: labels.archived })).toBeInTheDocument();
+  expect(requests).toContain('?version=2&defer=false');
+  await user.click(screen.getByRole('combobox', { name: labels.status }));
+  await user.click(screen.getByRole('option', { name: labels.archived }));
+  await user.click(screen.getByRole('combobox', { name: labels.area }));
+  await user.click(screen.getByRole('option', { name: labels.university }));
+  await waitFor(() => {
+    expect(requests).toContain('?active=false&area_kind=university');
+  });
+});
