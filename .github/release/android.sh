@@ -8,10 +8,20 @@ expected_fingerprint=$2
 build_number=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3] ))
 (( build_number > 0 ))
 
+domain=${CAMPUS_DOMAIN:-campus.romanandr.ru}
+api=${CAMPUS_API_URL:-https://$domain}
+realtime=${CAMPUS_REALTIME_URL:-wss://$domain/connection/websocket}
+download=${CAMPUS_DOWNLOAD_URL:-https://$domain/download}
 flutter build apk --release --no-pub \
-  --build-name "$version" --build-number "$build_number"
+  --build-name "$version" --build-number "$build_number" \
+  --dart-define="CAMPUS_DOMAIN=$domain" \
+  --dart-define="CAMPUS_API_URL=$api" \
+  --dart-define="CAMPUS_REALTIME_URL=$realtime" \
+  --dart-define="CAMPUS_DOWNLOAD_URL=$download"
 apk=build/app/outputs/flutter-apk/app-release.apk
 apksigner=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+badging=$("${apksigner%/*}/aapt" dump badging "$apk")
+grep -Fxq "sdkVersion:'26'" <<< "$badging"
 fingerprint=$("$apksigner" verify --min-sdk-version 26 --print-certs "$apk" |
   awk -F ': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
 if [[ $fingerprint != "$expected_fingerprint" ]]; then

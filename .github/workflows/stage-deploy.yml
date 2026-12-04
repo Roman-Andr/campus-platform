@@ -34,10 +34,10 @@ jobs:
           python3 infra/stage/render-download.py Roman-Andr/campus-platform /dev/null "$work"
           cp infra/caddy/download.caddy "$work/"
           printf ':8080 {\nimport download.caddy\n}\n' > "$work/Caddyfile"
-          docker run --rm -d --name campus-download-fixture -p 127.0.0.1:18888:8080 \
+          docker run -d --name campus-download-fixture -p 127.0.0.1:18888:8080 \
             -v "$work:/etc/caddy:ro" -v "$work:/srv/download:ro" caddy:2.11.9-alpine
-          trap 'docker rm -f campus-download-fixture' EXIT
-          curl -fsS --retry 3 --retry-connrefused -D "$work/headers" \
+          trap 'docker logs campus-download-fixture; docker rm -f campus-download-fixture' EXIT
+          curl -fsS --retry 3 --retry-all-errors -D "$work/headers" \
             http://127.0.0.1:18888/download > "$work/response"
           grep -qi '^cache-control: no-cache' "$work/headers"
           grep -q 'releases/latest' "$work/response"

@@ -10,6 +10,7 @@ build_number=$3
     "--dart-define=CAMPUS_API_URL=${STAGE_WEB_ORIGIN:?}"
     "--dart-define=CAMPUS_REALTIME_URL=${STAGE_REALTIME_URL:?}"
     "--dart-define=CAMPUS_DOMAIN=${STAGE_DOMAIN:?}"
+    "--dart-define=CAMPUS_DOWNLOAD_URL=$STAGE_WEB_ORIGIN/download"
   )
   if [[ -n ${STAGE_TELEGRAM_BOT_USERNAME:-} ]]; then
     defines+=("--dart-define=CAMPUS_TELEGRAM_BOT_USERNAME=$STAGE_TELEGRAM_BOT_USERNAME")

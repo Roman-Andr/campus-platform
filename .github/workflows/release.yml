@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -70,6 +74,10 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           TAG: ${{ github.ref_name }}
+          CAMPUS_DOMAIN: ${{ vars.CAMPUS_DOMAIN }}
+          CAMPUS_API_URL: ${{ vars.CAMPUS_API_URL }}
+          CAMPUS_REALTIME_URL: ${{ vars.CAMPUS_REALTIME_URL }}
+          CAMPUS_DOWNLOAD_URL: ${{ vars.CAMPUS_DOWNLOAD_URL }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
