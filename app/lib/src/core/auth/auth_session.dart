@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fresh_dio/fresh_dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -11,6 +12,7 @@ import 'account_restriction.dart';
 import 'auth_config.dart';
 import 'auth_storage.dart';
 import 'auth_token.dart';
+import 'cookie_session.dart';
 
 export 'package:fresh_dio/fresh_dio.dart' show AuthenticationStatus;
 
@@ -25,6 +27,7 @@ FlutterSecureStorage secureStorage(Ref ref) => campusSecureStorage;
 @Riverpod(keepAlive: true)
 AuthStorage authStorage(Ref ref) => AuthStorage(
   ref.watch(secureStorageProvider),
+  isWeb: kIsWeb,
   onRestrictionChanged: ref.read(accountRestrictionProvider.notifier).update,
 );
 
@@ -53,22 +56,40 @@ Fresh<AuthToken> authSession(Ref ref) {
     refreshToken: (token, client) async {
       try {
         if (token == null) throw RevokeTokenException();
-        final tokens = await AuthenticationClient(client).refreshTokens(
-          body: RefreshInput(
-            refreshToken: token.refresh,
-            deviceId: await storage.deviceId(),
-          ),
-          options: Options(
-            headers: {
-              idempotencyKeyHeader: refreshKeys[token] ??= const Uuid().v7(),
-            },
-          ),
-        );
-        final refreshed = AuthToken.issued(
-          tokens,
-          clock.now(),
-          sessionIdentity: token.sessionIdentity,
-        );
+        final headers = {
+          idempotencyKeyHeader: refreshKeys[token] ??= const Uuid().v7(),
+        };
+        final api = AuthenticationClient(client);
+        final AuthToken refreshed;
+        if (storage.isWeb) {
+          refreshed = await withCookieSession(() async {
+            if (!identical(storage.current, token)) {
+              throw DioException.requestCancelled(
+                requestOptions: RequestOptions(),
+                reason: 'The session changed before refresh.',
+              );
+            }
+            return _refreshWeb(api, storage, previous: token, headers: headers);
+          });
+          // Another tab may have started a different session on this origin.
+          if (refreshed.webSessionId != token.webSessionId &&
+              identical(await session.token, token)) {
+            throw RevokeTokenException();
+          }
+        } else {
+          final tokens = await api.refreshTokens(
+            body: RefreshInput(
+              refreshToken: token.refresh,
+              deviceId: await storage.deviceId(),
+            ),
+            options: Options(headers: headers),
+          );
+          refreshed = AuthToken.issued(
+            tokens,
+            clock.now(),
+            sessionIdentity: token.sessionIdentity,
+          );
+        }
         if (identical(await session.token, token)) return refreshed;
       } on DioException catch (error) {
         if (identical(await session.token, token)) {
@@ -117,7 +138,33 @@ class AuthStatus extends _$AuthStatus {
   @override
   Future<AuthenticationStatus> build() async {
     final session = ref.watch(authSessionProvider);
-    final saved = await ref.watch(authStorageProvider).read();
+    final storage = ref.watch(authStorageProvider);
+    final refresh = storage.isWeb ? ref.watch(authRefreshDioProvider) : null;
+    final saved = refresh == null
+        ? await storage.read()
+        : await withCookieSession(() async {
+            await storage.removeLegacyWebCredentials();
+            try {
+              return await _refreshWeb(AuthenticationClient(refresh), storage);
+            } on DioException catch (error) {
+              if (ApiFailure.from(error) case ProblemFailure(
+                status: 403,
+                code: ProblemCode.accountBlocked,
+                :final problem,
+              )) {
+                ref
+                    .read(revokedAccountRestrictionProvider.notifier)
+                    .update(
+                      AccountRestriction(
+                        reason: problem.detail ?? '',
+                        endsAt: problem.availableAt,
+                      ),
+                    );
+              }
+              // A missing cookie or failed request must not prevent startup.
+              return null;
+            }
+          });
     await session.setToken(saved);
     final changes = session.authenticationStatus.listen((status) {
       if (status != AuthenticationStatus.initial) state = AsyncData(status);
@@ -127,4 +174,21 @@ class AuthStatus extends _$AuthStatus {
         ? AuthenticationStatus.unauthenticated
         : AuthenticationStatus.authenticated;
   }
+}
+
+Future<AuthToken> _refreshWeb(
+  AuthenticationClient api,
+  AuthStorage storage, {
+  AuthToken? previous,
+  Map<String, Object?>? headers,
+}) async {
+  final tokens = await api.webRefresh(
+    body: WebDeviceInput(deviceId: await storage.deviceId()),
+    options: cookieSessionOptions(headers: headers),
+  );
+  return AuthToken.web(
+    tokens,
+    clock.now(),
+    sessionIdentity: previous?.sessionIdentity,
+  );
 }
