@@ -1,14 +1,18 @@
 """Hybrid listing search against PostgreSQL and a deterministic offline model."""
 
 import asyncio
+import json
 from collections.abc import Iterator, Sequence
 from time import monotonic
 from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
+import httpx2
 import pytest
 import time_machine
+from openai import AsyncOpenAI
 from pydantic_ai import models
 from pydantic_ai.embeddings import TestEmbeddingModel
 from pydantic_ai.embeddings.result import EmbeddingResult, EmbedInputType
@@ -18,10 +22,13 @@ from sqlalchemy import select, update
 from taskiq import InMemoryBroker
 from taskiq.kicker import AsyncKicker
 
+from campus.core import clock
 from campus.core.config import Settings
 from campus.core.outbox import process_outbox
 from campus.core.tasks import WorkerResources
+from campus.modules.administration.dashboard import Period, ai_statistics
 from campus.modules.ai import gateway
+from campus.modules.ai.models import AiPolicyRow, DailyUsage, MonthlyUsage
 from campus.modules.listings import Listing, indexing
 from campus.modules.listings.embedding_models import (
     ListingEmbedding,
@@ -164,6 +171,84 @@ async def test_outbox_indexes_new_and_edited_text_once(
         assert documents == ["Bicycle\n\ncontact [E1]", "Desk\n\ncontact [E1]"]
     finally:
         await broker.shutdown()
+
+
+async def test_local_endpoint_indexes_and_searches_without_text_or_tokens(
+    owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    resources = enable(
+        owner,
+        monkeypatch,
+        ai_model="",
+        ai_embedding_model="openai:harrier-sts",
+        ai_embedding_base_url="https://embeddings.invalid/v1",
+        ai_embedding_api_key="stub",
+        ai_embedding_local=True,
+        ai_embedding_timeout=2,
+        ai_monthly_tokens=10,
+        ai_daily_tokens=1,
+    )
+    inputs: list[str] = []
+
+    def embed(request: httpx2.Request) -> httpx2.Response:
+        assert request.method == "POST"
+        assert str(request.url) == "https://embeddings.invalid/v1/embeddings"
+        assert request.headers["authorization"] == "Bearer stub"
+        body = json.loads(request.content)
+        assert body["model"] == "harrier-sts"
+        assert "input_type" not in body
+        (text,) = body["input"]
+        inputs.append(text)
+        return httpx2.Response(
+            200,
+            json={
+                "object": "list",
+                "model": "harrier-sts",
+                "data": [{"index": 0, "object": "embedding", "embedding": [1.0, 0.0]}],
+                "usage": {"prompt_tokens": 4, "total_tokens": 4},
+            },
+        )
+
+    def client(**kwargs: Any) -> AsyncOpenAI:
+        assert kwargs["max_retries"] == 0
+        return AsyncOpenAI(
+            **kwargs,
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(embed)),
+        )
+
+    monkeypatch.setattr(gateway, "AsyncOpenAI", client)
+    day = clock.now().date()
+    month = day.replace(day=1)
+    async with resources.sessions.begin() as session:
+        session.add(MonthlyUsage(month=month, chat_tokens=10))
+    item = await publish(owner, title="Bicycle", description="contact a@example.org")
+    await indexing.refresh_embeddings(resources)
+    assert (await search(owner, "cycling"))["items"][0]["id"] == item["id"]
+    assert inputs == ["Bicycle\n\ncontact [E1]", "cycling"]
+
+    async with resources.sessions.begin() as session:
+        monthly = await session.get_one(MonthlyUsage, month)
+        assert (
+            monthly.chat_tokens,
+            monthly.embedding_tokens,
+            monthly.embedding_reserved,
+        ) == (10, 0, 0)
+        (daily,) = (await session.scalars(select(DailyUsage))).all()
+        assert (daily.requests, daily.tokens, daily.reserved_tokens) == (2, 0, 0)
+        (stats,) = await ai_statistics(
+            session, Period(day, day, ZoneInfo("UTC")), resources.settings
+        )
+        assert (stats.requests, stats.input_tokens, stats.estimated_cost_usd) == (
+            2,
+            8,
+            0,
+        )
+        (await session.get_one(AiPolicyRow, 1)).enabled = False
+
+    assert (await search(owner, "cycling"))["items"] == []
+    await patch_title(owner, item, "Bicycle updated")
+    await indexing.refresh_embeddings(resources)
+    assert len(inputs) == 2
 
 
 @pytest.mark.parametrize("failure", ["timeout", "provider", "consent"])

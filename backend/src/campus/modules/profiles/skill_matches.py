@@ -161,7 +161,7 @@ async def _ranked_matches(
 ) -> Page[_MatchRow]:
     model = embedding_model(settings)
     if model and not (
-        await ai_provider_allowed(session, viewer.id)
+        (settings.ai_embedding_local or await ai_provider_allowed(session, viewer.id))
         and await service_embeddings_available(session, settings)
     ):
         model = ""

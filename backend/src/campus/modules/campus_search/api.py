@@ -20,7 +20,7 @@ from campus.core.web import (
     request_locale,
 )
 from campus.core.web.problems import VALIDATION_FAILED, field_error
-from campus.modules.ai import embedding_model, policy_row, query_embedding
+from campus.modules.ai import ai_enabled, embedding_model, query_embedding
 from campus.modules.campus_search.cursor import decode_cursor, encode_cursor
 from campus.modules.campus_search.ranking import live_results, ranked_candidates
 from campus.modules.forum import forum_search
@@ -81,7 +81,7 @@ async def search_campus(  # noqa: PLR0913 - request, actor, search and page
     context = f"{user_id}:{scope}:{locale}:{q}".encode()
     allow_semantic = bool(
         model
-        and (await policy_row(session)).enabled
+        and await ai_enabled(session)
         and await ai_provider_allowed(session, user_id)
     )
 

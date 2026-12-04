@@ -51,6 +51,7 @@ from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import MemberReads, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
+from campus.modules.ai.vectors import embedding_model
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
 
 
@@ -203,7 +204,7 @@ class AiGateway:
         )
 
     async def embed_skill_tag(self, tag: SkillTag) -> Embedding:
-        """Index one shared reference label using the service embedding budget."""
+        """Index one shared reference label."""
         return await self._call(
             None,
             _Embed(
@@ -261,7 +262,10 @@ class AiGateway:
             async with asyncio.timeout(timeout):
                 if isinstance(call, _Embed):
                     result = await _embed(
-                        prepared.model, prepared.masked[0], call.input_type
+                        prepared.model,
+                        prepared.masked[0],
+                        call.input_type,
+                        self._settings,
                     )
                     prepared.charged = (
                         result.usage.total_tokens or prepared.reservation.tokens
@@ -528,13 +532,16 @@ class AiGateway:
     ) -> AsyncIterator[_Prepared]:
         settings = self._settings
         embedding = isinstance(call, _Embed)
+        local = embedding and settings.ai_embedding_local
+        consent_user = None if local else user_id
+        consent_sources = frozenset() if local else call.source_users
         default_model = (
-            settings.ai_embedding_model if embedding else settings.ai_model
-        ).strip()
+            embedding_model(settings) if embedding else settings.ai_model.strip()
+        )
         model_name = (
             call.model if isinstance(call, _Embed) and call.model else default_model
         )
-        if not settings.ai_model.strip() or not default_model:
+        if not default_model:
             raise ProblemError(AI_UNAVAILABLE)
         health = self._text_health if not embedding else None
 
@@ -542,7 +549,7 @@ class AiGateway:
             policy = effective_policy(await policy_row(session, lock="read"), settings)
             if not policy.enabled:
                 raise ProblemError(AI_UNAVAILABLE)
-            await self._check_source_consents(session, user_id, call.source_users)
+            await self._check_source_consents(session, consent_user, consent_sources)
             masked, aliases = await _provider_inputs(session, call)
             history, history_cost = _model_history(masked[2:], settings)
             # UTF-8 bytes plus envelope overhead conservatively estimate input.
@@ -558,6 +565,7 @@ class AiGateway:
                 policy,
                 max(1, estimated),
                 embedding=embedding,
+                local=local,
             )
 
         prepared = _Prepared(
@@ -569,7 +577,7 @@ class AiGateway:
                 # consent lock during provider rounds, then release it.
                 yield prepared
             else:
-                async with self._provider_access(user_id, call.source_users):
+                async with self._provider_access(consent_user, consent_sources):
                     yield prepared
         except (
             ModelHTTPError,
@@ -691,7 +699,10 @@ async def _generate(
 
 
 async def _embed(
-    model_name: str, text: str, input_type: Literal["query", "document"]
+    model_name: str,
+    text: str,
+    input_type: Literal["query", "document"],
+    settings: Settings,
 ) -> EmbeddingResult:
     # The OpenAI embeddings adapter calls its SDK directly and has no
     # per-request retry setting. Ensure one reservation buys one request.
@@ -701,7 +712,13 @@ async def _embed(
         nonlocal client
         if provider != "openai":
             raise UserError("The configured embedding provider is unsupported")
-        client = AsyncOpenAI(max_retries=0)
+        key = settings.ai_embedding_api_key
+        base_url = settings.ai_embedding_base_url
+        client = AsyncOpenAI(
+            max_retries=0,
+            base_url=str(base_url) if base_url else None,
+            api_key=key.get_secret_value() if key else None,
+        )
         return OpenAIProvider(openai_client=client)
 
     try:

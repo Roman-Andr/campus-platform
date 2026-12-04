@@ -52,6 +52,7 @@ class Reservation:
     tokens: int
     output_tokens: int
     embedding: bool
+    local: bool = False
 
 
 async def _window(
@@ -80,8 +81,10 @@ async def service_embeddings_available(
     session: AsyncSession, settings: Settings
 ) -> bool:
     policy = effective_policy(await policy_row(session), settings)
+    if not policy.enabled or settings.ai_embedding_local:
+        return policy.enabled
     monthly = await session.get(MonthlyUsage, clock.now().date().replace(day=1))
-    return policy.enabled and _monthly_room(monthly, policy)[1] > 0
+    return _monthly_room(monthly, policy)[1] > 0
 
 
 def _remaining(
@@ -117,6 +120,25 @@ async def read_usage(
     return _remaining(window, daily, monthly, policy)
 
 
+async def _reserve_request(
+    session: AsyncSession, window: Window, policy: AiPolicy
+) -> DailyUsage | None:
+    if window.user_id is None:
+        return None
+    await session.execute(
+        insert(DailyUsage)
+        .values(user_id=window.user_id, day=window.day)
+        .on_conflict_do_nothing()
+    )
+    daily = await session.get_one(
+        DailyUsage, (window.user_id, window.day), with_for_update=True
+    )
+    if daily.requests >= policy.daily_requests:
+        raise ProblemError(AI_QUOTA_EXCEEDED)
+    daily.requests += 1
+    return daily
+
+
 async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
     session: AsyncSession,
     user_id: UUID | None,
@@ -125,8 +147,12 @@ async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
     input_tokens: int,
     *,
     embedding: bool,
+    local: bool = False,
 ) -> Reservation:
     window = await _window(session, user_id, settings)
+    if local:
+        await _reserve_request(session, window, policy)
+        return Reservation(window, input_tokens, 0, embedding, local=True)
     # Every writer locks the service row before the user row.
     await session.execute(
         insert(MonthlyUsage).values(month=window.month).on_conflict_do_nothing()
@@ -134,18 +160,8 @@ async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
     monthly = await session.get_one(MonthlyUsage, window.month, with_for_update=True)
     chat_left, embedding_left = _monthly_room(monthly, policy)
     token_room = embedding_left if embedding else chat_left
-    daily = None
-    if user_id is not None:
-        await session.execute(
-            insert(DailyUsage)
-            .values(user_id=user_id, day=window.day)
-            .on_conflict_do_nothing()
-        )
-        daily = await session.get_one(
-            DailyUsage, (user_id, window.day), with_for_update=True
-        )
-        if daily.requests >= policy.daily_requests:
-            raise ProblemError(AI_QUOTA_EXCEEDED)
+    daily = await _reserve_request(session, window, policy)
+    if daily is not None:
         token_room = min(
             token_room, policy.daily_tokens - daily.tokens - daily.reserved_tokens
         )
@@ -159,7 +175,6 @@ async def reserve(  # noqa: PLR0913 - reservation inputs and effective policy
     )
     tokens = input_tokens + output_tokens
     if daily is not None:
-        daily.requests += 1
         daily.reserved_tokens += tokens
     if embedding:
         monthly.embedding_reserved += tokens
@@ -176,8 +191,28 @@ async def settle(
     split: tuple[int, int] = (0, 0),
 ) -> None:
     """Replace the estimate with measured usage. None means nothing was sent."""
-    policy = effective_policy(await policy_row(session, lock="read"), settings)
     window = reservation.window
+    if actual is not None:
+        input_tokens, output_tokens = split
+        session.add(
+            RequestCharge(
+                requested_at=window.requested_at,
+                embedding=reservation.embedding,
+                local=reservation.local,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                unallocated_tokens=actual - input_tokens - output_tokens,
+            )
+        )
+    if reservation.local:
+        if actual is None and window.user_id is not None:
+            daily = await session.get_one(
+                DailyUsage, (window.user_id, window.day), with_for_update=True
+            )
+            daily.requests -= 1
+        return
+
+    policy = effective_policy(await policy_row(session, lock="read"), settings)
     monthly = await session.get_one(MonthlyUsage, window.month, with_for_update=True)
     if window.user_id is not None:
         daily = await session.get_one(
@@ -196,16 +231,6 @@ async def settle(
         monthly.chat_tokens += actual or 0
     if actual is None:
         return
-    input_tokens, output_tokens = split
-    session.add(
-        RequestCharge(
-            requested_at=window.requested_at,
-            embedding=reservation.embedding,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            unallocated_tokens=actual - input_tokens - output_tokens,
-        )
-    )
     if actual:
         tokens = {
             "chat_tokens": 0 if reservation.embedding else actual,
