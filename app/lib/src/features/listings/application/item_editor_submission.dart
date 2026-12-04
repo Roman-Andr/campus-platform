@@ -69,6 +69,7 @@ class ItemEditorSubmission {
     required List<String> photoIds,
     required bool photosChanged,
     String? createKey,
+    int? initialVersion,
     Future<void> Function()? checkpointListing,
   }) async {
     if (listingId == null) {
@@ -80,6 +81,7 @@ class ItemEditorSubmission {
         loanDays,
         initial,
         createKey,
+        initialVersion,
       );
       listingId = listing.id;
     }
@@ -113,6 +115,7 @@ class ItemEditorSubmission {
     int loanDays,
     ListingOutput? initial,
     String? createKey,
+    int? initialVersion,
   ) {
     if (initial != null) {
       final edit = ListingEdit(
@@ -129,7 +132,7 @@ class ItemEditorSubmission {
             ? null
             : fields.trustNoUncontestedNoShows ?? false,
         categoryId: fields.categoryId,
-        version: initial.version,
+        version: initialVersion ?? initial.version,
       );
       return api.listings.editListing(
         listingId: initial.id,

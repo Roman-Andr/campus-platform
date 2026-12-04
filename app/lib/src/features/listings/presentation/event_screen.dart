@@ -421,8 +421,10 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
         ? item != null && _editable(item)
         : canCreateEvent(user);
 
+    observeDraft();
     return ListingEditorFrame(
       key: draftFormKey,
+      onDraftChanged: observeDraft,
       loadingDraft: !draftLoaded,
       saveDraft: saveLocalDraft,
       title: _ride

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -8,6 +9,7 @@ import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
 import '../l10n/l10n.dart';
 import 'api_config.dart';
+import 'api_failure.dart';
 import 'client_info.dart';
 import 'client_update.dart';
 import 'generated/campus_api.dart';
@@ -95,6 +97,39 @@ HttpClientAdapter? apiHttpAdapter(Ref ref) => null;
 @Riverpod(keepAlive: true)
 Dio apiDio(Ref ref) {
   final dio = createAppDio(ref, auth: ref.watch(authSessionProvider));
+  if (!kIsWeb) {
+    dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          final path = request.uri.path;
+          final assistant = path.startsWith('/api/v1/me/assistant/');
+          final onlineMutation =
+              request.method != 'GET' &&
+              (path.startsWith('/api/v1/listings/') ||
+                  path.startsWith('/api/v1/resources/') ||
+                  path.startsWith('/api/v1/me/resource-bookings/')) &&
+              !path.endsWith('/qr/offline');
+          // Explicit retries can check an unreachable API while the device
+          // still has a network. Ordinary actions use the screen's status.
+          final disconnected =
+              ref.read(networkAvailabilityProvider).value == false;
+          if (onlineMutation && disconnected ||
+              assistant && !ref.read(networkStatusProvider)) {
+            handler.reject(
+              DioException(
+                requestOptions: request,
+                type: DioExceptionType.cancel,
+                error: const NetworkFailure(),
+              ),
+            );
+            return;
+          }
+          handler.next(request);
+        },
+      ),
+    );
+  }
   dio.interceptors.add(
     ConsentInterceptor(
       dio,

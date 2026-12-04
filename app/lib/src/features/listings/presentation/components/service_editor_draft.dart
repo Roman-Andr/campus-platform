@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../../core/design_system/components/components.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../application/service_listing_draft.dart';
 import '../../data/item_draft_store.dart';
+import 'draft_autosave.dart';
 
 class ServiceEditorEntry extends ConsumerStatefulWidget {
   const ServiceEditorEntry({
@@ -134,6 +137,19 @@ mixin ServiceEditorDraftActions<W extends ConsumerStatefulWidget>
     on ConsumerState<W> {
   ServiceListingDraft? get localDraft;
   Map<String, Object?> draftForm();
+
+  final _autosave = DraftAutosave<String>((a, b) => a == b);
+
+  void observeServiceDraft() {
+    final draft = localDraft;
+    if (busy || draft == null || draft.pending != null) return;
+    final form = draftForm();
+    _autosave.observe(jsonEncode(form), () => draft.save(form), () {
+      if (mounted) {
+        setState(() => errorMessage = context.l10n.itemDraftWriteFailed);
+      }
+    });
+  }
 
   bool busy = false;
   String? errorMessage;

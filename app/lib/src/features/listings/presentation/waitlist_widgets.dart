@@ -91,6 +91,7 @@ class _WaitlistActionState extends ConsumerState<WaitlistAction> {
   String? error;
 
   Future<void> _run() async {
+    if (!ref.read(networkStatusProvider)) return;
     setState(() {
       busy = true;
       error = null;
@@ -118,7 +119,10 @@ class _WaitlistActionState extends ConsumerState<WaitlistAction> {
 
   @override
   Widget build(BuildContext context) {
-    final onPressed = busy || !widget.enabled ? null : _run;
+    final onPressed =
+        busy || !widget.enabled || !ref.watch(networkStatusProvider)
+        ? null
+        : _run;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

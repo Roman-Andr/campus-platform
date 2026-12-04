@@ -49,7 +49,9 @@ Future<Snapshot<P>> _cachedFirstPage<P>(
   final online = ref.watch(networkStatusProvider);
   if (key == null) return Snapshot(await fetch());
   final cache = ref.read(myCacheProvider);
-  final owner = await ref.read(authStorageProvider).cacheNamespace();
+  final storage = ref.read(authStorageProvider);
+  final session = storage.current?.sessionIdentity;
+  final owner = await storage.cacheNamespace();
   P? cached;
   try {
     final json = await cache.load(owner, key);
@@ -60,7 +62,9 @@ Future<Snapshot<P>> _cachedFirstPage<P>(
   if (!online && cached != null) return Snapshot(cached, offline: true);
   try {
     final page = await fetch();
-    if (ref.mounted) await cache.save(owner, key, encode(page));
+    if (ref.mounted && storage.current?.sessionIdentity == session) {
+      await cache.save(owner, key, encode(page));
+    }
     return Snapshot(page);
   } catch (error) {
     if (ApiFailure.from(error) is NetworkFailure && cached != null) {
@@ -88,22 +92,25 @@ mixin _Paged<P> {
     final previous = state.value;
     final cursor = previous == null ? null : nextOf(previous.page);
     if (_loading ||
+        !operation.read(networkStatusProvider) ||
         state.isLoading ||
         previous == null ||
         previous.offline ||
         cursor == null) {
       return;
     }
+    final storage = operation.read(authStorageProvider);
+    final session = storage.current?.sessionIdentity;
     _loading = true;
     try {
       final key = cacheKey;
       final combined = merge(previous.page, await fetchAfter(cursor));
       if (key != null && operation.mounted) {
         final cache = operation.read(myCacheProvider);
-        final owner = await operation
-            .read(authStorageProvider)
-            .cacheNamespace();
-        if (operation.mounted) await cache.save(owner, key, encode(combined));
+        final owner = await storage.cacheNamespace();
+        if (operation.mounted && storage.current?.sessionIdentity == session) {
+          await cache.save(owner, key, encode(combined));
+        }
       }
       if (operation.mounted) state = AsyncData(Snapshot(combined));
     } finally {

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
@@ -333,7 +334,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   }
 
   Future<void> _accept(MeetingOutput meeting) async {
-    if (_busy) return;
+    if (_busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
     setState(() {
       _pendingAction = _MeetingAction.accept;
@@ -361,7 +362,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   }
 
   Future<void> _propose(DateTime time, String location) async {
-    if (_busy) return;
+    if (_busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
     setState(() {
       _pendingAction = _MeetingAction.propose;
@@ -391,7 +392,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
   }
 
   Future<void> _cancelInteraction(String subject) async {
-    if (_busy) return;
+    if (_busy || !ref.read(networkStatusProvider)) return;
     final l = context.l10n;
     setState(() {
       _pendingAction = _MeetingAction.cancel;
@@ -417,7 +418,9 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         keepLabel: l.meetingCancelKeep,
         confirmLabel: l.meetingCancelConfirm,
       );
-      if (reason == null || !mounted) return;
+      if (reason == null || !mounted || !ref.read(networkStatusProvider)) {
+        return;
+      }
       await ref
           .read(campusApiProvider)
           .listings
@@ -522,6 +525,7 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
         ],
       );
     }
+    final online = ref.watch(networkStatusProvider);
     final proposal = meeting != null && meetingHasProposal(meeting);
     final mine = meeting != null && meetingProposalIsMine(meeting, me);
     final textTheme = Theme.of(context).textTheme;
@@ -535,20 +539,24 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
           if (meeting != null && proposal && !mine)
             BusyAction(
               key: const Key('meeting-accept'),
-              onPressed: _busy ? null : () => _accept(meeting),
+              onPressed: _busy || !online ? null : () => _accept(meeting),
               busy: _pendingAction == _MeetingAction.accept,
               label: l.meetingAccept,
             ),
           if (meeting != null && proposal)
             TextButton(
               key: const Key('meeting-change'),
-              onPressed: _busy ? null : () => setState(() => _editing = true),
+              onPressed: _busy || !online
+                  ? null
+                  : () => setState(() => _editing = true),
               child: Text(l.meetingChangeProposal),
             )
           else
             FilledButton.icon(
               key: const Key('meeting-propose'),
-              onPressed: _busy ? null : () => setState(() => _editing = true),
+              onPressed: _busy || !online
+                  ? null
+                  : () => setState(() => _editing = true),
               icon: const Icon(Icons.edit_calendar_outlined),
               label: Text(
                 meeting?.scheduledAt == null
@@ -559,7 +567,9 @@ class _MeetingScreenState extends ConsumerState<MeetingScreen> {
           if (item.participantId == me)
             TextButton(
               key: const Key('meeting-cancel'),
-              onPressed: _busy ? null : () => _cancelInteraction(listing.title),
+              onPressed: _busy || !online
+                  ? null
+                  : () => _cancelInteraction(listing.title),
               child: Text(l.meetingCancelInteraction),
             ),
         ],

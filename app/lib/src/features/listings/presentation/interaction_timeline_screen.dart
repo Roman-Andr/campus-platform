@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart' hide Visibility;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../../../core/widgets/saved_data_notice.dart';
 import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../disputes/application/disputes.dart';
@@ -20,6 +22,7 @@ import '../../qr/presentation/qr_summary.dart';
 import '../application/interaction_timeline.dart';
 import '../application/listings.dart';
 import '../application/meeting.dart';
+import '../application/my_listings.dart';
 import '../domain/help.dart';
 import '../domain/purchase.dart';
 import '../domain/skills.dart';
@@ -149,6 +152,20 @@ class _InteractionTimelineScreenState
         };
     final accessDenied = denied(timeline.error) || denied(listing.error);
     final canShow = !accessDenied && page != null && item != null;
+    final online = ref.watch(networkStatusProvider);
+    final saved = !online && !accessDenied && !canShow
+        ? ref
+              .watch(myParticipationProvider)
+              .value
+              ?.page
+              .items
+              .where(
+                (entry) =>
+                    entry.id == widget.interactionId &&
+                    entry.listingId == widget.listingId,
+              )
+              .firstOrNull
+        : null;
     return Scaffold(
       appBar: AppBar(title: Text(l.timelineTitle)),
       body: Center(
@@ -162,7 +179,22 @@ class _InteractionTimelineScreenState
               padding: CampusSpace.page,
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                if (error != null)
+                if (!online)
+                  SavedDataNotice(
+                    area: canShow
+                        ? 'snapshot:timeline/${widget.listingId}/${widget.interactionId}'
+                        : 'my:participation',
+                    showWithoutDate: false,
+                  ),
+                if (saved != null) ...[
+                  Text(
+                    saved.listing.title,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  Text(listingKindName(l, saved.listing.kind)),
+                  InteractionStatusText(item: asInteraction(saved)),
+                ],
+                if (error != null && saved == null)
                   InlineNotice(
                     key: const Key('timeline-error'),
                     message: timelineFailureMessage(l, error),
@@ -172,7 +204,7 @@ class _InteractionTimelineScreenState
                       child: Text(l.errorRetry),
                     ),
                   ),
-                if (!canShow && error == null)
+                if (!canShow && error == null && saved == null)
                   const Center(child: CircularProgressIndicator()),
                 if (canShow) ...[
                   _InteractionContext(
@@ -201,7 +233,7 @@ class _InteractionTimelineScreenState
                           message: moreError!,
                           tone: NoticeTone.error,
                         ),
-                      if (page.nextPage != null)
+                      if (online && page.nextPage != null)
                         BusyAction(
                           onPressed: _more,
                           label: l.listingsMore,

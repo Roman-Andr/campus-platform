@@ -1,15 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/database/offline_snapshot.dart';
 import '../domain/booking_grid.dart';
 
 final bookingResourcesProvider = FutureProvider.autoDispose<ResourceCatalog>(
   (ref) => ref.watch(campusApiProvider).booking.listBookingResources(),
 );
 
-final myResourceBookingsProvider = FutureProvider.autoDispose<MyBookings>(
-  (ref) => ref.watch(campusApiProvider).booking.myResourceBookings(),
-);
+final myResourceBookingsProvider = FutureProvider.autoDispose<MyBookings>((
+  ref,
+) {
+  final api = ref.watch(campusApiProvider).booking;
+  return offlineSnapshot(
+    ref,
+    'resource-bookings',
+    fetch: api.myResourceBookings,
+    decode: MyBookings.fromJson,
+    encode: (bookings) => bookings.toJson(),
+  );
+});
 
 typedef GridQuery = ({String resourceId, String? day, DateTime? at});
 
