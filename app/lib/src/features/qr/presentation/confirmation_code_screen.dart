@@ -19,6 +19,7 @@ import '../domain/qr_availability.dart';
 import 'confirmation_code_field.dart';
 import 'confirmation_privacy.dart';
 import 'confirmation_surface.dart';
+import 'qr_camera.dart';
 import 'qr_scanner_screen.dart';
 
 String confirmationCodePath(
@@ -414,7 +415,7 @@ class _ConfirmationCodeScreenState extends ConsumerState<ConfirmationCodeScreen>
         ),
       );
     }
-    if (!busy && !retry) {
+    if (!busy && !retry && meetingQrCameraSupported) {
       footer.add(
         OutlinedButton.icon(
           onPressed: () => context.pushReplacement(

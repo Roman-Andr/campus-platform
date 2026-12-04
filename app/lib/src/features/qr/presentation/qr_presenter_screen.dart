@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:campus/src/features/qr/presentation/offline_qr_entry.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,7 +125,10 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
   /// new code. [item] and [listing] are the already loaded screen data; when
   /// omitted both are fetched again.
   Future<void> _load({InteractionOutput? item, ListingOutput? listing}) async {
-    if (_busy) return;
+    if (_busy ||
+        (kIsWeb && ref.read(meetingQrPresentationProvider).value != true)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -285,6 +289,25 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (kIsWeb) {
+      final capability = ref.watch(meetingQrPresentationProvider);
+      if (capability.value == false) {
+        return ConfirmationCodeScreen(
+          flow: (
+            listingId: widget.listingId,
+            interactionId: widget.interactionId,
+            action: widget.action,
+            presenting: true,
+          ),
+        );
+      }
+      if (capability.value != true) {
+        return ConfirmationFlowScaffold(
+          title: _title(l),
+          children: const [Center(child: CircularProgressIndicator())],
+        );
+      }
+    }
     final interaction = ref.watch(meetingInteractionProvider(_ids));
     final listing = ref.watch(listingProvider(widget.listingId));
     final cities = ref.watch(citiesProvider).value;
@@ -388,12 +411,11 @@ class _QrPresenterScreenState extends ConsumerState<QrPresenterScreen>
           ConfirmationSurface(
             children: [
               Text(_intro(l), textAlign: TextAlign.center),
-              if (supportsOfflineQr)
-                Text(
-                  l.offlineQrHint,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+              Text(
+                l.offlineQrHint,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               MeetingQrCode(
                 key: const Key('qr-presenter-code'),
                 document: document,

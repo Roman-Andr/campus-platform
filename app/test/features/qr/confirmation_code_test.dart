@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:campus/src/core/api/interceptors.dart';
 import 'package:campus/src/core/l10n/generated/app_localizations_en.dart';
+import 'package:campus/src/core/l10n/generated/app_localizations_ru.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/qr/application/confirmation_code.dart';
 import 'package:campus/src/features/qr/domain/qr_availability.dart';
@@ -13,6 +14,7 @@ import 'package:campus/src/features/qr/presentation/qr_scanner_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -186,6 +188,48 @@ Future<void> _submit(WidgetTester tester, [String code = _code]) async {
 }
 
 void main() {
+  for (final (size, russian) in [
+    (const Size(390, 844), true),
+    (const Size(1280, 800), false),
+  ]) {
+    testWidgets('desktop meeting and code entry at ${size.width}dp', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        final l = russian ? AppLocalizationsRu() : AppLocalizationsEn();
+        final server = _Server()
+          ..confirm = (_) =>
+              problemBody(409, 'confirmation_code_attempts_exceeded');
+        final router = await _mount(
+          tester,
+          server,
+          size: size,
+          russian: russian,
+        );
+        unawaited(router.push<void>(_interaction));
+        await tester.pumpAndSettle();
+
+        expect(find.text(l.offlineQrHint), findsOneWidget);
+        expect(
+          find.byKey(const Key('qr-show-$qrInteractionId')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('qr-scan-$qrInteractionId')), findsNothing);
+        final enter = find.text(l.confirmationCodeEnter);
+        await tester.ensureVisible(enter);
+        await tester.tap(enter);
+        await tester.pumpAndSettle();
+        expect(find.text(l.confirmationCodeScan), findsNothing);
+        await _submit(tester);
+        expect(find.text(l.confirmationCodeAttemptsExceeded), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
   testWidgets(
     'manual entry from the interaction preserves zeros and restores confirmed state',
     (tester) async {
