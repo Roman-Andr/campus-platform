@@ -2,10 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import type { AuditRecord } from './api/audit';
+import type { DashboardStatistics } from './api/dashboard';
 import { en } from './i18n/en';
 import { ru } from './i18n/ru';
 import { panelAuth } from './providers';
 
+vi.mock('@mui/x-charts/LineChart', () => ({ LineChart: () => null }));
 vi.mock('qrcode', () => ({ toCanvas: vi.fn().mockResolvedValue(undefined) }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -29,6 +31,63 @@ const firstRecord: AuditRecord = {
   details: { message_count: 5, access_token: 'top-secret-token' },
 };
 const auditPath = '/api/v1/admin/audit';
+const dashboardPath = '/api/v1/admin/dashboard';
+const day = '2026-12-03';
+const report: DashboardStatistics = {
+  start: day,
+  end: day,
+  today: day,
+  max_days: 366,
+  area_timezone: 'Europe/Moscow',
+  university_timezone: 'Europe/Moscow',
+  activity: [{ day, dau: 4, wau: 11, mau: 23, registrations: 2 }],
+  scenarios: [{ day, kind: 'help', published: 5, completed: 3 }],
+  categories: [{ id: userId, name_ru: 'Помощь', name_en: 'Help', published: 5 }],
+  trust: [
+    {
+      day,
+      completed_with_meeting: 2,
+      qr: 1,
+      offline_qr: 1,
+      no_shows: 1,
+      cancelled_after_acceptance: 3,
+      late_cancellations: 1,
+      own_case_decisions: 1,
+      qr_share: 0.5,
+    },
+  ],
+  reviews: [
+    {
+      kind: 'auto_hidden',
+      target_hours: 24,
+      resolved: 1,
+      median_hours: 12,
+      p90_hours: 12,
+      resolved_late: 0,
+      open_overdue: 0,
+    },
+  ],
+  review_days: [
+    { day, kind: 'auto_hidden', resolved: 1, median_hours: 12, p90_hours: 12, resolved_late: 0 },
+  ],
+  ai: [
+    {
+      day,
+      requests: 7,
+      input_tokens: 3200,
+      output_tokens: 1700,
+      unallocated_tokens: 0,
+      estimated_cost_usd: 0.002,
+      proposed: 4,
+      confirmed: 2,
+      rejected: 1,
+      expired: 0,
+      confirmed_share: 0.5,
+      rejected_share: 0.25,
+      expired_share: 0,
+    },
+  ],
+};
 
 const response = (status: number, code: string, detail: string, retryAfter?: string) =>
   Response.json(
@@ -41,6 +100,7 @@ const backend = ({
   forbidden = false,
   role = 'moderator',
   getAudit = () => Response.json({ items: [], next_page: null }),
+  getDashboard = () => Response.json(report),
   verification = () => new Response(null, { status: 204 }),
   confirmation = () => Response.json({ codes: ['abcde-fghjk', 'vwxyz-fghjk'] }),
 }: {
@@ -48,6 +108,7 @@ const backend = ({
   forbidden?: boolean;
   role?: string;
   getAudit?: (params: URLSearchParams) => Response;
+  getDashboard?: (params: URLSearchParams) => Response;
   verification?: () => Response;
   confirmation?: () => Response;
 } = {}) => {
@@ -65,6 +126,15 @@ const backend = ({
       return getAudit(target.searchParams);
     }
     switch (target.pathname) {
+      case dashboardPath:
+        expect(headers.get('Authorization')).toBe('Bearer access');
+        return getDashboard(target.searchParams);
+      case '/api/v1/admin/reference-data/dormitories':
+        return Response.json({
+          items: [{ id: userId, kind: 'dormitories', name_ru: 'Дубки', name_en: 'Dubki' }],
+        });
+      case '/api/v1/admin/reference-data/faculties':
+        return Response.json({ items: [] });
       case '/api/v1/auth/sign-in-codes':
         return new Response(null, { status: 202 });
       case '/api/v1/auth/panel/sign-in':
@@ -234,8 +304,10 @@ describe('App', () => {
     await user.clear(recovery);
     await user.type(recovery, 'vwxyz-fghjk');
     await click(user, login.action.verify);
+    await screen.findByRole('menuitem', { name: en.app.queue.title });
+    expect(window.location.hash).toBe('#/moderation-queue');
     expect(
-      await screen.findByRole('heading', { name: en.app.dashboard.title }),
+      await screen.findByRole('heading', { name: en.app.queue.title, level: 1 }),
     ).toBeInTheDocument();
   });
 
@@ -269,8 +341,49 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: en.app.dashboard.title })).not.toBeInTheDocument();
     await click(user, login.action.recovery);
     expect(
-      await screen.findByRole('heading', { name: en.app.dashboard.title }),
+      await screen.findByRole('heading', { name: en.app.queue.title, level: 1 }),
     ).toBeInTheDocument();
+  });
+
+  it('shows all statistics to an administrator and submits the date and area filters', async () => {
+    const getDashboard = vi.fn((params: URLSearchParams) =>
+      params.get('dormitory_id')
+        ? response(
+            422,
+            'dashboard_period_invalid',
+            'The dashboard dates are outside the allowed period.',
+          )
+        : Response.json(report),
+    );
+    backend({ role: 'administrator', getDashboard });
+    await panelAuth.signIn('staff@example.edu', '123456');
+    await panelAuth.verifyCode('234567');
+    await panelAuth.authProvider.login();
+    render(<App />);
+    const user = userEvent.setup();
+    const labels = en.app.dashboard;
+    expect(
+      await screen.findByRole('heading', { name: labels.title, level: 1 }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: labels.ai })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: labels.categories })).toHaveTextContent('Help');
+    expect(screen.getByRole('table', { name: labels.sla })).toHaveTextContent(
+      'Automatically hidden content',
+    );
+    expect(screen.getByText('3,200')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(labels.start), { target: { value: '2026-12-01' } });
+    await user.click(screen.getByRole('combobox', { name: labels.area }));
+    await user.click(screen.getByRole('option', { name: /Dubki/ }));
+    await click(user, labels.apply);
+    expect(await screen.findByRole('alert')).toHaveTextContent('outside the allowed period');
+    expect(Object.fromEntries(getDashboard.mock.lastCall?.[0] ?? [])).toEqual({
+      start: '2026-12-01',
+      dormitory_id: userId,
+    });
+
+    await click(user, labels.reset);
+    expect(await screen.findByRole('heading', { name: labels.activity })).toBeInTheDocument();
   });
 
   it('shows the second-factor lock deadline with its timezone', async () => {

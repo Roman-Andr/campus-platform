@@ -512,12 +512,17 @@ async def administrate(case: Case, actor: Account, owner: Account) -> None:
     assert_status(response, 201 if case.grant == Grant.YES else 403)
 
 
-async def audit_journal(case: Case, actor: Account, owner: Account) -> None:
+async def audit_dashboard(case: Case, actor: Account, owner: Account) -> None:
     del owner
-    response = await actor.auth.client.get("/api/v1/admin/audit", headers=actor.headers)
+    response = await actor.auth.client.get(
+        f"/api/v1/admin/{case.probe}", headers=actor.headers
+    )
     assert_status(response, 200 if case.grant == Grant.YES else 403)
     if case.grant == Grant.YES:
-        assert response.json()["items"] == []
+        if case.probe == "dashboard":
+            assert response.json()["ai"]
+        else:
+            assert response.json()["items"] == []
 
 
 @pytest.mark.parametrize(
@@ -555,6 +560,6 @@ async def test_role_action(case: Case, actor: Account, owner: Account) -> None:
         "hide": hide_content,
         "moderate": block_account if case.probe == "block" else moderate_complaint,
         "review_appeal": review_appeal,
-        "audit_dashboard_export": audit_journal,
+        "audit_dashboard_export": audit_dashboard,
     }
     await probes[case.action](case, actor, owner)

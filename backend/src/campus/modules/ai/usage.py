@@ -1,7 +1,7 @@
 """Short PostgreSQL transactions reserve capacity and reconcile usage."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -14,7 +14,12 @@ from campus.core import clock
 from campus.core.config import Settings
 from campus.core.i18n import N_
 from campus.core.web import ProblemError
-from campus.modules.ai.models import DailyUsage, MonthlyUsage, ServiceDailyUsage
+from campus.modules.ai.models import (
+    DailyUsage,
+    MonthlyUsage,
+    RequestCharge,
+    ServiceDailyUsage,
+)
 from campus.modules.ai.policy import AiPolicy, effective_policy, policy_row
 from campus.modules.ai.problems import AI_QUOTA_EXCEEDED
 from campus.modules.identity import Role, RoleAssignment
@@ -38,7 +43,7 @@ class Window:
     user_id: UUID | None
     day: date
     month: date
-    utc_day: date
+    requested_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +63,7 @@ async def _window(
     if user_id is not None:
         zone = ZoneInfo(await user_timezone(session, user_id, settings))
         day = now.astimezone(zone).date()
-    return Window(user_id, day, utc_day.replace(day=1), utc_day)
+    return Window(user_id, day, utc_day.replace(day=1), now)
 
 
 def _monthly_room(monthly: MonthlyUsage | None, policy: AiPolicy) -> tuple[int, int]:
@@ -168,6 +173,7 @@ async def settle(
     settings: Settings,
     reservation: Reservation,
     actual: int | None,
+    split: tuple[int, int] = (0, 0),
 ) -> None:
     """Replace the estimate with measured usage. None means nothing was sent."""
     policy = effective_policy(await policy_row(session, lock="read"), settings)
@@ -190,6 +196,16 @@ async def settle(
         monthly.chat_tokens += actual or 0
     if actual is None:
         return
+    input_tokens, output_tokens = split
+    session.add(
+        RequestCharge(
+            requested_at=window.requested_at,
+            embedding=reservation.embedding,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            unallocated_tokens=actual - input_tokens - output_tokens,
+        )
+    )
     if actual:
         tokens = {
             "chat_tokens": 0 if reservation.embedding else actual,
@@ -197,7 +213,7 @@ async def settle(
         }
         await session.execute(
             insert(ServiceDailyUsage)
-            .values(day=window.utc_day, **tokens)
+            .values(day=window.requested_at.date(), **tokens)
             .on_conflict_do_update(
                 index_elements=[ServiceDailyUsage.day],
                 set_={

@@ -18,6 +18,7 @@ from campus.modules.identity.models import (
     RefreshToken,
     SecondFactor,
     Session,
+    SignInActivity,
     SignInCode,
     TelegramBotChallenge,
     TelegramLink,
@@ -58,6 +59,7 @@ async def erase_identity(
         )
     )
     for table in (
+        SignInActivity,
         UserSkill,
         UserEmail,
         NameChange,

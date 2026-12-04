@@ -24,6 +24,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Dashboard
+     * @description Administrator aggregates for inclusive local calendar dates.
+     *
+     *     Activity uses rolling 1, 7 and 30 calendar days. Area selection applies
+     *     to current user affiliations and to the explicit area of listings.
+     *     Moderation, own-case decisions and AI are university-wide, grouped in
+     *     the university reporting timezone. Other dates use the selected area's
+     *     city timezone where available.
+     */
+    get: operations['getAdminDashboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/ai/settings': {
     parameters: {
       query?: never;
@@ -5746,6 +5772,34 @@ export interface components {
      * @enum {string}
      */
     ActionState: 'proposed' | 'confirmed' | 'executed' | 'failed' | 'rejected' | 'expired';
+    /** ActivityDay */
+    ActivityDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /**
+       * Dau
+       * @default 0
+       */
+      dau: number;
+      /**
+       * Wau
+       * @default 0
+       */
+      wau: number;
+      /**
+       * Mau
+       * @default 0
+       */
+      mau: number;
+      /**
+       * Registrations
+       * @default 0
+       */
+      registrations: number;
+    };
     /** ActualPurchasePrice */
     ActualPurchasePrice: {
       /** Price Per Unit */
@@ -6364,6 +6418,65 @@ export interface components {
       chat_tokens: number;
       /** Embedding Tokens */
       embedding_tokens: number;
+    };
+    /** AiDay */
+    AiDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /**
+       * Requests
+       * @default 0
+       */
+      requests: number;
+      /**
+       * Input Tokens
+       * @default 0
+       */
+      input_tokens: number;
+      /**
+       * Output Tokens
+       * @default 0
+       */
+      output_tokens: number;
+      /**
+       * Unallocated Tokens
+       * @default 0
+       */
+      unallocated_tokens: number;
+      /**
+       * Estimated Cost Usd
+       * @default 0
+       */
+      estimated_cost_usd: number | null;
+      /**
+       * Proposed
+       * @default 0
+       */
+      proposed: number;
+      /**
+       * Confirmed
+       * @default 0
+       */
+      confirmed: number;
+      /**
+       * Rejected
+       * @default 0
+       */
+      rejected: number;
+      /**
+       * Expired
+       * @default 0
+       */
+      expired: number;
+      /** Confirmed Share */
+      readonly confirmed_share: number | null;
+      /** Rejected Share */
+      readonly rejected_share: number | null;
+      /** Expired Share */
+      readonly expired_share: number | null;
     };
     /** AiPolicy */
     AiPolicy: {
@@ -7158,6 +7271,20 @@ export interface components {
       name: string;
       /** Food Lifetime Minutes */
       food_lifetime_minutes?: number | null;
+    };
+    /** CategoryTotals */
+    CategoryTotals: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name Ru */
+      name_ru: string;
+      /** Name En */
+      name_en: string;
+      /** Published */
+      published: number;
     };
     /** ChatFileOutput */
     ChatFileOutput: {
@@ -8028,6 +8155,73 @@ export interface components {
       document_id: string;
       /** Accepted */
       accepted: boolean;
+    };
+    /** DashboardReviewSummary */
+    DashboardReviewSummary: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'auto_hidden' | 'complaint' | 'dispute' | 'appeal';
+      /** Target Hours */
+      target_hours: number;
+      /**
+       * Resolved
+       * @default 0
+       */
+      resolved: number;
+      /** Median Hours */
+      median_hours?: number | null;
+      /** P90 Hours */
+      p90_hours?: number | null;
+      /**
+       * Resolved Late
+       * @default 0
+       */
+      resolved_late: number;
+      /**
+       * Open Overdue
+       * @default 0
+       */
+      open_overdue: number;
+    };
+    /** DashboardStatistics */
+    DashboardStatistics: {
+      /**
+       * Start
+       * Format: date
+       */
+      start: string;
+      /**
+       * End
+       * Format: date
+       */
+      end: string;
+      /**
+       * Today
+       * Format: date
+       */
+      today: string;
+      /** Max Days */
+      max_days: number;
+      /** University Timezone */
+      university_timezone: string;
+      /** Area Timezone */
+      area_timezone: string;
+      /** Activity */
+      activity: components['schemas']['ActivityDay'][];
+      /** Scenarios */
+      scenarios: components['schemas']['ScenarioDay'][];
+      /** Categories */
+      categories: components['schemas']['CategoryTotals'][];
+      /** Trust */
+      trust: components['schemas']['TrustDay'][];
+      /** Reviews */
+      reviews: components['schemas']['DashboardReviewSummary'][];
+      /** Review Days */
+      review_days: components['schemas']['ReviewDay'][];
+      /** Ai */
+      ai: components['schemas']['AiDay'][];
     };
     /** DataExportDownload */
     DataExportDownload: {
@@ -11621,6 +11815,8 @@ export interface components {
         | 'confirmation_code_unavailable'
         | 'consent_invalid'
         | 'consent_required'
+        | 'dashboard_area_invalid'
+        | 'dashboard_period_invalid'
         | 'device_key_conflict'
         | 'dispute_action_invalid'
         | 'dispute_attachments_invalid'
@@ -12746,6 +12942,27 @@ export interface components {
       /** Version */
       version: number;
     };
+    /** ReviewDay */
+    ReviewDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'auto_hidden' | 'complaint' | 'dispute' | 'appeal';
+      /** Resolved */
+      resolved: number;
+      /** Median Hours */
+      median_hours: number;
+      /** P90 Hours */
+      p90_hours: number;
+      /** Resolved Late */
+      resolved_late: number;
+    };
     /** ReviewInputBody */
     ReviewInputBody: {
       /**
@@ -13112,6 +13329,26 @@ export interface components {
        * Format: uuid
        */
       id: string;
+    };
+    /** ScenarioDay */
+    ScenarioDay: {
+      /** Kind */
+      kind: string;
+      /**
+       * Published
+       * @default 0
+       */
+      published: number;
+      /**
+       * Completed
+       * @default 0
+       */
+      completed: number;
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
     };
     /** SecondFactorStatus */
     SecondFactorStatus: {
@@ -13573,6 +13810,51 @@ export interface components {
       | 'chat_message'
       | 'review'
       | 'review_reply';
+    /** TrustDay */
+    TrustDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /**
+       * Completed With Meeting
+       * @default 0
+       */
+      completed_with_meeting: number;
+      /**
+       * Qr
+       * @default 0
+       */
+      qr: number;
+      /**
+       * Offline Qr
+       * @default 0
+       */
+      offline_qr: number;
+      /**
+       * No Shows
+       * @default 0
+       */
+      no_shows: number;
+      /**
+       * Cancelled After Acceptance
+       * @default 0
+       */
+      cancelled_after_acceptance: number;
+      /**
+       * Late Cancellations
+       * @default 0
+       */
+      late_cancellations: number;
+      /**
+       * Own Case Decisions
+       * @default 0
+       */
+      own_case_decisions: number;
+      /** Qr Share */
+      readonly qr_share: number | null;
+    };
     /** UploadOutput */
     UploadOutput: {
       file: components['schemas']['FileOutput'];
@@ -13913,6 +14195,90 @@ export interface operations {
         };
       };
       /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getAdminDashboard: {
+    parameters: {
+      query?: {
+        start?: string | null;
+        end?: string | null;
+        dormitory_id?: string | null;
+        faculty_id?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardStatistics'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid date range or area. */
       422: {
         headers: {
           [name: string]: unknown;

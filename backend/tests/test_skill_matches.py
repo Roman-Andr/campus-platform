@@ -21,7 +21,12 @@ from sqlalchemy import func, select, update
 from campus.core import clock
 from campus.core.tasks import WorkerResources
 from campus.modules.ai import gateway
-from campus.modules.ai.models import DailyUsage, MonthlyUsage, ServiceDailyUsage
+from campus.modules.ai.models import (
+    DailyUsage,
+    MonthlyUsage,
+    RequestCharge,
+    ServiceDailyUsage,
+)
 from campus.modules.ai.read_tools import MemberReads
 from campus.modules.identity import (
     AccountBlock,
@@ -250,6 +255,10 @@ async def test_schedule_indexes_changes_once_and_recovers_next_month(
     assert (
         await auth.db.get_one(ServiceDailyUsage, clock.now().date())
     ).embedding_tokens == billed
+    charges = await auth.db.scalars(select(RequestCharge))
+    assert [(charge.embedding, charge.input_tokens) for charge in charges] == [
+        (True, EMBEDDING_TOKENS)
+    ] * len(CATALOGUE)
     assert set(catalogue.calls) == {f"{ru}\n{en}" for ru, en, _ in CATALOGUE.values()}
     await refresh_skill_embeddings(resources)
     assert len(catalogue.calls) == len(CATALOGUE)
