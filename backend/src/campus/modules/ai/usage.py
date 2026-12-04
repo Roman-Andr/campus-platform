@@ -35,6 +35,7 @@ class AiUsage(BaseModel):
     daily_tokens_remaining: int
     monthly_chat_tokens_remaining: int
     monthly_embedding_tokens_remaining: int
+    translation_available: bool = False
 
 
 @dataclass(frozen=True, slots=True)

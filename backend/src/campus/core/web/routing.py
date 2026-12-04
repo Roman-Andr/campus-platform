@@ -308,6 +308,7 @@ class ApiRoute(APIRoute):
     """API endpoint: client checks, idempotency and the request transaction."""
 
     stores_mutation_response = True
+    requires_idempotency_key = True
     requires_client_headers = True
 
     def __init__(
@@ -321,7 +322,7 @@ class ApiRoute(APIRoute):
         **kwargs: Any,
     ) -> None:
         upper = {method.upper() for method in methods or ("GET",)}
-        self.mutating = bool(upper & MUTATING_METHODS)
+        self.mutating = self.requires_idempotency_key and bool(upper & MUTATING_METHODS)
         own = [Depends(_client_headers)] if self.requires_client_headers else []
         if self.mutating:
             own.append(Depends(self.idempotency_header))

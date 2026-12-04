@@ -6,6 +6,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../complaints/presentation/complaint_form.dart';
+import '../../translation/presentation/translatable_text.dart';
 import '../domain/review.dart';
 import 'review_interaction_header.dart';
 
@@ -109,7 +110,12 @@ class ReviewView extends StatelessWidget {
                   ),
               ],
             ),
-            if (review.text case final text?) Text(text),
+            if (review.text case final text?)
+              TranslatableText(
+                original: text,
+                objectId: review.id,
+                source: TranslationSource.review,
+              ),
             if (review.tags.isNotEmpty)
               Wrap(
                 spacing: CampusSpace.sm,
@@ -119,7 +125,8 @@ class ReviewView extends StatelessWidget {
                     StatusLabel(data: StatusViewData(label: name)),
                 ],
               ),
-            if (reply != null) ReviewReplyView(reply: reply),
+            if (reply != null)
+              ReviewReplyView(reviewId: review.id, reply: reply),
           ],
         ),
       ),
@@ -129,18 +136,28 @@ class ReviewView extends StatelessWidget {
 
 /// The single public answer of the addressee of a review.
 class ReviewReplyView extends StatelessWidget {
-  const ReviewReplyView({required this.reply, super.key});
+  const ReviewReplyView({
+    required this.reviewId,
+    required this.reply,
+    super.key,
+  });
 
+  final String reviewId;
   final ReviewReplyOutput reply;
 
   @override
   Widget build(BuildContext context) {
-    return InlineNotice(
-      key: const Key('review-reply'),
-      title: context.l10n.reviewReplyBy(reply.authorName),
-      message: reply.text,
-      leadingIcon: Icons.reply_outlined,
-      liveRegion: false,
+    return TranslatableText(
+      original: reply.text,
+      objectId: reviewId,
+      source: TranslationSource.reviewReply,
+      buildText: (context, text) => InlineNotice(
+        key: const Key('review-reply'),
+        title: context.l10n.reviewReplyBy(reply.authorName),
+        message: text,
+        leadingIcon: Icons.reply_outlined,
+        liveRegion: false,
+      ),
     );
   }
 }

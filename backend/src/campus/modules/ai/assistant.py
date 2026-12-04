@@ -37,6 +37,7 @@ from campus.core.web import (
     paginate,
     request_locale,
 )
+from campus.core.web.auth import redis_client
 from campus.core.web.problems import (
     INTERNAL_ERROR,
     NOT_FOUND,
@@ -69,6 +70,7 @@ from campus.modules.ai.gateway import (
 )
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.policy import policy_row
+from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
 from campus.modules.identity import ai_provider_allowed
 
@@ -440,7 +442,11 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
     completed = False
     problem: ProblemError | None = None
     try:
-        gateway = AiGateway(sessions, settings)
+        gateway = AiGateway(
+            sessions,
+            settings,
+            text_health=TextProviderHealth(redis_client(request), settings),
+        )
         proposals = Proposals(request, principal, sessions)
         stream = gateway.stream_text(
             turn.user_id,

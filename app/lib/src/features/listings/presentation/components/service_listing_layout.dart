@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/api/api_client.dart';
 import '../../../../core/design_system/components/components.dart';
 import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
 import '../../../../core/router/adaptive_panes.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../communities/community_screens.dart';
+import '../../../translation/presentation/translatable_text.dart';
+import 'listing_translation.dart';
 
 class ListingDetailPage extends StatelessWidget {
   const ListingDetailPage({
@@ -15,6 +18,7 @@ class ListingDetailPage extends StatelessWidget {
     required this.author,
     required this.favorite,
     required this.gallery,
+    this.translationListing,
     this.appBarTitle,
     this.clubPageId,
     this.chat,
@@ -33,6 +37,7 @@ class ListingDetailPage extends StatelessWidget {
   final AuthorViewData author;
   final Widget favorite;
   final Widget gallery;
+  final ListingOutput? translationListing;
   final String? appBarTitle;
   final String? clubPageId;
   final Widget? chat;
@@ -71,12 +76,24 @@ class ListingDetailPage extends StatelessWidget {
             favorite,
           ],
         ),
-        Semantics(
-          header: true,
-          child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+        TranslatableText(
+          original: title,
+          objectId: listingTranslationId(translationListing),
+          source: TranslationSource.listingTitle,
+          buildText: (context, text) => Semantics(
+            header: true,
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          ),
         ),
         const SizedBox(height: CampusSpace.sm),
-        Text(description),
+        TranslatableText(
+          original: description,
+          objectId: listingTranslationId(translationListing),
+          source: TranslationSource.listingDescription,
+        ),
         for (final block in summary) ...[
           const SizedBox(height: CampusSpace.md),
           block,
