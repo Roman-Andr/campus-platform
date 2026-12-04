@@ -133,6 +133,7 @@ async def test_club_permissions_and_retention(
     ):
         async with auth.app.state.session_factory.begin() as db:
             assert await purge_publications(db, auth.settings) == 1
+        async with auth.app.state.session_factory() as db:
             assert await db.get(Publication, UUID(item["id"])) is None
             assert (
                 await db.scalar(
