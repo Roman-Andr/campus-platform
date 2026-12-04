@@ -2103,6 +2103,12 @@ msgstr "Появились новые объявления по вашему с�
 msgid "You earned a badge."
 msgstr "Вы получили бейдж."
 
+msgid "The dashboard dates are outside the allowed period."
+msgstr "Даты выходят за допустимый период дашборда."
+
+msgid "Select one existing dormitory or faculty."
+msgstr "Выберите одно существующее общежитие или факультет."
+
 msgid "Too many comments. Try again in a minute."
 msgstr "Слишком много комментариев. Попробуйте через минуту."
 

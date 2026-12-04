@@ -29,6 +29,9 @@ const Panel = () => {
   if (pathname !== '/login' && !panelAuth.isSignedIn()) {
     return <Navigate to="/login" replace state={{ nextPathname: pathname, nextSearch: search }} />;
   }
+  if (pathname === '/' && !panelAuth.getPermissions().includes('administrator')) {
+    return <Navigate to={queueRoute} replace />;
+  }
 
   return (
     <Admin

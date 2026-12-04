@@ -23,7 +23,9 @@ const Menu = () => {
   const { permissions } = usePermissions<string[]>();
   return (
     <RaMenu>
-      <RaMenu.DashboardItem />
+      {permissions?.includes('administrator') && (
+        <RaMenu.DashboardItem primaryText="app.dashboard.title" />
+      )}
       <RaMenu.ResourceItems />
       {permissions?.some((role) => role === 'moderator' || role === 'administrator') && (
         <RaMenu.Item

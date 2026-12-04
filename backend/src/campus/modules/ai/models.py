@@ -104,6 +104,7 @@ class AssistantAction(Entity):
             name="valid_state",
         ),
         Index("ix_ai_assistant_action_turn_id", "turn_id"),
+        Index("ix_ai_assistant_action_created_at", "created_at"),
     )
 
     turn_id: Mapped[UUID] = mapped_column(
@@ -171,3 +172,22 @@ class ServiceDailyUsage(Base):
     day: Mapped[date] = mapped_column(primary_key=True)
     chat_tokens: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     embedding_tokens: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+
+
+class RequestCharge(Base):
+    """One settled provider request, without user identifiers or content."""
+
+    __tablename__ = "ai_request_charge"
+    __table_args__ = (
+        CheckConstraint(
+            "input_tokens >= 0 AND output_tokens >= 0 AND unallocated_tokens >= 0",
+            name="nonnegative",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    requested_at: Mapped[datetime] = mapped_column(index=True)
+    embedding: Mapped[bool]
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    unallocated_tokens: Mapped[int]

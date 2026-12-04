@@ -97,7 +97,7 @@ class Appeal(Entity):
     reviewer_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("identity_user.id", ondelete="RESTRICT")
     )
-    decided_at: Mapped[datetime | None]
+    decided_at: Mapped[datetime | None] = mapped_column(index=True)
     decision_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
     dispute_action: Mapped[str | None] = mapped_column(String(20))
 
