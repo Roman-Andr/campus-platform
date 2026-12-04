@@ -2,14 +2,20 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.data_export import register_export_section
 from campus.core.web import Instant
 from campus.modules.identity.consents import ConsentDecision, DocumentVersion
-from campus.modules.identity.models import TelegramLink, User, UserEmail, UserSkill
+from campus.modules.identity.models import (
+    HiddenSkillMatch,
+    TelegramLink,
+    User,
+    UserEmail,
+    UserSkill,
+)
 
 
 class AddressRecord(BaseModel):
@@ -49,6 +55,7 @@ class TelegramLinkRecord(BaseModel):
 class ProfileSection(ProfileRecord):
     addresses: list[AddressRecord]
     skills: list[SkillRecord]
+    hidden_skill_match_ids: list[UUID] = Field(default_factory=list)
     telegram_link: TelegramLinkRecord | None = None
 
 
@@ -81,12 +88,18 @@ async def export_profile(session: AsyncSession, user_id: UUID) -> ProfileSection
         .where(UserSkill.user_id == user_id)
         .order_by(UserSkill.kind, UserSkill.tag_id)
     )
+    hidden_matches = await session.scalars(
+        select(HiddenSkillMatch.match_id)
+        .where(HiddenSkillMatch.user_id == user_id)
+        .order_by(HiddenSkillMatch.match_id)
+    )
     telegram = await session.get(TelegramLink, user_id)
     return ProfileSection(
         **ProfileRecord.model_validate(user).model_dump(),
         addresses=await export_addresses(session, user),
         telegram_link=TelegramLinkRecord.model_validate(telegram) if telegram else None,
         skills=[SkillRecord.model_validate(row) for row in skills],
+        hidden_skill_match_ids=list(hidden_matches),
     )
 
 

@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../skill_matches/application/skill_matches.dart';
 
 part 'skills.g.dart';
 
@@ -32,6 +33,7 @@ class MySkills extends _$MySkills {
           ),
         );
     state = AsyncData(skills);
+    ref.invalidate(skillMatchesProvider);
   }
 }
 

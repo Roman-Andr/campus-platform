@@ -12,21 +12,21 @@ import '../../profile/application/my_profile.dart';
 import '../application/chats.dart';
 import 'chat_labels.dart';
 
-/// Opens the dialog of the signed-in user with the author of a listing,
-/// creating it on the first use. The server owns the access rules: an
+/// Opens a personal dialog with the recipient, optionally linked to a listing.
+/// The dialog is created on the first use. The server owns the access rules: an
 /// alumni gets a localized refusal for a new dialog and keeps writing in
 /// dialogs that already exist, which are reachable from the chats list.
 class ListingChatButton extends ConsumerStatefulWidget {
   const ListingChatButton({
     required this.recipientId,
-    required this.listingId,
+    this.listingId,
     this.label,
     this.interactionId,
     super.key,
   });
 
   final String recipientId;
-  final String listingId;
+  final String? listingId;
   final String? label;
   final String? interactionId;
 

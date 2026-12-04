@@ -226,6 +226,10 @@ class Settings(BaseSettings):
     )
     page_size_default: int = Field(default=20, ge=1)
     page_size_max: int = Field(default=100, ge=1)
+    skill_match_preview_size: int = Field(default=3, ge=1)
+    skill_match_min_matches: int = Field(
+        default=2, ge=2, description="Total matching tags across both directions."
+    )
     cursor_secret_key: SecretStr | None = Field(
         default=None,
         min_length=32,
@@ -540,6 +544,7 @@ class Settings(BaseSettings):
     )
     calendar_web_app_url: AnyHttpUrl | None = None
 
+    food_lifetime_minutes: int = Field(default=24 * 60, gt=0)
     listing_lifetime: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     listing_archive_retention: timedelta = Field(
         default=timedelta(days=365),

@@ -112,6 +112,8 @@ enum ProblemCodeValue {
   exchangeOfferDuplicate("exchange_offer_duplicate"),
   exchangeOfferInvalid("exchange_offer_invalid"),
   exchangeTermsInvalid("exchange_terms_invalid"),
+  foodExpiryInvalid("food_expiry_invalid"),
+  foodMeetingTooLate("food_meeting_too_late"),
   forbidden("forbidden"),
   helpDeadlineInvalid("help_deadline_invalid"),
   httpError("http_error"),
@@ -592,6 +594,12 @@ sealed class ProblemCode {
   );
   static const exchangeTermsInvalid = ProblemCodeKnown(
     ProblemCodeValue.exchangeTermsInvalid,
+  );
+  static const foodExpiryInvalid = ProblemCodeKnown(
+    ProblemCodeValue.foodExpiryInvalid,
+  );
+  static const foodMeetingTooLate = ProblemCodeKnown(
+    ProblemCodeValue.foodMeetingTooLate,
   );
   static const forbidden = ProblemCodeKnown(ProblemCodeValue.forbidden);
   static const helpDeadlineInvalid = ProblemCodeKnown(

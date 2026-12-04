@@ -6076,5 +6076,82 @@
   "telegramSignInUnavailable": "Вход через Telegram недоступен. Используйте код из письма.",
   "@telegramSignInUnavailable": {
     "description": "Error when Telegram sign-in is disabled."
+  },
+  "foodLifetime": "Срок актуальности еды (минуты)",
+  "@foodLifetime": {},
+  "foodLifetimeLimit": "По умолчанию и максимум: {minutes} мин",
+  "@foodLifetimeLimit": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodLifetimeInvalid": "Введите целое число от 1 до {minutes}.",
+  "@foodLifetimeInvalid": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodWarning": "Я понимаю, что Кампус не проверяет качество еды, а алкоголь, табак и лекарства запрещены.",
+  "@foodWarning": {},
+  "foodWarningRequired": "Подтвердите предупреждение о фудшеринге, чтобы опубликовать объявление.",
+  "@foodWarningRequired": {},
+  "foodTimeEnded": "Срок актуальности еды истёк",
+  "@foodTimeEnded": {},
+  "foodTimeLeftMinutes": "Еда доступна ещё {minutes} мин",
+  "@foodTimeLeftMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "foodTimeLeftHours": "Еда доступна ещё {hours} ч {minutes} мин",
+  "@foodTimeLeftHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "skillMatchesTitle": "Подходящие пары",
+  "@skillMatchesTitle": {
+    "description": "Heading of the skill matches section in the feed."
+  },
+  "skillMatchesAll": "Все пары",
+  "@skillMatchesAll": {
+    "description": "Opens the full list of skill matches and titles that screen."
+  },
+  "skillMatchesEmpty": "Пока нет подходящих пар",
+  "@skillMatchesEmpty": {
+    "description": "Empty state on the full list of skill matches."
+  },
+  "skillMatchesHide": "Не показывать",
+  "@skillMatchesHide": {
+    "description": "Dismisses a skill match for the current user."
+  },
+  "skillMatchesCan": "Умеет: {skills}",
+  "@skillMatchesCan": {
+    "description": "Skills the suggested member can teach.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  },
+  "skillMatchesWants": "Хочет научиться: {skills}",
+  "@skillMatchesWants": {
+    "description": "Skills the suggested member wants to learn.",
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
   }
 }

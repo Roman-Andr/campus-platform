@@ -21,6 +21,7 @@ import '../application/listings.dart';
 import '../application/waitlist.dart';
 import '../domain/loan.dart';
 import 'cancellation.dart';
+import 'components/food_time_left.dart';
 import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'exchange_widgets.dart';
@@ -373,6 +374,8 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
               message: l.listingHiddenReason(reason),
               tone: NoticeTone.warning,
             ),
+          if (item.expiresAt case final deadline? when item.isFood && live)
+            FoodTimeLeft(deadline),
           if (widget.loadError case final error?)
             InlineNotice(
               message: listingFailureMessage(l, error),
