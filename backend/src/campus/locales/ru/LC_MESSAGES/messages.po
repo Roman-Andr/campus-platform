@@ -355,6 +355,9 @@ msgstr ""
 msgid "Choose a free slot or join the waitlist for an occupied slot."
 msgstr "Выберите свободный слот или встаньте в очередь на занятый."
 
+msgid "Choose a future deadline within the configured food lifetime."
+msgstr "Выберите будущий срок в пределах допустимого срока актуальности еды."
+
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
 
@@ -668,6 +671,9 @@ msgstr "Недопустимые вложения спора"
 
 msgid "Invalid dispute reason"
 msgstr "Некорректная причина спора"
+
+msgid "Invalid food availability deadline"
+msgstr "Неверный срок актуальности еды"
 
 msgid "Invalid help deadline"
 msgstr "Неверный срок актуальности запроса"
@@ -1362,6 +1368,9 @@ msgstr "Время или место мероприятия изменено."
 msgid "The evidence photo could not be retrieved. Try again later."
 msgstr "Не удалось получить приложенное фото. Повторите попытку позже."
 
+msgid "The food offer expired and the reservation was cancelled."
+msgstr "Срок актуальности еды истёк, бронь отменена."
+
 msgid ""
 "The help request must expire in the future and within the listing "
 "lifetime."
@@ -1460,6 +1469,9 @@ msgstr "Встреча перенесена."
 
 msgid "The meeting is scheduled."
 msgstr "Встреча назначена."
+
+msgid "The meeting must take place by the food availability deadline."
+msgstr "Встреча должна состояться не позднее срока актуальности еды."
 
 msgid ""
 "The meeting or stage is already confirmed. The client should treat this "
