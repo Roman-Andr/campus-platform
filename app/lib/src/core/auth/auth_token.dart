@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:fresh_dio/fresh_dio.dart';
 
 import '../api/generated/campus_api.dart';
@@ -5,13 +7,13 @@ import 'account_restriction.dart';
 
 /// Credentials of the signed-in user on this device.
 ///
-/// Only [refreshToken] outlives the app process (see `AuthStorage`); after
-/// a restart the access token is empty and is obtained again before the
-/// first request that needs it.
+/// The access token lives in memory. Web refresh credentials are managed
+/// exclusively by the browser.
 class AuthToken extends Token {
   const AuthToken({
     required super.accessToken,
-    required String super.refreshToken,
+    super.refreshToken,
+    this.webSessionId,
     this.expiresAt,
     this.restriction,
     this.cityTimezone,
@@ -38,6 +40,33 @@ class AuthToken extends Token {
     },
   );
 
+  factory AuthToken.web(
+    WebTokens tokens,
+    DateTime now, {
+    Object? sessionIdentity,
+  }) {
+    // The server issues this JWT over HTTPS. Use its session ID only to
+    // partition local data, never to authorize a request.
+    final payload = tokens.accessToken.split('.')[1];
+    final claims = jsonDecode(
+      utf8.decode(base64Url.decode(base64Url.normalize(payload))),
+    ) as Map<String, Object?>;
+    return AuthToken(
+      accessToken: tokens.accessToken,
+      expiresAt: now.add(Duration(seconds: tokens.expiresIn)),
+      cityTimezone: tokens.user.cityTimezone,
+      sessionIdentity: sessionIdentity ?? Object(),
+      webSessionId: claims['sid'] as String,
+      restriction: switch (tokens.accountBlock) {
+        final AccountBlockInfo block => AccountRestriction.issued(
+          block,
+          tokens.user,
+        ),
+        _ => null,
+      },
+    );
+  }
+
   /// Credentials restored from storage: no access token yet.
   const AuthToken.restored(
     String refreshToken, {
@@ -54,6 +83,7 @@ class AuthToken extends Token {
   @override
   final DateTime? expiresAt;
   final String? cityTimezone;
+  final String? webSessionId;
   final AccountRestriction? restriction;
   final Object? _sessionIdentity;
 

@@ -382,20 +382,27 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium firefox
+          npx playwright install --with-deps chromium firefox chrome
       - name: Serve bundles through Caddy
         run: |
           cp -a ../app/build/web/. web/student/
           cp -a ../admin/dist/. web/admin/
           docker compose --env-file .env.example -f compose.yaml \
-            up --no-deps --wait --wait-timeout 60 caddy
+            up --build --wait --wait-timeout 180 caddy
       - name: Check static response headers
         run: caddy/check-web.sh
       - name: Check signed-out pages in browsers
         run: node ../admin/e2e/support/check-web-hosting.mjs
-      - name: Report Caddy logs
+      - name: Prepare authenticated browser fixtures
+        run: |
+          docker compose --env-file .env.example -f compose.yaml exec -T api campus-seed
+          docker compose --env-file .env.example -f compose.yaml \
+            cp ../admin/e2e/support/scenario.py api:/tmp/student-scenario.py
+      - name: Verify student sessions and measure startup
+        run: node ../admin/e2e/support/check-student-web.mjs
+      - name: Report web stand logs
         if: failure()
-        run: docker compose --env-file .env.example -f compose.yaml logs --no-color caddy
+        run: docker compose --env-file .env.example -f compose.yaml logs --no-color --tail 100 caddy api migrate centrifugo rustfs
       - uses: actions/upload-artifact@v7
         with:
           name: campus-web

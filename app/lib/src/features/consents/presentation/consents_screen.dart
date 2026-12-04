@@ -13,6 +13,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../account_restriction/application/account_restriction_check.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../../data_exports/presentation/data_exports_screen.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/consents.dart';
@@ -146,8 +147,9 @@ class _ConsentsScreenState extends ConsumerState<ConsentsScreen> {
           TextButton(
             onPressed: () async {
               final gate = ref.read(consentGateProvider.notifier);
-              await ref.read(authServiceProvider).signOut();
-              gate.finish(accepted: false);
+              if (await signOut(context, ref.read(authServiceProvider))) {
+                gate.finish(accepted: false);
+              }
             },
             child: Text(l10n.signOut),
           ),

@@ -16,6 +16,7 @@ import 'auth_token.dart';
 class AuthStorage implements TokenStorage<AuthToken> {
   AuthStorage(
     this._storage, {
+    this.isWeb = false,
     String Function()? newDeviceId,
     this.onRestrictionChanged,
   }) : _newDeviceId = newDeviceId ?? const Uuid().v7;
@@ -24,6 +25,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
   static const deviceIdKey = 'auth.device_id';
   static const cacheNamespaceKey = 'auth.cache_namespace';
 
+  final bool isWeb;
   final FlutterSecureStorage _storage;
   final String Function() _newDeviceId;
   final void Function(AccountRestriction?)? onRestrictionChanged;
@@ -36,6 +38,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
 
   @override
   Future<AuthToken?> read() async {
+    if (isWeb) return _current;
     final saved = await _storage.read(key: refreshTokenKey);
     if (saved == null) return null;
     // Existing sessions store the refresh token as a plain string.
@@ -70,6 +73,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
   ) {
     if (!identical(_current, token)) return Future.value();
     onRestrictionChanged?.call(restriction);
+    if (isWeb) return Future.value();
     return _enqueue(() async {
       await cacheNamespace();
       // Keep the city time zone and restriction bound to this credential.
@@ -88,6 +92,7 @@ class AuthStorage implements TokenStorage<AuthToken> {
   Future<void> delete() {
     _current = null;
     onRestrictionChanged?.call(null);
+    if (isWeb) return Future.value();
     return _enqueue(() async {
       await _storage.delete(key: refreshTokenKey);
       await _storage.delete(key: cacheNamespaceKey);
@@ -103,11 +108,21 @@ class AuthStorage implements TokenStorage<AuthToken> {
 
   /// Random local session identity, stable across refresh-token rotations.
   /// Deleting credentials also detaches all cached data of that session.
-  Future<String> cacheNamespace() =>
-      _cacheNamespace ??= _loadCacheNamespace().catchError((Object error) {
-        _cacheNamespace = null;
-        throw error;
-      });
+  Future<String> cacheNamespace() {
+    if (isWeb) {
+      final sessionId = _current?.webSessionId;
+      if (sessionId == null) {
+        return Future.error(
+          StateError('No authenticated web cache namespace.'),
+        );
+      }
+      return Future.value(sessionId);
+    }
+    return _cacheNamespace ??= _loadCacheNamespace().catchError((Object error) {
+      _cacheNamespace = null;
+      throw error;
+    });
+  }
 
   Future<String> _loadCacheNamespace() async {
     final saved = await _storage.read(key: cacheNamespaceKey);
@@ -127,7 +142,29 @@ class AuthStorage implements TokenStorage<AuthToken> {
         throw error;
       });
 
+  /// Older web builds used the native token format. Remove it without
+  /// reading or exchanging that credential.
+  Future<void> removeLegacyWebCredentials() async {
+    try {
+      await _storage.delete(key: refreshTokenKey);
+      await _storage.delete(key: cacheNamespaceKey);
+    } on Object {
+      // Browser storage can be entirely disabled.
+    }
+  }
+
   Future<String> _loadDeviceId() async {
+    if (isWeb) {
+      final created = _newDeviceId();
+      try {
+        final saved = await _storage.read(key: deviceIdKey);
+        if (saved != null) return saved;
+        await _storage.write(key: deviceIdKey, value: created);
+      } on Object {
+        // Keep this tab usable for as long as it remains open.
+      }
+      return created;
+    }
     final saved = await _storage.read(key: deviceIdKey);
     if (saved != null) return saved;
     final created = _newDeviceId();
