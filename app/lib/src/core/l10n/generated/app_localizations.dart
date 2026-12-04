@@ -12374,6 +12374,24 @@ abstract class AppLocalizations {
   /// **'В чате выключили ИИ-пересказ'**
   String get chatSummaryDisabledEvent;
 
+  /// Label of the campus-wide search field.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по кампусу'**
+  String get campusSearchField;
+
+  /// Listings scope in general search.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявления'**
+  String get campusSearchListings;
+
+  /// Empty result heading in campus-wide search.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ничего не найдено'**
+  String get campusSearchEmpty;
+
   /// New poll
   ///
   /// In ru, this message translates to:

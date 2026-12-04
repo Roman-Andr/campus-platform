@@ -7077,6 +7077,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI summaries were disabled in this chat';
 
   @override
+  String get campusSearchField => 'Search campus';
+
+  @override
+  String get campusSearchListings => 'Listings';
+
+  @override
+  String get campusSearchEmpty => 'No matching results';
+
+  @override
   String get communityNewPoll => 'New poll';
 
   @override

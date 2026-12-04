@@ -4434,6 +4434,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/campus-search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search Campus
+     * @description Find forum posts, teachers or reference passages, ordered by relevance.
+     */
+    get: operations['search_campus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/campus-reference/fragments/{fragment_id}': {
     parameters: {
       query?: never;
@@ -7714,6 +7734,32 @@ export interface components {
       /** Generation */
       generation: string | null;
     };
+    /** CampusSearchHit */
+    CampusSearchHit: {
+      /**
+       * Id
+       * Format: uuid
+       * @description Topic, reply, profile or reference fragment ID.
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Snippet
+       * @description Matched text or localized teaching skill.
+       */
+      snippet: string;
+      /**
+       * Topic Id
+       * @description Parent forum topic for a forum or community reference hit.
+       */
+      topic_id: string | null;
+    };
+    /**
+     * CampusSearchScope
+     * @enum {string}
+     */
+    CampusSearchScope: 'forum' | 'skills' | 'reference';
     /**
      * CancelListingInput
      * @description The author's explanation; required when accepted interactions exist.
@@ -11649,6 +11695,16 @@ export interface components {
     Page_BlockedUserOutput_: {
       /** Items */
       items: components['schemas']['BlockedUserOutput'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[CampusSearchHit] */
+    Page_CampusSearchHit_: {
+      /** Items */
+      items: components['schemas']['CampusSearchHit'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -41546,6 +41602,92 @@ export interface operations {
         };
       };
       /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  search_campus: {
+    parameters: {
+      query: {
+        scope: components['schemas']['CampusSearchScope'];
+        q: string;
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_CampusSearchHit_'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unprocessable Content */
       422: {
         headers: {
           [name: string]: unknown;

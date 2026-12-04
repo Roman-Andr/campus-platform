@@ -82,7 +82,7 @@ class _MatchRow(BaseModel):
     wants_tags: dict[UUID, UUID]
 
 
-def _visible(viewer: User) -> ColumnElement[bool]:
+def visible_skill_people(viewer: User) -> ColumnElement[bool]:
     return and_(
         User.id != viewer.id,
         User.city_id == viewer.city_id,
@@ -219,7 +219,7 @@ async def _ranked_matches(
         select(summary)
         .select_from(User)
         .join(matches, matches.c.user_id == User.id)
-        .where(_visible(viewer), ~dismissal)
+        .where(visible_skill_people(viewer), ~dismissal)
         .order_by(matches.c.score.desc(), activity.desc(), User.id.desc())
     )
     # The keyset contains another member's last activity. Keep that data
@@ -343,7 +343,7 @@ async def hide_skill_match(
         raise ProblemError(NOT_FOUND)
     target = await session.scalar(
         select(User.id)
-        .where(User.id == match_id, _visible(viewer))
+        .where(User.id == match_id, visible_skill_people(viewer))
         .with_for_update(read=True, of=User)
     )
     if target is None:

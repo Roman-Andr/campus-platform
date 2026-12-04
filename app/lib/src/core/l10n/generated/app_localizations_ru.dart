@@ -7085,6 +7085,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatSummaryDisabledEvent => 'В чате выключили ИИ-пересказ';
 
   @override
+  String get campusSearchField => 'Поиск по кампусу';
+
+  @override
+  String get campusSearchListings => 'Объявления';
+
+  @override
+  String get campusSearchEmpty => 'Ничего не найдено';
+
+  @override
   String get communityNewPoll => 'Новый опрос';
 
   @override
