@@ -134,7 +134,7 @@ def _extend_publications() -> None:
         ),
         sa.Column("status", sa.String(16), nullable=False, server_default="published"),
         sa.Column("hide_source", sa.String(16)),
-        _fk("moderation_decision_id", "audit_record"),
+        sa.Column("moderation_decision_id", sa.Uuid()),
         sa.Column("edited_at", sa.DateTime(timezone=True)),
         sa.Column("pinned_until", sa.DateTime(timezone=True)),
         sa.Column("closed", sa.Boolean(), nullable=False, server_default=sa.false()),

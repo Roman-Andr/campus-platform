@@ -118,9 +118,8 @@ class Publication(Entity):
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), default=list)
     status: Mapped[str] = mapped_column(String(16), default=PostStatus.PUBLISHED)
     hide_source: Mapped[str | None] = mapped_column(String(16))
-    moderation_decision_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("audit_record.id")
-    )
+    # Audit decisions expire independently, as they do for listings and reviews.
+    moderation_decision_id: Mapped[UUID | None]
     edited_at: Mapped[datetime | None]
     pinned_until: Mapped[datetime | None]
     closed: Mapped[bool] = mapped_column(default=False)
