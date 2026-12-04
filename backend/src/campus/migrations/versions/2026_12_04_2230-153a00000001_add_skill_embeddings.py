@@ -5,7 +5,7 @@ from alembic import op
 from pgvector.sqlalchemy import HALFVEC
 
 revision = "153a00000001"
-down_revision = "142a00000001"
+down_revision = "144a00000001"
 branch_labels = None
 depends_on = None
 

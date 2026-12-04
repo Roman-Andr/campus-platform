@@ -10,7 +10,7 @@ from campus.core.audit import AuditRecord
 from campus.core.config import Settings
 from campus.core.web import ProblemError
 from campus.core.web.problems import NOT_FOUND
-from campus.modules.communities.service import get_page, get_post
+from campus.modules.communities.service import get_page
 from campus.modules.identity import User
 from campus.modules.listings import ModerationObligation
 from campus.modules.moderation import (
@@ -21,10 +21,18 @@ from campus.modules.moderation import (
     TargetInfo,
     register_target,
 )
-from campus.modules.publications import Page, PostHideSource, PostStatus, Publication
+from campus.modules.publications import (
+    ForumSection,
+    Page,
+    PostHideSource,
+    PostStatus,
+    Publication,
+    get_section,
+    require_visible_topic,
+)
 
 
-def target_info(post: Publication, page: Page) -> TargetInfo:
+def target_info(post: Publication, page: Page | ForumSection) -> TargetInfo:
     assert post.author_id is not None  # noqa: S101 - post placement constraint
     return TargetInfo(
         post.author_id,
@@ -34,12 +42,27 @@ def target_info(post: Publication, page: Page) -> TargetInfo:
     )
 
 
+async def _publication(
+    session: AsyncSession, target_id: UUID, *, lock: bool = False
+) -> Publication:
+    post = await session.get(
+        Publication, target_id, with_for_update=lock, populate_existing=lock
+    )
+    if post is None or post.author_id is None:
+        raise ProblemError(NOT_FOUND)
+    return post
+
+
 class PublicationTarget(ComplaintTarget):
     async def resolve(
         self, session: AsyncSession, target_id: UUID, reporter: User, settings: Settings
     ) -> TargetInfo:
-        del reporter, settings
-        post = await get_post(session, target_id)
+        del settings
+        post = await _publication(session, target_id)
+        if post.forum_section_id is not None:
+            return target_info(
+                post, await require_visible_topic(session, post, reporter.id)
+            )
         if post.status != PostStatus.PUBLISHED or post.page_id is None:
             raise ProblemError(NOT_FOUND)
         return target_info(post, await get_page(session, post.page_id))
@@ -47,7 +70,9 @@ class PublicationTarget(ComplaintTarget):
     async def moderation_target(
         self, session: AsyncSession, target_id: UUID
     ) -> TargetInfo:
-        post = await get_post(session, target_id, lock=True)
+        post = await _publication(session, target_id, lock=True)
+        if post.forum_section_id is not None:
+            return target_info(post, await get_section(session, post.forum_section_id))
         assert post.page_id is not None  # noqa: S101 - post placement constraint
         return target_info(post, await get_page(session, post.page_id))
 
@@ -55,7 +80,7 @@ class PublicationTarget(ComplaintTarget):
         self, session: AsyncSession, target_id: UUID, actor_id: UUID | None, reason: str
     ) -> bool:
         del reason
-        post = await get_post(session, target_id, lock=True)
+        post = await _publication(session, target_id, lock=True)
         if post.status != PostStatus.PUBLISHED:
             return False
         post.status = PostStatus.HIDDEN
@@ -89,7 +114,7 @@ class PublicationTarget(ComplaintTarget):
         settings: Settings,
     ) -> list[ModerationObligation]:
         del author_id, actor_id, settings
-        post = await get_post(session, target_id, lock=True)
+        post = await _publication(session, target_id, lock=True)
         post.status = PostStatus.HIDDEN
         post.hide_source = PostHideSource.MODERATOR
         post.moderation_decision_id = decision.id
@@ -112,7 +137,10 @@ class PublicationTarget(ComplaintTarget):
 
         page = await session.get(Page, post.page_id) if post.page_id else None
         decision = await session.get(AuditRecord, decision_id)
-        if page is None or page.deleted_at is not None or decision is None:
+        if (
+            post.forum_section_id is None
+            and (page is None or page.deleted_at is not None)
+        ) or decision is None:
             return
         before = decision.before or {}
         previous = before.get("moderation_decision_id")

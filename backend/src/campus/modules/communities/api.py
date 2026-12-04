@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Query, Request, Response
+from fastapi import Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import case, select
 from sqlalchemy.dialects.postgresql import insert
@@ -63,12 +63,15 @@ from campus.modules.moderation import (
 from campus.modules.notifications import notify
 from campus.modules.publications import (
     CONFLICT,
+    CommunitySettings,
     Page,
     PageEditor,
     PageKind,
     PostHideSource,
     PostStatus,
     PublicationVersion,
+    clean,
+    mark_deleted,
     require_club_editor,
 )
 from campus.modules.publications import Publication as Post
@@ -78,11 +81,6 @@ router = api_router(prefix="/community-pages", tags=["Community pages"])
 admin_router = api_router(prefix="/community-pages", tags=["Panel community pages"])
 
 
-def request_settings(request: Request) -> Settings:
-    return request.app.state.settings  # type: ignore[no-any-return]
-
-
-CommunitySettings = Annotated[Settings, Depends(request_settings)]
 ListLimit = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -172,13 +170,6 @@ class PostEvidence(BaseModel):
 class ClubTagInput(BaseModel):
     listing_id: UUID
     tagged: bool = True
-
-
-def clean(value: str, limit: int, *, required: bool = False) -> str:
-    value = value.strip()
-    if (required and not value) or len(value) > limit or "\x00" in value:
-        raise ProblemError(CONFLICT)
-    return value
 
 
 async def page_output(
@@ -709,16 +700,6 @@ async def edit_page_post(  # noqa: PLR0913, PLR0917 - route parameters and conte
         raise ProblemError(CONFLICT)
     await write_post(session, post, data, actor, settings)
     return await post_output(session, page, post, actor, settings, editor=True)
-
-
-def mark_deleted(post: Post) -> None:
-    if post.status == PostStatus.DELETED:
-        raise ProblemError(CONFLICT)
-    post.status = PostStatus.DELETED
-    post.hide_source = None
-    post.deleted_at = clock.now()
-    post.pinned_until = None
-    post.moderation_decision_id = None
 
 
 @router.delete("/{page_id}/posts/{post_id}", status_code=204)
