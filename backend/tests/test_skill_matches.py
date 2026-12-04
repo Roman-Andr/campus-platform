@@ -12,6 +12,7 @@ import httpx2
 import pytest
 import time_machine
 from fastapi import Request
+from pydantic import AnyHttpUrl, SecretStr
 from pydantic_ai import models
 from pydantic_ai.embeddings import TestEmbeddingModel
 from pydantic_ai.embeddings.result import EmbeddingResult, EmbedInputType
@@ -22,6 +23,7 @@ from campus.core import clock
 from campus.core.tasks import WorkerResources
 from campus.modules.ai import gateway
 from campus.modules.ai.models import (
+    AiPolicyRow,
     DailyUsage,
     MonthlyUsage,
     RequestCharge,
@@ -238,6 +240,50 @@ async def test_missing_vectors_configuration_and_consent_use_exact_matches(
     assert len((await get_matches(viewer))["items"]) == 2
     await consent(auth, viewer.headers, AI_CONSENT, accepted=False)
     assert await get_matches(viewer) == baseline
+
+
+@pytest.mark.parametrize("local", [True, False])
+async def test_embedding_only_skill_matches_respect_consent_and_admin_policy(
+    auth: Auth, places: Places, catalogue: Catalogue, local: bool
+) -> None:
+    settings = catalogue.resources.settings.model_copy(
+        update={
+            "ai_model": "",
+            "ai_embedding_base_url": AnyHttpUrl("https://embeddings.invalid/v1"),
+            "ai_embedding_api_key": SecretStr("stub"),
+            "ai_embedding_local": local,
+        }
+    )
+    resources = WorkerResources(
+        settings, catalogue.resources.engine, catalogue.resources.sessions
+    )
+    auth.app.state.settings = settings
+    viewer = await new_account(auth, "viewer@university.example", places)
+    candidate = await new_account(auth, "candidate@university.example", places)
+    await assign_semantic_skills(viewer, candidate, catalogue)
+
+    await refresh_skill_embeddings(resources)
+    assert len(catalogue.calls) == len(CATALOGUE)
+    assert bool((await get_matches(viewer))["items"]) is local
+    await grant_semantics(viewer)
+    assert len((await get_matches(viewer))["items"]) == 1
+    month = clock.now().date().replace(day=1)
+    monthly = await auth.db.get(MonthlyUsage, month)
+    if local:
+        assert monthly is None
+    if monthly is None:
+        monthly = MonthlyUsage(month=month)
+        auth.db.add(monthly)
+    monthly.chat_tokens = resources.settings.ai_monthly_tokens - (
+        monthly.embedding_tokens or 0
+    )
+    await auth.db.commit()
+    assert bool((await get_matches(viewer))["items"]) is local
+
+    policy = await auth.db.get_one(AiPolicyRow, 1)
+    policy.enabled = False
+    await auth.db.commit()
+    assert (await get_matches(viewer))["items"] == []
 
 
 async def test_schedule_indexes_changes_once_and_recovers_next_month(
