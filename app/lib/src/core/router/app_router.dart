@@ -81,13 +81,13 @@ import '../auth/account_restriction.dart';
 import '../auth/auth_session.dart';
 import '../design_system/motion/campus_motion.dart';
 import '../l10n/l10n.dart';
+import '../telegram/telegram_mini_app.dart';
 import 'adaptive_panes.dart';
 import 'app_shell.dart';
 import 'campus_shortcuts.dart';
-import '../telegram/telegram_mini_app.dart';
-import 'notification_route.dart';
 import 'deferred_location.dart';
 import 'destinations.dart';
+import 'notification_route.dart';
 
 part 'app_router.g.dart';
 
