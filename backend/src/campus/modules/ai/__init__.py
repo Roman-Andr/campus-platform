@@ -9,6 +9,7 @@ from campus.modules.ai.gateway import AiGateway, Embedding
 from campus.modules.ai.models import ActionState, AssistantAction, RequestCharge
 from campus.modules.ai.policy import ai_enabled, policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
+from campus.modules.ai.query_vectors import query_embedding
 from campus.modules.ai.usage import service_embeddings_available
 from campus.modules.ai.vectors import INDEX_DIMENSIONS, embedding_model, index_vector
 
@@ -28,6 +29,7 @@ __all__ = [
     "embedding_model",
     "index_vector",
     "policy_row",
+    "query_embedding",
     "router",
     "service_embeddings_available",
 ]

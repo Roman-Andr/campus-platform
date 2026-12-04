@@ -247,7 +247,7 @@ void main() {
           l,
           reviewState(oneWay: true, canReview: false, eligible: false),
           cityTime: cityTime,
-          now: DateTime.utc(2026, 12, 4, 11),
+          now: DateTime.utc(2026, 11, 21, 12),
         ),
         l.reviewUnavailableOrganizer,
       );
