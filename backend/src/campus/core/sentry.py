@@ -12,7 +12,16 @@ if TYPE_CHECKING:
     from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint
 
 # Parts of an event that carry free text or arbitrary data from the code.
-_EVENT_FIELDS = ("logentry", "message", "extra", "tags")
+_EVENT_FIELDS = (
+    "logentry",
+    "message",
+    "extra",
+    "tags",
+    "request",
+    "spans",
+    "contexts",
+    "transaction",
+)
 _BREADCRUMB_FIELDS = ("message", "data")
 
 
@@ -61,6 +70,7 @@ def configure_sentry(settings: Settings, *, process: str) -> bool:
             "stack_frame_variables": False,
         },
         before_send=redact_event,
+        before_send_transaction=redact_event,
         before_breadcrumb=redact_breadcrumb,
     )
     sentry_sdk.set_tag("process", process)

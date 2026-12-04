@@ -70,5 +70,6 @@ String listingKindName(AppLocalizations l, String kind) => switch (kind) {
   'event' => l.listingKindEvent,
   'help' => l.listingKindHelp,
   'purchase' => l.listingKindPurchase,
+  'lost_and_found' => l.listingKindLostAndFound,
   _ => kind,
 };

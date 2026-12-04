@@ -25,6 +25,8 @@
 | E05 | Изменение события | Создание | #396 |
 | E06 | Редактор закупки | Создание | #396 |
 | E07 | Редактор публикации | Создание | #396 |
+| E08 | Объявление о потере или находке | Создание | #138 |
+| B01 | Бронирование ресурсов кампуса | Ресурсы | #134 |
 | M01 | Участие, свои объявления, очередь | Мои дела | #400 |
 | M02 | Хронология взаимодействия | Мои дела | #400 |
 | M03 | Место и время | Договорённость | #401 |
@@ -279,7 +281,7 @@
 **Главное действие:** CTA сценария и состояния
 **Вторичные действия:** Вопрос/чат; сохранить; поделиться; разрешённые owner-actions.
 **Особые состояния:** Visitor/applicant/accepted/author; expired/hidden/cancelled; последний слот; фото отсутствует; stale version.
-**Права и ограничения:** Отдам/обменяю/одолжу/навык/помощь/событие/закупка/публикация имеют отдельные модели действий.
+**Права и ограничения:** Отдам/обменяю/одолжу/навык/помощь/событие/закупка/публикация/находка имеют отдельные модели действий.
 **Адаптивность:** Компактно: одна колонка и доступный нижний CTA. Широко: ограниченная ширина чтения; master/detail только для списков/чата. При крупном тексте блоки растут, bento превращается в читаемый список.
 **Движение:** Единый motion-контракт; reduced motion сохраняет финальное состояние без декоративных сдвигов.
 
@@ -289,6 +291,7 @@
 - [ItemListingScreen](../../../app/lib/src/features/listings/presentation/item_listing_screen.dart)
 - [ServiceListingScreen](../../../app/lib/src/features/listings/presentation/service_listing_screen.dart)
 - [CollectiveListingScreen](../../../app/lib/src/features/listings/presentation/collective_listing_screen.dart)
+- [LostAndFoundScreen](../../../app/lib/src/features/listings/presentation/lost_and_found_screen.dart)
 
 **Задача:** #397.
 
@@ -410,6 +413,30 @@
 - [CreatePublicationScreen](https://github.com/Roman-Andr/campus-platform/blob/2cb85e6681bd9debf839455d95c47af2d4de0389/app/lib/src/features/listings/presentation/publication_screen.dart#L17)
 
 **Задача:** #396.
+
+## E08 · Объявление о потере или находке
+
+Пункт «Бюро находок» в меню создания открывает форму. Автор отмечает
+«Потерял» или «Нашёл», выбирает вещь или документ, указывает место, дату
+и аудиторию. Для вещи можно добавить фотографии. Для документа указывают
+его вид, а карточка показывает вид и место.
+
+Общий редактор объявлений ограничивает ширину формы. Ошибки валидации и
+загрузки видны в форме, а опубликовать объявление можно при наличии сети.
+
+[CreateLostAndFoundScreen](../../../app/lib/src/features/listings/presentation/create_lost_and_found_screen.dart) · #138.
+
+## B01 · Бронирование ресурсов кампуса
+
+Из профиля студент открывает список доступных ресурсов, выбирает часы
+в сетке ресурса или встаёт в очередь. Свои брони можно открыть из
+каталога. Сервер проверяет область, права на бронь и время записи.
+
+- [BookingResourcesScreen](../../../app/lib/src/features/booking/presentation/booking_screens.dart)
+- [ResourceSlotsScreen](../../../app/lib/src/features/booking/presentation/booking_screens.dart)
+- [MyResourceBookingsScreen](../../../app/lib/src/features/booking/presentation/booking_screens.dart)
+
+Задача #134.
 
 ## M01 · Участие, свои объявления, очередь
 

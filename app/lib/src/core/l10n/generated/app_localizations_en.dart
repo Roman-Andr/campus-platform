@@ -5970,4 +5970,144 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get listingPanePrompt => 'Choose a listing to see its details';
+
+  @override
+  String get chatPanePrompt => 'Choose a chat to see its messages';
+
+  @override
+  String get keyboardHelpTitle => 'Keyboard shortcuts';
+
+  @override
+  String get keyboardMove => 'Move focus forward or back';
+
+  @override
+  String get keyboardActivate => 'Activate the focused control';
+
+  @override
+  String get keyboardActivateKeys => 'Enter or Space';
+
+  @override
+  String get keyboardDismiss => 'Close a dialog or sheet';
+
+  @override
+  String get keyboardSearch => 'Search the feed, catalog, or chats';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
+  String get listingKindLostAndFound => 'Lost and found';
+
+  @override
+  String get lostFoundLost => 'I lost something';
+
+  @override
+  String get lostFoundFound => 'I found something';
+
+  @override
+  String get lostFoundItem => 'Item';
+
+  @override
+  String get lostFoundDocument => 'Document';
+
+  @override
+  String get lostFoundDocumentType => 'Document type';
+
+  @override
+  String get lostFoundStudentId => 'Student ID';
+
+  @override
+  String get lostFoundPass => 'Campus pass';
+
+  @override
+  String get lostFoundPassport => 'Passport';
+
+  @override
+  String get lostFoundOtherDocument => 'Other document';
+
+  @override
+  String get lostFoundPlace => 'Place';
+
+  @override
+  String get lostFoundDate => 'Date lost or found';
+
+  @override
+  String get lostFoundPhotosForbidden =>
+      'Document notices show the type and place. Photos are forbidden.';
+
+  @override
+  String get lostFoundClaim => 'This is mine';
+
+  @override
+  String get lostFoundReport => 'I found it';
+
+  @override
+  String get lostFoundClaimDescription => 'Describe what you lost';
+
+  @override
+  String get lostFoundClaimPrivacy =>
+      'Only you and the author can see this description.';
+
+  @override
+  String get lostFoundResponses => 'Responses';
+
+  @override
+  String get lostFoundNoResponses => 'No responses yet';
+
+  @override
+  String get lostFoundSelectOwner => 'Select owner';
+
+  @override
+  String get lostFoundAcceptFinder => 'Accept response';
+
+  @override
+  String get lostFoundSelected => 'Response selected';
+
+  @override
+  String get lostFoundReserve => 'In reserve';
+
+  @override
+  String get lostFoundReject => 'Reject';
+
+  @override
+  String get lostFoundConflict =>
+      'The notice or response has changed. Refresh and try again.';
+
+  @override
+  String get calendarSubscriptionTitle => 'Calendar subscription';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Add the link to your calendar to receive schedule changes and cancellations. Anyone with the link can see your schedule. Replacing the link disables the previous one.';
+
+  @override
+  String get calendarSubscriptionActive => 'Subscription active';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Subscription off';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Replace the link to make it available on this device.';
+
+  @override
+  String get calendarCreateLink => 'Create link';
+
+  @override
+  String get calendarReplaceLink => 'Replace link';
+
+  @override
+  String get calendarCopyLink => 'Copy link';
+
+  @override
+  String get calendarDisableLink => 'Disable subscription';
+
+  @override
+  String get calendarLinkCopied => 'Calendar link copied';
+
+  @override
+  String get calendarAdd => 'Add to calendar';
 }

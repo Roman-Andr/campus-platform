@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from limits import parse_many
 from packaging.version import InvalidVersion, Version
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -514,6 +514,11 @@ class Settings(BaseSettings):
     )
     photo_unattached_ttl: timedelta = Field(default=timedelta(days=1), gt=timedelta(0))
 
+    calendar_cancellation_retention: timedelta = Field(
+        default=timedelta(days=30), gt=timedelta(0)
+    )
+    calendar_web_app_url: AnyHttpUrl | None = None
+
     listing_lifetime: timedelta = Field(default=timedelta(days=30), gt=timedelta(0))
     listing_archive_retention: timedelta = Field(
         default=timedelta(days=365),
@@ -553,6 +558,7 @@ class Settings(BaseSettings):
     listing_description_max_length: int = Field(default=5000, ge=1)
     listing_tags_max: int = Field(default=5, ge=1)
     listing_tag_max_length: int = Field(default=32, ge=1)
+    listing_lost_found_place_max_length: int = Field(default=200, ge=1)
     listing_help_location_max_length: int = Field(default=200, ge=1)
     # How long a queue member has to confirm an offered place (appendix 4).
     listing_offer_timeout: timedelta = Field(

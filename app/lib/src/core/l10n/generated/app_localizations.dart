@@ -10375,6 +10375,276 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'{count, plural, one{{count} слот} few{{count} слота} many{{count} слотов} other{{count} слота}}'**
   String bookingSlotCount(int count);
+
+  /// listingPanePrompt
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите объявление, чтобы посмотреть подробности'**
+  String get listingPanePrompt;
+
+  /// chatPanePrompt
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите чат, чтобы посмотреть сообщения'**
+  String get chatPanePrompt;
+
+  /// keyboardHelpTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Горячие клавиши'**
+  String get keyboardHelpTitle;
+
+  /// keyboardMove
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевести фокус вперёд или назад'**
+  String get keyboardMove;
+
+  /// keyboardActivate
+  ///
+  /// In ru, this message translates to:
+  /// **'Активировать элемент в фокусе'**
+  String get keyboardActivate;
+
+  /// keyboardActivateKeys
+  ///
+  /// In ru, this message translates to:
+  /// **'Enter или пробел'**
+  String get keyboardActivateKeys;
+
+  /// keyboardDismiss
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть диалог или панель'**
+  String get keyboardDismiss;
+
+  /// keyboardSearch
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск в ленте, каталоге или чатах'**
+  String get keyboardSearch;
+
+  /// keyboardCreateKeys
+  ///
+  /// In ru, this message translates to:
+  /// **'Ctrl+Alt+N'**
+  String get keyboardCreateKeys;
+
+  /// No description provided for @listingKindLostAndFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бюро находок'**
+  String get listingKindLostAndFound;
+
+  /// No description provided for @lostFoundLost.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я потерял'**
+  String get lostFoundLost;
+
+  /// No description provided for @lostFoundFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я нашёл'**
+  String get lostFoundFound;
+
+  /// No description provided for @lostFoundItem.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вещь'**
+  String get lostFoundItem;
+
+  /// No description provided for @lostFoundDocument.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документ'**
+  String get lostFoundDocument;
+
+  /// No description provided for @lostFoundDocumentType.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вид документа'**
+  String get lostFoundDocumentType;
+
+  /// No description provided for @lostFoundStudentId.
+  ///
+  /// In ru, this message translates to:
+  /// **'Студенческий билет'**
+  String get lostFoundStudentId;
+
+  /// No description provided for @lostFoundPass.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пропуск'**
+  String get lostFoundPass;
+
+  /// No description provided for @lostFoundPassport.
+  ///
+  /// In ru, this message translates to:
+  /// **'Паспорт'**
+  String get lostFoundPassport;
+
+  /// No description provided for @lostFoundOtherDocument.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другой документ'**
+  String get lostFoundOtherDocument;
+
+  /// No description provided for @lostFoundPlace.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место'**
+  String get lostFoundPlace;
+
+  /// No description provided for @lostFoundDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата потери или находки'**
+  String get lostFoundDate;
+
+  /// No description provided for @lostFoundPhotosForbidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'В объявлении о документе видны его вид и место. Фотографии запрещены.'**
+  String get lostFoundPhotosForbidden;
+
+  /// No description provided for @lostFoundClaim.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это моё'**
+  String get lostFoundClaim;
+
+  /// No description provided for @lostFoundReport.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я нашёл'**
+  String get lostFoundReport;
+
+  /// No description provided for @lostFoundClaimDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опишите, что вы потеряли'**
+  String get lostFoundClaimDescription;
+
+  /// No description provided for @lostFoundClaimPrivacy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание увидите только вы и автор объявления.'**
+  String get lostFoundClaimPrivacy;
+
+  /// No description provided for @lostFoundResponses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклики'**
+  String get lostFoundResponses;
+
+  /// No description provided for @lostFoundNoResponses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откликов пока нет'**
+  String get lostFoundNoResponses;
+
+  /// No description provided for @lostFoundSelectOwner.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать владельца'**
+  String get lostFoundSelectOwner;
+
+  /// No description provided for @lostFoundAcceptFinder.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять отклик'**
+  String get lostFoundAcceptFinder;
+
+  /// No description provided for @lostFoundSelected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклик выбран'**
+  String get lostFoundSelected;
+
+  /// No description provided for @lostFoundReserve.
+  ///
+  /// In ru, this message translates to:
+  /// **'В резерве'**
+  String get lostFoundReserve;
+
+  /// No description provided for @lostFoundReject.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонить'**
+  String get lostFoundReject;
+
+  /// No description provided for @lostFoundConflict.
+  ///
+  /// In ru, this message translates to:
+  /// **'Объявление или отклик изменились. Обновите и попробуйте ещё раз.'**
+  String get lostFoundConflict;
+
+  /// Заголовок настроек подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка на календарь'**
+  String get calendarSubscriptionTitle;
+
+  /// Инструкция по подписке на календарь и сведения о доступе по ссылке.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.'**
+  String get calendarSubscriptionHelp;
+
+  /// Статус активной подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка включена'**
+  String get calendarSubscriptionActive;
+
+  /// Статус отключённой подписки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка отключена'**
+  String get calendarSubscriptionDisabled;
+
+  /// Подсказка, если ссылки на активную подписку нет на устройстве.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевыпустите ссылку, чтобы она была доступна на этом устройстве.'**
+  String get calendarLinkUnavailable;
+
+  /// Кнопка создания ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать ссылку'**
+  String get calendarCreateLink;
+
+  /// Кнопка перевыпуска ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перевыпустить ссылку'**
+  String get calendarReplaceLink;
+
+  /// Кнопка копирования ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать ссылку'**
+  String get calendarCopyLink;
+
+  /// Кнопка отключения календарной подписки.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отключить подписку'**
+  String get calendarDisableLink;
+
+  /// Подтверждение копирования ссылки на календарь.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ссылка на календарь скопирована'**
+  String get calendarLinkCopied;
+
+  /// Кнопка скачивания мероприятия или занятия в формате iCalendar.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в календарь'**
+  String get calendarAdd;
 }
 
 class _AppLocalizationsDelegate

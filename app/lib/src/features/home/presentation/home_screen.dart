@@ -13,6 +13,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/theme/campus_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/router/campus_shortcuts.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../listings/application/feed_filters.dart';
 import '../../listings/application/listings.dart';
@@ -28,31 +29,48 @@ import 'discovery_tiles.dart';
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     this.items = false,
-    this.initialArea = Visibility.city,
+    this.initialArea,
+    this.leading,
     super.key,
   });
 
   final bool items;
-  final Visibility initialArea;
+  // The catalog route can supply a scope. A detail route in the same pane
+  // leaves it unset so returning to the list preserves the user's selection.
+  final Visibility? initialArea;
+  final Widget? leading;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late Visibility area = widget.initialArea;
+  late Visibility _routeArea = widget.initialArea ?? Visibility.city;
+  late Visibility area = _routeArea;
   FeedFilterSelectionProvider get _filtersProvider =>
       feedFilterSelectionProvider(items: widget.items);
   NotifierProvider<FeedSearch, String> get _searchProvider =>
       discoverySearchProvider(items: widget.items);
   final scroll = ScrollController();
+  final searchFocus = FocusNode();
   late final search = TextEditingController(text: ref.read(_searchProvider));
   Timer? debounce;
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = widget.initialArea;
+    if (requested == null || requested == _routeArea) return;
+    _routeArea = requested;
+    area = requested;
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
 
   @override
   void dispose() {
     debounce?.cancel();
     search.dispose();
+    searchFocus.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -174,6 +192,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final scaffold = Scaffold(
       backgroundColor: home ? Colors.transparent : null,
       appBar: AppBar(
+        leading: widget.leading,
+        automaticallyImplyLeading: !widget.items,
         backgroundColor: home ? Colors.transparent : null,
         foregroundColor: home ? palette.ink : null,
         scrolledUnderElevation: home ? 0 : null,
@@ -243,6 +263,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: TextField(
                       key: const Key('feed-search'),
                       controller: search,
+                      focusNode: searchFocus,
                       textInputAction: TextInputAction.search,
                       onChanged: (value) {
                         debounce?.cancel();
@@ -476,12 +497,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
     );
-    return home
-        ? DecoratedBox(
-            decoration: BoxDecoration(gradient: palette.canvasGradient),
-            child: scaffold,
-          )
-        : scaffold;
+    return SearchShortcuts(
+      onSearch: searchFocus.requestFocus,
+      child: home
+          ? DecoratedBox(
+              decoration: BoxDecoration(gradient: palette.canvasGradient),
+              child: scaffold,
+            )
+          : scaffold,
+    );
   }
 
   InputDecoration _searchDecoration(

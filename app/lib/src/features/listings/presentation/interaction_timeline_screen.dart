@@ -9,6 +9,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
+import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../disputes/application/disputes.dart';
 import '../../disputes/presentation/interaction_disputes.dart';
@@ -43,7 +44,7 @@ String? timelineReason(AppLocalizations l, String? reason) =>
 
 String timelineAction(AppLocalizations l, EventOutput event) =>
     switch (event.action) {
-      'requested' => l.timelineRequested,
+      'requested' || 'responded' => l.timelineRequested,
       'transition' => l.timelineTransition,
       'auto_rejected' => l.timelineAutoRejected,
       'stage_changed' => l.timelineStageChanged,
@@ -310,6 +311,13 @@ class _InteractionContext extends ConsumerWidget {
                 ListingChatButton(
                   recipientId: listing.authorId,
                   listingId: listing.id,
+                ),
+              if (listing.kind == skillKind &&
+                  listing.status != ListingStatus.hidden &&
+                  meetingOf(interaction)?.scheduledAt != null)
+                AddToCalendar(
+                  listingId: listing.id,
+                  interactionId: interaction.id,
                 ),
               if (isParticipant && listing.kind != purchaseKind)
                 ParticipantCancel(item: interaction),

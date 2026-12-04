@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -29,6 +30,18 @@ from campus.modules.identity import User
 from campus.modules.university import City, ReferenceVersion
 
 
+class CalendarFeed(Base):
+    """The current subscription credential for an account."""
+
+    __tablename__ = "listing_calendar_feed"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    token_digest: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
+    generation: Mapped[UUID]
+
+
 class ListingStatus(StrEnum):
     DRAFT = "draft"
     COMPLETED = "completed"
@@ -41,6 +54,26 @@ class ListingStatus(StrEnum):
 
 # Listings of these kinds do not expire and have no archive deadline.
 PERMANENT_KINDS = frozenset({"publication", "skill", "event"})
+
+
+LOST_AND_FOUND_KIND = "lost_and_found"
+
+
+class LostAndFoundDirection(StrEnum):
+    LOST = "lost"
+    FOUND = "found"
+
+
+class LostAndFoundCategory(StrEnum):
+    ITEM = "item"
+    DOCUMENT = "document"
+
+
+class LostAndFoundDocument(StrEnum):
+    STUDENT_ID = "student_id"
+    ACCESS_CARD = "pass"
+    PASSPORT = "passport"
+    OTHER = "other"
 
 
 class SkillDirection(StrEnum):
@@ -348,6 +381,21 @@ class Listing(Entity):
         lazy="joined", uselist=False, cascade="all, delete-orphan"
     )
 
+    lost_and_found: Mapped[LostAndFound | None] = relationship(
+        lazy="joined", uselist=False, cascade="all, delete-orphan"
+    )
+
+    @property
+    def lost_and_found_details(self) -> LostAndFound | None:
+        if "lost_and_found" in inspect(self).unloaded:
+            return None
+        return self.lost_and_found
+
+    @property
+    def is_document_notice(self) -> bool:
+        details = self.lost_and_found_details
+        return details is not None and details.category == LostAndFoundCategory.DOCUMENT
+
     @property
     def direction(self) -> str | None:
         """Direction of a skill listing; ``None`` for every other kind."""
@@ -371,6 +419,8 @@ class Listing(Entity):
 
     def clear_service_details(self) -> None:
         self.help_location = None
+        if self.lost_and_found is not None:
+            self.lost_and_found.place = None
         if self.skill is not None:
             self.skill.tags = []
             self.skill.preferred_format = SkillFormat.ANY
@@ -446,14 +496,39 @@ class Item(Base):
     loan_days: Mapped[int | None]
 
 
+class LostAndFound(Base):
+    """Details of a lost or found item or document."""
+
+    __tablename__ = "listing_lost_and_found"
+    __table_args__ = (
+        CheckConstraint("direction IN ('lost', 'found')", name="direction"),
+        CheckConstraint(
+            "(category = 'item' AND document_type IS NULL) OR "
+            "(category = 'document' AND document_type IS NOT NULL AND "
+            "document_type IN ('student_id', 'pass', 'passport', 'other'))",
+            name="category_document_type",
+        ),
+    )
+
+    listing_id: Mapped[UUID] = mapped_column(
+        ForeignKey("listing.id", ondelete="CASCADE"), primary_key=True
+    )
+    direction: Mapped[str] = mapped_column(String(8))
+    category: Mapped[str] = mapped_column(String(8))
+    document_type: Mapped[str | None] = mapped_column(String(16))
+    # Archive cleanup removes the free-text place along with the description.
+    place: Mapped[str | None] = mapped_column(Text)
+    occurred_on: Mapped[date]
+
+
 class Interaction(Entity):
     """Participation in a listing; slot 1 is exclusive for single items.
 
     Capacity scenarios can allocate multiple slots; unlimited scenarios
     use NULL, which PostgreSQL excludes from uniqueness comparisons.
-    Help-request applications use NULL slots, and the one selected as the
-    executor carries ``executor``: only one accepted executor is allowed
-    per listing, while the other applications stay pending as a reserve.
+    Help and lost-and-found applications use NULL slots. The selected one
+    carries ``executor``. Only one can be accepted per listing while the other
+    applications stay pending as a reserve.
     An exchange offer is an interaction with a NULL slot and a description
     of the item the participant offers, so several offers coexist.
     """
@@ -521,7 +596,7 @@ class Interaction(Entity):
         return f"{self.participant.first_name} {self.participant.last_name}"
 
     status: Mapped[str] = mapped_column(String(16), default=InteractionStatus.PENDING)
-    # The selected executor of a help request; other applications stay pending.
+    # Selected help or lost-and-found response; other applications stay pending.
     executor: Mapped[bool] = mapped_column(default=False)
 
     stage: Mapped[str | None] = mapped_column(String(32))
@@ -536,6 +611,7 @@ class Interaction(Entity):
     return_due_at: Mapped[datetime | None]
     # What a participant offers in exchange; NULL for other scenarios.
     offer_description: Mapped[str | None] = mapped_column(Text)
+    claim_description: Mapped[str | None] = mapped_column(Text)
     # A purchase share: the number of units this participant took.
     units: Mapped[int | None]
     # Set while the participant asks to leave a fixed purchase.

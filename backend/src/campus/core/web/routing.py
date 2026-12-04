@@ -308,6 +308,7 @@ class ApiRoute(APIRoute):
     """API endpoint: client checks, idempotency and the request transaction."""
 
     stores_mutation_response = True
+    requires_client_headers = True
 
     def __init__(
         self,
@@ -321,9 +322,12 @@ class ApiRoute(APIRoute):
     ) -> None:
         upper = {method.upper() for method in methods or ("GET",)}
         self.mutating = bool(upper & MUTATING_METHODS)
-        own = [Depends(_client_headers)]
+        own = [Depends(_client_headers)] if self.requires_client_headers else []
         if self.mutating:
             own.append(Depends(self.idempotency_header))
+        errors = dict(_ERROR_RESPONSES)
+        if not self.requires_client_headers:
+            errors.pop(426)
         super().__init__(
             path,
             _with_replay(endpoint)
@@ -331,11 +335,15 @@ class ApiRoute(APIRoute):
             else endpoint,
             methods=methods,
             dependencies=[*own, *(dependencies or [])],
-            responses={**_ERROR_RESPONSES, **(responses or {})},
+            responses={**errors, **(responses or {})},
             **kwargs,
         )
 
     idempotency_header = staticmethod(_idempotency_header)
+
+    def check_client(self, request: Request, settings: Settings) -> None:
+        if self.requires_client_headers:
+            check_client_version(request, settings)
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         """Wrap FastAPI's handler with the checks and the transaction."""
@@ -345,7 +353,7 @@ class ApiRoute(APIRoute):
 
         async def route_handler(request: Request) -> Response:
             settings: Settings = request.app.state.settings
-            check_client_version(request, settings)
+            self.check_client(request, settings)
             # OpenAPI uses the handler name when no explicit ID is set.
             # Included routers can retain their own default unique ID.
             operation = self.operation_id or self.name

@@ -51,6 +51,11 @@ class SettingsScreen extends ConsumerWidget {
               path: AppRoutes.settingsLanguage,
               accent: true,
             ),
+            _SettingsLink(
+              title: l10n.keyboardHelpTitle,
+              icon: Icons.keyboard_outlined,
+              path: AppRoutes.keyboardHelp,
+            ),
             if (signedIn) ...[
               _SettingsLink(
                 title: l10n.notificationsTitle,
@@ -102,6 +107,11 @@ class SettingsScreen extends ConsumerWidget {
                 icon: Icons.description_outlined,
                 path: AppRoutes.consents,
                 accent: true,
+              ),
+              _SettingsLink(
+                title: l10n.calendarSubscriptionTitle,
+                icon: Icons.calendar_month_outlined,
+                path: AppRoutes.calendarSubscription,
               ),
               _SettingsLink(
                 title: l10n.dataExportTitle,

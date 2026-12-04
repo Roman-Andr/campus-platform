@@ -9,7 +9,13 @@ export 'qr_action.dart';
 /// It mirrors the server rule: events and publications use
 /// other workflows, and a loan has its own handover and return actions
 /// (ТЗ п. 5.1.1, модуль 5, пункт 1).
-const qrCompletionKinds = {'giveaway', 'exchange', 'skill', 'help'};
+const qrCompletionKinds = {
+  'giveaway',
+  'exchange',
+  'skill',
+  'help',
+  'lost_and_found',
+};
 
 /// How an accepted interaction looks to the QR confirmation of [action], or
 /// why it is not available.

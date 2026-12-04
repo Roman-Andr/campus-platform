@@ -5970,4 +5970,145 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get listingPanePrompt =>
+      'Выберите объявление, чтобы посмотреть подробности';
+
+  @override
+  String get chatPanePrompt => 'Выберите чат, чтобы посмотреть сообщения';
+
+  @override
+  String get keyboardHelpTitle => 'Горячие клавиши';
+
+  @override
+  String get keyboardMove => 'Перевести фокус вперёд или назад';
+
+  @override
+  String get keyboardActivate => 'Активировать элемент в фокусе';
+
+  @override
+  String get keyboardActivateKeys => 'Enter или пробел';
+
+  @override
+  String get keyboardDismiss => 'Закрыть диалог или панель';
+
+  @override
+  String get keyboardSearch => 'Поиск в ленте, каталоге или чатах';
+
+  @override
+  String get keyboardCreateKeys => 'Ctrl+Alt+N';
+
+  @override
+  String get listingKindLostAndFound => 'Бюро находок';
+
+  @override
+  String get lostFoundLost => 'Я потерял';
+
+  @override
+  String get lostFoundFound => 'Я нашёл';
+
+  @override
+  String get lostFoundItem => 'Вещь';
+
+  @override
+  String get lostFoundDocument => 'Документ';
+
+  @override
+  String get lostFoundDocumentType => 'Вид документа';
+
+  @override
+  String get lostFoundStudentId => 'Студенческий билет';
+
+  @override
+  String get lostFoundPass => 'Пропуск';
+
+  @override
+  String get lostFoundPassport => 'Паспорт';
+
+  @override
+  String get lostFoundOtherDocument => 'Другой документ';
+
+  @override
+  String get lostFoundPlace => 'Место';
+
+  @override
+  String get lostFoundDate => 'Дата потери или находки';
+
+  @override
+  String get lostFoundPhotosForbidden =>
+      'В объявлении о документе видны его вид и место. Фотографии запрещены.';
+
+  @override
+  String get lostFoundClaim => 'Это моё';
+
+  @override
+  String get lostFoundReport => 'Я нашёл';
+
+  @override
+  String get lostFoundClaimDescription => 'Опишите, что вы потеряли';
+
+  @override
+  String get lostFoundClaimPrivacy =>
+      'Описание увидите только вы и автор объявления.';
+
+  @override
+  String get lostFoundResponses => 'Отклики';
+
+  @override
+  String get lostFoundNoResponses => 'Откликов пока нет';
+
+  @override
+  String get lostFoundSelectOwner => 'Выбрать владельца';
+
+  @override
+  String get lostFoundAcceptFinder => 'Принять отклик';
+
+  @override
+  String get lostFoundSelected => 'Отклик выбран';
+
+  @override
+  String get lostFoundReserve => 'В резерве';
+
+  @override
+  String get lostFoundReject => 'Отклонить';
+
+  @override
+  String get lostFoundConflict =>
+      'Объявление или отклик изменились. Обновите и попробуйте ещё раз.';
+
+  @override
+  String get calendarSubscriptionTitle => 'Подписка на календарь';
+
+  @override
+  String get calendarSubscriptionHelp =>
+      'Добавьте ссылку в свой календарь, чтобы получать изменения расписания и отмены. Любой, у кого есть ссылка, может увидеть ваше расписание. Перевыпуск отключает прежнюю ссылку.';
+
+  @override
+  String get calendarSubscriptionActive => 'Подписка включена';
+
+  @override
+  String get calendarSubscriptionDisabled => 'Подписка отключена';
+
+  @override
+  String get calendarLinkUnavailable =>
+      'Перевыпустите ссылку, чтобы она была доступна на этом устройстве.';
+
+  @override
+  String get calendarCreateLink => 'Создать ссылку';
+
+  @override
+  String get calendarReplaceLink => 'Перевыпустить ссылку';
+
+  @override
+  String get calendarCopyLink => 'Копировать ссылку';
+
+  @override
+  String get calendarDisableLink => 'Отключить подписку';
+
+  @override
+  String get calendarLinkCopied => 'Ссылка на календарь скопирована';
+
+  @override
+  String get calendarAdd => 'Добавить в календарь';
 }
