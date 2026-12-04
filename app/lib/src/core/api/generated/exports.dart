@@ -574,6 +574,7 @@ export 'sessions/models/session_output.dart';
 export 'sessions/sessions_client.dart';
 export 'skill_matches/models/page_skill_match_output.dart';
 export 'skill_matches/models/skill_match_output.dart';
+export 'skill_matches/models/skill_match_tag_output.dart';
 export 'skill_matches/skill_matches_client.dart';
 export 'skills/models/skill_tag_list.dart';
 export 'skills/models/skill_tag_output.dart';

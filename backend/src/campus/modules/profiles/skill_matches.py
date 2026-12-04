@@ -6,11 +6,12 @@ from uuid import UUID
 
 from fastapi import Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import ColumnElement, and_, func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import ColumnElement, and_, func, literal, select
+from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Bundle, aliased
+from sqlalchemy.orm import Bundle
+from sqlalchemy.sql.selectable import Subquery
 
 from campus.core.config import Locale, Settings
 from campus.core.sealing import Keyring, SealedValueUnreadableError
@@ -28,6 +29,7 @@ from campus.core.web import (
 )
 from campus.core.web.pagination import INVALID_CURSOR, cursor_key
 from campus.core.web.problems import NOT_FOUND
+from campus.modules.ai import embedding_model, service_embeddings_available
 from campus.modules.files import profile_photos
 from campus.modules.identity import (
     HiddenSkillMatch,
@@ -38,8 +40,10 @@ from campus.modules.identity import (
     User,
     UserSkill,
     active_account_block_exists,
+    ai_provider_allowed,
     contact_block_exists,
 )
+from campus.modules.profiles.skill_embeddings import SkillEmbedding, current_embedding
 from campus.modules.university import AccountType
 
 router = api_router(
@@ -49,15 +53,23 @@ router = api_router(
 )
 
 
+class SkillMatchTagOutput(SkillTagOutput):
+    viewer_tag_name: str | None = Field(
+        default=None,
+        description="The localized name of the viewer's corresponding tag for a "
+        "semantic match. Null for an exact match.",
+    )
+
+
 class SkillMatchOutput(BaseModel):
     id: UUID
     first_name: str
     last_name: str
     avatar_url: str | None = Field(description="Signed link to the profile preview.")
-    can: list[SkillTagOutput] = Field(
+    can: list[SkillMatchTagOutput] = Field(
         description="Skills the suggested member can teach and the viewer wants."
     )
-    wants: list[SkillTagOutput] = Field(
+    wants: list[SkillMatchTagOutput] = Field(
         description="Skills the suggested member wants and the viewer can teach."
     )
 
@@ -66,8 +78,8 @@ class _MatchRow(BaseModel):
     id: UUID
     first_name: str
     last_name: str
-    can_ids: list[UUID]
-    wants_ids: list[UUID]
+    can_tags: dict[UUID, UUID]
+    wants_tags: dict[UUID, UUID]
 
 
 def _visible(viewer: User) -> ColumnElement[bool]:
@@ -95,26 +107,81 @@ async def _viewer(session: AsyncSession, user_id: UUID) -> User | None:
     return user
 
 
+def _matching_tags(viewer_id: UUID, model: str, min_similarity: float) -> Subquery:
+    mine = (
+        select(UserSkill.kind, UserSkill.tag_id)
+        .where(UserSkill.user_id == viewer_id)
+        .cte()
+    )
+    exact = select(
+        mine.c.kind,
+        mine.c.tag_id.label("viewer_tag_id"),
+        mine.c.tag_id.label("candidate_tag_id"),
+        literal(-1.0).label("distance"),
+    )
+    if not model:
+        return exact.subquery()
+
+    valid = (
+        select(
+            SkillEmbedding.tag_id, SkillEmbedding.embedding, SkillEmbedding.dimensions
+        )
+        .join(SkillTag, current_embedding(model))
+        .cte()
+    )
+    source = valid.alias()
+    distance = source.c.embedding.cosine_distance(valid.c.embedding)
+    similar = (
+        select(mine.c.kind, source.c.tag_id, valid.c.tag_id, distance)
+        .join(source, source.c.tag_id == mine.c.tag_id)
+        .join(valid, valid.c.dimensions == source.c.dimensions)
+        .where(
+            source.c.tag_id != valid.c.tag_id,
+            distance <= 1 - min_similarity,
+        )
+    )
+    edges = exact.union_all(similar).subquery()
+    # One score contribution per candidate tag and direction, as in exact
+    # matching. Prefer an exact tag, then the closest viewer tag.
+    return (
+        select(edges.c.kind, edges.c.viewer_tag_id, edges.c.candidate_tag_id)
+        .ext(distinct_on(edges.c.kind, edges.c.candidate_tag_id))
+        .order_by(
+            edges.c.kind,
+            edges.c.candidate_tag_id,
+            edges.c.distance,
+            edges.c.viewer_tag_id,
+        )
+        .subquery()
+    )
+
+
 async def _ranked_matches(
     session: AsyncSession, viewer: User, page: PageParams, settings: Settings
 ) -> Page[_MatchRow]:
-    mine = aliased(UserSkill)
+    model = embedding_model(settings)
+    if model and not (
+        await ai_provider_allowed(session, viewer.id)
+        and await service_embeddings_available(session, settings)
+    ):
+        model = ""
+    matching = _matching_tags(viewer.id, model, settings.skill_match_min_similarity)
     can = UserSkill.kind == SkillKind.CAN
     wants = UserSkill.kind == SkillKind.WANTS
     score = func.count()
+    tag_pairs = func.jsonb_object_agg(UserSkill.tag_id, matching.c.viewer_tag_id)
     matches = (
         select(
             UserSkill.user_id,
             score.label("score"),
-            func.array_agg(UserSkill.tag_id).filter(can).label("can_ids"),
-            func.array_agg(UserSkill.tag_id).filter(wants).label("wants_ids"),
+            tag_pairs.filter(can).label("can_tags"),
+            tag_pairs.filter(wants).label("wants_tags"),
         )
         .join(
-            mine,
+            matching,
             and_(
-                mine.tag_id == UserSkill.tag_id,
-                mine.user_id == viewer.id,
-                mine.kind != UserSkill.kind,
+                matching.c.candidate_tag_id == UserSkill.tag_id,
+                matching.c.kind != UserSkill.kind,
             ),
         )
         .where(UserSkill.user_id != viewer.id)
@@ -145,8 +212,8 @@ async def _ranked_matches(
         User.id,
         User.first_name,
         User.last_name,
-        matches.c.can_ids,
-        matches.c.wants_ids,
+        matches.c.can_tags,
+        matches.c.wants_tags,
     )
     query = (
         select(summary)
@@ -182,7 +249,13 @@ async def _ranked_matches(
 async def _matched_tags(
     session: AsyncSession, rows: list[_MatchRow], locale: Locale
 ) -> dict[UUID, SkillTagOutput]:
-    ids = {tag for row in rows for tag in (*row.can_ids, *row.wants_ids)}
+    ids = {
+        tag_id
+        for row in rows
+        for pairs in (row.can_tags, row.wants_tags)
+        for pair in pairs.items()
+        for tag_id in pair
+    }
     if not ids:
         return {}
     tags = await session.scalars(
@@ -194,6 +267,25 @@ async def _matched_tags(
         tag.id: SkillTagOutput(id=tag.id, code=tag.code, name=tag.name_in(locale))
         for tag in tags
     }
+
+
+def _tag_matches(
+    tags: dict[UUID, SkillTagOutput], pairs: dict[UUID, UUID]
+) -> list[SkillMatchTagOutput]:
+    return [
+        SkillMatchTagOutput(
+            id=tag_id,
+            code=tag.code,
+            name=tag.name,
+            viewer_tag_name=(
+                tags[pairs[tag_id]].name
+                if pairs[tag_id] != tag_id and pairs[tag_id] in tags
+                else None
+            ),
+        )
+        for tag_id, tag in tags.items()
+        if tag_id in pairs
+    ]
 
 
 @router.get("", responses={400: {"model": Problem}})
@@ -232,8 +324,8 @@ async def list_skill_matches(  # noqa: PLR0913 - request, actor and pagination
                 first_name=row.first_name,
                 last_name=row.last_name,
                 avatar_url=photos[row.id].preview_url if row.id in photos else None,
-                can=[tag for tag_id, tag in tags.items() if tag_id in row.can_ids],
-                wants=[tag for tag_id, tag in tags.items() if tag_id in row.wants_ids],
+                can=_tag_matches(tags, row.can_tags),
+                wants=_tag_matches(tags, row.wants_tags),
             )
             for row in result.items
         ],

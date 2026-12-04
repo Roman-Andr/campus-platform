@@ -134,8 +134,15 @@ class _SkillMatchCardState extends State<_SkillMatchCard> {
     final l10n = context.l10n;
     final match = widget.match;
     final name = '${match.firstName} ${match.lastName}'.trim();
-    final can = match.can.map((tag) => tag.name).join(', ');
-    final wants = match.wants.map((tag) => tag.name).join(', ');
+    String skillLabel(SkillMatchTagOutput tag) {
+      final viewerTagName = tag.viewerTagName;
+      return viewerTagName == null
+          ? tag.name
+          : l10n.skillMatchesSimilar(tag.name, viewerTagName);
+    }
+
+    final can = match.can.map(skillLabel).join(', ');
+    final wants = match.wants.map(skillLabel).join(', ');
     final avatar = match.avatarUrl;
     return Card(
       child: Column(
