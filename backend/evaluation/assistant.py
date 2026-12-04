@@ -206,6 +206,8 @@ class FixtureTools:
                 return self.listings.get(args["listing_id"])
             case "get_public_profile":
                 return self.profiles.get(args["user_id"])
+            case "list_skill_matches":
+                return {"items": [], "next_page": None}
             case "my_listings":
                 return {
                     "items": [self.listings[key] for key in self.suite.own_listings]
@@ -351,6 +353,7 @@ READ_NAMES = frozenset(
         "listing_feed",
         "get_listing",
         "get_public_profile",
+        "list_skill_matches",
         "my_reservations",
         "my_listings",
         "my_waitlist",

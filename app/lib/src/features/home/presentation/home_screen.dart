@@ -23,6 +23,8 @@ import '../../listings/presentation/components/discovery_pagination.dart';
 import '../../listings/presentation/my_screens.dart';
 import '../../notifications/presentation/notifications_button.dart';
 import '../../profile/application/my_profile.dart';
+import '../../skill_matches/application/skill_matches.dart';
+import '../../skill_matches/presentation/skill_matches_screen.dart';
 import 'discovery_filters.dart';
 import 'discovery_tiles.dart';
 
@@ -229,6 +231,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
+            if (home && kind == null) {
+              ref.invalidate(skillMatchesProvider(true));
+            }
             try {
               if (kind != null) {
                 ref.invalidate(myProfileProvider);
@@ -380,6 +385,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   thingsPreview: thingsPreview,
                 ),
               ],
+              if (home && kind == null) const SkillMatchesPreview(),
               const SizedBox(height: CampusSpace.sm),
               if (home && feed != null)
                 Padding(

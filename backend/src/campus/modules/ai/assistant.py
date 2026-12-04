@@ -126,6 +126,8 @@ INSTRUCTIONS = (
     "filters such as area when the user asks for that restriction. "
     "'In Campus' or 'в кампусе' means the platform, so leave area unset. "
     "Use my_reservations for the user's bookings, sign-ups and applications. "
+    "Use list_skill_matches for reciprocal profile skills. Dismissing a skill "
+    "suggestion is available only in the app. "
     "Use list_booking_resources and get_resource_slots for rooms, shared "
     "equipment such as washing machines, and explicit resource or slot requests. "
     "Resource slot times are already local to the resource, with an offset. "

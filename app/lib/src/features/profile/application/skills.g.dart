@@ -39,7 +39,7 @@ final class MySkillsProvider
   MySkills create() => MySkills();
 }
 
-String _$mySkillsHash() => r'82dbdce0db1f22f0f8c53eda9fa003357db47283';
+String _$mySkillsHash() => r'1bfe1e0ca11965b0d89e68331ce0a176c3f37a32';
 
 /// Skills of the signed-in user's profile: "can" and "wants to learn",
 /// tags of the common reference (ТЗ п. 5.1.1, модуль 2, п. 1).

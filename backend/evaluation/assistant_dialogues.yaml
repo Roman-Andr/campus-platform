@@ -78,6 +78,10 @@ dialogues:
     turns:
       - prompt: "Покажи публичный профиль 20000000-0000-4000-8000-000000000001."
         calls: [{tool: get_public_profile, args: {user_id: *profile}}]
+      - prompt: "Есть ли у меня подходящие пары для обмена навыками?"
+        calls: [{tool: list_skill_matches}]
+        answer_matches: 'нет|не (наш[её]л|нашлось|найдено|вижу)'
+        sample_answer: "Подходящих пар для обмена навыками пока нет."
   - id: my-listings
     turns:
       - prompt: "Что я выставил в кампусе? Покажи мои объявления."

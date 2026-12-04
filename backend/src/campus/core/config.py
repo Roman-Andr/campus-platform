@@ -249,6 +249,10 @@ class Settings(BaseSettings):
     )
     page_size_default: int = Field(default=20, ge=1)
     page_size_max: int = Field(default=100, ge=1)
+    skill_match_preview_size: int = Field(default=3, ge=1)
+    skill_match_min_matches: int = Field(
+        default=2, ge=2, description="Total matching tags across both directions."
+    )
     cursor_secret_key: SecretStr | None = Field(
         default=None,
         min_length=32,
