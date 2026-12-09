@@ -5,7 +5,7 @@
 #figure(
   caption: [Применение генеративных моделей],
   table(
-    columns: (3.6cm, 1fr, 1fr),
+    columns: (5.2cm, 1fr, 1fr),
     align: (left + horizon, left + horizon, left + horizon),
     table.header([*Модель и источник*], [*Цели применения*], [*Способ применения*]),
 
@@ -14,6 +14,10 @@
     [Агент получает задачу с критериями приёмки из GitHub Issues и работает в отдельной ветке; результат проходит автоматические тесты в CI и обзор автором перед слиянием],
 
     [Codex (OpenAI), \ https://openai.com/codex],
+    [Реализация отдельных задач и обзор кода],
+    [Тот же порядок: отдельная ветка, CI, обзор и слияние автором],
+
+    [DeepSeek в среде DeepSeek Harness с терминальным интерфейсом dsh-TUI, \ https://github.com/deepseek-ai/deepseek-harness, \ https://github.com/ccch1mneyyy/dsh-TUI],
     [Реализация отдельных задач и обзор кода],
     [Тот же порядок: отдельная ветка, CI, обзор и слияние автором],
   ),
