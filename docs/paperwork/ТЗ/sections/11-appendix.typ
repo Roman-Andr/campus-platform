@@ -3,7 +3,7 @@
 
 = ПРИЛОЖЕНИЕ 1. АРХИТЕКТУРА СИСТЕМЫ
 
-#h(2em) Приложение содержит компонентную схему (#ref(<fig-components>, supplement: [рис.])), схемы развёртывания (#ref(<fig-deployment>, supplement: [рис.])) и демонстрационного стенда (#ref(<fig-demo-stand>, supplement: [рис.])), диаграммы состояний (#ref(<fig-st-interaction>, supplement: [рис.])--#ref(<fig-st-publication>, supplement: [рис.])). Названия состояний совпадают с п. 5.1.1, сроки -- значения по умолчанию из Приложения 4.
+#h(2em) Приложение содержит компонентную схему (#ref(<fig-components>, supplement: [рис.])), схему развёртывания (#ref(<fig-deployment>, supplement: [рис.])), диаграммы состояний (#ref(<fig-st-interaction>, supplement: [рис.])--#ref(<fig-st-publication>, supplement: [рис.])). Названия состояний совпадают с п. 5.1.1, сроки -- значения по умолчанию из Приложения 4.
 
 // ---------------------------------------------------------------- components
 #figure(
@@ -11,7 +11,7 @@
   caption: [Компонентная схема системы],
   scheme({
     diagram(
-      spacing: (4mm, 9mm),
+      spacing: (4mm, 12mm),
       node-stroke: 0.6pt,
       node-corner-radius: 3pt,
       node-inset: 4pt,
@@ -25,36 +25,34 @@
       node((4, 0), [Веб-панель\ (react-admin)], fill: c-client, width: 29mm, name: <admin>),
 
       ..wide(0, 4, 1, 4mm, [*Caddy* -- обратный прокси и TLS: HTTPS `/api` → API, WSS `/connection` → Centrifugo, домен хранилища → RustFS (подписанные ссылки)], <proxy>, fill: c-server),
-      edge(<flutter>, <proxy>, "-|>", [HTTPS, WSS], label-side: left),
+      edge(<flutter>, <proxy>, "-|>", [HTTPS, WSS], label-side: left, label-pos: 0.5, label-sep: 1pt),
       edge(<admin>, <proxy>, "-|>", [HTTPS], label-side: left),
 
-      ..wide(0, 1, 2, 24mm, [*API* (FastAPI, REST + OpenAPI)\ модули: аутентификация и пользователи, структура вуза, объявления и взаимодействия, QR и репутация, баллы, ресурсы, чат, публикации, модерация, уведомления, ИИ, администрирование; в одной транзакции -- состояние, журнал событий и outbox], <api>, fill: c-server),
-      ..wide(2, 3, 2, 24mm, [*Centrifugo*\ личный канал пользователя (уведомления, смена статусов) и канал чата (сообщения, прочтения, «печатает…», присутствие); токены подписки выдаёт API], <rt>, fill: c-server),
-      edge(<proxy>, <api>, "-|>", [`/api`], label-side: right),
-      edge(<proxy>, <rt>, "-|>", [`/connection`], label-side: left),
-      edge(<api>, <rt>, "-|>", [публикация], label-side: left),
+      node((0, 2), [*RustFS* (S3)\ фото, документы справочника], fill: c-data, width: 29mm, name: <s3>),
+      ..wide(1, 2, 2, 27mm, [*API* (FastAPI, REST + OpenAPI)\ модули: аутентификация и пользователи, структура вуза, объявления и взаимодействия, QR и репутация, баллы, ресурсы, чат, публикации, модерация, уведомления, ИИ, администрирование; в одной транзакции -- состояние, журнал событий и outbox], <api>, fill: c-server),
+      node((3, 2), [*ИИ-шлюз* (модуль API)\ псевдонимизация, квоты, вызов функций API в правах пользователя], fill: c-ai, width: 29mm, name: <ai>),
+      node((4, 2), [*Centrifugo*\ каналы пользователя и чатов, присутствие, «печатает…»; токены подписки выдаёт API], fill: c-server, width: 29mm, name: <rt>),
+      edge(<proxy>, <api>, "-|>", [`/api`], label-side: right, label-pos: 0.65),
+      edge(<proxy-r>, <rt>, "-|>", [`/connection`], label-side: left),
+      edge(<api>, <s3>, "-|>"),
+      edge(<api>, <ai>, "<|-|>"),
 
       node((0, 3), [*Планировщик*\ сроки из таблицы `deadline`, раз в минуту], fill: c-server, width: 29mm, name: <sched>),
-      ..wide(1, 2, 3, 10mm, [*Воркер* (Taskiq)\ читает outbox: уведомления, бейджи, рейтинг, индексация; задачи ИИ и обработки фото], <worker>, fill: c-server),
-      node((3, 3), [*ИИ-шлюз* (модуль API)\ псевдонимизация, квоты, вызов функций API в правах пользователя], fill: c-ai, width: 29mm, name: <ai>),
-      edge(<api>, <ai>, "<|-|>"),
-      edge(<worker>, <rt>, "-|>"),
-
-      node((0, 4), [*PostgreSQL* + pgvector\ данные, outbox, журнал, сроки, FTS, эмбеддинги], fill: c-data, width: 29mm, name: <pg>),
-      ..wide(1, 2, 4, 3mm, [*Redis* -- кэш, отозванные токены, лимиты, брокер задач], <redis>, fill: c-data),
-      node((3, 4), [*RustFS* (S3)\ фото, документы справочника], fill: c-data, width: 29mm, name: <s3>),
-      edge(<api>, <pg>, "-|>", bend: -20deg),
-      edge(<sched>, <pg>, "<|-|>"),
-      edge(<worker>, <pg>, "<|-|>", [outbox], label-side: right),
-      edge(<worker>, <redis>, "<|-|>"),
-      edge(<api>, <s3>, "-|>", bend: 40deg),
-
+      ..wide(1, 2, 3, 8mm, [*PostgreSQL* + pgvector\ данные, outbox, журнал, сроки, FTS, эмбеддинги], <pg>, fill: c-data),
+      node((3, 3), [*Воркер* (Taskiq)\ читает outbox: уведомления, бейджи, рейтинг, индексация; задачи ИИ и обработки фото], fill: c-server, width: 29mm, name: <worker>),
       node((4, 3), [*Внешние сервисы*\ почта, FCM, Telegram Bot API, провайдер языковой модели], fill: c-ext, width: 29mm, name: <ext>),
+      edge(<api>, <pg>, "-|>"),
+      edge(<sched>, <pg>, "<|-|>"),
+      edge(<worker>, <pg>, "<|-|>"),
+      edge(<worker>, <rt>, "-|>"),
+      edge(<worker>, <ext>, "-|>"),
       edge(<ai>, <ext>, "-|>"),
-      edge(<worker>, <ext>, "-|>", bend: 28deg),
+
+      node((3, 4), [*Redis* -- кэш, отозванные токены, лимиты, брокер задач], fill: c-data, width: 29mm, name: <redis>),
+      edge(<worker>, <redis>, "<|-|>"),
     )
   }) + v(1mm) + note[
-    Пунктирная рамка -- клиент студента на единой кодовой базе Flutter; Telegram Mini App -- веб-версия, открытая из Telegram-бота. Путь события: API в одной транзакции меняет состояние, пишет событие в журнал и запись в outbox → воркер читает outbox → уведомление (push через FCM, Telegram-бот, почта) и событие реального времени в канал Centrifugo. Обновления Telegram-бота API получает через прокси. Размещение контейнеров -- на #ref(<fig-deployment>, supplement: [рис.]).
+    Пунктирная рамка -- клиент студента на единой кодовой базе Flutter; Telegram Mini App -- веб-версия, открытая из Telegram-бота. API публикует события в каналы Centrifugo и обращается к RustFS по S3 API. Путь события: API в одной транзакции меняет состояние, пишет событие в журнал и запись в outbox в PostgreSQL → воркер читает outbox → уведомление (push через FCM, Telegram-бот, почта) и событие реального времени в канал Centrifugo. Обновления Telegram-бота API получает через прокси. Размещение контейнеров -- на #ref(<fig-deployment>, supplement: [рис.]).
   ],
 ) <fig-components>
 
@@ -75,7 +73,7 @@
       node((3, 0), [*GitHub Actions*\ сборка образов, развёртывание по тегу], fill: c-ext, width: 29mm, name: <ci>),
 
       ..wide(0, 3, 1, 7mm, [*caddy* -- порты наружу: 443/TCP (HTTPS, WSS), 443/UDP (HTTP/3), 80/TCP (только перенаправление на HTTPS); TLS-сертификаты ACME. Сеть `edge`], <caddy>, fill: c-server),
-      edge(<users>, <caddy>, "-|>", [HTTPS, WSS :443], label-side: right),
+      edge(<users>, <caddy>, "-|>", [HTTPS,\ WSS], label-side: left, label-pos: 0.55),
       edge(<uptime>, <caddy>, "-|>"),
       edge(<ci>, <caddy>, "..|>"),
 
@@ -88,8 +86,8 @@
       node((1, 2), [*centrifugo* :8000\ WebSocket и запасные транспорты. Сеть `edge`], fill: c-server, width: 29mm, name: <rt>),
       node((2, 2), [*rustfs* :9000\ S3 API, том `rustfs-data`. Сеть `edge`], fill: c-data, width: 29mm, name: <s3>),
       node((3, 2), [*glitchtip*\ сбор ошибок; общие `postgres` и `redis`], fill: c-server, width: 29mm, name: <gt>),
-      edge(<caddy>, <api>, "-|>", [`/api/*`], label-side: right),
-      edge(<caddy>, <rt>, "-|>", [`/connection/*`], label-side: left),
+      edge(<caddy>, <api>, "-|>", [`/api/*`], label-side: right, label-pos: 0.75),
+      edge(<caddy>, <rt>, "-|>", [`/connection/*`], label-side: left, label-pos: 0.3),
       edge(<caddy>, <s3>, "-|>"),
       edge(<caddy>, <gt>, "-|>"),
       edge(<api>, <rt>, "-|>"),
@@ -106,37 +104,13 @@
       node((4, 5), [*Внешнее хранилище копий* (S3), шифрование], fill: c-ext, width: 29mm, name: <backup>),
       edge(<procs>, <ext>, "-|>", bend: 12deg, [HTTPS, SMTP с TLS], label-side: left, label-pos: 0.6),
       edge(<pg>, <backup>, "-|>", [WAL-G], label-side: right),
-      edge(<s3>, <backup>, "-|>", bend: 30deg, [ежедневная\ синхронизация], label-side: left, label-pos: 0.35),
+      edge(<s3>, <backup>, "-|>", bend: 30deg, [ежедневная\ синхронизация], label-side: left, label-pos: 0.55),
     )
   }) + v(1mm) + note[
-    Пунктирная рамка -- VPS в РФ (пилотная и промышленная эксплуатация; демонстрационный стенд -- на рисунке «Схема демонстрационного стенда»), все контейнеры под управлением Docker Compose; наружу открыт только `caddy`. Точечная рамка -- процессы сервера из одного образа, подключённые к обеим внутренним сетям: `edge` (сервисы за прокси) и `data` (базы данных, недоступны из `edge`); `glitchtip` подключён к обеим сетям. Внутренние порты наружу не публикуются. Prometheus и Grafana разворачиваются только на стенде испытаний.
+    Пунктирная рамка -- VPS (демонстрационный стенд; для пилотной и промышленной эксплуатации -- в РФ), все контейнеры под управлением Docker Compose; наружу открыт только `caddy`. Точечная рамка -- процессы сервера из одного образа, подключённые к обеим внутренним сетям: `edge` (сервисы за прокси) и `data` (базы данных, недоступны из `edge`); `glitchtip` подключён к обеим сетям. Внутренние порты наружу не публикуются. Prometheus и Grafana разворачиваются только на стенде испытаний.
   ],
 ) <fig-deployment>
 
-// ---------------------------------------------------------------- demo stand
-#figure(
-  kind: image,
-  caption: [Схема демонстрационного стенда],
-  scheme({
-    diagram(
-      spacing: (14mm, 9mm),
-      node-stroke: 0.6pt,
-      node-corner-radius: 2pt,
-      node-inset: 4pt,
-      edge-stroke: 0.6pt,
-
-      node((0, 0), [*Клиенты*\ Android, веб и Mini App, десктоп, веб-панель], fill: c-client, width: 44mm, name: <d-users>),
-      node((0, 1), [*Граничный узел* (VPS)\ nginx: TLS, перенаправление HTTP на HTTPS, автоматическое продление сертификатов], fill: c-ext, width: 44mm, name: <d-edge>),
-      node((0, 2), [*Хост стенда* (компьютер разработчика)\ входящих портов нет; сервисы -- пользовательские юниты systemd], fill: c-server, width: 44mm, name: <d-host>),
-      node((1, 2), [*Docker Compose*: caddy, api, worker, scheduler, centrifugo, postgres, redis, rustfs -- состав и сети как на рисунке «Схема развёртывания»; только тестовые данные], fill: c-server, width: 50mm, name: <d-compose>),
-      edge(<d-users>, <d-edge>, "-|>", [HTTPS, WSS :443], label-side: left),
-      edge(<d-edge>, <d-host>, "<|-|>", [обратный SSH-туннель,\ открыт хостом стенда], label-side: left),
-      edge(<d-host>, <d-compose>, "-|>"),
-    )
-  }) + v(1mm) + note[
-    Туннель открывает хост стенда исходящим SSH-соединением; туннельный пользователь граничного узла может только переадресовывать разрешённые порты. Развёртывание -- по тегу версии: хост стенда сам забирает новый тег из репозитория (схема «pull»). Пилотная и промышленная эксплуатация -- по рисунку «Схема развёртывания» на VPS в РФ.
-  ],
-) <fig-demo-stand>
 
 // ---------------------------------------------------------------- states
 #let sd(body, spacing: (14mm, 20mm)) = scheme(diagram(spacing: spacing, edge-stroke: 0.6pt, node-inset: 4pt, label-size: 8pt, ..body))
@@ -152,7 +126,7 @@
     st((2, 2), [«отменено»], <cancelled>, final: true),
     st((3, 2), [«завершено»], <completed>, final: true),
     st((4.5, 1), [«не состоялось»], <noshow>, final: true),
-    tr(<s0>, <pending>, [отклик, бронь,\ предложение], label-side: left),
+    tr(<s0>, <pending>, [отклик, бронь,\ предложение], label-side: right),
     tr(<s0>, <accepted>, bend: 40deg, [запись на мероприятие, в поездку или закупку --\ принимается сразу; место из очереди], label-side: left),
     tr(<pending>, <accepted>, [автор принимает\ или выбирает], label-side: left),
     tr(<pending>, <rejected>, [автор отклонил,\ выбрал другого\ или закрыл\ объявление;\ объявление\ истекло; нет\ ответа 24 ч\ (вещи, навык)], label-side: right),
@@ -179,13 +153,13 @@
       tr(<s0>, <acc>, [бронь\ принята], label-side: left),
       tr(<acc>, <issued>, [QR-код с действием\ «выдача»], label-side: left),
       tr(<issued>, <done>, [QR-код\ «возврат»], label-side: left),
-      tr(<acc>, <done>, [QR-код «возврат» раньше выдачи --\ пометка «выдача подтверждена возвратом»], label-side: right, label-pos: 0.55),
+      tr(<acc>, <done>, [QR-код «возврат»\ раньше выдачи --\ пометка «выдача\ подтверждена\ возвратом»], label-side: right, label-pos: 0.6),
       tr(<acc>, <cancel>, [до выдачи --\ общее правило], label-side: right),
       tr(<issued>, <ns>, [«не возвращено» -- владелец, не ранее\ 3 дней после срока; заёмщику неявка], label-side: left),
     ))
     v(3mm)
     note[*б) Совместная закупка*]
-    sd((
+    sd(spacing: (22mm, 20mm), (
       start((0, 0), <s0>),
       st((1, 0), [этап «сбор»], <collect>),
       st((2, 0), [этап «состав\ зафиксирован»], <fixed>),
@@ -193,26 +167,26 @@
       st((4, 0), [«завершено»], <done>, final: true),
       st((1.5, 1.4), [«отменено»], <cancel>, final: true),
       tr(<s0>, <collect>, [запись\ с долей], label-side: left),
-      tr(<collect>, <fixed>, [дедлайн сбора,\ минимум набран], label-side: left),
-      tr(<fixed>, <paid>, [организатор\ подтвердил оплату], label-side: left),
-      tr(<paid>, <done>, [QR-код при\ выдаче доли], label-side: left),
+      tr(<collect>, <fixed>, [дедлайн,\ минимум\ набран], label-side: left),
+      tr(<fixed>, <paid>, [организатор\ подтвердил\ оплату], label-side: left),
+      tr(<paid>, <done>, [QR-код\ при выдаче\ доли], label-side: left),
       tr(<collect>, <cancel>, [выход участника;\ недобор минимума], label-side: right),
       tr(<fixed>, <cancel>, [выход с согласия организатора;\ выход в течение 24 ч после\ изменения цены], label-side: left),
     ))
     v(3mm)
     note[*в) Отметка оплаты доли в закупке*]
-    sd((
+    sd(spacing: (14mm, 6mm), (
       start((0, 0), <s0>),
       st((1, 0), [«я оплатил»\ (отметка участника)], <claimed>),
-      st((2.4, 0), [«подтверждено»], <confirmed>, final: true),
-      st((2.4, 1), [«отклонено»], <rejected>, final: true),
-      st((1, 1), [спор], <disputed>),
+      st((2.7, 0), [спор], <disputed>),
+      st((3.9, -0.9), [«подтверждено»], <confirmed>, final: true),
+      st((3.9, 0.9), [«отклонено»], <rejected>, final: true),
       tr(<s0>, <claimed>, [участник\ отметил], label-side: left),
-      tr(<claimed>, <confirmed>, [организатор\ подтвердил], label-side: left),
-      tr(<claimed>, <rejected>, [организатор\ отклонил], label-side: left),
-      tr(<claimed>, <disputed>, [нет ответа 24 ч,\ участник открыл спор], label-side: right),
-      tr(<disputed>, <confirmed>, [модератор], label-side: left, label-pos: 0.3),
-      tr(<disputed>, <rejected>, [модератор], label-side: right),
+      tr(<claimed>, <confirmed>, bend: 20deg, [организатор подтвердил], label-side: left),
+      tr(<claimed>, <rejected>, bend: -20deg, [организатор отклонил], label-side: right),
+      tr(<claimed>, <disputed>, [нет ответа\ 24 ч, участник\ открыл спор], label-side: left),
+      tr(<disputed>, <confirmed>, [модератор], label-side: right),
+      tr(<disputed>, <rejected>, [модератор], label-side: left),
     ))
   }) + v(1mm) + note[
     Время и место выдачи задаёт организатор при начале оплаты. Подтверждённая отметка оплаты переводит долю на этап «оплачено». Отменить выданную вещь «одолжу» участник не может. Остальные сценарии этапов не имеют.
@@ -222,29 +196,29 @@
 #figure(
   kind: image,
   caption: [Диаграмма состояний объявления],
-  sd(spacing: (16mm, 18mm), (
-    start((0, 0), <s0>),
-    st((1, 0), [черновик], <draft>),
-    st((2, 0), [активно], <active>),
-    st((4, 0), [занято], <busy>),
-    st((2, 1.5), [отменено], <cancelled>),
-    st((3.3, 1.5), [истекло], <expired>),
-    st((4.6, 1.5), [завершено], <completed>),
-    node(enclose: (<active>, <busy>, <cancelled>, <expired>, <completed>), stroke: dashed, fill: none, inset: 6pt, snap: false, name: <closed>),
-    st((2.8, 2.7), [скрыто], <hidden>, final: true),
+  sd(spacing: (14mm, 14mm), (
+    start((0, 1), <s0>),
+    st((1, 1), [черновик], <draft>),
+    st((2.5, 1), [активно], <active>),
+    st((5, 1), [занято], <busy>),
+    st((3.75, 0), [отменено], <cancelled>),
+    st((3.75, 2.4), [истекло], <expired>),
+    st((7, 1), [завершено], <completed>),
+    node(enclose: (<active>, <busy>, <cancelled>, <expired>, <completed>), stroke: dashed, fill: none, inset: 8pt, snap: false, name: <closed>),
+    st((3.75, 3.7), [скрыто], <hidden>, final: true),
     tr(<s0>, <draft>),
     tr(<draft>, <active>, [публикация], label-side: left),
-    tr(<draft>, <cancelled>, [автор], label-side: right),
-    tr(<active>, <busy>, bend: 12deg, [вещь забронирована\ или все места заняты], label-side: left),
-    tr(<busy>, <active>, bend: 12deg, [отказ участника,\ место освободилось], label-side: left),
+    tr(<draft>, <cancelled>, bend: 25deg, [автор], label-side: left, label-pos: 0.3),
+    tr(<active>, <busy>, bend: 10deg, [вещь забронирована\ или все места заняты], label-side: left, label-pos: 0.5),
+    tr(<busy>, <active>, bend: 10deg, [отказ участника,\ место освободилось], label-side: left, label-pos: 0.5),
     tr(<active>, <cancelled>, [автор], label-side: left),
-    tr(<busy>, <cancelled>, [автор; при принятых\ заявках -- с причиной], label-side: right, label-pos: 0.3),
-    tr(<active>, <expired>, bend: 10deg, [срок\ жизни], label-side: right, label-pos: 0.5),
-    tr(<expired>, <active>, bend: 10deg),
-    tr(<busy>, <expired>, bend: 10deg),
-    tr(<expired>, <busy>, bend: 10deg, [продление], label-side: right, label-pos: 0.5),
-    tr(<busy>, <completed>, [взаимодействие\ завершено], label-side: left),
-    tr(<closed>, <hidden>, [модератор: из любого состояния\ в рамке], label-side: left),
+    tr(<busy>, <cancelled>, [автор; при принятых\ заявках -- с причиной], label-side: right),
+    tr(<active>, <expired>, bend: -12deg, [срок жизни], label-side: right),
+    tr(<expired>, <active>, bend: -12deg),
+    tr(<busy>, <expired>, bend: 12deg),
+    tr(<expired>, <busy>, bend: 12deg, [продление], label-side: right),
+    tr(<busy>, <completed>, [взаимодействие\ завершено], label-side: right),
+    tr(<closed>, <hidden>, [модератор: из любого состояния в рамке], label-side: left, label-pos: 0.4),
   )) + v(1mm) + note[
     Из «активно» и «занято» объявление истекает по сроку жизни; продление возвращает истёкшее в «активно» или «занято». Объявления о навыках занятыми не становятся. «Скрыто» -- решение модерации; восстановление скрытого -- через апелляцию. Истёкшие, завершённые и отменённые объявления уходят в архив.
   ] + st-legend,
@@ -257,18 +231,18 @@
     start((0, 0), <s0>),
     st((1, 0), [«в очереди»], <waiting>),
     st((3, 0), [«предложено»\ таймер 2 ч], <offered>),
-    st((4.2, 0), [«принято»\ (взаимодействие)], <claimed>, final: true),
-    st((4.2, 1.3), [«отказ»], <declined>, final: true),
+    st((4.6, 0), [«принято»\ (взаимодействие)], <claimed>, final: true),
+    st((5.6, 1.3), [«отказ»], <declined>, final: true),
     st((3, 1.3), [«истекло»], <expired>, final: true),
     st((1, 1.3), [«вышел»], <left>, final: true),
     st((2, 1.3), [«снято»], <removed>, final: true),
     tr(<s0>, <waiting>, [встал\ в очередь], label-side: left),
     tr(<waiting>, <offered>, [место (единицы закупки)\ освободилось, первый в очереди], label-side: left),
-    tr(<offered>, <claimed>, [подтвердил;\ порог доверия], label-side: left),
-    tr(<offered>, <declined>, [отказался], label-side: left, label-pos: 0.75),
-    tr(<offered>, <expired>, [таймер истёк; менее 1 ч\ до начала -- место\ «открыто для всех»], label-side: left),
+    tr(<offered>, <claimed>, [подтвердил;\ порог\ доверия], label-side: left),
+    tr(<offered>, <declined>, [отказался], label-side: left, label-pos: 0.6),
+    tr(<offered>, <expired>, [таймер истёк;\ менее 1 ч до\ начала -- место\ «открыто\ для всех»], label-side: left),
     tr(<waiting>, <left>, [пользователь], label-side: right),
-    tr(<waiting>, <removed>, [объявление закрыто], label-side: left, label-pos: 0.6),
+    tr(<waiting>, <removed>, [объявление\ закрыто], label-side: left, label-pos: 0.5),
     tr(<offered>, <removed>),
   )) + v(1mm) + note[
     После отказа или истечения предложение переходит следующему в очереди. В закупке предлагается освободившееся число единиц: если оно меньше нужной доли, можно согласиться на меньшую долю или отказаться. Если до начала мероприятия, поездки или слота остаётся меньше 1 часа, место не предлагается по очереди, а открывается для всех, и стоящие в очереди получают уведомление одновременно; для вещей и закупок это правило не применяется.
@@ -282,16 +256,16 @@
     start((0, 0), <s0>),
     st((1, 0), [«предложено»\ карточка, срок 10 мин], <proposed>),
     st((2.5, 0), [«подтверждено»], <confirmed>),
-    st((3.6, 0), [«выполнено»], <done>, final: true),
-    st((3.6, 1), [«ошибка выполнения»], <failed>, final: true),
+    st((3.9, 0), [«выполнено»], <done>, final: true),
+    st((4.1, 1.2), [«ошибка выполнения»], <failed>, final: true),
     st((1, 1.2), [«отклонено»], <rejected>, final: true),
-    st((2.2, 1.2), [«истекло»], <expired>, final: true),
+    st((2.1, 1.2), [«истекло»], <expired>, final: true),
     tr(<s0>, <proposed>, [модель предложила\ вызов; ИИ-шлюз\ проверил], label-side: left),
     tr(<proposed>, <confirmed>, [пользователь --\ только кнопкой], label-side: left),
     tr(<confirmed>, <done>, [доменный\ API], label-side: left),
-    tr(<confirmed>, <failed>, [повторная проверка\ не пройдена], label-side: right),
+    tr(<confirmed>, <failed>, [повторная проверка\ не пройдена], label-side: left),
     tr(<proposed>, <rejected>, [пользователь], label-side: right),
-    tr(<proposed>, <expired>, [10 мин или\ изменение объекта], label-side: left, label-pos: 0.6),
+    tr(<proposed>, <expired>, [10 мин или\ изменение\ объекта], label-side: left, label-pos: 0.5),
   )) + v(1mm) + note[
     Проверяющие по этапам: модель только предлагает вызов функции из каталога OpenAPI; ИИ-шлюз проверяет схему аргументов, видимость объектов, перевод относительных дат в абсолютные, лимит действий и выполняет предпроверку без изменения данных; пользователь подтверждает карточку с неизменяемыми параметрами; доменный API при выполнении проверяет всё заново в обычной транзакции. Идентификатор действия -- ключ идемпотентности. Недостающие обязательные параметры не угадываются: до карточки ассистент задаёт уточняющий вопрос с вариантами (не более 3 раз).
   ] + st-legend,
@@ -304,18 +278,18 @@
     start((0, 0), <s0>),
     st((1, 0), [«не указано»], <none>),
     st((2.5, 0), [«заявлено»], <claimed>),
-    st((4, 0), [«подтверждено»], <confirmed>),
-    st((3.4, 1.4), [«истекло»], <expired>),
-    st((4.6, 1.4), [«отозвано»], <revoked>),
-    node(enclose: (<confirmed>, <expired>, <revoked>), stroke: dashed, fill: none, inset: 6pt, snap: false, name: <set>),
+    st((4.9, 0), [«подтверждено»], <confirmed>),
+    st((4.3, 1.5), [«истекло»], <expired>),
+    st((5.5, 1.5), [«отозвано»], <revoked>),
+    node(enclose: (<confirmed>, <expired>, <revoked>), stroke: dashed, fill: none, inset: 8pt, snap: false, name: <set>),
     tr(<s0>, <none>),
-    tr(<none>, <claimed>, bend: 15deg, [пользователь\ указал значение], label-side: left),
+    tr(<none>, <claimed>, bend: 15deg, [указал\ значение], label-side: left),
     tr(<claimed>, <none>, bend: 15deg, [значение\ удалено], label-side: left),
-    tr(<claimed>, <confirmed>, [официальный список;\ староста очно;\ администратор], label-side: left),
-    tr(<none>, <confirmed>, bend: 40deg, [адрес почты есть в официальном списке -- значение подставляется и подтверждается], label-side: left),
+    tr(<claimed>, <confirmed>, [официальный список;\ староста очно;\ администратор], label-side: left, label-pos: 0.35),
+    tr(<none>, <confirmed>, bend: 50deg, [адрес почты есть в официальном списке -- значение подставляется и подтверждается], label-side: left),
     tr(<confirmed>, <expired>, bend: -12deg, [срок], label-side: right),
     tr(<expired>, <confirmed>, bend: -12deg),
-    tr(<confirmed>, <revoked>, bend: 12deg, [староста или\ администратор], label-side: left),
+    tr(<confirmed>, <revoked>, bend: 12deg, [староста или\ админи-\ стратор], label-side: left),
     tr(<revoked>, <confirmed>, bend: 12deg),
     tr(<set>, <claimed>, bend: 25deg, [смена значения из любого\ состояния в рамке], label-side: left),
   )) + v(1mm) + note[
@@ -543,22 +517,18 @@
 #figure(
   caption: [Набор бейджей],
   {
-    set text(size: 10pt)
+    set text(size: 9pt)
     set par(justify: false, leading: 0.6em)
     table(
-      columns: (4cm, 1fr),
-      align: (left + horizon, left + horizon),
-      table.header([*Бейдж*], [*Условие выдачи*]),
-      [Первый шаг], [Первое завершённое взаимодействие в любом сценарии],
-      [Щедрая рука], [5 завершённых передач вещей «отдам» в роли автора],
-      [Наставник], [10 проведённых занятий по навыку],
-      [Вечный студент], [5 посещённых занятий по навыку],
-      [Выручил], [10 выполненных запросов о помощи в роли исполнителя],
-      [Организатор], [3 проведённых мероприятия, на каждом не менее 5 отмеченных участников],
-      [Закупщик], [3 завершённые закупки в роли организатора],
-      [Попутчик], [5 завершённых поездок],
-      [Добрая находка], [Возврат найденной вещи владельцу],
-      [Надёжный], [20 завершённых взаимодействий без неоспоренных неявок],
+      columns: (2.9cm, 1fr, 2.6cm, 1fr),
+      inset: (x: 4pt, y: 3pt),
+      align: left + horizon,
+      table.header([*Бейдж*], [*Условие выдачи*], [*Бейдж*], [*Условие выдачи*]),
+      [Первый шаг], [Первое завершённое взаимодействие], [Организатор], [3 проведённых мероприятия, на каждом от 5 отмеченных участников],
+      [Щедрая рука], [5 переданных вещей «отдам»], [Закупщик], [3 закупки в роли организатора],
+      [Наставник], [10 проведённых занятий по навыку], [Попутчик], [5 завершённых поездок],
+      [Вечный студент], [5 посещённых занятий по навыку], [Добрая находка], [Возврат найденной вещи владельцу],
+      [Выручил], [10 выполненных запросов о помощи], [Надёжный], [20 завершённых взаимодействий без неоспоренных неявок],
     )
   },
 ) <tab-badges>
