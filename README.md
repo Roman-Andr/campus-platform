@@ -1,5 +1,21 @@
 # Кампус
 
+[![CI](https://github.com/Roman-Andr/campus-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Roman-Andr/campus-platform/actions/workflows/ci.yml)
+[![Uptime](https://github.com/Roman-Andr/campus-platform/actions/workflows/uptime-monitor.yml/badge.svg)](https://github.com/Roman-Andr/campus-platform/actions/workflows/uptime-monitor.yml)
+
+> **English.** *Campus* is a closed community platform for university
+> students: giving away and swapping items, sharing skills, events,
+> group purchases and peer help, with QR-confirmed meetings and
+> reputation, chat, moderation and an AI assistant with hybrid
+> (full-text + vector) search. Built as a university course project.
+>
+> Stack: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Taskiq,
+> PostgreSQL + pgvector, Redis, Centrifugo, RustFS; student client in
+> Flutter (Android, web, desktop, Telegram Mini App); admin panel in
+> React + react-admin; deployed with Docker Compose and Caddy.
+> Demo stand: <https://campus.romanandr.ru>. Project documents and
+> issues are in Russian; code, commits and PRs are in English.
+
 Сервис взаимодействия студентов вуза — закрытое сообщество для обмена
 вещами и навыками, мероприятий, совместных закупок и взаимопомощи.
 Курсовой проект.
