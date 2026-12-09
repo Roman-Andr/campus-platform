@@ -10,7 +10,7 @@ TYPST := TYPST_FONT_PATHS=fonts typst
 SOURCE_DATE_EPOCH := 1794700800
 export SOURCE_DATE_EPOCH
 
-DOCS := ТЗ РО ПЗ ПМИ ТП ПЗ_Титульный_лист
+DOCS := ТЗ ОПИСАНИЕ РО ПЗ ПМИ ТП ПЗ_Титульный_лист
 
 PDF_DIR := pdf
 PDFS := $(foreach doc,$(DOCS),$(PDF_DIR)/$(doc)_$(STUDENT_NAME).pdf)

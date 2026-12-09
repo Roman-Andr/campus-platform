@@ -30,6 +30,7 @@ tmp/
 # Typst build output: only the approved specification is versioned
 docs/paperwork/pdf/*.pdf
 !docs/paperwork/pdf/ТЗ_*.pdf
+!docs/paperwork/pdf/ОПИСАНИЕ_*.pdf
 
 # Downloaded student and admin web bundles
 /infra/web/
