@@ -1,111 +1,9 @@
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "../../diagrams.typ": *
 #import "refs.typ": lit
-
-#let c-client = rgb("#dbeafe")
-#let c-server = rgb("#dcfce7")
-#let c-data = rgb("#fef3c7")
-#let c-ext = rgb("#f3f4f6")
-#let c-ai = rgb("#ede9fe")
-#let c-state = rgb("#f8fafc")
-#let dashed = (dash: "dashed", thickness: 0.6pt)
-
-// Common settings of the diagrams in Appendix 1: 8 pt is the minimum size.
-#let scheme(body) = {
-  set text(size: 8pt)
-  show raw: set text(size: 8pt)
-  set par(justify: false, leading: 0.45em)
-  body
-}
-#let note(body) = align(left, {
-  set text(size: 8pt)
-  show raw: set text(size: 8pt)
-  body
-})
-
-// Database schema: a table box. Rows are (tag, text) pairs; text is a
-// string, so column names with underscores are not parsed as markup.
-#let er(name, rows, plan: false, w: 56mm) = block(width: w, {
-  set align(left)
-  set block(spacing: 0pt)
-  block(
-    width: 100%,
-    fill: if plan { white } else { c-data },
-    inset: (x: 3pt, y: 2.5pt),
-    stroke: (bottom: if plan { dashed } else { 0.6pt }),
-    if plan or name.contains(" ") { strong(name) } else { strong(raw(name)) },
-  )
-  if rows.len() > 0 {
-    block(inset: (x: 3pt, y: 2.5pt), grid(
-      columns: (auto, 1fr),
-      column-gutter: 3pt,
-      row-gutter: 2.5pt,
-      ..rows.map(((tag, body)) => (strong(tag), body)).flatten(),
-    ))
-  }
-})
-#let tbl(pos, name, rows, id, plan: false, w: 56mm) = node(
-  pos,
-  er(name, rows, plan: plan, w: w),
-  name: id,
-  shape: rect,
-  inset: 0pt,
-  corner-radius: 0pt,
-  stroke: if plan { dashed } else { 0.6pt },
-)
-#let pk(s) = ("PK", s)
-#let fk(col, target) = ("FK", col + " → " + target)
-#let uq(s) = ("UQ", s)
-#let pu(s, cond) = ("UQ*", s + " при " + cond)
-#let ck(s) = ("CK", s)
-#let at(s) = ("", s)
-#let fkrel(a, b, ..args) = edge(a, b, "-|>", stroke: 0.5pt, ..args)
-#let er-legend = note[
-  Обозначения: PK -- первичный ключ; FK -- внешний ключ (→ таблица, на которую он ссылается); UQ -- уникальное ограничение; UQ\* -- частичный уникальный индекс с условием после «при»; CK -- проверочное ограничение. Сплошная рамка -- реализованная таблица (настоящее имя), пунктирная -- запланированная сущность. Линии со стрелкой -- внешние ключи между таблицами рисунка; ссылки на `identity_user` и на таблицы других рисунков указаны только в строке FK. У всех таблиц без иного PK первичный ключ -- `id` (UUIDv7).
-]
-
-#let er-legend-short = note[
-  Обозначения -- как на #ref(<fig-db-users>, supplement: [рис.]): сплошная рамка -- реализованная таблица, пунктирная -- запланированная сущность; UQ\* -- частичный уникальный индекс с условием после «при».
-]
-
-// State diagrams.
-#let st(pos, body, id, final: false, fill: c-state) = node(
-  pos, body, name: id, corner-radius: 4pt, stroke: 0.6pt, fill: fill,
-  extrude: if final { (0, 2) } else { (0,) },
-)
-#let start(pos, id) = node(pos, none, name: id, shape: circle, radius: 3pt, fill: black, stroke: none)
-#let tr(a, b, ..args) = edge(a, b, "-|>", ..args)
-#let st-legend = note[
-  Обозначения: чёрный круг -- начальное состояние; двойная рамка -- конечное состояние; подпись стрелки -- событие или действие и кто его выполняет; переходы, не показанные на схеме, сервер отклоняет.
-]
-
-// Sequence diagrams: lifelines at x = 0, 1, 2; messages are horizontal.
-#let msg(y, a, b, body, dash: false) = edge(
-  (a, y), (b, y), if dash { "--|>" } else { "-|>" }, body,
-  label-side: if a < b { left } else { right }, label-sep: 1pt,
-)
-#let act(y, x, body, fill: c-state) = node((x, y), body, fill: fill, stroke: 0.5pt, inset: 3pt, width: 52mm)
-#let lifelines(y1) = (0, 1, 2).map(x => edge((x, 0), (x, y1), stroke: (dash: "dashed", thickness: 0.4pt, paint: gray)))
-#let actors = (
-  node((0, 0), [*Показывающий*\ (клиент, ключ устройства)], fill: c-client, stroke: 0.6pt, width: 52mm),
-  node((1, 0), [*Сканирующий*\ (клиент, авторизован)], fill: c-client, stroke: 0.6pt, width: 52mm),
-  node((2, 0), [*Сервер*\ (API, PostgreSQL)], fill: c-server, stroke: 0.6pt, width: 52mm),
-)
-// A node spanning grid columns a..b of 29 mm (pitch 33 mm). The label is
-// placed, so it does not widen the columns; h is the height of the row.
-#let wide(a, b, y, h, body, id, ..args) = (
-  node((a, y), box(width: 29mm, height: h), stroke: none, fill: none, inset: 0pt, name: label(str(id) + "-l")),
-  node((b, y), box(width: 29mm, height: h), stroke: none, fill: none, inset: 0pt, name: label(str(id) + "-r")),
-  node(
-    enclose: (label(str(id) + "-l"), label(str(id) + "-r")),
-    place(center + horizon, block(width: (b - a) * 33mm + 26mm, align(center, body))),
-    name: id, snap: false, inset: 1.5mm, ..args,
-  ),
-)
-#let seq(rows, body) = diagram(spacing: (5mm, 4.5mm), edge-stroke: 0.6pt, node-inset: 4pt, ..actors, ..lifelines(rows), ..body)
 
 = ПРИЛОЖЕНИЕ 1. АРХИТЕКТУРА СИСТЕМЫ
 
-#h(2em) Приложение содержит схемы архитектуры: компонентную (#ref(<fig-components>, supplement: [рис.])), развёртывания (#ref(<fig-deployment>, supplement: [рис.])) и последовательность подтверждения встречи по QR-коду (#ref(<fig-qr-sequence>, supplement: [рис.]) и #ref(<fig-qr-mutual>, supplement: [рис.])); схему базы данных по группам (#ref(<fig-db-users>, supplement: [рис.])--#ref(<fig-db-content>, supplement: [рис.])); диаграммы состояний (#ref(<fig-st-interaction>, supplement: [рис.])--#ref(<fig-st-publication>, supplement: [рис.])). Названия состояний совпадают с п. 5.1.1; числовые значения сроков -- значения по умолчанию из Приложения 4.
+#h(2em) Приложение содержит компонентную схему (#ref(<fig-components>, supplement: [рис.])), схемы развёртывания (#ref(<fig-deployment>, supplement: [рис.])) и демонстрационного стенда (#ref(<fig-demo-stand>, supplement: [рис.])), диаграммы состояний (#ref(<fig-st-interaction>, supplement: [рис.])--#ref(<fig-st-publication>, supplement: [рис.])). Названия состояний совпадают с п. 5.1.1, сроки -- значения по умолчанию из Приложения 4.
 
 // ---------------------------------------------------------------- components
 #figure(
@@ -239,224 +137,6 @@
     Туннель открывает хост стенда исходящим SSH-соединением; туннельный пользователь граничного узла может только переадресовывать разрешённые порты. Развёртывание -- по тегу версии: хост стенда сам забирает новый тег из репозитория (схема «pull»). Пилотная и промышленная эксплуатация -- по рисунку «Схема развёртывания» на VPS в РФ.
   ],
 ) <fig-demo-stand>
-
-// ---------------------------------------------------------------- QR sequence
-#figure(
-  kind: image,
-  caption: [Последовательность подтверждения встречи по QR-коду: онлайн-код и офлайн-код],
-  scheme({
-    note[*а) Онлайн-код: сеть есть у обоих*]
-    seq(6.5, (
-      act(1, 0, [Выбирает действие (завершение, выдача или возврат «одолжу»); формирует код: взаимодействие, действие, одноразовое число, время по часам сервера; подпись ключом устройства; код обновляется каждые 30 с]),
-      msg(2, 0, 1, [показ QR-кода, сканирование камерой], dash: true),
-      act(3, 1, [Видит действие и подтверждает его кнопкой]),
-      msg(4, 1, 2, [код + `Idempotency-Key`]),
-      act(5, 2, [Блокировка строки объявления; проверка подписи, одноразового числа, окна $-10 "с" <= Delta <= 30 "с"$, «не свой код», соответствия действия этапу; переход, журнал, outbox]),
-      msg(6, 2, 1, [итог: «завершено» или этап «выдано»]),
-      msg(6.5, 2, 0, [то же событие через Centrifugo], dash: true),
-    ))
-    v(2mm)
-    note[*б) Офлайн-код: сети нет у показывающего или у сканирующего*]
-    seq(6.5, (
-      act(1, 0, [Без сети: офлайн-код, подписанный ключом устройства (взаимодействие, действие, одноразовое число, время по часам устройства); действует 24 ч]),
-      msg(2, 0, 1, [показ офлайн-кода], dash: true),
-      act(3, 1, [Без сети сохраняет код в очередь отправки: «будет отправлено при появлении связи». Онлайн-код без сети не сохраняется -- просит показать офлайн-код или поменяться ролями]),
-      msg(4, 1, 2, [при появлении связи: код + ID с устройства]),
-      act(5, 2, [Подпись, одноразовое число; время кода не старше 24 ч, не раньше перехода в «принято» и не позже получения]),
-      msg(6, 2, 1, [итог; повтор после завершения -- «уже подтверждено», код снимается с очереди]),
-    ))
-  }) + v(1mm) + note[
-    Показывать код может любой участник, второй сканирует; состояния «инициатор» на сервере нет. Подпись показывающего -- его согласие, авторизованный запрос сканирующего -- согласие второго участника; свой код отсканировать нельзя. Код формируется на устройстве и при формировании на сервере не регистрируется; 6-значный код выдаёт сервер, новый запрос аннулирует прежний. Возврат «одолжу», пришедший раньше выдачи, завершает взаимодействие с пометкой «выдача подтверждена возвратом». Отметка на мероприятии и в поездке -- только при сети у сканирующего.
-  ],
-) <fig-qr-sequence>
-
-#figure(
-  kind: image,
-  caption: [Последовательность подтверждения встречи по QR-коду: одновременное взаимное сканирование],
-  scheme({
-    note[*в) Одновременное взаимное сканирование: оба показали свои коды и отсканировали код собеседника*]
-    seq(6.5, (
-      act(1, 0, [Код A: своё одноразовое число]),
-      act(1, 1, [Код B: своё одноразовое число]),
-      msg(2, 0, 1, [код A], dash: true),
-      msg(2.8, 1, 0, [код B], dash: true),
-      msg(3.6, 1, 2, [запрос 1: код A]),
-      msg(4.4, 0, 2, [запрос 2: код B]),
-      act(5, 2, [Запросы выполняются по очереди под блокировкой строки объявления]),
-      msg(6, 2, 1, [запрос 1: «завершено», событие в журнале]),
-      msg(6.5, 2, 0, [запрос 2: «уже подтверждено», без второго события]),
-    ))
-  }) + v(1mm) + note[
-    Конфликта при одновременном формировании нет: у каждого кода своё одноразовое число. Блокировка строки объявления защищает все переходы взаимодействия, поэтому второй запрос видит уже завершённое взаимодействие; повтор того же одноразового числа отклоняется.
-  ],
-) <fig-qr-mutual>
-
-
-// ---------------------------------------------------------------- database
-#let erd(body) = scheme(diagram(spacing: (5mm, 4mm), edge-stroke: 0.5pt, ..body))
-
-#figure(
-  kind: image,
-  caption: [Схема базы данных: пользователи, структура вуза, роли, устройства, подтверждение принадлежности],
-  erd((
-    tbl((0, 0), "university_city", (pk("id"), uq("code"), at("time_zone")), <city>),
-    tbl((0, 1), "university_dormitory", (pk("id"), fk("city_id", "university_city"), uq("(city_id, code)"), uq("(city_id, id)")), <dorm>),
-    tbl((0, 2), "university_faculty", (pk("id"), fk("city_id", "university_city"), uq("(city_id, code)"), uq("(city_id, id)")), <fac>),
-    tbl((0, 3), "university_email_domain", (pk("id"), uq("domain"), at("account_type")), <domain>),
-    tbl((0, 4), "Принадлежность к области", (at("пользователь, вид (общежитие / факультет), значение, состояние, срок действия"), uq("(пользователь, вид)")), <aff>, plan: true),
-    tbl((0, 5), "Журнал подтверждений принадлежности", (at("принадлежность, кто, когда, канал, причина, вид документа без номера"),), <afflog>, plan: true),
-    tbl((0, 6), "Официальный список", (at("область, хэши адресов с секретной солью, дата загрузки"),), <list>, plan: true),
-
-    tbl((1, 0), "identity_user", (pk("id"), uq("email"), fk("city_id", "university_city"), fk("(city_id, dormitory_id)", "university_dormitory"), fk("(city_id, faculty_id)", "university_faculty"), at("account_type, course, message_policy")), <user>),
-    tbl((1, 1), "identity_role_assignment", (pk("id"), fk("user_id", "identity_user"), fk("dormitory_id", "university_dormitory"), fk("faculty_id", "university_faculty"), uq("(user_id, role, dormitory_id, faculty_id), NULL не различаются"), ck("староста – ровно одна область; модератор и администратор – без области")), <role>),
-    tbl((1, 2), "identity_skill_tag", (pk("id"), uq("code")), <tag>),
-    tbl((1, 3), "identity_user_skill", (pk("(user_id, kind, tag_id)"), fk("user_id", "identity_user"), fk("tag_id", "identity_skill_tag")), <uskill>),
-    tbl((1, 4), "identity_name_change", (pk("id"), fk("user_id", "identity_user")), <namech>),
-    tbl((1, 5), "identity_block", (pk("(blocker_id, blocked_id)"), fk("blocker_id, blocked_id", "identity_user"), ck("blocker_id ≠ blocked_id")), <block>),
-    tbl((1, 6), "Хэш почты удалённого аккаунта", (at("хэш адреса, дата удаления"),), <delhash>, plan: true),
-
-    tbl((2, 0), "identity_user_email", (pk("id"), fk("user_id", "identity_user"), uq("email"), pu("user_id", "kind = 'backup'")), <uemail>),
-    tbl((2, 1), "identity_sign_in_code", (pk("id"), fk("user_id", "identity_user"), uq("(email, purpose, user_id), NULL не различаются")), <code>),
-    tbl((2, 2), "identity_session", (pk("id"), fk("user_id", "identity_user")), <session>),
-    tbl((2, 3), "identity_refresh_token", (pk("id"), fk("session_id", "identity_session"), uq("token_hash")), <refresh>),
-    tbl((2, 4), "reputation_device_key", (pk("id"), fk("user_id", "identity_user"), fk("session_id", "identity_session"), uq("public_key"), pu("session_id", "revoked_at IS NULL")), <devkey>),
-    tbl((2, 5), "identity_document_version", (pk("id"), uq("(kind, version)")), <docver>),
-    tbl((2, 6), "identity_consent_decision", (pk("id"), fk("user_id", "identity_user"), fk("document_id", "identity_document_version")), <consent>),
-    tbl((2, 7), "Второй фактор и резервные коды", (at("пользователь, секрет, хэши кодов"),), <tfa>, plan: true),
-
-    fkrel(<dorm>, <city>), fkrel(<fac>, <city>, bend: 45deg),
-    fkrel(<user>, <dorm>), fkrel(<user>, <fac>), fkrel(<role>, <dorm>), fkrel(<role>, <fac>),
-    fkrel(<user>, <city>),
-    fkrel(<uskill>, <tag>),
-    fkrel(<refresh>, <session>), fkrel(<devkey>, <session>, bend: -45deg),
-    fkrel(<consent>, <docver>),
-    fkrel(<afflog>, <aff>),
-  )) + v(1mm) + er-legend,
-) <fig-db-users>
-
-#figure(
-  kind: image,
-  caption: [Схема базы данных: объявления, взаимодействия, встречи, очередь, оплаты],
-  erd((
-    tbl((0, 0), "listing_category", (pk("id"), uq("code")), <cat>),
-    tbl((2, 0), "listing_item", (pk("listing_id"), fk("listing_id", "listing"), at("mode: giveaway / exchange / loan; loan_days"), ck("loan_days только у loan")), <item>),
-    tbl((0, 1), "listing_skill", (pk("listing_id"), fk("listing_id", "listing"), at("direction: teach / learn")), <skill>),
-    tbl((0, 2), "Таблицы типов «помощь», «поездка», «находка»", (at("объявление (PK, FK → listing), поля типа"),), <ptypes>, plan: true),
-    tbl((0, 3), "listing_favorite", (pk("(user_id, listing_id)"), fk("user_id", "identity_user"), fk("listing_id", "listing")), <fav>),
-    tbl((1, 4), "Сохранённый поиск", (at("пользователь, фильтры, время последней рассылки"),), <saved>, plan: true),
-    tbl((0, 4), "file", (pk("id"), uq("key"), fk("owner_id", "identity_user"), fk("listing_id", "listing"), fk("profile_user_id (UQ)", "identity_user"), fk("chat_id", "chat"), ck("не более одного владельца: объявление, профиль или чат")), <file>),
-
-    tbl((1, 0), "listing", (pk("id"), fk("author_id", "identity_user"), fk("city_id", "university_city"), fk("faculty_id", "university_faculty"), fk("dormitory_id, author_dormitory_id", "university_dormitory"), fk("category_id", "listing_category"), at("kind, status, visibility, audience, version, expires_at; поля мероприятия (event_*) и закупки (purchase_*)"), ck("status, область видимости, поля мероприятия и закупки по kind; event_registered ≤ event_capacity; purchase_taken_units ≤ purchase_max_units")), <listing>),
-    tbl((1, 1), "listing_interaction", (pk("id"), fk("listing_id", "listing"), fk("participant_id, conditions_changed_by_id", "identity_user"), at("status, stage, slot, executor, units, completion_method, return_due_at"), pu("(listing_id, slot)", "status IN ('pending', 'accepted')"), pu("listing_id", "status = 'accepted' AND executor"), ck("отмена и завершение заполняются целиком")), <inter>),
-    tbl((1, 2), "listing_event", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("waitlist_id", "listing_waitlist"), fk("actor_id", "identity_user"), at("журнал событий только на добавление")), <levent>),
-    tbl((1, 3), "listing_waitlist", (pk("id"), fk("listing_id", "listing"), fk("participant_id", "identity_user"), fk("interaction_id", "listing_interaction"), at("status, offer_slot, offer_expires_at, units, offer_units"), pu("(listing_id, participant_id)", "status IN ('waiting', 'offered')"), pu("(listing_id, offer_slot)", "status = 'offered'")), <wait>),
-
-    tbl((2, 1), "listing_meeting", (pk("id"), fk("interaction_id (UQ)", "listing_interaction"), fk("scheduled_by_id, proposed_by_id", "identity_user"), at("status: proposed / scheduled; время, место, version")), <meet>),
-    tbl((2, 2), "listing_lesson_option", (pk("id"), fk("interaction_id", "listing_interaction"), fk("proposed_by_id", "identity_user"), uq("(interaction_id, position)"), pu("interaction_id", "status = 'selected'")), <lesson>),
-    tbl((2, 3), "listing_no_meeting_confirmation", (pk("id"), fk("interaction_id", "listing_interaction"), fk("participant_id", "identity_user"), uq("(interaction_id, participant_id)")), <nomeet>),
-    tbl((2, 4), "listing_payment_claim", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("participant_id, responded_by_id", "identity_user"), at("status: claimed / disputed / confirmed / rejected"), pu("interaction_id", "status IN ('claimed', 'disputed')"), pu("interaction_id", "status = 'confirmed'")), <pay>),
-
-    fkrel(<listing>, <cat>), fkrel(<item>, <listing>), fkrel(<skill>, <listing>), fkrel(<ptypes>, <listing>),
-    fkrel(<fav>, <listing>), fkrel(<file>, <listing>, bend: 25deg),
-    fkrel(<inter>, <listing>), fkrel(<levent>, <inter>), fkrel(<levent>, <wait>), fkrel(<wait>, <inter>, bend: -40deg),
-    fkrel(<meet>, <inter>), fkrel(<lesson>, <inter>), fkrel(<nomeet>, <inter>, bend: 20deg), fkrel(<pay>, <inter>), fkrel(<pay>, <listing>, bend: -30deg),
-  )) + v(1mm) + er-legend-short,
-) <fig-db-listings>
-
-#figure(
-  kind: image,
-  caption: [Схема базы данных: подтверждения по QR, неявки, отзывы, баллы, ресурсы],
-  erd((
-    tbl((0, 0), "reputation_qr_scan", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("device_key_id", "reputation_device_key"), fk("presenter_id, scanner_id", "identity_user"), at("mode: online / offline; result; issued_at"), uq("nonce"), uq("confirmation_id"), ck("presenter_id ≠ scanner_id")), <scan>),
-    tbl((0, 1), "reputation_confirmation_code", (pk("id"), fk("listing_id", "listing"), fk("interaction_id (UQ)", "listing_interaction"), fk("presenter_id", "identity_user"), at("6-значный код: code_hash, expires_at, attempts")), <code6>),
-    tbl((0, 2), "reputation_attendance", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("participant_id, marked_by_id, removed_by_id", "identity_user"), at("method: self / scan"), uq("(listing_id, participant_id)")), <attend>),
-
-    tbl((1, 0), "reputation_no_show", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("reporter_id, subject_id, removed_by_id", "identity_user"), at("kind: personal / event_auto / event_vote; status: counted / disputed / removed"), pu("(interaction_id, subject_id)", "interaction_id IS NOT NULL"), pu("(listing_id, subject_id)", "interaction_id IS NULL")), <noshow>),
-    tbl((1, 1), "reputation_event_no_show_vote", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("voter_id", "identity_user"), uq("(listing_id, voter_id)")), <vote>),
-    tbl((1, 2), "reputation_profile_aggregate", (pk("id"), fk("user_id (UQ)", "identity_user"), at("рейтинг, завершённые, неявки, отмены, счётчики тегов"), ck("счётчики не отрицательны")), <agg>),
-    tbl((1, 3), "Бейдж пользователя", (at("пользователь, бейдж, время выдачи"), uq("(пользователь, бейдж)")), <badge>, plan: true),
-
-    tbl((2, 0), "reputation_review", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("author_id, subject_id, hidden_by_id", "identity_user"), at("kind, rating, text, published_at"), pu("(interaction_id, author_id)", "kind <> 'purchase'"), pu("(listing_id, author_id, subject_id)", "kind = 'purchase'"), ck("rating от 1 до 5; author_id ≠ subject_id")), <review>),
-    tbl((2, 1), "reputation_review_reply", (pk("id"), fk("review_id (UQ)", "reputation_review"), fk("author_id", "identity_user")), <reply>),
-    tbl((2, 2), "reputation_review_tag", (pk("(review_id, tag)"), fk("review_id", "reputation_review")), <rtag>),
-    tbl((2, 3), "Счёт баллов", (at("пользователь (UQ), баланс, резерв, версия"), ck("доступный баланс не ниже −3")), <acc>, plan: true),
-    tbl((2, 4), "Операция журнала баллов", (at("счёт, вид (резерв, перевод, снятие, стартовый баланс, компенсация), сумма, взаимодействие или бронь"),), <op>, plan: true),
-    tbl((0, 3), "Ресурс", (at("область, часы работы, шаг слота, лимит на человека"),), <res>, plan: true),
-    tbl((0, 4), "Бронь слота", (at("ресурс, пользователь, начало и конец слота, статус"), ("UQ*", "(ресурс, начало слота) для активных броней")), <book>, plan: true),
-    tbl((1, 4), "Очередь на слот", (at("бронь или слот, пользователь; по правилам очереди объявления"),), <slotq>, plan: true),
-
-    fkrel(<reply>, <review>), fkrel(<rtag>, <review>, bend: -40deg),
-    fkrel(<vote>, <noshow>),
-    fkrel(<op>, <acc>), fkrel(<book>, <res>), fkrel(<slotq>, <book>),
-  )) + v(1mm) + er-legend-short,
-) <fig-db-reputation>
-
-#figure(
-  kind: image,
-  caption: [Схема базы данных: чат, уведомления, реальное время],
-  erd((
-    tbl((0, 0), "chat", (pk("id"), fk("user_low_id, user_high_id", "identity_user"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), at("kind: personal / event / purchase; last_sequence"), pu("(user_low_id, user_high_id)", "listing_id IS NULL AND interaction_id IS NULL"), pu("(listing_id, user_low_id, user_high_id)", "listing_id IS NOT NULL AND interaction_id IS NULL"), pu("interaction_id", "interaction_id IS NOT NULL"), pu("listing_id", "kind IN ('event', 'purchase')")), <chat>),
-    tbl((0, 1), "chat_member", (pk("(chat_id, user_id)"), fk("chat_id", "chat"), fk("user_id", "identity_user"), at("отметка прочтения")), <member>),
-    tbl((0, 2), "chat_message_dedup", (pk("(chat_id, client_id)"), fk("chat_id", "chat"), fk("sender_id", "identity_user"), uq("(chat_id, sequence)"), at("ID сообщения, сгенерированный клиентом")), <dedup>),
-
-    tbl((1, 0), "chat_message", (pk("(id, created_at)"), fk("chat_id", "chat"), fk("sender_id", "identity_user"), at("секции по месяцам; client_id, sequence, text, reply_to_id, version, deleted_at"), ck("sequence > 0; текст не пуст")), <msg>),
-    tbl((1, 1), "chat_message_archive", (pk("(id, created_at)"), fk("chat_id", "chat"), fk("sender_id", "identity_user"), at("секции по годам; представление chat_message_history объединяет активные и архивные сообщения")), <archive>),
-    tbl((1, 2), "chat_message_version", (pk("id"), fk("chat_id", "chat"), uq("(message_id, version)"), at("kind: edit / delete; purge_at")), <version>),
-    tbl((1, 3), "chat_message_snapshot", (pk("id"), uq("(complaint_id, message_id)"), at("копия сообщения для жалобы")), <snap>),
-    tbl((1, 4), "chat_message_snapshot_photo", (pk("id"), fk("snapshot_id", "chat_message_snapshot"), uq("(snapshot_id, file_id)")), <snapphoto>),
-
-    tbl((2, 0), "notification", (pk("id"), fk("recipient_id", "identity_user"), uq("(event_id, recipient_id)"), uq("(recipient_id, sequence)")), <notif>),
-    tbl((2, 1), "notification_inbox", (pk("user_id"), fk("user_id", "identity_user"), at("sequence, read_sequence")), <inbox>),
-    tbl((2, 2), "notification_settings", (pk("user_id"), fk("user_id", "identity_user"), at("тихие часы, отключённые типы, version")), <nset>),
-    tbl((2, 3), "notification_muted_chat", (pk("(user_id, chat_id)"), fk("user_id", "identity_user")), <muted>),
-    tbl((2, 4), "notification_push_token", (pk("id"), fk("user_id", "identity_user"), fk("session_id (UQ)", "identity_session"), uq("token")), <push>),
-    tbl((2, 5), "notification_reminder", (pk("key"), at("напоминание о встрече или сроке: revision, starts_at")), <remind>),
-    tbl((0, 3), "realtime_channel_grant", (pk("(channel, user_id)"), fk("user_id", "identity_user"), at("право подписки на канал Centrifugo")), <grant>),
-    tbl((0, 4), "Привязка Telegram", (at("пользователь (UQ), чат Telegram, одноразовая ссылка, время привязки"),), <tg>, plan: true),
-
-    fkrel(<member>, <chat>), fkrel(<msg>, <chat>), fkrel(<archive>, <chat>),
-    fkrel(<dedup>, <chat>, bend: 40deg),
-    fkrel(<snapphoto>, <snap>),
-  )) + v(1mm) + er-legend-short,
-) <fig-db-chat>
-
-#figure(
-  kind: image,
-  caption: [Схема базы данных: публикации, модерация, ИИ-ассистент, служебные таблицы],
-  erd((
-    tbl((0, 0), "publication", (pk("listing_id"), fk("listing_id", "listing"), at("закреплённое информационное объявление; срок закрепления")), <pub>),
-    tbl((0, 1), "Страница", (at("вид (общежитие, факультет, клуб, личная), область, владелец, признак «заморожено», кто комментирует личную страницу"),), <page>, plan: true),
-    tbl((0, 2), "Редактор страницы", (at("страница, пользователь, роль (владелец / соредактор), время назначения"), uq("(страница, пользователь)")), <editor>, plan: true),
-    tbl((0, 3), "Публикация", (at("страница или раздел форума, автор, вид (тема, пост, опрос, информационное объявление), состояние, источник скрытия, признаки «изменено», «закреплено», «закрыто», «вопрос решён»"),), <post>, plan: true),
-    tbl((0, 4), "Прежняя версия", (at("публикация или комментарий, текст, срок хранения 30 дней"),), <pver>, plan: true),
-    tbl((0, 5), "Комментарий", (at("публикация, автор, ответ на (один уровень), состояние, источник скрытия"),), <comment>, plan: true),
-    tbl((0, 6), "Реакция, подписка", (at("публикация, пользователь"), uq("(публикация, пользователь, вид)")), <react>, plan: true),
-    tbl((0, 7), "Опрос и голос", (at("публикация, варианты; голос: опрос, аккаунт, вариант"), uq("(опрос, аккаунт)")), <poll>, plan: true),
-
-    tbl((1, 0), "moderation_complaint_reason", (pk("id"), uq("code"), fk("rules_document_id", "identity_document_version"), at("пункт правил, версия, активна")), <reason>),
-    tbl((1, 1), "moderation_dispute", (pk("id"), fk("listing_id", "listing"), fk("interaction_id", "listing_interaction"), fk("payment_claim_id (UQ)", "listing_payment_claim"), fk("opened_by_id, resolved_by_id", "identity_user"), at("kind: no_show / not_returned / payment; status: open / resolved; решение"), pu("interaction_id", "kind IN ('no_show', 'not_returned')"), pu("listing_id", "interaction_id IS NULL")), <dispute>),
-    tbl((1, 2), "Жалоба", (at("причина, автор, объект, вес, статус"), uq("(автор, объект)")), <complaint>, plan: true),
-    tbl((1, 3), "Решение и блокировка", (at("жалоба или объект, модератор, мера, обоснование, срок"),), <decision>, plan: true),
-    tbl((1, 4), "Апелляция", (at("решение (UQ), автор, рассматривающий ≠ автор решения, итог"),), <appeal>, plan: true),
-
-    tbl((2, 0), "Диалог ассистента", (at("пользователь, сообщения, срок хранения 30 дней"),), <dialog>, plan: true),
-    tbl((2, 1), "Предложенное действие", (at("диалог, функция, неизменяемые параметры, состояние, срок, результат; идентификатор – ключ идемпотентности"),), <action>, plan: true),
-    tbl((2, 2), "Документ справочника и фрагменты", (at("документ (файл, версия); фрагмент: текст, эмбеддинг (pgvector)"),), <doc>, plan: true),
-    tbl((2, 3), "Учёт расхода ИИ", (at("пользователь, день, токены, запросы"),), <usage>, plan: true),
-    tbl((2, 4), "Служебные таблицы", (
-      at("idempotency_key – ключи идемпотентности и ответы"),
-      at("outbox_message – события для воркера"),
-      at("deadline – события по сроку"),
-      at("audit_record – журнал действий модераторов и администраторов"),
-      at("notification_dispatch, identity_consent_dispatch, identity_session_dispatch – отметки доставки событий"),
-    ), <service>, w: 56mm),
-
-    fkrel(<editor>, <page>), fkrel(<post>, <page>, bend: 40deg), fkrel(<pver>, <post>), fkrel(<comment>, <post>, bend: -40deg),
-    fkrel(<react>, <post>, bend: 45deg), fkrel(<poll>, <post>, bend: -50deg),
-    fkrel(<complaint>, <reason>, bend: 40deg), fkrel(<decision>, <complaint>), fkrel(<appeal>, <decision>),
-    fkrel(<action>, <dialog>),
-  )) + v(1mm) + er-legend-short,
-) <fig-db-content>
 
 // ---------------------------------------------------------------- states
 #let sd(body, spacing: (14mm, 20mm)) = scheme(diagram(spacing: spacing, edge-stroke: 0.6pt, node-inset: 4pt, label-size: 8pt, ..body))
@@ -723,12 +403,12 @@
       [Кампус (город-кампус)], [Верхний уровень видимости внутри вуза: город, в котором учится пользователь; «весь кампус» означает «мой город».],
       [Объявление], [Публикация автора в одном из сценариев (вещь, навык, помощь, мероприятие, закупка, поездка, находка) с областью видимости, аудиторией, сроком жизни и, при необходимости, лимитом мест.],
       [Информационное объявление], [Закреплённая в ленте публикация старосты или администрации без взаимодействий (например, «отключение воды»); имеет срок закрепления.],
-      [Взаимодействие], [Участие конкретного пользователя в объявлении: бронь, отклик, запись или доля в закупке. Имеет общий статус («заявка», «принято», «завершено», «отменено», «не состоялось»; не принятая заявка -- «отклонено») и этапы сценария; к нему относятся подтверждение встречи, отзывы, хронология и баллы.],
+      [Взаимодействие], [Участие конкретного пользователя в объявлении: бронь, отклик, запись или доля в закупке; имеет общий статус и этапы сценария.],
       [Заявка], [Начальный статус взаимодействия до принятия автором; запись на мероприятие, в закупку и поездку принимается сразу, минуя этот статус.],
       [Выбор автора], [Способ распределения при нескольких желающих (вещи, обмен, помощь, навык, находка): взаимодействие принимает или выбирает автор объявления; остальные ждут в очереди или в резерве либо отклоняются.],
       [Первым пришёл -- первым принят], [Способ распределения при нескольких желающих (мероприятие, поездка, закупка, слот ресурса): запись принимается сразу, пока есть места или единицы, дальше -- очередь.],
-      [Подтверждение встречи], [Завершение очного взаимодействия или его этапа: любой из двух участников показывает QR-код, второй сканирует его (или вводит 6-значный код) и подтверждает показанное действие. Только подтверждённое взаимодействие даёт право на отзыв.],
-      [QR-код подтверждения], [Одноразовый код, подписанный ключом Ed25519 устройства показывающего участника и содержащий идентификатор взаимодействия, идентификатор участника, подтверждаемое действие (завершение, выдача или возврат «одолжу»), время и одноразовое число; онлайн действителен 30 секунд, офлайн принимается сервером в течение 24 часов.],
+      [Подтверждение встречи], [Завершение очного взаимодействия или его этапа по QR-коду или 6-значному коду; даёт право на отзыв.],
+      [QR-код подтверждения], [Одноразовый код, подписанный ключом устройства показывающего участника и несущий подтверждаемое действие; бывает онлайн (30 с) и офлайн (24 ч).],
       [Взаимодействие «без встречи»], [Онлайн-занятие или помощь, завершённые взаимным подтверждением обоих участников в приложении; учитываются в рейтинге с меньшим весом.],
       [Назначенная встреча], [Время и место встречи участников взаимодействия в статусе «принято»; в закупке -- время и место выдачи, общие для всех долей; от неё отсчитываются напоминание и окно отметки неявки.],
       [Неявка], [Отметка «не состоялось», поставленная участником, если встреча не подтверждена в течение суток после назначенного времени встречи; может быть оспорена.],
@@ -738,25 +418,22 @@
       [Правила сообщества], [Опубликованный в сервисе документ с версиями, который пользователь принимает при регистрации; содержит перечень запрещённого, по пунктам которого подаются жалобы.],
       [Чёрный список], [Список пользователей, которым запрещено писать владельцу списка, откликаться на его объявления и видеть его личную страницу; объявления сторон взаимно скрываются.],
       [Порог доверия], [Необязательный фильтр в объявлении («не меньше N завершённых взаимодействий», «без неоспоренных неявок»), проверяемый при принятии заявки или сервером при записи.],
-      [Очередь (лист ожидания)], [Упорядоченный по времени постановки список желающих на занятое место, вещь или единицы закупки; освободившееся место молча не занимается, а предлагается первому в очереди с таймером подтверждения, при отказе или без ответа -- следующему; менее чем за 1 час до начала мероприятия, поездки или слота место открывается для всех.],
-      [Слот], [Интервал времени фиксированной длины, на который бронируется общий ресурс (стиральная машина, переговорная).],
-      [Поездка (попутчики)], [Объявление о совместной поездке с лимитом мест, временем и местом отправления; работает по механике мероприятия.],
-      [Фудшеринг], [Объявление «отдам» в категории «Еда» с коротким сроком актуальности.],
-      [Клуб], [Страница сообщества, созданная студентом, с владельцем и соредакторами (не более 10). Клуб без владельца переходит к соредактору, назначенному раньше всех, а если соредакторов нет -- замораживается до передачи владения администратором.],
-      [Публикация], [Тема форума, пост страницы (сообщества или личной), опрос или информационное объявление; состояния -- «опубликовано», «скрыто», «удалено», остальное (изменено, закреплено, закрыто, вопрос решён) -- признаки.],
-      [Редактор страницы], [Владелец или соредактор клуба, староста или администратор для страницы общежития или факультета, владелец личной страницы: публикует от имени страницы и курирует комментарии под её публикациями; курирование не является мерой модерации.],
+      [Очередь (лист ожидания)], [Упорядоченный по времени постановки список желающих на занятое место, вещь или единицы закупки; освободившееся место предлагается первому в очереди с таймером подтверждения.],
+      [Клуб], [Страница сообщества, созданная студентом, с владельцем и соредакторами.],
+      [Публикация], [Тема форума, пост страницы, опрос или информационное объявление.],
+      [Редактор страницы], [Пользователь, публикующий от имени страницы и курирующий комментарии под её публикациями.],
       [Тайм-банк (баллы благодарности)], [Учёт баллов за помощь и занятия: один час -- один балл; при выборе исполнителя баллы резервируются, при завершении переводятся; доступный баланс не ниже −3.],
       [Студент, сотрудник, выпускник, бывший сотрудник], [Типы аккаунта, определяемые способом подтверждения (домен почты, ежегодное подтверждение), а не выбором пользователя; выпускник и бывший сотрудник имеют одинаковые ограниченные права.],
       [Резервный адрес почты], [Личный адрес, привязанный к аккаунту только для входа и уведомлений о безопасности; тип аккаунта и права не определяет.],
-      [Староста], [Студент с подтверждённой принадлежностью к общежитию или факультету, назначенный администратором для этой области: публикует закреплённые объявления, ведёт ресурсы и страницы своей области, очно подтверждает принадлежность к ней, временно скрывает нарушения.],
+      [Староста], [Студент, назначенный администратором для своего общежития или факультета и выполняющий в этой области функции по матрице прав.],
       [Область (роли, видимости)], [Общежитие, факультет или город-кампус, в пределах которых действует роль или виден контент; «своя область» общежития или факультета -- область подтверждённой принадлежности пользователя.],
-      [Подтверждение принадлежности], [Проверка того, что пользователь живёт в заявленном общежитии или учится на заявленном факультете: по официальному списку, очно у старосты области или у администратора; состояния «не указано», «заявлено», «подтверждено», «истекло», «отозвано».],
+      [Подтверждение принадлежности], [Проверка того, что пользователь живёт в заявленном общежитии или учится на заявленном факультете.],
       [Аудитория объявления], [«только студенты» (по умолчанию) или «всё сообщество» (включая сотрудников).],
       [Взвешенное автоскрытие], [Автоматическое скрытие контента до решения модератора, когда сумма весов жалоб достигает порога; вес жалобщика зависит от точности его прошлых жалоб.],
       [Апелляция], [Однократное обжалование блокировки, скрытия или решения спора; рассматривается другим модератором или администратором.],
       [Хронология взаимодействия], [Неизменяемый журнал всех действий по взаимодействию с указанием автора, времени и пометок «через ассистента», «офлайн-QR».],
-      [ИИ-ассистент], [Чат-ассистент, выполняющий поиск и действия в сервисе по запросу на естественном языке в правах пользователя; изменяющие действия выполняются только после подтверждения пользователем, недостающие обязательные параметры не угадываются, а уточняются вопросом с вариантами.],
-      [Карточка подтверждения], [Элемент ответа ИИ-ассистента с предлагаемым действием, объектом, всеми параметрами (включая подставленные по умолчанию), последствиями и кнопками «Подтвердить», «Изменить», «Отменить»; параметры неизменяемы, карточка действует ограниченное время и подтверждается только кнопкой.],
+      [ИИ-ассистент], [Чат-ассистент, выполняющий поиск и действия в сервисе по запросу на естественном языке в правах пользователя.],
+      [Карточка подтверждения], [Элемент ответа ИИ-ассистента с предлагаемым действием, его параметрами и последствиями; подтверждается только кнопкой.],
       [Справочник по кампусу], [ИИ-функция, отвечающая на вопросы только на основе загруженных правил и решённых тем форума со ссылками на источники.],
     )
   },
@@ -852,6 +529,8 @@
     )
   },
 ) <tab-params>
+
+#h(2em) *Правила отбора оценок для рейтинга (п. 5.1.1, модуль 5).* Для каждой неупорядоченной пары пользователей отбираются первые три завершённых взаимодействия календарного месяца UTC (с 00:00 первого числа включительно) по возрастанию момента завершения (для мероприятия -- времени окончания), при равенстве -- по идентификатору. Взаимодействие занимает место в лимите даже без отзывов; каждый допустимый отзыв из него учитывается у своего получателя. Допустима оценка опубликованного и не скрытого отзыва; позднее раскрытие относит оценку к месяцу завершения, скрытие исключает её без сдвига отбора. $m$ -- невзвешенное среднее всех допустимых оценок сервиса. При 0--3 допустимых оценках API возвращает `rating_state = few_reviews` и `rating = null`, с четвёртой -- `rating_state = rated` и число.
 
 #h(2em) *Примеры расчёта рейтинга (п. 5.1.1, модуль 5).* Используются параметры по умолчанию. Все взаимодействия завершены по QR, кроме явно указанного «без встречи». Других оценок в сервисе нет.
 
