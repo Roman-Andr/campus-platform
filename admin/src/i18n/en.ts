@@ -40,6 +40,12 @@ export const en = {
         'Current commitments end by %{date} (%{zone}). Try saving the changes after that.',
     },
     title: 'Campus admin',
+    error: {
+      title: 'This page could not be displayed',
+      description:
+        'Reload the panel to continue. Before repeating an action, check whether it was saved.',
+      reload: 'Reload panel',
+    },
     campusReference: {
       title: 'Campus reference',
       add: 'Add document',
