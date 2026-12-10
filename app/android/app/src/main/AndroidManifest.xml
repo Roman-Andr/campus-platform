@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- No auto backup: the secure storage (refresh token, device ID) is
@@ -38,6 +39,16 @@
                 <data android:scheme="https" android:host="${campusDomain}" android:pathPrefix="/listings/"/>
             </intent-filter>
         </activity>
+        <!-- Dart-only reporting must not install native crash or profiling hooks. -->
+        <provider
+            android:name="io.sentry.android.core.SentryInitProvider"
+            tools:node="remove"/>
+        <provider
+            android:name="io.sentry.android.core.SentryPerformanceProvider"
+            tools:node="remove"/>
+        <provider
+            android:name="io.sentry.ndk.SentryNdkPreloadProvider"
+            tools:node="remove"/>
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false"/>
