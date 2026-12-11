@@ -8,6 +8,7 @@ import '../../core/api/api_failure_message.dart';
 import '../../core/api/mutation_keys.dart';
 import '../../core/l10n/l10n.dart';
 import '../complaints/presentation/complaint_form.dart';
+import '../discussion_summary/discussion_summary.dart';
 
 const forumPath = '/forum';
 const _pageSize = 30;
@@ -492,6 +493,12 @@ class _ForumTopicScreenState extends ConsumerState<ForumTopicScreen> {
         Wrap(
           spacing: 8,
           children: [
+            if (topic.status == PostStatus.published)
+              DiscussionSummaryButton(
+                key: ValueKey(topic.id),
+                objectId: topic.id,
+                source: SummarySource.forumTopic,
+              ),
             if (topic.canEdit)
               _action(l.forumEditTopic, () => _editTopic(topic)),
             if (topic.canDelete)

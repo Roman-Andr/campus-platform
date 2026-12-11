@@ -18,20 +18,22 @@ class Load:
     setup_seconds: int
     deadline_probes: int
 
-    @classmethod
-    def read(cls, path):
-        load = cls(**tomllib.loads(Path(path).read_text())["load"])
+    def __post_init__(self):
         if (
-            min(vars(load).values()) < 1
-            or load.accounts < 16
-            or load.connections < 2
-            or load.connections % 2
-            or load.duration_seconds < 75
+            any(type(value) is not int or value < 1 for value in vars(self).values())
+            or self.accounts < 16
+            or self.connections % 2
+            or self.connections > self.accounts
+            or self.burst_users >= self.accounts
+            or self.duration_seconds < 75
         ):
             raise ValueError(
-                "invalid load plan; need paired sockets and a deadline window"
+                "invalid load plan; need distinct accounts, paired sockets and a deadline window"
             )
-        return load
+
+    @classmethod
+    def read(cls, path):
+        return cls(**tomllib.loads(Path(path).read_text())["load"])
 
 
 READS = (

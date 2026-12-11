@@ -9,5 +9,12 @@ dependencies = [
     "websocket-client>=1.9,<2",
 ]
 
+[dependency-groups]
+dev = ["pytest>=9.2,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
 [tool.uv]
 package = false

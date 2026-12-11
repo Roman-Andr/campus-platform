@@ -61,6 +61,13 @@ class Pseudonyms:
 
         return self._pattern.sub(replace, value)
 
+    def person_names(self) -> dict[str, str]:
+        return {
+            label: name
+            for label, name in self._originals.items()
+            if label.startswith("[P")
+        }
+
     def restore_fragment(self, value: str) -> tuple[str, str]:
         """Hold a trailing partial alias until its next streamed fragment."""
         start = value.rfind("[")

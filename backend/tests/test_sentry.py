@@ -3,6 +3,7 @@ from collections.abc import Iterator
 
 import pytest
 import sentry_sdk
+from asgi_correlation_id import correlation_id
 from sentry_sdk.types import Breadcrumb, Event
 
 from campus import __version__
@@ -45,6 +46,9 @@ def test_sentry_is_enabled_by_dsn_without_personal_data(
     assert collection["cookies"]["mode"] == "off"
     assert collection["url_query_params"]["mode"] == "off"
     assert sentry_sdk.get_isolation_scope()._tags["process"] == "worker"
+    assert client.options["traces_sample_rate"] is None
+    assert client.options["transport_queue_size"] == 32
+    assert client.options["shutdown_timeout"] == 2
 
 
 def test_sentry_release_comes_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -70,21 +74,35 @@ def test_events_are_sent_without_personal_data(
         ),
     )
 
-    def fail(student_email: str) -> None:
-        raise ValueError(student_email)
+    def fail(student_email: str, opaque: str) -> None:
+        raise ValueError(student_email, opaque)
 
     email = "@".join(("ivan.petrov", "edu.example.org"))
+    opaque = "synthetic-secret-in-exception"
+    request_id = "a57e100934a0463aae2c195dcf4ef3ca"
+    token = correlation_id.set(request_id)
     try:
-        fail(email)
-    except ValueError as error:
-        sentry_sdk.capture_exception(error)
+        with sentry_sdk.new_scope() as scope:
+            scope.set_extra("opaque", opaque)
+            sentry_sdk.add_breadcrumb(message=opaque)
+            try:
+                fail(email, opaque)
+            except ValueError as error:
+                sentry_sdk.capture_exception(error)
+    finally:
+        correlation_id.reset(token)
     sentry_sdk.flush()
 
     [event] = sent
-    assert email not in json.dumps(event, default=str)
+    serialized = json.dumps(event, default=str)
+    assert email not in serialized
+    assert opaque not in serialized
+    assert event["tags"] == {"process": "api", "correlation_id": request_id}
     [exception] = event["exception"]["values"]
     assert exception["value"] == REDACTED
-    assert all("vars" not in frame for frame in exception["stacktrace"]["frames"])
+    for frame in exception["stacktrace"]["frames"]:
+        assert "vars" not in frame
+        assert "context_line" not in frame
 
 
 def test_event_hook_redacts_messages_and_extra_data() -> None:

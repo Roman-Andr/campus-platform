@@ -1,0 +1,10 @@
+[Unit]
+Description=Campus reverse SSH tunnel
+
+[Service]
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 campus-stage-edge
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

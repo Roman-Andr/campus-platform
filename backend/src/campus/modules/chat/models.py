@@ -120,6 +120,8 @@ class Chat(Entity):
     interaction_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("listing_interaction.id")
     )
+    summary_enabled: Mapped[bool] = mapped_column(server_default=text("false"))
+    summary_changed_at: Mapped[datetime | None]
     last_sequence: Mapped[int] = mapped_column(BigInteger, default=0)
     # When the last active member left; null while somebody is a member.
     empty_since: Mapped[datetime | None]

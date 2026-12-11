@@ -7047,4 +7047,49 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get discussionSummary => 'Кратко о главном';
+
+  @override
+  String get discussionSummaryClose => 'Закрыть';
+
+  @override
+  String get discussionSummaryConsent =>
+      'Разрешите передачу запросов ИИ-провайдеру, чтобы получить пересказ.';
+
+  @override
+  String get discussionSummaryQuota =>
+      'Лимит запросов к ИИ исчерпан. Попробуйте позже.';
+
+  @override
+  String get discussionSummaryUnavailable => 'ИИ-пересказ недоступен.';
+
+  @override
+  String get chatSummarySettings => 'Настройки ИИ-пересказа чата';
+
+  @override
+  String get chatSummarySwitch => 'Включить ИИ-пересказ';
+
+  @override
+  String get chatSummarySharing =>
+      'Когда участник запрашивает пересказ, последние сообщения отправляются ИИ-провайдеру с заменой имён участников.';
+
+  @override
+  String get chatSummaryAvailable => 'В чате доступен ИИ-пересказ';
+
+  @override
+  String get chatSummaryEnabledEvent => 'В чате включили ИИ-пересказ';
+
+  @override
+  String get chatSummaryDisabledEvent => 'В чате выключили ИИ-пересказ';
+
+  @override
+  String get campusSearchField => 'Поиск по кампусу';
+
+  @override
+  String get campusSearchListings => 'Объявления';
+
+  @override
+  String get campusSearchEmpty => 'Ничего не найдено';
 }

@@ -83,6 +83,8 @@ async def student_fixtures(session, load):
 
 
 async def prepare(session, settings, load, source_commit):
+    if settings.release != source_commit:
+        raise SampleError("CAMPUS_RELEASE must match the recorded stand commit")
     now = clock.now()
     total, synthetic = (
         await session.execute(
@@ -192,7 +194,7 @@ async def prepare(session, settings, load, source_commit):
                 session, Principal(actor, device.id), document, accepted=True
             )
         tokens[str(actor)] = (
-            await issue_tokens(session, device, user, settings)
+            await issue_tokens(session, device, user, settings, now=now)
         ).access_token
 
     now_scheduled = clock.now()
@@ -239,6 +241,7 @@ async def prepare(session, settings, load, source_commit):
 
     manifest = {
         "commit": source_commit,
+        "release": settings.release,
         "load": vars(load),
         "start": start.timestamp(),
         "peak": peak.id,
@@ -321,6 +324,7 @@ async def verify(session, manifest, burst):
         )
         probes.append(
             {
+                "id": identifier,
                 "due_at": deadline.due_at,
                 "processed_at": deadline.processed_at,
                 "delay_seconds": delay,

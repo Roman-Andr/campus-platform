@@ -66,7 +66,7 @@
         #cfg.agreed_by.position
       ],
       [
-        УТВЕРЖДЕНО
+        УТВЕРЖДАЮ
 
         #cfg.approved_by.position
       ],
@@ -111,7 +111,7 @@
     let bottom_banner = [
       #set text(weight: "bold")
 
-      #cfg.year
+      Москва #cfg.year
     ]
 
     page(
@@ -167,7 +167,7 @@
     let bottom_banner = [
       #set text(weight: "bold")
 
-      #cfg.year
+      Москва #cfg.year
     ]
 
     page(

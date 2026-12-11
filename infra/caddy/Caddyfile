@@ -8,6 +8,13 @@
 	}
 }
 
+import errors.caddy
+
+{$CAMPUS_ERRORS_DOMAIN:errors.localhost} {
+	import security_headers
+	import glitchtip_ingest
+}
+
 (static_spa) {
 	root * {args[0]}
 	header ?Cache-Control "no-cache"
@@ -36,6 +43,7 @@
 {$CAMPUS_DOMAIN} {
 	encode zstd gzip
 	import security_headers
+	import download.caddy
 
 	handle /api/* {
 		reverse_proxy api:8000

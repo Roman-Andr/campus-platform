@@ -9,6 +9,7 @@ import 'models/chat_input.dart' as models show ChatInput;
 import 'models/chat_output.dart' as models show ChatOutput;
 import 'models/chat_output_last_message.dart' as models show MessageOutput;
 import 'models/chat_photos_output.dart' as models show ChatPhotosOutput;
+import 'models/chat_summary_settings.dart' as models show ChatSummarySettings;
 import 'models/chat_upload_output.dart' as models show ChatUploadOutput;
 import 'models/list_chats_kind.dart' as models show ListChatsKind;
 import 'models/list_chats_order_by.dart' as models show ListChatsOrderBy;
@@ -213,6 +214,50 @@ class ChatsClient {
       cancelToken: cancelToken,
     );
     return models.ChatOutput.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Update Chat Summary Settings
+  ///
+  /// Enable or disable AI summaries as the organizer of a group chat.
+  Future<models.ChatSummarySettings> updateChatSummarySettings({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String chatId,
+    required models.ChatSummarySettings body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(chatId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/chats/" + Uri.encodeComponent(chatId) + "/summary-settings",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ChatSummarySettings.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// List Chat Members
