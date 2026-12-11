@@ -452,13 +452,21 @@ void main() {
           },
         );
         server.adapter.feed = pageJson([listing]);
+        // Device-local time keeps offset annotations independent of the runner.
+        server.adapter.me = {
+          ...userJson,
+          ...filledProfileJson,
+          'city_timezone': null,
+        };
         final realtime = FakeCentrifugeClient();
         addTearDown(realtime.close);
         final container = await tester.pumpCampusApp(
           InMemorySettingsRepository(),
           adapter: server.adapter,
           overrides: [
-            ..._chatOverrides(),
+            ..._chatOverrides(
+              messageTime: DateTime(2026, 11, 14, 15, 42).toUtc(),
+            ),
             realtimeClientProvider.overrideWithValue(realtime),
           ],
           repaintBoundaryKey: frame,
@@ -498,6 +506,8 @@ void main() {
           wide ? findsOneWidget : findsNothing,
         );
         expect(container.read(realtimeServiceProvider).isDegraded, isFalse);
+        expect(find.text('15:42'), findsOneWidget);
+        expect(find.textContaining('Europe/Moscow'), findsNothing);
         await expectLater(
           find.byKey(frame),
           matchesGoldenFile('goldens/chats_${width.toInt()}.png'),
@@ -786,13 +796,15 @@ void main() {
   });
 }
 
-List<Override> _chatOverrides() => [
+List<Override> _chatOverrides({DateTime? messageTime}) => [
   appDatabaseProvider.overrideWithValue(createTestDatabase()),
   chatApiProvider.overrideWithValue(
     FakeChatApi(
       chats: [chatJson(id: 'example')],
       messages: {
-        'example': [messageJson(chatId: 'example', sequence: 42)],
+        'example': [
+          messageJson(chatId: 'example', sequence: 42, createdAt: messageTime),
+        ],
       },
     ),
   ),
