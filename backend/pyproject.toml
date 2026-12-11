@@ -1,6 +1,6 @@
 [project]
 name = "campus"
-version = "0.1.0"
+version = "0.2.0"
 description = "Campus backend: API, worker and scheduler"
 requires-python = ">=3.14"
 dependencies = [
