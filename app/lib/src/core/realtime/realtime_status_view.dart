@@ -71,11 +71,10 @@ class _RealtimeStatusBannerState extends ConsumerState<RealtimeStatusBanner> {
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(realtimeServiceProvider);
-    if (!status.isDegraded ||
-        _reconnectTimer?.isActive == true ||
-        !ref.watch(networkStatusProvider)) {
-      return widget.child;
-    }
+    final showBanner =
+        status.isDegraded &&
+        _reconnectTimer?.isActive != true &&
+        ref.watch(networkStatusProvider);
     final (text, icon, background, foreground) = _banner(context, status);
     final media = MediaQuery.of(context);
     // Keep the status readable without spending most of a short viewport on
@@ -85,46 +84,52 @@ class _RealtimeStatusBannerState extends ConsumerState<RealtimeStatusBanner> {
         .toDouble();
     return Column(
       children: [
-        Material(
-          color: background,
-          child: SafeArea(
-            bottom: false,
-            child: Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 18, color: foreground),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: labelHeight),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          child: Text(
-                            text,
-                            style: TextStyle(color: foreground),
+        Visibility(
+          visible: showBanner,
+          child: Material(
+            color: background,
+            child: SafeArea(
+              bottom: false,
+              child: Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 18, color: foreground),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: labelHeight),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Text(
+                              text,
+                              style: TextStyle(color: foreground),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        // The strip already takes the status bar area.
         Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: widget.child,
+          // Keep the route's semantic blocker from hiding the status strip.
+          child: Semantics(
+            container: true,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: showBanner,
+              child: widget.child,
+            ),
           ),
         ),
       ],

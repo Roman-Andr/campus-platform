@@ -133,6 +133,7 @@ void main() {
     status.reconnect();
     await tester.pump(delay - tick);
     expect(find.text(ru.realtimeReconnecting), findsNothing);
+    status.reconnect();
     await tester.pump(tick);
     expect(find.text(ru.realtimeReconnecting), findsOneWidget);
 
@@ -149,6 +150,149 @@ void main() {
     status.reject();
     await tester.pump();
     expect(find.text(ru.realtimeChannelForbidden), findsOneWidget);
+
+    status.restore();
+    await tester.pump();
+    status.reconnect();
+    await tester.pump();
+    status.reject(kind: RealtimeFailureKind.historyLost);
+    await tester.pump();
+    expect(find.text(ru.realtimeHistoryLost), findsOneWidget);
+  });
+
+  testWidgets('the banner remains accessible above routed content', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final status = _BannerTestService();
+    container = ProviderContainer(
+      overrides: [realtimeServiceProvider.overrideWith(() => status)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, child) => RealtimeStatusBanner(child: child!),
+          home: const Scaffold(body: Text('content')),
+        ),
+      ),
+    );
+
+    status.reconnect();
+    await tester.pump(
+      container.read(realtimeConfigProvider).reconnectBannerDelay,
+    );
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+    expect(find.bySemanticsLabel(ru.realtimeReconnecting), findsOneWidget);
+    expect(find.bySemanticsLabel('content'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('showing or hiding a banner preserves the content subtree', (
+    tester,
+  ) async {
+    final status = _BannerTestService();
+    container = ProviderContainer(
+      overrides: [realtimeServiceProvider.overrideWith(() => status)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      app(
+        const RealtimeStatusBanner(
+          child: Column(children: [Text('content'), TextField()]),
+        ),
+      ),
+    );
+    final content = tester.element(find.text('content'));
+    await tester.enterText(find.byType(TextField), 'unsent message');
+
+    status.reconnect();
+    await tester.pump(
+      container.read(realtimeConfigProvider).reconnectBannerDelay,
+    );
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+    expect(tester.element(find.text('content')), same(content));
+    expect(find.text('unsent message'), findsOneWidget);
+
+    container.read(networkStatusProvider.notifier).unreachable();
+    await tester.pump();
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+    expect(tester.element(find.text('content')), same(content));
+
+    container.read(networkStatusProvider.notifier).reachable();
+    await tester.pump();
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+    expect(tester.element(find.text('content')), same(content));
+
+    status.restore();
+    await tester.pump();
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+    expect(tester.element(find.text('content')), same(content));
+    expect(find.text('unsent message'), findsOneWidget);
+  });
+
+  testWidgets('a zero grace period shows a reconnect immediately', (
+    tester,
+  ) async {
+    final status = _BannerTestService();
+    final config = RealtimeConfig.fromEnvironment();
+    container = ProviderContainer(
+      overrides: [
+        realtimeServiceProvider.overrideWith(() => status),
+        realtimeConfigProvider.overrideWithValue(
+          RealtimeConfig(
+            url: config.url,
+            minReconnectDelay: config.minReconnectDelay,
+            maxReconnectDelay: config.maxReconnectDelay,
+            minResubscribeDelay: config.minResubscribeDelay,
+            maxResubscribeDelay: config.maxResubscribeDelay,
+            tokenRefreshMargin: config.tokenRefreshMargin,
+            reconnectBannerDelay: Duration.zero,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      app(const RealtimeStatusBanner(child: Text('content'))),
+    );
+
+    status.reconnect();
+    await tester.pump();
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+
+    status.restore();
+    await tester.pump();
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+  });
+
+  testWidgets('disposing a banner cancels the reconnect timer', (tester) async {
+    final status = _BannerTestService();
+    container = ProviderContainer(
+      overrides: [realtimeServiceProvider.overrideWith(() => status)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      app(const RealtimeStatusBanner(child: Text('content'))),
+    );
+
+    status.reconnect();
+    await tester.pump();
+    await tester.pumpWidget(app(const Text('replacement')));
+    await tester.pump(
+      container.read(realtimeConfigProvider).reconnectBannerDelay,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('replacement'), findsOneWidget);
   });
 
   testWidgets('a forbidden channel shows a localized status bar', (
@@ -199,7 +343,7 @@ void main() {
     expect(find.text('content'), findsOneWidget);
   });
 
-  testWidgets('returning from the background reloads before showing data', (
+  testWidgets('a background reload shares the reconnect grace period', (
     tester,
   ) async {
     final gate = Completer<void>();
@@ -220,14 +364,17 @@ void main() {
     );
     await tester.pump();
 
-    late Future<void> resume;
     await tester.runAsync(() async {
       await service.handleLifecycleState(AppLifecycleState.paused);
-      await pumpEventQueue(times: 10);
-      resume = service.handleLifecycleState(AppLifecycleState.resumed);
       await settle();
     });
-    await tester.pump();
+    final resume = service.handleLifecycleState(AppLifecycleState.resumed);
+    final delay = container.read(realtimeConfigProvider).reconnectBannerDelay;
+    const tick = Duration(milliseconds: 1);
+    await tester.pump(delay - tick);
+    expect(service.state.stale, isTrue);
+    expect(find.text(ru.realtimeUpdating), findsNothing);
+    await tester.pump(tick);
     expect(find.text(ru.realtimeUpdating), findsOneWidget);
 
     await tester.runAsync(() async {
@@ -238,7 +385,41 @@ void main() {
     await tester.pump();
 
     expect(find.text(ru.realtimeUpdating), findsNothing);
-    expect(service.state.stale, isFalse);
+    expect(service.state.isDegraded, isFalse);
+  });
+
+  testWidgets('a quick background reload never shows a reconnect banner', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await createService();
+      service.subscribe(channel, reload: () async {});
+      await settle();
+    });
+    await tester.pumpWidget(
+      app(const RealtimeStatusBanner(child: Text('content'))),
+    );
+
+    await tester.runAsync(() async {
+      await service.handleLifecycleState(AppLifecycleState.hidden);
+      await settle();
+    });
+    final resume = service.handleLifecycleState(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text(ru.realtimeUpdating), findsNothing);
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+
+    await tester.runAsync(() async {
+      await resume;
+      await settle();
+    });
+    await tester.pump(
+      container.read(realtimeConfigProvider).reconnectBannerDelay,
+    );
+    expect(service.state.isDegraded, isFalse);
+    expect(find.text(ru.realtimeUpdating), findsNothing);
+    expect(find.text(ru.realtimeReconnecting), findsNothing);
+    expect(find.text('content'), findsOneWidget);
   });
 
   testWidgets('the status view shows the last event in the city zone', (
@@ -300,11 +481,11 @@ class _BannerTestService extends RealtimeService {
     );
   }
 
-  void reject() {
-    state = const RealtimeStatus(
+  void reject({RealtimeFailureKind kind = RealtimeFailureKind.forbidden}) {
+    state = RealtimeStatus(
       phase: RealtimeConnectionPhase.reconnecting,
       activeSubscriptions: 1,
-      failure: RealtimeFailure(RealtimeFailureKind.forbidden),
+      failure: RealtimeFailure(kind),
     );
   }
 }
