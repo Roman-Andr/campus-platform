@@ -351,7 +351,7 @@ def test_inventory_reports_actual_owners_and_missing_modules() -> None:
         assert inventory[data]["entrypoint"]
     assert inventory["processed_outbox"]["status"] == "missing"
     assert inventory["application_logs"]["status"] == "not_configured"
-    assert inventory["error_events"]["status"] == "external_unverified"
+    assert inventory["error_events"]["status"] == "external"
     assert inventory["exports"]["status"] == "external"
     assert all("counts" not in policy for policy in inventory.values())
 

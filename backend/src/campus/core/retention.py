@@ -170,8 +170,7 @@ POLICIES = (
         "error_events",
         "operations (#103)",
         "GLITCHTIP_EVENT_RETENTION_DAYS (default 30)",
-        "GlitchTip maintain_partitions / infra/glitchtip/check.sh (#103/PR #650)",
-        status="external_unverified",
+        "GlitchTip maintain_partitions / infra/glitchtip/check.sh",
     ),
 )
 
