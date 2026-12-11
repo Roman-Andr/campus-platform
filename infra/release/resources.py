@@ -206,15 +206,19 @@ def capture(args):
         raise FileExistsError("Use a fresh results directory")
     engine = Engine()
     project = stand.project_name()
-    listing = engine.get("/containers/json")
-    containers = {
-        item["Labels"]["com.docker.compose.service"]: item["Id"]
-        for item in listing
+    listing = [
+        item
+        for item in engine.get("/containers/json")
         if item["Labels"].get("com.docker.compose.project") == project
         and item["Labels"].get("com.docker.compose.service") in SERVICES
+    ]
+    containers = {
+        item["Labels"]["com.docker.compose.service"]: item["Id"] for item in listing
     }
-    if set(containers) != set(SERVICES):
-        raise RuntimeError("All nine release services must be running")
+    if len(listing) != len(SERVICES) or set(containers) != set(SERVICES):
+        raise RuntimeError(
+            "Exactly one running container per release service is required"
+        )
     before = {
         service: container_state(engine, identifier)
         for service, identifier in containers.items()

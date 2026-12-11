@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -116,6 +117,23 @@ class DemoTest(unittest.TestCase):
         )
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_short_load_still_sends_one_request_per_reader(self):
+        with patch.object(demo, "Client") as client:
+            result = demo.load(
+                "https://localhost",
+                None,
+                {
+                    "listing_id": "test-listing",
+                    "actors": [{"access_token": "owner"}, {"access_token": "guest"}],
+                },
+                0.001,
+                2,
+                0.5,
+            )
+        self.assertEqual(result["requests"], 2)
+        self.assertEqual({sample["reader"] for sample in result["samples"]}, {0, 1})
+        self.assertEqual(client.return_value.request.call_count, 2)
+
 
 class ResourceTest(unittest.TestCase):
     @staticmethod
@@ -134,6 +152,30 @@ class ResourceTest(unittest.TestCase):
             for service in resources.SERVICES
             for cycle in (0, 1, 2)
         ]
+
+    def test_capture_rejects_missing_or_duplicate_service_containers(self):
+        listing = [
+            {
+                "Id": service,
+                "Labels": {
+                    "com.docker.compose.project": "campus-release-test",
+                    "com.docker.compose.service": service,
+                },
+            }
+            for service in resources.SERVICES
+        ]
+        for containers in (listing[:-1], [*listing, listing[1]]):
+            with (
+                self.subTest(containers=len(containers)),
+                tempfile.TemporaryDirectory() as directory,
+                patch.object(resources, "Engine") as engine,
+                patch.object(stand, "project_name", return_value="campus-release-test"),
+            ):
+                engine.return_value.get.return_value = containers
+                with self.assertRaisesRegex(RuntimeError, "Exactly one running"):
+                    resources.capture(SimpleNamespace(output=directory))
+                engine.return_value.get.assert_called_once_with("/containers/json")
+                self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_sample_uses_local_cgroup_memory_and_retains_engine_value(self):
         class Engine:

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -272,7 +273,7 @@ def load(origin, ca, sessions, duration, readers, interval):
         barrier.wait()
         began = time.monotonic()
         try:
-            for number in range(int(duration / interval)):
+            for number in range(math.ceil(duration / interval)):
                 deadline = began + number * interval
                 time.sleep(max(0, deadline - time.monotonic()))
                 path = paths[number % len(paths)]
