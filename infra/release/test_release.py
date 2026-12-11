@@ -40,6 +40,10 @@ class StandTest(unittest.TestCase):
         self.assertEqual(self.private.stat().st_mode & 0o777, 0o700)
         self.assertEqual(values["CADDY_HTTPS_PORT"], "127.0.0.1:18411")
         self.assertEqual(values["COMPOSE_PROJECT_NAME"], "campus-release-test")
+        self.assertEqual(values["CAMPUS_RELEASE"], "v0.2.0")
+        self.assertEqual(
+            values["CAMPUS_BACKEND_IMAGE"], "localhost/campus-release-test:v0.2.0"
+        )
         self.assertNotEqual(values["POSTGRES_PASSWORD"], values["REDIS_PASSWORD"])
         self.assertTrue((self.private / "web/student").is_dir())
         with self.assertRaises(FileExistsError):
@@ -53,6 +57,33 @@ class StandTest(unittest.TestCase):
         for ports in ((18410, 18410, 18412), (80, 18411, 18412), (18410, 18411, 65536)):
             with self.subTest(ports=ports), self.assertRaises(ValueError):
                 stand.initialize("campus-release-test", *ports)
+
+    def test_load_configuration_requires_commit_and_has_long_lived_local_tokens(self):
+        with self.assertRaisesRegex(ValueError, "full source commit"):
+            stand.initialize("campus-release-test", 18410, 18411, 18412, load=True)
+        stand.initialize(
+            "campus-release-test", 18410, 18411, 18412, "a" * 40, load=True
+        )
+        values = self.environment.read_text().splitlines()
+        self.assertIn("CAMPUS_ACCESS_TOKEN_TTL=PT1H", values)
+        self.assertIn("CAMPUS_CENTRIFUGO_CONNECTION_TOKEN_TTL=PT20M", values)
+        self.assertIn("CAMPUS_CENTRIFUGO_SUBSCRIPTION_TOKEN_TTL=PT20M", values)
+        self.assertIn("CAMPUS_SMTP_HOST=", values)
+        self.assertIn("RELEASE_LOAD_STAND=true", values)
+        with patch.object(stand.subprocess, "call", return_value=0) as call:
+            stand.compose(["config", "--quiet"])
+        self.assertIn(
+            str(stand.ROOT / "infra/compose.metrics.yaml"), call.call_args.args[0]
+        )
+        self.assertIn(
+            str(stand.ROOT / "infra/release/compose.load.yaml"), call.call_args.args[0]
+        )
+
+    def test_release_rejects_invalid_image_tags(self):
+        for release in ("latest", "../tag", "a" * 39, "v0.2.0;false"):
+            with self.subTest(release=release), self.assertRaises(ValueError):
+                stand.initialize("campus-release-test", 18410, 18411, 18412, release)
+        self.assertFalse(self.environment.exists())
 
     def test_compose_has_explicit_project_and_no_inherited_secret(self):
         self.initialize()
