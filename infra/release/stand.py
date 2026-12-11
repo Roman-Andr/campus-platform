@@ -3,10 +3,11 @@ import argparse
 import base64
 import json
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = ROOT / "infra/release/tmp"
@@ -76,7 +77,7 @@ def project_name():
     return project
 
 
-def compose(arguments):
+def compose_command(arguments):
     lines = ENV_FILE.read_text().splitlines()
     project = project_name()
     environment = dict(os.environ)
@@ -99,7 +100,171 @@ def compose(arguments):
     cni = PRIVATE / "compose.cni.json"
     if cni.exists():
         command.extend(["-f", str(cni)])
-    return subprocess.call([*command, *arguments], env=environment)
+    return [*command, *arguments], environment
+
+
+def compose(arguments):
+    command, environment = compose_command(arguments)
+    return subprocess.call(command, env=environment)
+
+
+def compose_output(arguments):
+    command, environment = compose_command(arguments)
+    return subprocess.check_output(
+        command, env=environment, text=True, stderr=subprocess.PIPE
+    )
+
+
+def migration_counts(postgres, user, database):
+    output = compose_output(
+        [
+            *postgres,
+            "psql",
+            "-XAt",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            user,
+            "-d",
+            database,
+            "-c",
+            "SELECT (SELECT count(*) FROM identity_user), "
+            "(SELECT count(*) FROM listing)",
+        ]
+    )
+    counts = tuple(int(value) for value in output.strip().split("|"))
+    if len(counts) != 2 or min(counts) <= 0:
+        raise ValueError("Expected synthetic users and listings")
+    return counts
+
+
+def migration_revisions(output):
+    return set(re.findall(r"^(\w+)(?: \([^)]+\))*\s*$", output, flags=re.MULTILINE))
+
+
+def migrate_check():
+    if not ENV_FILE.is_file():
+        print("Migration check failed: run stand.py init first")
+        return 1
+    database = f"campus_migration_check_{secrets.token_hex(6)}"
+    dump = f"/tmp/{database}.dump"
+    postgres = ["exec", "-T", "postgres"]
+    created = dumped = failed = False
+    stage = "configuration"
+    user = None
+    try:
+        config = json.loads(compose_output(["config", "--format", "json"]))
+        environment = config["services"]["postgres"]["environment"]
+        user = environment["POSTGRES_USER"]
+        source = environment["POSTGRES_DB"]
+        url = urlsplit(
+            config["services"]["migrate"]["environment"]["CAMPUS_DATABASE_URL"]
+        )
+        copy_url = urlunsplit(url._replace(path=f"/{database}"))
+        migrate = [
+            "run",
+            "--rm",
+            "--no-deps",
+            "-T",
+            "-e",
+            f"CAMPUS_DATABASE_URL={copy_url}",
+            "-e",
+            "CAMPUS_LOG_DIRECTORY=/tmp/migration-check-logs",
+            "migrate",
+            "alembic",
+        ]
+        stage = "dump"
+        dumped = True
+        compose_output(
+            [
+                *postgres,
+                "sh",
+                "-c",
+                'umask 077; exec pg_dump -Fc -U "$1" -d "$2" -f "$3"',
+                "sh",
+                user,
+                source,
+                dump,
+            ]
+        )
+        stage = "create copy"
+        compose_output(
+            [
+                *postgres,
+                "createdb",
+                "-U",
+                user,
+                "--template=template0",
+                database,
+            ]
+        )
+        created = True
+        stage = "restore"
+        compose_output(
+            [
+                *postgres,
+                "pg_restore",
+                "--exit-on-error",
+                "-U",
+                user,
+                "-d",
+                database,
+                dump,
+            ]
+        )
+        stage = "restored row counts"
+        counts = migration_counts(postgres, user, database)
+        stage = "migration head"
+        heads = migration_revisions(compose_output([*migrate, "heads"]))
+        if len(heads) != 1:
+            raise ValueError("Expected exactly one migration head")
+        for direction, target in (
+            ("upgrade", "head"),
+            ("downgrade", "-1"),
+            ("upgrade", "head"),
+        ):
+            stage = f"{direction} {target}"
+            compose_output([*migrate, direction, target])
+            current = migration_revisions(compose_output([*migrate, "current"]))
+            if direction == "downgrade":
+                if not current or current == heads:
+                    raise ValueError("Downgrade did not leave head")
+            else:
+                if current != heads:
+                    raise ValueError("Current revision differs from head")
+                if migration_counts(postgres, user, database) != counts:
+                    raise ValueError("Row counts changed")
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        failed = True
+        print(f"Migration check failed at {stage}; command output withheld")
+    finally:
+        cleanup = []
+        if created:
+            cleanup.append(
+                [
+                    *postgres,
+                    "dropdb",
+                    "-U",
+                    user,
+                    "--if-exists",
+                    "--force",
+                    database,
+                ]
+            )
+        if dumped:
+            cleanup.append([*postgres, "rm", "-f", dump])
+        for command in cleanup:
+            try:
+                compose_output(command)
+            except (OSError, subprocess.SubprocessError, ValueError):
+                failed = True
+                print("Migration check failed at cleanup; command output withheld")
+    if not failed:
+        print(
+            "Migration check passed: dump -> restore -> upgrade -> downgrade -> upgrade; "
+            f"head={next(iter(heads))}; users={counts[0]}, listings={counts[1]}; copy removed"
+        )
+    return int(failed)
 
 
 def cni_hosts():
@@ -150,12 +315,15 @@ def main():
     command.add_argument("arguments", nargs=argparse.REMAINDER)
     actions.add_parser("seed")
     actions.add_parser("cni-hosts")
+    actions.add_parser("migrate-check")
     args = parser.parse_args()
     if args.action == "init":
         initialize(args.project, args.http_port, args.https_port, args.mailpit_port)
         return 0
     if args.action == "seed":
         return compose(["exec", "-T", "api", "campus-seed"])
+    if args.action == "migrate-check":
+        return migrate_check()
     if args.action == "cni-hosts":
         cni_hosts()
         return 0

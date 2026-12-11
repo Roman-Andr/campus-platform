@@ -1,9 +1,11 @@
+import io
 import json
 import os
-from pathlib import Path
+import subprocess
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import demo
@@ -69,6 +71,118 @@ class StandTest(unittest.TestCase):
             stand.compose(["down"])
         with self.assertRaises(ValueError):
             stand.cni_hosts()
+
+    @staticmethod
+    def migration_output(arguments):
+        if arguments[0] == "config":
+            return json.dumps(
+                {
+                    "services": {
+                        "postgres": {
+                            "environment": {
+                                "POSTGRES_USER": "campus",
+                                "POSTGRES_DB": "campus_test_release",
+                            }
+                        },
+                        "migrate": {
+                            "environment": {
+                                "CAMPUS_DATABASE_URL": "postgresql+asyncpg://campus:private@postgres:5432/campus_test_release"
+                            }
+                        },
+                    }
+                }
+            )
+        if "psql" in arguments:
+            return "2|1\n"
+        if arguments[-1] == "heads":
+            return "abc123 (head)\n"
+        if arguments[-1] == "current":
+            return "abc123 (head)\n"
+        return ""
+
+    def test_migrate_check_round_trip_preserves_counts_and_cleans_up(self):
+        self.initialize()
+        calls = []
+
+        def output(arguments):
+            calls.append(arguments)
+            if arguments[-1] == "current" and any(
+                c[-2:] == ["downgrade", "-1"] for c in calls
+            ):
+                upgrades = sum(c[-2:] == ["upgrade", "head"] for c in calls)
+                if upgrades == 1:
+                    return "parent123\n"
+            return self.migration_output(arguments)
+
+        with (
+            patch.object(stand, "compose_output", side_effect=output),
+            patch.object(stand, "compose") as compose,
+            patch("sys.stdout", new_callable=io.StringIO) as log,
+        ):
+            self.assertEqual(stand.migrate_check(), 0)
+        compose.assert_not_called()
+        self.assertIn("copy removed", log.getvalue())
+        self.assertNotIn("private", log.getvalue())
+        migrations = [c[-2:] for c in calls if c[0] == "run" and c[-2] != "alembic"]
+        self.assertEqual(
+            migrations, [["upgrade", "head"], ["downgrade", "-1"], ["upgrade", "head"]]
+        )
+        created = next(c for c in calls if "createdb" in c)[-1]
+        self.assertTrue(created.startswith("campus_migration_check_"))
+        self.assertNotEqual(created, "campus_test_release")
+        self.assertEqual(
+            calls[-2],
+            [
+                "exec",
+                "-T",
+                "postgres",
+                "dropdb",
+                "-U",
+                "campus",
+                "--if-exists",
+                "--force",
+                created,
+            ],
+        )
+        self.assertEqual(
+            calls[-1], ["exec", "-T", "postgres", "rm", "-f", f"/tmp/{created}.dump"]
+        )
+        for command in calls:
+            if command[0] == "run":
+                self.assertIn(
+                    f"CAMPUS_DATABASE_URL=postgresql+asyncpg://campus:private@postgres:5432/{created}",
+                    command,
+                )
+                self.assertIn("--no-deps", command)
+
+    def test_migrate_check_failure_returns_nonzero_and_cleans_up(self):
+        self.initialize()
+        calls = []
+
+        def output(arguments):
+            calls.append(arguments)
+            if "pg_restore" in arguments:
+                raise subprocess.CalledProcessError(1, arguments)
+            return self.migration_output(arguments)
+
+        with (
+            patch.object(stand, "compose_output", side_effect=output),
+            patch("sys.stdout", new_callable=io.StringIO) as log,
+        ):
+            self.assertNotEqual(stand.migrate_check(), 0)
+        self.assertIn("failed at restore", log.getvalue())
+        self.assertNotIn("private", log.getvalue())
+        self.assertTrue(any("dropdb" in command for command in calls))
+
+    def test_migrate_check_requires_initialized_stand(self):
+        with (
+            patch.object(stand, "compose_output") as output,
+            patch("sys.stdout", new_callable=io.StringIO) as log,
+            patch("sys.argv", ["stand.py", "migrate-check"]),
+        ):
+            self.assertNotEqual(stand.main(), 0)
+        output.assert_not_called()
+        self.assertIn("init first", log.getvalue())
 
 
 class DemoTest(unittest.TestCase):
