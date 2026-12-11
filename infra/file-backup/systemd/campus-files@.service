@@ -1,0 +1,8 @@
+[Unit]
+Description=Campus RustFS file %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/campus-file-backup/compose.env
+ExecStart=/usr/bin/env docker compose -f ${FILE_BACKUP_COMPOSE} run --rm -T files %i
+TimeoutStartSec=3h

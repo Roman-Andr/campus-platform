@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Campus RustFS backup freshness hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=campus-files@check.service
+
+[Install]
+WantedBy=timers.target

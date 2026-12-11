@@ -1,0 +1,16 @@
+# Standalone project. Endpoints are explicit so no running service is changed.
+name: campus-file-backup
+
+services:
+  files:
+    image: campus-file-backup:local
+    build: .
+    env_file:
+      - ${FILE_BACKUP_ENV:?set the path to the private backup env file}
+    environment:
+      TMPDIR: /work
+    volumes:
+      # An empty directory for scheduled backups; mount the identity only in recovery.
+      - ${FILE_BACKUP_KEY_DIR:?set the private key directory}:/keys:ro,z
+      - ${FILE_BACKUP_WORK_DIR:?set the private scratch directory}:/work:rw,z
+    read_only: true
