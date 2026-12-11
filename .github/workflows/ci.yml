@@ -35,6 +35,8 @@ jobs:
       app: ${{ steps.filter.outputs.app == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
       admin: ${{ steps.filter.outputs.admin == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
       infra: ${{ steps.filter.outputs.infra == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+      pg-backup: ${{ steps.filter.outputs.pg-backup == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+      file-backup: ${{ steps.filter.outputs.file-backup == 'true' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -63,6 +65,16 @@ jobs:
             infra:
               - *ci
               - infra/**
+            pg-backup:
+              - *ci
+              - infra/backup/**
+              - infra/compose.yaml
+              - infra/compose.backup.yaml
+              - infra/.env.example
+            file-backup:
+              - *ci
+              - infra/file-backup/**
+              - backend/src/campus/migrations/versions/**
 
   # Repository-wide pre-commit hooks (whitespace, YAML, keys, ...). The
   # language hooks are skipped here: the layer jobs below run the same tools.
@@ -368,6 +380,8 @@ jobs:
           docker compose --env-file .env.example -f compose.yaml \
             run --rm --no-deps -T caddy \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Verify GlitchTip on an isolated Compose stack
+        run: glitchtip/check.sh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -444,13 +458,34 @@ jobs:
         if: always()
         run: docker compose --env-file .env.example -f compose.yaml down --volumes
 
+  pg-backup:
+    name: PostgreSQL backup and PITR
+    needs: changes
+    if: needs.changes.outputs.pg-backup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore encrypted PostgreSQL backups from disposable RustFS
+        run: infra/backup/smoke.sh
+  file-backup:
+    name: RustFS file backup and recovery
+    needs: changes
+    if: needs.changes.outputs.file-backup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore an encrypted snapshot from disposable RustFS
+        run: infra/file-backup/smoke.sh
+
   # The single required check. Skipped layer jobs count as passed; a failed
   # or cancelled one fails the check.
   ci:
     name: ci
     if: always()
     needs:
-      [changes, repo, backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra]
+      [changes, repo, backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra, pg-backup, file-backup]
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@v1.3.0
@@ -458,4 +493,6 @@ jobs:
           allowed-skips: >-
             ${{ needs.changes.outputs.backend == 'true' && 'app, admin, infra'
               || 'backend-lint, backend-tests, backend-coverage, backend-image, app, admin, infra' }}
+            ${{ needs.changes.outputs.pg-backup != 'true' && ', pg-backup' || '' }}
+            ${{ needs.changes.outputs.file-backup != 'true' && ', file-backup' || '' }}
           jobs: ${{ toJSON(needs) }}

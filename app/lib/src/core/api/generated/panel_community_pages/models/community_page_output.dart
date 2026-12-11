@@ -20,6 +20,9 @@ class CommunityPageOutput {
     required this.subscribed,
     required this.canSubscribe,
     required this.cover,
+    this.pollMinOptions,
+    this.pollMaxOptions,
+    this.pollOptionMaxLength,
     this.additionalProperties = const {},
   });
 
@@ -52,6 +55,21 @@ class CommunityPageOutput {
       subscribed: json["subscribed"] as bool,
       canSubscribe: json["can_subscribe"] as bool,
       cover: CommunityPageOutputCover.fromJson(json["cover"]),
+      pollMinOptions: json.containsKey("poll_min_options")
+          ? json["poll_min_options"] == null
+                ? null
+                : _readJsonInteger(json["poll_min_options"])
+          : null,
+      pollMaxOptions: json.containsKey("poll_max_options")
+          ? json["poll_max_options"] == null
+                ? null
+                : _readJsonInteger(json["poll_max_options"])
+          : null,
+      pollOptionMaxLength: json.containsKey("poll_option_max_length")
+          ? json["poll_option_max_length"] == null
+                ? null
+                : _readJsonInteger(json["poll_option_max_length"])
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -89,6 +107,12 @@ class CommunityPageOutput {
 
   final CommunityPageOutputCover cover;
 
+  final int? pollMinOptions;
+
+  final int? pollMaxOptions;
+
+  final int? pollOptionMaxLength;
+
   static const _knownKeys = <String>{
     "id",
     "kind",
@@ -105,6 +129,9 @@ class CommunityPageOutput {
     "subscribed",
     "can_subscribe",
     "cover",
+    "poll_min_options",
+    "poll_max_options",
+    "poll_option_max_length",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -127,6 +154,10 @@ class CommunityPageOutput {
     "subscribed": this.subscribed,
     "can_subscribe": this.canSubscribe,
     "cover": this.cover.toJson(),
+    if (this.pollMinOptions != null) "poll_min_options": this.pollMinOptions,
+    if (this.pollMaxOptions != null) "poll_max_options": this.pollMaxOptions,
+    if (this.pollOptionMaxLength != null)
+      "poll_option_max_length": this.pollOptionMaxLength,
   };
 }
 

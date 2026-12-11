@@ -43,6 +43,10 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.13.8"
+      - name: Test evidence validation
+        run: |
+          uv run --project load --locked pytest -c load/pyproject.toml load/tests -q
+          bash -n load/resources.sh
       - name: Start disposable stand
         run: |
           cp .env.example .env

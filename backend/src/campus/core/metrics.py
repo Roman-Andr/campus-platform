@@ -35,12 +35,24 @@ from campus.core.queue_names import CONSUMER_GROUP, QUEUE_NAME
 
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 
+# The gateway is used by both request handlers and background jobs. Share
+# its counter within the process and expose it through the isolated listener.
+ai_provider_errors = Counter(
+    "campus_ai_provider_errors_total",
+    "AI gateway calls that failed with a provider exception.",
+    ["reason"],
+    registry=None,
+)
+for reason in ("timeout", "http", "other"):
+    ai_provider_errors.labels(reason=reason)
+
 
 class Metrics:
     """A fresh registry per process; no shared files or global default registry."""
 
     def __init__(self, settings: Settings, process: str) -> None:
         self.registry = CollectorRegistry()
+        self.registry.register(ai_provider_errors)
         self.settings = settings
         self.process = process
         self.started = time.monotonic()

@@ -50,8 +50,8 @@ class QueuePosition implements ResourceSlotQueue {
 sealed class ResourceSlotQueue {
   factory ResourceSlotQueue.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches294(json)) "QueuePosition",
-      if (_matches299(json)) "Null",
+      if (_matches323(json)) "QueuePosition",
+      if (_matches328(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -76,27 +76,27 @@ class ResourceSlotQueueNull implements ResourceSlotQueue {
   Object? toJson() => value;
 }
 
-bool _matches294(Object? value) => (_matches295(value));
-bool _matches295(Object? value) =>
+bool _matches323(Object? value) => (_matches324(value));
+bool _matches324(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("position")) &&
     (value is! Map<String, Object?> || value.containsKey("expires_at")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches296(value["id"])) &&
+        _matches325(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("position") ||
-        _matches297(value["position"])) &&
+        _matches326(value["position"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("expires_at") ||
-        _matches298(value["expires_at"])) &&
+        _matches327(value["expires_at"])) &&
     ((value is Map<String, Object?>));
-bool _matches296(Object? value) => ((value is String));
-bool _matches297(Object? value) =>
+bool _matches325(Object? value) => ((value is String));
+bool _matches326(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches298(Object? value) => ((value is String) || (value == null));
-bool _matches299(Object? value) => ((value == null));
+bool _matches327(Object? value) => ((value is String) || (value == null));
+bool _matches328(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

@@ -85,12 +85,22 @@ from campus.modules.publications import (
     PageEditor,
     PageKind,
     PageSubscription,
+    PollInput,
+    PollResult,
+    PollVoteInput,
+    PollVoter,
     PostHideSource,
     PostStatus,
     PublicationVersion,
+    can_vote_on_page,
+    cast_vote,
     clean,
+    get_poll,
     mark_deleted,
+    poll_result,
+    poll_voters,
     require_club_editor,
+    write_poll,
 )
 from campus.modules.publications import Publication as Post
 from campus.modules.university import Dormitory, Faculty
@@ -130,6 +140,9 @@ class CommunityPageOutput(BaseModel):
     subscribed: bool
     can_subscribe: bool
     cover: PhotoOutput | None
+    poll_min_options: int | None = None
+    poll_max_options: int | None = None
+    poll_option_max_length: int | None = None
 
 
 class PageSubscriptionOutput(BaseModel):
@@ -161,6 +174,7 @@ class PagePostInput(BaseModel):
     photo_ids: list[UUID] = Field(default_factory=list)
     pinned_until: Instant | None = None
     closed: bool = False
+    poll: PollInput | None = None
 
 
 class PagePostOutput(BaseModel):
@@ -176,6 +190,7 @@ class PagePostOutput(BaseModel):
     pinned_until: Instant | None
     closed: bool
     can_edit: bool
+    poll: PollResult | None = None
 
 
 class PagePostList(BaseModel):
@@ -186,6 +201,7 @@ class PostRevision(BaseModel):
     body: str
     photos: list[PhotoOutput]
     replaced_at: Instant
+    poll: PollInput | None = None
 
 
 class PostEvidence(BaseModel):
@@ -228,6 +244,9 @@ async def page_output(
         can_subscribe=actor.account_type in SUBSCRIBER_ACCOUNT_TYPES
         and await can_view_page_content(session, page.id, actor),
         cover=covers[0] if covers else None,
+        poll_min_options=settings.poll_min_options,
+        poll_max_options=settings.poll_max_options,
+        poll_option_max_length=settings.poll_option_max_length,
     )
 
 
@@ -239,6 +258,7 @@ async def post_output(  # noqa: PLR0913 - output context
     settings: Settings,
     *,
     editor: bool,
+    evidence: bool = False,
 ) -> PagePostOutput:
     return PagePostOutput(
         id=post.id,
@@ -255,6 +275,9 @@ async def post_output(  # noqa: PLR0913 - output context
         else None,
         closed=post.closed,
         can_edit=editor or post.author_id == actor.user_id,
+        poll=await poll_result(session, page, post, actor, evidence=evidence)
+        if post.kind == "poll"
+        else None,
     )
 
 
@@ -702,7 +725,16 @@ async def write_post(  # noqa: PLR0913 - write context
     *,
     create: bool = False,
 ) -> None:
-    body = clean(data.body, settings.listing_description_max_length)
+    poll = data.poll
+    if (post.kind == "poll") != (poll is not None):
+        raise ProblemError(CONFLICT)
+    body = clean(
+        data.body,
+        settings.listing_title_max_length
+        if poll
+        else settings.listing_description_max_length,
+        required=poll is not None,
+    )
     if (not body and not data.photo_ids) or (
         data.pinned_until and data.pinned_until <= clock.now()
     ):
@@ -711,12 +743,24 @@ async def write_post(  # noqa: PLR0913 - write context
         post.body = body
         session.add(post)
         await session.flush()
-    elif body != post.body or data.photo_ids != post.photo_ids:
+    previous_poll = (
+        await write_poll(session, post, poll, body, settings, create=create)
+        if poll
+        else None
+    )
+    if not create and (
+        previous_poll is not None
+        or body != post.body
+        or data.photo_ids != post.photo_ids
+    ):
+        if poll and previous_poll is None:
+            previous_poll = poll
         session.add(
             PublicationVersion(
                 publication_id=post.id,
                 body=post.body or "",
                 photo_ids=post.photo_ids,
+                poll=previous_poll.model_dump(mode="json") if previous_poll else None,
             )
         )
         post.edited_at = clock.now()
@@ -746,7 +790,11 @@ async def publish_page_post(
         raise ProblemError(CONFLICT)
     if not await can_edit(session, page, actor):
         raise ProblemError(FORBIDDEN)
-    post = Post(kind="post", page_id=page.id, author_id=actor.user_id)
+    post = Post(
+        kind="poll" if data.poll is not None else "post",
+        page_id=page.id,
+        author_id=actor.user_id,
+    )
     await write_post(session, post, data, actor, settings, create=True)
     if page.kind == PageKind.CLUB:
         page.last_published_at = post.created_at
@@ -763,6 +811,58 @@ async def page_post(
     if post.page_id != page.id:
         raise ProblemError(NOT_FOUND)
     return page, post
+
+
+@router.put("/{page_id}/posts/{post_id}/vote", status_code=204)
+async def vote_on_page_poll(
+    page_id: UUID,
+    post_id: UUID,
+    data: PollVoteInput,
+    session: DbSession,
+    actor: Permissions,
+) -> None:
+    # Order the account lock before page/publication locks, as anonymization does.
+    user = await session.get_one(
+        User, actor.user_id, with_for_update={"read": True}, populate_existing=True
+    )
+    if user.anonymized_at is not None or user.account_type != actor.account_type:
+        raise ProblemError(FORBIDDEN)
+    page, post = await page_post(session, page_id, post_id)
+    if not await can_vote_on_page(session, page, actor):
+        raise ProblemError(FORBIDDEN)
+    await cast_vote(session, post, await get_poll(session, post), actor.user_id, data)
+
+
+@router.get("/{page_id}/posts/{post_id}/options/{option_id}/voters")
+async def list_page_poll_voters(  # noqa: PLR0913, PLR0917 - request context
+    page_id: UUID,
+    post_id: UUID,
+    option_id: UUID,
+    session: DbSession,
+    actor: Permissions,
+    settings: CommunitySettings,
+    params: PageQuery,
+    response: Response,
+) -> CursorPage[PollVoter]:
+    response.headers["Cache-Control"] = "private, no-store"
+    page = await get_page(session, page_id)
+    if not await can_view_page_content(session, page.id, actor):
+        raise ProblemError(FORBIDDEN)
+    post = await get_post(session, post_id)
+    if post.page_id != page.id or not (
+        post.status == PostStatus.PUBLISHED
+        or (post.status == PostStatus.HIDDEN and post.author_id == actor.user_id)
+    ):
+        raise ProblemError(NOT_FOUND)
+    return await poll_voters(
+        session,
+        post,
+        await get_poll(session, post),
+        option_id,
+        params,
+        settings,
+        user_id=actor.user_id,
+    )
 
 
 @router.put("/{page_id}/posts/{post_id}")
@@ -844,11 +944,14 @@ async def read_page_post_evidence(
         .order_by(PublicationVersion.created_at.desc(), PublicationVersion.id.desc())
     )
     return PostEvidence(
-        post=await post_output(session, page, post, actor, settings, editor=False),
+        post=await post_output(
+            session, page, post, actor, settings, editor=False, evidence=True
+        ),
         versions=[
             PostRevision(
                 body=version.body,
                 replaced_at=version.created_at,
+                poll=PollInput.model_validate(version.poll) if version.poll else None,
                 photos=await photos(session, version.photo_ids, settings),
             )
             for version in versions

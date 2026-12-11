@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up Campus RustFS files twice daily
+
+[Timer]
+OnCalendar=*-*-* 00,12:20:00 UTC
+Persistent=true
+Unit=campus-files@backup.service
+
+[Install]
+WantedBy=timers.target

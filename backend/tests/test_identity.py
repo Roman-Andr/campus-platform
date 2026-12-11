@@ -22,9 +22,11 @@ from campus.api.app import create_app
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.db import create_engine, create_session_factory
+from campus.core.i18n import translate
 from campus.core.idempotency import IdempotencyKey, store_response
 from campus.core.logging import configure_logging
-from campus.core.outbox import OutboxMessage
+from campus.core.mail import MAIL_TOPIC, queue_email
+from campus.core.outbox import OutboxMessage, add_message
 from campus.core.web import api_router
 from campus.core.web.auth import CurrentUser, digest
 from campus.modules.identity import (
@@ -35,6 +37,7 @@ from campus.modules.identity import (
     delete_expired_credentials,
     seed_documents,
 )
+from campus.modules.identity.api import MAIL_SUBJECT, EmailInput
 from campus.modules.university import AccountType, EmailDomain
 from tests.services import CENTRIFUGO_TOKEN_SECRET, CentrifugoConfig
 from tests.web_app import CLIENT_HEADERS, serve
@@ -74,7 +77,16 @@ class Auth:
         assert response.status_code == 202, response.text
         self.db.expire_all()
         message = await self.db.scalar(
-            select(OutboxMessage).order_by(OutboxMessage.id.desc()).limit(1)
+            select(OutboxMessage)
+            .where(
+                OutboxMessage.topic == MAIL_TOPIC,
+                OutboxMessage.payload["to"].as_string()
+                == EmailInput(email=email).email,
+                OutboxMessage.payload["subject"].as_string()
+                == translate(MAIL_SUBJECT, self.settings.default_locale),
+            )
+            .order_by(OutboxMessage.id.desc())
+            .limit(1)
         )
         assert message is not None
         match = re.search(r"\b[0-9]{6}\b", message.payload["text"])
@@ -196,6 +208,33 @@ async def test_domain_exact_match(auth: Auth, email: str) -> None:
     assert response.status_code == 401
     assert await auth.db.scalar(select(User)) is None
     assert await auth.db.scalar(select(OutboxMessage)) is None
+
+
+async def test_code_ignores_newer_outbox_messages(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    post = auth.post
+
+    async def post_with_newer_messages(
+        path: str, data: dict[str, Any]
+    ) -> httpx2.Response:
+        response = await post(path, data)
+        queue_email(auth.db, to=EMAIL, subject="Account notice", text="Account notice")
+        queue_email(
+            auth.db,
+            to="other@university.example",
+            subject=translate(MAIL_SUBJECT, auth.settings.default_locale),
+            text="Another recipient's code",
+        )
+        add_message(auth.db, "test.unrelated", {})
+        await auth.db.commit()
+        return response
+
+    monkeypatch.setattr(auth, "post", post_with_newer_messages)
+    code = await auth.code()
+    challenge = await auth.db.scalar(select(SignInCode))
+    assert challenge is not None
+    assert challenge.code_hash == digest(auth.settings, EMAIL + ":" + code)
 
 
 async def test_registration_required_does_not_consume_code(auth: Auth) -> None:
