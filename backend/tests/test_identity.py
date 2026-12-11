@@ -4,7 +4,7 @@ import asyncio
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -15,7 +15,7 @@ import time_machine
 from fastapi import FastAPI, Request
 from pydantic import SecretStr, ValidationError
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.api.app import create_app
@@ -947,6 +947,70 @@ async def test_parallel_cleanups_delete_each_record_once(auth: Auth) -> None:
     assert sum(r["sign_in_codes"] for r in results) == 1
     assert await stored(auth, Session) == 0
     assert await stored(auth, RefreshToken) == 0
+
+
+@pytest.mark.parametrize(("offset", "deleted"), [(-1, 1), (0, 1), (1, 0)])
+@pytest.mark.parametrize("state", ["expired", "revoked", "active"])
+async def test_session_retention_boundary_keeps_live_sessions(
+    auth: Auth, offset: int, deleted: int, state: str
+) -> None:
+    now = datetime(2025, 3, 1, 12, tzinfo=UTC)
+    with time_machine.travel(now, tick=False):
+        tokens = await auth.login()
+        cutoff = now - auth.settings.session_retention
+        boundary = cutoff + timedelta(microseconds=offset)
+        await auth.db.execute(update(Session).values(created_at=cutoff))
+        await auth.db.execute(
+            update(RefreshToken).values(
+                expires_at=(now + timedelta(days=1) if state == "active" else boundary)
+            )
+        )
+        if state == "revoked":
+            await auth.db.execute(update(Session).values(revoked_at=boundary))
+            await auth.db.execute(
+                update(RefreshToken).values(expires_at=now + timedelta(days=1))
+            )
+        await auth.db.commit()
+        expected = 0 if state == "active" else deleted
+        counts = await cleanup(auth)
+        assert counts["sessions"] == expected
+        assert counts["refresh_tokens"] == expected
+        assert await stored(auth, Session) == 1 - expected
+        assert await stored(auth, RefreshToken) == 1 - expected
+        if state == "active":
+            assert (await refresh(auth, tokens["refresh_token"])).status_code == 200
+
+
+async def test_cleanup_skips_session_locked_by_concurrent_refresh(auth: Auth) -> None:
+    with time_machine.travel(clock.now(), tick=False) as travel:
+        tokens = await auth.login()
+        travel.shift(timedelta(days=40))
+        device = await auth.db.scalar(select(Session).with_for_update())
+        assert device is not None
+        assert (await asyncio.wait_for(cleanup(auth), timeout=5))["sessions"] == 0
+        await auth.db.execute(
+            update(RefreshToken).values(expires_at=clock.now() + timedelta(days=1))
+        )
+        await auth.db.commit()
+        assert (await cleanup(auth))["sessions"] == 0
+        assert (await refresh(auth, tokens["refresh_token"])).status_code == 200
+
+
+async def test_credential_cleanup_catches_up_with_bounded_batches(auth: Auth) -> None:
+    with time_machine.travel(clock.now(), tick=False) as travel:
+        for _ in range(3):
+            tokens = await auth.login(device_id=str(uuid4()))
+            headers = {"Authorization": "Bearer " + tokens["access_token"]}
+            assert (await auth.post("/sign-out", **headers)).status_code == 204
+        travel.shift(timedelta(days=8))
+        auth.settings = auth.settings.model_copy(
+            update={"cleanup_batch_size": 1, "cleanup_max_batches": 2}
+        )
+        for expected in (2, 1, 0):
+            counts = await cleanup(auth)
+            assert counts["sessions"] == expected
+            assert counts["refresh_tokens"] == expected
+        assert await stored(auth, Session) == 0
 
 
 def test_retention_settings() -> None:

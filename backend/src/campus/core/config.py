@@ -8,6 +8,7 @@ from datetime import date, time, timedelta
 from enum import StrEnum
 from functools import lru_cache
 from ipaddress import ip_address, ip_network
+from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -86,6 +87,10 @@ class Settings(BaseSettings):
     log_format: LogFormat = Field(
         default="json", description="'console' is for local development only."
     )
+    log_directory: Path | None = None
+    log_retention: timedelta = Field(default=timedelta(days=30), gt=timedelta())
+    log_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    log_backup_count: int = Field(default=30, ge=1)
 
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, ge=1, le=65535)
@@ -580,7 +585,7 @@ class Settings(BaseSettings):
     outbox_retention: timedelta = Field(
         default=timedelta(days=7),
         gt=timedelta(0),
-        description="How long finished outbox messages are kept.",
+        description="How long successfully processed outbox messages are kept.",
     )
     deadline_retention: timedelta = Field(
         default=timedelta(days=7),
@@ -609,6 +614,11 @@ class Settings(BaseSettings):
     )
     cleanup_cron: str = Field(
         default="30 3 * * *", description="When expired records are deleted (UTC)."
+    )
+    cleanup_batch_size: int = Field(default=500, ge=1, le=10_000)
+    cleanup_max_batches: int = Field(default=10, ge=1)
+    cleanup_handler_timeout: timedelta = Field(
+        default=timedelta(minutes=5), gt=timedelta()
     )
     annual_status_reminders_cron: str = Field(default="0 * * * *")
     annual_status_transitions_cron: str = Field(default="0 0 * * *")

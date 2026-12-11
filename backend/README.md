@@ -192,12 +192,23 @@ API отдаёт название на языке запроса (`request_local
   задание помечается `failed_at`. Внешний эффект (письмо, push) может
   повториться, если он прошёл, а фиксация — нет: для защиты обработчик
   получает постоянный `job.id` (у писем он входит в `Message-ID`).
-- **Очистка.** По расписанию `CAMPUS_CLEANUP_CRON` удаляются завершённые
-  записи старше `CAMPUS_OUTBOX_RETENTION` и `CAMPUS_DEADLINE_RETENTION` и
-  просроченные ключи идемпотентности. Модуль добавляет правила хранения
-  своих таблиц декоратором `campus.core.tasks.register_cleanup(name)`:
+- **Очистка.** По расписанию `CAMPUS_CLEANUP_CRON` и при запуске
+  планировщика удаляются успешно обработанные записи outbox старше
+  `CAMPUS_OUTBOX_RETENTION`, завершённые deadlines старше
+  `CAMPUS_DEADLINE_RETENTION` и просроченные ключи идемпотентности.
+  Необработанный и failed outbox сохраняется. Модуль добавляет правила
+  хранения своих таблиц декоратором `campus.core.tasks.register_cleanup(name)`:
   функция `(sessions, settings) -> {вид: удалено}` должна быть
-  идемпотентной, счётчики пишутся в лог `expired_records_deleted`.
+  идемпотентной. `CAMPUS_CLEANUP_BATCH_SIZE` и `CAMPUS_CLEANUP_MAX_BATCHES`
+  ограничивают объём; `CAMPUS_CLEANUP_HANDLER_TIMEOUT` — время обработчика.
+  Лог `cleanup_completed` содержит статусы, счётчики и матрицу владельцев
+  из `campus.core.retention`; ошибка не мешает остальным обработчикам,
+  но делает задачу неуспешной. Отдельные задачи и неподключённые
+  потребители отмечены в матрице без фиктивных счётчиков удаления.
+  При заданном `CAMPUS_LOG_DIRECTORY` JSON-логи сохраняются по процессам:
+  ротация по UTC-дню и `CAMPUS_LOG_MAX_BYTES`, не более
+  `CAMPUS_LOG_BACKUP_COUNT` файлов на процесс, срок — `CAMPUS_LOG_RETENTION`
+  (по умолчанию 30 дней).
 - **Очередь задач** (`campus.core.tasks`) — Taskiq с брокером Redis
   Streams (подтверждение доставки). Модули объявляют свои задачи
   декоратором `campus.core.tasks.task`.
@@ -774,9 +785,12 @@ reason=..., participant_ids=..., before=..., after=..., details=...)`
 `campus_audit_retention` (`NOLOGIN`, создаётся миграцией; для смены
 владельца функции миграции выполняются суперпользователем — в Compose
 это `POSTGRES_USER`), от которой работает лишь функция
-`audit_purge_expired(interval)`. Она не удаляет записи моложе 1096 дней
-по часам БД. Очистка запускается задачей `CAMPUS_CLEANUP_CRON` со сроком
-`CAMPUS_AUDIT_RETENTION` (по умолчанию и не меньше 1096 дней).
+`audit_purge_expired(interval, integer, timestamptz)`. Она удаляет
+ограниченную пачку записей строго старше 1096 дней; переданные часы
+не могут опережать часы БД. Очистка запускается задачей
+`CAMPUS_CLEANUP_CRON` со сроком `CAMPUS_AUDIT_RETENTION` (по умолчанию и
+не меньше 1096 дней). В той же транзакции записываются основание и
+количество удалённых записей без ПДн.
 
 `GET /api/v1/admin/audit` — журнал с курсорной пагинацией (новые
 сначала, `order_by=occurred_at` — старые сначала) и фильтрами

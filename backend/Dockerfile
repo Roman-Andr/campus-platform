@@ -36,7 +36,8 @@ FROM ${PYTHON_IMAGE} AS runtime
 
 RUN groupadd --system --gid 10001 campus \
     && useradd --system --uid 10001 --gid campus --home-dir /app \
-        --no-create-home --shell /usr/sbin/nologin campus
+        --no-create-home --shell /usr/sbin/nologin campus \
+    && install -d -m 0700 -o campus -g campus /var/log/campus
 
 # Owned by root and read-only for the service user. The sources are kept
 # next to the environment for Alembic (alembic.ini and migration scripts).

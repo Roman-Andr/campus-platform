@@ -290,11 +290,11 @@ async def test_finished_messages_are_deleted_after_retention(
             add_message(session, TOPIC, {"title": "pending"})
 
         traveller.shift(timedelta(days=7))
-        assert await delete_finished_messages(sessions, settings) == 2
+        assert await delete_finished_messages(sessions, settings) == 1
 
     async with sessions() as session:
         left = await session.scalars(
             select(OutboxMessage.payload["title"].astext).order_by(OutboxMessage.id)
         )
-        assert list(left) == ["recent", "pending"]
+        assert list(left) == [None, "recent", "pending"]
     assert len(handler.calls) == 2

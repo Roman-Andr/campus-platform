@@ -15,7 +15,7 @@ from fastapi import Query
 from pydantic import BaseModel, SecretStr, ValidationError
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from campus.core import clock
 from campus.core.audit import (
@@ -435,7 +435,7 @@ async def test_purge_refuses_short_retention(staff: Staff, days: int) -> None:
     db = staff.auth.db
     await add_record(db)
     with pytest.raises(DBAPIError, match="at least 1096 days"):
-        await purge_expired_records(db, timedelta(days=days))
+        await purge_expired_records(db, timedelta(days=days), limit=500)
     await db.rollback()
     assert len(await records(db)) == 1
 
@@ -462,8 +462,161 @@ async def test_purge_deletes_only_expired_records(
     assert await purge_audit_records(sessions, settings) == {"records": 1}
     assert await purge_audit_records(sessions, settings) == {"records": 0}
 
-    left = sorted((now - r.occurred_at).days for r in await records(db))
+    remaining = await records(db)
+    left = sorted(
+        (now - r.occurred_at).days
+        for r in remaining
+        if r.action != "administration.audit.purge"
+    )
     assert left == [0, 1095]
+    [receipt] = [r for r in remaining if r.action == "administration.audit.purge"]
+    assert receipt.actor_id is None
+    assert receipt.object_id is None
+    assert receipt.reason == "Retention period elapsed (specification 5.3.2)"
+    assert receipt.details == {
+        "deleted": 1,
+        "retention_seconds": settings.audit_retention.total_seconds(),
+    }
+
+
+@pytest.mark.parametrize(("offset", "deleted"), [(-1, 1), (0, 0), (1, 0)])
+async def test_audit_retention_boundary_uses_controlled_time(
+    session: AsyncSession, offset: int, deleted: int
+) -> None:
+    now = datetime(2025, 3, 1, 12, tzinfo=UTC)
+    with time_machine.travel(
+        now - AUDIT_RETENTION_MINIMUM + timedelta(microseconds=offset), tick=False
+    ):
+        original_id = (await add_record(session)).id
+    with time_machine.travel(now, tick=False):
+        assert (
+            await purge_expired_records(session, AUDIT_RETENTION_MINIMUM, limit=2)
+            == deleted
+        )
+        await session.commit()
+        assert (
+            await purge_expired_records(session, AUDIT_RETENTION_MINIMUM, limit=2) == 0
+        )
+        await session.commit()
+    remaining = await records(session)
+    assert (original_id in {row.id for row in remaining}) is (not deleted)
+    receipts = [row for row in remaining if row.action == "administration.audit.purge"]
+    assert len(receipts) == deleted
+    if receipts:
+        assert receipts[0].occurred_at == now
+        assert receipts[0].details == {
+            "deleted": 1,
+            "retention_seconds": AUDIT_RETENTION_MINIMUM.total_seconds(),
+        }
+
+
+async def test_audit_purge_cannot_advance_past_database_time(
+    session: AsyncSession,
+) -> None:
+    await add_record(session)
+    with time_machine.travel(datetime(2100, 1, 1, tzinfo=UTC), tick=False):
+        assert (
+            await purge_expired_records(session, AUDIT_RETENTION_MINIMUM, limit=1) == 0
+        )
+    assert len(await records(session)) == 1
+
+
+async def test_audit_cleanup_is_bounded_and_concurrent_runs_do_not_double_count(
+    engine: AsyncEngine,
+) -> None:
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    settings = Settings(cleanup_batch_size=2, cleanup_max_batches=2)
+    now = datetime(2025, 3, 1, 12, tzinfo=UTC)
+    with time_machine.travel(
+        now - AUDIT_RETENTION_MINIMUM - timedelta(days=1), tick=False
+    ):
+        async with sessions() as db:
+            for _ in range(17):
+                await add_record(db)
+    with time_machine.travel(now, tick=False):
+        assert await purge_audit_records(sessions, settings) == {"records": 4}
+        results = await asyncio.wait_for(
+            asyncio.gather(
+                *(purge_audit_records(sessions, settings) for _ in range(4))
+            ),
+            timeout=5,
+        )
+        deleted = 4 + sum(result["records"] for result in results)
+        for _ in range(5):
+            deleted += (await purge_audit_records(sessions, settings))["records"]
+        assert deleted == 17
+        assert await purge_audit_records(sessions, settings) == {"records": 0}
+    async with sessions() as db:
+        remaining = await records(db)
+    assert all(row.action == "administration.audit.purge" for row in remaining)
+    assert sum(row.details["deleted"] for row in remaining if row.details) == 17
+
+
+@pytest.mark.parametrize("batch_size", [0, -1, 10001, None])
+async def test_audit_purge_rejects_unbounded_batches(
+    session: AsyncSession, batch_size: int | None
+) -> None:
+    with pytest.raises(DBAPIError, match=r"batch of 1\.\.10000"):
+        await session.execute(
+            text("SELECT audit_purge_expired(:retention, :batch_size, :as_of)"),
+            {
+                "retention": AUDIT_RETENTION_MINIMUM,
+                "batch_size": batch_size,
+                "as_of": clock.now(),
+            },
+        )
+    await session.rollback()
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE audit_record SET reason = 'forged'",
+        "DELETE FROM audit_record",
+        "TRUNCATE audit_record",
+    ],
+)
+async def test_unprivileged_application_cannot_mutate_audit(
+    session: AsyncSession, statement: str
+) -> None:
+    await add_record(session)
+    role = "audit_app_" + uuid4().hex
+    await session.execute(text(f'CREATE ROLE "{role}" NOLOGIN'))
+    await session.execute(text(f'GRANT SELECT, INSERT ON audit_record TO "{role}"'))
+    await session.execute(text(f'SET LOCAL ROLE "{role}"'))
+    with pytest.raises(DBAPIError, match="permission denied"):
+        async with session.begin_nested():
+            await session.execute(text(statement))
+    await session.rollback()
+    assert len(await records(session)) == 1
+
+
+async def test_only_granted_executor_can_call_privileged_purge(
+    session: AsyncSession,
+) -> None:
+    role = "audit_executor_" + uuid4().hex
+    await session.execute(text(f'CREATE ROLE "{role}" NOLOGIN'))
+    await session.execute(text(f'SET LOCAL ROLE "{role}"'))
+    with pytest.raises(DBAPIError, match="permission denied for function"):
+        async with session.begin_nested():
+            await session.execute(
+                text("SELECT audit_purge_expired(interval '1096 days', 1, now())")
+            )
+    await session.execute(text("RESET ROLE"))
+    await session.execute(
+        text(
+            "GRANT EXECUTE ON FUNCTION "
+            f'audit_purge_expired(interval, integer, timestamptz) TO "{role}"'
+        )
+    )
+    await session.execute(text(f'SET LOCAL ROLE "{role}"'))
+    assert (
+        await session.scalar(
+            text("SELECT audit_purge_expired(interval '1096 days', 1, now())")
+        )
+        == 0
+    )
+    await session.rollback()
 
 
 # Conversation access

@@ -12,9 +12,10 @@ retention rules of their own tables to the cleanup task with
 :func:`register_cleanup`.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 import structlog
 from redis.asyncio.retry import Retry
@@ -36,9 +37,11 @@ from campus.core.config import Settings
 from campus.core.db import create_engine, create_session_factory
 from campus.core.deadlines import delete_finished_deadlines, process_due_deadlines
 from campus.core.idempotency import delete_expired_idempotency_keys
+from campus.core.log_files import prune_log_files
 from campus.core.metrics import Metrics, TaskMetricsMiddleware
 from campus.core.outbox import delete_finished_messages
 from campus.core.queue_names import CONSUMER_GROUP, QUEUE_NAME
+from campus.core.retention import retention_inventory
 
 logger = structlog.get_logger(__name__)
 
@@ -72,7 +75,7 @@ def register_cleanup(name: str) -> Callable[[Cleanup], Cleanup]:
 
     A cleanup must be idempotent: a repeated or concurrent run deletes
     nothing more. Modules register cleanups when imported, so the worker
-    imports all modules first. Counts are logged as ``<name>_<kind>``.
+    imports all modules first. Counts and failures appear in the run report.
     """
 
     def decorator(cleanup: Cleanup) -> Cleanup:
@@ -168,17 +171,85 @@ async def _process_due_deadlines(
     return processed
 
 
-async def _delete_expired(context: Annotated[Context, TaskiqDepends()]) -> None:
-    resources: WorkerResources = context.state.resources
-    sessions, settings = resources.sessions, resources.settings
-    async with sessions() as session, session.begin():
-        idempotency_keys = await delete_expired_idempotency_keys(session, clock.now())
-    counts = {
-        "outbox_messages": await delete_finished_messages(sessions, settings),
-        "deadlines": await delete_finished_deadlines(sessions, settings),
-        "idempotency_keys": idempotency_keys,
+@register_cleanup("idempotency")
+async def _purge_idempotency(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    now = clock.now()
+    total = 0
+    for _ in range(settings.cleanup_max_batches):
+        async with sessions() as session, session.begin():
+            deleted = await delete_expired_idempotency_keys(
+                session, now, limit=settings.cleanup_batch_size
+            )
+        total += deleted
+        if deleted < settings.cleanup_batch_size:
+            break
+    return {"keys": total}
+
+
+@register_cleanup("outbox")
+async def _purge_outbox(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    return {"messages": await delete_finished_messages(sessions, settings)}
+
+
+@register_cleanup("deadlines")
+async def _purge_deadlines(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    return {"deadlines": await delete_finished_deadlines(sessions, settings)}
+
+
+@register_cleanup("application_logs")
+async def _purge_logs(
+    _sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, int]:
+    return await asyncio.to_thread(prune_log_files, settings)
+
+
+class CleanupRunError(RuntimeError):
+    def __init__(self, report: dict[str, Any]) -> None:
+        self.report = report
+        super().__init__("retention cleanup failed; see cleanup_completed report")
+
+
+async def run_cleanups(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> dict[str, Any]:
+    results: dict[str, dict[str, Any]] = {}
+    for name, cleanup in tuple(_cleanups.items()):
+        try:
+            async with asyncio.timeout(
+                settings.cleanup_handler_timeout.total_seconds()
+            ):
+                counts = await cleanup(sessions, settings)
+        except Exception as error:
+            results[name] = {"status": "failed", "error": type(error).__name__}
+        else:
+            results[name] = {
+                "status": "failed" if counts.get("failed", 0) else "ok",
+                "counts": counts,
+            }
+    inventory = retention_inventory(settings, _cleanups)
+    report = {
+        "status": (
+            "failed" if any(r["status"] == "failed" for r in results.values()) else "ok"
+        ),
+        "results": results,
+        "inventory": inventory,
     }
-    for name, cleanup in _cleanups.items():
-        for kind, deleted in (await cleanup(sessions, settings)).items():
-            counts[f"{name}_{kind}"] = deleted
-    logger.info("expired_records_deleted", **counts)
+    log = logger.error if report["status"] == "failed" else logger.info
+    log("cleanup_completed", **report)
+    return report
+
+
+async def _delete_expired(
+    context: Annotated[Context, TaskiqDepends()],
+) -> dict[str, Any]:
+    resources: WorkerResources = context.state.resources
+    report = await run_cleanups(resources.sessions, resources.settings)
+    if report["status"] == "failed":
+        raise CleanupRunError(report)
+    return report
