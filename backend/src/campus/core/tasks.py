@@ -25,6 +25,8 @@ from taskiq import (
     Context,
     TaskiqDepends,
     TaskiqEvents,
+    TaskiqMessage,
+    TaskiqMiddleware,
     TaskiqState,
     async_shared_broker,
 )
@@ -101,6 +103,13 @@ class WorkerResources:
     sessions: async_sessionmaker[AsyncSession]
 
 
+class _TaskCorrelation(TaskiqMiddleware):
+    def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
+        # The worker receiver runs each callback in its own asyncio task.
+        structlog.contextvars.bind_contextvars(task_id=message.task_id)
+        return message
+
+
 def create_broker(settings: Settings, metrics: Metrics | None = None) -> AsyncBroker:
     """Create the Redis broker with the tasks of the application."""
     if settings.redis_url is None:
@@ -113,6 +122,7 @@ def create_broker(settings: Settings, metrics: Metrics | None = None) -> AsyncBr
         unacknowledged_lock_timeout=AUTOCLAIM_LOCK_TIMEOUT,
         retry=Retry(ExponentialWithJitterBackoff(cap=REDIS_BACKOFF_CAP), REDIS_RETRIES),
     )
+    broker.add_middlewares(_TaskCorrelation())
     if metrics is not None:
         broker.add_middlewares(TaskMetricsMiddleware(metrics))
     configure_broker(broker, settings)
