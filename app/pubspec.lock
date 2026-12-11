@@ -1212,6 +1212,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  sentry:
+    dependency: "direct main"
+    description:
+      name: sentry
+      sha256: "6ee3cbda9e6e442968a3a0e24ee0cd4bac1829c887bb130fdbdef7ae7f27195e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "10.8.0"
   share_plus:
     dependency: "direct main"
     description:

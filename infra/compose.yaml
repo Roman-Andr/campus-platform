@@ -259,6 +259,7 @@ services:
 
   postgres:
     image: docker.io/pgvector/pgvector:0.8.7-pg18-trixie
+    command: ["postgres", "-c", "max_locks_per_transaction=${POSTGRES_MAX_LOCKS_PER_TRANSACTION:-512}"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
@@ -298,6 +299,67 @@ services:
       retries: 5
       start_period: 10s
       start_interval: 1s
+
+  # Provision against the shared cluster on both new and existing volumes.
+  glitchtip-db:
+    profiles: [glitchtip]
+    image: docker.io/pgvector/pgvector:0.8.7-pg18-trixie
+    entrypoint: ["/bin/sh", "/bootstrap-db.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?set in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      PGDATABASE: postgres
+      GLITCHTIP_DB_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-}
+      GLITCHTIP_SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
+    volumes:
+      - ./glitchtip/bootstrap-db.sh:/bootstrap-db.sh:ro
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  glitchtip:
+    profiles: [glitchtip]
+    image: registry.gitlab.com/glitchtip/glitchtip:7.0.0
+    environment:
+      DATABASE_URL: postgresql://campus_glitchtip:${GLITCHTIP_DB_PASSWORD:-}@postgres:5432/campus_glitchtip
+      VALKEY_URL: redis://:${REDIS_PASSWORD:?set in .env}@redis:6379/1
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-}
+      GLITCHTIP_DOMAIN: https://${CAMPUS_ERRORS_DOMAIN:-errors.localhost}
+      ALLOWED_HOSTS: ${CAMPUS_ERRORS_DOMAIN:-errors.localhost},localhost,127.0.0.1,glitchtip
+      ENABLE_USER_REGISTRATION: "false"
+      ENABLE_ORGANIZATION_CREATION: "false"
+      SESSION_COOKIE_SECURE: "false"
+      CSRF_COOKIE_SECURE: "false"
+      GLITCHTIP_ENABLE_UPTIME: "false"
+      GLITCHTIP_ENABLE_LOGS: "false"
+      GLITCHTIP_ENABLE_DUCKDB: "false"
+      GLITCHTIP_EVENT_RETENTION_DAYS: ${GLITCHTIP_EVENT_RETENTION_DAYS:-30}
+      GRANIAN_WORKERS: "1"
+      DATABASE_POOL_MIN_SIZE: "1"
+      DATABASE_POOL_MAX_SIZE: "4"
+      VTASKS_CONCURRENCY: "2"
+      VTASKS_INGEST_CONCURRENCY: "1"
+      VTASKS_INGEST_BATCH_COUNT: "5"
+    ports:
+      - 127.0.0.1:${GLITCHTIP_PANEL_PORT:-18826}:8000
+    networks: [data, edge]
+    mem_limit: ${GLITCHTIP_MEMORY_LIMIT:-512m}
+    cpus: "${GLITCHTIP_CPUS:-1.0}"
+    restart: unless-stopped
+    depends_on:
+      glitchtip-db:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 90s
+      start_interval: 2s
 
   centrifugo:
     image: docker.io/centrifugo/centrifugo:v6.10.3
@@ -365,6 +427,7 @@ services:
       CAMPUS_DOMAIN: ${CAMPUS_DOMAIN:?set in .env}
       CAMPUS_ANDROID_CERT_SHA256: ${CAMPUS_ANDROID_CERT_SHA256:-}
       CAMPUS_ADMIN_DOMAIN: ${CAMPUS_ADMIN_DOMAIN:-admin.localhost}
+      CAMPUS_ERRORS_DOMAIN: ${CAMPUS_ERRORS_DOMAIN:-errors.localhost}
       CAMPUS_STORAGE_ORIGIN: ${CAMPUS_S3_ENDPOINT_URL:-https://${CAMPUS_STORAGE_DOMAIN}}
       CAMPUS_REALTIME_ORIGIN: ${CAMPUS_REALTIME_ORIGIN:-wss://${CAMPUS_DOMAIN}}
       CAMPUS_HSTS_MAX_AGE: ${CAMPUS_HSTS_MAX_AGE:-31536000}
@@ -376,6 +439,7 @@ services:
       - ${CADDY_HTTPS_PORT:-443}:443/udp
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/errors.caddy:/etc/caddy/errors.caddy:ro
       - ./caddy/download.caddy:/etc/caddy/download.caddy:ro
       - ${CAMPUS_DOWNLOAD_ROOT:-./download}:/srv/download:ro
       - ${CAMPUS_WEB_ROOT:-./web}:/srv/web:ro

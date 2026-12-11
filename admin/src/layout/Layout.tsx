@@ -9,6 +9,7 @@ import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import FlagIcon from '@mui/icons-material/Flag';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import { ClientUpdateNotice } from './ClientUpdateNotice';
+import { ErrorScreen } from './AppErrorBoundary';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
@@ -132,7 +133,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
   }, [pathname]);
 
   return (
-    <RaLayout menu={Menu}>
+    <RaLayout menu={Menu} error={ErrorScreen}>
       <ClientUpdateNotice />
       {children}
     </RaLayout>

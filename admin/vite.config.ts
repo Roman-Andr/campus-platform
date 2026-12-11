@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     build: {
+      sourcemap: false,
       // react-admin with MUI is ~850 kB minified; the panel is a desktop-only
       // internal tool, so one vendor bundle is fine until sections are lazy-loaded.
       chunkSizeWarningLimit: 1000,

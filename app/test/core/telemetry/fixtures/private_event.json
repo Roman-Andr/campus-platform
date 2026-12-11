@@ -1,0 +1,110 @@
+{
+  "event_id": "d8de1212a93c4cbeae6a988acede0123",
+  "timestamp": "2026-12-11T00:00:00.000Z",
+  "platform": "fixture-secret-platform",
+  "release": "fixture-secret-release",
+  "environment": "fixture-secret-environment",
+  "level": "error",
+  "logger": "fixture-secret-logger",
+  "server_name": "fixture-secret-device",
+  "transaction": "/chats/fixture-secret-chat",
+  "culprit": "fixture-secret-culprit",
+  "message": {
+    "message": "fixture-private-message-text",
+    "formatted": "fixture-private-formatted-text",
+    "params": ["fixture-private-message-param"]
+  },
+  "user": {
+    "id": "fixture-private-user-id",
+    "email": "fixture.student@example.invalid",
+    "username": "Fixture Student",
+    "ip_address": "192.0.2.55",
+    "data": {"full_name": "Fixture Secret Name"}
+  },
+  "request": {
+    "url": "https://example.invalid/chats?token=fixture-private-query",
+    "headers": {"Authorization": "Bearer fixture-private-access-token"},
+    "cookies": "session=fixture-private-refresh-token",
+    "data": {"text": "fixture-private-request-text"}
+  },
+  "contexts": {
+    "offline_queue": [{"qr": "fixture-private-qr-payload"}],
+    "chat_outbox": [{"text": "fixture-private-queued-message"}],
+    "device": {"name": "Fixture Private Phone"},
+    "trace": {
+      "trace_id": "af123456789012345678901234567890",
+      "span_id": "ab12345678901234",
+      "op": "fixture-private-trace-operation",
+      "data": {"secret": "fixture-private-trace-data"}
+    }
+  },
+  "extra": {
+    "token": "fixture-private-extra-token",
+    "signing_key": "fixture-private-qr-key"
+  },
+  "tags": {"name": "Fixture Private Tag"},
+  "fingerprint": ["fixture-private-fingerprint"],
+  "breadcrumbs": [
+    {
+      "timestamp": "2026-12-11T00:00:00.000Z",
+      "message": "fixture-private-breadcrumb-text",
+      "category": "fixture-private-breadcrumb-category",
+      "data": {"qr": "fixture-private-breadcrumb-qr"}
+    }
+  ],
+  "exception": {
+    "values": [
+      {
+        "type": "StateError",
+        "value": "fixture.student@example.invalid Fixture Student fixture-private-exception",
+        "module": "fixture-private-module",
+        "thread_id": 9187,
+        "unknown_exception_field": "fixture-private-exception-extra",
+        "mechanism": {
+          "type": "FlutterError",
+          "handled": false,
+          "description": "fixture-private-mechanism-description",
+          "help_link": "https://example.invalid/fixture-private-help",
+          "data": {"token": "fixture-private-mechanism-data"},
+          "meta": {"secret": "fixture-private-mechanism-meta"}
+        },
+        "stacktrace": {
+          "registers": {"name": "fixture-private-register"},
+          "frames": [
+            {
+              "abs_path": "/home/Fixture Private Name/project/app.dart",
+              "function": "fixture-private-function",
+              "lineno": 10
+            },
+            {
+              "abs_path": "https://example.invalid/fixture-private-source.dart?token=secret",
+              "lineno": 11
+            },
+            {
+              "abs_path": "package:campus/src/features/chat/chat.dart?token=fixture-private-source-query",
+              "lineno": 12
+            },
+            {
+              "abs_path": "package:campus/src/features/chat/chat.dart",
+              "filename": "fixture-private-filename",
+              "module": "fixture-private-frame-module",
+              "function": "ChatQueue.flush",
+              "lineno": 42,
+              "colno": 7,
+              "vars": {"message": "fixture-private-local-variable"},
+              "context_line": "fixture-private-source-line",
+              "pre_context": ["fixture-private-source-before"],
+              "post_context": ["fixture-private-source-after"],
+              "raw_function": "fixture-private-raw-function",
+              "unknown_frame_field": "fixture-private-frame-extra"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "threads": {
+    "values": [{"id": 9187, "name": "fixture-private-thread"}]
+  },
+  "unknown_event_field": "fixture-private-event-extra"
+}

@@ -432,6 +432,9 @@ override), `CAMPUS_ENVIRONMENT=production`, домены, новые секре�
 настоящий SMTP-сервер (`CAMPUS_SMTP_*`, `CAMPUS_MAIL_FROM`).
 Порты наружу открывает только Caddy (80, 443 TCP и UDP).
 
+Сбор ошибок можно включить профилем `glitchtip`. Настройка DSN,
+ресурсы и проверка описаны в [инструкции GlitchTip](glitchtip/README.md).
+
 ## Конфигурация и секреты
 
 Все параметры и секреты — в `infra/.env` (в репозиторий не попадает),
@@ -474,3 +477,6 @@ Centrifugo получает `CENTRIFUGO_TOKEN_HMAC_SECRET` (им же подпи
 
 Метрики процессов и пример внешнего испытательного Prometheus/Grafana:
 [monitoring/README.md](monitoring/README.md).
+
+Резервное копирование объектов RustFS и пробное восстановление описаны
+в [инструкции по резервному копированию файлов](file-backup/README.md).
