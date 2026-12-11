@@ -32,6 +32,13 @@ x-backend: &backend
   image: ${CAMPUS_BACKEND_IMAGE:-campus-backend:local}
   build:
     context: ../backend
+  volumes:
+    - backend-logs:/var/log/campus
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
   environment: &backend-env
     CAMPUS_ENVIRONMENT: ${CAMPUS_ENVIRONMENT:-development}
     CAMPUS_RELEASE: ${CAMPUS_RELEASE:-}
@@ -40,6 +47,17 @@ x-backend: &backend
     CAMPUS_METRICS_PORT: 9001
     CAMPUS_LOG_LEVEL: ${CAMPUS_LOG_LEVEL:-INFO}
     CAMPUS_LOG_FORMAT: ${CAMPUS_LOG_FORMAT:-json}
+    CAMPUS_LOG_DIRECTORY: /var/log/campus
+    CAMPUS_LOG_RETENTION: ${CAMPUS_LOG_RETENTION:-P30D}
+    CAMPUS_LOG_MAX_BYTES: ${CAMPUS_LOG_MAX_BYTES:-10485760}
+    CAMPUS_LOG_BACKUP_COUNT: ${CAMPUS_LOG_BACKUP_COUNT:-30}
+    CAMPUS_CLEANUP_BATCH_SIZE: ${CAMPUS_CLEANUP_BATCH_SIZE:-500}
+    CAMPUS_CLEANUP_MAX_BATCHES: ${CAMPUS_CLEANUP_MAX_BATCHES:-10}
+    CAMPUS_CLEANUP_HANDLER_TIMEOUT: ${CAMPUS_CLEANUP_HANDLER_TIMEOUT:-PT5M}
+    CAMPUS_CLEANUP_CRON: ${CAMPUS_CLEANUP_CRON:-30 3 * * *}
+    CAMPUS_OUTBOX_RETENTION: ${CAMPUS_OUTBOX_RETENTION:-P7D}
+    CAMPUS_DEADLINE_RETENTION: ${CAMPUS_DEADLINE_RETENTION:-P7D}
+    CAMPUS_AUDIT_RETENTION: ${CAMPUS_AUDIT_RETENTION:-P1096D}
     CAMPUS_SENTRY_DSN: ${CAMPUS_SENTRY_DSN:-}
     CAMPUS_SENTRY_TRACES_SAMPLE_RATE: ${CAMPUS_SENTRY_TRACES_SAMPLE_RATE:-0.0}
     CAMPUS_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?set in .env}:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}
@@ -452,6 +470,7 @@ networks:
   edge:
 
 volumes:
+  backend-logs:
   postgres-data:
   redis-data:
   rustfs-data:

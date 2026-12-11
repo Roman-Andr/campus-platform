@@ -120,10 +120,16 @@ async def list_audit_records(
 async def purge_audit_records(
     sessions: async_sessionmaker[AsyncSession], settings: Settings
 ) -> dict[str, int]:
-    """Delete records older than ``CAMPUS_AUDIT_RETENTION``."""
-    async with sessions() as session, session.begin():
-        deleted = await purge_expired_records(session, settings.audit_retention)
-    return {"records": deleted}
+    total = 0
+    for _ in range(settings.cleanup_max_batches):
+        async with sessions() as session, session.begin():
+            deleted = await purge_expired_records(
+                session, settings.audit_retention, limit=settings.cleanup_batch_size
+            )
+        total += deleted
+        if deleted < settings.cleanup_batch_size:
+            break
+    return {"records": total}
 
 
 __all__ = ["AuditRecordOut", "purge_audit_records", "router"]

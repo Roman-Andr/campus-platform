@@ -18,7 +18,7 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from sqlalchemy import ColumnElement, String, Text, and_, delete, or_, select
+from sqlalchemy import ColumnElement, String, Text, and_, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,6 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.db import Entity
+from campus.core.retention import delete_batches
 
 logger = structlog.get_logger(__name__)
 
@@ -197,15 +198,12 @@ async def delete_finished_jobs(
     sessions: async_sessionmaker[AsyncSession],
     model: type[Job],
     *,
+    settings: Settings,
     retention: timedelta,
+    include_failed: bool = False,
 ) -> int:
-    """Delete jobs processed or failed more than ``retention`` ago."""
     cutoff = clock.now() - retention
-    async with sessions() as session, session.begin():
-        result = await session.execute(
-            delete(model).where(
-                or_(model.processed_at < cutoff, model.failed_at < cutoff)
-            )
-        )
-    deleted: int = result.rowcount  # type: ignore[attr-defined]
-    return deleted
+    condition = and_(model.processed_at < cutoff, model.failed_at.is_(None))
+    if include_failed:
+        condition = or_(condition, model.failed_at < cutoff)
+    return await delete_batches(sessions, settings, model, condition)

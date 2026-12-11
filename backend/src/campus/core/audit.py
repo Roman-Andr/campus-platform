@@ -227,13 +227,26 @@ async def record_conversation_access(  # noqa: PLR0913 - the fields of an access
     )
 
 
-async def purge_expired_records(session: AsyncSession, retention: timedelta) -> int:
-    """Delete records older than ``retention`` through the purge function.
-
-    The function runs as the retention role; it refuses a retention below
-    the legal minimum, and the database clock decides what is expired.
-    """
-    deleted = await session.scalar(
-        text("SELECT audit_purge_expired(:retention)"), {"retention": retention}
+async def purge_expired_records(
+    session: AsyncSession, retention: timedelta, *, limit: int
+) -> int:
+    deleted = int(
+        await session.scalar(
+            text("SELECT audit_purge_expired(:retention, :batch_size, :as_of)"),
+            {"retention": retention, "batch_size": limit, "as_of": clock.now()},
+        )
+        or 0
     )
-    return int(deleted or 0)
+    if deleted:
+        await record_action(
+            session,
+            actor_id=None,
+            action="administration.audit.purge",
+            object_type="audit_record",
+            reason="Retention period elapsed (specification 5.3.2)",
+            details={
+                "deleted": deleted,
+                "retention_seconds": retention.total_seconds(),
+            },
+        )
+    return deleted

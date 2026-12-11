@@ -118,5 +118,7 @@ async def delete_finished_deadlines(
     return await delete_finished_jobs(
         sessions,
         Deadline,
+        settings=settings,
         retention=settings.deadline_retention,
+        include_failed=True,
     )

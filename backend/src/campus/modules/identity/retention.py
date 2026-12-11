@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
 from campus.core.config import DASHBOARD_MAU_DAYS, Settings
+from campus.core.retention import delete_batches
 from campus.core.tasks import register_cleanup
 from campus.modules.identity.models import (
     RefreshToken,
@@ -47,71 +48,78 @@ async def delete_expired_credentials(
     """Delete expired codes, finished sessions and stale used tokens."""
     now = clock.now()
     session_cutoff = now - settings.session_retention
-    async with sessions() as db, db.begin():
-        codes = await db.execute(
-            delete(SignInCode).where(
-                SignInCode.expires_at <= now - settings.sign_in_code_retention
-            )
-        )
-        # Lock finished sessions: a concurrent refresh or sign-out holds
-        # its session row, and its session is skipped until the next run.
-        finished = (
-            await db.scalars(
-                select(Session.id)
-                .where(
-                    or_(
-                        Session.revoked_at <= session_cutoff,
-                        and_(
-                            Session.created_at <= session_cutoff,
-                            ~exists().where(
-                                RefreshToken.session_id == Session.id,
-                                RefreshToken.expires_at > session_cutoff,
+    codes = await delete_batches(
+        sessions,
+        settings,
+        SignInCode,
+        SignInCode.expires_at <= now - settings.sign_in_code_retention,
+    )
+    report = {"sign_in_codes": codes, "sessions": 0, "refresh_tokens": 0}
+    for _ in range(settings.cleanup_max_batches):
+        async with sessions() as db, db.begin():
+            # A refresh or sign-out holds the session lock until its commit.
+            finished = (
+                await db.scalars(
+                    select(Session.id)
+                    .where(
+                        or_(
+                            Session.revoked_at <= session_cutoff,
+                            and_(
+                                Session.created_at <= session_cutoff,
+                                ~exists().where(
+                                    RefreshToken.session_id == Session.id,
+                                    RefreshToken.expires_at > session_cutoff,
+                                ),
                             ),
-                        ),
+                        )
                     )
+                    .order_by(Session.id)
+                    .limit(settings.cleanup_batch_size)
+                    .with_for_update(skip_locked=True)
                 )
-                .with_for_update(skip_locked=True)
+            ).all()
+            session_tokens = await db.execute(
+                delete(RefreshToken).where(RefreshToken.session_id.in_(finished))
             )
-        ).all()
-        session_tokens = await db.execute(
-            delete(RefreshToken).where(RefreshToken.session_id.in_(finished))
-        )
-        devices = await db.execute(delete(Session).where(Session.id.in_(finished)))
-        used_tokens = await db.execute(
-            delete(RefreshToken).where(
-                RefreshToken.used_at.is_not(None),
-                RefreshToken.expires_at <= now - settings.refresh_token_reuse_window,
-            )
-        )
-    return {
-        "sign_in_codes": _rowcount(codes),
-        "sessions": _rowcount(devices),
-        "refresh_tokens": _rowcount(session_tokens) + _rowcount(used_tokens),
-    }
+            await db.execute(delete(Session).where(Session.id.in_(finished)))
+            deleted_tokens = _rowcount(session_tokens)
+        report["sessions"] += len(finished)
+        report["refresh_tokens"] += deleted_tokens
+        if len(finished) < settings.cleanup_batch_size:
+            break
+    report["refresh_tokens"] += await delete_batches(
+        sessions,
+        settings,
+        RefreshToken,
+        and_(
+            RefreshToken.used_at.is_not(None),
+            RefreshToken.expires_at <= now - settings.refresh_token_reuse_window,
+        ),
+    )
+    return report
 
 
 @register_cleanup("telegram")
 async def delete_expired_telegram_launches(
-    sessions: async_sessionmaker[AsyncSession], _settings: Settings
+    sessions: async_sessionmaker[AsyncSession], settings: Settings
 ) -> dict[str, int]:
-    async with sessions() as db, db.begin():
-        expired = await db.execute(
-            delete(TelegramLaunchUse).where(TelegramLaunchUse.expires_at <= clock.now())
-        )
-        challenges = await db.execute(
-            delete(TelegramBotChallenge).where(
-                TelegramBotChallenge.expires_at <= clock.now()
-            )
-        )
-        updates = await db.execute(
-            delete(TelegramBotUpdateReceipt).where(
-                TelegramBotUpdateReceipt.expires_at <= clock.now()
-            )
-        )
+    now = clock.now()
     return {
-        "launches": _rowcount(expired),
-        "bot_challenges": _rowcount(challenges),
-        "bot_updates": _rowcount(updates),
+        "launches": await delete_batches(
+            sessions, settings, TelegramLaunchUse, TelegramLaunchUse.expires_at <= now
+        ),
+        "bot_challenges": await delete_batches(
+            sessions,
+            settings,
+            TelegramBotChallenge,
+            TelegramBotChallenge.expires_at <= now,
+        ),
+        "bot_updates": await delete_batches(
+            sessions,
+            settings,
+            TelegramBotUpdateReceipt,
+            TelegramBotUpdateReceipt.expires_at <= now,
+        ),
     }
 
 
@@ -123,8 +131,8 @@ async def delete_old_sign_in_activity(
     cutoff = clock.now() - timedelta(
         days=settings.dashboard_max_days + DASHBOARD_MAU_DAYS
     )
-    async with sessions() as session, session.begin():
-        removed = await session.execute(
-            delete(SignInActivity).where(SignInActivity.occurred_at < cutoff)
+    return {
+        "events": await delete_batches(
+            sessions, settings, SignInActivity, SignInActivity.occurred_at < cutoff
         )
-    return {"events": _rowcount(removed)}
+    }

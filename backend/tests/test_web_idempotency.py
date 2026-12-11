@@ -221,7 +221,7 @@ async def test_expired_keys_are_deleted(
         await api.post(NOTES_URL, json=NOTE, headers=key_header())
 
     deleted = await delete_expired_idempotency_keys(
-        session, start + timedelta(hours=24)
+        session, start + timedelta(hours=24), limit=Settings().cleanup_batch_size
     )
     await session.commit()
 

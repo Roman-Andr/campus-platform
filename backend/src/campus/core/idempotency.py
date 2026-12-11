@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core.db import Base
+from campus.core.retention import delete_batch
 
 ANONYMOUS_SCOPE = "anonymous"
 
@@ -232,9 +233,9 @@ async def store_response(
     )
 
 
-async def delete_expired_idempotency_keys(session: AsyncSession, now: datetime) -> int:
-    """Delete keys that expired by ``now``; return how many were deleted."""
-    result = await session.execute(
-        delete(IdempotencyKey).where(IdempotencyKey.expires_at <= now)
+async def delete_expired_idempotency_keys(
+    session: AsyncSession, now: datetime, *, limit: int
+) -> int:
+    return await delete_batch(
+        session, IdempotencyKey, IdempotencyKey.expires_at <= now, limit=limit
     )
-    return int(getattr(result, "rowcount", 0))

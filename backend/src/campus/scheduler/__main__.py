@@ -1,9 +1,8 @@
 """Entry point of the scheduler process: ``campus-scheduler``.
 
 Sends the periodic tasks to the queue on their cron schedules (Taskiq
-scheduler); the worker runs them. On start it sends the deadline task at
-once, so deadlines missed while the scheduler was down are processed
-without waiting for the next minute.
+scheduler); the worker runs them. On start it sends deadline and cleanup
+tasks at once to catch up after downtime.
 """
 
 import asyncio
@@ -18,7 +17,7 @@ from campus.core.config import get_settings
 from campus.core.metrics import Metrics, metrics_server
 from campus.core.observability import configure_observability
 from campus.core.runtime import run_until_signal
-from campus.core.tasks import DEADLINES_TASK, create_broker, kick
+from campus.core.tasks import CLEANUP_TASK, DEADLINES_TASK, create_broker, kick
 from campus.modules.account_deletion import register_deletion_task
 from campus.modules.communities import register_publication_tasks
 from campus.modules.data_exports import register_data_export_task
@@ -60,6 +59,7 @@ async def _serve_started(broker: AsyncBroker, stop: asyncio.Event) -> None:
     try:
         scheduler = TaskiqScheduler(broker, sources=[LabelScheduleSource(broker)])
         await kick(broker, DEADLINES_TASK)
+        await kick(broker, CLEANUP_TASK)
         loop = asyncio.create_task(run_scheduler_task(scheduler), name="scheduler")
         await stop.wait()
         loop.cancel()

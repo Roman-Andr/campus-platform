@@ -24,6 +24,7 @@ from campus.core import clock
 from campus.core.config import Settings
 from campus.core.db import create_session_factory
 from campus.core.deadlines import Deadline, deadline_handlers, schedule_deadline
+from campus.core.idempotency import IdempotencyKey
 from campus.core.jobs import Job, JobInfo
 from campus.core.outbox import OutboxMessage, add_message, outbox_handlers
 from campus.core.runtime import Service, run_until_signal
@@ -31,6 +32,7 @@ from campus.core.tasks import (
     CLEANUP_TASK,
     DEADLINES_TASK,
     RedisNotConfiguredError,
+    _cleanups,
     create_broker,
 )
 from campus.scheduler import __main__ as scheduler_main
@@ -216,6 +218,46 @@ async def test_deadline_missed_while_scheduler_was_down_is_processed_on_start(
 
         await handled.wait("deadline")
         assert handled.kinds == ["outbox", "deadline"]
+    finally:
+        await finish(stop, tasks)
+
+
+@pytest.mark.usefixtures("services")
+async def test_cleanup_missed_while_scheduler_was_down_runs_on_start(
+    sessions: async_sessionmaker[AsyncSession],
+    handled: Handled,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    completed = asyncio.Event()
+
+    async def completed_cleanup(
+        _sessions: async_sessionmaker[AsyncSession], _settings: Settings
+    ) -> dict[str, int]:
+        completed.set()
+        return {}
+
+    monkeypatch.setitem(_cleanups, "test_startup", completed_cleanup)
+    async with sessions() as session, session.begin():
+        now = clock.now()
+        session.add(
+            IdempotencyKey(
+                scope="anonymous",
+                key=uuid.uuid4(),
+                fingerprint=bytes(32),
+                created_at=now - timedelta(days=2),
+                expires_at=now - timedelta(days=1),
+            )
+        )
+    stop, tasks = run(worker_main.serve)
+    try:
+        async with sessions() as session, session.begin():
+            add_message(session, TOPIC, {"kind": "ready"})
+        await handled.wait("ready")
+        assert not completed.is_set()
+        tasks.append(asyncio.ensure_future(scheduler_main.serve(stop)))
+        await asyncio.wait_for(completed.wait(), timeout=10)
+        async with sessions() as session:
+            assert list(await session.scalars(select(IdempotencyKey))) == []
     finally:
         await finish(stop, tasks)
 

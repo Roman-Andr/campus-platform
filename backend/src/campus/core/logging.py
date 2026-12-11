@@ -12,6 +12,7 @@ from structlog.tracebacks import ExceptionDictTransformer
 from structlog.typing import EventDict, Processor, WrappedLogger
 
 from campus.core.config import Settings
+from campus.core.log_files import RetainedFileHandler
 
 REDACTED = "[redacted]"
 
@@ -112,7 +113,7 @@ def add_request_id(
 
 
 def configure_logging(settings: Settings, *, process: str) -> None:
-    """Route structlog and standard library logging to one stdout stream.
+    """Route logs to stdout and optional retained JSON files.
 
     ``process`` names the entry point (api, worker, scheduler) and is added
     to every record.
@@ -134,7 +135,7 @@ def configure_logging(settings: Settings, *, process: str) -> None:
     renderer: Processor
     if settings.log_format == "console":
         renderer = structlog.dev.ConsoleRenderer()
-        exception_processors: list[Processor] = []
+        exception_processors: list[Processor] = [structlog.processors.format_exc_info]
     else:
         renderer = structlog.processors.JSONRenderer()
         exception_processors = [
@@ -170,6 +171,22 @@ def configure_logging(settings: Settings, *, process: str) -> None:
 
     root = logging.getLogger()
     root.handlers = [handler]
+    if settings.log_directory is not None:
+        file_handler = RetainedFileHandler(settings, process)
+        file_handler.setFormatter(
+            structlog.stdlib.ProcessorFormatter(
+                foreign_pre_chain=shared_processors,
+                processors=[
+                    structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+                    structlog.processors.ExceptionRenderer(
+                        ExceptionDictTransformer(show_locals=False)
+                    ),
+                    redact_personal_data,
+                    structlog.processors.JSONRenderer(),
+                ],
+            )
+        )
+        root.addHandler(file_handler)
     root.setLevel(settings.log_level)
 
     for name in _LIBRARY_LOGGERS:

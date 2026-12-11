@@ -99,5 +99,6 @@ async def delete_finished_messages(
     return await delete_finished_jobs(
         sessions,
         OutboxMessage,
+        settings=settings,
         retention=settings.outbox_retention,
     )
