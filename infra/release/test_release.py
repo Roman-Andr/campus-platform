@@ -109,9 +109,11 @@ class StandTest(unittest.TestCase):
     def test_migrate_check_full_rollback_recreates_schema_and_cleans_up(self):
         self.initialize()
         calls = []
+        environments = []
 
-        def output(arguments):
+        def output(arguments, extra_environment=None):
             calls.append(arguments)
+            environments.append(extra_environment)
             return self.migration_output(arguments)
 
         with (
@@ -155,17 +157,24 @@ class StandTest(unittest.TestCase):
         )
         for command in calls:
             if command[0] == "run":
-                self.assertIn(
-                    f"CAMPUS_DATABASE_URL=postgresql+asyncpg://campus:private@postgres:5432/{created}",
-                    command,
-                )
+                self.assertIn("CAMPUS_DATABASE_URL", command)
                 self.assertIn("--no-deps", command)
+                self.assertNotIn("postgres://campus:private", " ".join(command))
+        urls = [
+            environment["CAMPUS_DATABASE_URL"]
+            for environment in environments
+            if environment and "CAMPUS_DATABASE_URL" in environment
+        ]
+        self.assertEqual(
+            urls,
+            [f"postgresql+asyncpg://campus:private@postgres:5432/{created}"] * 7,
+        )
 
     def test_migrate_check_failure_returns_nonzero_and_cleans_up(self):
         self.initialize()
         calls = []
 
-        def output(arguments):
+        def output(arguments, extra_environment=None):
             calls.append(arguments)
             if "pg_restore" in arguments:
                 raise subprocess.CalledProcessError(1, arguments)
@@ -196,7 +205,7 @@ class StandTest(unittest.TestCase):
                 upgrades = 0
                 calls = []
 
-                def output(arguments):
+                def output(arguments, extra_environment=None):
                     nonlocal upgrades
                     calls.append(arguments)
                     if arguments[-2:] == ["downgrade", "base"]:

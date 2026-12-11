@@ -77,7 +77,7 @@ def project_name():
     return project
 
 
-def compose_command(arguments):
+def compose_command(arguments, extra_environment=None):
     lines = ENV_FILE.read_text().splitlines()
     project = project_name()
     environment = dict(os.environ)
@@ -85,6 +85,8 @@ def compose_command(arguments):
         key, separator, _ = line.partition("=")
         if separator and not key.startswith("#"):
             environment.pop(key, None)
+    if extra_environment:
+        environment.update(extra_environment)
     command = [
         "docker",
         "compose",
@@ -108,8 +110,8 @@ def compose(arguments):
     return subprocess.call(command, env=environment)
 
 
-def compose_output(arguments):
-    command, environment = compose_command(arguments)
+def compose_output(arguments, extra_environment=None):
+    command, environment = compose_command(arguments, extra_environment)
     return subprocess.check_output(
         command, env=environment, text=True, stderr=subprocess.PIPE
     )
@@ -187,12 +189,13 @@ def migrate_check():
             "--no-deps",
             "-T",
             "-e",
-            f"CAMPUS_DATABASE_URL={copy_url}",
+            "CAMPUS_DATABASE_URL",
             "-e",
             "CAMPUS_LOG_DIRECTORY=/tmp/migration-check-logs",
             "migrate",
             "alembic",
         ]
+        migration_environment = {"CAMPUS_DATABASE_URL": copy_url}
         stage = "dump"
         dumped = True
         compose_output(
@@ -235,24 +238,38 @@ def migrate_check():
         stage = "restored row counts"
         counts = migration_counts(postgres, user, database)
         stage = "migration head"
-        heads = migration_revisions(compose_output([*migrate, "heads"]))
+        heads = migration_revisions(
+            compose_output([*migrate, "heads"], migration_environment)
+        )
         if len(heads) != 1:
             raise ValueError("Expected exactly one migration head")
         stage = "upgrade head"
-        compose_output([*migrate, "upgrade", "head"])
-        if migration_revisions(compose_output([*migrate, "current"])) != heads:
+        compose_output([*migrate, "upgrade", "head"], migration_environment)
+        if (
+            migration_revisions(
+                compose_output([*migrate, "current"], migration_environment)
+            )
+            != heads
+        ):
             raise ValueError("Current revision differs from head")
         if migration_counts(postgres, user, database) != counts:
             raise ValueError("Row counts changed before rollback")
         stage = "downgrade base"
-        compose_output([*migrate, "downgrade", "base"])
-        if migration_revisions(compose_output([*migrate, "current"])):
+        compose_output([*migrate, "downgrade", "base"], migration_environment)
+        if migration_revisions(
+            compose_output([*migrate, "current"], migration_environment)
+        ):
             raise ValueError("Current revision is not base")
         if migration_tables(postgres, user, database) != ["f", "f"]:
             raise ValueError("Key tables remain after rollback")
         stage = "upgrade head after rollback"
-        compose_output([*migrate, "upgrade", "head"])
-        if migration_revisions(compose_output([*migrate, "current"])) != heads:
+        compose_output([*migrate, "upgrade", "head"], migration_environment)
+        if (
+            migration_revisions(
+                compose_output([*migrate, "current"], migration_environment)
+            )
+            != heads
+        ):
             raise ValueError("Current revision differs from head")
         if migration_tables(postgres, user, database) != ["t", "t"]:
             raise ValueError("Key tables missing after upgrade")
