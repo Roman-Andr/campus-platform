@@ -92,8 +92,8 @@ class PaymentClaimOutput implements PaymentStateOutputClaim {
 sealed class PaymentStateOutputClaim {
   factory PaymentStateOutputClaim.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches221(json)) "PaymentClaimOutput",
-      if (_matches229(json)) "Null",
+      if (_matches248(json)) "PaymentClaimOutput",
+      if (_matches256(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -118,8 +118,8 @@ class PaymentStateOutputClaimNull implements PaymentStateOutputClaim {
   Object? toJson() => value;
 }
 
-bool _matches221(Object? value) => (_matches222(value));
-bool _matches222(Object? value) =>
+bool _matches248(Object? value) => (_matches249(value));
+bool _matches249(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
     (value is! Map<String, Object?> || value.containsKey("status")) &&
     (value is! Map<String, Object?> || value.containsKey("claimed_at")) &&
@@ -128,26 +128,26 @@ bool _matches222(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("version")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
-        _matches223(value["id"])) &&
+        _matches250(value["id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("status") ||
-        _matches224(value["status"])) &&
+        _matches251(value["status"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("claimed_at") ||
-        _matches225(value["claimed_at"])) &&
+        _matches252(value["claimed_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("responded_at") ||
-        _matches226(value["responded_at"])) &&
+        _matches253(value["responded_at"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("responded_by_id") ||
-        _matches227(value["responded_by_id"])) &&
+        _matches254(value["responded_by_id"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("version") ||
-        _matches228(value["version"])) &&
+        _matches255(value["version"])) &&
     ((value is Map<String, Object?>));
-bool _matches223(Object? value) => ((value is String));
-bool _matches224(Object? value) => (_matches219(value));
-bool _matches219(Object? value) =>
+bool _matches250(Object? value) => ((value is String));
+bool _matches251(Object? value) => (_matches246(value));
+bool _matches246(Object? value) =>
     (const <Object?>[
       "claimed",
       "disputed",
@@ -155,13 +155,13 @@ bool _matches219(Object? value) =>
       "rejected",
     ].contains(value)) &&
     ((value is String));
-bool _matches225(Object? value) => ((value is String));
-bool _matches226(Object? value) => ((value is String) || (value == null));
-bool _matches227(Object? value) => ((value is String) || (value == null));
-bool _matches228(Object? value) =>
+bool _matches252(Object? value) => ((value is String));
+bool _matches253(Object? value) => ((value is String) || (value == null));
+bool _matches254(Object? value) => ((value is String) || (value == null));
+bool _matches255(Object? value) =>
     ((value is num &&
     (value is int || (value.isFinite && value == value.truncateToDouble()))));
-bool _matches229(Object? value) => ((value == null));
+bool _matches256(Object? value) => ((value == null));
 int _readJsonInteger(Object? value) {
   if (value is int) {
     return value;

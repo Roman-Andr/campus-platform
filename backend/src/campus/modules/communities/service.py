@@ -204,7 +204,7 @@ async def get_post(session: AsyncSession, post_id: UUID, *, lock: bool = False) 
     post = await session.get(
         Post, post_id, with_for_update=lock, populate_existing=lock
     )
-    if post is None or post.kind != "post":
+    if post is None or post.kind not in ("post", "poll"):
         raise ProblemError(NOT_FOUND)
     return post
 

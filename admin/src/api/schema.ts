@@ -4241,6 +4241,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/community-pages/{page_id}/posts/{post_id}/vote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Vote On Page Poll */
+    put: operations['vote_on_page_poll'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/community-pages/{page_id}/posts/{post_id}/options/{option_id}/voters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Page Poll Voters */
+    get: operations['list_page_poll_voters'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/community-pages/{page_id}/posts/{post_id}': {
     parameters: {
       query?: never;
@@ -8337,6 +8371,12 @@ export interface components {
       /** Can Subscribe */
       can_subscribe: boolean;
       cover: components['schemas']['PhotoOutput'] | null;
+      /** Poll Min Options */
+      poll_min_options?: number | null;
+      /** Poll Max Options */
+      poll_max_options?: number | null;
+      /** Poll Option Max Length */
+      poll_option_max_length?: number | null;
     };
     /** ComplaintCaseDetailOut */
     ComplaintCaseDetailOut: {
@@ -11498,6 +11538,7 @@ export interface components {
        * @default false
        */
       closed: boolean;
+      poll?: components['schemas']['PollInput'] | null;
     };
     /** PagePostList */
     PagePostList: {
@@ -11538,6 +11579,7 @@ export interface components {
       closed: boolean;
       /** Can Edit */
       can_edit: boolean;
+      poll?: components['schemas']['PollResult'] | null;
     };
     /** PageSubscriptionOutput */
     PageSubscriptionOutput: {
@@ -11863,6 +11905,16 @@ export interface components {
     Page_PointsOperationOutput_: {
       /** Items */
       items: components['schemas']['PointsOperationOutput'][];
+      /**
+       * Next Page
+       * @description Cursor of the next page; null on the last page.
+       */
+      next_page: string | null;
+    };
+    /** Page[PollVoter] */
+    Page_PollVoter_: {
+      /** Items */
+      items: components['schemas']['PollVoter'][];
       /**
        * Next Page
        * @description Cursor of the next page; null on the last page.
@@ -12346,6 +12398,78 @@ export interface components {
       /** Reserved Delta */
       reserved_delta: number;
     };
+    /** PollInput */
+    PollInput: {
+      /** Options */
+      options: string[];
+      /**
+       * Anonymous
+       * @default false
+       */
+      anonymous: boolean;
+      /**
+       * Multiple
+       * @default false
+       */
+      multiple: boolean;
+      /**
+       * Allow Changes
+       * @default false
+       */
+      allow_changes: boolean;
+      /** Ends At */
+      ends_at?: string | null;
+    };
+    /** PollOptionResult */
+    PollOptionResult: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Label */
+      label: string;
+      /** Votes */
+      votes: number;
+    };
+    /** PollResult */
+    PollResult: {
+      /** Options */
+      options: components['schemas']['PollOptionResult'][];
+      /** Anonymous */
+      anonymous: boolean;
+      /** Multiple */
+      multiple: boolean;
+      /** Allow Changes */
+      allow_changes: boolean;
+      /** Ends At */
+      ends_at: string | null;
+      /** Expired */
+      expired: boolean;
+      /** Total Votes */
+      total_votes: number;
+      /** My Option Ids */
+      my_option_ids: string[];
+      /** Can Vote */
+      can_vote: boolean;
+    };
+    /** PollVoteInput */
+    PollVoteInput: {
+      /** Option Ids */
+      option_ids: string[];
+    };
+    /** PollVoter */
+    PollVoter: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** First Name */
+      first_name: string;
+      /** Last Name */
+      last_name: string;
+    };
     /** Position */
     Position: {
       /** Epoch */
@@ -12376,6 +12500,7 @@ export interface components {
        * @description RFC 3339 instant with an explicit offset; returned in UTC.
        */
       replaced_at: string;
+      poll?: components['schemas']['PollInput'] | null;
     };
     /**
      * PostStatus
@@ -39999,6 +40124,180 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PagePostOutput'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  vote_on_page_poll: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        page_id: string;
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PollVoteInput'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  list_page_poll_voters: {
+    parameters: {
+      query?: {
+        /** @description Number of items; the default (20) and the maximum (100) are set in the server configuration. */
+        size?: number | null;
+        /** @description `next_page` of the previous page. */
+        cursor?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        page_id: string;
+        post_id: string;
+        option_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_PollVoter_'];
         };
       };
       /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */

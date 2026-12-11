@@ -12391,6 +12391,168 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Ничего не найдено'**
   String get campusSearchEmpty;
+
+  /// New poll
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый опрос'**
+  String get communityNewPoll;
+
+  /// Question
+  ///
+  /// In ru, this message translates to:
+  /// **'Вопрос'**
+  String get pollQuestion;
+
+  /// Option
+  ///
+  /// In ru, this message translates to:
+  /// **'Вариант {number}'**
+  String pollOption(int number);
+
+  /// Add option
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить вариант'**
+  String get pollAddOption;
+
+  /// Remove option
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить вариант'**
+  String get pollRemoveOption;
+
+  /// Anonymous poll
+  ///
+  /// In ru, this message translates to:
+  /// **'Анонимный опрос'**
+  String get pollAnonymous;
+
+  /// Open poll
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытый опрос'**
+  String get pollOpen;
+
+  /// Allow multiple options
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить несколько вариантов'**
+  String get pollMultiple;
+
+  /// Allow vote changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить смену голоса'**
+  String get pollAllowChanges;
+
+  /// Set deadline
+  ///
+  /// In ru, this message translates to:
+  /// **'Установить срок'**
+  String get pollDeadline;
+
+  /// Remove deadline
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать срок'**
+  String get pollClearDeadline;
+
+  /// Choose a deadline in the future.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите срок в будущем.'**
+  String get pollFutureDeadline;
+
+  /// Ends at
+  ///
+  /// In ru, this message translates to:
+  /// **'До {date}'**
+  String pollEndsAt(String date);
+
+  /// Voting ended
+  ///
+  /// In ru, this message translates to:
+  /// **'Голосование завершено'**
+  String get pollEnded;
+
+  /// Choose one option.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите один вариант.'**
+  String get pollChooseSingle;
+
+  /// Choose one or more options.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите один или несколько вариантов.'**
+  String get pollChooseMultiple;
+
+  /// Votes:
+  ///
+  /// In ru, this message translates to:
+  /// **'Голосов: {count}'**
+  String pollOptionVotes(int count);
+
+  /// Your choice · Votes:
+  ///
+  /// In ru, this message translates to:
+  /// **'Ваш выбор · Голосов: {count}'**
+  String pollYourChoice(int count);
+
+  /// Total voters:
+  ///
+  /// In ru, this message translates to:
+  /// **'Всего проголосовало: {count}'**
+  String pollTotalVotes(int count);
+
+  /// You voted
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы голосовали'**
+  String get pollYouVoted;
+
+  /// Vote
+  ///
+  /// In ru, this message translates to:
+  /// **'Голосовать'**
+  String get pollVote;
+
+  /// Change vote
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить голос'**
+  String get pollChangeVote;
+
+  /// Voters for
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто выбрал «{option}»'**
+  String pollVoters(String option);
+
+  /// No voters to show
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет участников для показа'**
+  String get pollNoVoters;
+
+  /// Previous page
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущая страница'**
+  String get pollPreviousVoters;
+
+  /// Next page
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая страница'**
+  String get pollNextVoters;
+
+  /// Close
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get pollCloseVoters;
 }
 
 class _AppLocalizationsDelegate
