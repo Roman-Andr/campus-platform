@@ -28,6 +28,7 @@ from pydantic_ai.models.function import (
 from pydantic_ai.models.test import TestModel
 from sqlalchemy import func, select, update
 from starlette.types import Message
+from structlog.testing import capture_logs
 
 from campus.core import clock
 from campus.modules.ai import gateway as provider
@@ -281,8 +282,10 @@ async def test_gateway_problems_are_terminal_and_history_keeps_successes(
     assert (await auth.client.get(URL, headers=unconsented)).json()[
         "provider_consent_required"
     ]
-    no_consent = await send(auth, "Personal message", headers_for(unconsented))
+    with capture_logs() as logs:
+        no_consent = await send(auth, "Personal message", headers_for(unconsented))
     assert no_consent[-1]["problem"]["code"] == "ai-consent-required"
+    assert all(event["event"] != "ai_provider_failed" for event in logs)
     _, headers = await ready(auth, email="ready@university.example")
 
     async def fail(_: list[ModelMessage], __: AgentInfo) -> AsyncIterator[str]:
@@ -292,9 +295,16 @@ async def test_gateway_problems_are_terminal_and_history_keeps_successes(
     monkeypatch.setattr(
         provider, "infer_model", lambda _: FunctionModel(stream_function=fail)
     )
-    problem = await send(auth, "Try", headers_for({**headers, "Accept-Language": "ru"}))
+    with capture_logs() as logs:
+        problem = await send(
+            auth, "Try", headers_for({**headers, "Accept-Language": "ru"})
+        )
     assert problem[-1]["problem"]["code"] == "ai-unavailable"
     assert problem[-1]["problem"]["title"] == "ИИ временно недоступен"
+    [event] = [event for event in logs if event["event"] == "ai_provider_failed"]
+    assert event["call_kind"] == "text"
+    assert event["provider_status"] == 503
+    assert "Partial reply" not in repr(event)
 
     monkeypatch.setattr(
         provider,
