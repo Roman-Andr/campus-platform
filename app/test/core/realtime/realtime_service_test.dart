@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus/src/core/auth/auth_service.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/realtime/realtime_channel.dart';
@@ -156,6 +158,26 @@ void main() {
       expect(client.newSubscriptionCalls, 1);
     },
   );
+
+  test('a heartbeat reconnect reuses a valid token and subscription', () async {
+    await createService();
+    final subscription = service.subscribe(channel, reload: () async {});
+    await settle();
+
+    client.dropConnection();
+    await settle();
+    expect(service.state.phase, RealtimeConnectionPhase.reconnecting);
+    expect(subscription.currentStatus.stale, isTrue);
+
+    await client.reconnect();
+    await settle();
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+    expect(service.state.failure, isNull);
+    expect(subscription.currentStatus.stale, isFalse);
+    expect(server.connectionTokenRequests, 1);
+    expect(server.subscriptionTokenRequests, 1);
+    expect(client.newSubscriptionCalls, 1);
+  });
 
   test('a dropped connection is retried after a token network error', () async {
     await createService();
@@ -339,6 +361,57 @@ void main() {
     );
     // A new session starts with no cached tokens.
     expect(container.read(realtimeServiceProvider).activeSubscriptions, 0);
+  });
+
+  test('resuming stays reconnecting until the reload completes', () async {
+    await createService();
+    final reload = Completer<void>();
+    var reloads = 0;
+    service.subscribe(
+      channel,
+      reload: () async {
+        if (++reloads == 2) await reload.future;
+      },
+    );
+    await settle();
+
+    await service.handleLifecycleState(AppLifecycleState.hidden);
+    await settle();
+    final resume = service.handleLifecycleState(AppLifecycleState.resumed);
+    await settle();
+
+    expect(service.state.phase, RealtimeConnectionPhase.reconnecting);
+    expect(service.state.stale, isTrue);
+    expect(client.connectCalls, 1);
+
+    reload.complete();
+    await resume;
+    await settle();
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+    expect(service.state.isDegraded, isFalse);
+  });
+
+  test('a slow background disconnect cannot overwrite a reconnect', () async {
+    await createService();
+    service.subscribe(channel, reload: () async {});
+    await settle();
+
+    final disconnect = Completer<void>();
+    client.disconnectCompletion = disconnect.future;
+    final pause = service.handleLifecycleState(AppLifecycleState.hidden);
+    await settle();
+    expect(client.state, cf.State.disconnected);
+
+    await service.handleLifecycleState(AppLifecycleState.resumed);
+    await settle();
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+
+    disconnect.complete();
+    await pause;
+    await settle();
+    expect(client.state, cf.State.connected);
+    expect(service.state.phase, RealtimeConnectionPhase.connected);
+    expect(service.state.isDegraded, isFalse);
   });
 
   test(

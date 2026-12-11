@@ -24,6 +24,7 @@ class FakeCentrifugeClient implements cf.Client {
   bool refreshRequired = false;
   int connectCalls = 0;
   int newSubscriptionCalls = 0;
+  Future<void>? disconnectCompletion;
 
   final _subscriptions = <String, FakeSubscription>{};
   final _connecting = StreamController<cf.ConnectingEvent>.broadcast();
@@ -118,6 +119,7 @@ class FakeCentrifugeClient implements cf.Client {
     for (final subscription in _subscriptions.values) {
       subscription.markSubscribing();
     }
+    await disconnectCompletion;
   }
 
   /// Reports an unauthorized disconnect, like the SDK does for a rejected

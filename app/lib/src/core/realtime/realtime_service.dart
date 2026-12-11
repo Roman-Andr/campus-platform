@@ -169,7 +169,7 @@ class RealtimeService extends _$RealtimeService {
         if (_backgrounded) return;
         _backgrounded = true;
         if (!_signedIn) return;
-        _markAllStale();
+        _markAllStale(phase: RealtimeConnectionPhase.disconnected);
         // The OS may silently close a socket in the background, so the
         // client does not rely on it: it disconnects and reconnects with a
         // fresh token and a state reload on return.
@@ -178,14 +178,12 @@ class RealtimeService extends _$RealtimeService {
         } on Object {
           // Already disconnected or closed; nothing to stop.
         }
-        _publish(phase: RealtimeConnectionPhase.disconnected);
       case AppLifecycleState.resumed:
         if (!_backgrounded) return;
         _backgrounded = false;
         if (!_signedIn || _channels.isEmpty) return;
-        _markAllStale();
         _refreshing = true;
-        _publish();
+        _markAllStale(phase: RealtimeConnectionPhase.reconnecting);
         await _refreshAll();
         _refreshing = false;
         _publish();
@@ -488,11 +486,11 @@ class RealtimeService extends _$RealtimeService {
     if (failure.isTerminal) unawaited(entry.sdk.unsubscribe());
   }
 
-  void _markAllStale() {
+  void _markAllStale({RealtimeConnectionPhase? phase}) {
     for (final entry in _channels.values) {
       entry.setStatus(stale: true);
     }
-    _publish();
+    _publish(phase: phase);
   }
 
   void _publish({
