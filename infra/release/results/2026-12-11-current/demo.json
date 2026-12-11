@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-11T13:00:25.118962+00:00",
+  "release_candidate": "v0.1.0",
+  "scope": "HTTP API through Caddy; not an Android UI or physical-device test",
+  "listing_id": "01a26530-c45d-7990-bc40-41879fddaab7",
+  "interaction_id": "01a26530-c536-7c21-81da-9bd72d3bf218",
+  "checks": [
+    "health",
+    "two_email_code_sign_ins_via_worker_and_mailpit",
+    "required_consents",
+    "two_first_login_profiles",
+    "giveaway_publication",
+    "guest_feed",
+    "pending_reservation",
+    "idempotent_replay",
+    "guest_accept_forbidden",
+    "owner_acceptance",
+    "both_participants_see_one_accepted_reservation",
+    "listing_busy"
+  ]
+}
