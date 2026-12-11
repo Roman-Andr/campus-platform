@@ -1,11 +1,18 @@
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { configDefaults } from 'vitest/config';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const { version } = JSON.parse(
+    readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+  ) as { version: string };
   return {
     plugins: [react()],
+    define: {
+      'import.meta.env.VITE_CLIENT_VERSION': JSON.stringify(env.VITE_CLIENT_VERSION || version),
+    },
     build: {
       sourcemap: false,
       // react-admin with MUI is ~850 kB minified; the panel is a desktop-only

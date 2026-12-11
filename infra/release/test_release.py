@@ -407,6 +407,17 @@ class DemoTest(unittest.TestCase):
 
 
 class ResourceTest(unittest.TestCase):
+    def test_default_origin_matches_release_stand(self):
+        with (
+            patch(
+                "sys.argv",
+                ["resources.py", "--output", "out", "--sessions", "sessions"],
+            ),
+            patch.object(resources, "capture") as capture,
+        ):
+            resources.main()
+        self.assertEqual(capture.call_args.args[0].origin, "https://localhost:18511")
+
     @staticmethod
     def rows():
         return [

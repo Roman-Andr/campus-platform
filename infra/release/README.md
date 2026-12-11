@@ -65,7 +65,8 @@ Mailpit. Отдельный project `campus-release-110-local`, тома и сл
 в почтовую систему вуза. Внешние ИИ, Telegram, FCM и Sentry не настроены.
 
 ```sh
-python3 infra/release/stand.py init
+python3 infra/release/stand.py init \
+  --http-port 18510 --https-port 18511 --mailpit-port 18512
 python3 infra/release/stand.py compose config --quiet
 python3 infra/release/stand.py compose build api
 python3 infra/release/stand.py compose up -d --no-build \
@@ -100,6 +101,10 @@ curl --cacert infra/release/tmp/root.crt \
 - HTTPS API: `https://localhost:18511`;
 - HTTP: `http://localhost:18510`;
 - Mailpit: `http://127.0.0.1:18512`.
+
+Эти порты совпадают с defaults `stand.py init`, `demo.py` и `resources.py`.
+При своих портах передайте HTTPS-origin через `--origin`, а Mailpit —
+через `demo.py --mailpit`; порт HTTP не используется как HTTPS.
 
 Это API-стенд: каталоги веб-сборок пустые, клиентские интерфейсы здесь
 не проверялись. Внутренний S3 URL `http://rustfs:9000` годится для этой
@@ -173,6 +178,7 @@ Podman и чужие сети не меняются. Сам по себе health
 ```sh
 mkdir -p infra/release/tmp/repeat
 python3 infra/release/demo.py \
+  --origin https://localhost:18511 --mailpit http://127.0.0.1:18512 \
   --output infra/release/tmp/repeat/demo.json \
   --sessions infra/release/tmp/repeat/sessions.json
 ```
@@ -204,6 +210,7 @@ python3 infra/release/demo.py \
 
 ```sh
 python3 infra/release/resources.py \
+  --origin https://localhost:18511 \
   --output infra/release/tmp/repeat/resources \
   --sessions infra/release/tmp/repeat/sessions.json
 ```
