@@ -1,0 +1,14 @@
+services:
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:${RELEASE_MAILPIT_PORT:-18412}:8025"
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s

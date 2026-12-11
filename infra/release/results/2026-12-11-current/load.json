@@ -1,0 +1,3369 @@
+{
+  "duration_seconds": 120,
+  "readers": 2,
+  "interval_seconds_per_reader": 0.5,
+  "target_requests_per_second": 4.0,
+  "requests": 480,
+  "samples": [
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 0.064334,
+      "elapsed_ms": 138.662,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 0.069489,
+      "elapsed_ms": 136.655,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 0.563842,
+      "elapsed_ms": 22.212,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 0.564363,
+      "elapsed_ms": 17.973,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 1.063837,
+      "elapsed_ms": 18.999,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 1.064377,
+      "elapsed_ms": 18.901,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 1.563833,
+      "elapsed_ms": 34.599,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 1.564511,
+      "elapsed_ms": 30.968,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 2.063838,
+      "elapsed_ms": 19.144,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 2.064369,
+      "elapsed_ms": 16.275,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 2.56385,
+      "elapsed_ms": 17.819,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 2.564385,
+      "elapsed_ms": 17.672,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 3.06383,
+      "elapsed_ms": 38.54,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 3.064374,
+      "elapsed_ms": 38.27,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 3.563841,
+      "elapsed_ms": 22.86,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 3.564603,
+      "elapsed_ms": 19.745,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 4.063834,
+      "elapsed_ms": 17.6,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 4.06439,
+      "elapsed_ms": 16.892,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 4.563837,
+      "elapsed_ms": 1442.313,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 4.564646,
+      "elapsed_ms": 1445.715,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 6.006224,
+      "elapsed_ms": 19.495,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 6.010439,
+      "elapsed_ms": 15.874,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 6.02579,
+      "elapsed_ms": 15.293,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 6.026387,
+      "elapsed_ms": 14.47,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 6.063883,
+      "elapsed_ms": 34.256,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 6.064379,
+      "elapsed_ms": 33.549,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 6.563894,
+      "elapsed_ms": 18.013,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 6.564418,
+      "elapsed_ms": 16.745,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 7.063845,
+      "elapsed_ms": 19.877,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 7.064441,
+      "elapsed_ms": 20.221,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 7.563831,
+      "elapsed_ms": 35.023,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 7.56439,
+      "elapsed_ms": 31.781,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 8.063833,
+      "elapsed_ms": 23.813,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 8.064612,
+      "elapsed_ms": 21.877,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 8.563827,
+      "elapsed_ms": 15.643,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 8.564359,
+      "elapsed_ms": 14.914,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 9.063843,
+      "elapsed_ms": 41.564,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 9.064371,
+      "elapsed_ms": 40.56,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 9.563831,
+      "elapsed_ms": 18.17,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 9.564429,
+      "elapsed_ms": 16.221,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 10.063829,
+      "elapsed_ms": 15.966,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 10.064363,
+      "elapsed_ms": 15.291,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 10.563828,
+      "elapsed_ms": 39.244,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 10.564362,
+      "elapsed_ms": 38.493,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 11.06383,
+      "elapsed_ms": 17.087,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 11.064462,
+      "elapsed_ms": 15.046,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 11.563832,
+      "elapsed_ms": 18.061,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 11.564438,
+      "elapsed_ms": 16.693,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 12.063843,
+      "elapsed_ms": 37.192,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 12.064374,
+      "elapsed_ms": 33.339,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 12.564237,
+      "elapsed_ms": 44.168,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 12.569235,
+      "elapsed_ms": 37.677,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 13.063841,
+      "elapsed_ms": 16.832,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 13.064387,
+      "elapsed_ms": 15.276,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 13.563855,
+      "elapsed_ms": 44.753,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 13.564362,
+      "elapsed_ms": 43.855,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 14.063832,
+      "elapsed_ms": 19.461,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 14.064636,
+      "elapsed_ms": 18.314,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 14.563887,
+      "elapsed_ms": 17.727,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 14.564728,
+      "elapsed_ms": 17.859,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 15.063825,
+      "elapsed_ms": 38.001,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 15.064366,
+      "elapsed_ms": 37.683,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 15.563828,
+      "elapsed_ms": 17.634,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 15.564384,
+      "elapsed_ms": 15.059,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 16.063897,
+      "elapsed_ms": 15.738,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 16.064363,
+      "elapsed_ms": 14.834,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 16.563824,
+      "elapsed_ms": 34.264,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 16.56465,
+      "elapsed_ms": 36.51,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 17.06383,
+      "elapsed_ms": 23.76,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 17.064642,
+      "elapsed_ms": 20.81,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 17.56383,
+      "elapsed_ms": 16.928,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 17.564655,
+      "elapsed_ms": 16.88,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 18.063885,
+      "elapsed_ms": 42.281,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 18.064376,
+      "elapsed_ms": 41.996,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 18.563829,
+      "elapsed_ms": 21.921,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 18.564642,
+      "elapsed_ms": 20.488,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 19.063887,
+      "elapsed_ms": 16.341,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 19.064372,
+      "elapsed_ms": 15.396,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 19.56383,
+      "elapsed_ms": 36.388,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 19.564365,
+      "elapsed_ms": 34.853,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 20.063831,
+      "elapsed_ms": 17.951,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 20.064372,
+      "elapsed_ms": 14.737,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 20.563827,
+      "elapsed_ms": 17.066,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 20.564363,
+      "elapsed_ms": 16.373,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 21.063835,
+      "elapsed_ms": 36.783,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 21.064369,
+      "elapsed_ms": 35.701,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 21.563894,
+      "elapsed_ms": 17.481,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 21.564375,
+      "elapsed_ms": 14.058,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 22.063828,
+      "elapsed_ms": 19.665,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 22.064402,
+      "elapsed_ms": 19.853,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 22.56383,
+      "elapsed_ms": 37.893,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 22.564617,
+      "elapsed_ms": 36.552,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 23.063828,
+      "elapsed_ms": 18.811,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 23.064361,
+      "elapsed_ms": 14.734,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 23.563828,
+      "elapsed_ms": 16.508,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 23.564362,
+      "elapsed_ms": 15.298,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 24.063829,
+      "elapsed_ms": 34.497,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 24.064659,
+      "elapsed_ms": 36.603,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 24.563842,
+      "elapsed_ms": 19.067,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 24.564371,
+      "elapsed_ms": 17.371,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 25.063942,
+      "elapsed_ms": 17.354,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 25.064376,
+      "elapsed_ms": 17.192,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 25.563829,
+      "elapsed_ms": 37.525,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 25.564377,
+      "elapsed_ms": 36.08,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 26.063829,
+      "elapsed_ms": 17.772,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 26.064389,
+      "elapsed_ms": 14.742,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 26.563828,
+      "elapsed_ms": 17.128,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 26.564385,
+      "elapsed_ms": 15.387,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 27.063835,
+      "elapsed_ms": 40.394,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 27.066068,
+      "elapsed_ms": 40.23,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 27.563832,
+      "elapsed_ms": 18.392,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 27.564379,
+      "elapsed_ms": 15.803,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 28.063847,
+      "elapsed_ms": 16.405,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 28.064363,
+      "elapsed_ms": 17.435,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 28.563834,
+      "elapsed_ms": 38.79,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 28.564386,
+      "elapsed_ms": 37.659,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 29.063835,
+      "elapsed_ms": 18.418,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 29.064551,
+      "elapsed_ms": 15.405,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 29.563832,
+      "elapsed_ms": 16.761,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 29.564388,
+      "elapsed_ms": 15.882,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 30.063828,
+      "elapsed_ms": 35.685,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 30.064366,
+      "elapsed_ms": 35.372,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 30.563831,
+      "elapsed_ms": 18.54,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 30.564364,
+      "elapsed_ms": 16.172,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 31.063893,
+      "elapsed_ms": 15.671,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 31.064366,
+      "elapsed_ms": 15.356,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 31.563841,
+      "elapsed_ms": 35.728,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 31.564394,
+      "elapsed_ms": 34.874,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 32.063834,
+      "elapsed_ms": 25.727,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 32.065622,
+      "elapsed_ms": 21.895,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 32.563832,
+      "elapsed_ms": 16.512,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 32.564404,
+      "elapsed_ms": 16.407,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 33.063863,
+      "elapsed_ms": 43.477,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 33.064387,
+      "elapsed_ms": 43.837,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 33.563889,
+      "elapsed_ms": 17.703,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 33.564391,
+      "elapsed_ms": 14.673,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 34.063841,
+      "elapsed_ms": 17.295,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 34.064368,
+      "elapsed_ms": 17.133,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 34.56389,
+      "elapsed_ms": 36.018,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 34.564378,
+      "elapsed_ms": 33.864,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 35.063828,
+      "elapsed_ms": 18.098,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 35.064372,
+      "elapsed_ms": 15.455,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 35.563844,
+      "elapsed_ms": 19.712,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 35.56439,
+      "elapsed_ms": 18.402,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 36.06384,
+      "elapsed_ms": 37.915,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 36.06438,
+      "elapsed_ms": 37.027,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 36.563842,
+      "elapsed_ms": 19.899,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 36.56445,
+      "elapsed_ms": 17.154,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 37.063855,
+      "elapsed_ms": 19.859,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 37.064379,
+      "elapsed_ms": 19.525,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 37.56388,
+      "elapsed_ms": 38.616,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 37.564592,
+      "elapsed_ms": 37.617,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 38.06384,
+      "elapsed_ms": 19.402,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 38.064371,
+      "elapsed_ms": 17.247,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 38.56384,
+      "elapsed_ms": 19.433,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 38.564442,
+      "elapsed_ms": 18.167,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 39.063888,
+      "elapsed_ms": 35.054,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 39.064366,
+      "elapsed_ms": 34.894,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 39.563835,
+      "elapsed_ms": 19.024,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 39.564401,
+      "elapsed_ms": 15.562,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 40.063827,
+      "elapsed_ms": 16.002,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 40.06436,
+      "elapsed_ms": 15.887,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 40.563838,
+      "elapsed_ms": 39.581,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 40.564366,
+      "elapsed_ms": 39.762,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 41.063838,
+      "elapsed_ms": 19.085,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 41.064412,
+      "elapsed_ms": 16.715,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 41.56383,
+      "elapsed_ms": 17.16,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 41.564405,
+      "elapsed_ms": 15.599,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 42.063836,
+      "elapsed_ms": 39.211,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 42.064437,
+      "elapsed_ms": 38.511,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 42.563842,
+      "elapsed_ms": 20.186,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 42.564388,
+      "elapsed_ms": 17.237,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 43.063841,
+      "elapsed_ms": 16.94,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 43.064381,
+      "elapsed_ms": 16.286,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 43.563835,
+      "elapsed_ms": 288.259,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 43.564371,
+      "elapsed_ms": 287.94,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 44.063835,
+      "elapsed_ms": 18.0,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 44.064538,
+      "elapsed_ms": 14.941,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 44.563842,
+      "elapsed_ms": 16.973,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 44.564391,
+      "elapsed_ms": 17.741,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 45.063828,
+      "elapsed_ms": 36.148,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 45.064366,
+      "elapsed_ms": 35.419,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 45.563831,
+      "elapsed_ms": 18.943,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 45.564438,
+      "elapsed_ms": 15.901,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 46.063836,
+      "elapsed_ms": 15.622,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 46.064363,
+      "elapsed_ms": 15.533,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 46.56384,
+      "elapsed_ms": 37.141,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 46.564423,
+      "elapsed_ms": 32.889,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 47.063847,
+      "elapsed_ms": 21.845,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 47.064379,
+      "elapsed_ms": 18.521,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 47.563832,
+      "elapsed_ms": 16.17,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 47.564384,
+      "elapsed_ms": 15.024,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 48.06384,
+      "elapsed_ms": 37.983,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 48.064376,
+      "elapsed_ms": 37.778,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 48.56383,
+      "elapsed_ms": 18.046,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 48.564368,
+      "elapsed_ms": 16.096,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 49.063842,
+      "elapsed_ms": 18.275,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 49.064673,
+      "elapsed_ms": 17.101,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 49.563841,
+      "elapsed_ms": 37.171,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 49.564383,
+      "elapsed_ms": 36.873,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 50.063843,
+      "elapsed_ms": 18.212,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 50.064366,
+      "elapsed_ms": 15.566,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 50.563833,
+      "elapsed_ms": 16.192,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 50.564374,
+      "elapsed_ms": 15.271,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 51.063846,
+      "elapsed_ms": 41.633,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 51.064374,
+      "elapsed_ms": 40.864,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 51.563863,
+      "elapsed_ms": 26.517,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 51.564396,
+      "elapsed_ms": 22.14,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 52.063905,
+      "elapsed_ms": 17.393,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 52.064381,
+      "elapsed_ms": 17.097,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 52.563855,
+      "elapsed_ms": 36.45,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 52.564461,
+      "elapsed_ms": 36.147,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 53.063838,
+      "elapsed_ms": 20.127,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 53.064368,
+      "elapsed_ms": 17.232,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 53.563845,
+      "elapsed_ms": 26.229,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 53.564387,
+      "elapsed_ms": 25.099,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 54.063832,
+      "elapsed_ms": 38.711,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 54.064419,
+      "elapsed_ms": 38.605,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 54.563827,
+      "elapsed_ms": 31.058,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 54.564399,
+      "elapsed_ms": 18.501,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 55.063833,
+      "elapsed_ms": 18.75,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 55.064514,
+      "elapsed_ms": 18.39,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 55.56383,
+      "elapsed_ms": 45.318,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 55.564619,
+      "elapsed_ms": 41.771,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 56.063888,
+      "elapsed_ms": 17.538,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 56.064368,
+      "elapsed_ms": 16.114,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 56.563824,
+      "elapsed_ms": 21.563,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 56.564418,
+      "elapsed_ms": 21.116,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 57.063891,
+      "elapsed_ms": 36.818,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 57.064379,
+      "elapsed_ms": 36.656,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 57.563895,
+      "elapsed_ms": 17.922,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 57.564375,
+      "elapsed_ms": 15.698,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 58.063848,
+      "elapsed_ms": 20.308,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 58.064377,
+      "elapsed_ms": 19.259,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 58.565381,
+      "elapsed_ms": 36.521,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 58.56574,
+      "elapsed_ms": 35.694,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 59.063827,
+      "elapsed_ms": 18.528,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 59.064371,
+      "elapsed_ms": 17.832,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 59.563826,
+      "elapsed_ms": 16.455,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 59.564391,
+      "elapsed_ms": 15.628,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 60.063828,
+      "elapsed_ms": 38.62,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 60.064377,
+      "elapsed_ms": 37.97,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 60.563833,
+      "elapsed_ms": 20.512,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 60.566095,
+      "elapsed_ms": 18.391,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 61.063829,
+      "elapsed_ms": 17.276,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 61.064457,
+      "elapsed_ms": 16.054,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 61.563832,
+      "elapsed_ms": 38.465,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 61.564359,
+      "elapsed_ms": 37.575,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 62.063831,
+      "elapsed_ms": 20.383,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 62.064665,
+      "elapsed_ms": 17.384,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 62.563836,
+      "elapsed_ms": 18.958,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 62.564585,
+      "elapsed_ms": 17.898,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 63.063827,
+      "elapsed_ms": 42.766,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 63.064379,
+      "elapsed_ms": 46.965,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 63.563833,
+      "elapsed_ms": 20.141,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 63.564403,
+      "elapsed_ms": 17.484,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 64.063838,
+      "elapsed_ms": 20.989,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 64.064436,
+      "elapsed_ms": 19.806,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 64.563836,
+      "elapsed_ms": 35.313,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 64.564361,
+      "elapsed_ms": 34.587,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 65.063833,
+      "elapsed_ms": 18.008,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 65.064366,
+      "elapsed_ms": 15.503,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 65.563835,
+      "elapsed_ms": 16.549,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 65.564405,
+      "elapsed_ms": 16.424,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 66.063842,
+      "elapsed_ms": 37.382,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 66.064374,
+      "elapsed_ms": 37.128,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 66.563845,
+      "elapsed_ms": 18.341,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 66.564359,
+      "elapsed_ms": 15.733,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 67.063884,
+      "elapsed_ms": 17.174,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 67.06436,
+      "elapsed_ms": 16.013,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 67.563827,
+      "elapsed_ms": 35.577,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 67.564376,
+      "elapsed_ms": 35.537,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 68.063904,
+      "elapsed_ms": 17.695,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 68.064377,
+      "elapsed_ms": 15.83,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 68.563828,
+      "elapsed_ms": 19.288,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 68.564651,
+      "elapsed_ms": 19.064,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 69.063833,
+      "elapsed_ms": 39.01,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 69.064363,
+      "elapsed_ms": 40.109,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 69.563847,
+      "elapsed_ms": 19.938,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 69.565408,
+      "elapsed_ms": 15.112,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 70.063833,
+      "elapsed_ms": 17.236,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 70.064368,
+      "elapsed_ms": 15.946,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 70.563828,
+      "elapsed_ms": 37.607,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 70.56468,
+      "elapsed_ms": 36.406,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 71.063852,
+      "elapsed_ms": 19.135,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 71.064384,
+      "elapsed_ms": 17.454,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 71.56385,
+      "elapsed_ms": 19.38,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 71.564381,
+      "elapsed_ms": 17.802,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 72.063836,
+      "elapsed_ms": 36.646,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 72.064403,
+      "elapsed_ms": 36.68,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 72.563832,
+      "elapsed_ms": 18.421,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 72.564388,
+      "elapsed_ms": 16.303,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 73.063843,
+      "elapsed_ms": 28.774,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 73.064372,
+      "elapsed_ms": 28.074,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 73.563899,
+      "elapsed_ms": 35.79,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 73.564373,
+      "elapsed_ms": 35.129,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 74.063836,
+      "elapsed_ms": 18.959,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 74.064397,
+      "elapsed_ms": 17.209,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 74.563829,
+      "elapsed_ms": 20.212,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 74.564894,
+      "elapsed_ms": 18.971,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 75.063829,
+      "elapsed_ms": 36.032,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 75.064357,
+      "elapsed_ms": 36.228,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 75.563837,
+      "elapsed_ms": 17.508,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 75.564368,
+      "elapsed_ms": 14.879,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 76.063883,
+      "elapsed_ms": 16.603,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 76.064371,
+      "elapsed_ms": 15.799,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 76.563829,
+      "elapsed_ms": 38.055,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 76.564377,
+      "elapsed_ms": 36.955,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 77.063842,
+      "elapsed_ms": 17.814,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 77.064374,
+      "elapsed_ms": 14.88,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 77.563848,
+      "elapsed_ms": 17.975,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 77.564367,
+      "elapsed_ms": 17.182,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 78.063851,
+      "elapsed_ms": 43.631,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 78.064633,
+      "elapsed_ms": 42.384,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 78.563886,
+      "elapsed_ms": 19.366,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 78.564409,
+      "elapsed_ms": 15.76,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 79.063834,
+      "elapsed_ms": 20.093,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 79.06437,
+      "elapsed_ms": 18.517,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 79.56391,
+      "elapsed_ms": 37.92,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 79.564399,
+      "elapsed_ms": 37.047,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 80.063832,
+      "elapsed_ms": 17.213,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 80.064357,
+      "elapsed_ms": 14.731,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 80.563833,
+      "elapsed_ms": 18.833,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 80.565338,
+      "elapsed_ms": 18.986,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 81.063898,
+      "elapsed_ms": 34.29,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 81.064392,
+      "elapsed_ms": 34.036,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 81.563837,
+      "elapsed_ms": 18.244,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 81.564373,
+      "elapsed_ms": 14.538,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 82.063832,
+      "elapsed_ms": 16.385,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 82.064384,
+      "elapsed_ms": 15.061,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 82.563831,
+      "elapsed_ms": 35.219,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 82.564368,
+      "elapsed_ms": 34.894,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 83.063834,
+      "elapsed_ms": 18.08,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 83.064371,
+      "elapsed_ms": 16.552,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 83.563891,
+      "elapsed_ms": 15.795,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 83.564396,
+      "elapsed_ms": 15.516,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 84.064177,
+      "elapsed_ms": 37.801,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 84.06437,
+      "elapsed_ms": 37.819,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 84.563834,
+      "elapsed_ms": 17.22,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 84.564366,
+      "elapsed_ms": 15.146,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 85.06383,
+      "elapsed_ms": 17.457,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 85.064373,
+      "elapsed_ms": 16.31,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 85.563829,
+      "elapsed_ms": 40.217,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 85.564646,
+      "elapsed_ms": 35.693,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 86.063895,
+      "elapsed_ms": 20.094,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 86.064391,
+      "elapsed_ms": 18.198,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 86.563844,
+      "elapsed_ms": 16.376,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 86.564364,
+      "elapsed_ms": 15.542,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 87.06383,
+      "elapsed_ms": 311.128,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 87.064641,
+      "elapsed_ms": 310.5,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 87.563828,
+      "elapsed_ms": 24.281,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 87.564426,
+      "elapsed_ms": 18.747,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 88.063892,
+      "elapsed_ms": 17.925,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 88.064461,
+      "elapsed_ms": 18.146,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 88.563829,
+      "elapsed_ms": 37.084,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 88.564376,
+      "elapsed_ms": 36.065,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 89.063887,
+      "elapsed_ms": 19.242,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 89.064384,
+      "elapsed_ms": 17.415,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 89.563842,
+      "elapsed_ms": 16.928,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 89.56437,
+      "elapsed_ms": 15.575,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 90.063829,
+      "elapsed_ms": 35.629,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 90.064416,
+      "elapsed_ms": 34.804,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 90.563836,
+      "elapsed_ms": 18.347,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 90.564384,
+      "elapsed_ms": 15.076,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 91.063854,
+      "elapsed_ms": 17.523,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 91.064368,
+      "elapsed_ms": 17.283,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 91.563847,
+      "elapsed_ms": 37.647,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 91.564366,
+      "elapsed_ms": 36.597,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 92.063884,
+      "elapsed_ms": 19.616,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 92.064368,
+      "elapsed_ms": 15.967,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 92.563887,
+      "elapsed_ms": 16.06,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 92.564368,
+      "elapsed_ms": 16.058,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 93.063837,
+      "elapsed_ms": 36.336,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 93.06456,
+      "elapsed_ms": 36.083,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 93.563832,
+      "elapsed_ms": 18.142,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 93.565247,
+      "elapsed_ms": 15.573,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 94.063833,
+      "elapsed_ms": 18.586,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 94.064363,
+      "elapsed_ms": 18.39,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 94.563834,
+      "elapsed_ms": 37.861,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 94.564392,
+      "elapsed_ms": 37.613,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 95.063826,
+      "elapsed_ms": 18.141,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 95.064383,
+      "elapsed_ms": 16.324,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 95.563846,
+      "elapsed_ms": 18.034,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 95.564359,
+      "elapsed_ms": 17.731,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 96.063843,
+      "elapsed_ms": 36.575,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 96.064386,
+      "elapsed_ms": 35.804,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 96.563836,
+      "elapsed_ms": 17.133,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 96.56442,
+      "elapsed_ms": 14.43,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 97.063828,
+      "elapsed_ms": 17.26,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 97.064364,
+      "elapsed_ms": 16.906,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 97.563829,
+      "elapsed_ms": 37.402,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 97.564381,
+      "elapsed_ms": 36.649,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 98.063836,
+      "elapsed_ms": 19.108,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 98.064361,
+      "elapsed_ms": 15.678,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 98.563883,
+      "elapsed_ms": 16.42,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 98.56447,
+      "elapsed_ms": 15.215,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 99.063835,
+      "elapsed_ms": 32.691,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 99.064431,
+      "elapsed_ms": 35.209,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 99.563835,
+      "elapsed_ms": 18.727,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 99.564382,
+      "elapsed_ms": 17.191,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 100.063873,
+      "elapsed_ms": 16.738,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 100.0644,
+      "elapsed_ms": 16.393,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 100.563835,
+      "elapsed_ms": 35.652,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 100.564423,
+      "elapsed_ms": 38.333,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 101.064058,
+      "elapsed_ms": 17.934,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 101.064388,
+      "elapsed_ms": 16.241,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 101.563838,
+      "elapsed_ms": 16.643,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 101.564387,
+      "elapsed_ms": 15.831,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 102.063826,
+      "elapsed_ms": 38.642,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 102.064359,
+      "elapsed_ms": 38.544,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 102.563846,
+      "elapsed_ms": 21.143,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 102.564373,
+      "elapsed_ms": 18.243,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 103.063835,
+      "elapsed_ms": 17.461,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 103.064368,
+      "elapsed_ms": 17.189,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 103.563897,
+      "elapsed_ms": 43.558,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 103.564374,
+      "elapsed_ms": 45.829,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 104.063839,
+      "elapsed_ms": 19.251,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 104.064372,
+      "elapsed_ms": 16.3,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 104.563846,
+      "elapsed_ms": 17.088,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 104.564612,
+      "elapsed_ms": 15.824,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 105.063839,
+      "elapsed_ms": 37.464,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 105.064367,
+      "elapsed_ms": 37.126,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 105.563831,
+      "elapsed_ms": 19.808,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 105.564644,
+      "elapsed_ms": 17.759,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 106.063838,
+      "elapsed_ms": 16.154,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 106.06439,
+      "elapsed_ms": 15.761,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 106.563837,
+      "elapsed_ms": 34.884,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 106.564362,
+      "elapsed_ms": 34.062,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 107.063837,
+      "elapsed_ms": 18.369,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 107.064401,
+      "elapsed_ms": 15.641,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 107.563916,
+      "elapsed_ms": 16.498,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 107.564425,
+      "elapsed_ms": 16.407,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 108.065277,
+      "elapsed_ms": 41.998,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 108.065398,
+      "elapsed_ms": 34.551,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 108.563832,
+      "elapsed_ms": 17.85,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 108.564367,
+      "elapsed_ms": 15.273,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 109.063841,
+      "elapsed_ms": 16.625,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 109.064411,
+      "elapsed_ms": 16.241,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 109.56383,
+      "elapsed_ms": 44.695,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 109.564355,
+      "elapsed_ms": 43.925,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 110.063839,
+      "elapsed_ms": 19.077,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 110.064545,
+      "elapsed_ms": 17.111,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 110.56385,
+      "elapsed_ms": 17.147,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 110.564365,
+      "elapsed_ms": 16.362,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 111.063842,
+      "elapsed_ms": 36.619,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 111.064368,
+      "elapsed_ms": 36.431,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 111.563844,
+      "elapsed_ms": 19.927,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 111.564424,
+      "elapsed_ms": 17.843,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 112.063887,
+      "elapsed_ms": 16.604,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 112.06441,
+      "elapsed_ms": 15.264,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 112.565529,
+      "elapsed_ms": 40.271,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 112.565913,
+      "elapsed_ms": 40.097,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 113.063876,
+      "elapsed_ms": 17.72,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 113.064396,
+      "elapsed_ms": 16.326,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 113.563838,
+      "elapsed_ms": 19.246,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 113.564667,
+      "elapsed_ms": 17.682,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 114.064262,
+      "elapsed_ms": 36.864,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 114.064809,
+      "elapsed_ms": 36.13,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 114.563836,
+      "elapsed_ms": 18.413,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 114.564373,
+      "elapsed_ms": 17.486,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 115.063841,
+      "elapsed_ms": 16.361,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 115.064376,
+      "elapsed_ms": 15.447,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 115.567668,
+      "elapsed_ms": 37.78,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 115.567874,
+      "elapsed_ms": 37.793,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 116.06389,
+      "elapsed_ms": 21.99,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 116.064662,
+      "elapsed_ms": 20.119,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 116.563847,
+      "elapsed_ms": 18.214,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 116.564378,
+      "elapsed_ms": 17.117,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 117.063892,
+      "elapsed_ms": 35.404,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 117.064677,
+      "elapsed_ms": 34.927,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 117.567627,
+      "elapsed_ms": 17.043,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 117.568159,
+      "elapsed_ms": 18.59,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 118.063854,
+      "elapsed_ms": 17.201,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 118.064528,
+      "elapsed_ms": 16.799,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 118.563893,
+      "elapsed_ms": 52.647,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings?area=city&kind=giveaway",
+      "offset_seconds": 118.564518,
+      "elapsed_ms": 52.309,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 119.063841,
+      "elapsed_ms": 18.177,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/listings/01a26530-c45d-7990-bc40-41879fddaab7",
+      "offset_seconds": 119.064382,
+      "elapsed_ms": 15.173,
+      "status": 200
+    },
+    {
+      "reader": 1,
+      "path": "/api/v1/me",
+      "offset_seconds": 119.563843,
+      "elapsed_ms": 18.439,
+      "status": 200
+    },
+    {
+      "reader": 0,
+      "path": "/api/v1/me",
+      "offset_seconds": 119.564655,
+      "elapsed_ms": 17.902,
+      "status": 200
+    }
+  ]
+}
