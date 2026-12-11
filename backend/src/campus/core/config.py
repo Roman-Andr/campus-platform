@@ -716,6 +716,9 @@ class Settings(BaseSettings):
     club_inactivity_cron: str = "34 * * * *"
     club_similarity_threshold: float = Field(default=0.3, gt=0, le=1)
     club_suggestion_limit: int = Field(default=5, ge=1)
+    poll_min_options: int = Field(default=2, ge=2)
+    poll_max_options: int = Field(default=10, ge=2)
+    poll_option_max_length: int = Field(default=100, ge=1)
     publication_comment_max_length: int = Field(default=2000, gt=0)
     publication_comment_rate_limit: int = Field(default=10, gt=0)
     publication_retention: timedelta = Field(default=timedelta(days=30), gt=timedelta())
@@ -1364,6 +1367,13 @@ class Settings(BaseSettings):
                 msg = f"{platform}: {version!r} is not a version"
                 raise ValueError(msg) from error
         return value
+
+    @model_validator(mode="after")
+    def _check_poll_option_limits(self) -> Self:
+        if self.poll_min_options > self.poll_max_options:
+            msg = "poll_min_options exceeds poll_max_options"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def _check_page_sizes(self) -> Self:

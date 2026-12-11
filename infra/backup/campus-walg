@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+    printf 'PostgreSQL backup: %s\n' "$*" >&2
+    exit 1
+}
+
+database() {
+    PGCONNECT_TIMEOUT=5 psql -XAtq -w -v ON_ERROR_STOP=1 \
+        -h /var/run/postgresql -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"
+}
+
+configure_storage() {
+    : "${WALG_S3_PREFIX:?set the S3 bucket and cluster prefix}"
+    : "${AWS_REGION:?set the S3 region}"
+    : "${AWS_ACCESS_KEY_ID:?set the scoped S3 access key}"
+    : "${AWS_SECRET_ACCESS_KEY:?set the scoped S3 secret key}"
+    : "${WALG_LIBSODIUM_KEY:?set the backup encryption key}"
+    [[ $WALG_S3_PREFIX =~ ^s3://[a-z0-9][a-z0-9.-]*/[A-Za-z0-9._/-]+$ ]] ||
+        fail 'WALG_S3_PREFIX must include a named cluster prefix'
+    [[ $WALG_LIBSODIUM_KEY =~ ^[[:xdigit:]]{64}$ ]] ||
+        fail 'WALG_LIBSODIUM_KEY must be 32 bytes encoded as hex'
+    if [[ -n ${AWS_ENDPOINT:-} && $AWS_ENDPOINT != https://* ]]; then
+        [[ ${CAMPUS_BACKUP_ALLOW_HTTP:-} == true && $AWS_ENDPOINT == http://* ]] ||
+            fail 'the S3 endpoint must use HTTPS'
+    fi
+    export AWS_EC2_METADATA_DISABLED=true WALG_LIBSODIUM_KEY_TRANSFORM=hex
+}
+
+backup() {
+    local keep=${CAMPUS_BACKUP_RETAIN_FULL:-7}
+    [[ $keep =~ ^[1-9][0-9]*$ ]] || fail 'retention must be a positive integer'
+    # Lock the source data directory inode without adding a file to backups.
+    exec 9<"$PGDATA"
+    if ! flock -n 9; then
+        printf 'PostgreSQL backup: another backup or retention run is active\n' >&2
+        exit 75
+    fi
+    export PGHOST=/var/run/postgresql PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
+    export WALG_DELTA_MAX_STEPS=0
+    wal-g backup-push "$PGDATA"
+    wal-g delete retain FULL "$keep" --confirm
+}
+
+check_archive() {
+    local wait=${CAMPUS_BACKUP_PROBE_WAIT_SECONDS:-180}
+    local segment status deadline
+    [[ $wait =~ ^[1-9][0-9]*$ ]] || fail 'archive wait must be a positive integer'
+    [[ $(database -c "SHOW archive_mode") == on ]] || fail 'archiving is disabled'
+    # Force a switch so even a quiet cluster tests the archive command now.
+    segment=$(database -c "SELECT pg_walfile_name(pg_create_restore_point('campus_archive_probe'))")
+    database -c "SELECT pg_switch_wal()" >/dev/null
+    deadline=$((SECONDS + wait))
+    while (( SECONDS < deadline )); do
+        status=$(database -v segment="$segment" <<'SQL'
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1 FROM pg_ls_archive_statusdir() WHERE name = :'segment' || '.done'
+    ) OR (
+        last_archived_wal ~ '^[0-9A-F]{24}$'
+        AND left(last_archived_wal, 8) = left(:'segment', 8)
+        AND last_archived_wal >= :'segment'
+    ) THEN 'archived'
+    WHEN last_failed_time > coalesce(last_archived_time, '-infinity') THEN 'failed'
+END
+FROM pg_stat_archiver;
+SQL
+)
+        case "$status" in
+            archived) printf 'PostgreSQL archived WAL through %s\n' "$segment"; return ;;
+            failed) fail 'archive_command failed, inspect PostgreSQL logs and pg_stat_archiver' ;;
+        esac
+        sleep 2
+    done
+    fail "WAL segment $segment was not archived within ${wait}s"
+}
+
+restore() {
+    local backup_name=${CAMPUS_RESTORE_BACKUP:-}
+    local kind=${CAMPUS_RESTORE_TARGET_KIND:-time}
+    local target=${CAMPUS_RESTORE_TARGET:-}
+    local timeline=${CAMPUS_RESTORE_TIMELINE:-current}
+    [[ $backup_name =~ ^base_[0-9A-F]{24}$ ]] || fail 'select a full backup by its exact name'
+    [[ $timeline =~ ^(current|latest|[1-9][0-9]*)$ ]] || fail 'invalid recovery timeline'
+    case "$kind" in
+        name) [[ $target =~ ^[A-Za-z0-9_.-]{1,63}$ ]] || fail 'invalid restore point name' ;;
+        time)
+            [[ $target =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$ ]] &&
+                date --date="$target" >/dev/null || fail 'recovery time must be UTC RFC 3339'
+            # PostgreSQL parses startup recovery settings before timezone abbreviations load.
+            target=${target/T/ }
+            target="${target%Z}+00"
+            ;;
+        *) fail 'recovery target kind must be name or time' ;;
+    esac
+
+    [[ ! -L $PGDATA ]] || fail 'PGDATA must be a fresh directory'
+    install -d -m 0700 -o postgres -g postgres "$PGDATA"
+    [[ -z $(find "$PGDATA" -mindepth 1 -maxdepth 1 -print -quit) ]] ||
+        fail 'PGDATA is not empty, use a fresh restore volume'
+    gosu postgres wal-g backup-fetch "$PGDATA" "$backup_name"
+    [[ -s $PGDATA/PG_VERSION ]] || fail 'restored backup has no PG_VERSION'
+    rm -f "$PGDATA/standby.signal"
+    touch "$PGDATA/recovery.signal"
+    chown postgres:postgres "$PGDATA/recovery.signal"
+    exec docker-entrypoint.sh postgres \
+        -c "listen_addresses=" -c "port=5432" -c "unix_socket_directories=/var/run/postgresql" \
+        -c "hot_standby=on" -c "archive_mode=off" -c "primary_conninfo=" \
+        -c 'restore_command=campus-walg wal-fetch "%f" "%p"' \
+        -c "recovery_target_action=pause" -c "recovery_target_timeline=$timeline" \
+        -c "recovery_target_$kind=$target"
+}
+
+case "${1:-}" in
+    restore-ready)
+        [[ $(database -c "SELECT pg_get_wal_replay_pause_state() WHERE pg_is_in_recovery()") == paused ]]
+        ;;
+    wal-push)
+        configure_storage
+        export WALG_PREVENT_WAL_OVERWRITE=true
+        exec timeout --kill-after=5s "${CAMPUS_BACKUP_ARCHIVE_DEADLINE:-90s}" wal-g wal-push "$2"
+        ;;
+    wal-fetch)
+        configure_storage
+        exec wal-g wal-fetch "$2" "$3"
+        ;;
+    backup|check|restore)
+        configure_storage
+        case "$1" in
+            backup) backup ;;
+            check) check_archive ;;
+            restore) restore ;;
+        esac
+        ;;
+    *) fail 'expected backup, check, restore, restore-ready, wal-push or wal-fetch' ;;
+esac

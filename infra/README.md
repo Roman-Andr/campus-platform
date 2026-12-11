@@ -478,5 +478,8 @@ Centrifugo получает `CENTRIFUGO_TOKEN_HMAC_SECRET` (им же подпи
 Метрики процессов и пример внешнего испытательного Prometheus/Grafana:
 [monitoring/README.md](monitoring/README.md).
 
+Резервное копирование PostgreSQL, архив WAL и восстановление на момент
+времени описаны в [инструкции WAL-G](backup/README.md).
+
 Резервное копирование объектов RustFS и пробное восстановление описаны
 в [инструкции по резервному копированию файлов](file-backup/README.md).

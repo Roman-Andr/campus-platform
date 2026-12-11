@@ -1,0 +1,19 @@
+# Opt-in overlay for compose.yaml. Keep the existing PostgreSQL volume.
+services:
+  postgres:
+    image: campus-postgres-walg:18-3.0.10
+    build: ./backup
+    env_file:
+      - ${CAMPUS_BACKUP_ENV_FILE:-./backup/.env.writer}
+    environment:
+      CAMPUS_BACKUP_ARCHIVE_DEADLINE: ${CAMPUS_BACKUP_ARCHIVE_DEADLINE:-90s}
+      CAMPUS_BACKUP_PROBE_WAIT_SECONDS: ${CAMPUS_BACKUP_PROBE_WAIT_SECONDS:-180}
+      CAMPUS_BACKUP_RETAIN_FULL: ${CAMPUS_BACKUP_RETAIN_FULL:-7}
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=${CAMPUS_BACKUP_ARCHIVE_TIMEOUT:-60s}
+      - -c
+      - archive_command=campus-walg wal-push "%p"

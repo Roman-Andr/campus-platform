@@ -33,8 +33,8 @@ class FoodPublicationInput implements PublishListingRequest {
 sealed class PublishListingRequest {
   factory PublishListingRequest.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches379(json)) "FoodPublicationInput",
-      if (_matches382(json)) "Null",
+      if (_matches408(json)) "FoodPublicationInput",
+      if (_matches411(json)) "Null",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -59,13 +59,13 @@ class PublishListingRequestNull implements PublishListingRequest {
   Object? toJson() => value;
 }
 
-bool _matches379(Object? value) => (_matches380(value));
-bool _matches380(Object? value) =>
+bool _matches408(Object? value) => (_matches409(value));
+bool _matches409(Object? value) =>
     (value is! Map<String, Object?> ||
         !value.containsKey("food_expires_at") ||
-        _matches381(value["food_expires_at"])) &&
+        _matches410(value["food_expires_at"])) &&
     (value is! Map<String, Object?> ||
         value.keys.every(const <String>{"food_expires_at"}.contains)) &&
     ((value is Map<String, Object?>));
-bool _matches381(Object? value) => ((value is String) || (value == null));
-bool _matches382(Object? value) => ((value == null));
+bool _matches410(Object? value) => ((value is String) || (value == null));
+bool _matches411(Object? value) => ((value == null));

@@ -3,6 +3,7 @@ import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/communities/club_catalog.dart';
 import 'package:campus/src/features/communities/community_screens.dart';
+import 'package:campus/src/features/communities/page_polls.dart';
 import 'package:campus/src/features/complaints/presentation/complaint_labels.dart';
 import 'package:campus/src/features/notifications/presentation/notification_settings_labels.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
@@ -50,7 +51,178 @@ Map<String, Object?> _club(String id, String name, {bool frozen = false}) => {
   'cover': null,
 };
 
+const _pollPage = {
+  'id': 'club',
+  'kind': 'club',
+  'name': 'Robotics',
+  'description': '',
+  'area_id': null,
+  'owner_id': null,
+  'transfer_to_id': null,
+  'frozen': false,
+  'inactive': false,
+  'can_publish': true,
+  'can_temporarily_hide': false,
+  'can_subscribe': true,
+  'subscribed': true,
+  'subscriber_count': 1,
+  'poll_min_options': 2,
+  'poll_max_options': 10,
+  'poll_option_max_length': 100,
+  'cover': null,
+};
+
+Map<String, Object?> _pollPost({
+  required List<String> voted,
+  required bool anonymous,
+}) => {
+  'id': 'poll',
+  'page_id': 'club',
+  'page_name': 'Robotics',
+  'body': 'Which day?',
+  'photos': <Object?>[],
+  'status': 'published',
+  'hide_source': null,
+  'created_at': '2026-12-01T12:00:00Z',
+  'edited_at': null,
+  'pinned_until': null,
+  'closed': false,
+  'can_edit': false,
+  'poll': {
+    'options': [
+      {
+        'id': 'monday',
+        'label': 'Monday',
+        'votes': voted.contains('monday') ? 1 : 0,
+      },
+      {
+        'id': 'friday',
+        'label': 'Friday',
+        'votes': voted.contains('friday') ? 1 : 0,
+      },
+    ],
+    'anonymous': anonymous,
+    'multiple': false,
+    'allow_changes': true,
+    'ends_at': null,
+    'expired': false,
+    'total_votes': voted.isEmpty ? 0 : 1,
+    'my_option_ids': voted,
+    'can_vote': true,
+  },
+};
+
 void main() {
+  test('single-option drafts replace and multiple-option drafts toggle', () {
+    expect(selectPollOption({'a'}, 'b', multiple: false), {'b'});
+    expect(selectPollOption({'a'}, 'b', multiple: true), {'a', 'b'});
+    expect(selectPollOption({'a', 'b'}, 'a', multiple: true), {'b'});
+  });
+
+  testWidgets('create an anonymous poll from a community page', (tester) async {
+    var published = false;
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        if (options.path.endsWith('/posts')) {
+          if (options.method == 'POST') {
+            published = true;
+            return jsonBody(201, _pollPost(voted: [], anonymous: true));
+          }
+          return jsonBody(200, {
+            'items': [if (published) _pollPost(voted: [], anonymous: true)],
+          });
+        }
+        return jsonBody(200, _pollPage);
+      });
+    await tester.pumpWidget(
+      _app(_dio(adapter), const CommunityScreen(id: 'club')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New poll'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Question'),
+      'Which day?',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Option 1'),
+      'Monday',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Option 2'),
+      'Friday',
+    );
+    await tester.ensureVisible(find.text('Anonymous poll'));
+    await tester.tap(find.text('Anonymous poll'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final request = adapter.sent.singleWhere(
+      (request) => request.method == 'POST',
+    );
+    expect(request.headers['Idempotency-Key'], isNotNull);
+    expect(request.json['body'], 'Which day?');
+    expect(request.json['poll'], containsPair('anonymous', true));
+    expect(request.json['poll'], containsPair('options', ['Monday', 'Friday']));
+    expect(find.text('Which day?'), findsOneWidget);
+    expect(find.byTooltip('Voters for Monday'), findsNothing);
+  });
+
+  testWidgets('vote, see results, change the vote and open the voter list', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var voted = <String>[];
+    final adapter = FakeHttpAdapter()
+      ..route((options) {
+        if (options.path.endsWith('/vote')) {
+          voted = (SentRequest(options).json['option_ids']! as List)
+              .cast<String>();
+          return ResponseBody.fromString('', 204);
+        }
+        if (options.path.endsWith('/voters')) {
+          return jsonBody(200, {
+            'items': [
+              {'id': 'voter', 'first_name': 'Sam', 'last_name': 'Lee'},
+            ],
+            'next_page': null,
+          });
+        }
+        if (options.path.endsWith('/posts')) {
+          return jsonBody(200, {
+            'items': [_pollPost(voted: voted, anonymous: false)],
+          });
+        }
+        return jsonBody(200, _pollPage);
+      });
+    await tester.pumpWidget(
+      _app(_dio(adapter), const CommunityScreen(id: 'club')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monday'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vote'));
+    await tester.pumpAndSettle();
+    expect(find.text('You voted'), findsOneWidget);
+    expect(find.text('Your choice · Votes: 1'), findsOneWidget);
+    expect(find.text('Total voters: 1'), findsOneWidget);
+    await tester.tap(find.text('Friday'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change vote'));
+    await tester.pumpAndSettle();
+    expect(voted, ['friday']);
+    final writes = adapter.sent.where((request) => request.method == 'PUT');
+    expect(writes, hasLength(2));
+    expect(
+      writes.map((request) => request.headers['Idempotency-Key']).toSet(),
+      hasLength(2),
+    );
+    await tester.tap(find.byTooltip('Voters for Friday'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sam Lee'), findsOneWidget);
+  });
+
   test('community reports have a localized target label', () {
     expect(
       complaintTargetLabel(
