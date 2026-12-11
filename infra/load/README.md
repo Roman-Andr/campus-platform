@@ -7,7 +7,9 @@ runner и сохраняет диагностические результаты
 
 ## Подготовка
 
-1. Зафиксируйте один commit/tag для стенда и генератора. На стенде
+1. Зафиксируйте один commit/tag для стенда и генератора без локальных
+   изменений. `CAMPUS_RELEASE` должен содержать полный SHA этого коммита;
+   `fixtures.py` отклоняет несовпадение версии. На стенде
    используйте Compose из `infra/`, отдельный project name и новые тома.
    В приватном env-файле задайте `POSTGRES_DB=campus_test_load`,
    `CAMPUS_ENVIRONMENT=staging`, `CAMPUS_RELEASE=<commit>`,
@@ -79,7 +81,13 @@ docker compose run --no-deps --rm -T --user "$(id -u):$(id -g)" \
   --manifest /evidence/prepared.json --burst /evidence/burst.json \
   --output /evidence/database.json
 kill "$sampling"
+wait "$sampling" || test "$?" -eq 143
 ```
+
+При rootless Podman контейнерный UID `0:0` соответствует UID оператора;
+в командах `fixtures.py` используйте `--user 0:0` вместо UID хоста.
+Не расширяйте права приватного каталога и файла токенов для обхода ошибки
+доступа. Пробные данные и секреты другого Compose-проекта не используются.
 
 Соберите в одном `evidence` результаты с обеих машин. В `topology.json`
 укажите псевдонимы хостов в `stand` и `generator`, CPU/RAM, размещение
@@ -92,6 +100,36 @@ kill "$sampling"
 ```sh
 uv run --project load --locked python load/report.py "$evidence"
 ```
+
+`run.py`, `fixtures.py verify` и `report.py` возвращают ненулевой код при
+нарушении порогов или отсутствии обязательных измерений. Не скрывайте его
+через `|| true`: при автоматизации сохраните коды, выполните все этапы и
+завершите сценарий с ошибкой, если любой из них не прошёл. Отсутствующий
+стенд — не успешная приёмка: вызов `report.py` для каталога без результатов
+сохраняет `passed=false`, `acceptance_met=false` и `not measured`.
+Укажите причину и непрогнанные критерии в сопроводительном отчёте.
+
+`invocation.json` сохраняет SHA, ближайший tag/ref, состояние checkout,
+точную команду, Python и версии библиотек; рядом копируются `config.toml`
+и `uv.lock`. `report.json` содержит SHA-256 обязательных артефактов и
+пересчитывает серверный p95, объёмы запросов, доставки, burst и сроки из
+исходных данных. Не добавляйте в каталог `.env`, токены, полный
+`docker compose config`/`inspect` или логи с заголовками авторизации.
+
+## Проверка инструментария
+
+Из корня репозитория:
+
+```sh
+uv run --project infra/load --locked pytest -c infra/load/pyproject.toml infra/load/tests -q
+bash -n infra/load/resources.sh
+```
+
+CI `Load smoke` выполняет эти тесты и `smoke.toml`: 64 аккаунта,
+5 GET/с, 2 POST/с, 8 соединений и 8 разных burst-участников. Архив
+`load-smoke-evidence` содержит исходные измерения и `report.json` даже при
+ошибке. Smoke никогда не устанавливает `acceptance_met=true` и не
+подтверждает цели `trial.toml` на отдельных машинах.
 
 ## Измерения
 
