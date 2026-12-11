@@ -26,6 +26,7 @@ desktop.ini
 # Logs and temporary files
 *.log
 tmp/
+__pycache__/
 
 # Typst build output: only the approved specification is versioned
 docs/paperwork/pdf/*.pdf
