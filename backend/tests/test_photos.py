@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from io import BytesIO
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
 
 import httpx2
@@ -205,16 +206,31 @@ async def test_protocol_size_private_and_expiring_links(
                 assert isinstance(pixel, tuple)
                 assert pixel[0] > 200
             assert (await client.get(photo[name].split("?")[0])).status_code == 403
-        assert storage
+        ttl = timedelta(minutes=2)
         owner.auth.app.state.settings = owner.auth.settings.model_copy(
-            update={"photo_read_ttl": timedelta(seconds=1)}
+            update={"photo_read_ttl": ttl}
         )
-        short = (await request(borrower, "GET", f"/{listing['id']}/photos")).json()
-        short_url = short["items"][0]["url"]
-        assert "X-Amz-Expires=1" in short_url
-        assert (await client.get(short_url)).status_code == 200
-        await asyncio.sleep(2)
-        assert (await client.get(short_url)).status_code == 403
+        path = f"/{listing['id']}/photos"
+        fresh = (await request(borrower, "GET", path)).json()
+        fresh_url = fresh["items"][0]["url"]
+        assert parse_qs(urlsplit(fresh_url).query)["X-Amz-Expires"] == ["120"]
+        response = await client.get(fresh_url)
+        assert response.status_code == 200, response.text
+        # RustFS keeps real time; backdate only SigV4 to avoid sleeping.
+        signed_at = clock.now() - 2 * ttl
+        with pytest.MonkeyPatch.context() as signing_clock:
+            signing_clock.setattr(
+                "botocore.auth.get_current_datetime", lambda: signed_at
+            )
+            expired = (await request(borrower, "GET", path)).json()
+        expired_url = expired["items"][0]["url"]
+        query = parse_qs(urlsplit(expired_url).query)
+        assert query["X-Amz-Expires"] == ["120"]
+        assert query["X-Amz-Date"] == [signed_at.strftime("%Y%m%dT%H%M%SZ")]
+        response = await client.get(expired_url)
+        assert response.status_code == 403, response.text
+        assert "Request has expired" in response.text
+        assert (await client.get(fresh_url)).status_code == 200
 
 
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "HEIF"])
