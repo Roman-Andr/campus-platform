@@ -7,3 +7,4 @@
 #include "sections/04-economics.typ"
 #include "sections/05-literature.typ"
 #include "sections/06-appendix.typ"
+#include "sections/07-diagrams.typ"
