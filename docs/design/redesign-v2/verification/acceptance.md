@@ -30,8 +30,10 @@ No full client/backend suite has been run locally in this pass.
 
 | Run on 2026-12-11 | Result | Boundary |
 | --- | --- | --- |
-| `dart format --output=none --set-exit-if-changed lib test integration_test` | PASS; 1,275 files, zero changes | Before the keyboard-help addition; its final format and analyzer also passed in commit hooks. |
-| `flutter analyze --no-pub` | PASS; no issues | Static analysis, not rendered acceptance. |
+| `dart format --output=none --set-exit-if-changed lib test integration_test` | PASS; 1,275 files, zero changes | Repeated at `1c7367b0`, including the keyboard-help addition. |
+| `flutter analyze --no-pub` | PASS; no issues | Repeated at `1c7367b0`; static analysis, not rendered acceptance. |
+| `flutter build apk --debug --no-pub --target-platform android-x64` | PASS at `1c7367b0` | Fresh native candidate; build alone is not a runtime check. |
+| `python docs/design/redesign-v2/verify_inventory.py` | PASS; 42 + 50 classes, 75 families/registry entries/coverage rows | Six in-memory rejection cases also passed: missing registry row, duplicate section, stale/duplicate coverage ID, missing class and missing test file. Ruff check/format passed. |
 | `core/router/app_shell_test.dart`, host UTC+3 | PASS; 50 tests | Golden comparisons without regeneration; synthetic API/realtime/DB. |
 | Same app-shell suite, `TZ=UTC` | PASS; 50 tests | Independent process; no regeneration. |
 | `core/time`, `core/design_system/adaptive_a11y_test.dart`, `core/design_system/motion_test.dart`, `features/chat/chat_list_redesign_test.dart`, `features/chat/conversation_view_test.dart`, `features/translation/translation_test.dart` | PASS; 51 tests | Formatter, offsets, adaptive layouts, semantics, reduced-motion and chat fixtures. |
@@ -204,24 +206,69 @@ behavior is added to compensate for missing evidence in this PR.
 
 ## Runtime environment and current limitation
 
+The following is a fresh native sign-in smoke on 2026-12-11, not a
+completed authenticated journey or physical-device acceptance.
+
 - Host: openEuler 24.03 LTS-SP1, Linux
   6.6.87.2-microsoft-standard-WSL2, x86_64, WSLg display available.
 - SDK: Flutter 3.50.0 stable (`ab2912035e`), Dart 3.14.0;
   Java Temurin 21.0.12.1.
-- Available AVD: `campus_294_sentry`, Pixel 6, Android 16/API 36,
-  `google_apis` x86_64, 1080 × 2400, density 420, 60 Hz;
-  emulator 37.2.13.0 (build 16740729). This is not the CI Android 14/API 34
-  environment (emulator 36.5.11, build 15261927).
-- App manifest version: 0.1.0+1, package `io.github.romanandr.campus`;
-  min SDK 26, target/compile SDK 36.
-- An existing debug APK is present, but its source/configuration identity
-  has not been established. It is **not** accepted as a fresh candidate.
-- Actual app launch, interaction, candidate SHA and screenshots are
-  **PENDING** in this pass. No native-flow or frame-profile result is
-  claimed from the widget suites.
-- No physical phone is connected. **TalkBack and physical keyboard/mouse
-  checks on a device are BLOCKED**, not passed. Synthetic keyboard and
-  Flutter semantics assertions do not remove that blocker.
+- Disposable AVD: `campus_407_acceptance`, Pixel 6 hardware profile,
+  serial `emulator-5580`, Android 16/API 36, `google_apis` x86_64;
+  reported model `sdk_gphone64_x86_64`, emulator 37.2.13.0 (build 16740729).
+  Its data lives under ignored `app/build/acceptance-review`; the existing
+  `campus_294_sentry` AVD was not reused or wiped. The disposable AVD was
+  shut down after capture.
+- System fingerprint:
+  `google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys`.
+  This is not the CI Android 14/API 34 environment (emulator 36.5.11,
+  build 15261927).
+- Viewport: 1080 × 2400 physical pixels, density 420 (DPR 2.625;
+  approximately 411 × 914 logical pixels before system insets), rotated
+  to 2400 × 1080. Font scale 1.0, then 2.0; app locales EN, then RU via
+  Android per-app locale. System night mode off, default lavender palette;
+  window/transition animation scales 1.0, no reduced-motion trial.
+- Fresh APK source: `1c7367b0c248de1179f34b87c554fdb610e3828e`,
+  version 0.1.0+1, package `io.github.romanandr.campus`;
+  min SDK 26, target/compile SDK 36. SHA-256:
+  `c5d42a1fb3a24c31f6c44fa1b4317b7dc65f406321bec48ecb53da93429c7285`.
+  Built with the command above, installed successfully, then cold-started
+  through `io.github.romanandr.campus/.MainActivity` (`Status: ok`).
+- No custom API define or port reverse was set: native
+  `http://localhost:8000` points to no stand in this AVD. No successful
+  sign-in, code delivery, document fetch or authenticated flow is claimed.
+
+Interactions used native `adb shell input` and UIAutomator trees against
+the actual installed app, not a widget harness:
+
+| Native smoke | Observed result | Boundary |
+| --- | --- | --- |
+| EN empty submit and invalid email `invalid` | Localized validation exposed; route stayed on sign-in | No real address or code request submitted |
+| Focus email, type, submit with native IME | Entered value exposed; `mInputShown=true` and `mIsInputViewShown=true` | Synthetic adb input, not a physical keyboard |
+| RU, system text 200%, portrait | Scroll reaches submit/documents; localized validation exists in the native tree | Semantics/reachability, not perceptual or spoken-output acceptance |
+| Documents overlay → Android Back | Dialog closes; submit is exposed on sign-in again | Document load did not reach a verified data/error outcome |
+| RU, 200%, short landscape | Scroll reaches submit; focused email coexists with the shown IME; Back dismisses IME without leaving the app | No full form, contrast or focus-order visual acceptance |
+
+No `FATAL EXCEPTION`, `E/flutter`, `A RenderFlex` or `Unhandled Exception`
+marker was found in the sampled 6,000-line logcat tail after the smoke.
+That sampled absence is not a full error-monitoring or frame-profile result.
+
+Fresh, unauthenticated captures contain only fixed UI copy and the
+synthetic invalid input, no account session or secret:
+
+| Capture | Conditions | Evidence limit |
+| --- | --- | --- |
+| [Email EN](407/android16-email-en.png) | Portrait, 100%, initial screen | Native screenshot captured; image preview unavailable |
+| [Email RU](407/android16-email-ru-200.png) | Portrait, 200%, scrolled form | Native screenshot captured; image preview unavailable |
+| [Landscape RU](407/android16-email-ru-200-landscape.png) | Landscape, 200%, submit reached | Native screenshot captured; image preview unavailable |
+| [Landscape IME](407/android16-email-ru-200-landscape-ime.png) | Landscape, 200%, email focused | Native screenshot captured; image preview unavailable |
+
+**Screenshot visual inspection remains unverified** for the same image
+preview limitation as the changed goldens. UI trees and IME state confirm
+interaction, not visual quality. No native motion profile was recorded.
+No physical phone is connected. **TalkBack and physical keyboard/mouse
+checks on a device are BLOCKED**, not passed. Synthetic input and Flutter
+semantics assertions do not remove that blocker.
 
 Never publish live QR/manual codes, tokens, temporary integration defines
 or calendar subscription URLs. Use synthetic accounts; mask sensitive
