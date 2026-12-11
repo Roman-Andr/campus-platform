@@ -278,6 +278,8 @@ def load(origin, ca, sessions, duration, readers, interval):
                 time.sleep(max(0, deadline - time.monotonic()))
                 path = paths[number % len(paths)]
                 at = time.monotonic()
+                if number and at >= began + duration:
+                    break
                 client.request("GET", path)
                 samples.append(
                     {
@@ -298,6 +300,7 @@ def load(origin, ca, sessions, duration, readers, interval):
         ]
     return {
         "duration_seconds": duration,
+        "elapsed_seconds": round(time.monotonic() - start, 6),
         "readers": readers,
         "interval_seconds_per_reader": interval,
         "target_requests_per_second": readers / interval,

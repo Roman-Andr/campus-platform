@@ -134,6 +134,47 @@ class DemoTest(unittest.TestCase):
         self.assertEqual({sample["reader"] for sample in result["samples"]}, {0, 1})
         self.assertEqual(client.return_value.request.call_count, 2)
 
+    def test_slow_load_stops_scheduling_at_deadline(self):
+        clock = SimpleNamespace(now=0.0)
+
+        def sleep(duration):
+            clock.now += duration
+
+        class Client:
+            def __init__(self, *args):
+                pass
+
+            def request(self, method, path):
+                clock.now += 0.03
+
+            def close(self):
+                pass
+
+        with (
+            patch.object(demo, "Client", Client),
+            patch.object(
+                demo,
+                "time",
+                SimpleNamespace(monotonic=lambda: clock.now, sleep=sleep),
+            ),
+        ):
+            result = demo.load(
+                "https://localhost",
+                None,
+                {
+                    "listing_id": "test-listing",
+                    "actors": [{"access_token": "owner"}, {"access_token": "guest"}],
+                },
+                0.04,
+                1,
+                0.01,
+            )
+        self.assertEqual(result["requests"], 2)
+        self.assertEqual(result["elapsed_seconds"], 0.06)
+        self.assertTrue(
+            all(sample["offset_seconds"] < 0.04 for sample in result["samples"])
+        )
+
 
 class ResourceTest(unittest.TestCase):
     @staticmethod
@@ -176,6 +217,71 @@ class ResourceTest(unittest.TestCase):
                     resources.capture(SimpleNamespace(output=directory))
                 engine.return_value.get.assert_called_once_with("/containers/json")
                 self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_capture_rejects_http_load_outside_sampling_window(self):
+        listing = [
+            {
+                "Id": service,
+                "Labels": {
+                    "com.docker.compose.project": "campus-release-test",
+                    "com.docker.compose.service": service,
+                },
+            }
+            for service in resources.SERVICES
+        ]
+        image = {
+            "Id": "image",
+            "Created": "now",
+            "Architecture": "amd64",
+            "Os": "linux",
+        }
+        source_hashes = {
+            str(path.relative_to(stand.ROOT)): resources.hashlib.sha256(
+                path.read_bytes()
+            ).hexdigest()
+            for path in [
+                *(stand.ROOT / "backend/src").rglob("*.py"),
+                stand.ROOT / "backend/uv.lock",
+                stand.ROOT / "backend/pyproject.toml",
+            ]
+        }
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(resources, "Engine") as engine,
+            patch.object(stand, "project_name", return_value="campus-release-test"),
+            patch.object(
+                resources, "container_state", return_value={"image_id": "image"}
+            ),
+            patch.object(resources.subprocess, "check_output") as command,
+            patch.object(resources, "host_state", return_value={}),
+            patch.object(resources, "ThreadPoolExecutor") as executor,
+            patch.object(
+                resources,
+                "time",
+                SimpleNamespace(monotonic=lambda: 0, sleep=lambda duration: None),
+            ),
+        ):
+            sessions = Path(directory) / "sessions.json"
+            sessions.write_text("{}")
+            engine.return_value.get.side_effect = [listing, {}, *[image] * 9]
+            command.side_effect = [json.dumps(source_hashes), "commit", "compose"]
+            pool = executor.return_value.__enter__.return_value
+            pool.map.return_value = [{"phase": "test"}]
+            pool.submit.return_value.done.return_value = False
+            args = SimpleNamespace(
+                output=Path(directory) / "results",
+                sessions=sessions,
+                warmup=0,
+                idle=1,
+                load=1,
+                interval=1,
+                origin="https://localhost",
+                ca=None,
+            )
+            with self.assertRaisesRegex(RuntimeError, "resource sampling window"):
+                resources.capture(args)
+            self.assertFalse((args.output / "summary.json").exists())
+            pool.submit.return_value.done.assert_called_once_with()
 
     def test_sample_uses_local_cgroup_memory_and_retains_engine_value(self):
         class Engine:

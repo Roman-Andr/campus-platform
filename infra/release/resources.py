@@ -343,6 +343,14 @@ def capture(args):
             for cycle in range(math.ceil(duration / args.interval) + 1):
                 deadline = began + min(cycle * args.interval, duration)
                 time.sleep(max(0, deadline - time.monotonic()))
+                if (
+                    future is not None
+                    and cycle == math.ceil(duration / args.interval)
+                    and not future.done()
+                ):
+                    raise RuntimeError(
+                        "HTTP load exceeded the resource sampling window"
+                    )
                 batch = list(
                     pool.map(
                         lambda pair: sample(engine, pair[0], pair[1], phase, cycle),
