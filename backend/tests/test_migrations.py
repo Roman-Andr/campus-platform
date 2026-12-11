@@ -61,11 +61,29 @@ def applied_revisions(url: str) -> list[str]:
     return [row["version_num"] for row in rows]
 
 
-def test_upgrade_and_downgrade_on_empty_database(empty_database: str) -> None:
+@pytest.mark.parametrize("start", ["base", "143a00000001", "107a00000001"])
+def test_upgrade_and_downgrade_on_empty_database(
+    empty_database: str, start: str
+) -> None:
+    run_alembic(empty_database, "upgrade", start)
     run_alembic(empty_database, "upgrade", "head")
 
     assert "vector" in extensions(empty_database)
     assert len(applied_revisions(empty_database)) == 1
+    [schema] = asyncio.run(
+        fetch(
+            empty_database,
+            """
+        SELECT to_regclass('publication_poll') IS NOT NULL AS polls,
+               to_regclass('publication_poll_vote') IS NOT NULL AS votes,
+               to_regprocedure('audit_purge_expired(interval, integer, timestamptz)')
+                   IS NOT NULL AS bounded_purge,
+               to_regprocedure('audit_purge_expired(interval)') IS NULL
+                   AS legacy_purge_removed
+    """,
+        )
+    )
+    assert all(schema.values())
 
     run_alembic(empty_database, "downgrade", "base")
 
