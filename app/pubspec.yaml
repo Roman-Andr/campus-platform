@@ -41,6 +41,7 @@ dependencies:
   pdf: ^3.12.0
   qr_flutter: ^4.1.0
   riverpod_annotation: ^4.0.8
+  sentry: ^10.8.0
   share_plus: ^13.3.1
   timezone: ^0.11.2
   tray_manager: ^0.5.3

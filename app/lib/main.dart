@@ -13,6 +13,8 @@ import 'src/core/api/network_recovery.dart';
 import 'src/core/auth/auth_service.dart';
 import 'src/core/auth/auth_session.dart';
 import 'src/core/database/app_database.dart';
+import 'src/core/telemetry/error_reporting.dart';
+import 'src/core/telemetry/error_reporting_config.dart';
 import 'src/features/chat/application/chat_queue.dart';
 import 'src/features/notifications/application/android_push_runtime.dart';
 import 'src/features/notifications/application/desktop_notification_runtime.dart';
@@ -27,6 +29,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
   final package = await PackageInfo.fromPlatform();
+  await initializeErrorReporting(ErrorReportingConfig.fromEnvironment(package));
   AndroidPushRuntime? push;
   WebPushRuntime? webPush;
   DesktopNotificationRuntime? desktop;
