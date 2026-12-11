@@ -6,6 +6,7 @@ import { i18nProvider } from './i18n';
 import { AiSettingsPage } from './pages/AiSettingsPage';
 import { CampusReferencePage } from './pages/CampusReferencePage';
 import { Layout } from './layout/Layout';
+import { ErrorScreen } from './layout/AppErrorBoundary';
 import { AffiliationCardPage } from './pages/AffiliationCardPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { OfficialListsPage } from './pages/OfficialListsPage';
@@ -44,6 +45,7 @@ const Panel = () => {
       loginPage={LoginPage}
       dashboard={Dashboard}
       layout={Layout}
+      error={ErrorScreen}
       requireAuth
     >
       <CustomRoutes>
