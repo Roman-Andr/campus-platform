@@ -32,7 +32,7 @@ from campus.modules.weekly_digest.schedule import (
 )
 from tests.affiliation_helpers import account_id, confirm_areas
 from tests.test_events_signup import event
-from tests.test_forum import FORUM, comment, section, topic
+from tests.test_forum import FORUM, comment, topic
 from tests.test_identity import Auth
 from tests.test_listing_purchase import publish_purchase
 from tests.test_listings import auth, borrower, owner, places, staff
@@ -132,6 +132,11 @@ async def test_two_city_times_and_parallel_dispatch(  # noqa: PLR0913, PLR0917
     assert sum(job.payload.get("type") == WEEKLY_DIGEST for job in deliveries) == 2
 
 
+@pytest.mark.parametrize(
+    "sections_created_at",
+    [MONDAY - timedelta(days=1), MONDAY + timedelta(days=1)],
+    ids=["migration-before-clock", "migration-after-clock"],
+)
 async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
     travel: time_machine.Traveller,
     auth: Auth,
@@ -140,7 +145,13 @@ async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
     borrower: Account,
     places: Places,
     engine: AsyncEngine,
+    sections_created_at: datetime,
 ) -> None:
+    await auth.db.execute(
+        update(ForumSection)
+        .where(ForumSection.dormitory_id.is_(None), ForumSection.faculty_id.is_(None))
+        .values(created_at=sections_created_at)
+    )
     await confirm_areas(owner)
     await confirm_areas(borrower)
     visible = await event(borrower, title="Open event", visibility="faculty")
@@ -163,7 +174,15 @@ async def test_selection_and_live_owner_only_scope(  # noqa: PLR0913, PLR0917
     dorm_topic = await topic(borrower, str(dorm.id), title="Popular thread")
     hidden_reply = await comment(owner, f"{FORUM}/topics/{dorm_topic}")
     await comment(borrower, f"{FORUM}/topics/{dorm_topic}")
-    general_topic = await topic(borrower, await section(owner), title="General thread")
+    general = await auth.db.scalar(
+        select(ForumSection).where(
+            ForumSection.name == "Study",
+            ForumSection.dormitory_id.is_(None),
+            ForumSection.faculty_id.is_(None),
+        )
+    )
+    assert general is not None
+    general_topic = await topic(borrower, str(general.id), title="General thread")
     await comment(owner, f"{FORUM}/topics/{general_topic}")
     await auth.db.execute(
         update(PublicationComment)
