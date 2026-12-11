@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:campus/src/core/telemetry/error_reporting_config.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:sentry/sentry.dart';
 
 const reportingConfig = ErrorReportingConfig(
   dsn: 'https://publickey@errors.example.invalid/1',

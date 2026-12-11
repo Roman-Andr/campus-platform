@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:campus/src/core/telemetry/error_event.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:sentry/sentry.dart';
 
 import 'fixtures.dart';
 
