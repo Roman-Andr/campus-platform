@@ -60,6 +60,18 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // The app is downloaded over a phone connection from the /download page,
+    // so the transfer size matters more than the installed footprint.
+    // Compressed libraries halve the native payload (libapp.so, libflutter.so
+    // and the SQLite library are stored uncompressed otherwise). Android
+    // extracts the libraries at install time, so the installed size grows by
+    // roughly the size of the extracted libraries.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {

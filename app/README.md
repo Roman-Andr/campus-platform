@@ -138,6 +138,46 @@ flutter run -d emulator-5554
 Запускайте эмулятор после того, как APK собран: `flutter run` пересоберёт
 только изменившееся, уже в тех же лимитах.
 
+## Размер APK
+
+Релиз собирается по одному APK на ABI и с обфускацией:
+
+```sh
+flutter build apk --release \
+  --target-platform android-arm,android-arm64 \
+  --split-per-abi \
+  --obfuscate --split-debug-info=build/symbols
+```
+
+`campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a) весят около
+13 МиБ каждый вместо 101 МиБ у универсального APK. Установленный размер
+больше файла на объём распакованных библиотек (около 26 МиБ у arm64),
+но всё равно меньше прежнего APK. Стектрейсы обфусцированной сборки
+читаются только вместе с символами из `build/symbols`:
+`flutter symbolize -d build/symbols -i <файл>`.
+
+Что даёт размер:
+
+- `--split-per-abi` убирает движок, Dart-снимок и нативные зависимости
+  чужих архитектур. Одного `--target-platform android-arm64` мало:
+  библиотеки из сторонних AAR (ML Kit) остаются для всех ABI и добавляют
+  около 9 МиБ, поэтому скрипт релиза проверяет, что чужих `lib/<abi>/`
+  в APK нет.
+- `dev.steenbakker.mobile_scanner.useUnbundled=true`
+  (`android/gradle.properties`) заменяет встроенную модель ML Kit на
+  скачиваемую через Google Play Services: минус 4,7 МиБ кода и 0,9 МиБ
+  `.tflite`. На устройстве без Play Services сканер показывает ошибку
+  в `errorBuilder`, остальное приложение работает.
+- `jniLibs.useLegacyPackaging = true` (`android/app/build.gradle.kts`)
+  сжимает `.so` в APK: файл для скачивания вдвое меньше, установленный
+  размер больше примерно на объём распакованных библиотек.
+- `--obfuscate` сокращает `libapp.so` примерно на 15 %.
+- Шрифты Manrope обрезаны до Latin, кириллицы, пунктуации и валют
+  скриптом `tool/subset_fonts.py` (нужен `fonttools`).
+
+Разбор по частям — `flutter build apk --release --analyze-size
+--target-platform android-arm64`; состав готового APK — `unzip -l`.
+
 ## Проверки
 
 ```sh
@@ -284,6 +324,13 @@ GlitchTip не участвует в запуске, входе или отпр�
 flutter test test/core/telemetry
 flutter test integration_test/error_reporting_test.dart -d <android-device>
 ```
+
+Релизные APK обфусцированы, поэтому имена функций в кадрах стека без
+символов нечитаемы. Символы собираются в `build/symbols` при выпуске
+и лежат в артефакте `release-symbols` запуска release workflow
+(`.github/release/android.sh`). Загрузите их в GlitchTip (`sentry-cli
+debug-files upload`, если сервер поддерживает Dart-символы) или
+разбирайте вручную: `flutter symbolize -d build/symbols -i <файл>`.
 
 Android-тест запускает настоящее приложение, принимает контролируемую
 ошибку локальным HTTP-приёмником, проверяет release/окружение и отсутствие
