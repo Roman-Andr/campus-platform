@@ -138,6 +138,26 @@ def migration_counts(postgres, user, database):
     return counts
 
 
+def migration_tables(postgres, user, database):
+    output = compose_output(
+        [
+            *postgres,
+            "psql",
+            "-XAt",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            user,
+            "-d",
+            database,
+            "-c",
+            "SELECT to_regclass('public.identity_user') IS NOT NULL, "
+            "to_regclass('public.listing') IS NOT NULL",
+        ]
+    )
+    return output.strip().split("|")
+
+
 def migration_revisions(output):
     return set(re.findall(r"^(\w+)(?: \([^)]+\))*\s*$", output, flags=re.MULTILINE))
 
@@ -218,22 +238,24 @@ def migrate_check():
         heads = migration_revisions(compose_output([*migrate, "heads"]))
         if len(heads) != 1:
             raise ValueError("Expected exactly one migration head")
-        for direction, target in (
-            ("upgrade", "head"),
-            ("downgrade", "-1"),
-            ("upgrade", "head"),
-        ):
-            stage = f"{direction} {target}"
-            compose_output([*migrate, direction, target])
-            current = migration_revisions(compose_output([*migrate, "current"]))
-            if direction == "downgrade":
-                if not current or current == heads:
-                    raise ValueError("Downgrade did not leave head")
-            else:
-                if current != heads:
-                    raise ValueError("Current revision differs from head")
-                if migration_counts(postgres, user, database) != counts:
-                    raise ValueError("Row counts changed")
+        stage = "upgrade head"
+        compose_output([*migrate, "upgrade", "head"])
+        if migration_revisions(compose_output([*migrate, "current"])) != heads:
+            raise ValueError("Current revision differs from head")
+        if migration_counts(postgres, user, database) != counts:
+            raise ValueError("Row counts changed before rollback")
+        stage = "downgrade base"
+        compose_output([*migrate, "downgrade", "base"])
+        if migration_revisions(compose_output([*migrate, "current"])):
+            raise ValueError("Current revision is not base")
+        if migration_tables(postgres, user, database) != ["f", "f"]:
+            raise ValueError("Key tables remain after rollback")
+        stage = "upgrade head after rollback"
+        compose_output([*migrate, "upgrade", "head"])
+        if migration_revisions(compose_output([*migrate, "current"])) != heads:
+            raise ValueError("Current revision differs from head")
+        if migration_tables(postgres, user, database) != ["t", "t"]:
+            raise ValueError("Key tables missing after upgrade")
     except (OSError, subprocess.SubprocessError, ValueError, KeyError):
         failed = True
         print(f"Migration check failed at {stage}; command output withheld")
@@ -261,8 +283,10 @@ def migrate_check():
                 print("Migration check failed at cleanup; command output withheld")
     if not failed:
         print(
-            "Migration check passed: dump -> restore -> upgrade -> downgrade -> upgrade; "
-            f"head={next(iter(heads))}; users={counts[0]}, listings={counts[1]}; copy removed"
+            "Migration check passed: dump -> restore -> upgrade head -> downgrade base "
+            f"-> upgrade head; head={next(iter(heads))}; "
+            f"initial users={counts[0]}, listings={counts[1]}; "
+            "rollback recreates an empty schema; copy removed"
         )
     return int(failed)
 
