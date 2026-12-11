@@ -232,6 +232,7 @@ def capture(args):
         }
     sources = (
         "backend/Dockerfile",
+        "backend/.dockerignore",
         "backend/uv.lock",
         "backend/pyproject.toml",
         "app/pubspec.lock",
@@ -247,7 +248,8 @@ def capture(args):
     )
     backend_files = [
         *(stand.ROOT / "backend/src").rglob("*.py"),
-        *(stand.ROOT / name for name in sources[:3]),
+        stand.ROOT / "backend/uv.lock",
+        stand.ROOT / "backend/pyproject.toml",
     ]
     source_hashes = {
         str(path.relative_to(stand.ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -265,7 +267,7 @@ def capture(args):
                 "print(json.dumps({'backend/'+str(p.relative_to(root)):"
                 "hashlib.sha256(p.read_bytes()).hexdigest() "
                 "for p in [*(root/'src').rglob('*.py'), "
-                "root/'Dockerfile', root/'uv.lock', root/'pyproject.toml']}))",
+                "root/'uv.lock', root/'pyproject.toml']}))",
             ],
             text=True,
         )

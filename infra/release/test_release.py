@@ -135,6 +135,32 @@ class ResourceTest(unittest.TestCase):
             for cycle in (0, 1, 2)
         ]
 
+    def test_sample_uses_local_cgroup_memory_and_retains_engine_value(self):
+        class Engine:
+            def get(self, path):
+                self.path = path
+                return {
+                    "read": "2026-12-11T13:00:00Z",
+                    "cpu_stats": {"cpu_usage": {"total_usage": 5_000_000_000}},
+                    "memory_stats": {"usage": 999, "limit": 4096},
+                    "pids_stats": {"current": 3},
+                }
+
+        engine = Engine()
+        with tempfile.TemporaryDirectory() as directory:
+            cgroup = Path(directory)
+            (cgroup / "memory.current").write_text("1024\n")
+            (cgroup / "memory.swap.current").write_text("2048\n")
+            row = resources.sample(
+                engine, "api", {"id": "test-api", "cgroup_path": directory}, "idle", 0
+            )
+        self.assertEqual(engine.path, "/containers/test-api/stats?stream=false")
+        self.assertEqual(row["cpu_total_ns"], 5_000_000_000)
+        self.assertEqual(row["engine_memory_usage_bytes"], 999)
+        self.assertEqual(row["memory_usage_bytes"], 1024)
+        self.assertEqual(row["memory_swap_bytes"], 2048)
+        self.assertEqual(row["pids"], 3)
+
     def test_interval_cpu_and_cgroup_memory(self):
         result = resources.summarize(self.rows())
         self.assertEqual(len(result["idle"]["services"]), 9)
