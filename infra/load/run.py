@@ -5,8 +5,12 @@ import json
 import math
 import os
 import shutil
+import subprocess
+import sys
 from collections import Counter, defaultdict
+from importlib.metadata import version
 from pathlib import Path
+from shlex import join
 from time import monotonic, time
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -17,7 +21,13 @@ from gevent.event import Event
 from gevent.pool import Pool
 from locust.contrib.fasthttp import FastHttpSession
 from locust.env import Environment
-from monitor import generator_snapshot, prom_range, server_latency, snapshot
+from monitor import (
+    generator_snapshot,
+    prom_range,
+    prometheus_errors,
+    server_latency,
+    snapshot,
+)
 from plan import (
     BURST_THRESHOLD,
     DELIVERY_THRESHOLD,
@@ -46,6 +56,11 @@ class Trial:
         self.manifest = json.loads(args.manifest.read_text())
         self.load = Load(**self.manifest["load"])
         self.tokens = json.loads(args.tokens.read_text())
+        contenders = self.manifest["contenders"]
+        if len(contenders) != self.load.burst_users or len(set(contenders)) != len(
+            contenders
+        ):
+            raise ValueError("burst requires the configured number of distinct users")
         self.api = os.environ["LOAD_API_URL"].rstrip("/")
         self.exporters = os.environ["LOAD_API_METRICS_URLS"].split()
         self.prometheus = os.environ["LOAD_PROMETHEUS_URL"]
@@ -179,9 +194,8 @@ class Trial:
         for index in range(duration * rate):
             due = start + index / rate
             gevent.sleep(max(0, due - monotonic()))
-            lag = monotonic() - due
             pool.spawn(self.dispatch, operation, offset + index)
-            self.lag = max(self.lag, lag)
+            self.lag = max(self.lag, monotonic() - due)
 
     def dispatch(self, operation, index):
         try:
@@ -233,6 +247,7 @@ class Trial:
             gevent.sleep(max(0, start + duration - monotonic()))
             for pool in pools:
                 pool.join(raise_error=True)
+            drained = monotonic()
             if phase == "steady":
                 gevent.sleep(2)
         finally:
@@ -241,7 +256,7 @@ class Trial:
         return {
             "start": start_wall,
             "end": start_wall + duration,
-            "elapsed_seconds": monotonic() - start,
+            "elapsed_seconds": drained - start,
             "online_min": min(row["online"] for row in measured),
             "online_max": max(row["online"] for row in measured),
             "scheduler_lag_max_seconds": max(
@@ -303,6 +318,8 @@ class Trial:
                     "finished": monotonic() - released,
                     "status": status,
                     "result": response.get("result"),
+                    "idempotency_key": key,
+                    "join_queue": body["join_queue"],
                     "replay_match": False,
                 }
             )
@@ -362,17 +379,22 @@ class Trial:
             timing[operation].append(sample["seconds"])
             if not sample["ok"]:
                 self.errors.append(f"{operation} failed, HTTP {sample['status']}")
-        rates = {
-            "reads": sum(counts[name] for name in ("feed", "card", "profile", "search"))
-            / self.load.duration_seconds,
+        totals = {
+            "reads": sum(
+                counts[name] for name in ("feed", "card", "profile", "search")
+            ),
             "writes": sum(
                 counts[name] for name in ("reserve", "respond", "message", "signup")
-            )
-            / self.load.duration_seconds,
+            ),
+        }
+        rates = {
+            name: count / window["elapsed_seconds"] for name, count in totals.items()
         }
         check_rates = (
-            rates["reads"] >= self.load.reads_per_second
-            and rates["writes"] >= self.load.writes_per_second
+            totals["reads"] == self.load.duration_seconds * self.load.reads_per_second
+            and totals["writes"]
+            == self.load.duration_seconds * self.load.writes_per_second
+            and window["elapsed_seconds"] <= self.load.duration_seconds + 0.25
             and timing["search-ru"]
             and timing["search-en"]
         )
@@ -432,26 +454,9 @@ class Trial:
         self.summarize(window, before, after)
         self.online.close()
         self.burst()
-        metrics = prom_range(self.prometheus, window["start"], time())
+        metrics = prom_range(self.prometheus, window["start"], window["end"])
         save(self.output / "prometheus.json", metrics)
-        jobs = {series["metric"]["job"] for series in metrics["health"]}
-        if (
-            jobs != {"campus-api", "campus-worker", "campus-scheduler"}
-            or any(
-                float(value) != 1
-                for series in metrics["health"]
-                for _, value in series["values"]
-            )
-            or not metrics["deadline_overdue"]
-            or any(
-                float(value) > 60
-                for series in metrics["deadline_overdue"]
-                for _, value in series["values"]
-            )
-        ):
-            self.errors.append(
-                "Prometheus has missing/down targets or deadlines overdue by over 60s"
-            )
+        self.errors.extend(prometheus_errors(metrics, window["start"], window["end"]))
 
 
 def main():
@@ -469,8 +474,58 @@ def main():
             "token bundle must have mode 0600 and live outside the artifact directory"
         )
     args.output.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(args.manifest, args.output / "manifest.json")
+    source = Path(__file__).resolve().parent
+    invocation = {
+        "command": join(
+            [
+                "uv",
+                "run",
+                "--project",
+                str(source),
+                "--locked",
+                "python",
+                str(source / "run.py"),
+                *sys.argv[1:],
+            ]
+        ),
+        "working_directory": os.getcwd(),
+        "commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=source, text=True
+        ).strip(),
+        "ref": subprocess.check_output(
+            ["git", "describe", "--always", "--tags"], cwd=source, text=True
+        ).strip(),
+        "dirty": bool(
+            subprocess.check_output(
+                ["git", "status", "--porcelain"],
+                cwd=source.parent.parent,
+                text=True,
+            ).strip()
+        ),
+        "python": sys.version,
+        "generator_resources": {
+            "logical_cpus": psutil.cpu_count(),
+            "memory_total_bytes": psutil.virtual_memory().total,
+        },
+        "packages": {
+            name: version(name)
+            for name in ("locust", "gevent", "psutil", "websocket-client")
+        },
+        "mode": "smoke" if args.smoke else "acceptance",
+    }
+    save(args.output / "invocation.json", invocation)
+    shutil.copyfile(source / "uv.lock", args.output / "uv.lock")
+    if args.manifest.resolve() != (args.output / "manifest.json").resolve():
+        shutil.copyfile(args.manifest, args.output / "manifest.json")
     trial = Trial(args)
+    (args.output / "config.toml").write_text(
+        "[load]\n"
+        + "".join(f"{key} = {value}\n" for key, value in vars(trial.load).items())
+    )
+    if invocation["commit"] != trial.manifest["commit"]:
+        trial.errors.append("stand and generator commits differ")
+    if invocation["dirty"] and not args.smoke:
+        trial.errors.append("acceptance requires a clean load generator checkout")
     with (args.output / "samples.jsonl").open("w", buffering=1) as trial.raw:
         try:
             trial.run()
@@ -485,7 +540,7 @@ def main():
     trial.summary["threshold_misses"] = sorted(set(trial.threshold_misses))
     save(args.output / "generator.json", trial.summary)
     print(json.dumps(trial.summary, indent=2))
-    return bool(trial.errors or (trial.threshold_misses and not args.smoke))
+    return bool(trial.errors or trial.threshold_misses)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 import math
 from collections import defaultdict
+from itertools import pairwise
 from time import time
 
 import psutil
@@ -45,22 +46,31 @@ def snapshot(urls, destination, suffix):
         response = requests.get(url, timeout=4)
         response.raise_for_status()
         (destination / f"api-{index}-{suffix}.prom").write_text(response.text)
-        samples = [
-            sample
-            for family in text_string_to_metric_families(response.text)
-            for sample in family.samples
-        ]
-        uptime = next(sample.value for sample in samples if sample.name == UPTIME)
-        buckets = {
-            tuple(
-                sample.labels[k]
-                for k in ("method", "route", "operation", "status", "le")
-            ): sample.value
-            for sample in samples
-            if sample.name == API_BUCKET
-        }
-        result[index] = (uptime, buckets)
+        result[index] = parse_snapshot(response.text)
     return result
+
+
+def parse_snapshot(text):
+    samples = [
+        sample
+        for family in text_string_to_metric_families(text)
+        for sample in family.samples
+    ]
+    uptime = next(sample.value for sample in samples if sample.name == UPTIME)
+    buckets = {
+        tuple(
+            sample.labels[k] for k in ("method", "route", "operation", "status", "le")
+        ): sample.value
+        for sample in samples
+        if sample.name == API_BUCKET
+    }
+    if (
+        not math.isfinite(uptime)
+        or uptime < 0
+        or any(not math.isfinite(count) or count < 0 for count in buckets.values())
+    ):
+        raise ValueError("API snapshot contains invalid counters")
+    return uptime, buckets
 
 
 def server_latency(before, after, client_counts):
@@ -104,6 +114,50 @@ def server_latency(before, after, client_counts):
         if threshold not in values:
             errors.append(f"API exporter lacks exact SLO bucket for {operation}")
     return observed, sorted(set(errors))
+
+
+def prometheus_errors(metrics, started, finished):
+    errors = []
+    for name in PROM_QUERIES:
+        series = metrics.get(name, [])
+        if not series or any(not row.get("values") for row in series):
+            errors.append(f"Prometheus series {name} is missing or empty")
+        if any(
+            not math.isfinite(float(value)) or float(value) < 0
+            for row in series
+            for _, value in row.get("values", [])
+        ):
+            errors.append(f"Prometheus series {name} contains invalid observations")
+        for row in series:
+            timestamps = [float(at) for at, _ in row.get("values", [])]
+            if (
+                len(timestamps) < 2
+                or any(not math.isfinite(at) for at in timestamps)
+                or timestamps[0] > started + 15
+                or timestamps[-1] < finished - 15
+                or any(
+                    not 0 < right - left <= 15 for left, right in pairwise(timestamps)
+                )
+            ):
+                errors.append(
+                    f"Prometheus series {name} does not cover the measurement window"
+                )
+    health = metrics.get("health", [])
+    if {row["metric"]["job"] for row in health} != {
+        "campus-api",
+        "campus-worker",
+        "campus-scheduler",
+    } or any(float(value) != 1 for row in health for _, value in row["values"]):
+        errors.append("Prometheus has missing or down process targets")
+    if any(
+        not math.isfinite(float(value)) or not 0 <= float(value) <= 60
+        for row in metrics.get("deadline_overdue", [])
+        for _, value in row["values"]
+    ):
+        errors.append(
+            "Prometheus deadlines are overdue by over 60 seconds or unmeasured"
+        )
+    return errors
 
 
 def prom_range(base, started, finished):
