@@ -160,6 +160,43 @@ void main() {
     expect(find.text(ru.realtimeHistoryLost), findsOneWidget);
   });
 
+  testWidgets('the banner remains accessible above routed content', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final status = _BannerTestService();
+    container = ProviderContainer(
+      overrides: [realtimeServiceProvider.overrideWith(() => status)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          builder: (context, child) => RealtimeStatusBanner(child: child!),
+          home: const Scaffold(body: Text('content')),
+        ),
+      ),
+    );
+
+    status.reconnect();
+    await tester.pump(
+      container.read(realtimeConfigProvider).reconnectBannerDelay,
+    );
+    expect(find.text(ru.realtimeReconnecting), findsOneWidget);
+    expect(find.bySemanticsLabel(ru.realtimeReconnecting), findsOneWidget);
+    expect(find.bySemanticsLabel('content'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('showing or hiding a banner preserves the content subtree', (
     tester,
   ) async {

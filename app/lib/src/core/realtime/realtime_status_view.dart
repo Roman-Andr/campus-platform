@@ -122,10 +122,14 @@ class _RealtimeStatusBannerState extends ConsumerState<RealtimeStatusBanner> {
           ),
         ),
         Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: showBanner,
-            child: widget.child,
+          // Keep the route's semantic blocker from hiding the status strip.
+          child: Semantics(
+            container: true,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: showBanner,
+              child: widget.child,
+            ),
           ),
         ),
       ],
