@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -77,7 +78,7 @@ def project_name():
     return project
 
 
-def compose_command(arguments):
+def compose_command(arguments, extra_environment=None):
     lines = ENV_FILE.read_text().splitlines()
     project = project_name()
     environment = dict(os.environ)
@@ -85,6 +86,8 @@ def compose_command(arguments):
         key, separator, _ = line.partition("=")
         if separator and not key.startswith("#"):
             environment.pop(key, None)
+    if extra_environment:
+        environment.update(extra_environment)
     command = [
         "docker",
         "compose",
@@ -108,8 +111,8 @@ def compose(arguments):
     return subprocess.call(command, env=environment)
 
 
-def compose_output(arguments):
-    command, environment = compose_command(arguments)
+def compose_output(arguments, extra_environment=None):
+    command, environment = compose_command(arguments, extra_environment)
     return subprocess.check_output(
         command, env=environment, text=True, stderr=subprocess.PIPE
     )
@@ -138,8 +141,32 @@ def migration_counts(postgres, user, database):
     return counts
 
 
+def migration_tables(postgres, user, database):
+    output = compose_output(
+        [
+            *postgres,
+            "psql",
+            "-XAt",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            user,
+            "-d",
+            database,
+            "-c",
+            "SELECT to_regclass('public.identity_user') IS NOT NULL, "
+            "to_regclass('public.listing') IS NOT NULL",
+        ]
+    )
+    return output.strip().split("|")
+
+
 def migration_revisions(output):
     return set(re.findall(r"^(\w+)(?: \([^)]+\))*\s*$", output, flags=re.MULTILINE))
+
+
+def _terminate(signum, _frame):
+    raise SystemExit(128 + signum)
 
 
 def migrate_check():
@@ -152,6 +179,10 @@ def migrate_check():
     created = dumped = failed = False
     stage = "configuration"
     user = None
+    try:
+        previous_term = signal.signal(signal.SIGTERM, _terminate)
+    except ValueError:
+        previous_term = None
     try:
         config = json.loads(compose_output(["config", "--format", "json"]))
         environment = config["services"]["postgres"]["environment"]
@@ -167,12 +198,13 @@ def migrate_check():
             "--no-deps",
             "-T",
             "-e",
-            f"CAMPUS_DATABASE_URL={copy_url}",
+            "CAMPUS_DATABASE_URL",
             "-e",
             "CAMPUS_LOG_DIRECTORY=/tmp/migration-check-logs",
             "migrate",
             "alembic",
         ]
+        migration_environment = {"CAMPUS_DATABASE_URL": copy_url}
         stage = "dump"
         dumped = True
         compose_output(
@@ -188,6 +220,7 @@ def migrate_check():
             ]
         )
         stage = "create copy"
+        created = True
         compose_output(
             [
                 *postgres,
@@ -198,7 +231,6 @@ def migrate_check():
                 database,
             ]
         )
-        created = True
         stage = "restore"
         compose_output(
             [
@@ -215,29 +247,47 @@ def migrate_check():
         stage = "restored row counts"
         counts = migration_counts(postgres, user, database)
         stage = "migration head"
-        heads = migration_revisions(compose_output([*migrate, "heads"]))
+        heads = migration_revisions(
+            compose_output([*migrate, "heads"], migration_environment)
+        )
         if len(heads) != 1:
             raise ValueError("Expected exactly one migration head")
-        for direction, target in (
-            ("upgrade", "head"),
-            ("downgrade", "-1"),
-            ("upgrade", "head"),
+        stage = "upgrade head"
+        compose_output([*migrate, "upgrade", "head"], migration_environment)
+        if (
+            migration_revisions(
+                compose_output([*migrate, "current"], migration_environment)
+            )
+            != heads
         ):
-            stage = f"{direction} {target}"
-            compose_output([*migrate, direction, target])
-            current = migration_revisions(compose_output([*migrate, "current"]))
-            if direction == "downgrade":
-                if not current or current == heads:
-                    raise ValueError("Downgrade did not leave head")
-            else:
-                if current != heads:
-                    raise ValueError("Current revision differs from head")
-                if migration_counts(postgres, user, database) != counts:
-                    raise ValueError("Row counts changed")
+            raise ValueError("Current revision differs from head")
+        if migration_counts(postgres, user, database) != counts:
+            raise ValueError("Row counts changed before rollback")
+        stage = "downgrade base"
+        compose_output([*migrate, "downgrade", "base"], migration_environment)
+        if migration_revisions(
+            compose_output([*migrate, "current"], migration_environment)
+        ):
+            raise ValueError("Current revision is not base")
+        if migration_tables(postgres, user, database) != ["f", "f"]:
+            raise ValueError("Key tables remain after rollback")
+        stage = "upgrade head after rollback"
+        compose_output([*migrate, "upgrade", "head"], migration_environment)
+        if (
+            migration_revisions(
+                compose_output([*migrate, "current"], migration_environment)
+            )
+            != heads
+        ):
+            raise ValueError("Current revision differs from head")
+        if migration_tables(postgres, user, database) != ["t", "t"]:
+            raise ValueError("Key tables missing after upgrade")
     except (OSError, subprocess.SubprocessError, ValueError, KeyError):
         failed = True
         print(f"Migration check failed at {stage}; command output withheld")
     finally:
+        if previous_term is not None:
+            signal.signal(signal.SIGTERM, previous_term)
         cleanup = []
         if created:
             cleanup.append(
@@ -261,8 +311,10 @@ def migrate_check():
                 print("Migration check failed at cleanup; command output withheld")
     if not failed:
         print(
-            "Migration check passed: dump -> restore -> upgrade -> downgrade -> upgrade; "
-            f"head={next(iter(heads))}; users={counts[0]}, listings={counts[1]}; copy removed"
+            "Migration check passed: dump -> restore -> upgrade head -> downgrade base "
+            f"-> upgrade head; head={next(iter(heads))}; "
+            f"initial users={counts[0]}, listings={counts[1]}; "
+            "rollback recreates an empty schema; copy removed"
         )
     return int(failed)
 

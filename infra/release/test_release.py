@@ -19,6 +19,7 @@ class StandTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.private = Path(temporary.name) / "private"
         self.environment = self.private / ".env"
+        self.migration_at_base = False
         for name, value in (("PRIVATE", self.private), ("ENV_FILE", self.environment)):
             replacement = patch.object(stand, name, value)
             replacement.start()
@@ -72,8 +73,11 @@ class StandTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             stand.cni_hosts()
 
-    @staticmethod
-    def migration_output(arguments):
+    def migration_output(self, arguments):
+        if arguments[-2:] == ["downgrade", "base"]:
+            self.migration_at_base = True
+        if arguments[-2:] == ["upgrade", "head"]:
+            self.migration_at_base = False
         if arguments[0] == "config":
             return json.dumps(
                 {
@@ -93,25 +97,23 @@ class StandTest(unittest.TestCase):
                 }
             )
         if "psql" in arguments:
+            if "to_regclass" in arguments[-1]:
+                return "f|f\n" if self.migration_at_base else "t|t\n"
             return "2|1\n"
         if arguments[-1] == "heads":
             return "abc123 (head)\n"
         if arguments[-1] == "current":
-            return "abc123 (head)\n"
+            return "" if self.migration_at_base else "abc123 (head)\n"
         return ""
 
-    def test_migrate_check_round_trip_preserves_counts_and_cleans_up(self):
+    def test_migrate_check_full_rollback_recreates_schema_and_cleans_up(self):
         self.initialize()
         calls = []
+        environments = []
 
-        def output(arguments):
+        def output(arguments, extra_environment=None):
             calls.append(arguments)
-            if arguments[-1] == "current" and any(
-                c[-2:] == ["downgrade", "-1"] for c in calls
-            ):
-                upgrades = sum(c[-2:] == ["upgrade", "head"] for c in calls)
-                if upgrades == 1:
-                    return "parent123\n"
+            environments.append(extra_environment)
             return self.migration_output(arguments)
 
         with (
@@ -121,11 +123,17 @@ class StandTest(unittest.TestCase):
         ):
             self.assertEqual(stand.migrate_check(), 0)
         compose.assert_not_called()
+        self.assertIn("initial users=2, listings=1", log.getvalue())
+        self.assertIn("rollback recreates an empty schema", log.getvalue())
         self.assertIn("copy removed", log.getvalue())
+        count_queries = [c for c in calls if "psql" in c and "count(*)" in c[-1]]
+        self.assertEqual(len(count_queries), 2)
+        self.assertEqual(sum("psql" in c and "to_regclass" in c[-1] for c in calls), 2)
         self.assertNotIn("private", log.getvalue())
         migrations = [c[-2:] for c in calls if c[0] == "run" and c[-2] != "alembic"]
         self.assertEqual(
-            migrations, [["upgrade", "head"], ["downgrade", "-1"], ["upgrade", "head"]]
+            migrations,
+            [["upgrade", "head"], ["downgrade", "base"], ["upgrade", "head"]],
         )
         created = next(c for c in calls if "createdb" in c)[-1]
         self.assertTrue(created.startswith("campus_migration_check_"))
@@ -149,17 +157,24 @@ class StandTest(unittest.TestCase):
         )
         for command in calls:
             if command[0] == "run":
-                self.assertIn(
-                    f"CAMPUS_DATABASE_URL=postgresql+asyncpg://campus:private@postgres:5432/{created}",
-                    command,
-                )
+                self.assertIn("CAMPUS_DATABASE_URL", command)
                 self.assertIn("--no-deps", command)
+                self.assertNotIn("postgres://campus:private", " ".join(command))
+        urls = [
+            environment["CAMPUS_DATABASE_URL"]
+            for environment in environments
+            if environment and "CAMPUS_DATABASE_URL" in environment
+        ]
+        self.assertEqual(
+            urls,
+            [f"postgresql+asyncpg://campus:private@postgres:5432/{created}"] * 7,
+        )
 
     def test_migrate_check_failure_returns_nonzero_and_cleans_up(self):
         self.initialize()
         calls = []
 
-        def output(arguments):
+        def output(arguments, extra_environment=None):
             calls.append(arguments)
             if "pg_restore" in arguments:
                 raise subprocess.CalledProcessError(1, arguments)
@@ -173,6 +188,76 @@ class StandTest(unittest.TestCase):
         self.assertIn("failed at restore", log.getvalue())
         self.assertNotIn("private", log.getvalue())
         self.assertTrue(any("dropdb" in command for command in calls))
+
+    def test_migrate_check_removes_partially_created_copy(self):
+        self.initialize()
+        calls = []
+
+        def output(arguments, extra_environment=None):
+            calls.append(arguments)
+            if "createdb" in arguments:
+                raise subprocess.CalledProcessError(1, arguments)
+            return self.migration_output(arguments)
+
+        with (
+            patch.object(stand, "compose_output", side_effect=output),
+            patch("sys.stdout", new_callable=io.StringIO) as log,
+        ):
+            self.assertNotEqual(stand.migrate_check(), 0)
+        self.assertIn("failed at create copy", log.getvalue())
+        self.assertTrue(any("dropdb" in command for command in calls))
+        self.assertTrue(any("rm" in command for command in calls))
+
+    def test_migrate_check_rejects_broken_cycle_invariants(self):
+        self.initialize()
+        cases = (
+            "rows",
+            "heads",
+            "base revision",
+            "base tables",
+            "new head",
+            "new tables",
+        )
+        for failure in cases:
+            with self.subTest(failure=failure):
+                self.migration_at_base = False
+                upgrades = 0
+                calls = []
+
+                def output(arguments, extra_environment=None):
+                    nonlocal upgrades
+                    calls.append(arguments)
+                    if arguments[-2:] == ["downgrade", "base"]:
+                        self.migration_at_base = True
+                    if arguments[-2:] == ["upgrade", "head"]:
+                        upgrades += 1
+                        self.migration_at_base = False
+                    result = self.migration_output(arguments)
+                    if "psql" in arguments:
+                        if "to_regclass" in arguments[-1]:
+                            if failure == "base tables" and self.migration_at_base:
+                                return "t|t\n"
+                            if failure == "new tables" and upgrades >= 2:
+                                return "f|f\n"
+                        elif failure == "rows" and upgrades == 0:
+                            return "0|0\n"
+                    if arguments[-1] == "heads" and failure == "heads":
+                        return "abc123 (head)\ndef456 (head)\n"
+                    if arguments[-1] == "current":
+                        if failure == "base revision" and self.migration_at_base:
+                            return "abc123 (head)\n"
+                        if failure == "new head" and upgrades >= 2:
+                            return "def456 (head)\n"
+                    return result
+
+                with (
+                    patch.object(stand, "compose_output", side_effect=output),
+                    patch("sys.stdout", new_callable=io.StringIO) as log,
+                ):
+                    self.assertNotEqual(stand.migrate_check(), 0)
+                self.assertNotIn("passed", log.getvalue())
+                self.assertTrue(any("dropdb" in command for command in calls))
+                self.assertEqual(calls[-1][3:5], ["rm", "-f"])
 
     def test_migrate_check_requires_initialized_stand(self):
         with (
