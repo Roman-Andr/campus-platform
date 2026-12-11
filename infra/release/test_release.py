@@ -189,6 +189,25 @@ class StandTest(unittest.TestCase):
         self.assertNotIn("private", log.getvalue())
         self.assertTrue(any("dropdb" in command for command in calls))
 
+    def test_migrate_check_removes_partially_created_copy(self):
+        self.initialize()
+        calls = []
+
+        def output(arguments, extra_environment=None):
+            calls.append(arguments)
+            if "createdb" in arguments:
+                raise subprocess.CalledProcessError(1, arguments)
+            return self.migration_output(arguments)
+
+        with (
+            patch.object(stand, "compose_output", side_effect=output),
+            patch("sys.stdout", new_callable=io.StringIO) as log,
+        ):
+            self.assertNotEqual(stand.migrate_check(), 0)
+        self.assertIn("failed at create copy", log.getvalue())
+        self.assertTrue(any("dropdb" in command for command in calls))
+        self.assertTrue(any("rm" in command for command in calls))
+
     def test_migrate_check_rejects_broken_cycle_invariants(self):
         self.initialize()
         cases = (

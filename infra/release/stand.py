@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -164,6 +165,10 @@ def migration_revisions(output):
     return set(re.findall(r"^(\w+)(?: \([^)]+\))*\s*$", output, flags=re.MULTILINE))
 
 
+def _terminate(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 def migrate_check():
     if not ENV_FILE.is_file():
         print("Migration check failed: run stand.py init first")
@@ -174,6 +179,10 @@ def migrate_check():
     created = dumped = failed = False
     stage = "configuration"
     user = None
+    try:
+        previous_term = signal.signal(signal.SIGTERM, _terminate)
+    except ValueError:
+        previous_term = None
     try:
         config = json.loads(compose_output(["config", "--format", "json"]))
         environment = config["services"]["postgres"]["environment"]
@@ -211,6 +220,7 @@ def migrate_check():
             ]
         )
         stage = "create copy"
+        created = True
         compose_output(
             [
                 *postgres,
@@ -221,7 +231,6 @@ def migrate_check():
                 database,
             ]
         )
-        created = True
         stage = "restore"
         compose_output(
             [
@@ -277,6 +286,8 @@ def migrate_check():
         failed = True
         print(f"Migration check failed at {stage}; command output withheld")
     finally:
+        if previous_term is not None:
+            signal.signal(signal.SIGTERM, previous_term)
         cleanup = []
         if created:
             cleanup.append(
