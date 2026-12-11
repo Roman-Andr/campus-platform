@@ -8,6 +8,44 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 
 void main() {
+  for (final (language, title, move) in [
+    (AppLanguage.english, 'Keyboard shortcuts', 'Move focus forward or back'),
+    (
+      AppLanguage.russian,
+      'Горячие клавиши',
+      'Перевести фокус вперёд или назад',
+    ),
+  ]) {
+    testWidgets('keyboard help is reachable in ${language.name} at 200%', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = await tester.pumpCampusApp(
+        InMemorySettingsRepository(AppSettings(language: language)),
+      );
+      final router = container.read(appRouterProvider)..go(AppRoutes.settings);
+      await tester.pumpAndSettle();
+      final help = find.text(title);
+      await tester.scrollUntilVisible(help, 250);
+      await tester.tap(help);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.keyboardHelp);
+      expect(find.text(move), findsOneWidget);
+      final send = find.text('Ctrl+Enter');
+      await tester.scrollUntilVisible(send, 200);
+      expect(send.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.settings);
+    });
+  }
+
   testWidgets('the settings route still redirects guests to sign-in', (
     tester,
   ) async {
