@@ -56,8 +56,9 @@ class _QuoteStatus extends AuthStatus {
 
 Future<({AuthStorage storage, _QuoteStatus auth})> _mount(
   WidgetTester tester,
-  FakeHttpAdapter adapter,
-) async {
+  FakeHttpAdapter adapter, {
+  ValueNotifier<bool>? showAssistant,
+}) async {
   final auth = _QuoteStatus();
   final storage = AuthStorage(campusSecureStorage, isWeb: true);
   await storage.write(const AuthToken(accessToken: 'quote-fixture-owner'));
@@ -80,7 +81,14 @@ Future<({AuthStorage storage, _QuoteStatus auth})> _mount(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('en'),
-        home: const AssistantScreen(),
+        home: showAssistant == null
+            ? const AssistantScreen()
+            : ValueListenableBuilder(
+                valueListenable: showAssistant,
+                builder: (_, visible, _) => visible
+                    ? const AssistantScreen()
+                    : const Scaffold(body: Text('Replacement page')),
+              ),
       ),
     ),
   );
@@ -185,6 +193,24 @@ void main() {
       },
     });
     expect(find.byType(InputChip), findsNothing);
+  });
+
+  testWidgets('unmount dismisses only the old private quote route', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, _history)
+      ..reply(200, _fragments);
+    final show = ValueNotifier(true);
+    addTearDown(show.dispose);
+    await _mount(tester, adapter, showAssistant: show);
+    await _openQuote(tester);
+    expect(find.text(_fragment), findsOneWidget);
+    show.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement page'), findsOneWidget);
+    expect(find.byType(AssistantQuoteDialog), findsNothing);
+    expect(find.text(_fragment), findsNothing);
   });
 
   testWidgets('failed read, Cancel and account switch attach nothing', (

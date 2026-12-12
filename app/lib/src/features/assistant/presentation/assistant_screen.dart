@@ -147,6 +147,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void dispose() {
     _cancel.cancel();
+    final modal = _privateDraftRoute;
+    if (modal != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (modal.isActive) modal.navigator?.removeRoute(modal);
+      });
+    }
     _draftAuthWatcher?.close();
     _uploadCancel?.cancel();
     if (_generation case final generation?) generation.close().ignore();
@@ -442,8 +448,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     } finally {
-      if (mounted && ownsSession())
+      if (mounted && ownsSession()) {
         setState(() => _choosingDraftAttachment = false);
+      }
     }
   }
 
@@ -471,16 +478,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     required WidgetBuilder builder,
   }) async {
     final navigator = Navigator.of(context, rootNavigator: true);
+    final gone = Completer<void>();
+    unawaited(
+      session.whenCancel.then((_) {
+        if (!gone.isCompleted) gone.complete();
+      }),
+    );
     final modal = DialogRoute<T>(
       context: context,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
-      builder: (context) =>
-          session.isCancelled ? const SizedBox.shrink() : builder(context),
+      builder: (context) => FutureBuilder(
+        future: gone.future,
+        builder: (context, _) =>
+            session.isCancelled ? const SizedBox.shrink() : builder(context),
+      ),
     );
     _privateDraftRoute = modal;
     try {
       return await navigator.push(modal);
     } finally {
+      if (!gone.isCompleted) gone.complete();
       if (identical(_privateDraftRoute, modal)) _privateDraftRoute = null;
     }
   }
