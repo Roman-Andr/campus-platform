@@ -89,7 +89,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _exchanges.addAll(page.items);
         _cursor = page.nextPage;
         _limit = page.messageMaxChars;
-        _photoLimit = page.photoLimit ?? 0;
+        _photoLimit = page.photoLimit;
         _consentRequired = page.providerConsentRequired;
       });
     } on Object catch (error) {
@@ -128,8 +128,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       if (mounted) setState(() => _photos.addAll(photos));
     } on Object {
-      if (mounted)
+      if (mounted) {
         setState(() => _photoError = context.l10n.assistantPhotoFailed);
+      }
     } finally {
       if (mounted) setState(() => _pickingPhotos = false);
     }
