@@ -474,6 +474,12 @@ class PersonalPageEntry extends ConsumerWidget {
   const PersonalPageEntry({required this.ownerId, super.key});
   final String ownerId;
 
+  static Future<void> open(BuildContext context, String ownerId) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => PersonalPageEntry(ownerId: ownerId)),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = _personalPageProvider(ownerId);

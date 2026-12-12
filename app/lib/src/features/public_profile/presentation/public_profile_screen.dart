@@ -13,6 +13,7 @@ import '../../../core/widgets/api_error_view.dart';
 import '../../affiliations/application/affiliations.dart';
 import '../../affiliations/presentation/affiliation_screen.dart';
 import '../../affiliations/presentation/headman_affiliations.dart';
+import '../../communities/community_screens.dart';
 import '../../complaints/presentation/complaint_form.dart';
 import '../../privacy/presentation/privacy_labels.dart';
 import '../../profile/application/my_profile.dart';
@@ -133,7 +134,7 @@ class _ProfileView extends StatelessWidget {
               leading: const Icon(Icons.article_outlined),
               title: Text(l10n.personalPageTitle),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(AppRoutes.personalPageOf(profile.id)),
+              onTap: () => PersonalPageEntry.open(context, profile.id),
             ),
           ],
         ),

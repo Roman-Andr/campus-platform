@@ -14,6 +14,7 @@ import '../../../core/widgets/saved_data_notice.dart';
 import '../../account_emails/application/account_emails.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../affiliations/presentation/affiliation_screen.dart';
+import '../../communities/community_screens.dart';
 import '../../points/application/my_points.dart';
 import '../../points/presentation/points_widgets.dart';
 import '../../privacy/domain/privacy.dart';
@@ -182,7 +183,7 @@ class _ProfileDetails extends ConsumerWidget {
           key: const Key('profile-personal-page'),
           icon: Icons.article_outlined,
           label: l10n.personalPageTitle,
-          onTap: () => context.push(AppRoutes.personalPageOf(user.id)),
+          onTap: () => PersonalPageEntry.open(context, user.id),
         ),
         _ProfileLink(
           key: const Key('profile-page-subscriptions'),
