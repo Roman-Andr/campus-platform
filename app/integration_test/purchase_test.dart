@@ -10,6 +10,9 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/database/app_database.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/listings/presentation/purchase_payment.dart'
+    show PurchasePickup;
+import 'package:campus/src/features/listings/presentation/purchase_setup.dart';
 import 'package:campus/src/features/qr/presentation/meeting_qr_code.dart';
 import 'package:campus/src/features/qr/presentation/qr_camera.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
@@ -194,6 +197,10 @@ void main() {
       expect(find.text('Total: 3 units, ₽37.50'), findsOneWidget);
       await openFixed();
       await scrollTo(key('purchase-edit-price'));
+      final beforePriceVersion = tester
+          .widget<PurchasePaymentSetup>(find.byType(PurchasePaymentSetup))
+          .listing
+          .version;
       await tap(key('purchase-edit-price'));
       await tester.enterText(key('purchase-actual-price'), '15.00');
       await tester.enterText(
@@ -201,9 +208,35 @@ void main() {
         'Supplier price changed',
       );
       await submitListing(tester, key('purchase-save-setup'));
-      await until(key('purchase-setup-pickup'));
-      await scrollTo(key('purchase-setup-pickup'));
-      await tap(key('purchase-setup-pickup'));
+      // A closed price form alone does not mean the new version is loaded.
+      await until(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is PurchasePaymentSetup &&
+              widget.fresh &&
+              widget.listing.version > beforePriceVersion &&
+              num.tryParse(widget.composition.unitPrice) == 15,
+          description:
+              'fresh listing and composition after actual price change',
+        ),
+      );
+      final pickupSetup = find.byWidgetPredicate(
+        (widget) =>
+            widget is FilledButton &&
+            widget.key == const Key('purchase-setup-pickup') &&
+            widget.onPressed != null,
+        description: 'enabled pickup setup for the refreshed listing',
+      );
+      await until(pickupSetup);
+      await scrollTo(pickupSetup);
+      await Scrollable.ensureVisible(
+        tester.element(pickupSetup),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      expect(pickupSetup.hitTestable(), findsOneWidget);
+      await tester.tap(pickupSetup.hitTestable());
+      await tester.pumpAndSettle();
       await until(key('purchase-pickup-location'));
       await tester.ensureVisible(key('purchase-pickup-location'));
       await tester.enterText(
@@ -219,10 +252,11 @@ void main() {
         ),
       );
       await submitListing(tester, key('purchase-save-setup'));
-      // The form also displays the entered address while the API is saving.
       await until(
         find.byWidgetPredicate(
-          (widget) => widget is Text && widget.data == 'Campus reception',
+          (widget) =>
+              widget is PurchasePickup && widget.place == 'Campus reception',
+          description: 'saved Campus reception pickup outside the editor',
         ),
       );
       ownerRefresh = await refreshToken();
