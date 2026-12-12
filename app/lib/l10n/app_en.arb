@@ -3509,6 +3509,10 @@
   "@annualStatusRestricted": {
     "description": "Status and next action on the profile of a lapsed account."
   },
+  "assistantCopyCode": "Copy code",
+  "@assistantCopyCode": {
+    "description": "Tooltip for copying an assistant response code block"
+  },
   "assistantTitle": "Assistant",
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",
@@ -3517,6 +3521,12 @@
   "@assistantPrompt": {},
   "assistantEmpty": "Ask the assistant a question to start.",
   "@assistantEmpty": {},
+  "assistantStarterEvents": "What's happening on campus today?",
+  "@assistantStarterEvents": {},
+  "assistantStarterBookings": "Show my bookings",
+  "@assistantStarterBookings": {},
+  "assistantStarterRoom": "Find a free study room",
+  "@assistantStarterRoom": {},
   "assistantSend": "Send message",
   "@assistantSend": {},
   "assistantEarlier": "Earlier messages",

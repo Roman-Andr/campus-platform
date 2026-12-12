@@ -179,6 +179,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr ""
 
+msgid "All slots in this booking will be released."
+msgstr ""
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr ""
 
@@ -281,6 +284,9 @@ msgid "Campus pass"
 msgstr ""
 
 msgid "Cancel my participation"
+msgstr ""
+
+msgid "Cancel this resource booking"
 msgstr ""
 
 msgid "Cancel your application before joining the queue."
@@ -1738,6 +1744,9 @@ msgid "There is an update to your listing."
 msgstr ""
 
 msgid "There is no current offer for this slot."
+msgstr ""
+
+msgid "This booking was already cancelled."
 msgstr ""
 
 msgid "This Campus link is invalid, expired, or already used."

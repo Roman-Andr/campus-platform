@@ -44,6 +44,7 @@ from campus.api.app import create_app
 from campus.core.config import Settings
 from campus.modules.ai.actions import (
     BOOK_RESOURCE,
+    CANCEL_RESOURCE,
     CLARIFY,
     DRAFT,
     Clarification,
@@ -295,6 +296,15 @@ class FixtureTools:
             ):
                 return {**args, "slot_count": args.get("slot_count", 1)}
             return None
+        if name == CANCEL_RESOURCE:
+            return (
+                args
+                if any(
+                    booking["id"] == args["booking_id"] and booking["can_cancel"]
+                    for booking in self.suite.resource_bookings
+                )
+                else None
+            )
         listing = self.listings.get(args["listing_id"])
         if listing is None or args["listing_id"] in self.suite.own_listings:
             return None

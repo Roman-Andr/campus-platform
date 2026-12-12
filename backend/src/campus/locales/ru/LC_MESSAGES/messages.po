@@ -218,6 +218,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
 
+msgid "All slots in this booking will be released."
+msgstr "Все слоты этой брони освободятся."
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr "Разрешите трансграничную передачу данных, чтобы подключить уведомления в Telegram"
 
@@ -327,6 +330,9 @@ msgstr "Пропуск"
 
 msgid "Cancel my participation"
 msgstr "Отменить своё участие"
+
+msgid "Cancel this resource booking"
+msgstr "Отменить бронь ресурса"
 
 msgid "Cancel your application before joining the queue."
 msgstr "Отмените заявку, чтобы встать в очередь."
@@ -1842,6 +1848,9 @@ msgstr "Появилось обновление вашего объявлени�
 
 msgid "There is no current offer for this slot."
 msgstr "Для этого слота нет действующего предложения."
+
+msgid "This booking was already cancelled."
+msgstr "Эта бронь уже отменена."
 
 msgid "This Campus link is invalid, expired, or already used."
 msgstr "Ссылка Кампуса неверна, просрочена или уже использована."

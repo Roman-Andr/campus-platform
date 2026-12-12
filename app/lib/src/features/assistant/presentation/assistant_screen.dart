@@ -12,11 +12,13 @@ import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
+import 'assistant_markdown.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -167,9 +169,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _actionErrors.remove(card.id);
         _resolvedActions[card.id] = result;
       });
-      if (result.state == ActionState.executed &&
-          card.operation != 'draft_message') {
-        ref.invalidate(listingProvider(card.targetId));
+      if (result.state == ActionState.executed) {
+        switch (card.operation) {
+          case 'book_resource_slot':
+          case 'cancel_resource_booking':
+            ref.invalidate(myResourceBookingsProvider);
+            ref.invalidate(resourceSlotsProvider);
+          case 'draft_message':
+            break;
+          default:
+            ref.invalidate(listingProvider(card.targetId));
+        }
       }
       return true;
     } on Object catch (error) {
@@ -267,6 +277,49 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Widget _emptyConversation(
+    AppLocalizations l10n,
+    bool canCompose,
+    int maxChars,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(l10n.assistantEmpty),
+      if (canCompose) ...[
+        const SizedBox(height: CampusSpace.sm),
+        ValueListenableBuilder(
+          valueListenable: _composer,
+          builder: (context, value, _) => Wrap(
+            spacing: CampusSpace.sm,
+            runSpacing: CampusSpace.xs,
+            children: [
+              for (final prompt in [
+                l10n.assistantStarterEvents,
+                l10n.assistantStarterBookings,
+                l10n.assistantStarterRoom,
+              ])
+                ActionChip(
+                  label: Text(prompt),
+                  onPressed:
+                      value.text.isEmpty && prompt.runes.length <= maxChars
+                      ? () {
+                          if (_composer.text.isNotEmpty) return;
+                          _composer.value = TextEditingValue(
+                            text: prompt,
+                            selection: TextSelection.collapsed(
+                              offset: prompt.length,
+                            ),
+                          );
+                        }
+                      : null,
+                ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -373,8 +426,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             : () => _load(cursor: cursor),
                         child: Text(l10n.assistantEarlier),
                       ),
-                    if (_exchanges.isEmpty && _prompt == null && _limit != null)
-                      Text(l10n.assistantEmpty),
+                    if (_exchanges.isEmpty && _prompt == null)
+                      if (_limit case final limit?)
+                        _emptyConversation(l10n, canCompose, limit),
                   ],
                 ),
               ),
@@ -461,7 +515,7 @@ class _ExchangeView extends StatelessWidget {
             const SizedBox(height: CampusSpace.md),
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
-            if (answer.isNotEmpty) SelectableText(answer),
+            if (answer.isNotEmpty) AssistantMarkdown(answer),
             for (final id in listingIds) _AssistantListingCard(id: id),
             ...details,
           ],
