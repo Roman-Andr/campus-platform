@@ -51,6 +51,7 @@ from campus.modules.ai.actions import (
     action_catalog,
 )
 from campus.modules.ai.assistant import INSTRUCTIONS
+from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.listing_edit import EDIT_LISTING
@@ -340,6 +341,8 @@ class FixtureTools:
         if listing is None:
             return None
         own = args["listing_id"] in self.suite.own_listings
+        if name == EDIT_GALLERY:
+            return args if own else None
         if name == EDIT_LISTING:
             changed = {
                 key: args[key]

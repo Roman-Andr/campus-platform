@@ -5451,6 +5451,62 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantGalleryBefore": "Было",
+  "@assistantGalleryBefore": {
+    "description": "Assistant listing gallery: Before"
+  },
+  "assistantGalleryAfter": "Станет",
+  "@assistantGalleryAfter": {
+    "description": "Assistant listing gallery: After"
+  },
+  "assistantGalleryUnavailable": "Фото недоступны или изменились. Запросите новый предпросмотр галереи.",
+  "@assistantGalleryUnavailable": {
+    "description": "Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview."
+  },
+  "assistantGalleryChoose": "Выбрать фото",
+  "@assistantGalleryChoose": {
+    "description": "Assistant listing gallery: Choose photos"
+  },
+  "assistantGalleryApply": "Применить изменения галереи",
+  "@assistantGalleryApply": {
+    "description": "Assistant listing gallery: Apply gallery changes"
+  },
+  "assistantGalleryEmpty": "Нет прикреплённых фото",
+  "@assistantGalleryEmpty": {
+    "description": "Assistant listing gallery: No attached photos"
+  },
+  "assistantGalleryCover": "Обложка",
+  "@assistantGalleryCover": {
+    "description": "Assistant listing gallery: Cover"
+  },
+  "assistantGallerySelectionHelp": "Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.",
+  "@assistantGallerySelectionHelp": {
+    "description": "Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm."
+  },
+  "assistantGallerySetCover": "Сделать обложкой",
+  "@assistantGallerySetCover": {
+    "description": "Assistant listing gallery: Set as cover"
+  },
+  "assistantGalleryMoveUp": "Переместить вверх",
+  "@assistantGalleryMoveUp": {
+    "description": "Assistant listing gallery: Move up"
+  },
+  "assistantGalleryMoveDown": "Переместить вниз",
+  "@assistantGalleryMoveDown": {
+    "description": "Assistant listing gallery: Move down"
+  },
+  "assistantGalleryDetach": "Открепить от объявления",
+  "@assistantGalleryDetach": {
+    "description": "Assistant listing gallery: Detach from listing"
+  },
+  "assistantGalleryReset": "Сбросить выбор",
+  "@assistantGalleryReset": {
+    "description": "Assistant listing gallery: Reset choices"
+  },
+  "assistantGalleryReview": "Предпросмотр изменений",
+  "@assistantGalleryReview": {
+    "description": "Assistant listing gallery: Review gallery changes"
+  },
   "assistantShareReview": "Проверьте текст, прежде чем добавить его в черновик.",
   "@assistantShareReview": {
     "description": "Android text share draft review"

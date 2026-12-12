@@ -10088,6 +10088,90 @@ abstract class AppLocalizations {
   /// **'Копировать код'**
   String get assistantCopyCode;
 
+  /// Assistant listing gallery: Before
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantGalleryBefore;
+
+  /// Assistant listing gallery: After
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantGalleryAfter;
+
+  /// Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото недоступны или изменились. Запросите новый предпросмотр галереи.'**
+  String get assistantGalleryUnavailable;
+
+  /// Assistant listing gallery: Choose photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать фото'**
+  String get assistantGalleryChoose;
+
+  /// Assistant listing gallery: Apply gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения галереи'**
+  String get assistantGalleryApply;
+
+  /// Assistant listing gallery: No attached photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет прикреплённых фото'**
+  String get assistantGalleryEmpty;
+
+  /// Assistant listing gallery: Cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get assistantGalleryCover;
+
+  /// Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.'**
+  String get assistantGallerySelectionHelp;
+
+  /// Assistant listing gallery: Set as cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Сделать обложкой'**
+  String get assistantGallerySetCover;
+
+  /// Assistant listing gallery: Move up
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вверх'**
+  String get assistantGalleryMoveUp;
+
+  /// Assistant listing gallery: Move down
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вниз'**
+  String get assistantGalleryMoveDown;
+
+  /// Assistant listing gallery: Detach from listing
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить от объявления'**
+  String get assistantGalleryDetach;
+
+  /// Assistant listing gallery: Reset choices
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбросить выбор'**
+  String get assistantGalleryReset;
+
+  /// Assistant listing gallery: Review gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр изменений'**
+  String get assistantGalleryReview;
+
   /// Android text share draft review
   ///
   /// In ru, this message translates to:

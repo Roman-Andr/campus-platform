@@ -213,6 +213,9 @@ msgstr ""
 msgid "Ask again to propose more actions."
 msgstr ""
 
+msgid "Ask for a new gallery preview before applying changes."
+msgstr ""
+
 msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 
@@ -341,6 +344,9 @@ msgstr ""
 msgid "Choose a listing category."
 msgstr ""
 
+msgid "Choose a new order using only the photos shown in this preview."
+msgstr ""
+
 msgid "Choose a published version of the community rules."
 msgstr ""
 
@@ -358,6 +364,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
+msgstr ""
+
+msgid "Choose photos yourself, then confirm the displayed gallery."
 msgstr ""
 
 msgid "Client version missing"
@@ -480,6 +489,9 @@ msgid "E-mail address not found"
 msgstr ""
 
 msgid "E-mail domain does not match address kind"
+msgstr ""
+
+msgid "Edit my listing photos"
 msgstr ""
 
 msgid "Edit my listing"
@@ -610,7 +622,16 @@ msgstr ""
 msgid "The official Campus sources disagree. Check the excerpts before relying on them."
 msgstr ""
 
+msgid "The gallery has changed"
+msgstr ""
+
+msgid "The gallery selection is already locked."
+msgstr ""
+
 msgid "The upload is missing, expired or has changed."
+msgstr ""
+
+msgid "There are no editable photos in this listing."
 msgstr ""
 
 msgid "This listing cannot be edited here."

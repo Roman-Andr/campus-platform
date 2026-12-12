@@ -56,10 +56,12 @@ from campus.modules.ai.actions import (
     ActionNotice,
     AssistantActionCard,
     DomainError,
+    MemberDomain,
     Proposals,
     action_card,
     actions_by_turn,
     as_domain_error,
+    check_gallery_snapshot,
     confirm_action,
     expire_action,
     owned_action,
@@ -89,6 +91,14 @@ from campus.modules.ai.conversations import (
 from campus.modules.ai.conversations import router as conversations_router
 from campus.modules.ai.day import CampusDay, campus_day
 from campus.modules.ai.document_preview import router as document_preview_router
+from campus.modules.ai.gallery import (
+    EDIT_GALLERY,
+    GALLERY_CHANGED,
+    GALLERY_INVALID,
+    AssistantGalleryPreview,
+    GallerySelection,
+    seal_selection,
+)
 from campus.modules.ai.gateway import (
     AiGateway,
     ListingsRead,
@@ -168,6 +178,10 @@ INSTRUCTIONS = (
     "publication proposal with a short title and faithful description without "
     "inventing facts; use categories to resolve the ID. If help has no relevance "
     "deadline, ask for it. Other listing kinds must use their ordinary forms. "
+    "For an explicit request to change the photos of the user's own listing, "
+    "find an exact listing with my_listings and call edit_own_listing_gallery. "
+    "Ask which listing if ambiguous. Do not identify or choose a photo from "
+    "its description. The user selects thumbnails and confirms the new order. "
     "For an explicit request to edit a listing, locate it with my_listings "
     "unless the exact listing ID is already known. For title or description "
     "use edit_own_listing_text and omit unchanged fields. Do not propose "
@@ -1113,7 +1127,7 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
         session, action_id, principal.user_id, conversation_id=conversation_id
     )
     guarded_operation = (
-        row.operation if row.operation in {DRAFT, EDIT_LISTING} else None
+        row.operation if row.operation in {DRAFT, EDIT_GALLERY, EDIT_LISTING} else None
     )
     if not reject and guarded_operation != expected_operation:
         raise ProblemError(NOT_FOUND)
@@ -1132,6 +1146,12 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     if reject:
         row.transition(ActionState.REJECTED)
     else:
+        if (
+            row.operation == EDIT_GALLERY
+            and AssistantGalleryPreview.model_validate(row.parameters["gallery"]).after
+            is None
+        ):
+            raise ProblemError(GALLERY_INVALID)
         try:
             await confirm_action(request, session, row, principal)
         except DomainError as exc:
@@ -1197,6 +1217,101 @@ async def send_assistant_draft(
     )
 
 
+async def _listing_editor_conversation(
+    session: AsyncSession, owner: UUID, conversation_id: UUID | None
+) -> UUID:
+    scope = (
+        AssistantConversation.id == conversation_id
+        if conversation_id is not None
+        else AssistantConversation.is_default.is_(True)
+    )
+    active = await session.scalar(
+        select(AssistantConversation.id).where(
+            AssistantConversation.user_id == owner,
+            AssistantConversation.deleted_at.is_(None),
+            scope,
+        )
+    )
+    if active is None:
+        raise ProblemError(NOT_FOUND)
+    return active
+
+
+@action_router.post(
+    ACTIONS + "/gallery-selection",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def select_assistant_gallery_order(  # noqa: PLR0913 - scoped route context
+    *,
+    action_id: UUID,
+    data: GallerySelection,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    conversation_id: UUID | None = None,
+) -> AssistantActionCard | Response:
+    """Seal the selected order for review without touching the listing."""
+    active = await _listing_editor_conversation(
+        session, principal.user_id, conversation_id
+    )
+    row = await owned_action(
+        session, action_id, principal.user_id, conversation_id=active
+    )
+    if row.operation != EDIT_GALLERY:
+        raise ProblemError(NOT_FOUND)
+    if row.state != ActionState.PROPOSED:
+        raise ProblemError(TERMINAL)
+    if row.expires_at <= clock.now():
+        raise ProblemError(EXPIRED)
+    preview = AssistantGalleryPreview.model_validate(row.parameters["gallery"])
+    seal_selection(preview, data.file_ids)
+    try:
+        domain = MemberDomain(request, principal.user_id)
+        target = await domain.lock_listing(session, row.id, row.target_id)
+        await check_gallery_snapshot(session, row, principal.user_id, target)
+    except ProblemError as error:
+        exc = as_domain_error(request, error)
+        if error.problem_type == GALLERY_CHANGED:
+            expire_action(row, exc)
+        return _action_problem(exc.problem)
+    except DomainError as exc:
+        return _action_problem(exc.problem, exc.headers)
+    row.parameters = {
+        **row.parameters,
+        "gallery": preview.model_copy(update={"after": data.file_ids}).model_dump(
+            mode="json"
+        ),
+    }
+    return action_card(row, request)
+
+
+@action_router.post(
+    ACTIONS + "/confirm-gallery-edit",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_gallery_edit(
+    action_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    conversation_id: UUID | None = None,
+) -> AssistantActionCard | Response:
+    """Apply only the sealed before/after selection after explicit Confirm."""
+    active = await _listing_editor_conversation(
+        session, principal.user_id, conversation_id
+    )
+    return await _resolve_action(
+        request,
+        session,
+        principal,
+        action_id,
+        expected_operation=EDIT_GALLERY,
+        conversation_id=active,
+    )
+
+
 @action_router.post(
     ACTIONS + "/confirm-listing-edit",
     response_model=AssistantActionCard,
@@ -1210,20 +1325,9 @@ async def confirm_assistant_listing_edit(
     conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     """Apply the exact before/after listing preview the user confirmed."""
-    scope = (
-        AssistantConversation.is_default.is_(True)
-        if conversation_id is None
-        else AssistantConversation.id == conversation_id
+    active = await _listing_editor_conversation(
+        session, principal.user_id, conversation_id
     )
-    active = await session.scalar(
-        select(AssistantConversation.id).where(
-            AssistantConversation.user_id == principal.user_id,
-            AssistantConversation.deleted_at.is_(None),
-            scope,
-        )
-    )
-    if active is None:
-        raise ProblemError(NOT_FOUND)
     return await _resolve_action(
         request,
         session,
