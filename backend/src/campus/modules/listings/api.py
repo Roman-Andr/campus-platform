@@ -1632,7 +1632,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
         )
     else:
         pinned = case((Listing.pinned_until > snapshot, 1), else_=0)
-        query = query.order_by(
+        # Selecting sort expressions avoids sqlakeyset's unique, uncached labels.
+        query = query.add_columns(pinned.label("feed_pin")).order_by(
             pinned.desc(), Listing.created_at.desc(), Listing.id.desc()
         )
     context = json.dumps(

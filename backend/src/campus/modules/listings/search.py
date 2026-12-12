@@ -150,6 +150,7 @@ async def search_query(  # noqa: PLR0913, PLR0917
     snapshot: datetime,
 ) -> tuple[Select[Any], PageParams, list[UUID]]:
     query, lexical_match, rank = lexical_search(scope, q)
+    query = query.add_columns(rank.label("search_rank"))
     order = (rank.desc(), Listing.created_at.desc(), Listing.id.desc())
 
     promoted, params = _decode_search_cursor(page)
