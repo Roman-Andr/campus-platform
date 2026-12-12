@@ -38,6 +38,7 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 | `CAMPUS_TOKEN_REFRESH_MARGIN` | 30 (секунд: обновить access-токен заранее) |
 | `CAMPUS_PROFILE_MAX_COURSE`   | 6 (старший курс в профиле, как на сервере) |
 | `CAMPUS_PHOTO_MAX_BYTES`      | 10485760 (10 МБ на фото, как на сервере)   |
+| `CAMPUS_PHOTO_MAX_PIXELS`     | 40000000 (верхний предел исходных пикселей, как на сервере) |
 | `CAMPUS_PHOTO_LISTING_LIMIT`  | 10 (фото в объявлении, как на сервере)     |
 | `CAMPUS_PHOTO_POLL_INTERVAL_MS` | 1000 (опрос статуса обработки фото)      |
 | `CAMPUS_PHOTO_PROCESSING_TIMEOUT` | 120 (секунд ожидания обработки)        |

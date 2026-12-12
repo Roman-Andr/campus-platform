@@ -10100,6 +10100,66 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// Button or title for the local photo editor
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить фото'**
+  String get assistantPhotoEdit;
+
+  /// Photo editor error for unsupported or oversized images
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.'**
+  String get assistantPhotoEditFailed;
+
+  /// Instruction for selecting a crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Выделите нужную область на фото.'**
+  String get assistantPhotoEditDrag;
+
+  /// Photo editor crop tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Обрезать'**
+  String get assistantPhotoEditCrop;
+
+  /// Photo editor clockwise rotation tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Повернуть вправо'**
+  String get assistantPhotoEditRotate;
+
+  /// Photo editor tool that permanently covers pixels
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть детали'**
+  String get assistantPhotoEditMask;
+
+  /// Undo the last local edit
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить правку'**
+  String get assistantPhotoEditUndo;
+
+  /// Apply the selected crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить выделение'**
+  String get assistantPhotoEditApply;
+
+  /// Leave the current crop or mask tool without changing the photo
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять выделение'**
+  String get assistantPhotoEditClearSelection;
+
+  /// Accept the edited photo as the draft attachment, without uploading it
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать изменённое фото'**
+  String get assistantPhotoEditUse;
+
   /// No description provided for @assistantPhotoAttach.
   ///
   /// In ru, this message translates to:

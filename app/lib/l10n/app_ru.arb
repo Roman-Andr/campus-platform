@@ -5455,6 +5455,46 @@
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",
   "@assistantOpen": {},
+  "assistantPhotoEdit": "Изменить фото",
+  "@assistantPhotoEdit": {
+    "description": "Button or title for the local photo editor"
+  },
+  "assistantPhotoEditFailed": "Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.",
+  "@assistantPhotoEditFailed": {
+    "description": "Photo editor error for unsupported or oversized images"
+  },
+  "assistantPhotoEditDrag": "Выделите нужную область на фото.",
+  "@assistantPhotoEditDrag": {
+    "description": "Instruction for selecting a crop or opaque mask"
+  },
+  "assistantPhotoEditCrop": "Обрезать",
+  "@assistantPhotoEditCrop": {
+    "description": "Photo editor crop tool"
+  },
+  "assistantPhotoEditRotate": "Повернуть вправо",
+  "@assistantPhotoEditRotate": {
+    "description": "Photo editor clockwise rotation tool"
+  },
+  "assistantPhotoEditMask": "Скрыть детали",
+  "@assistantPhotoEditMask": {
+    "description": "Photo editor tool that permanently covers pixels"
+  },
+  "assistantPhotoEditUndo": "Отменить правку",
+  "@assistantPhotoEditUndo": {
+    "description": "Undo the last local edit"
+  },
+  "assistantPhotoEditApply": "Применить выделение",
+  "@assistantPhotoEditApply": {
+    "description": "Apply the selected crop or opaque mask"
+  },
+  "assistantPhotoEditClearSelection": "Снять выделение",
+  "@assistantPhotoEditClearSelection": {
+    "description": "Leave the current crop or mask tool without changing the photo"
+  },
+  "assistantPhotoEditUse": "Использовать изменённое фото",
+  "@assistantPhotoEditUse": {
+    "description": "Accept the edited photo as the draft attachment, without uploading it"
+  },
   "assistantPhotoAttach": "Прикрепить фото",
   "@assistantPhotoAttach": {},
   "assistantPhoto": "Прикреплённое фото",
