@@ -495,6 +495,9 @@ msgstr "Необходимо принять актуальные докумен�
 msgid "DNS labels can contain at most 63 characters."
 msgstr "В каждой части доменного имени должно быть не более 63 символов."
 
+msgid "Delete an existing conversation before starting a new one."
+msgstr "Перед созданием нового диалога удалите один из существующих."
+
 msgid "Deleted user"
 msgstr "Удалённый пользователь"
 
@@ -2138,6 +2141,9 @@ msgstr "Ваша бронь ресурса скоро начнётся."
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
+
+msgid "You have reached the assistant conversation limit."
+msgstr "Достигнут лимит диалогов ассистента."
 
 msgid "You have reached the saved search limit."
 msgstr "Достигнут лимит сохранённых поисков."

@@ -161,6 +161,7 @@ class Settings(BaseSettings):
     assistant_history_retention: timedelta = Field(
         default=timedelta(days=30), gt=timedelta(0)
     )
+    assistant_conversation_limit: int = Field(default=100, gt=0)
     assistant_context_messages: int = Field(default=12, ge=0)
     assistant_context_tokens: int = Field(default=8192, ge=0)
     assistant_message_chars: int = Field(default=2000, gt=0)
