@@ -21,6 +21,7 @@ import '../data/assistant_api.dart';
 import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
+import 'assistant_markdown.dart';
 import 'assistant_photo_view.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -351,6 +352,49 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Widget _emptyConversation(
+    AppLocalizations l10n,
+    bool canCompose,
+    int maxChars,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(l10n.assistantEmpty),
+      if (canCompose) ...[
+        const SizedBox(height: CampusSpace.sm),
+        ValueListenableBuilder(
+          valueListenable: _composer,
+          builder: (context, value, _) => Wrap(
+            spacing: CampusSpace.sm,
+            runSpacing: CampusSpace.xs,
+            children: [
+              for (final prompt in [
+                l10n.assistantStarterEvents,
+                l10n.assistantStarterBookings,
+                l10n.assistantStarterRoom,
+              ])
+                ActionChip(
+                  label: Text(prompt),
+                  onPressed:
+                      value.text.isEmpty && prompt.runes.length <= maxChars
+                      ? () {
+                          if (_composer.text.isNotEmpty) return;
+                          _composer.value = TextEditingValue(
+                            text: prompt,
+                            selection: TextSelection.collapsed(
+                              offset: prompt.length,
+                            ),
+                          );
+                        }
+                      : null,
+                ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -464,8 +508,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             : () => _load(cursor: cursor),
                         child: Text(l10n.assistantEarlier),
                       ),
-                    if (_exchanges.isEmpty && _prompt == null && _limit != null)
-                      Text(l10n.assistantEmpty),
+                    if (_exchanges.isEmpty && _prompt == null)
+                      if (_limit case final limit?)
+                        _emptyConversation(l10n, canCompose, limit),
                   ],
                 ),
               ),
@@ -610,7 +655,7 @@ class _ExchangeView extends StatelessWidget {
             const SizedBox(height: CampusSpace.md),
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
-            if (answer.isNotEmpty) SelectableText(answer),
+            if (answer.isNotEmpty) AssistantMarkdown(answer),
             for (final id in listingIds) _AssistantListingCard(id: id),
             ...details,
           ],
