@@ -7277,6 +7277,8 @@ export interface components {
       chat_id?: string | null;
       /** Failure Text */
       failure_text?: string | null;
+      /** Listing Preview */
+      listing_preview?: components['schemas']['AssistantListingPreview'];
     };
     /** AssistantActionParameters */
     AssistantActionParameters: {
@@ -7343,6 +7345,41 @@ export interface components {
     AssistantInput: {
       /** Text */
       text: string;
+    };
+    /** AssistantListingPreview */
+    AssistantListingPreview: {
+      /** Kind */
+      kind: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /** Visibility */
+      visibility: string;
+      /** Audience */
+      audience: string;
+      /**
+       * Category Id
+       * Format: uuid
+       */
+      category_id: string;
+      /** Category Name */
+      category_name: string;
+      /**
+       * Area Id
+       * Format: uuid
+       */
+      area_id: string;
+      /** Area Name */
+      area_name: string;
+      /** Timezone */
+      timezone: string;
+      /** Deadline */
+      deadline?: string | null;
+      /** Help Location */
+      help_location?: string | null;
+      /** Points Duration Minutes */
+      points_duration_minutes?: number | null;
     };
     /** AssistantOption */
     AssistantOption: {
