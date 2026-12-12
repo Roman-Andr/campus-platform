@@ -6369,6 +6369,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/actions/{action_id}/confirm-listing-edit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Assistant Listing Edit
+     * @description Apply the exact before/after listing preview the user confirmed.
+     */
+    post: operations['confirm_assistant_listing_edit'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7442,6 +7462,8 @@ export interface components {
       timezone?: string | null;
       /** Interaction Id */
       interaction_id?: string | null;
+      /** Listing Edit */
+      listing_edit?: components['schemas']['AssistantListingEditPreview'];
     };
     /** AssistantConversationOutput */
     AssistantConversationOutput: {
@@ -7526,6 +7548,11 @@ export interface components {
       /** Photo Ids */
       photo_ids?: string[];
     };
+    /** AssistantListingEditPreview */
+    AssistantListingEditPreview: {
+      before: components['schemas']['AssistantListingText'];
+      after: components['schemas']['AssistantListingText'];
+    };
     /** AssistantListingPreview */
     AssistantListingPreview: {
       /** Kind */
@@ -7560,6 +7587,13 @@ export interface components {
       help_location?: string | null;
       /** Points Duration Minutes */
       points_duration_minutes?: number | null;
+    };
+    /** AssistantListingText */
+    AssistantListingText: {
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
     };
     /** AssistantOption */
     AssistantOption: {
@@ -12942,6 +12976,8 @@ export interface components {
         | 'assistant-cleared'
         | 'assistant-conversation-limit'
         | 'assistant-event-full'
+        | 'assistant-listing-edit-changed'
+        | 'assistant-listing-edit-unavailable'
         | 'bad_request'
         | 'block_self'
         | 'booking_already_cancelled'
@@ -52494,6 +52530,109 @@ export interface operations {
     };
   };
   send_assistant_draft: {
+    parameters: {
+      query?: {
+        conversation_id?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+        /** @description Unique per operation; a repeat with the same key within 24 hours returns the original response. */
+        'Idempotency-Key': string;
+      };
+      path: {
+        action_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantActionCard'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  confirm_assistant_listing_edit: {
     parameters: {
       query?: {
         conversation_id?: string | null;

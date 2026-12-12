@@ -591,4 +591,46 @@ class AssistantClient {
       response.data as Map<String, Object?>,
     );
   }
+
+  /// Confirm Assistant Listing Edit
+  ///
+  /// Apply the exact before/after listing preview the user confirmed.
+  Future<models.AssistantActionCard> confirmAssistantListingEdit({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String actionId,
+    String? conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/actions/" +
+          Uri.encodeComponent(actionId) +
+          "/confirm-listing-edit",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AssistantActionCard.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 }

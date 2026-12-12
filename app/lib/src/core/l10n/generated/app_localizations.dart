@@ -10616,6 +10616,36 @@ abstract class AppLocalizations {
   /// **'Открыть объявление'**
   String get assistantListing;
 
+  /// Heading for the original text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantListingEditBefore;
+
+  /// Heading for the proposed replacement text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantListingEditAfter;
+
+  /// Title field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get assistantListingEditTitle;
+
+  /// Description field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get assistantListingEditDescription;
+
+  /// Button to apply the exact listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения'**
+  String get assistantListingEditApply;
+
   /// No description provided for @assistantActionConfirm.
   ///
   /// In ru, this message translates to:

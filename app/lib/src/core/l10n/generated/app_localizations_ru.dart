@@ -6089,6 +6089,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantListing => 'Открыть объявление';
 
   @override
+  String get assistantListingEditBefore => 'Было';
+
+  @override
+  String get assistantListingEditAfter => 'Станет';
+
+  @override
+  String get assistantListingEditTitle => 'Название';
+
+  @override
+  String get assistantListingEditDescription => 'Описание';
+
+  @override
+  String get assistantListingEditApply => 'Применить изменения';
+
+  @override
   String get assistantActionConfirm => 'Подтвердить';
 
   @override

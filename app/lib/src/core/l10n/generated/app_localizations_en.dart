@@ -6090,6 +6090,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantListing => 'Open listing';
 
   @override
+  String get assistantListingEditBefore => 'Before';
+
+  @override
+  String get assistantListingEditAfter => 'After';
+
+  @override
+  String get assistantListingEditTitle => 'Title';
+
+  @override
+  String get assistantListingEditDescription => 'Description';
+
+  @override
+  String get assistantListingEditApply => 'Apply edit';
+
+  @override
   String get assistantActionConfirm => 'Confirm';
 
   @override
