@@ -203,6 +203,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                           ? null
                           : widget.onConfirm,
                       child: Text(switch (card.operation) {
+                        assistantGiveawayPhotoDraftOperation =>
+                          l10n.assistantPhotoCreatePrivateDraft,
                         'draft_message' => l10n.assistantActionSendDraft,
                         'edit_own_listing_text' =>
                           l10n.assistantListingEditApply,
@@ -211,7 +213,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                         _ => l10n.assistantActionConfirm,
                       }),
                     ),
-                  if (!galleryAction)
+                  if (!galleryAction && !giveawayDraft)
                     TextButton(
                       onPressed: widget.onEdit,
                       child: Text(l10n.assistantActionEdit),
