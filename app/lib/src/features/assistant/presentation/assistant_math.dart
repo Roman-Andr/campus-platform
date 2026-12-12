@@ -20,6 +20,11 @@ const _options = TexMathOptions(
 final md.InlineSyntax assistantMathInlineSyntax = _InlineFormulaSyntax();
 const md.BlockSyntax assistantMathBlockSyntax = _DisplayFormulaSyntax();
 
+String? assistantSpeechLatex(md.Element element) =>
+    element.tag == _inline || element.tag == _display
+    ? element.attributes['latex']
+    : null;
+
 Map<String, MarkdownElementBuilder> assistantMathBuilders() => {
   _inline: _FormulaBuilder(display: false),
   _display: _FormulaBuilder(display: true),

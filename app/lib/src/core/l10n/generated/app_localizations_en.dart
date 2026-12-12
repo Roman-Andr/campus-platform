@@ -5825,6 +5825,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSend => 'Send message';
 
   @override
+  String get assistantSpeechPlay => 'Read answer aloud';
+
+  @override
+  String get assistantSpeechPause => 'Pause reading';
+
+  @override
+  String get assistantSpeechResume => 'Resume reading';
+
+  @override
+  String get assistantSpeechStop => 'Stop reading';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'An installed voice for this language is not available. You can still read the answer on screen.';
+
+  @override
+  String get assistantSpeechTooLong => 'This answer is too long to read aloud.';
+
+  @override
+  String get assistantSpeechFormula => 'Formula shown on screen.';
+
+  @override
+  String get assistantSpeechCode => 'Code shown on screen.';
+
+  @override
   String get assistantEarlier => 'Earlier messages';
 
   @override

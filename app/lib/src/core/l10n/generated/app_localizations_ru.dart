@@ -5822,6 +5822,32 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantSend => 'Отправить сообщение';
 
   @override
+  String get assistantSpeechPlay => 'Прочитать ответ вслух';
+
+  @override
+  String get assistantSpeechPause => 'Приостановить чтение';
+
+  @override
+  String get assistantSpeechResume => 'Продолжить чтение';
+
+  @override
+  String get assistantSpeechStop => 'Остановить чтение';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.';
+
+  @override
+  String get assistantSpeechTooLong =>
+      'Этот ответ слишком длинный для чтения вслух.';
+
+  @override
+  String get assistantSpeechFormula => 'Формула показана на экране.';
+
+  @override
+  String get assistantSpeechCode => 'Код показан на экране.';
+
+  @override
   String get assistantEarlier => 'Ранние сообщения';
 
   @override

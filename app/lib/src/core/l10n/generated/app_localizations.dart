@@ -10136,6 +10136,54 @@ abstract class AppLocalizations {
   /// **'Отправить сообщение'**
   String get assistantSend;
 
+  /// No description provided for @assistantSpeechPlay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитать ответ вслух'**
+  String get assistantSpeechPlay;
+
+  /// No description provided for @assistantSpeechPause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить чтение'**
+  String get assistantSpeechPause;
+
+  /// No description provided for @assistantSpeechResume.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить чтение'**
+  String get assistantSpeechResume;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить чтение'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.'**
+  String get assistantSpeechUnavailable;
+
+  /// No description provided for @assistantSpeechTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для чтения вслух.'**
+  String get assistantSpeechTooLong;
+
+  /// No description provided for @assistantSpeechFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формула показана на экране.'**
+  String get assistantSpeechFormula;
+
+  /// No description provided for @assistantSpeechCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код показан на экране.'**
+  String get assistantSpeechCode;
+
   /// No description provided for @assistantEarlier.
   ///
   /// In ru, this message translates to:

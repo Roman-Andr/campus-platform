@@ -685,3 +685,26 @@ CAMPUS_RUN_PHOTO_CLIENT=1 uv run pytest tests/test_photo_client.py -s
 время при переходе DST отклоняется с сообщением RU/EN; для повторяющегося
 времени выбирается первое наступление. Форматирование использует `intl`
 после загрузки делегатов локализации приложения.
+
+### Read assistant replies aloud (Android)
+
+On Android, a completed assistant reply can be read with an installed Russian
+or English [system text-to-speech voice][android-tts] selected for the app's
+language. Campus only asks voices that declare no network requirement, does
+not request a voice download, and does not send this playback text or its
+audio to the Campus AI provider. If the device has no eligible voice, the
+answer remains available as text. This control is not offered on other
+platforms.
+
+Pause and resume use short utterances and the last progress offset reported by
+the engine. If the engine does not report offsets, resuming can repeat the
+current short segment. Stopping, choosing a different answer, leaving the chat
+or backgrounding the app interrupts playback. Markdown and link destinations
+are not read; simple formulas are verbalized and complex formulas and code
+blocks are announced as visible on the screen.
+
+On a physical Android device, verify playback for both installed languages,
+the unavailable-voice message for a missing voice, pause/resume on a long
+answer, and interruption after leaving or switching replies.
+
+[android-tts]: https://developer.android.com/reference/android/speech/tts/TextToSpeech
