@@ -4,11 +4,14 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/data/item_draft_store.dart';
 import 'package:campus/src/features/listings/presentation/create_listing_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart' show InMemoryItemDraftStore;
 import '../listings/fixtures.dart';
 
 const _conversation = 'named-gallery-thread';
@@ -72,6 +76,7 @@ Widget _screen(
   List<String> current, {
   AuthStorage? storage,
   _TestStatus? auth,
+  bool editorHarness = false,
 }) {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
@@ -80,6 +85,10 @@ Widget _screen(
       if (storage != null) authStorageProvider.overrideWithValue(storage),
       if (auth != null) authStatusProvider.overrideWith(() => auth),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
+      if (editorHarness) ...[
+        itemDraftSessionProvider.overrideWith((_, _) => ('synthetic', null)),
+        itemDraftStoreProvider.overrideWithValue(InMemoryItemDraftStore()),
+      ],
       listingPhotosProvider('my-listing').overrideWith(
         (_) async => [
           for (final id in current)
@@ -99,11 +108,14 @@ Widget _screen(
         ),
       ),
     ],
-    child: const MaterialApp(
+    child: MaterialApp(
+      theme: editorHarness
+          ? CampusTheme.build(PaletteId.sky, Brightness.light)
+          : null,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: Locale('en'),
-      home: AssistantScreen(conversationId: _conversation),
+      locale: const Locale('en'),
+      home: const AssistantScreen(conversationId: _conversation),
     ),
   );
 }
@@ -173,7 +185,13 @@ void main() {
         await storage.write(const AuthToken(accessToken: 'draft-account-a'));
         final auth = _TestStatus();
         await tester.pumpWidget(
-          _screen(api, _before, storage: storage, auth: auth),
+          _screen(
+            api,
+            _before,
+            storage: storage,
+            auth: auth,
+            editorHarness: true,
+          ),
         );
         final open = find.text('Open private draft');
         await _untilVisible(tester, open);
