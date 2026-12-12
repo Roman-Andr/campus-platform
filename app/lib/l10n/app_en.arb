@@ -3738,6 +3738,26 @@
   "@assistantReadCall": {"placeholders": {"name": {"type": "String"}}},
   "assistantListing": "Open listing",
   "@assistantListing": {},
+  "assistantListingEditBefore": "Before",
+  "@assistantListingEditBefore": {
+    "description": "Heading for the original text in a listing edit preview"
+  },
+  "assistantListingEditAfter": "After",
+  "@assistantListingEditAfter": {
+    "description": "Heading for the proposed replacement text in a listing edit preview"
+  },
+  "assistantListingEditTitle": "Title",
+  "@assistantListingEditTitle": {
+    "description": "Title field in a listing edit preview"
+  },
+  "assistantListingEditDescription": "Description",
+  "@assistantListingEditDescription": {
+    "description": "Description field in a listing edit preview"
+  },
+  "assistantListingEditApply": "Apply edit",
+  "@assistantListingEditApply": {
+    "description": "Button to apply the exact listing edit preview"
+  },
   "assistantActionConfirm": "Confirm",
   "@assistantActionConfirm": {},
   "assistantPublishListing": "Publish",

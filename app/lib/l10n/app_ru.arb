@@ -5676,6 +5676,26 @@
   "@assistantReadCall": {"placeholders": {"name": {"type": "String"}}},
   "assistantListing": "Открыть объявление",
   "@assistantListing": {},
+  "assistantListingEditBefore": "Было",
+  "@assistantListingEditBefore": {
+    "description": "Heading for the original text in a listing edit preview"
+  },
+  "assistantListingEditAfter": "Станет",
+  "@assistantListingEditAfter": {
+    "description": "Heading for the proposed replacement text in a listing edit preview"
+  },
+  "assistantListingEditTitle": "Название",
+  "@assistantListingEditTitle": {
+    "description": "Title field in a listing edit preview"
+  },
+  "assistantListingEditDescription": "Описание",
+  "@assistantListingEditDescription": {
+    "description": "Description field in a listing edit preview"
+  },
+  "assistantListingEditApply": "Применить изменения",
+  "@assistantListingEditApply": {
+    "description": "Button to apply the exact listing edit preview"
+  },
   "assistantActionConfirm": "Подтвердить",
   "@assistantActionConfirm": {},
   "assistantPublishListing": "Опубликовать",

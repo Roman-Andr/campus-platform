@@ -33,6 +33,13 @@ from campus.core.web.routing import (
     MemberActionDispatch,
     check_account_gates,
 )
+from campus.modules.ai.listing_edit import (
+    EDIT_LISTING,
+    EDIT_STALE,
+    AssistantListingEditPreview,
+    ListingEditProposal,
+    editable_listing,
+)
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.privacy import Pseudonyms
 from campus.modules.ai.publishing import (
@@ -64,6 +71,7 @@ ACTION_LABELS = {
     BOOK_RESOURCE: N_("Book this resource"),
     CANCEL_RESOURCE: N_("Cancel this resource booking"),
     DRAFT: N_("Send this message"),
+    EDIT_LISTING: N_("Edit my listing"),
 }
 CONSEQUENCES = {
     **dict.fromkeys(PUBLICATION_LABELS, PUBLICATION_CONSEQUENCE),
@@ -84,6 +92,7 @@ CONSEQUENCES = {
     BOOK_RESOURCE: N_("The selected slots are reserved for you."),
     CANCEL_RESOURCE: N_("All slots in this booking will be released."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
+    EDIT_LISTING: N_("Only the title and description shown here can change."),
 }
 CHANGED = ProblemType(
     "assistant-action-changed",
@@ -158,6 +167,9 @@ class AssistantActionParameters(BaseModel):
     food_expires_at: Instant | None = None
     timezone: str | None = None
     interaction_id: UUID | None = None
+    listing_edit: AssistantListingEditPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class AssistantActionCard(BaseModel):
@@ -230,7 +242,10 @@ async def actions_by_turn(
             and row.target_version is not None
             and row.target_version != versions.get(row.target_id)
         ):
-            stale = as_domain_error(request, ProblemError(CHANGED)).problem
+            stale = as_domain_error(
+                request,
+                ProblemError(EDIT_STALE if row.operation == EDIT_LISTING else CHANGED),
+            ).problem
             card = card.model_copy(
                 update={"state": ActionState.EXPIRED, "failure_text": stale.detail}
             )
@@ -329,14 +344,17 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
         "create_chat",
         "send_message",
         "get_listing",
+        "edit_listing",
         "get_booking_resource",
         "get_public_profile",
-    } - {DRAFT}
+    } - {DRAFT, EDIT_LISTING}
     operations = {
         data["operationId"]: _operation(method, path, data, document)
         for path, entry in document["paths"].items()
         for method, data in entry.items()
-        if method in {"get", "post"} and data.get("operationId") in needed
+        if method in {"get", "post", "patch"}
+        and data.get("operationId") in needed
+        and (method != "patch" or data["operationId"] == "edit_listing")
     }
     if operations.keys() != needed:
         raise RuntimeError("Assistant domain operations are missing from OpenAPI")
@@ -399,7 +417,7 @@ def _publication_operation(name: str, op: Operation) -> Operation:
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {DRAFT}:
+    for name in ACTION_LABELS.keys() - {DRAFT, EDIT_LISTING}:
         op = operations[name]
         if name == CANCEL_RESOURCE:
             valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
@@ -502,6 +520,14 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             "required": ["recipient_id", "text"],
             "additionalProperties": False,
         },
+    )
+    catalog[EDIT_LISTING] = Operation(
+        "",
+        "",
+        "Propose changing the title and/or description of the user's own listing. "
+        "Use its ID and the complete replacement text for each requested field. "
+        "Omit unchanged fields. This only creates a before/after preview.",
+        ListingEditProposal.model_json_schema(),
     )
     catalog[CLARIFY] = Operation(
         "",
@@ -645,6 +671,18 @@ class MemberDomain:
             return
 
         path = {"listing_id": str(action.target_id)}
+        if action.operation == EDIT_LISTING:
+            preview = AssistantListingEditPreview.model_validate(
+                action.parameters["listing_edit"]
+            )
+            await self.call(
+                session,
+                action.id,
+                "edit_listing",
+                path,
+                {**preview.after.model_dump(), "version": action.target_version},
+            )
+            return
         body = dict(action.parameters)
         body.pop("starts_at", None)
         body.pop("food_expires_at", None)
@@ -888,7 +926,13 @@ class Proposals:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)
             label, version = listing["title"], listing["version"]
-            parameters = _listing_parameters(self.request, name, arguments, listing)
+            parameters = (
+                _listing_edit_parameters(
+                    arguments, listing, self.principal.user_id, aliases
+                )
+                if name == EDIT_LISTING
+                else _listing_parameters(self.request, name, arguments, listing)
+            )
             if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
                 parameters["food_expires_at"] = deadline
                 if name == "reserve_giveaway":
@@ -968,6 +1012,34 @@ def _resource_parameters(arguments: dict[str, Any], zone: str) -> dict[str, Any]
         "starts_at": start.astimezone(ZoneInfo(zone)).isoformat(),
         "timezone": zone,
         "slot_count": count,
+    }
+
+
+def _listing_edit_parameters(
+    arguments: dict[str, Any],
+    listing: dict[str, Any],
+    user_id: UUID,
+    aliases: Pseudonyms,
+) -> dict[str, Any]:
+    edit = ListingEditProposal.model_validate(arguments)
+    before = editable_listing(listing, user_id)
+    changes: dict[str, str] = {}
+    for name in ("title", "description"):
+        if name in edit.model_fields_set:
+            value = getattr(edit, name)
+            if value is None:
+                raise ValueError("Explicit null is not replacement text")
+            value = aliases.restore(value)
+            if "\x00" in value:
+                raise ValueError("NUL in listing text")
+            changes[name] = value
+    after = before.model_copy(update=changes)
+    if before == after:
+        raise ValueError("Nothing to edit")
+    return {
+        "listing_edit": AssistantListingEditPreview(
+            before=before, after=after
+        ).model_dump()
     }
 
 
@@ -1055,8 +1127,17 @@ async def confirm_action(
                     else domain.lock_listing
                 )
                 target = await lock(session, row.id, row.target_id)
-                if target["version"] != row.target_version:
+                if row.operation == EDIT_LISTING:
+                    current = editable_listing(target, principal.user_id)
+                    before = AssistantListingEditPreview.model_validate(
+                        row.parameters["listing_edit"]
+                    ).before
+                    if target["version"] != row.target_version or current != before:
+                        raise ProblemError(EDIT_STALE)
+                elif target["version"] != row.target_version:
                     raise as_domain_error(request, ProblemError(CHANGED))
+            if row.operation == EDIT_LISTING and row.target_version is None:
+                raise ProblemError(EDIT_STALE)
             row.transition(ActionState.CONFIRMED)
             row.confirmed_at = clock.now()
             await domain.execute(session, row)

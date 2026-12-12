@@ -87,6 +87,7 @@ from campus.modules.ai.gateway import (
     ReadLimit,
     TextDone,
 )
+from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.models import (
     ActionState,
     AssistantAction,
@@ -134,6 +135,12 @@ INSTRUCTIONS = (
     "publication proposal with a short title and faithful description without "
     "inventing facts; use categories to resolve the ID. If help has no relevance "
     "deadline, ask for it. Other listing kinds must use their ordinary forms. "
+    "For an explicit request to edit a listing, locate it with my_listings "
+    "unless the exact listing ID is already known. For title or description "
+    "use edit_own_listing_text and omit unchanged fields. Do not propose "
+    "deletion, status, price, visibility, capacity, or attachment changes "
+    "with this tool. A stale preview requires a new request against the "
+    "current listing. "
     "Before proposing any action, check that every required detail is known. "
     "If one is missing or ambiguous, call clarify_action before answering. "
     "A text question alone does not show a clarification card. Ask only for "
@@ -834,13 +841,16 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     action_id: UUID,
     *,
     reject: bool = False,
-    draft: bool = False,
+    expected_operation: str | None = None,
     conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     row = await owned_action(
         session, action_id, principal.user_id, conversation_id=conversation_id
     )
-    if not reject and (row.operation == DRAFT) != draft:
+    guarded_operation = (
+        row.operation if row.operation in {DRAFT, EDIT_LISTING} else None
+    )
+    if not reject and guarded_operation != expected_operation:
         raise ProblemError(NOT_FOUND)
     if row.state == (ActionState.REJECTED if reject else ActionState.EXECUTED):
         return action_card(row, request)
@@ -917,8 +927,45 @@ async def send_assistant_draft(
         session,
         principal,
         action_id,
-        draft=True,
+        expected_operation=DRAFT,
         conversation_id=conversation_id,
+    )
+
+
+@action_router.post(
+    ACTIONS + "/confirm-listing-edit",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_listing_edit(
+    action_id: UUID,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    conversation_id: UUID | None = None,
+) -> AssistantActionCard | Response:
+    """Apply the exact before/after listing preview the user confirmed."""
+    scope = (
+        AssistantConversation.is_default.is_(True)
+        if conversation_id is None
+        else AssistantConversation.id == conversation_id
+    )
+    active = await session.scalar(
+        select(AssistantConversation.id).where(
+            AssistantConversation.user_id == principal.user_id,
+            AssistantConversation.deleted_at.is_(None),
+            scope,
+        )
+    )
+    if active is None:
+        raise ProblemError(NOT_FOUND)
+    return await _resolve_action(
+        request,
+        session,
+        principal,
+        action_id,
+        expected_operation=EDIT_LISTING,
+        conversation_id=active,
     )
 
 
