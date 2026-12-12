@@ -1045,7 +1045,7 @@ GoRoute _branchRoute(
       GoRoute(
         parentNavigatorKey: rootNavigator,
         path: 'assistant-saved',
-        builder: (context, state) => AssistantBookmarks(
+        builder: (context, state) => AssistantBookmarksScreen(
           onOpen: (bookmark) => context.push<void>(
             AppRoutes.assistantFor(
               bookmark.conversationId,

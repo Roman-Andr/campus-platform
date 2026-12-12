@@ -7,23 +7,50 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/mutation_keys.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../data/assistant_bookmarks_api.dart';
 
+// A replaced account must not see these labels or complete old interactions.
+mixin _BookmarkSession<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  final _cancel = CancelToken();
+  late final _owner = ref.read(authStorageProvider).current?.sessionIdentity;
+
+  bool get _active =>
+      mounted &&
+      !_cancel.isCancelled &&
+      identical(_owner, ref.read(authStorageProvider).current?.sessionIdentity);
+
+  bool _watchSession() {
+    if (_owner == null) return _active;
+    final authenticated =
+        ref.watch(authStatusProvider).asData?.value ==
+        AuthenticationStatus.authenticated;
+    return authenticated && _active;
+  }
+
+  @override
+  void dispose() {
+    _cancel.cancel();
+    super.dispose();
+  }
+}
+
 /// Global, owner-only saved pointers, not another copy of the dialogue.
-class AssistantBookmarks extends ConsumerStatefulWidget {
-  const AssistantBookmarks({required this.onOpen, super.key});
+class AssistantBookmarksScreen extends ConsumerStatefulWidget {
+  const AssistantBookmarksScreen({required this.onOpen, super.key});
 
   final Future<void> Function(AssistantBookmarkOutput) onOpen;
 
   @override
-  ConsumerState<AssistantBookmarks> createState() => _AssistantBookmarksState();
+  ConsumerState<AssistantBookmarksScreen> createState() =>
+      _AssistantBookmarksState();
 }
 
-class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
-  final _cancel = CancelToken();
+class _AssistantBookmarksState extends ConsumerState<AssistantBookmarksScreen>
+    with _BookmarkSession<AssistantBookmarksScreen> {
   final _keys = MutationKeys();
   final _bookmarks = <AssistantBookmarkOutput>[];
   String? _next;
@@ -38,15 +65,9 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
     unawaited(_load());
   }
 
-  @override
-  void dispose() {
-    _cancel.cancel();
-    super.dispose();
-  }
-
   Future<void> _load({String? cursor}) => _run(() async {
     final page = await _api.list(_cancel, cursor: cursor);
-    if (!mounted) return;
+    if (!_active) return;
     setState(() {
       if (cursor == null) _bookmarks.clear();
       _bookmarks.addAll(
@@ -61,7 +82,7 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
   });
 
   Future<void> _run(Future<void> Function() action) async {
-    if (_busy) return;
+    if (_busy || !_active) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -69,15 +90,16 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
     try {
       await action();
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (_active) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (_active) setState(() => _busy = false);
     }
   }
 
   Future<void> _open(AssistantBookmarkOutput item) async {
+    if (!_active) return;
     await widget.onOpen(item);
-    if (!mounted) return;
+    if (!_active) return;
     // The original or its conversation could have been removed while open.
     setState(() {
       _bookmarks.clear();
@@ -87,13 +109,14 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
   }
 
   Future<void> _rename(AssistantBookmarkOutput item) async {
+    if (!_active) return;
     final updated = await _editBookmark(
       context,
       item.turnId,
       item.part,
       existing: item,
     );
-    if (!mounted || updated == null) return;
+    if (!_active || updated == null) return;
     final index = _bookmarks.indexWhere((row) => row.id == updated.id);
     if (index >= 0) setState(() => _bookmarks[index] = updated);
   }
@@ -102,13 +125,16 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarks> {
     final intent = 'remove:${item.id}';
     await _api.remove(item, _keys.of(intent), _cancel);
     _keys.done(intent);
-    if (!mounted) return;
+    if (!_active) return;
     setState(() => _bookmarks.removeWhere((row) => row.id == item.id));
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (!_watchSession()) {
+      return Scaffold(appBar: AppBar(title: Text(l10n.assistantBookmarks)));
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.assistantBookmarks)),
       body: SafeArea(
@@ -241,8 +267,8 @@ class _BookmarkLabel extends ConsumerStatefulWidget {
   ConsumerState<_BookmarkLabel> createState() => _BookmarkLabelState();
 }
 
-class _BookmarkLabelState extends ConsumerState<_BookmarkLabel> {
-  final _cancel = CancelToken();
+class _BookmarkLabelState extends ConsumerState<_BookmarkLabel>
+    with _BookmarkSession<_BookmarkLabel> {
   final _keys = MutationKeys();
   late final _label = TextEditingController(text: widget.existing?.label);
   bool _busy = false;
@@ -250,13 +276,12 @@ class _BookmarkLabelState extends ConsumerState<_BookmarkLabel> {
 
   @override
   void dispose() {
-    _cancel.cancel();
     _label.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_busy) return;
+    if (_busy || !_active) return;
     final label = _label.text.trim();
     final intent = '${widget.turnId}/${widget.part.toJson()}/$label';
     setState(() {
@@ -273,19 +298,28 @@ class _BookmarkLabelState extends ConsumerState<_BookmarkLabel> {
             _keys.of(intent),
             _cancel,
           );
-      if (!mounted) return;
+      if (!mounted || !_active) return;
       _keys.done(intent);
       Navigator.of(context).pop(row);
     } on Object catch (error) {
-      if (mounted) setState(() => _error = error);
+      if (_active) setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (_active) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (!_watchSession()) {
+      final route = ModalRoute.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route != null && route.isActive) {
+          route.navigator?.removeRoute(route);
+        }
+      });
+      return const SizedBox.shrink();
+    }
     return AlertDialog(
       title: Text(
         widget.existing == null

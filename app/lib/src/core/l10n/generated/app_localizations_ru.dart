@@ -6061,6 +6061,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantExportRemovedLink => '[ссылка скрыта]';
 
   @override
+  String get assistantBookmarks => 'Сохранённое';
+
+  @override
+  String get assistantBookmarksEmpty => 'Нет сообщений в закладках';
+
+  @override
+  String get assistantBookmarkSave => 'Сохранить в закладки';
+
+  @override
+  String get assistantBookmarkSavePrompt => 'Сохранить запрос в закладки';
+
+  @override
+  String get assistantBookmarkSaveAnswer => 'Сохранить ответ в закладки';
+
+  @override
+  String get assistantBookmarkPrompt => 'Запрос';
+
+  @override
+  String get assistantBookmarkAnswer => 'Ответ ассистента';
+
+  @override
+  String get assistantBookmarkLabel => 'Название закладки (необязательно)';
+
+  @override
+  String get assistantBookmarkRename => 'Переименовать закладку';
+
+  @override
+  String get assistantBookmarkRemove => 'Убрать закладку';
+
+  @override
+  String get assistantBookmarkSaved => 'Сообщение сохранено';
+
+  @override
+  String get assistantBookmarksEarlier => 'Более ранние закладки';
+
+  @override
+  String get assistantBookmarkLatest => 'К последним сообщениям';
+
+  @override
+  String get assistantBookmarkUnavailable =>
+      'Это сохранённое сообщение больше недоступно.';
+
+  @override
   String get assistantEarlier => 'Ранние сообщения';
 
   @override

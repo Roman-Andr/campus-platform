@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
@@ -26,17 +29,30 @@ Map<String, Object?> _row(String id, {String? label}) => {
   'created_at': '2026-12-12T18:00:00Z',
 };
 
+class _TestStatus extends AuthStatus {
+  @override
+  Future<AuthenticationStatus> build() async =>
+      AuthenticationStatus.authenticated;
+
+  void signOut() =>
+      state = const AsyncData(AuthenticationStatus.unauthenticated);
+}
+
 Future<void> _show(
   WidgetTester tester,
   FakeHttpAdapter adapter,
-  Widget home,
-) async {
+  Widget home, {
+  AuthStorage? storage,
+  _TestStatus? auth,
+}) async {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
   final client = CampusApi(dio).assistant;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (storage != null) authStorageProvider.overrideWithValue(storage),
+        if (auth != null) authStatusProvider.overrideWith(() => auth),
         assistantApiProvider.overrideWithValue(AssistantApi(client)),
         assistantPinsApiProvider.overrideWithValue(AssistantPinsApi(client)),
         networkStatusProvider.overrideWithValue(true),
@@ -57,6 +73,36 @@ Future<void> _show(
 }
 
 void main() {
+  testWidgets('account switch hides saved labels and dismisses rename', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, {
+        'items': [_row('first', label: 'Private name')],
+        'next_page': null,
+      });
+    final storage = AuthStorage(campusSecureStorage, isWeb: true);
+    await storage.write(const AuthToken(accessToken: 'bookmark-owner-a'));
+    final auth = _TestStatus();
+    await _show(
+      tester,
+      adapter,
+      AssistantBookmarksScreen(onOpen: (_) async {}),
+      storage: storage,
+      auth: auth,
+    );
+    expect(find.text('Private name'), findsOneWidget);
+    await tester.tap(find.byTooltip('Rename bookmark'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await storage.write(const AuthToken(accessToken: 'bookmark-owner-b'));
+    auth.signOut();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Private name'), findsNothing);
+    expect(adapter.sent.map((request) => request.method), ['GET']);
+  });
+
   testWidgets('pages, opens exact origin, renames, and removes only pointer', (
     tester,
   ) async {
@@ -75,7 +121,7 @@ void main() {
     await _show(
       tester,
       adapter,
-      AssistantBookmarks(
+      AssistantBookmarksScreen(
         onOpen: (v) {
           opened = v;
           return Completer<void>().future;

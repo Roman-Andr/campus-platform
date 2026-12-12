@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -14,6 +14,7 @@ from sqlalchemy import func, select, update
 from campus.core import clock
 from campus.modules.ai import gateway
 from campus.modules.ai.models import AssistantBookmark, AssistantTurn
+from campus.modules.files import ASSISTANT_PHOTO, File
 from tests.test_ai_gateway import ready
 from tests.test_assistant import URL, configure, headers_for, send
 from tests.test_identity import Auth
@@ -52,14 +53,14 @@ async def _save(
     )
     assert response.status_code == 200, response.text
     assert response.headers["cache-control"] == "private, no-store"
-    return response.json()
+    return cast("dict[str, Any]", response.json())
 
 
 async def _list(auth: Auth, headers: dict[str, str]) -> list[dict[str, Any]]:
     response = await auth.client.get(BOOKMARKS, headers=headers)
     assert response.status_code == 200, response.text
     assert response.headers["cache-control"] == "private, no-store"
-    return response.json()["items"]
+    return cast("list[dict[str, Any]]", response.json()["items"])
 
 
 async def test_bookmarks_are_global_owner_only_pointers_and_rename_without_duplicates(
@@ -89,7 +90,7 @@ async def test_bookmarks_are_global_owner_only_pointers_and_rename_without_dupli
         _save(auth, headers, turn_id, "answer"),
         _save(auth, headers, turn_id, "answer"),
     )
-    assert copies == [answer, answer]
+    assert list(copies) == [answer, answer]
     renamed = await _save(auth, headers, turn_id, "answer", "Renamed")
     assert renamed["id"] == answer["id"]
     assert renamed["label"] == "Renamed"
@@ -168,7 +169,22 @@ async def test_expired_deleted_and_nonretained_messages_are_not_bookmarkable(
         -1
     ]
     expired_turn = original["exchange"]["id"]
-    await _save(auth, headers, expired_turn, "prompt")
+    default_bookmark = await _save(auth, headers, expired_turn, "prompt")
+    for scope, target in (
+        (conversation_id, expired_turn),
+        (default_bookmark["conversation_id"], threaded_turn),
+    ):
+        wrong_thread = await auth.client.get(
+            URL, params={"conversation_id": scope, "anchor": target}, headers=headers
+        )
+        assert wrong_thread.status_code == 404
+    source = await auth.client.get(
+        URL,
+        params={"conversation_id": conversation_id, "anchor": threaded_turn},
+        headers=headers,
+    )
+    assert source.status_code == 200
+    assert source.json()["items"][0]["id"] == threaded_turn
     async with auth.app.state.session_factory.begin() as session:
         await session.execute(
             update(AssistantTurn)
@@ -220,17 +236,96 @@ async def test_only_the_prompt_of_a_photo_only_turn_can_be_bookmarked(
         "exchange"
     ]
     turn_id = turn["id"]
-    # Build the retained photo-only state without uploading media or calling a provider.
     await _save(auth, headers, turn_id, "answer")
     async with auth.app.state.session_factory.begin() as session:
         record = await session.get(AssistantTurn, UUID(turn_id))
         assert record is not None
-        record.prompt = ""
-        record.answer = ""
+        record.answer = "  \t "
     assert await _list(auth, headers) == []
     no_reply = await auth.client.put(
         f"{BOOKMARKS}/{turn_id}/answer", json={}, headers=headers_for(headers)
     )
     assert no_reply.status_code == 404
+    photo_id = uuid4()
+    async with auth.app.state.session_factory.begin() as session:
+        record = await session.get(AssistantTurn, UUID(turn_id))
+        assert record is not None
+        record.prompt = ""
+        record.photo_ids = [photo_id]
+    no_photo = await auth.client.put(
+        f"{BOOKMARKS}/{turn_id}/prompt", json={}, headers=headers_for(headers)
+    )
+    assert no_photo.status_code == 404
+    async with auth.app.state.session_factory.begin() as session:
+        record = await session.get(AssistantTurn, UUID(turn_id))
+        assert record is not None
+        session.add(
+            File(
+                id=photo_id,
+                owner_id=record.user_id,
+                purpose=ASSISTANT_PHOTO,
+                key=f"synthetic/{uuid4()}",
+                status="ready",
+                upload_expires_at=clock.now(),
+                expires_at=clock.now() + timedelta(hours=1),
+            )
+        )
     await _save(auth, headers, turn_id, "prompt")
     assert [row["part"] for row in await _list(auth, headers)] == ["prompt"]
+    async with auth.app.state.session_factory.begin() as session:
+        photo = await session.get(File, photo_id)
+        assert photo is not None
+        photo.expires_at = clock.now() - timedelta(seconds=1)
+    assert await _list(auth, headers) == []
+
+
+async def test_bookmarks_page_tied_times_and_owner_cursor(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = await _setup(auth, monkeypatch)
+    _, other = await ready(auth, email="bookmarks-page-peer@university.example")
+    rows = []
+    for number in range(3):
+        turn = (await send(auth, f"Pagination fixture {number}", headers_for(headers)))[
+            -1
+        ]["exchange"]
+        rows.append(await _save(auth, headers, turn["id"], "prompt"))
+        if number:
+            rows.append(await _save(auth, headers, turn["id"], "answer"))
+    peer_turn = (await send(auth, "Peer bookmark", headers_for(other)))[-1]["exchange"]
+    peer = await _save(auth, other, peer_turn["id"], "prompt")
+    tied_ids = sorted((UUID(row["id"]) for row in rows[1:]), reverse=True)
+    instant = clock.now()
+    async with auth.app.state.session_factory.begin() as session:
+        await session.execute(
+            update(AssistantBookmark)
+            .where(AssistantBookmark.id.in_(tied_ids))
+            .values(created_at=instant)
+        )
+        await session.execute(
+            update(AssistantBookmark)
+            .where(AssistantBookmark.id == UUID(rows[0]["id"]))
+            .values(created_at=instant - timedelta(seconds=1))
+        )
+    seen: list[str] = []
+    cursor: str | None = None
+    for expected_size in (2, 2, 1):
+        params: dict[str, str | int] = {"size": 2}
+        if cursor is not None:
+            params["cursor"] = cursor
+        response = await auth.client.get(BOOKMARKS, headers=headers, params=params)
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "private, no-store"
+        page = response.json()
+        assert len(page["items"]) == expected_size
+        seen += [item["id"] for item in page["items"]]
+        cursor = page["next_page"]
+        if len(seen) == 2:
+            assert cursor
+            foreign = await auth.client.get(
+                BOOKMARKS, headers=other, params={"cursor": cursor, "size": 2}
+            )
+            assert foreign.status_code == 400
+    assert cursor is None
+    assert seen == [*(str(item) for item in tied_ids), rows[0]["id"]]
+    assert await _list(auth, other) == [peer]

@@ -73,13 +73,13 @@ from campus.modules.ai.attachments import (
     request_upload,
     retain_photos,
 )
+from campus.modules.ai.bookmarks import router as bookmarks_router
 from campus.modules.ai.context import (
     AssistantContextKind,
     AssistantContextPreview,
     AssistantContextRef,
     read_assistant_context,
 )
-from campus.modules.ai.bookmarks import router as bookmarks_router
 from campus.modules.ai.conversations import (
     clear_conversation,
     conversation_turns,

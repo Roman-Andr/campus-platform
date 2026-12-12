@@ -7,8 +7,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import Select, delete, or_, select
+from sqlalchemy import ColumnElement, Select, and_, delete, or_, select
+from sqlalchemy.dialects.postgresql import array
 
+from campus.core import clock
 from campus.core.config import Settings
 from campus.core.web import (
     ApiRoute,
@@ -22,6 +24,7 @@ from campus.core.web import (
     paginate,
 )
 from campus.core.web.problems import NOT_FOUND, VALIDATION_FAILED
+from campus.modules.ai.attachments import owned_photos
 from campus.modules.ai.conversations import lock_assistant_owner, require_active_owner
 from campus.modules.ai.models import (
     AssistantBookmark,
@@ -66,7 +69,7 @@ class AssistantBookmarkOutput(BaseModel):
     created_at: Instant
 
 
-def _retained_turns(user_id: UUID, settings: Settings) -> Select[tuple[AssistantTurn]]:
+def _retained_turns(user_id: UUID, settings: Settings) -> Select[AssistantTurn]:
     # Temporary exchanges are not AssistantTurn rows. The conversation join
     # also rejects tombstones before a caller can observe any pointer.
     return (
@@ -84,6 +87,26 @@ def _retained_turns(user_id: UUID, settings: Settings) -> Select[tuple[Assistant
     )
 
 
+def _visible_parts(user_id: UUID) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+    from campus.modules.files import File  # noqa: PLC0415
+
+    text = AssistantTurn.prompt.regexp_match(r"[^[:space:]]")
+    photo = (
+        owned_photos(user_id)
+        .with_only_columns(File.id)
+        .where(
+            File.status == "ready",
+            File.expires_at > clock.now(),
+            AssistantTurn.photo_ids.contains(array([File.id])),
+        )
+        .correlate(AssistantTurn)
+        .exists()
+    )
+    return or_(text, photo), and_(
+        text, AssistantTurn.answer.regexp_match(r"[^[:space:]]")
+    )
+
+
 @router.get(BOOKMARKS)
 async def list_assistant_bookmarks(
     request: Request,
@@ -96,11 +119,12 @@ async def list_assistant_bookmarks(
     response.headers["Cache-Control"] = PRIVATE
     user_id = principal.user_id
     settings: Settings = request.app.state.settings
+    prompt, answer = _visible_parts(user_id)
     retained = _retained_turns(user_id, settings).where(
         AssistantTurn.id == AssistantBookmark.turn_id,
         or_(
-            AssistantBookmark.part == AssistantBookmarkPart.PROMPT,
-            AssistantTurn.prompt != "",
+            and_(AssistantBookmark.part == AssistantBookmarkPart.PROMPT, prompt),
+            and_(AssistantBookmark.part == AssistantBookmarkPart.ANSWER, answer),
         ),
     )
     bookmarks = (
@@ -137,12 +161,16 @@ async def save_assistant_bookmark(  # noqa: PLR0913, PLR0917 - route context, po
 
     await lock_assistant_owner(session, user_id)
     await require_active_owner(session, user_id)
+    prompt, answer = _visible_parts(user_id)
     turn = await session.scalar(
         _retained_turns(user_id, settings)
-        .where(AssistantTurn.id == turn_id)
+        .where(
+            AssistantTurn.id == turn_id,
+            prompt if part is AssistantBookmarkPart.PROMPT else answer,
+        )
         .with_for_update(of=AssistantTurn)
     )
-    if turn is None or (part is AssistantBookmarkPart.ANSWER and not turn.prompt):
+    if turn is None:
         raise ProblemError(NOT_FOUND)
 
     row = await session.scalar(

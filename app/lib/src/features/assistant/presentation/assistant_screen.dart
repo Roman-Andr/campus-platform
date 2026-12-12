@@ -44,7 +44,12 @@ import 'assistant_read_aloud.dart';
 typedef AssistantHistoryOrigin = ({String turnId, AssistantMessagePart part});
 
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({this.conversationId, this.initialContext, this.initialOrigin, super.key});
+  const AssistantScreen({
+    this.conversationId,
+    this.initialContext,
+    this.initialOrigin,
+    super.key,
+  });
 
   final String? conversationId;
   final AssistantHistoryOrigin? initialOrigin;
@@ -1322,7 +1327,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 online && !_busy,
                               ),
                         promptBookmark:
-                            exchange.prompt.isEmpty &&
+                            exchange.prompt.trim().isEmpty &&
                                 (exchange.photoIds?.isEmpty ?? true)
                             ? null
                             : AssistantBookmarkButton(
@@ -1330,7 +1335,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 part: AssistantBookmarkPart.prompt,
                                 enabled: online && !_busy,
                               ),
-                        answerBookmark: exchange.prompt.isEmpty
+                        answerBookmark:
+                            exchange.prompt.trim().isEmpty ||
+                                exchange.answer.trim().isEmpty
                             ? null
                             : AssistantBookmarkButton(
                                 turnId: exchange.id,
