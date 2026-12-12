@@ -13,13 +13,17 @@ from PIL import Image
 from pydantic import SecretStr
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
 from campus.core.jobs import JobInfo
 from campus.core.storage import Storage
+from campus.modules.ai import assistant as assistant_routes
 from campus.modules.ai import gateway
 from campus.modules.files import ASSISTANT_PHOTO, File
 from campus.modules.files.service import expire_photo, process_photo
+from campus.modules.identity import User
 from tests.test_ai_gateway import AI_CONSENT, CROSS_BORDER, consent, login
 from tests.test_assistant import URL, configure, headers_for
 from tests.test_identity import Auth
@@ -260,3 +264,172 @@ async def test_upload_staging_budget_is_isolated_and_atomic(
     assert (
         await auth.client.post(UPLOAD, headers=headers_for(owner.headers))
     ).status_code == 201
+
+
+async def test_conversation_cleanup_preserves_photo_claims_in_other_pending_turns(
+    owner: Account, store: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = owner.auth
+    storage_config(auth)
+    await consent(auth, owner.headers, CROSS_BORDER)
+    await consent(auth, owner.headers, AI_CONSENT)
+    initial = await upload(owner)
+    unique = await upload(owner)
+    await photo_message(auth, headers_for(owner.headers), [initial, unique])
+    new = await auth.client.post(
+        "/api/v1/me/assistant/conversations", headers=headers_for(owner.headers)
+    )
+    assert new.status_code == 201, new.text
+    other = new.json()["id"]
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def stream(_: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+        started.set()
+        await release.wait()
+        yield "Saved response."
+
+    monkeypatch.setattr(
+        gateway, "infer_model", lambda _: FunctionModel(stream_function=stream)
+    )
+    pending = asyncio.create_task(
+        auth.client.post(
+            URL,
+            params={"conversation_id": other},
+            headers=headers_for(owner.headers),
+            json={"text": "Read the caption", "photo_ids": [initial]},
+        )
+    )
+    try:
+        await asyncio.wait_for(started.wait(), timeout=90)
+        response = await auth.client.delete(URL, headers=headers_for(owner.headers))
+        assert response.status_code == 204, response.text
+        for file_id in (initial, unique):
+            assert (
+                await auth.client.get(f"{PHOTOS}/{file_id}", headers=owner.headers)
+            ).status_code == 404
+        for file_id, status in [(initial, "ready"), (unique, "rejected")]:
+            file = await auth.db.get(File, UUID(file_id), populate_existing=True)
+            assert file is not None
+            assert file.status == status
+    finally:
+        release.set()
+        result = await asyncio.wait_for(pending, timeout=90)
+    assert result.status_code == 200
+    assert "event: done" in result.text
+    assert (
+        await auth.client.get(f"{PHOTOS}/{initial}", headers=owner.headers)
+    ).status_code == 200
+
+    deleted = await auth.client.delete(
+        f"/api/v1/me/assistant/conversations/{other}",
+        headers=headers_for(owner.headers),
+    )
+    assert deleted.status_code == 204, deleted.text
+    assert (
+        await auth.client.get(f"{PHOTOS}/{initial}", headers=owner.headers)
+    ).status_code == 404
+    assert not store  # Storage retirement is deferred until the signed upload expires.
+
+
+async def test_deleting_conversation_stops_late_photo_reply_and_retires_file(
+    owner: Account, store: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = owner.auth
+    storage_config(auth)
+    await consent(auth, owner.headers, CROSS_BORDER)
+    await consent(auth, owner.headers, AI_CONSENT)
+    photo_id = await upload(owner)
+    new = await auth.client.post(
+        "/api/v1/me/assistant/conversations", headers=headers_for(owner.headers)
+    )
+    assert new.status_code == 201, new.text
+    conversation = new.json()["id"]
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def stream(_: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+        started.set()
+        await release.wait()
+        yield "This answer must not resurrect the deleted conversation."
+
+    monkeypatch.setattr(
+        gateway, "infer_model", lambda _: FunctionModel(stream_function=stream)
+    )
+    pending = asyncio.create_task(
+        auth.client.post(
+            URL,
+            params={"conversation_id": conversation},
+            headers=headers_for(owner.headers),
+            json={"text": "Read the caption", "photo_ids": [photo_id]},
+        )
+    )
+    try:
+        await asyncio.wait_for(started.wait(), timeout=90)
+        deleted = await auth.client.delete(
+            f"/api/v1/me/assistant/conversations/{conversation}",
+            headers=headers_for(owner.headers),
+        )
+        assert deleted.status_code == 204, deleted.text
+    finally:
+        release.set()
+        result = await asyncio.wait_for(pending, timeout=90)
+    assert result.status_code == 200
+    assert "event: error" in result.text
+    assert "assistant-cleared" in result.text
+    assert "event: done" not in result.text
+    assert (
+        await auth.client.get(f"{PHOTOS}/{photo_id}", headers=owner.headers)
+    ).status_code == 404
+    file = await auth.db.get(File, UUID(photo_id), populate_existing=True)
+    assert file is not None
+    assert file.status == "rejected"
+    assert not store
+
+
+async def test_authenticated_upload_waiting_at_owner_lock_cannot_outlive_erasure(
+    owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    auth = owner.auth
+    storage_config(auth)
+    original_lock = assistant_routes.lock_assistant_owner
+    reached: asyncio.Future[UUID] = asyncio.get_running_loop().create_future()
+    resume = asyncio.Event()
+
+    async def pause_after_authorization(session: AsyncSession, user_id: UUID) -> None:
+        reached.set_result(user_id)
+        await resume.wait()
+        await original_lock(session, user_id)
+
+    monkeypatch.setattr(
+        assistant_routes, "lock_assistant_owner", pause_after_authorization
+    )
+    monkeypatch.setattr(
+        Storage,
+        "upload",
+        lambda *_: pytest.fail("An erased owner must not sign a form"),
+    )
+    request = asyncio.create_task(
+        auth.client.post(UPLOAD, headers=headers_for(owner.headers))
+    )
+    try:
+        user_id = await asyncio.wait_for(reached, timeout=10)
+        async with auth.app.state.session_factory.begin() as session:
+            await original_lock(session, user_id)
+            await session.execute(
+                update(User).where(User.id == user_id).values(anonymized_at=clock.now())
+            )
+            resume.set()
+        assert (await asyncio.wait_for(request, timeout=10)).status_code == 404
+        async with auth.app.state.session_factory.begin() as session:
+            assert (
+                await session.scalar(
+                    select(File.id).where(
+                        File.owner_id == user_id, File.purpose == ASSISTANT_PHOTO
+                    )
+                )
+                is None
+            )
+    finally:
+        resume.set()
+        if not request.done():
+            request.cancel()
+            await asyncio.gather(request, return_exceptions=True)

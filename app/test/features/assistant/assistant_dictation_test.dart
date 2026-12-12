@@ -27,6 +27,7 @@ class _AssistantApi implements AssistantApi {
   Future<AssistantHistory> history(
     CancelToken cancel, {
     String? cursor,
+    String? conversationId,
   }) async => AssistantHistory.fromJson({
     'items': <Object?>[],
     'next_page': null,
@@ -35,22 +36,32 @@ class _AssistantApi implements AssistantApi {
   });
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+    String? conversationId,
+  }) {
     prompts.add(text);
     return const Stream.empty();
   }
 
   @override
-  Future<void> clear(String key, CancelToken cancel) =>
-      throw UnimplementedError();
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 
   @override
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) => throw UnimplementedError();
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 }
 
 Future<void> _mount(

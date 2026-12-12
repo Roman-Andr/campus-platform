@@ -437,6 +437,9 @@ msgstr ""
 msgid "DNS labels can contain at most 63 characters."
 msgstr ""
 
+msgid "Delete an existing conversation before starting a new one."
+msgstr ""
+
 msgid "Deleted user"
 msgstr ""
 
@@ -1999,6 +2002,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
+msgstr ""
+
+msgid "You have reached the assistant conversation limit."
 msgstr ""
 
 msgid "You have reached the saved search limit."

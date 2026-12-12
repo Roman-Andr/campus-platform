@@ -6,10 +6,19 @@ import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import 'models/assistant_action_card.dart' as models show AssistantActionCard;
+import 'models/assistant_conversation_output.dart'
+    as models
+    show AssistantConversationOutput;
+import 'models/assistant_conversation_title.dart'
+    as models
+    show AssistantConversationTitle;
 import 'models/assistant_history.dart' as models show AssistantHistory;
 import 'models/assistant_input.dart' as models show AssistantInput;
 import 'models/assistant_photo_output.dart' as models show AssistantPhotoOutput;
 import 'models/assistant_photo_upload.dart' as models show AssistantPhotoUpload;
+import 'models/page_assistant_conversation_output.dart'
+    as models
+    show PageAssistantConversationOutput;
 
 class AssistantClient {
   AssistantClient(this._transport);
@@ -74,6 +83,159 @@ class AssistantClient {
     });
   }
 
+  /// List Assistant Conversations
+  ///
+  /// List private conversations, optionally searching titles and retained turns.
+  Future<models.PageAssistantConversationOutput> listAssistantConversations({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? q,
+
+    /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
+    int? size,
+
+    /// `next_page` of the previous page.
+    String? cursor,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/conversations",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (q != null) "q": q,
+        if (size != null) "size": size,
+        if (cursor != null) "cursor": cursor,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PageAssistantConversationOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Create Assistant Conversation
+  ///
+  /// Create an empty private conversation; the same request key reuses it.
+  Future<models.AssistantConversationOutput> createAssistantConversation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/conversations",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AssistantConversationOutput.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Rename Assistant Conversation
+  ///
+  /// Rename one of your private conversations.
+  Future<void> renameAssistantConversation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String conversationId,
+    required models.AssistantConversationTitle body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(conversationId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/assistant/conversations/" +
+          Uri.encodeComponent(conversationId) +
+          "/title",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Delete Assistant Conversation
+  ///
+  /// Delete a conversation, or reset the original default conversation.
+  Future<void> deleteAssistantConversation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(conversationId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/assistant/conversations/" +
+          Uri.encodeComponent(conversationId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// List Assistant Messages
   Future<models.AssistantHistory> listAssistantMessages({
     Map<String, Object?> extra = const {
@@ -86,6 +248,7 @@ class AssistantClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    String? conversationId,
 
     /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
     int? size,
@@ -104,6 +267,7 @@ class AssistantClient {
       "/api/v1/me/assistant/messages",
       options: _options,
       queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
         if (size != null) "size": size,
         if (cursor != null) "cursor": cursor,
       },
@@ -133,6 +297,7 @@ class AssistantClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    String? conversationId,
     required models.AssistantInput body,
   }) {
     final _cancelToken = CancelToken();
@@ -157,6 +322,9 @@ class AssistantClient {
       final response = await _transport.request<dynamic>(
         "/api/v1/me/assistant/messages",
         options: _options,
+        queryParameters: <String, Object?>{
+          if (conversationId != null) "conversation_id": conversationId,
+        },
         data: convert.jsonEncode(body),
         cancelToken: _cancelToken,
       );
@@ -176,6 +344,7 @@ class AssistantClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    String? conversationId,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "DELETE",
@@ -187,6 +356,9 @@ class AssistantClient {
     await _transport.request<dynamic>(
       "/api/v1/me/assistant/messages",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
       cancelToken: cancelToken,
     );
   }
@@ -274,6 +446,7 @@ class AssistantClient {
     CancelToken? cancelToken,
     Options? options,
     required String actionId,
+    String? conversationId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
       throw ArgumentError('Invalid path segment.');
@@ -290,6 +463,9 @@ class AssistantClient {
           Uri.encodeComponent(actionId) +
           "/confirm",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
       cancelToken: cancelToken,
     );
     return models.AssistantActionCard.fromJson(
@@ -312,6 +488,7 @@ class AssistantClient {
     CancelToken? cancelToken,
     Options? options,
     required String actionId,
+    String? conversationId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
       throw ArgumentError('Invalid path segment.');
@@ -328,6 +505,9 @@ class AssistantClient {
           Uri.encodeComponent(actionId) +
           "/reject",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
       cancelToken: cancelToken,
     );
     return models.AssistantActionCard.fromJson(
@@ -350,6 +530,7 @@ class AssistantClient {
     CancelToken? cancelToken,
     Options? options,
     required String actionId,
+    String? conversationId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(actionId))) {
       throw ArgumentError('Invalid path segment.');
@@ -366,6 +547,9 @@ class AssistantClient {
           Uri.encodeComponent(actionId) +
           "/send-draft",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
       cancelToken: cancelToken,
     );
     return models.AssistantActionCard.fromJson(

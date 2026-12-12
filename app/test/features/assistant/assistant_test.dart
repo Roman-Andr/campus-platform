@@ -379,6 +379,7 @@ class _AssistantFixture implements AssistantApi {
   Future<AssistantHistory> history(
     CancelToken cancel, {
     String? cursor,
+    String? conversationId,
   }) async => AssistantHistory.fromJson({
     ..._history,
     if (initial case final exchange?) 'items': [exchange.toJson()],
@@ -389,8 +390,9 @@ class _AssistantFixture implements AssistantApi {
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) async {
+    CancelToken cancel, {
+    String? conversationId,
+  }) async {
     decisions.add(decision);
     return AssistantActionCard.fromJson({
       ...card.toJson(),
@@ -404,6 +406,7 @@ class _AssistantFixture implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
   }) {
     prompts.add(text);
     sentPhotoIds.add(photoIds);
@@ -411,5 +414,9 @@ class _AssistantFixture implements AssistantApi {
   }
 
   @override
-  Future<void> clear(String key, CancelToken cancel) async => cleared = true;
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) async => cleared = true;
 }
