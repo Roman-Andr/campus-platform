@@ -8,9 +8,10 @@ from typing import Any, Literal
 from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
-from fastapi import Request
+from fastapi import Request, status
 from httpx2 import ASGITransport, AsyncClient
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import Receive, Scope, Send
@@ -32,14 +33,43 @@ from campus.core.web.routing import (
     MemberActionDispatch,
     check_account_gates,
 )
+from campus.modules.ai.gallery import (
+    EDIT_GALLERY,
+    GALLERY_CHANGED,
+    GALLERY_UNAVAILABLE,
+    AssistantGalleryPreview,
+    GalleryProposal,
+    current_gallery,
+)
+from campus.modules.ai.listing_edit import (
+    EDIT_LISTING,
+    EDIT_STALE,
+    AssistantListingEditPreview,
+    ListingEditProposal,
+    editable_listing,
+)
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.privacy import Pseudonyms
+from campus.modules.ai.publishing import (
+    PUBLICATION_CONSEQUENCE,
+    PUBLICATION_LABELS,
+    PUBLICATION_PATHS,
+    PUBLISH_HELP,
+    AssistantListingPreview,
+    city_timezone,
+    legacy_preview,
+    publication_body,
+    publication_preview,
+    supported_fields,
+)
 from campus.modules.ai.read_tools import _FORWARDED_HEADERS, _inline
 
 DRAFT = "draft_message"
 CLARIFY = "clarify_action"
 BOOK_RESOURCE = "book_resource_slot"
+CANCEL_RESOURCE = "cancel_resource_booking"
 ACTION_LABELS = {
+    **PUBLICATION_LABELS,
     "reserve_giveaway": N_("Book this item"),
     "signup_event": N_("Sign up for this event"),
     "join_listing_waitlist": N_("Join the waitlist"),
@@ -47,9 +77,13 @@ ACTION_LABELS = {
     "join_listing_purchase": N_("Join this group purchase"),
     "cancel_my_listing_interaction": N_("Cancel my participation"),
     BOOK_RESOURCE: N_("Book this resource"),
+    CANCEL_RESOURCE: N_("Cancel this resource booking"),
+    EDIT_GALLERY: N_("Edit my listing photos"),
     DRAFT: N_("Send this message"),
+    EDIT_LISTING: N_("Edit my listing"),
 }
 CONSEQUENCES = {
+    **dict.fromkeys(PUBLICATION_LABELS, PUBLICATION_CONSEQUENCE),
     "reserve_giveaway": N_("The item is held for you and the owner is notified."),
     "signup_event": N_(
         "A place is taken, or you join the queue if you chose that option."
@@ -65,7 +99,10 @@ CONSEQUENCES = {
         "Your participation is cancelled. The other party may be notified."
     ),
     BOOK_RESOURCE: N_("The selected slots are reserved for you."),
+    CANCEL_RESOURCE: N_("All slots in this booking will be released."),
+    EDIT_GALLERY: N_("Choose photos yourself, then confirm the displayed gallery."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
+    EDIT_LISTING: N_("Only the title and description shown here can change."),
 }
 CHANGED = ProblemType(
     "assistant-action-changed",
@@ -140,6 +177,12 @@ class AssistantActionParameters(BaseModel):
     food_expires_at: Instant | None = None
     timezone: str | None = None
     interaction_id: UUID | None = None
+    gallery: AssistantGalleryPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    listing_edit: AssistantListingEditPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class AssistantActionCard(BaseModel):
@@ -154,6 +197,9 @@ class AssistantActionCard(BaseModel):
     expires_at: Instant
     chat_id: UUID | None = None
     failure_text: str | None = None
+    listing_preview: AssistantListingPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
@@ -161,6 +207,15 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
     state = ActionState(row.state)
     if state == ActionState.PROPOSED and row.expires_at <= clock.now():
         state = ActionState.EXPIRED
+    preview_data = row.parameters.get("listing_preview")
+    preview = (
+        AssistantListingPreview.model_validate(preview_data)
+        if preview_data is not None
+        else None
+    )
+    parameters = AssistantActionParameters.model_validate(row.parameters)
+    if preview is not None:
+        parameters.text = legacy_preview(preview, locale)
     return AssistantActionCard(
         id=row.id,
         operation=row.operation,
@@ -168,10 +223,11 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
         consequence=translate(CONSEQUENCES[row.operation], locale),
         target_id=row.target_id,
         target_label=row.target_label,
-        parameters=AssistantActionParameters.model_validate(row.parameters),
+        parameters=parameters,
         state=state,
         expires_at=row.expires_at,
         chat_id=row.chat_id,
+        listing_preview=preview,
         failure_text=(row.failure.get("detail") or row.failure["title"])
         if row.failure
         else None,
@@ -199,7 +255,15 @@ async def actions_by_turn(
             and row.target_version is not None
             and row.target_version != versions.get(row.target_id)
         ):
-            stale = as_domain_error(request, ProblemError(CHANGED)).problem
+            stale = as_domain_error(
+                request,
+                ProblemError(
+                    {
+                        EDIT_GALLERY: GALLERY_CHANGED,
+                        EDIT_LISTING: EDIT_STALE,
+                    }.get(row.operation, CHANGED)
+                ),
+            ).problem
             card = card.model_copy(
                 update={"state": ActionState.EXPIRED, "failure_text": stale.detail}
             )
@@ -298,28 +362,101 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
         "create_chat",
         "send_message",
         "get_listing",
+        "set_listing_photos",
+        "edit_listing",
         "get_booking_resource",
         "get_public_profile",
-    } - {DRAFT}
+    } - {DRAFT, EDIT_GALLERY, EDIT_LISTING}
     operations = {
         data["operationId"]: _operation(method, path, data, document)
         for path, entry in document["paths"].items()
         for method, data in entry.items()
-        if method in {"get", "post"} and data.get("operationId") in needed
+        if method in {"get", "post", "put", "patch"}
+        and data.get("operationId") in needed
+        and (method != "put" or data["operationId"] == "set_listing_photos")
+        and (method != "patch" or data["operationId"] == "edit_listing")
     }
     if operations.keys() != needed:
         raise RuntimeError("Assistant domain operations are missing from OpenAPI")
+    gallery = operations["set_listing_photos"]
+    if (
+        gallery.method != "put"
+        or gallery.path != "/api/v1/listings/{listing_id}/photos"
+    ):
+        raise RuntimeError("Invalid assistant gallery domain operation")
     return operations
+
+
+def _publication_category(schema: dict[str, Any]) -> dict[str, Any]:
+    uuid_type = {"type": "string", "format": "uuid"}
+    match schema:
+        case {"anyOf": [first, second], **metadata} if metadata.keys() <= {"title"}:
+            for candidate, nullable in ((first, second), (second, first)):
+                if candidate == uuid_type and nullable == {"type": "null"}:
+                    return uuid_type
+        case {
+            "type": ["string", "null"] | ["null", "string"],
+            "format": "uuid",
+            **metadata,
+        } if metadata.keys() <= {"title"}:
+            return uuid_type
+    raise RuntimeError("Invalid assistant publication category schema")
+
+
+def _publication_operation(name: str, op: Operation) -> Operation:
+    if op.path != PUBLICATION_PATHS[name]:
+        raise RuntimeError(f"Invalid assistant publication operation: {name}")
+    properties = {
+        key: value
+        for key, value in op.schema["properties"].items()
+        if key in supported_fields(name)
+    }
+    # Domain schema allows null for regular editor drafts; confirmed
+    # publications require an actual category.
+    properties["category_id"] = _publication_category(properties["category_id"])
+    required = [*op.schema["required"], "category_id"]
+    description = (
+        "Propose a new listing on the user's behalf, only when explicitly "
+        "asked to publish or create one. Never invent the user's location, "
+        "conditions or deadline. Use categories to get the correct category "
+        "ID. Omit visibility and audience unless requested; the preview "
+        "shows the effective scope and audience before publication. "
+        + (
+            "This publishes a help request. Supply the required relevance "
+            "deadline as actual_until with offset or until as relative wall "
+            "time in the user's campus. Ask only for missing details."
+            if name == PUBLISH_HELP
+            else "This publishes an item offered for free."
+        )
+    )
+    if name == PUBLISH_HELP:
+        properties["until"] = RelativeTime.model_json_schema()
+        required.remove("actual_until")
+    return Operation(
+        op.method,
+        op.path,
+        description,
+        {**op.schema, "properties": properties, "required": required},
+    )
 
 
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {DRAFT}:
+    for name in ACTION_LABELS.keys() - {DRAFT, EDIT_GALLERY, EDIT_LISTING}:
         op = operations[name]
-        prefix = "/api/v1/resources/" if name == BOOK_RESOURCE else "/api/v1/listings/"
-        if op.method != "post" or not op.path.startswith(prefix):
+        if name == CANCEL_RESOURCE:
+            valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
+        else:
+            prefix = (
+                "/api/v1/resources/" if name == BOOK_RESOURCE else "/api/v1/listings/"
+            )
+            valid_path = op.path.startswith(prefix)
+        if op.method != "post" or not valid_path:
             raise RuntimeError(f"Invalid assistant action: {name}")
+        if name in PUBLICATION_PATHS:
+            catalog[name] = _publication_operation(name, op)
+            continue
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
         description = op.description
@@ -378,6 +515,13 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
                 "description": "Relative day and wall time in the resource's zone.",
             }
             required.remove("starts_at")
+        if name == CANCEL_RESOURCE:
+            description = (
+                "Propose cancelling one of the user's upcoming room or equipment "
+                "bookings. Use the booking ID from my_resource_bookings, not the "
+                "resource ID. If multiple bookings match, ask which one before "
+                "proposing. The proposal is not a cancellation."
+            )
         catalog[name] = Operation(
             op.method,
             op.path,
@@ -402,6 +546,22 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             "required": ["recipient_id", "text"],
             "additionalProperties": False,
         },
+    )
+    catalog[EDIT_GALLERY] = Operation(
+        "",
+        "",
+        "Open the user's own listing gallery for manual photo selection. "
+        "Pass only the exact listing ID. The user selects thumbnails and reviews "
+        "the new order. Do not resolve visual descriptions or choose photos.",
+        GalleryProposal.model_json_schema(),
+    )
+    catalog[EDIT_LISTING] = Operation(
+        "",
+        "",
+        "Propose changing the title and/or description of the user's own listing. "
+        "Use its ID and the complete replacement text for each requested field. "
+        "Omit unchanged fields. This only creates a before/after preview.",
+        ListingEditProposal.model_json_schema(),
     )
     catalog[CLARIFY] = Operation(
         "",
@@ -490,6 +650,8 @@ class MemberDomain:
                 if (value := response.headers.get("Retry-After"))
                 else None,
             )
+        if response.status_code == status.HTTP_204_NO_CONTENT:
+            return {}
         result: dict[str, Any] = response.json()
         return result
 
@@ -500,7 +662,17 @@ class MemberDomain:
             session, key, "get_listing", {"listing_id": str(listing_id)}
         )
 
+    async def cancel_resource(
+        self, session: AsyncSession, key: UUID, booking_id: UUID
+    ) -> dict[str, Any]:
+        return await self.call(
+            session, key, CANCEL_RESOURCE, {"booking_id": str(booking_id)}
+        )
+
     async def execute(self, session: AsyncSession, action: AssistantAction) -> None:
+        if action.operation in PUBLICATION_PATHS:
+            await self._publish(session, action)
+            return
         if action.operation == DRAFT:
             chat = await self.call(
                 session,
@@ -530,7 +702,37 @@ class MemberDomain:
             )
             return
 
+        if action.operation == CANCEL_RESOURCE:
+            await self.cancel_resource(session, action.id, action.target_id)
+            return
+
         path = {"listing_id": str(action.target_id)}
+        if action.operation == EDIT_GALLERY:
+            preview = AssistantGalleryPreview.model_validate(
+                action.parameters["gallery"]
+            )
+            if preview.after is None:
+                raise ProblemError(GALLERY_CHANGED)
+            await self.call(
+                session,
+                action.id,
+                "set_listing_photos",
+                path,
+                {"file_ids": [str(photo) for photo in preview.after]},
+            )
+            return
+        if action.operation == EDIT_LISTING:
+            edit_preview = AssistantListingEditPreview.model_validate(
+                action.parameters["listing_edit"]
+            )
+            await self.call(
+                session,
+                action.id,
+                "edit_listing",
+                path,
+                {**edit_preview.after.model_dump(), "version": action.target_version},
+            )
+            return
         body = dict(action.parameters)
         body.pop("starts_at", None)
         body.pop("food_expires_at", None)
@@ -546,6 +748,26 @@ class MemberDomain:
             and (result["result"] != "queued" or not body["join_queue"])
         ):
             raise as_domain_error(self.request, ProblemError(EVENT_FULL))
+
+    async def _publish(self, session: AsyncSession, action: AssistantAction) -> None:
+        body = action.parameters["publication_body"]
+        result = await self.call(session, action.id, action.operation, {}, body)
+        locale = action.parameters.get("preview_locale") or request_locale(self.request)
+        preview = await publication_preview(session, result, locale)
+        if (saved := action.parameters.get("listing_preview")) is not None:
+            previous = AssistantListingPreview.model_validate(saved)
+            if previous != preview:
+                raise as_domain_error(self.request, ProblemError(CHANGED))
+            action.target_id = UUID(result["id"])
+            return
+        # Initial execution runs in the rolled-back domain precheck. Persist
+        # only the immutable user preview, never the rolled-back listing ID.
+        if result["is_food"] and preview.deadline is not None:
+            body["food_expires_at"] = preview.deadline.isoformat()
+        action.parameters["listing_preview"] = preview.model_dump(mode="json")
+        action.parameters["preview_locale"] = locale
+        if preview.deadline is not None:
+            action.expires_at = min(action.expires_at, preview.deadline)
 
     async def lock_resource(
         self, session: AsyncSession, key: UUID, resource_id: UUID
@@ -652,7 +874,10 @@ class Proposals:
                     action = await self._prepare(
                         session, action_id, name, arguments, aliases
                     )
-                    await self.domain.execute(session, action)
+                    # Cancellation needs the checked booking snapshot for the
+                    # card; _prepare already called the domain endpoint for it.
+                    if name not in {CANCEL_RESOURCE, EDIT_GALLERY}:
+                        await self.domain.execute(session, action)
                     await session.flush()
                 finally:
                     # Domain writes, deadlines, outbox and their locks are
@@ -677,7 +902,11 @@ class Proposals:
         target = resource_id or arguments.get("listing_id")
         path = (
             "/"
-            if exc.problem.status in {403, 404} or target is None
+            if exc.problem.status in {403, 404}
+            else "/my/resource-bookings"
+            if "booking_id" in arguments
+            else "/"
+            if target is None
             else f"/resources/{UUID(target)}"
             if resource_id
             else f"/listings/{UUID(target)}"
@@ -694,6 +923,7 @@ class Proposals:
         aliases: Pseudonyms,
     ) -> AssistantAction:
         expires_at = clock.now() + self.settings.assistant_action_ttl
+        parameters: dict[str, Any]
         if name == DRAFT:
             target_id = UUID(arguments["recipient_id"])
             profile = await self.domain.call(
@@ -708,20 +938,48 @@ class Proposals:
             label = f"{profile['first_name']} {profile['last_name']}"
             parameters = {"text": text}
             version = None
+        elif name in PUBLICATION_PATHS:
+            relative = None
+            if name == PUBLISH_HELP:
+                if ("until" in arguments) == ("actual_until" in arguments):
+                    raise ValueError("Provide exactly one relevance deadline")
+                if "until" in arguments:
+                    zone = await city_timezone(session, self.principal.user_id)
+                    if zone is None:
+                        raise ProblemError(NOT_FOUND)
+                    relative = resolve_time(
+                        RelativeTime.model_validate(arguments["until"]),
+                        zone,
+                        clock.now(),
+                    )
+            body = publication_body(name, arguments, aliases, relative)
+            target_id, label, version = key, body["title"], None
+            parameters = {"publication_body": body}
         elif name == BOOK_RESOURCE:
             target_id = UUID(arguments["resource_id"])
             resource = await self.domain.lock_resource(session, key, target_id)
             label, version = resource["name"], resource["version"]
             parameters = _resource_parameters(arguments, resource["timezone"])
+        elif name == CANCEL_RESOURCE:
+            target_id = UUID(arguments["booking_id"])
+            booking = await self.domain.cancel_resource(session, key, target_id)
+            label, version = booking["resource_name"], None
+            start = datetime.fromisoformat(booking["starts_at"])
+            zone = booking["timezone"]
+            expires_at = min(expires_at, start)
+            parameters = {
+                "starts_at": start.astimezone(ZoneInfo(zone)).isoformat(),
+                "timezone": zone,
+                "slot_count": booking["slot_count"],
+            }
         else:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)
             label, version = listing["title"], listing["version"]
-            parameters = _listing_parameters(self.request, name, arguments, listing)
-            if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
-                parameters["food_expires_at"] = deadline
-                if name == "reserve_giveaway":
-                    expires_at = min(expires_at, datetime.fromisoformat(deadline))
+            parameters = await self._prepare_listing_parameters(
+                session, name, arguments, aliases, listing=listing
+            )
+            expires_at = _listing_action_expiry(name, parameters, expires_at)
         return AssistantAction(
             id=key,
             operation=name,
@@ -732,6 +990,34 @@ class Proposals:
             expires_at=expires_at,
             state=ActionState.PROPOSED,
         )
+
+    async def _prepare_listing_parameters(
+        self,
+        session: AsyncSession,
+        name: str,
+        arguments: dict[str, Any],
+        aliases: Pseudonyms,
+        *,
+        listing: dict[str, Any],
+    ) -> dict[str, Any]:
+        if name == EDIT_GALLERY:
+            photos = await current_gallery(session, listing, self.principal.user_id)
+            if not photos:
+                raise ProblemError(GALLERY_UNAVAILABLE)
+            parameters = {
+                "gallery": AssistantGalleryPreview(before=photos).model_dump(
+                    mode="json"
+                )
+            }
+        elif name == EDIT_LISTING:
+            parameters = _listing_edit_parameters(
+                arguments, listing, self.principal.user_id, aliases
+            )
+        else:
+            parameters = _listing_parameters(self.request, name, arguments, listing)
+        if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
+            parameters["food_expires_at"] = deadline
+        return parameters
 
     async def _clarify(self, arguments: dict[str, Any], aliases: Pseudonyms) -> str:
         self.clarifications += 1
@@ -800,6 +1086,42 @@ def _resource_parameters(arguments: dict[str, Any], zone: str) -> dict[str, Any]
     }
 
 
+def _listing_edit_parameters(
+    arguments: dict[str, Any],
+    listing: dict[str, Any],
+    user_id: UUID,
+    aliases: Pseudonyms,
+) -> dict[str, Any]:
+    edit = ListingEditProposal.model_validate(arguments)
+    before = editable_listing(listing, user_id)
+    changes: dict[str, str] = {}
+    for name in ("title", "description"):
+        if name in edit.model_fields_set:
+            value = getattr(edit, name)
+            if value is None:
+                raise ValueError("Explicit null is not replacement text")
+            value = aliases.restore(value)
+            if "\x00" in value:
+                raise ValueError("NUL in listing text")
+            changes[name] = value
+    after = before.model_copy(update=changes)
+    if before == after:
+        raise ValueError("Nothing to edit")
+    return {
+        "listing_edit": AssistantListingEditPreview(
+            before=before, after=after
+        ).model_dump()
+    }
+
+
+def _listing_action_expiry(
+    name: str, parameters: dict[str, Any], expires_at: datetime
+) -> datetime:
+    if name == "reserve_giveaway" and (deadline := parameters.get("food_expires_at")):
+        return min(expires_at, datetime.fromisoformat(deadline))
+    return expires_at
+
+
 def _listing_parameters(
     request: Request, name: str, arguments: dict[str, Any], listing: dict[str, Any]
 ) -> dict[str, Any]:
@@ -840,9 +1162,15 @@ def _listing_parameters(
 
 
 async def owned_action(
-    session: AsyncSession, action_id: UUID, user_id: UUID
+    session: AsyncSession,
+    action_id: UUID,
+    user_id: UUID,
+    *,
+    conversation_id: UUID | None = None,
 ) -> AssistantAction:
-    row = await session.scalar(
+    # An explicit conversation binds the active UI's card to that thread.
+    # Without it, legacy callers resolve the original owned turn by card UUID.
+    statement = (
         select(AssistantAction)
         .join(AssistantTurn, AssistantTurn.id == AssistantAction.turn_id)
         .where(
@@ -852,6 +1180,9 @@ async def owned_action(
         )
         .with_for_update(of=AssistantAction)
     )
+    if conversation_id is not None:
+        statement = statement.where(AssistantTurn.conversation_id == conversation_id)
+    row = await session.scalar(statement)
     if row is None:
         raise ProblemError(NOT_FOUND)
     return row
@@ -860,6 +1191,18 @@ async def owned_action(
 def expire_action(row: AssistantAction, exc: DomainError) -> None:
     row.transition(ActionState.EXPIRED)
     row.failure = exc.problem.model_dump(mode="json")
+
+
+async def check_gallery_snapshot(
+    session: AsyncSession, row: AssistantAction, owner: UUID, target: dict[str, Any]
+) -> AssistantGalleryPreview:
+    preview = AssistantGalleryPreview.model_validate(row.parameters["gallery"])
+    if (
+        target["version"] != row.target_version
+        or await current_gallery(session, target, owner) != preview.before
+    ):
+        raise ProblemError(GALLERY_CHANGED)
+    return preview
 
 
 async def confirm_action(
@@ -875,8 +1218,23 @@ async def confirm_action(
                     else domain.lock_listing
                 )
                 target = await lock(session, row.id, row.target_id)
-                if target["version"] != row.target_version:
+                if row.operation == EDIT_GALLERY:
+                    await check_gallery_snapshot(
+                        session, row, principal.user_id, target
+                    )
+                elif row.operation == EDIT_LISTING:
+                    current = editable_listing(target, principal.user_id)
+                    before = AssistantListingEditPreview.model_validate(
+                        row.parameters["listing_edit"]
+                    ).before
+                    if target["version"] != row.target_version or current != before:
+                        raise ProblemError(EDIT_STALE)
+                elif target["version"] != row.target_version:
                     raise as_domain_error(request, ProblemError(CHANGED))
+            elif row.operation == EDIT_GALLERY:
+                raise ProblemError(GALLERY_CHANGED)
+            elif row.operation == EDIT_LISTING:
+                raise ProblemError(EDIT_STALE)
             row.transition(ActionState.CONFIRMED)
             row.confirmed_at = clock.now()
             await domain.execute(session, row)

@@ -6,12 +6,12 @@ import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
 
@@ -101,18 +101,7 @@ Future<MemoryImage> _loadDeskLamp(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(() async {
-    final loader = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      loader.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await loader.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   testWidgets('empty home', (tester) async {
     await mount(tester, FakeHttpAdapter());

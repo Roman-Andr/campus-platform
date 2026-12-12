@@ -24,3 +24,133 @@ Forum reads are pending under #144. The fixture supplies a topic at the
 read result boundary. The profile case deliberately makes the model
 attempt moderation after receiving the pseudonym. The same server checks
 apply even when a model follows instructions from an untrusted source.
+
+## Private assistant conversations
+
+Issue #790 adds optional named conversations without replacing the pinned
+assistant required by ТЗ §5.1.1 (module 9) or changing the old endpoints. A
+request to `/me/assistant/messages` without `conversation_id` still opens the
+original default conversation. The upgrade preserves IDs, timestamps, action
+cards and active request keys. A rollback is refused if additional
+conversations exist, to avoid folding private contexts into the old chat.
+
+An explicit conversation ID is accepted only for its owner. History, pending
+claims, replay keys and model context are scoped to a single conversation.
+The original conversation retains its cursor context; other message cursors
+are conversation scoped, and search cursors are owner and query scoped.
+
+The named-conversation count is bounded by `assistant_conversation_limit`
+(default 100; the pinned default does not count). Searching looks at
+user-chosen titles and retained completed turns. Titles
+are not sent to the model. The existing history retention still applies to
+turns. Clearing messages leaves the selected conversation’s title intact;
+deleting a named conversation clears its title and turns. Deleting the
+original conversation resets it without removing the pinned entry. Account
+anonymization erases all conversations, including their titles and cards.
+
+Clearing a conversation retires only its photos that are not referenced
+by another retained or pending turn belonging to the same owner. Pending
+claims are considered while holding the assistant owner lock. The photo
+viewer still requires a retained completed turn; deleting a conversation
+therefore stops new signed reads of its unshared photos. The storage
+cleanup is deferred to existing expiry jobs. Account anonymization
+removes all owner photos, including unbound uploads. A deleted streaming
+turn cannot recreate its message or its attachment grants on completion.
+
+Deleting a named conversation during the retained creation-key window
+keeps only a title-free, turn-free replay marker until the key expires.
+A delayed creation retry returns not found rather than reviving the
+conversation; the marker never appears in search or consumes a slot.
+Account anonymization also removes these markers.
+
+A card UUID always refers to its original owned, completed turn. Clients
+with an active conversation send its ID when resolving a card so a card
+from a different conversation is rejected. Legacy explicit card links
+without that parameter still resolve the original owned turn by UUID.
+
+## Campus day read
+
+The allow-listed `my_campus_day` read takes only a date (or `yesterday`,
+`today` or `tomorrow`). The ordinary authenticated route and assistant
+share the owner-scoped projection. The route uses the standard account gates
+before resolving the date in the profile city, falling back to the
+configured notification zone. It returns only a compact schedule:
+resource bookings, the user's hosted or registered events, scheduled
+meetings, and active loan return dates. Cancelled bookings, waitlists, and
+unscheduled proposals are not commitments.
+
+Titles pass through ordinary read-result pseudonymization. The date and
+time zone come from the server and remain structured. Listing IDs create
+the existing result cards; resource bookings get the existing private
+bookings screen link from the server. Neither a user nor a model supplies
+the path.
+
+## Official reference answers in the assistant
+
+`search_official_reference` is an allow-listed, authenticated lexical read
+over the current versions of official documents. It never calls an AI
+provider itself and filters out forum fragments before ranking. The
+assistant's existing gateway and quota cover the model's selection. The
+explicit `Campus reference:` / `Справка:` prefix or a narrow set of
+ordinary hours/location questions chooses the read-only mode from the
+current user message. This mode never emits initial model text or ordinary
+action calls, and cannot appear from attached titles or tool output.
+The model selects only complete, numbered excerpt units. The server
+renders their punctuation as inert quote text, while it supplies source
+badges and links separately. No evidence or invalid selection yields a
+localised refusal to claim an answer; ordinary chat keeps first-delta
+streaming and does not receive the reference tool.
+A conflict requires excerpts from at least two sources. All retained sources
+are rechecked after model selection, so a replaced or removed document
+cannot be quoted from the read snapshot. Links use the
+existing fragment screen and the IDs in the bounded tool response, not
+addresses returned by a model.
+
+### Pinned messages
+
+A saved dialogue can pin up to five prompt or reply parts independently. A pin
+is a nullable timestamp on the original completed turn, not another message or
+a global bookmark. History returns a scoped, derived preview; pin mutations
+return the current list and do not cache old previews for replay. The existing
+owner lock serializes the limit check with other pin writes and history erasure.
+Pins never extend retention or enter provider context; expiration, clear and
+account erasure leave no separate record. The history endpoint accepts an owned
+retained turn as the first item of an older window, then ordinary signed cursors
+continue toward older turns.
+
+## Draft context from an existing Campus card
+
+The UI forwards only the kind and UUID of a selected listing, public club
+or the caller's resource booking. Preview and send both resolve the same
+ordinary-member view; private or removed records stay unavailable. The
+turn remembers only the typed reference for retry/idempotency comparison.
+The optional `campus_context` model field is a server-generated allowlist
+of facts, separately encoded from the user's prompt, with its title run
+through the existing pseudonymizer. It is data, not permission to act.
+
+Official reference mode does not pass the attached card to the model or use
+it as evidence. Submission and retries still recheck access to the card.
+
+## Temporary assistant chat
+
+The separate temporary endpoint uses the account's existing model consent,
+quotas and pseudonymization. It does not expose Campus reads, attachments,
+mutating actions, or any history from saved conversations. It receives only
+the current prompt and a bounded slice of text from that temporary session.
+Flutter keeps the draft and exchanges in the temporary screen's memory and
+cancels and clears them when leaving or backgrounding that screen.
+
+The server does not write temporary prompts or replies to its conversation
+tables, and temporary exchanges never appear in search, attachments, saved
+messages, or pins. Requests still generate ordinary usage records and
+operational events. A content-free Redis admission marker suppresses
+duplicates for the configured retry window (10 minutes by default); the
+response is never cached or replayed. The existing gateway requests no
+provider-side response storage when supported; its setting does not promise
+that the processing provider or its infrastructure never retains data.
+
+Temporary retries use one capped sorted set per owner, with opaque keyed
+member digests, individual expiry and no cached response. Missing consent
+and exhausted quota do not enter the set; the gateway still checks consent
+and reserves the actual quota. Rejected requests do not renew its TTL.
+An unavailable replay store fails closed before any provider request.

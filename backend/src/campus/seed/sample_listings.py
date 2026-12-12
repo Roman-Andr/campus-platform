@@ -244,8 +244,8 @@ def add_listing(  # noqa: PLR0913 - fixture parameters
     load_event: bool = False,
 ) -> None:
     example, author = snapshot.example, snapshot.author
-    path = listing_path(example)
     journal = Journal(rows, snapshot)
+    path = journal.path
     journal.listing_event(None, path[0], snapshot.created_at)
     if len(path) > 1:
         journal.listing_event(path[0], path[1], snapshot.published_at)
@@ -328,7 +328,23 @@ class Journal:
     def __init__(self, rows: Rows, snapshot: Snapshot) -> None:
         self.rows = rows
         self.snapshot = snapshot
+        self.path = listing_path(snapshot.example)
         self.version = 0
+
+    def _record(
+        self, before: str | None, after: str, at: datetime, **details: Any
+    ) -> None:
+        self.version += 1
+        self.rows.add(
+            listings.ListingEvent,
+            id=uuid7(),
+            listing_id=self.snapshot.id,
+            previous_status=before,
+            status=after,
+            version=self.version,
+            created_at=at,
+            **details,
+        )
 
     def listing_event(
         self,
@@ -347,18 +363,7 @@ class Journal:
         }[after]
         if before == ListingState.BUSY and after == ListingState.ACTIVE:
             action = "released"
-        self.version += 1
-        self.rows.add(
-            listings.ListingEvent,
-            id=uuid7(),
-            listing_id=self.snapshot.id,
-            previous_status=before,
-            status=after,
-            action=action,
-            actor_id=self.snapshot.author.id,
-            version=self.version,
-            created_at=at,
-        )
+        self._record(before, after, at, action=action, actor_id=self.snapshot.author.id)
 
     def interaction_event(  # noqa: PLR0913 - journal fields
         self,
@@ -371,18 +376,13 @@ class Journal:
         stage: str | None = None,
         action: str = "transition",
     ) -> None:
-        self.version += 1
-        self.rows.add(
-            listings.ListingEvent,
-            id=uuid7(),
-            listing_id=self.snapshot.id,
+        self._record(
+            before,
+            after,
+            at,
             interaction_id=identifier,
-            previous_status=before,
-            status=after,
             action=action,
             actor_id=actor,
-            version=self.version,
-            created_at=at,
             stage=stage,
         )
 
@@ -410,11 +410,15 @@ def add_interaction(journal: Journal, settings: Settings) -> None:
         ):
             stages.append(InteractionState.ACCEPTED)
         stages.append(target)
-    stage: str | None = None
+    reserved = (
+        InteractionState.PENDING
+        if example.kind in ("giveaway", "loan")
+        else InteractionState.ACCEPTED
+    )
+    stage: str | None = (
+        listings.PurchaseStage.COLLECTING if example.kind == "purchase" else None
+    )
     for previous, current in zip([None, *stages], stages, strict=False):
-        stage = (
-            listings.PurchaseStage.COLLECTING if example.kind == "purchase" else None
-        )
         at = (
             request_at
             if previous is None
@@ -440,12 +444,7 @@ def add_interaction(journal: Journal, settings: Settings) -> None:
             stage=stage,
             action=action,
         )
-        reserved = (
-            InteractionState.PENDING
-            if example.kind in ("giveaway", "loan")
-            else InteractionState.ACCEPTED
-        )
-        if current == reserved and ListingState.BUSY in listing_path(example):
+        if current == reserved and ListingState.BUSY in journal.path:
             journal.listing_event(ListingState.ACTIVE, ListingState.BUSY, at)
 
     if example.paid:
@@ -503,24 +502,19 @@ def add_payment(journal: Journal, interaction_id: UUID) -> str:
     snapshot = journal.snapshot
     fixed_at = snapshot.changed_at - snapshot.phase_window / 2
     status = InteractionState.ACCEPTED
-    journal.interaction_event(
-        interaction_id,
-        status,
-        status,
-        fixed_at,
-        snapshot.author.id,
-        stage=listings.PurchaseStage.FIXED,
-        action="stage_changed",
-    )
-    journal.interaction_event(
-        interaction_id,
-        status,
-        status,
-        snapshot.changed_at,
-        snapshot.author.id,
-        stage=listings.PURCHASE_PAID,
-        action="payment_confirmed",
-    )
+    for at, stage, action in (
+        (fixed_at, listings.PurchaseStage.FIXED, "stage_changed"),
+        (snapshot.changed_at, listings.PURCHASE_PAID, "payment_confirmed"),
+    ):
+        journal.interaction_event(
+            interaction_id,
+            status,
+            status,
+            at,
+            snapshot.author.id,
+            stage=stage,
+            action=action,
+        )
     journal.rows.add(
         listings.PaymentClaim,
         listing_id=snapshot.id,

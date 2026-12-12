@@ -24,9 +24,18 @@ enum ProblemCodeValue {
   assistantActionTime("assistant-action-time"),
   assistantBusy("assistant-busy"),
   assistantCleared("assistant-cleared"),
+  assistantConversationLimit("assistant-conversation-limit"),
   assistantEventFull("assistant-event-full"),
+  assistantGalleryChanged("assistant-gallery-changed"),
+  assistantGallerySelectionInvalid("assistant-gallery-selection-invalid"),
+  assistantGallerySelectionLocked("assistant-gallery-selection-locked"),
+  assistantGalleryUnavailable("assistant-gallery-unavailable"),
+  assistantListingEditChanged("assistant-listing-edit-changed"),
+  assistantListingEditUnavailable("assistant-listing-edit-unavailable"),
+  assistantPinLimit("assistant-pin-limit"),
   badRequest("bad_request"),
   blockSelf("block_self"),
+  bookingAlreadyCancelled("booking_already_cancelled"),
   bookingInvalidSlot("booking_invalid_slot"),
   bookingOfferMissing("booking_offer_missing"),
   bookingQueueDuplicate("booking_queue_duplicate"),
@@ -366,11 +375,38 @@ sealed class ProblemCode {
   static const assistantCleared = ProblemCodeKnown(
     ProblemCodeValue.assistantCleared,
   );
+  static const assistantConversationLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantConversationLimit,
+  );
   static const assistantEventFull = ProblemCodeKnown(
     ProblemCodeValue.assistantEventFull,
   );
+  static const assistantGalleryChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryChanged,
+  );
+  static const assistantGallerySelectionInvalid = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionInvalid,
+  );
+  static const assistantGallerySelectionLocked = ProblemCodeKnown(
+    ProblemCodeValue.assistantGallerySelectionLocked,
+  );
+  static const assistantGalleryUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantGalleryUnavailable,
+  );
+  static const assistantListingEditChanged = ProblemCodeKnown(
+    ProblemCodeValue.assistantListingEditChanged,
+  );
+  static const assistantListingEditUnavailable = ProblemCodeKnown(
+    ProblemCodeValue.assistantListingEditUnavailable,
+  );
+  static const assistantPinLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantPinLimit,
+  );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
+  static const bookingAlreadyCancelled = ProblemCodeKnown(
+    ProblemCodeValue.bookingAlreadyCancelled,
+  );
   static const bookingInvalidSlot = ProblemCodeKnown(
     ProblemCodeValue.bookingInvalidSlot,
   );

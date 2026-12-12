@@ -14,7 +14,7 @@ keeps immutable.
 """
 
 from datetime import datetime
-from typing import Annotated, Literal, cast
+from typing import Annotated, Literal, NamedTuple, cast
 from uuid import UUID
 
 from fastapi import Depends, Request, Response
@@ -215,28 +215,50 @@ def _error(
     )
 
 
-async def _check(
-    session: DbSession, data: ProfileInput, user: User, request: Request
+class ProfilePlaces(NamedTuple):
+    city: City
+    faculty: Faculty | None
+    dormitory: Dormitory | None
+
+
+async def load_profile_places(
+    session: AsyncSession,
+    *,
+    city_id: UUID,
+    faculty_id: UUID,
+    dormitory_id: UUID | None,
+) -> ProfilePlaces | None:
+    """Load a city and only its matching faculty and optional dormitory."""
+    row = (
+        await session.execute(
+            select(City, Faculty, Dormitory)
+            .outerjoin(
+                Faculty, (Faculty.city_id == City.id) & (Faculty.id == faculty_id)
+            )
+            .outerjoin(
+                Dormitory,
+                (Dormitory.city_id == City.id) & (Dormitory.id == dormitory_id),
+            )
+            .where(City.id == city_id)
+        )
+    ).one_or_none()
+    return ProfilePlaces(*row) if row else None
+
+
+def _check(
+    places: ProfilePlaces | None, data: ProfileInput, user: User, request: Request
 ) -> list[FieldError]:
     """Field errors of ``data`` against the reference data and the account."""
     locale = request_locale(request)
     settings: Settings = request.app.state.settings
     errors: list[FieldError] = []
-    if await session.get(City, data.city_id) is None:
+    if places is None:
         errors.append(_error(locale, "city_id", "not_found", CITY_NOT_FOUND))
     else:
-        places: list[tuple[str, type[Dormitory | Faculty], UUID | None]] = [
-            ("dormitory_id", Dormitory, data.dormitory_id),
-            ("faculty_id", Faculty, data.faculty_id),
-        ]
-        for field, model, place_id in places:
-            if place_id is None:
-                continue
-            city_id = await session.scalar(
-                select(model.city_id).where(model.id == place_id)
-            )
-            if city_id != data.city_id:
-                errors.append(_error(locale, field, "not_of_city", NOT_OF_CITY))
+        if data.dormitory_id is not None and places.dormitory is None:
+            errors.append(_error(locale, "dormitory_id", "not_of_city", NOT_OF_CITY))
+        if places.faculty is None:
+            errors.append(_error(locale, "faculty_id", "not_of_city", NOT_OF_CITY))
     if user.account_type in (AccountType.EMPLOYEE, "former_employee"):
         if data.course is not None:
             errors.append(_error(locale, "course", "not_allowed", COURSE_NOT_ALLOWED))
@@ -278,9 +300,10 @@ async def name_change_available_at(
 
 
 async def user_output(
-    session: AsyncSession, user: User, settings: Settings
+    session: AsyncSession, user: User, settings: Settings, *, city: City | None = None
 ) -> UserOutput:
-    city = await session.get(City, user.city_id) if user.city_id else None
+    if city is None and user.city_id is not None:
+        city = await session.get(City, user.city_id)
     timezone = city.timezone if city else settings.notification_default_timezone
     deadline = confirmation_deadline(user, settings, timezone)
     return UserOutput.model_validate(
@@ -351,9 +374,16 @@ async def update_profile(
     """Fill in or change the profile; the dormitory and the faculty must be of
     the city (``validation_failed`` with ``not_of_city`` otherwise)."""
     user = await lock_affiliation_user(session, principal.user_id)
-    errors = await _check(session, data, user, request)
+    places = await load_profile_places(
+        session,
+        city_id=data.city_id,
+        faculty_id=data.faculty_id,
+        dormitory_id=data.dormitory_id,
+    )
+    errors = _check(places, data, user, request)
     if errors:
         raise ProblemError(VALIDATION_FAILED, errors=errors)
+    assert places is not None  # noqa: S101 - validated above
     await replace_affiliation_claims(
         session,
         user,
@@ -364,7 +394,9 @@ async def update_profile(
     user.faculty_id = data.faculty_id
     user.course = data.course
     await session.flush()
-    return await user_output(session, user, request.app.state.settings)
+    return await user_output(
+        session, user, request.app.state.settings, city=places.city
+    )
 
 
 @router.put("/name", responses={409: {"model": Problem}, 422: {"model": Problem}})

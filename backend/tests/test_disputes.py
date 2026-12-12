@@ -238,6 +238,24 @@ async def counts(account: Account) -> tuple[int, int, int]:
     return int(disputes or 0), int(audit or 0), int(outbox or 0)
 
 
+async def _open_scheduled_no_show_case(
+    owner: Account, borrower: Account
+) -> tuple[httpx2.Response, dict[str, Any], datetime]:
+    """Start an ordinary participant dispute at the same point in its window."""
+    now = clock.now()
+    meeting_at = now + timedelta(hours=2)
+    with time_machine.travel(now, tick=False):
+        listing, interaction = await scheduled(owner, borrower, meeting_at)
+    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
+        assert (
+            await mark(owner, listing, interaction, "did not come")
+        ).status_code == 200
+        opened = await open_case(
+            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
+        )
+    return opened, interaction, meeting_at
+
+
 async def test_opening_window_counts_from_the_event_not_the_interaction(
     owner: Account, borrower: Account, moderator: Account
 ) -> None:
@@ -546,17 +564,7 @@ async def test_decision_table_of_no_show_outcomes(  # noqa: PLR0913, PLR0917 - c
     interaction_status: InteractionStatus,
     mark_status: NoShowStatus,
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, interaction, _ = await _open_scheduled_no_show_case(owner, borrower)
     dispute = opened.json()
     decided = await decide(moderator, dispute["id"], action)
     assert decided.status_code == 200, decided.text
@@ -661,17 +669,7 @@ async def test_role_matrix_of_the_decision(  # noqa: PLR0913, PLR0917 - role cas
 async def test_parallel_decisions_with_one_version_do_not_overwrite(
     owner: Account, borrower: Account, moderator: Account
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, _, _ = await _open_scheduled_no_show_case(owner, borrower)
     dispute_id = opened.json()["id"]
     responses = await asyncio.gather(
         decide(moderator, dispute_id, DisputeAction.KEEP),
@@ -689,17 +687,7 @@ async def test_parallel_decisions_with_one_version_do_not_overwrite(
 async def test_stale_version_and_invalid_action_leave_no_partial_state(
     owner: Account, borrower: Account, moderator: Account
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, _, _ = await _open_scheduled_no_show_case(owner, borrower)
     dispute_id = opened.json()["id"]
     before = await counts(owner)
     stale = await decide(moderator, dispute_id, DisputeAction.KEEP, version=5)
@@ -718,17 +706,7 @@ async def test_stale_version_and_invalid_action_leave_no_partial_state(
 async def test_idempotent_decision_replay_stores_one_result(
     owner: Account, borrower: Account, moderator: Account
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, _, _ = await _open_scheduled_no_show_case(owner, borrower)
     dispute_id = opened.json()["id"]
     key = str(uuid4())
     first = await decide(moderator, dispute_id, DisputeAction.KEEP, key=key)
@@ -753,17 +731,7 @@ async def test_idempotent_decision_replay_stores_one_result(
 async def test_queue_and_participant_views(
     owner: Account, borrower: Account, moderator: Account, places: Places, auth: Auth
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, _, meeting_at = await _open_scheduled_no_show_case(owner, borrower)
     dispute_id = opened.json()["id"]
 
     queue = await api_request(moderator, "GET", ADMIN)
@@ -799,17 +767,7 @@ async def test_queue_and_participant_views(
 async def test_decision_reason_is_required_and_bounded(
     owner: Account, borrower: Account, moderator: Account
 ) -> None:
-    now = clock.now()
-    meeting_at = now + timedelta(hours=2)
-    with time_machine.travel(now, tick=False):
-        listing, interaction = await scheduled(owner, borrower, meeting_at)
-    with time_machine.travel(meeting_at + timedelta(days=2), tick=False):
-        assert (
-            await mark(owner, listing, interaction, "did not come")
-        ).status_code == 200
-        opened = await open_case(
-            borrower, DisputeKind.NO_SHOW, listing, interaction, "I was there"
-        )
+    opened, _, _ = await _open_scheduled_no_show_case(owner, borrower)
     dispute_id = opened.json()["id"]
     before = await counts(owner)
     for reason in ("   ", "x" * 1001):

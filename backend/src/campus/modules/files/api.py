@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -22,6 +23,7 @@ from campus.modules.files.models import File
 from campus.modules.files.service import (
     expire_later,
     locked_file,
+    ordered_listing_photos,
     replace_listing_photos,
 )
 from campus.modules.identity import ProfiledUser
@@ -175,11 +177,7 @@ async def listing_photos(
     await readable(session, listing_id, await user_for(session, principal))
     storage = Storage(request.app.state.settings)
     expires_at: datetime = clock.now() + request.app.state.settings.photo_read_ttl
-    files = await session.scalars(
-        select(File)
-        .where(File.listing_id == listing_id, File.status == "ready")
-        .order_by(File.position)
-    )
+    files = await ordered_listing_photos(session, listing_id)
     return PhotosOutput(
         items=[
             PhotoOutput(
@@ -200,26 +198,28 @@ async def first_photo_previews(
     """The first ready photo of each listing, with one signed preview link.
 
     The caller passes listings it has already filtered by visibility; the
-    query only batches what would otherwise be a request per feed row.
+    query returns one row per listing, with stable ordering for tied positions.
     """
-    files = await session.scalars(
-        select(File)
-        .where(File.listing_id.in_(listing_ids), File.status == "ready")
-        .order_by(File.listing_id, File.position, File.id)
-    )
-    first: dict[UUID, File] = {}
-    for file in files:
-        if file.listing_id is not None:
-            first.setdefault(file.listing_id, file)
+    if not listing_ids:
+        return {}
+    first = (
+        await session.execute(
+            select(File.listing_id, File.id, File.key)
+            .where(File.listing_id.in_(listing_ids), File.status == "ready")
+            .ext(distinct_on(File.listing_id))
+            .order_by(File.listing_id, File.position, File.id)
+        )
+    ).all()
     if not first:
         return {}
     storage = Storage(settings)
     expires_at = clock.now() + settings.photo_read_ttl
     return {
         listing_id: Preview(
-            file_id=file.id,
-            url=storage.url(file.key + "/preview"),
+            file_id=file_id,
+            url=storage.url(key + "/preview"),
             expires_at=expires_at,
         )
-        for listing_id, file in first.items()
+        for listing_id, file_id, key in first
+        if listing_id is not None
     }

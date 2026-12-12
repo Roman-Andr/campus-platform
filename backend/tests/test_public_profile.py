@@ -159,6 +159,24 @@ async def test_page_has_module_fields_and_no_email(
     assert russian["details"]["faculty"]["name"] == "Экономика"
 
 
+async def test_public_profile_without_dormitory(owner: Account, places: Places) -> None:
+    assert (
+        await owner.put(moscow_profile(places, dormitory_id=None))
+    ).status_code == 200
+    response = await view(owner, owner, "ru")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["details_hidden"] is False
+    assert body["details"] == {
+        "city": {"id": str(places.moscow), "name": "Москва"},
+        "faculty": {"id": str(places.economics), "name": "Экономика"},
+        "dormitory": None,
+        "course": 2,
+    }
+    assert body["dormitory_id"] is None
+    assert body["dormitory_affiliation"] is None
+
+
 @pytest.mark.parametrize(
     ("account_type", "email"),
     [

@@ -291,62 +291,19 @@ class _CreatePurchaseScreenState extends ConsumerState<CreatePurchaseScreen>
           title: l.collectiveEditorDetails,
           child: EditorFieldGroup(
             children: [
-              categories.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (error, _) => Column(
-                  children: [
-                    Text(apiFailureMessage(l, error)),
-                    TextButton(
-                      onPressed: () =>
-                          ref.invalidate(listingCategoriesProvider),
-                      child: Text(l.errorRetry),
-                    ),
-                  ],
-                ),
-                data: (items) => items.isEmpty
-                    ? Text(l.listingCategoriesEmpty)
-                    : DropdownButtonFormField<String>(
-                        key: const Key('purchase-category'),
-                        isExpanded: true,
-                        initialValue:
-                            items.any((item) => item.id == _categoryId)
-                            ? _categoryId
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l.listingCategory,
-                        ),
-                        items: [
-                          for (final item in items)
-                            DropdownMenuItem(
-                              value: item.id,
-                              child: Text(item.name),
-                            ),
-                        ],
-                        validator: (value) =>
-                            items.any((item) => item.id == value)
-                            ? null
-                            : l.profileChoose,
-                        onChanged: (value) =>
-                            setState(() => _categoryId = value),
-                      ),
+              collectiveListingCategory(
+                l,
+                editor: 'purchase',
+                categories: categories,
+                selected: _categoryId,
+                onChanged: (value) => setState(() => _categoryId = value),
+                onRetry: () => ref.invalidate(listingCategoriesProvider),
               ),
-              TextFormField(
-                key: const Key('purchase-title'),
-                controller: _title,
-                decoration: InputDecoration(labelText: l.listingTitle),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? l.listingEditorRequired
-                    : null,
-              ),
-              TextFormField(
-                key: const Key('purchase-description'),
-                controller: _description,
-                decoration: InputDecoration(labelText: l.listingDescription),
-                minLines: 3,
-                maxLines: null,
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? l.listingEditorRequired
-                    : null,
+              ...collectiveListingTextFields(
+                l,
+                editor: 'purchase',
+                title: _title,
+                description: _description,
               ),
             ],
           ),

@@ -10,10 +10,13 @@ from uuid import UUID
 import httpx2
 from fastapi import FastAPI, Query, Request, Response
 from pydantic import BaseModel, Field
+from redis.asyncio import Redis
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.api.app import API_PREFIX, create_app
 from campus.core.config import Settings
+from campus.core.db import create_engine, create_session_factory
 from campus.core.i18n import N_
 from campus.core.web import (
     DbSession,
@@ -25,6 +28,8 @@ from campus.core.web import (
     paginate,
     sort_by,
 )
+from campus.modules.identity import seed_documents
+from campus.modules.university import AccountType, EmailDomain
 from tests.models import Note
 
 NOTES_URL = f"{API_PREFIX}/test/notes"
@@ -119,6 +124,34 @@ def create_test_app(settings: Settings) -> FastAPI:
     app = create_app(settings)
     app.include_router(router, prefix=API_PREFIX)
     return app
+
+
+@asynccontextmanager
+async def account_test_session(
+    settings: Settings, redis_url: str
+) -> AsyncIterator[tuple[AsyncSession, Redis]]:
+    """Provide seeded PostgreSQL and empty Redis to authenticated API tests."""
+    engine = create_engine(settings)
+    try:
+        async with (
+            create_session_factory(engine)() as db,
+            Redis.from_url(redis_url) as redis,
+        ):
+            await redis.flushdb()
+            db.add_all(
+                [
+                    EmailDomain(domain=domain, account_type=account_type)
+                    for domain, account_type in (
+                        ("university.example", AccountType.STUDENT),
+                        ("staff.example", AccountType.EMPLOYEE),
+                    )
+                ]
+            )
+            await seed_documents(db)
+            await db.commit()
+            yield db, redis
+    finally:
+        await engine.dispose()
 
 
 @asynccontextmanager

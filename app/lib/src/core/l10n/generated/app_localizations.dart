@@ -10082,6 +10082,186 @@ abstract class AppLocalizations {
   /// **'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.'**
   String get annualStatusRestricted;
 
+  /// Tooltip for copying an assistant response code block
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать код'**
+  String get assistantCopyCode;
+
+  /// Assistant listing gallery: Before
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantGalleryBefore;
+
+  /// Assistant listing gallery: After
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantGalleryAfter;
+
+  /// Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото недоступны или изменились. Запросите новый предпросмотр галереи.'**
+  String get assistantGalleryUnavailable;
+
+  /// Assistant listing gallery: Choose photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать фото'**
+  String get assistantGalleryChoose;
+
+  /// Assistant listing gallery: Apply gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения галереи'**
+  String get assistantGalleryApply;
+
+  /// Assistant listing gallery: No attached photos
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет прикреплённых фото'**
+  String get assistantGalleryEmpty;
+
+  /// Assistant listing gallery: Cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Обложка'**
+  String get assistantGalleryCover;
+
+  /// Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.'**
+  String get assistantGallerySelectionHelp;
+
+  /// Assistant listing gallery: Set as cover
+  ///
+  /// In ru, this message translates to:
+  /// **'Сделать обложкой'**
+  String get assistantGallerySetCover;
+
+  /// Assistant listing gallery: Move up
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вверх'**
+  String get assistantGalleryMoveUp;
+
+  /// Assistant listing gallery: Move down
+  ///
+  /// In ru, this message translates to:
+  /// **'Переместить вниз'**
+  String get assistantGalleryMoveDown;
+
+  /// Assistant listing gallery: Detach from listing
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить от объявления'**
+  String get assistantGalleryDetach;
+
+  /// Assistant listing gallery: Reset choices
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбросить выбор'**
+  String get assistantGalleryReset;
+
+  /// Assistant listing gallery: Review gallery changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Предпросмотр изменений'**
+  String get assistantGalleryReview;
+
+  /// Android text share draft review
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте текст, прежде чем добавить его в черновик.'**
+  String get assistantShareReview;
+
+  /// The current draft plus shared text exceeds the limit
+  ///
+  /// In ru, this message translates to:
+  /// **'Два текста не помещаются вместе. Сначала сократите текущий черновик.'**
+  String get assistantShareTooLong;
+
+  /// Append the shared text to the current assistant draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в черновик'**
+  String get assistantShareAdd;
+
+  /// Discard the incoming shared text without changing the existing draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить черновик как есть'**
+  String get assistantShareKeep;
+
+  /// No description provided for @assistantSharePhotoReview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте фото перед добавлением в этот черновик.'**
+  String get assistantSharePhotoReview;
+
+  /// No description provided for @assistantSharePhotoName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Полученное фото'**
+  String get assistantSharePhotoName;
+
+  /// No description provided for @assistantShareNoPhotoSlot.
+  ///
+  /// In ru, this message translates to:
+  /// **'В черновике нет места для этого фото.'**
+  String get assistantShareNoPhotoSlot;
+
+  /// No description provided for @assistantSharePhotoBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
+  String get assistantSharePhotoBusy;
+
+  /// No description provided for @assistantPinLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.'**
+  String get assistantPinLimit;
+
+  /// No description provided for @assistantPinnedMessages.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закреплённые сообщения'**
+  String get assistantPinnedMessages;
+
+  /// No description provided for @assistantPinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрепить сообщение'**
+  String get assistantPinMessage;
+
+  /// No description provided for @assistantUnpinMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открепить сообщение'**
+  String get assistantUnpinMessage;
+
+  /// No description provided for @assistantPinsLatest.
+  ///
+  /// In ru, this message translates to:
+  /// **'К последним сообщениям'**
+  String get assistantPinsLatest;
+
+  /// No description provided for @assistantPinnedPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сообщение с фото'**
+  String get assistantPinnedPhoto;
+
+  /// No description provided for @assistantPinnedReply.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ ассистента'**
+  String get assistantPinnedReply;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
@@ -10094,11 +10274,173 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// Button or title for the local photo editor
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить фото'**
+  String get assistantPhotoEdit;
+
+  /// Photo editor error for unsupported or oversized images
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.'**
+  String get assistantPhotoEditFailed;
+
+  /// Instruction for selecting a crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Выделите нужную область на фото.'**
+  String get assistantPhotoEditDrag;
+
+  /// Photo editor crop tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Обрезать'**
+  String get assistantPhotoEditCrop;
+
+  /// Photo editor clockwise rotation tool
+  ///
+  /// In ru, this message translates to:
+  /// **'Повернуть вправо'**
+  String get assistantPhotoEditRotate;
+
+  /// Photo editor tool that permanently covers pixels
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть детали'**
+  String get assistantPhotoEditMask;
+
+  /// Undo the last local edit
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить правку'**
+  String get assistantPhotoEditUndo;
+
+  /// Apply the selected crop or opaque mask
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить выделение'**
+  String get assistantPhotoEditApply;
+
+  /// Leave the current crop or mask tool without changing the photo
+  ///
+  /// In ru, this message translates to:
+  /// **'Снять выделение'**
+  String get assistantPhotoEditClearSelection;
+
+  /// Accept the edited photo as the draft attachment, without uploading it
+  ///
+  /// In ru, this message translates to:
+  /// **'Использовать изменённое фото'**
+  String get assistantPhotoEditUse;
+
+  /// No description provided for @assistantPhotoAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get assistantPhotoAttach;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикреплённое фото'**
+  String get assistantPhoto;
+
+  /// No description provided for @assistantPhotoUploading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка фотографий'**
+  String get assistantPhotoUploading;
+
+  /// No description provided for @assistantPhotoFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
+  String get assistantPhotoFailed;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:
   /// **'Сообщение ассистенту'**
   String get assistantPrompt;
+
+  /// No description provided for @assistantDictationStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовать на устройстве'**
+  String get assistantDictationStart;
+
+  /// No description provided for @assistantDictationStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить диктовку'**
+  String get assistantDictationStop;
+
+  /// No description provided for @assistantDictationProcessing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обработка диктовки'**
+  String get assistantDictationProcessing;
+
+  /// No description provided for @assistantDictationUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.'**
+  String get assistantDictationUnavailable;
+
+  /// No description provided for @assistantDictationPermission.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.'**
+  String get assistantDictationPermission;
+
+  /// No description provided for @assistantDictationNoSpeech.
+  ///
+  /// In ru, this message translates to:
+  /// **'Речь не распознана. Попробуйте ещё раз или наберите сообщение.'**
+  String get assistantDictationNoSpeech;
+
+  /// No description provided for @assistantDictationTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.'**
+  String get assistantDictationTooLong;
+
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить справочник'**
+  String get assistantReferenceStarter;
+
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Справка: '**
+  String get assistantReferencePrompt;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить ассистента'**
+  String get assistantAskAboutCard;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем карточку…'**
+  String get assistantContextLoading;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Карточка недоступна. Уберите её, чтобы отправить сообщение.'**
+  String get assistantContextUnavailable;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать карточку'**
+  String get assistantContextRemove;
 
   /// No description provided for @assistantEmpty.
   ///
@@ -10106,11 +10448,203 @@ abstract class AppLocalizations {
   /// **'Задайте ассистенту вопрос, чтобы начать диалог.'**
   String get assistantEmpty;
 
+  /// No description provided for @assistantStarterEvents.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что сегодня в кампусе?'**
+  String get assistantStarterEvents;
+
+  /// No description provided for @assistantStarterBookings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажи мои брони'**
+  String get assistantStarterBookings;
+
+  /// No description provided for @assistantStarterRoom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найди свободную аудиторию'**
+  String get assistantStarterRoom;
+
   /// No description provided for @assistantSend.
   ///
   /// In ru, this message translates to:
   /// **'Отправить сообщение'**
   String get assistantSend;
+
+  /// No description provided for @assistantStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить ответ'**
+  String get assistantStop;
+
+  /// No description provided for @assistantResponseStopped.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ остановлен. Этот фрагмент виден только здесь.'**
+  String get assistantResponseStopped;
+
+  /// No description provided for @assistantEditAndRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить и повторить'**
+  String get assistantEditAndRetry;
+
+  /// No description provided for @assistantSpeechPlay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитать ответ вслух'**
+  String get assistantSpeechPlay;
+
+  /// No description provided for @assistantSpeechPause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить чтение'**
+  String get assistantSpeechPause;
+
+  /// No description provided for @assistantSpeechResume.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить чтение'**
+  String get assistantSpeechResume;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить чтение'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.'**
+  String get assistantSpeechUnavailable;
+
+  /// No description provided for @assistantSpeechTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для чтения вслух.'**
+  String get assistantSpeechTooLong;
+
+  /// No description provided for @assistantSpeechFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формула показана на экране.'**
+  String get assistantSpeechFormula;
+
+  /// No description provided for @assistantSpeechCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код показан на экране.'**
+  String get assistantSpeechCode;
+
+  /// No description provided for @assistantSpeechFraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{numerator} делить на {denominator}'**
+  String assistantSpeechFraction(String numerator, String denominator);
+
+  /// No description provided for @assistantSpeechSquareRoot.
+  ///
+  /// In ru, this message translates to:
+  /// **'квадратный корень из {radicand}'**
+  String assistantSpeechSquareRoot(String radicand);
+
+  /// No description provided for @assistantSpeechPlus.
+  ///
+  /// In ru, this message translates to:
+  /// **'плюс'**
+  String get assistantSpeechPlus;
+
+  /// No description provided for @assistantSpeechMinus.
+  ///
+  /// In ru, this message translates to:
+  /// **'минус'**
+  String get assistantSpeechMinus;
+
+  /// No description provided for @assistantSpeechEquals.
+  ///
+  /// In ru, this message translates to:
+  /// **'равно'**
+  String get assistantSpeechEquals;
+
+  /// No description provided for @assistantSpeechDivide.
+  ///
+  /// In ru, this message translates to:
+  /// **'делить на'**
+  String get assistantSpeechDivide;
+
+  /// No description provided for @assistantSpeechMultiply.
+  ///
+  /// In ru, this message translates to:
+  /// **'умножить на'**
+  String get assistantSpeechMultiply;
+
+  /// No description provided for @assistantSpeechPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'в степени'**
+  String get assistantSpeechPower;
+
+  /// No description provided for @assistantExportAnswer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт ответа'**
+  String get assistantExportAnswer;
+
+  /// No description provided for @assistantExportScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.'**
+  String get assistantExportScope;
+
+  /// No description provided for @assistantExportPdf.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в PDF'**
+  String get assistantExportPdf;
+
+  /// No description provided for @assistantExportFormulaHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формулы сохраняются в виде читаемого исходного текста TeX.'**
+  String get assistantExportFormulaHint;
+
+  /// No description provided for @assistantExportMarkdown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в Markdown'**
+  String get assistantExportMarkdown;
+
+  /// No description provided for @assistantExportTable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить таблицу {number} в CSV'**
+  String assistantExportTable(int number);
+
+  /// No description provided for @assistantExportFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить файл. Попробуйте ещё раз.'**
+  String get assistantExportFailed;
+
+  /// No description provided for @assistantExportTooLarge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для экспорта в файл.'**
+  String get assistantExportTooLarge;
+
+  /// No description provided for @assistantExportClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get assistantExportClose;
+
+  /// No description provided for @assistantExportRemovedLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'[ссылка скрыта]'**
+  String get assistantExportRemovedLink;
 
   /// No description provided for @assistantEarlier.
   ///
@@ -10196,6 +10730,114 @@ abstract class AppLocalizations {
   /// **'Разрешить трансграничную передачу данных'**
   String get assistantCrossBorderConfirm;
 
+  /// No description provided for @assistantConversations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалоги ассистента'**
+  String get assistantConversations;
+
+  /// No description provided for @assistantConversationNew.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый чат'**
+  String get assistantConversationNew;
+
+  /// No description provided for @assistantConversationSearch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по диалогам'**
+  String get assistantConversationSearch;
+
+  /// No description provided for @assistantConversationEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалоги не найдены'**
+  String get assistantConversationEmpty;
+
+  /// No description provided for @assistantConversationDefault.
+  ///
+  /// In ru, this message translates to:
+  /// **'Основной диалог'**
+  String get assistantConversationDefault;
+
+  /// No description provided for @assistantConversationUntitled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диалог без названия'**
+  String get assistantConversationUntitled;
+
+  /// No description provided for @assistantConversationRename.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переименовать диалог'**
+  String get assistantConversationRename;
+
+  /// No description provided for @assistantConversationDelete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить диалог'**
+  String get assistantConversationDelete;
+
+  /// No description provided for @assistantConversationDeleteConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить этот диалог и его сообщения? Отменить действие нельзя.'**
+  String get assistantConversationDeleteConfirm;
+
+  /// No description provided for @assistantConversationName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название диалога'**
+  String get assistantConversationName;
+
+  /// No description provided for @assistantConversationSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить название'**
+  String get assistantConversationSave;
+
+  /// No description provided for @assistantConversationMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё диалоги'**
+  String get assistantConversationMore;
+
+  /// No description provided for @assistantConversationDiscardTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик?'**
+  String get assistantConversationDiscardTitle;
+
+  /// No description provided for @assistantConversationDiscardPrompt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неотправленный текст и вложения в этом диалоге будут удалены.'**
+  String get assistantConversationDiscardPrompt;
+
+  /// No description provided for @assistantConversationDiscard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить черновик'**
+  String get assistantConversationDiscard;
+
+  /// No description provided for @assistantTemporaryTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Временный чат'**
+  String get assistantTemporaryTitle;
+
+  /// No description provided for @assistantTemporaryEnd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить временный чат'**
+  String get assistantTemporaryEnd;
+
+  /// No description provided for @assistantTemporaryNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.'**
+  String get assistantTemporaryNotice;
+
   /// No description provided for @assistantReadCall.
   ///
   /// In ru, this message translates to:
@@ -10208,11 +10850,53 @@ abstract class AppLocalizations {
   /// **'Открыть объявление'**
   String get assistantListing;
 
+  /// Heading for the original text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantListingEditBefore;
+
+  /// Heading for the proposed replacement text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantListingEditAfter;
+
+  /// Title field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get assistantListingEditTitle;
+
+  /// Description field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get assistantListingEditDescription;
+
+  /// Button to apply the exact listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения'**
+  String get assistantListingEditApply;
+
   /// No description provided for @assistantActionConfirm.
   ///
   /// In ru, this message translates to:
   /// **'Подтвердить'**
   String get assistantActionConfirm;
+
+  /// No description provided for @assistantPublishListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать'**
+  String get assistantPublishListing;
+
+  /// No description provided for @assistantOpenListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get assistantOpenListing;
 
   /// No description provided for @assistantActionEdit.
   ///

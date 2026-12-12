@@ -458,7 +458,9 @@ async def test_exchange_offers_and_the_author_choice(
 
     rejected = await interaction_events(second_user, listing, second.json())
     assert rejected[-1]["action"] == "auto_rejected"
+    assert rejected[-1]["previous_status"] == "pending"
     assert rejected[-1]["status"] == "rejected"
+    assert rejected[-1]["actor_id"] == owner.tokens["user"]["id"]
     assert rejected[-1]["reason"] == "another_offer_accepted"
 
     messages = await notifications(owner)

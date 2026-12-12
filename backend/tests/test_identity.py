@@ -35,12 +35,10 @@ from campus.modules.identity import (
     SignInCode,
     User,
     delete_expired_credentials,
-    seed_documents,
 )
 from campus.modules.identity.api import MAIL_SUBJECT, EmailInput
-from campus.modules.university import AccountType, EmailDomain
 from tests.services import CENTRIFUGO_TOKEN_SECRET, CentrifugoConfig
-from tests.web_app import CLIENT_HEADERS, serve
+from tests.web_app import CLIENT_HEADERS, account_test_session, serve
 
 EMAIL = "student@university.example"
 DEVICE = str(uuid4())
@@ -130,22 +128,7 @@ async def auth(
         centrifugo_api_url=centrifugo_config.api_url,
         centrifugo_api_key=SecretStr(centrifugo_config.api_key),
     )
-    engine = create_engine(settings)
-    async with (
-        create_session_factory(engine)() as db,
-        Redis.from_url(redis_url) as redis,
-    ):
-        await redis.flushdb()
-        db.add_all(
-            [
-                EmailDomain(
-                    domain="university.example", account_type=AccountType.STUDENT
-                ),
-                EmailDomain(domain="staff.example", account_type=AccountType.EMPLOYEE),
-            ]
-        )
-        await seed_documents(db)
-        await db.commit()
+    async with account_test_session(settings, redis_url) as (db, redis):
         app = create_app(settings)
         router = api_router()
 
@@ -157,7 +140,6 @@ async def auth(
         app.include_router(router)
         async with serve(app) as client:
             yield Auth(client, db, settings, redis, app)
-    await engine.dispose()
 
 
 @pytest.mark.parametrize(

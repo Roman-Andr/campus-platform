@@ -218,6 +218,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
 
+msgid "All slots in this booking will be released."
+msgstr "Все слоты этой брони освободятся."
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr "Разрешите трансграничную передачу данных, чтобы подключить уведомления в Telegram"
 
@@ -249,10 +252,16 @@ msgstr "Откликнуться на просьбу о помощи"
 msgid "Ask again to propose more actions."
 msgstr "Чтобы предложить ещё действия, отправьте новый запрос."
 
+msgid "Ask for a new gallery preview before applying changes."
+msgstr "Перед изменениями запросите новый предпросмотр галереи."
+
 msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 "Попросите составить новое предложение или откройте объявление, чтобы "
 "увидеть доступные варианты."
+
+msgid "Ask the assistant for a new preview using the current listing."
+msgstr "Попросите ассистента подготовить новый предпросмотр по текущему объявлению."
 
 msgid "Ask the organiser before leaving the purchase."
 msgstr "Попросите организатора перед выходом из закупки."
@@ -328,6 +337,9 @@ msgstr "Пропуск"
 msgid "Cancel my participation"
 msgstr "Отменить своё участие"
 
+msgid "Cancel this resource booking"
+msgstr "Отменить бронь ресурса"
+
 msgid "Cancel your application before joining the queue."
 msgstr "Отмените заявку, чтобы встать в очередь."
 
@@ -379,6 +391,9 @@ msgstr "Выберите будущий срок в пределах допус�
 msgid "Choose a listing category."
 msgstr "Выберите категорию объявления."
 
+msgid "Choose a new order using only the photos shown in this preview."
+msgstr "Выберите новый порядок только для показанных фото."
+
 msgid "Choose a published version of the community rules."
 msgstr "Выберите опубликованную версию правил сообщества."
 
@@ -399,6 +414,9 @@ msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
 msgstr ""
 "Выберите до {max} разных загруженных вами фотографий, которые готовы и "
 "нигде не прикреплены."
+
+msgid "Choose photos yourself, then confirm the displayed gallery."
+msgstr "Выберите фото и подтвердите показанный порядок."
 
 msgid "Client version missing"
 msgstr "Не указана версия клиента"
@@ -489,6 +507,9 @@ msgstr "Необходимо принять актуальные докумен�
 msgid "DNS labels can contain at most 63 characters."
 msgstr "В каждой части доменного имени должно быть не более 63 символов."
 
+msgid "Delete an existing conversation before starting a new one."
+msgstr "Перед созданием нового диалога удалите один из существующих."
+
 msgid "Deleted user"
 msgstr "Удалённый пользователь"
 
@@ -527,6 +548,12 @@ msgstr "Адрес электронной почты не найден"
 
 msgid "E-mail domain does not match address kind"
 msgstr "Домен электронной почты не соответствует виду адреса"
+
+msgid "Edit my listing photos"
+msgstr "Изменить фото моего объявления"
+
+msgid "Edit my listing"
+msgstr "Изменить моё объявление"
 
 msgid "Employees have no course."
 msgstr "У сотрудников нет курса."
@@ -577,6 +604,18 @@ msgstr "Достигнут лимит поиска в Кампусе. Уточн
 
 msgid "I can't change your privacy."
 msgstr "Я не могу изменить приватность."
+
+msgid "I couldn't verify an answer in the current official Campus reference."
+msgstr "Не удалось подтвердить ответ по актуальному официальному справочнику «Кампуса»."
+
+msgid "Official reference excerpt {number}"
+msgstr "Выдержка из официального справочника {number}"
+
+msgid "Only the title and description shown here can change."
+msgstr "Изменятся только показанные здесь название и описание."
+
+msgid "Open the listing in Campus to check which edits are available."
+msgstr "Откройте объявление в Кампусе, чтобы проверить доступные изменения."
 
 msgid "Open your profile privacy settings to manage visibility."
 msgstr "Откройте настройки приватности в профиле."
@@ -634,11 +673,29 @@ msgstr "Откройте экран «Активность», чтобы пос�
 msgid "I can't submit complaints."
 msgstr "Я не могу отправить жалобу."
 
+msgid "Search the official Campus reference"
+msgstr "Поиск в официальном справочнике «Кампуса»"
+
 msgid "The document is too large."
 msgstr "Документ превышает допустимый размер."
 
+msgid "The official Campus sources disagree. Check the excerpts before relying on them."
+msgstr "Официальные источники «Кампуса» расходятся. Сверьтесь с выдержками перед тем, как пользоваться ответом."
+
+msgid "The gallery has changed"
+msgstr "Галерея изменилась"
+
+msgid "The gallery selection is already locked."
+msgstr "Выбор фото уже зафиксирован."
+
 msgid "The upload is missing, expired or has changed."
 msgstr "Загрузка отсутствует, устарела или была изменена."
+
+msgid "There are no editable photos in this listing."
+msgstr "В этом объявлении нет фото, которые можно изменить."
+
+msgid "This listing cannot be edited here."
+msgstr "Это объявление нельзя изменить здесь."
 
 msgid "Upload a readable PDF, DOCX or UTF-8 text document."
 msgstr "Загрузите читаемый PDF, DOCX или текстовый документ в UTF-8."
@@ -878,6 +935,9 @@ msgstr "Минимальное число элементов — {min_length}."
 msgid "Must have at most {max_length} items."
 msgstr "Максимальное число элементов — {max_length}."
 
+msgid "My resource bookings"
+msgstr "Мои брони ресурсов"
+
 msgid "Name changed recently"
 msgstr "Имя недавно менялось"
 
@@ -1090,6 +1150,9 @@ msgstr "Посмотреть свободные слоты ресурсов"
 
 msgid "Read my bookings, sign-ups and applications"
 msgstr "Просмотр моих броней, записей и откликов"
+
+msgid "Read my day in Campus"
+msgstr "Мой день в «Кампусе»"
 
 msgid "Read my listings"
 msgstr "Просмотр моих объявлений"
@@ -1837,6 +1900,9 @@ msgstr "Появилось обновление вашего объявлени�
 msgid "There is no current offer for this slot."
 msgstr "Для этого слота нет действующего предложения."
 
+msgid "This booking was already cancelled."
+msgstr "Эта бронь уже отменена."
+
 msgid "This Campus link is invalid, expired, or already used."
 msgstr "Ссылка Кампуса неверна, просрочена или уже использована."
 
@@ -2112,6 +2178,9 @@ msgstr "Ваша бронь ресурса скоро начнётся."
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr "Ваш код входа: {code}. Он действует {minutes} минут."
 
+msgid "You have reached the assistant conversation limit."
+msgstr "Достигнут лимит диалогов ассистента."
+
 msgid "You have reached the saved search limit."
 msgstr "Достигнут лимит сохранённых поисков."
 
@@ -2267,3 +2336,48 @@ msgstr "Отписаться от писем с дайджестом"
 
 msgid "You have unsubscribed from weekly digest emails."
 msgstr "Вы отписались от писем с еженедельным дайджестом."
+
+msgid "Publish a giveaway"
+msgstr "Опубликовать объявление «Отдам»"
+
+msgid "Publish a help request"
+msgstr "Опубликовать объявление «Нужна помощь»"
+
+msgid "Read listing categories"
+msgstr "Показать категории объявлений"
+
+msgid "The listing becomes visible to this audience as soon as you publish it."
+msgstr "После публикации объявление сразу увидит выбранная аудитория."
+
+msgid "Campus city"
+msgstr "Город-кампус"
+
+msgid "Campus faculty"
+msgstr "Факультет"
+
+msgid "Campus dormitory"
+msgstr "Общежитие"
+
+msgid "Students only"
+msgstr "Только студенты"
+
+msgid "Campus community"
+msgstr "Сообщество кампуса"
+
+msgid "Pickup or meeting location"
+msgstr "Место встречи или самовывоза"
+
+msgid "Publication deadline"
+msgstr "Актуально до"
+
+msgid "Help without points"
+msgstr "Помощь без баллов"
+
+msgid "Help in exchange for points: {minutes} min"
+msgstr "Помощь за баллы: {minutes} мин"
+
+msgid "This conversation has reached the pinned message limit."
+msgstr "В этом диалоге достигнут лимит закреплённых сообщений."
+
+msgid "Unpin a message before pinning another one."
+msgstr "Открепите одно сообщение, чтобы закрепить другое."

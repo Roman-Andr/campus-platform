@@ -19,13 +19,13 @@ import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
 import 'photo_fixtures.dart';
@@ -163,16 +163,7 @@ ResponseBody _readReply(RequestOptions request) =>
     : jsonBody(200, pageJson([]));
 
 void main() {
-  setUpAll(() async {
-    final text = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      text.addFont(rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'));
-    }
-    await text.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   testWidgets(
     'event validation focuses the first missing field with the IME open',
@@ -200,6 +191,46 @@ void main() {
       expect(tester.takeException(), isNull);
     }),
   );
+
+  for (final (kind, editor) in [
+    ('event', const CreateEventScreen()),
+    ('purchase', const CreatePurchaseScreen()),
+  ]) {
+    testWidgets(
+      '$kind editor retries categories and rejects unavailable values',
+      (tester) => withClock(Clock.fixed(_now), () async {
+        const path = '/api/v1/listings/categories';
+        const current = 'category-items';
+        var attempts = 0;
+        final server = FakeHttpAdapter(categories: null)
+          ..route((request) {
+            if (request.method != 'GET' || request.path != path) {
+              return _readReply(request);
+            }
+            if (++attempts == 1) return problemBody(400, 'validation_failed');
+            return jsonBody(200, {
+              'items': [
+                {'id': current, 'code': 'items', 'name': 'Items'},
+              ],
+            });
+          });
+
+        await _open(tester, editor, server: server);
+
+        final category = _field('$kind-category');
+        expect(category, findsNothing);
+        expect(attempts, 1);
+        await _tap(tester, find.text('Try again'));
+        expect(attempts, 2);
+        final field = tester.widget<DropdownButtonFormField<String>>(category);
+        expect(field.initialValue, isNull);
+        expect(field.validator?.call('removed'), 'Choose from the list.');
+        expect(field.validator?.call(current), isNull);
+        await _category(tester, '$kind-category');
+        expect(tester.state<FormFieldState<String>>(category).value, current);
+      }),
+    );
+  }
 
   testWidgets(
     'an event conflict keeps the draft until the new version is reviewed',

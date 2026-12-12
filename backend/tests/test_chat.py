@@ -13,14 +13,13 @@ import httpx2
 import pytest
 import time_machine
 from pydantic import SecretStr
-from redis.asyncio import Redis
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from campus.api.app import create_app
 from campus.core import clock
 from campus.core.config import Settings
-from campus.core.db import create_engine, create_session_factory
+from campus.core.db import create_session_factory
 from campus.core.outbox import OutboxMessage, process_outbox
 from campus.modules.chat import Chat, ChatMessage
 from campus.modules.chat.service import create_personal_chat, post_message
@@ -28,20 +27,17 @@ from campus.modules.identity import (
     Role,
     RoleAssignment,
     User,
-    seed_documents,
     serialize_contact_pair,
 )
 from campus.modules.listings import Category, Interaction
 from campus.modules.university import (
-    AccountType,
     City,
     Dormitory,
-    EmailDomain,
     Faculty,
 )
 from tests.test_identity import SECRET, Auth
 from tests.test_profile import Account, Places, moscow_profile
-from tests.web_app import serve
+from tests.web_app import account_test_session, serve
 
 __all__ = ["chat_auth", "limited_auth"]
 
@@ -67,26 +63,10 @@ async def running_auth(
         centrifugo_api_key=SecretStr("testing-centrifugo-api-key"),
         **overrides,
     )
-    engine = create_engine(settings)
-    async with (
-        create_session_factory(engine)() as db,
-        Redis.from_url(redis_url) as redis,
-    ):
-        await redis.flushdb()
-        db.add_all(
-            [
-                EmailDomain(
-                    domain="university.example", account_type=AccountType.STUDENT
-                ),
-                EmailDomain(domain="staff.example", account_type=AccountType.EMPLOYEE),
-            ]
-        )
-        await seed_documents(db)
-        await db.commit()
+    async with account_test_session(settings, redis_url) as (db, redis):
         app = create_app(settings)
         async with serve(app) as client:
             yield Auth(client, db, settings, redis, app)
-    await engine.dispose()
 
 
 @pytest.fixture

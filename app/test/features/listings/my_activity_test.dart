@@ -12,13 +12,13 @@ import 'package:campus/src/features/listings/presentation/view_data/task_priorit
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:clock/clock.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
 import 'interaction_timeline_test.dart' show eventJson;
@@ -354,18 +354,7 @@ void main() {
   });
 
   group('Soft Grid goldens', () {
-    setUpAll(() async {
-      final loader = FontLoader('Manrope');
-      for (final weight in [400, 500, 600, 700]) {
-        loader.addFont(
-          rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-        );
-      }
-      await loader.load();
-      await (FontLoader(
-        'MaterialIcons',
-      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-    });
+    setUpAll(loadGoldenFonts);
 
     for (final screen in ['activity', 'timeline', 'offer']) {
       testWidgets(screen, (tester) async {

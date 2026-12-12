@@ -179,6 +179,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr ""
 
+msgid "All slots in this booking will be released."
+msgstr ""
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr ""
 
@@ -210,7 +213,13 @@ msgstr ""
 msgid "Ask again to propose more actions."
 msgstr ""
 
+msgid "Ask for a new gallery preview before applying changes."
+msgstr ""
+
 msgid "Ask for a new proposal or open the listing to see current options."
+msgstr ""
+
+msgid "Ask the assistant for a new preview using the current listing."
 msgstr ""
 
 msgid "Ask the organiser before leaving the purchase."
@@ -283,6 +292,9 @@ msgstr ""
 msgid "Cancel my participation"
 msgstr ""
 
+msgid "Cancel this resource booking"
+msgstr ""
+
 msgid "Cancel your application before joining the queue."
 msgstr ""
 
@@ -332,6 +344,9 @@ msgstr ""
 msgid "Choose a listing category."
 msgstr ""
 
+msgid "Choose a new order using only the photos shown in this preview."
+msgstr ""
+
 msgid "Choose a published version of the community rules."
 msgstr ""
 
@@ -349,6 +364,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Choose up to {max} distinct, ready and unattached photos you uploaded."
+msgstr ""
+
+msgid "Choose photos yourself, then confirm the displayed gallery."
 msgstr ""
 
 msgid "Client version missing"
@@ -431,6 +449,9 @@ msgstr ""
 msgid "DNS labels can contain at most 63 characters."
 msgstr ""
 
+msgid "Delete an existing conversation before starting a new one."
+msgstr ""
+
 msgid "Deleted user"
 msgstr ""
 
@@ -468,6 +489,12 @@ msgid "E-mail address not found"
 msgstr ""
 
 msgid "E-mail domain does not match address kind"
+msgstr ""
+
+msgid "Edit my listing photos"
+msgstr ""
+
+msgid "Edit my listing"
 msgstr ""
 
 msgid "Employees have no course."
@@ -518,6 +545,18 @@ msgid ""
 msgstr ""
 
 msgid "I can't change your privacy."
+msgstr ""
+
+msgid "I couldn't verify an answer in the current official Campus reference."
+msgstr ""
+
+msgid "Official reference excerpt {number}"
+msgstr ""
+
+msgid "Only the title and description shown here can change."
+msgstr ""
+
+msgid "Open the listing in Campus to check which edits are available."
 msgstr ""
 
 msgid "Open your profile privacy settings to manage visibility."
@@ -574,10 +613,28 @@ msgstr ""
 msgid "I can't submit complaints."
 msgstr ""
 
+msgid "Search the official Campus reference"
+msgstr ""
+
 msgid "The document is too large."
 msgstr ""
 
+msgid "The official Campus sources disagree. Check the excerpts before relying on them."
+msgstr ""
+
+msgid "The gallery has changed"
+msgstr ""
+
+msgid "The gallery selection is already locked."
+msgstr ""
+
 msgid "The upload is missing, expired or has changed."
+msgstr ""
+
+msgid "There are no editable photos in this listing."
+msgstr ""
+
+msgid "This listing cannot be edited here."
 msgstr ""
 
 msgid "Upload a readable PDF, DOCX or UTF-8 text document."
@@ -818,6 +875,9 @@ msgstr ""
 msgid "Must have at most {max_length} items."
 msgstr ""
 
+msgid "My resource bookings"
+msgstr ""
+
 msgid "Name changed recently"
 msgstr ""
 
@@ -1015,6 +1075,9 @@ msgid "Read free resource slots"
 msgstr ""
 
 msgid "Read my bookings, sign-ups and applications"
+msgstr ""
+
+msgid "Read my day in Campus"
 msgstr ""
 
 msgid "Read my listings"
@@ -1734,6 +1797,9 @@ msgstr ""
 msgid "There is no current offer for this slot."
 msgstr ""
 
+msgid "This booking was already cancelled."
+msgstr ""
+
 msgid "This Campus link is invalid, expired, or already used."
 msgstr ""
 
@@ -1992,6 +2058,9 @@ msgstr ""
 msgid "Your sign-in code: {code}. It expires in {minutes} minutes."
 msgstr ""
 
+msgid "You have reached the assistant conversation limit."
+msgstr ""
+
 msgid "You have reached the saved search limit."
 msgstr ""
 
@@ -2146,4 +2215,49 @@ msgid "Unsubscribe from digest emails"
 msgstr ""
 
 msgid "You have unsubscribed from weekly digest emails."
+msgstr ""
+
+msgid "Publish a giveaway"
+msgstr ""
+
+msgid "Publish a help request"
+msgstr ""
+
+msgid "Read listing categories"
+msgstr ""
+
+msgid "The listing becomes visible to this audience as soon as you publish it."
+msgstr ""
+
+msgid "Campus city"
+msgstr ""
+
+msgid "Campus faculty"
+msgstr ""
+
+msgid "Campus dormitory"
+msgstr ""
+
+msgid "Students only"
+msgstr ""
+
+msgid "Campus community"
+msgstr ""
+
+msgid "Pickup or meeting location"
+msgstr ""
+
+msgid "Publication deadline"
+msgstr ""
+
+msgid "Help without points"
+msgstr ""
+
+msgid "Help in exchange for points: {minutes} min"
+msgstr ""
+
+msgid "This conversation has reached the pinned message limit."
+msgstr ""
+
+msgid "Unpin a message before pinning another one."
 msgstr ""

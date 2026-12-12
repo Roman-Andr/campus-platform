@@ -9,7 +9,6 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/city_time.dart';
 import '../../chat/presentation/chat_actions.dart';
-import '../../complaints/presentation/complaint_form.dart';
 import '../../points/domain/points.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/help_actions.dart';
@@ -24,7 +23,6 @@ import 'help_screen.dart';
 import 'interaction_widgets.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
-import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'skill_screen.dart';
@@ -128,28 +126,22 @@ class _ServiceListingScreenState extends ConsumerState<ServiceListingScreen> {
             listing.status == ListingStatus.busy) &&
         (!help || listing.expiresAt?.isAfter(clock.now()) == true);
 
+    final fresh = !widget.refreshing && widget.loadError == null;
     return ListingDetailPage(
       clubPageId: listing.clubPageId,
       title: listing.title,
       translationListing: listing,
       onRefresh: help ? _refreshHelpRequest : null,
-      appBarActions: [
-        if (!widget.refreshing &&
-            widget.loadError == null &&
-            ListingShareButton.available(listing))
-          ListingShareButton(listing: listing),
-        if (user != null &&
+      appBarActions: listingDetailToolbar(
+        listing,
+        showShare: fresh,
+        showReport:
+            user != null &&
             !owner &&
-            !widget.refreshing &&
-            widget.loadError == null &&
+            fresh &&
             listing.status != ListingStatus.hidden &&
-            listing.status != ListingStatus.draft)
-          ReportContentButton(
-            type: ComplaintTargetType.listing,
-            id: listing.id,
-            subject: listing.title,
-          ),
-      ],
+            listing.status != ListingStatus.draft,
+      ),
       labels: [
         StatusLabel(
           data: StatusViewData(label: listingKindName(l, listing.kind)),

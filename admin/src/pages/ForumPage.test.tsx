@@ -1,13 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
-import { AdminContext, type AuthProvider } from 'react-admin';
-import { MemoryRouter } from 'react-router-dom';
+import { type AuthProvider } from 'react-admin';
 import { i18nProvider } from '../i18n';
 import { en } from '../i18n/en';
 import { ForumPage } from './ForumPage';
 import { ForumEvidence } from './moderation/ForumEvidence';
+import { renderPanel } from '../test/renderPanel';
 
 vi.mock('../providers', async () => {
   const { createHttpClient } = await import('../providers/httpClient');
@@ -22,17 +21,7 @@ function renderForum(role: string, component: ReactNode = <ForumPage />) {
     checkError: vi.fn(),
     getPermissions: () => Promise.resolve([role]),
   };
-  render(
-    <MemoryRouter>
-      <AdminContext
-        authProvider={authProvider}
-        i18nProvider={i18nProvider}
-        queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        {component}
-      </AdminContext>
-    </MemoryRouter>,
-  );
+  renderPanel(component, { authProvider, retry: false });
 }
 
 test('moderators can close topics using an idempotent request', async () => {

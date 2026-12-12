@@ -18,7 +18,6 @@ import 'package:campus/src/features/profile/presentation/profile_steps.dart';
 import 'package:campus/src/features/update/presentation/update_required_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,20 +25,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 
 void main() {
-  setUpAll(() async {
-    final loader = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      loader.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await loader.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   const screens = <String, Widget>{
     'email': SignInEmailScreen(),

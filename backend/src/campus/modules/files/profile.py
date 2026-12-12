@@ -18,13 +18,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from campus.core import clock
 from campus.core.config import Settings
 from campus.core.i18n import N_
-from campus.core.storage import Storage, storage_io
+from campus.core.storage import Storage
 from campus.core.web import DbSession, Problem, ProblemError, ProblemType, api_router
 from campus.core.web.auth import CurrentUser
 from campus.core.web.datetimes import Instant
 from campus.core.web.problems import NOT_FOUND
 from campus.modules.files.models import File
-from campus.modules.files.service import expire_later, locked_file
+from campus.modules.files.service import (
+    delete_photo_variants,
+    expire_later,
+    locked_file,
+)
 from campus.modules.identity import ProfiledUser, User
 
 PROFILE_PHOTO = "profile_photo"
@@ -80,9 +84,7 @@ async def _discard(session: AsyncSession, settings: Settings, file: File) -> Non
     # Delete the objects now: issued links must stop working at once. Should
     # the transaction fail afterwards, the photo stays attached without
     # objects and the user simply uploads a new one.
-    storage = Storage(settings)
-    for suffix in ("/photo", "/preview"):
-        await storage_io(storage.delete, file.key + suffix)
+    await delete_photo_variants(Storage(settings), file)
 
 
 async def profile_photo(
@@ -115,12 +117,10 @@ async def get_my_photo(
 ) -> ProfilePhoto:
     """The profile photo with fresh signed links; ``404`` without a photo."""
     response.headers["Cache-Control"] = "private, no-store"
-    file = await session.scalar(
-        select(File).where(File.profile_user_id == principal.user_id)
-    )
-    if file is None:
+    photo = await profile_photo(session, request.app.state.settings, principal.user_id)
+    if photo is None:
         raise ProblemError(NOT_FOUND)
-    return photo_output(request.app.state.settings, file)
+    return photo
 
 
 @router.put("", responses={404: {"model": Problem}, 409: {"model": Problem}})

@@ -38,6 +38,7 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 | `CAMPUS_TOKEN_REFRESH_MARGIN` | 30 (секунд: обновить access-токен заранее) |
 | `CAMPUS_PROFILE_MAX_COURSE`   | 6 (старший курс в профиле, как на сервере) |
 | `CAMPUS_PHOTO_MAX_BYTES`      | 10485760 (10 МБ на фото, как на сервере)   |
+| `CAMPUS_PHOTO_MAX_PIXELS`     | 40000000 (верхний предел исходных пикселей, как на сервере) |
 | `CAMPUS_PHOTO_LISTING_LIMIT`  | 10 (фото в объявлении, как на сервере)     |
 | `CAMPUS_PHOTO_POLL_INTERVAL_MS` | 1000 (опрос статуса обработки фото)      |
 | `CAMPUS_PHOTO_PROCESSING_TIMEOUT` | 120 (секунд ожидания обработки)        |
@@ -58,6 +59,15 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 ```sh
 flutter run --dart-define=CAMPUS_API_URL=http://10.0.2.2:8000
 ```
+
+## Поделиться текстом с ассистентом
+
+В Android можно выбрать «Кампус» в системном меню «Поделиться» для текста
+или ссылки. В уже открытой сессии ассистент предложит добавить текст в
+черновик или оставить черновик без изменений. Ссылки остаются текстом:
+Кампус их не открывает и ничего не отправляет до нажатия «Отправить».
+На других платформах скопируйте текст или ссылку и вставьте в поле
+сообщения ассистента.
 
 ## Скачать версию для компьютера
 
@@ -137,6 +147,52 @@ flutter run -d emulator-5554
 
 Запускайте эмулятор после того, как APK собран: `flutter run` пересоберёт
 только изменившееся, уже в тех же лимитах.
+
+## Размер APK
+
+Релиз собирается по одному APK на ABI и с обфускацией:
+
+```sh
+flutter build apk --release \
+  --target-platform android-arm,android-arm64 \
+  --split-per-abi \
+  --obfuscate --split-debug-info=build/symbols
+```
+
+Выпускаются `campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a).
+Записывайте фактический размер каждого артефакта после сборки. Установленный
+размер больше размера файла на объём распакованных библиотек.
+Для расшифровки стектрейса выберите файл символов той же сборки и ABI.
+Для `campus.apk` выполните
+`flutter symbolize -d build/symbols/app.android-arm64.symbols -i <файл>`.
+Для `campus-v7a.apk` укажите `build/symbols/app.android-arm.symbols`.
+
+Что даёт размер:
+
+- `--split-per-abi` убирает движок, Dart-снимок и нативные зависимости
+  чужих архитектур. Одного `--target-platform android-arm64` мало:
+  библиотеки из сторонних AAR (ML Kit) остаются для всех ABI и добавляют
+  около 9 МиБ, поэтому скрипт релиза проверяет, что чужих `lib/<abi>/`
+  в APK нет.
+- Модель ML Kit остаётся внутри APK
+  (`dev.steenbakker.mobile_scanner.useUnbundled=false` в
+  `android/gradle.properties`). Первый офлайн-скан после установки APK
+  не должен зависеть от загрузки модели или от Google Play Services.
+- `jniLibs.useLegacyPackaging = true` (`android/app/build.gradle.kts`)
+  сжимает `.so` в APK: файл для скачивания вдвое меньше, установленный
+  размер больше примерно на объём распакованных библиотек.
+- `--obfuscate` сокращает `libapp.so` примерно на 15 %.
+- Шрифты Manrope обрезаны до Latin, кириллицы, пунктуации и валют
+  скриптом `tool/subset_fonts.py` (нужен `fonttools`).
+
+Разбор по частям — `flutter build apk --release --analyze-size
+--target-platform android-arm64`; состав готового APK — `unzip -l`.
+
+Перед выпуском установите подписанный APK на чистое устройство, войдите
+и подготовьте офлайн-подтверждение, не открывая сканер. Отключите сеть
+и первым запуском сканера примите офлайн-код с другого устройства.
+Убедитесь, что подтверждение попало в очередь и отправилось после
+восстановления сети. Повторите на устройстве без Google Play Services.
 
 ## Проверки
 
@@ -284,6 +340,13 @@ GlitchTip не участвует в запуске, входе или отпр�
 flutter test test/core/telemetry
 flutter test integration_test/error_reporting_test.dart -d <android-device>
 ```
+
+Релизные APK обфусцированы, поэтому имена функций в кадрах стека без
+символов нечитаемы. Символы собираются в `build/symbols` при выпуске
+и лежат в артефакте `release-symbols` запуска release workflow
+(`.github/release/android.sh`). Загрузите их в GlitchTip (`sentry-cli
+debug-files upload`, если сервер поддерживает Dart-символы) или
+разбирайте вручную по инструкции в разделе «Размер APK».
 
 Android-тест запускает настоящее приложение, принимает контролируемую
 ошибку локальным HTTP-приёмником, проверяет release/окружение и отсутствие
@@ -685,3 +748,72 @@ CAMPUS_RUN_PHOTO_CLIENT=1 uv run pytest tests/test_photo_client.py -s
 время при переходе DST отклоняется с сообщением RU/EN; для повторяющегося
 времени выбирается первое наступление. Форматирование использует `intl`
 после загрузки делегатов локализации приложения.
+
+### Read assistant replies aloud (Android)
+
+On Android, a completed assistant reply can be read with an installed Russian
+or English [system text-to-speech voice][android-tts] selected for the app's
+language. Campus only asks voices that declare no network requirement, does
+not request a voice download, and does not send this playback text or its
+audio to the Campus AI provider. If the device has no eligible voice, the
+answer remains available as text. This control is not offered on other
+platforms.
+
+Pause and resume use short utterances and the last progress offset reported by
+the engine. If the engine does not report offsets, resuming can repeat the
+current short segment. Stopping, choosing a different answer, leaving the chat
+or backgrounding the app interrupts playback. Markdown and link destinations
+are not read; simple formulas are verbalized and complex formulas and code
+blocks are announced as visible on the screen.
+
+On a physical Android device, install Russian and English voices and verify
+playback with mobile data and Wi-Fi off. Separately verify that a missing
+voice or a network-only voice leaves the reply as text. Verify pause/resume
+on a long answer and interruption after leaving or switching replies.
+
+[android-tts]: https://developer.android.com/reference/android/speech/tts/TextToSpeech
+
+### Assistant dictation (Android)
+
+The assistant microphone uses [Android's on-device speech recognizer][android-speech]
+on Android 12 or later when the device supplies one. The requested recognition
+language follows the app locale (Russian or English); the matching on-device
+language model must be available. The app never starts a download or uses the
+network speech recognizer as a fallback. On unsupported platforms, or when the
+microphone or language model is unavailable, use the normal keyboard.
+
+The microphone is requested only after tapping the dictation button. Use the
+red stop button to finish the capture early. The app receives only the
+recognized text and adds it to the editable draft, never sending it
+automatically. Neither the app backend nor the Campus AI provider receives any
+recorded audio. Leaving the chat or backgrounding the app cancels capture.
+
+On a supported physical Android device, check both language settings, deny and
+then grant microphone access, dictate with a typed draft already present, tap
+Stop, edit the result and verify that the assistant only receives it after
+pressing Send. Also leave the app while recording and while its permission
+prompt is pending. Check that the draft stays unchanged, capture stops or
+never starts in the background, and returning does not start it until a
+fresh tap if the Activity was stopped.
+
+[android-speech]: https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)
+
+Android can also receive one photo via Share. Only temporarily granted content
+streams for JPEG, PNG, or WebP are accepted. Before showing a preview, the app
+checks the declared format, header, container end, configured size and decoder
+dimensions. Copies are bounded and in memory only; the app does not open
+external URLs or persist URI permission or image files. The sender's original
+filename is not used. The signed-in user can add the photo to a current normal
+assistant draft or leave it unchanged. Sharing preserves a currently selected
+ordinary conversation; a temporary assistant route never consumes the share.
+Adding never uploads it; use Send to submit it through the ordinary attachment
+flow. Document sharing is not part of
+this feature and awaits #781. A real Android share-picker/device matrix has
+not been validated by the automated tests.
+
+
+The share-read deadline has a host-only regression check:
+`bash tool/test_android_share_deadline.sh` (JDK, no Android device needed).
+An eight-second Android handoff timeout releases the UI even if a provider is
+slow; the one worker lane remains unavailable until the old read/cleanup
+ends. The regular Attach photo action remains available.

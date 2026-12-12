@@ -1,14 +1,13 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminContext, type AuthProvider } from 'react-admin';
-import { MemoryRouter } from 'react-router-dom';
+import { type AuthProvider } from 'react-admin';
 import type { AiPolicy, AiSettingsReport } from '../api/aiSettings';
 import { i18nProvider } from '../i18n';
 import { en } from '../i18n/en';
 import { ru } from '../i18n/ru';
 import { AiSettingsPage } from './AiSettingsPage';
 import { AdministratorOnly } from './moderation/shared';
+import { renderPanel } from '../test/renderPanel';
 
 vi.mock('../providers', async () => {
   const { createHttpClient } = await import('../providers/httpClient');
@@ -54,18 +53,11 @@ async function renderPage(locale = 'en', permissions = ['administrator']) {
     getPermissions: () => Promise.resolve(permissions),
   };
   await i18nProvider.changeLocale(locale);
-  render(
-    <MemoryRouter>
-      <AdminContext
-        queryClient={new QueryClient()}
-        i18nProvider={i18nProvider}
-        authProvider={authProvider}
-      >
-        <AdministratorOnly>
-          <AiSettingsPage />
-        </AdministratorOnly>
-      </AdminContext>
-    </MemoryRouter>,
+  renderPanel(
+    <AdministratorOnly>
+      <AiSettingsPage />
+    </AdministratorOnly>,
+    { authProvider },
   );
   return userEvent.setup();
 }

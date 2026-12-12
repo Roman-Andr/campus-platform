@@ -10,12 +10,12 @@ import 'package:campus/src/features/listings/presentation/no_meeting_screen.dart
 import 'package:campus/src/features/listings/presentation/no_show_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:clock/clock.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/realtime/fake_centrifuge.dart';
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
 import 'lesson_fixtures.dart';
@@ -29,18 +29,7 @@ const _listing = 'listing-1';
 const _interaction = 'request-1';
 
 void main() {
-  setUpAll(() async {
-    final manrope = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      manrope.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await manrope.load();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-  });
+  setUpAll(loadGoldenFonts);
 
   testWidgets('meeting proposal and cancellation', (tester) async {
     await withClock(Clock.fixed(_date), () async {

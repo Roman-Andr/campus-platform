@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:campus/src/core/api/network_status.dart';
-import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/listings/presentation/no_meeting_screen.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
@@ -12,11 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
+import 'listing_widget_setup.dart';
 
-void english(WidgetTester tester) {
-  tester.platformDispatcher.localesTestValue = const [Locale('en')];
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-}
+void english(WidgetTester tester) => setListingTestEnglish(tester);
 
 DateTime futureAt(int hour) {
   final now = clock.now().toUtc();
@@ -158,19 +153,11 @@ FakeHttpAdapter noMeetingServer({
 Future<ProviderContainer> openNoMeeting(
   WidgetTester tester,
   FakeHttpAdapter adapter,
-) async {
-  final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
-    adapter: adapter,
-  );
-  unawaited(
-    container
-        .read(appRouterProvider)
-        .push(noMeetingPath('listing-1', 'request-1')),
-  );
-  await tester.pumpAndSettle();
-  return container;
-}
+) => openListingTestRoute(
+  tester,
+  adapter,
+  noMeetingPath('listing-1', 'request-1'),
+);
 
 Future<void> openMyParticipation(
   WidgetTester tester,

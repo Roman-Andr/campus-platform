@@ -12,6 +12,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/time/city_time.dart';
 import '../../../core/widgets/api_error_view.dart';
 import '../../../core/widgets/saved_data_notice.dart';
+import '../../assistant/presentation/assistant_context.dart';
 import '../../calendar/presentation/add_to_calendar.dart';
 import '../application/booking.dart';
 import '../domain/booking_grid.dart';
@@ -425,6 +426,12 @@ class _MyResourceBookingsScreenState
                               Text(l10n.bookingCancelled)
                             else
                               AddToCalendar.booking(bookingId: item.id),
+                            AssistantContextButton(
+                              target: (
+                                kind: AssistantContextKind.booking,
+                                id: item.id,
+                              ),
+                            ),
                             if (item.canCancel)
                               TextButton(
                                 onPressed:

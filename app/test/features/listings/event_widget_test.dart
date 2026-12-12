@@ -8,9 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
-import '../../helpers/test_app.dart';
 import '../chat/chat_fixtures.dart' show chatJson, testChatId;
 import 'fixtures.dart';
+import 'listing_widget_setup.dart';
 
 const organizerId = '01890a5d-ac96-774b-bcce-b302099a8058';
 const participantId = '01890a5d-ac96-774b-bcce-b302099a8060';
@@ -30,10 +30,7 @@ Map<String, Object?> account(String id) => {
   'last_name': names[id]!.split(' ').last,
 };
 
-void english(WidgetTester tester) {
-  tester.platformDispatcher.localesTestValue = const [Locale('en')];
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-}
+void english(WidgetTester tester) => setListingTestEnglish(tester);
 
 /// Makes the whole form visible without scrolling inside a small surface.
 void wide(WidgetTester tester) {
@@ -241,15 +238,7 @@ Future<ProviderContainer> open(
   WidgetTester tester,
   FakeHttpAdapter server,
   String path,
-) async {
-  final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
-    adapter: server,
-  );
-  unawaited(container.read(appRouterProvider).push(path));
-  await tester.pumpAndSettle();
-  return container;
-}
+) => openListingTestRoute(tester, server, path);
 
 Future<void> restart(
   WidgetTester tester,

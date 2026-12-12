@@ -46,13 +46,19 @@ from campus.core.config import Locale, Settings
 from campus.core.metrics import ai_provider_errors
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import Proposals
+from campus.modules.ai.context import AssistantContextPreview
 from campus.modules.ai.guardrails import guard_reply, provider_history
-from campus.modules.ai.model_data import data_block
+from campus.modules.ai.model_data import data_block, data_envelope
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.provider_health import TextProviderHealth
-from campus.modules.ai.read_tools import MemberReads, read_result
+from campus.modules.ai.read_tools import MemberReads, ReadTargets, read_result
+from campus.modules.ai.reference_grounding import (
+    REFERENCE_READ,
+    ReferenceEvidence,
+    uses_official_reference,
+)
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.ai.vectors import embedding_model
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
@@ -74,6 +80,7 @@ class _Text:
     tool_schema_bytes: int | None = None
     data_field: str | None = None
     source_users: frozenset[UUID] = frozenset()
+    context: AssistantContextPreview | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,9 +106,17 @@ async def _provider_inputs(
         call.instructions,
         *(text for pair in call.history for text in pair),
     )
+    if call.context is not None:
+        inputs = (*inputs, call.context.title)
     masked, aliases = await pseudonymize(session, inputs)
     if call.tool_schema_bytes is not None:
-        masked = (data_block("campus_user_request", masked[0]), *masked[1:])
+        fields: dict[str, object] = {"campus_user_request": masked[0]}
+        if call.context is not None:
+            fields["campus_context"] = call.context.model_copy(
+                update={"title": masked[-1]}
+            ).model_dump(mode="json", exclude_none=True)
+            masked = masked[:-1]
+        masked = (data_envelope(fields), *masked[1:])
     return masked, aliases
 
 
@@ -128,7 +143,7 @@ class ReadCalled:
 
 @dataclass(frozen=True, slots=True)
 class ListingsRead:
-    ids: tuple[UUID, ...]
+    targets: ReadTargets
 
 
 @dataclass(frozen=True, slots=True)
@@ -295,12 +310,14 @@ class AiGateway:
         *,
         instructions: str,
         history: tuple[tuple[str, str], ...],
-        reads: MemberReads,
-        proposals: Proposals,
+        reads: MemberReads | None = None,
+        proposals: Proposals | None = None,
         locale: Locale,
+        context: AssistantContextPreview | None = None,
     ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
-        """Stream pseudonym-restored text and member reads through one agent run."""
-        if (reply := guard_reply(prompt, self._settings, locale)) is not None:
+        """Stream pseudonym-restored text, with tools only when explicitly provided."""
+        reply = guard_reply(prompt, self._settings, locale)
+        if reply is not None and proposals is not None:
             if not self._settings.ai_model.strip():
                 raise ProblemError(AI_UNAVAILABLE)
             async with self._sessions.begin() as session:
@@ -313,17 +330,37 @@ class AiGateway:
             return
 
         history = provider_history(history, self._settings)
+        reference_mode = (
+            reads is not None
+            and proposals is not None
+            and uses_official_reference(prompt)
+        )
+        allowed_reads = {
+            name: operation
+            for name, operation in (reads.catalog.items() if reads is not None else ())
+            if (name == REFERENCE_READ) == reference_mode
+        }
+        allowed_proposals = (
+            proposals.catalog if proposals is not None and not reference_mode else {}
+        )
         schema_bytes = len(
             json.dumps(
                 [
                     (name, operation.description, operation.schema)
-                    for name, operation in (reads.catalog | proposals.catalog).items()
+                    for name, operation in (allowed_reads | allowed_proposals).items()
                 ],
                 ensure_ascii=False,
             ).encode()
         )
         async with self._prepare(
-            user_id, _Text(prompt, instructions, history, schema_bytes)
+            user_id,
+            _Text(
+                prompt,
+                instructions,
+                history,
+                schema_bytes,
+                context=None if reference_mode else context,
+            ),
         ) as prepared:
             deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout
             stream = self._stream_tools(
@@ -333,6 +370,7 @@ class AiGateway:
                 proposals,
                 deadline=deadline,
                 schema_bytes=schema_bytes,
+                reference_mode=reference_mode,
             )
             pending = ""
             async with aclosing(stream):
@@ -353,48 +391,50 @@ class AiGateway:
             done = TextDone(prepared.usage.total_tokens or prepared.billed_tokens)
         yield done
 
-    async def _stream_tools(  # noqa: PLR0912, PLR0913 - model stream dispatch
+    async def _stream_tools(  # noqa: PLR0912, PLR0913, PLR0915 - model stream dispatch
         self,
         user_id: UUID,
         prepared: _Prepared,
-        reads: MemberReads,
-        proposals: Proposals,
+        reads: MemberReads | None,
+        proposals: Proposals | None,
         *,
         deadline: float,
         schema_bytes: int,
+        reference_mode: bool,
     ) -> AsyncGenerator[str | ReadCalled | ListingsRead | ReadLimit]:
-        agent = _agent(
-            prepared.model,
-            tools=[
-                *(
-                    Tool.from_schema(
-                        self._read_tool(reads, name, prepared.aliases),
-                        name,
-                        operation.description,
-                        operation.schema,
-                        sequential=True,
-                    )
-                    for name, operation in reads.catalog.items()
-                ),
-                *(
-                    Tool.from_schema(
-                        self._proposal_tool(proposals, name, prepared.aliases),
-                        name,
-                        operation.description,
-                        operation.schema,
-                        sequential=True,
-                    )
-                    for name, operation in proposals.catalog.items()
-                ),
-            ],
-        )
+        tools: list[Tool[None]] = []
+        if reads is not None:
+            tools.extend(
+                Tool.from_schema(
+                    self._read_tool(reads, name, prepared.aliases),
+                    name,
+                    operation.description,
+                    operation.schema,
+                    sequential=True,
+                )
+                for name, operation in reads.catalog.items()
+                if (name == REFERENCE_READ) == reference_mode
+            )
+        if proposals is not None and not reference_mode:
+            tools.extend(
+                Tool.from_schema(
+                    self._proposal_tool(proposals, name, prepared.aliases),
+                    name,
+                    operation.description,
+                    operation.schema,
+                    sequential=True,
+                )
+                for name, operation in proposals.catalog.items()
+            )
+        agent = _agent(prepared.model, tools=tools)
         output_tokens = prepared.reservation.output_tokens
+        reference: ReferenceEvidence | None = None
         calls_left = self._settings.assistant_read_calls
         other_calls = (
             self._settings.assistant_action_limit
             + self._settings.assistant_clarification_limit
         )
-        request_limit = calls_left + other_calls + 2
+        request_limit = calls_left + other_calls + 2 if tools else 1
         async with agent.iter(
             prepared.masked[0],
             instructions=prepared.masked[1] or None,
@@ -427,17 +467,50 @@ class AiGateway:
                             response = await stack.enter_async_context(
                                 node.stream(run.ctx)
                             )
+                        fragments: list[str] = []
                         async for text in _text_fragments(aiter(response), deadline):
-                            yield text
+                            if not reference_mode:
+                                yield text
+                            elif reference is not None:
+                                fragments.append(text)
+                            # The initial reference step may emit arbitrary
+                            # preamble text; never show or store it.
                         if response.response.state != "complete":
                             raise ProblemError(AI_UNAVAILABLE)
+                        if reference is not None and proposals is not None:
+                            text = "".join(fragments)
+                            if any(
+                                isinstance(part, ToolCallPart)
+                                for part in response.response.parts
+                            ):
+                                text = ""
+                            async with asyncio.timeout_at(deadline):
+                                current = await self._current_reference(reference)
+                            yield self._reference_reply(current, text, proposals)
+                            return
+                        called = [
+                            part.tool_name
+                            for part in response.response.parts
+                            if isinstance(part, ToolCallPart)
+                        ]
+                        if (
+                            reference_mode
+                            and proposals is not None
+                            and called != [REFERENCE_READ]
+                        ):
+                            prepared.charged = prepared.billed_tokens
+                            yield self._reference_reply(
+                                ReferenceEvidence(()), "", proposals
+                            )
+                            return
                         for part in response.response.parts:
                             if not isinstance(part, ToolCallPart):
                                 continue
-                            if part.tool_name in reads.catalog:
+                            if reads is not None and part.tool_name in reads.catalog:
                                 calls_left -= 1
                             elif (
-                                part.tool_name not in proposals.catalog
+                                proposals is not None
+                                and part.tool_name not in proposals.catalog
                                 and proposals.refuse(part.tool_name)
                             ):
                                 prepared.charged = prepared.billed_tokens
@@ -457,23 +530,52 @@ class AiGateway:
                             if (
                                 isinstance(event, FunctionToolCallEvent)
                                 and event.args_valid
+                                and reads is not None
                                 and event.part.tool_name in reads.catalog
                             ):
                                 yield ReadCalled(event.part.tool_name)
-                            elif (
-                                isinstance(event, FunctionToolResultEvent)
-                                and event.part.metadata
-                            ):
-                                yield ListingsRead(event.part.metadata)
+                            elif isinstance(event, FunctionToolResultEvent):
+                                if proposals is not None and isinstance(
+                                    event.part.metadata, ReferenceEvidence
+                                ):
+                                    reference = event.part.metadata
+                                    if not reference.excerpts:
+                                        yield self._reference_reply(
+                                            reference, "", proposals
+                                        )
+                                        return
+                                elif isinstance(event.part.metadata, ReadTargets):
+                                    yield ListingsRead(event.part.metadata)
                         if prepared.usage.requests >= request_limit:
                             return
+
+    async def _current_reference(
+        self, reference: ReferenceEvidence
+    ) -> ReferenceEvidence:
+        from campus.modules.reference import official_fragments_current  # noqa: PLC0415 - reference uses the AI gateway
+
+        async with self._sessions() as session:
+            if await official_fragments_current(
+                session, {excerpt.id for excerpt in reference.excerpts}
+            ):
+                return reference
+        return ReferenceEvidence(())
+
+    @staticmethod
+    def _reference_reply(
+        reference: ReferenceEvidence, text: str, proposals: Proposals
+    ) -> str:
+        answer, sources = reference.answer(text, proposals.locale)
+        for label, path in sources:
+            proposals.notice(label, path)
+        return answer
 
     def _read_tool(
         self, reads: MemberReads, name: str, aliases: Pseudonyms
     ) -> Callable[..., Awaitable[ToolReturn[str]]]:
         async def read(**arguments: Any) -> ToolReturn[str]:
             async with self._sessions() as session:
-                result, ids = await read_result(
+                result, targets = await read_result(
                     reads,
                     name,
                     arguments,
@@ -481,7 +583,7 @@ class AiGateway:
                     aliases=aliases,
                     limit=self._settings.assistant_read_result_bytes,
                 )
-            return ToolReturn(result, metadata=ids)
+            return ToolReturn(result, metadata=targets)
 
         return read
 

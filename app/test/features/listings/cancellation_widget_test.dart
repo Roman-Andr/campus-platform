@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/router/app_router.dart';
@@ -9,11 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
+import 'listing_widget_setup.dart';
 
-void english(WidgetTester tester) {
-  tester.platformDispatcher.localesTestValue = const [Locale('en')];
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-}
+void english(WidgetTester tester) => setListingTestEnglish(tester);
 
 Map<String, Object?> listingJsonWithStatus(String status) =>
     listingJson(status: status);
@@ -106,15 +103,7 @@ FakeHttpAdapter participantServer({
 Future<ProviderContainer> openListing(
   WidgetTester tester,
   FakeHttpAdapter server,
-) async {
-  final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
-    adapter: server,
-  );
-  unawaited(container.read(appRouterProvider).push('/listings/listing-1'));
-  await tester.pumpAndSettle();
-  return container;
-}
+) => openListingTestRoute(tester, server, '/listings/listing-1');
 
 Future<ProviderContainer> openMy(
   WidgetTester tester,

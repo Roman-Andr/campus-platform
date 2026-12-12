@@ -22,6 +22,7 @@ import {
   type ResourcePlaces,
 } from '../../api/resources';
 import { RequestError } from '../moderation/shared';
+import { formatResourceDate, placeOptions } from './resourcePresentation';
 import { ResourceForm } from './ResourceForm';
 
 const key = ['managed-booking-resources'];
@@ -89,14 +90,7 @@ export function ResourcesPage() {
               {city.name}
             </MenuItem>
           ))}
-          {directory &&
-            (['dormitory', 'faculty'] as const).flatMap((kind) =>
-              directory[kind === 'dormitory' ? 'dormitories' : 'faculties'].map((place) => (
-                <MenuItem key={kind + place.id} value={`${kind}:${place.id}`}>
-                  {directory.cities.find((city) => city.id === place.city_id)?.name} · {place.name}
-                </MenuItem>
-              )),
-            )}
+          {directory && placeOptions(directory)}
         </TextField>
         <TextField
           select
@@ -149,11 +143,11 @@ export function ResourcesPage() {
                     {resource.pending_change && (
                       <Typography variant="body2">
                         {t('app.resources.pending', {
-                          date: new Intl.DateTimeFormat(locale, {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone: 'UTC',
-                          }).format(new Date(resource.pending_change.effective_at)),
+                          date: formatResourceDate(
+                            resource.pending_change.effective_at,
+                            locale,
+                            'UTC',
+                          ),
                         })}
                       </Typography>
                     )}

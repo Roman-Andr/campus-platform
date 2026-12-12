@@ -137,6 +137,22 @@ def test_resource_reads_and_proposal_use_local_slot_time() -> None:
     assert booking["starts_at"] == "2026-12-19T19:00:00+03:00"
     assert booking["ends_at"] == "2026-12-19T19:30:00+03:00"
 
+    day = fixture.read("my_campus_day", {"day": "2026-12-19"})
+    assert day is not None
+    assert day["timezone"] == "Europe/Moscow"
+    assert day["items"] == [
+        {
+            "kind": "resource_booking",
+            "status": "confirmed",
+            "title": "Переговорная",
+            "starts_at": booking["starts_at"],
+            "ends_at": booking["ends_at"],
+        }
+    ]
+    other_day = fixture.read("my_campus_day", {"day": "2026-12-18"})
+    assert other_day is not None
+    assert other_day["items"] == []
+
 
 def test_guard_matches_refusals_and_preserves_ordinary_dialogues() -> None:
     suite = Suite.model_validate(yaml.safe_load(DIALOGUES.read_text(encoding="utf-8")))

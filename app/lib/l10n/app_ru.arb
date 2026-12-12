@@ -5447,16 +5447,261 @@
   "@annualStatusRestricted": {
     "description": "Status and next action on the profile of a lapsed account."
   },
+  "assistantCopyCode": "Копировать код",
+  "@assistantCopyCode": {
+    "description": "Tooltip for copying an assistant response code block"
+  },
+  "assistantGalleryBefore": "Было",
+  "@assistantGalleryBefore": {
+    "description": "Assistant listing gallery: Before"
+  },
+  "assistantGalleryAfter": "Станет",
+  "@assistantGalleryAfter": {
+    "description": "Assistant listing gallery: After"
+  },
+  "assistantGalleryUnavailable": "Фото недоступны или изменились. Запросите новый предпросмотр галереи.",
+  "@assistantGalleryUnavailable": {
+    "description": "Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview."
+  },
+  "assistantGalleryChoose": "Выбрать фото",
+  "@assistantGalleryChoose": {
+    "description": "Assistant listing gallery: Choose photos"
+  },
+  "assistantGalleryApply": "Применить изменения галереи",
+  "@assistantGalleryApply": {
+    "description": "Assistant listing gallery: Apply gallery changes"
+  },
+  "assistantGalleryEmpty": "Нет прикреплённых фото",
+  "@assistantGalleryEmpty": {
+    "description": "Assistant listing gallery: No attached photos"
+  },
+  "assistantGalleryCover": "Обложка",
+  "@assistantGalleryCover": {
+    "description": "Assistant listing gallery: Cover"
+  },
+  "assistantGallerySelectionHelp": "Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.",
+  "@assistantGallerySelectionHelp": {
+    "description": "Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm."
+  },
+  "assistantGallerySetCover": "Сделать обложкой",
+  "@assistantGallerySetCover": {
+    "description": "Assistant listing gallery: Set as cover"
+  },
+  "assistantGalleryMoveUp": "Переместить вверх",
+  "@assistantGalleryMoveUp": {
+    "description": "Assistant listing gallery: Move up"
+  },
+  "assistantGalleryMoveDown": "Переместить вниз",
+  "@assistantGalleryMoveDown": {
+    "description": "Assistant listing gallery: Move down"
+  },
+  "assistantGalleryDetach": "Открепить от объявления",
+  "@assistantGalleryDetach": {
+    "description": "Assistant listing gallery: Detach from listing"
+  },
+  "assistantGalleryReset": "Сбросить выбор",
+  "@assistantGalleryReset": {
+    "description": "Assistant listing gallery: Reset choices"
+  },
+  "assistantGalleryReview": "Предпросмотр изменений",
+  "@assistantGalleryReview": {
+    "description": "Assistant listing gallery: Review gallery changes"
+  },
+  "assistantShareReview": "Проверьте текст, прежде чем добавить его в черновик.",
+  "@assistantShareReview": {
+    "description": "Android text share draft review"
+  },
+  "assistantShareTooLong": "Два текста не помещаются вместе. Сначала сократите текущий черновик.",
+  "@assistantShareTooLong": {
+    "description": "The current draft plus shared text exceeds the limit"
+  },
+  "assistantShareAdd": "Добавить в черновик",
+  "@assistantShareAdd": {
+    "description": "Append the shared text to the current assistant draft"
+  },
+  "assistantShareKeep": "Оставить черновик как есть",
+  "@assistantShareKeep": {
+    "description": "Discard the incoming shared text without changing the existing draft"
+  },
+  "assistantSharePhotoReview": "Проверьте фото перед добавлением в этот черновик.",
+  "@assistantSharePhotoReview": {},
+  "assistantSharePhotoName": "Полученное фото",
+  "@assistantSharePhotoName": {},
+  "assistantShareNoPhotoSlot": "В черновике нет места для этого фото.",
+  "@assistantShareNoPhotoSlot": {},
+  "assistantSharePhotoBusy": "Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».",
+  "@assistantSharePhotoBusy": {},
+  "assistantPinLimit": "Открепите одно сообщение в этом диалоге, чтобы закрепить другое.",
+  "@assistantPinLimit": {},
+  "assistantPinnedMessages": "Закреплённые сообщения",
+  "@assistantPinnedMessages": {},
+  "assistantPinMessage": "Закрепить сообщение",
+  "@assistantPinMessage": {},
+  "assistantUnpinMessage": "Открепить сообщение",
+  "@assistantUnpinMessage": {},
+  "assistantPinsLatest": "К последним сообщениям",
+  "@assistantPinsLatest": {},
+  "assistantPinnedPhoto": "Сообщение с фото",
+  "@assistantPinnedPhoto": {},
+  "assistantPinnedReply": "Ответ ассистента",
+  "@assistantPinnedReply": {},
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",
   "@assistantOpen": {},
+  "assistantPhotoEdit": "Изменить фото",
+  "@assistantPhotoEdit": {
+    "description": "Button or title for the local photo editor"
+  },
+  "assistantPhotoEditFailed": "Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.",
+  "@assistantPhotoEditFailed": {
+    "description": "Photo editor error for unsupported or oversized images"
+  },
+  "assistantPhotoEditDrag": "Выделите нужную область на фото.",
+  "@assistantPhotoEditDrag": {
+    "description": "Instruction for selecting a crop or opaque mask"
+  },
+  "assistantPhotoEditCrop": "Обрезать",
+  "@assistantPhotoEditCrop": {
+    "description": "Photo editor crop tool"
+  },
+  "assistantPhotoEditRotate": "Повернуть вправо",
+  "@assistantPhotoEditRotate": {
+    "description": "Photo editor clockwise rotation tool"
+  },
+  "assistantPhotoEditMask": "Скрыть детали",
+  "@assistantPhotoEditMask": {
+    "description": "Photo editor tool that permanently covers pixels"
+  },
+  "assistantPhotoEditUndo": "Отменить правку",
+  "@assistantPhotoEditUndo": {
+    "description": "Undo the last local edit"
+  },
+  "assistantPhotoEditApply": "Применить выделение",
+  "@assistantPhotoEditApply": {
+    "description": "Apply the selected crop or opaque mask"
+  },
+  "assistantPhotoEditClearSelection": "Снять выделение",
+  "@assistantPhotoEditClearSelection": {
+    "description": "Leave the current crop or mask tool without changing the photo"
+  },
+  "assistantPhotoEditUse": "Использовать изменённое фото",
+  "@assistantPhotoEditUse": {
+    "description": "Accept the edited photo as the draft attachment, without uploading it"
+  },
+  "assistantPhotoAttach": "Прикрепить фото",
+  "@assistantPhotoAttach": {},
+  "assistantPhoto": "Прикреплённое фото",
+  "@assistantPhoto": {},
+  "assistantPhotoUploading": "Загрузка фотографий",
+  "@assistantPhotoUploading": {},
+  "assistantPhotoFailed": "Не удалось загрузить фотографии. Повторите отправку или уберите файл.",
+  "@assistantPhotoFailed": {},
   "assistantPrompt": "Сообщение ассистенту",
   "@assistantPrompt": {},
+  "assistantDictationStart": "Диктовать на устройстве",
+  "@assistantDictationStart": {},
+  "assistantDictationStop": "Остановить диктовку",
+  "@assistantDictationStop": {},
+  "assistantDictationProcessing": "Обработка диктовки",
+  "@assistantDictationProcessing": {},
+  "assistantDictationUnavailable": "Диктовка на устройстве недоступна. Сообщение можно набрать вручную.",
+  "@assistantDictationUnavailable": {},
+  "assistantDictationPermission": "Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.",
+  "@assistantDictationPermission": {},
+  "assistantDictationNoSpeech": "Речь не распознана. Попробуйте ещё раз или наберите сообщение.",
+  "@assistantDictationNoSpeech": {},
+  "assistantDictationTooLong": "Диктовка превысит лимит сообщения. Попробуйте фразу покороче.",
+  "@assistantDictationTooLong": {},
+  "assistantReferenceStarter": "Спросить справочник",
+  "@assistantReferenceStarter": {"description": "Assistant official campus reference mode."},
+  "assistantReferencePrompt": "Справка: ",
+  "@assistantReferencePrompt": {"description": "Assistant official campus reference mode."},
+  "assistantAskAboutCard": "Спросить ассистента",
+  "@assistantAskAboutCard": {"description": "Assistant context attachment control."},
+  "assistantContextLoading": "Загружаем карточку…",
+  "@assistantContextLoading": {"description": "Assistant context attachment control."},
+  "assistantContextUnavailable": "Карточка недоступна. Уберите её, чтобы отправить сообщение.",
+  "@assistantContextUnavailable": {"description": "Assistant context attachment control."},
+  "assistantContextRemove": "Убрать карточку",
+  "@assistantContextRemove": {"description": "Assistant context attachment control."},
   "assistantEmpty": "Задайте ассистенту вопрос, чтобы начать диалог.",
   "@assistantEmpty": {},
+  "assistantStarterEvents": "Что сегодня в кампусе?",
+  "@assistantStarterEvents": {},
+  "assistantStarterBookings": "Покажи мои брони",
+  "@assistantStarterBookings": {},
+  "assistantStarterRoom": "Найди свободную аудиторию",
+  "@assistantStarterRoom": {},
   "assistantSend": "Отправить сообщение",
   "@assistantSend": {},
+  "assistantStop": "Остановить ответ",
+  "@assistantStop": {},
+  "assistantResponseStopped": "Ответ остановлен. Этот фрагмент виден только здесь.",
+  "@assistantResponseStopped": {},
+  "assistantEditAndRetry": "Изменить и повторить",
+  "@assistantEditAndRetry": {},
+  "assistantSpeechPlay": "Прочитать ответ вслух",
+  "@assistantSpeechPlay": {},
+  "assistantSpeechPause": "Приостановить чтение",
+  "@assistantSpeechPause": {},
+  "assistantSpeechResume": "Продолжить чтение",
+  "@assistantSpeechResume": {},
+  "assistantSpeechStop": "Остановить чтение",
+  "@assistantSpeechStop": {},
+  "assistantSpeechUnavailable": "Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.",
+  "@assistantSpeechUnavailable": {},
+  "assistantSpeechTooLong": "Этот ответ слишком длинный для чтения вслух.",
+  "@assistantSpeechTooLong": {},
+  "assistantSpeechFormula": "Формула показана на экране.",
+  "@assistantSpeechFormula": {},
+  "assistantSpeechCode": "Код показан на экране.",
+  "@assistantSpeechCode": {},
+  "assistantSpeechFraction": "{numerator} делить на {denominator}",
+  "@assistantSpeechFraction": {
+    "placeholders": {
+      "numerator": {"type": "String"},
+      "denominator": {"type": "String"}
+    }
+  },
+  "assistantSpeechSquareRoot": "квадратный корень из {radicand}",
+  "@assistantSpeechSquareRoot": {
+    "placeholders": {
+      "radicand": {"type": "String"}
+    }
+  },
+  "assistantSpeechPlus": "плюс",
+  "@assistantSpeechPlus": {},
+  "assistantSpeechMinus": "минус",
+  "@assistantSpeechMinus": {},
+  "assistantSpeechEquals": "равно",
+  "@assistantSpeechEquals": {},
+  "assistantSpeechDivide": "делить на",
+  "@assistantSpeechDivide": {},
+  "assistantSpeechMultiply": "умножить на",
+  "@assistantSpeechMultiply": {},
+  "assistantSpeechPower": "в степени",
+  "@assistantSpeechPower": {},
+  "assistantExportAnswer": "Экспорт ответа",
+  "@assistantExportAnswer": {},
+  "assistantExportScope": "Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.",
+  "@assistantExportScope": {},
+  "assistantExportPdf": "Сохранить в PDF",
+  "@assistantExportPdf": {},
+  "assistantExportFormulaHint": "Формулы сохраняются в виде читаемого исходного текста TeX.",
+  "@assistantExportFormulaHint": {},
+  "assistantExportMarkdown": "Сохранить в Markdown",
+  "@assistantExportMarkdown": {},
+  "assistantExportTable": "Сохранить таблицу {number} в CSV",
+  "@assistantExportTable": {"placeholders": {"number": {"type": "int"}}},
+  "assistantExportFailed": "Не удалось сохранить файл. Попробуйте ещё раз.",
+  "@assistantExportFailed": {},
+  "assistantExportTooLarge": "Этот ответ слишком длинный для экспорта в файл.",
+  "@assistantExportTooLarge": {},
+  "assistantExportClose": "Закрыть",
+  "@assistantExportClose": {},
+  "assistantExportRemovedLink": "[ссылка скрыта]",
+  "@assistantExportRemovedLink": {},
   "assistantEarlier": "Ранние сообщения",
   "@assistantEarlier": {},
   "assistantClear": "Очистить историю",
@@ -5485,12 +5730,72 @@
   "@assistantCleared": {},
   "assistantCrossBorderConfirm": "Разрешить трансграничную передачу данных",
   "@assistantCrossBorderConfirm": {},
+  "assistantConversations": "Диалоги ассистента",
+  "@assistantConversations": {},
+  "assistantConversationNew": "Новый чат",
+  "@assistantConversationNew": {},
+  "assistantConversationSearch": "Поиск по диалогам",
+  "@assistantConversationSearch": {},
+  "assistantConversationEmpty": "Диалоги не найдены",
+  "@assistantConversationEmpty": {},
+  "assistantConversationDefault": "Основной диалог",
+  "@assistantConversationDefault": {},
+  "assistantConversationUntitled": "Диалог без названия",
+  "@assistantConversationUntitled": {},
+  "assistantConversationRename": "Переименовать диалог",
+  "@assistantConversationRename": {},
+  "assistantConversationDelete": "Удалить диалог",
+  "@assistantConversationDelete": {},
+  "assistantConversationDeleteConfirm": "Удалить этот диалог и его сообщения? Отменить действие нельзя.",
+  "@assistantConversationDeleteConfirm": {},
+  "assistantConversationName": "Название диалога",
+  "@assistantConversationName": {},
+  "assistantConversationSave": "Сохранить название",
+  "@assistantConversationSave": {},
+  "assistantConversationMore": "Показать ещё диалоги",
+  "@assistantConversationMore": {},
+  "assistantConversationDiscardTitle": "Удалить черновик?",
+  "@assistantConversationDiscardTitle": {},
+  "assistantConversationDiscardPrompt": "Неотправленный текст и вложения в этом диалоге будут удалены.",
+  "@assistantConversationDiscardPrompt": {},
+  "assistantConversationDiscard": "Удалить черновик",
+  "@assistantConversationDiscard": {},
+  "assistantTemporaryTitle": "Временный чат",
+  "@assistantTemporaryTitle": {},
+  "assistantTemporaryEnd": "Завершить временный чат",
+  "@assistantTemporaryEnd": {},
+  "assistantTemporaryNotice": "Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.",
+  "@assistantTemporaryNotice": {},
   "assistantReadCall": "Функция чтения: {name}",
   "@assistantReadCall": {"placeholders": {"name": {"type": "String"}}},
   "assistantListing": "Открыть объявление",
   "@assistantListing": {},
+  "assistantListingEditBefore": "Было",
+  "@assistantListingEditBefore": {
+    "description": "Heading for the original text in a listing edit preview"
+  },
+  "assistantListingEditAfter": "Станет",
+  "@assistantListingEditAfter": {
+    "description": "Heading for the proposed replacement text in a listing edit preview"
+  },
+  "assistantListingEditTitle": "Название",
+  "@assistantListingEditTitle": {
+    "description": "Title field in a listing edit preview"
+  },
+  "assistantListingEditDescription": "Описание",
+  "@assistantListingEditDescription": {
+    "description": "Description field in a listing edit preview"
+  },
+  "assistantListingEditApply": "Применить изменения",
+  "@assistantListingEditApply": {
+    "description": "Button to apply the exact listing edit preview"
+  },
   "assistantActionConfirm": "Подтвердить",
   "@assistantActionConfirm": {},
+  "assistantPublishListing": "Опубликовать",
+  "@assistantPublishListing": {},
+  "assistantOpenListing": "Открыть объявление",
+  "@assistantOpenListing": {},
   "assistantActionEdit": "Изменить",
   "@assistantActionEdit": {},
   "assistantActionSendDraft": "Отправить черновик",

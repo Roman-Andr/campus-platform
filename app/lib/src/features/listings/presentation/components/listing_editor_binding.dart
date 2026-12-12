@@ -43,6 +43,66 @@ Widget listingEditorCategory(
   ),
 );
 
+List<Widget> collectiveListingTextFields(
+  AppLocalizations l, {
+  required String editor,
+  required TextEditingController title,
+  required TextEditingController description,
+}) {
+  String? requiredText(String? value) =>
+      value == null || value.trim().isEmpty ? l.listingEditorRequired : null;
+  return [
+    TextFormField(
+      key: Key('$editor-title'),
+      controller: title,
+      decoration: InputDecoration(labelText: l.listingTitle),
+      validator: requiredText,
+    ),
+    TextFormField(
+      key: Key('$editor-description'),
+      controller: description,
+      minLines: 3,
+      maxLines: null,
+      decoration: InputDecoration(labelText: l.listingDescription),
+      validator: requiredText,
+    ),
+  ];
+}
+
+Widget collectiveListingCategory(
+  AppLocalizations l, {
+  required String editor,
+  required AsyncValue<List<CategoryOutput>> categories,
+  required String? selected,
+  required ValueChanged<String?> onChanged,
+  required VoidCallback onRetry,
+}) => categories.when(
+  loading: () => const LinearProgressIndicator(),
+  error: (error, _) => Column(
+    children: [
+      Text(apiFailureMessage(l, error)),
+      TextButton(onPressed: onRetry, child: Text(l.errorRetry)),
+    ],
+  ),
+  data: (items) => items.isEmpty
+      ? Text(l.listingCategoriesEmpty)
+      : DropdownButtonFormField<String>(
+          key: Key('$editor-category'),
+          isExpanded: true,
+          initialValue: items.any((item) => item.id == selected)
+              ? selected
+              : null,
+          decoration: InputDecoration(labelText: l.listingCategory),
+          items: [
+            for (final item in items)
+              DropdownMenuItem(value: item.id, child: Text(item.name)),
+          ],
+          validator: (value) =>
+              items.any((item) => item.id == value) ? null : l.profileChoose,
+          onChanged: onChanged,
+        ),
+);
+
 Map<String, String> listingEditorFieldErrors(AppLocalizations l, Object error) {
   if (ApiFailure.from(error) case ProblemFailure(
     :final code,

@@ -86,6 +86,7 @@ from campus.modules.identity.profile import (
     DetailsPolicy,
     ProfiledUser,
     area_profile_output,
+    load_profile_places,
     privacy_router,
 )
 from campus.modules.identity.profile import router as profile_router
@@ -246,6 +247,7 @@ __all__ = [
     "erase_identity",
     "export_addresses",
     "live_session",
+    "load_profile_places",
     "lock_account_access",
     "lock_affiliation_user",
     "lock_consent_state",

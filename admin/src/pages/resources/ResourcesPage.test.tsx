@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AdminContext } from 'react-admin';
 import { MemoryRouter } from 'react-router-dom';
-import type { ManagedResource } from '../../api/resources';
+import type { ManagedResource, ResourcePlaces } from '../../api/resources';
 import { i18nProvider } from '../../i18n';
 import { en } from '../../i18n/en';
 import { ResourcesPage } from './ResourcesPage';
@@ -30,15 +30,17 @@ const resource: ManagedResource = {
   hours: [{ weekday: 0, opens: 480, closes: 600 }],
 };
 
-async function mount(handle: (url: URL, request: RequestInit) => Response) {
+async function mount(
+  handle: (url: URL, request: RequestInit) => Response,
+  places: ResourcePlaces = { cities: [city], dormitories: [], faculties: [] },
+) {
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((url, request) => {
     if (typeof url !== 'string') throw new Error('Expected request URL');
     const target = new URL(url, 'http://localhost');
-    if (target.pathname === '/api/v1/university/cities') {
-      return Promise.resolve(Response.json({ items: [city] }));
-    }
-    if (target.pathname.startsWith('/api/v1/university/')) {
-      return Promise.resolve(Response.json({ items: [] }));
+    for (const kind of ['cities', 'dormitories', 'faculties'] as const) {
+      if (target.pathname === '/api/v1/university/' + kind) {
+        return Promise.resolve(Response.json({ items: places[kind] }));
+      }
     }
     return Promise.resolve(handle(target, request ?? {}));
   });
@@ -109,6 +111,12 @@ it('shows field validation, pending schedule and archived resource filters', asy
     expect(new Headers(request.headers).get('Idempotency-Key')).toBeTruthy();
     if (typeof request.body !== 'string') throw new Error('Expected JSON request body');
     const body = JSON.parse(request.body) as ManagedResource;
+    if (!body.active) {
+      // Archive the currently effective resource, not the pending settings
+      // displayed in the form.
+      expect(body.consecutive_limit).toBe(resource.consecutive_limit);
+      expect(body.hours).toEqual(resource.hours);
+    }
     if (body.consecutive_limit === 2 && body.active) {
       return Response.json(
         {
@@ -151,6 +159,11 @@ it('shows field validation, pending schedule and archived resource filters', asy
 
   await user.click(await screen.findByRole('button', { name: labels.edit }));
   const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('textbox', { name: labels.consecutive_limit })).toHaveValue('1');
+  await user.click(dialog.getByRole('button', { name: labels.archive }));
+  await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+  expect(requests).not.toContain('?version=2&defer=false');
+  expect(dialog.getByRole('textbox', { name: labels.consecutive_limit })).toHaveValue('1');
   await user.click(dialog.getByRole('button', { name: labels.archive }));
   await user.click(dialog.getByRole('button', { name: labels.archive }));
   expect(await screen.findByRole('cell', { name: labels.archived })).toBeInTheDocument();
@@ -161,5 +174,100 @@ it('shows field validation, pending schedule and archived resource filters', asy
   await user.click(screen.getByRole('option', { name: labels.university }));
   await waitFor(() => {
     expect(requests).toContain('?active=false&area_kind=university');
+  });
+});
+
+it('lists areas across cities but edits only within the selected city', async () => {
+  const other = { id: 'brest', name: 'Brest', code: 'brest', timezone: 'Europe/Minsk' };
+  const dormitory = {
+    id: 'dorm',
+    city_id: city.id,
+    city_timezone: city.timezone,
+    name: 'Campus home',
+    code: 'home',
+  };
+  const faculty = {
+    id: 'faculty',
+    city_id: other.id,
+    city_timezone: other.timezone,
+    name: 'Science',
+    code: 'science',
+  };
+  const listQueries: URLSearchParams[] = [];
+  let savedBody: unknown;
+  const { user } = await mount(
+    (url, request) => {
+      if (url.pathname.endsWith('/managed')) {
+        listQueries.push(url.searchParams);
+        return Response.json({ items: [{ ...resource, dormitory_id: dormitory.id }] });
+      }
+      if (typeof request.body !== 'string') throw new Error('Expected JSON request body');
+      savedBody = JSON.parse(request.body);
+      return Response.json(resource);
+    },
+    { cities: [city, other], dormitories: [dormitory], faculties: [faculty] },
+  );
+  const edit = await screen.findByRole('button', { name: labels.edit });
+  await waitFor(() => expect(edit).toBeEnabled());
+
+  await user.click(screen.getByRole('combobox', { name: labels.area }));
+  expect(screen.getByRole('option', { name: 'Minsk · Campus home' })).toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: 'Brest · Science' }));
+  await waitFor(() => {
+    expect(listQueries.some((query) => query.get('faculty_id') === 'faculty')).toBe(true);
+  });
+
+  await user.click(await screen.findByRole('button', { name: labels.edit }));
+  const dialog = within(await screen.findByRole('dialog'));
+  const area = dialog.getByRole('combobox', { name: labels.area });
+  expect(area).toHaveTextContent('Campus home');
+  await user.click(area);
+  expect(screen.getByRole('option', { name: 'Campus home' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Science' })).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+
+  await user.click(dialog.getByRole('combobox', { name: labels.city }));
+  await user.click(screen.getByRole('option', { name: other.name }));
+  expect(area).toHaveTextContent(labels.university);
+  await user.click(area);
+  expect(screen.queryByRole('option', { name: 'Campus home' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: 'Science' }));
+  await user.click(dialog.getByRole('button', { name: 'Save' }));
+  await waitFor(() => {
+    expect(savedBody).toMatchObject({
+      city_id: other.id,
+      dormitory_id: null,
+      faculty_id: faculty.id,
+    });
+  });
+});
+
+it('identifies invalid closing times and accepts exactly 24:00 as end of day', async () => {
+  const save = vi.fn<(body: unknown) => void>();
+  const { user } = await mount((url, request) => {
+    if (url.pathname.endsWith('/managed')) return Response.json({ items: [resource] });
+    if (typeof request.body !== 'string') throw new Error('Expected JSON request body');
+    save(JSON.parse(request.body));
+    return Response.json(resource);
+  });
+  const edit = await screen.findByRole('button', { name: labels.edit });
+  await waitFor(() => expect(edit).toBeEnabled());
+  await user.click(edit);
+  const dialog = within(screen.getByRole('dialog'));
+  const closes = dialog.getByRole('textbox', { name: labels.closes });
+  await user.clear(closes);
+  await user.type(closes, '24:01');
+  await user.click(dialog.getByRole('button', { name: 'Save' }));
+  expect(closes).toHaveAccessibleDescription(labels.time);
+  expect(dialog.getByRole('textbox', { name: labels.opens })).not.toHaveAccessibleDescription();
+  expect(save).not.toHaveBeenCalled();
+
+  await user.clear(closes);
+  await user.type(closes, '24:00');
+  await user.click(dialog.getByRole('button', { name: 'Save' }));
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ hours: [{ weekday: 0, opens: 480, closes: 1440 }] }),
+    );
   });
 });

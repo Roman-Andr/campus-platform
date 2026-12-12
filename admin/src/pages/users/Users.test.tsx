@@ -331,3 +331,94 @@ it.each(['moderator', 'administrator'] as const)(
     expect(requests[0]?.body).toBe(JSON.stringify({ role }));
   },
 );
+
+it('keeps interaction, complaint, and block histories independent with distinct summaries', async () => {
+  const user = userEvent.setup();
+  const interaction: UserCard['interactions']['items'][number] = {
+    id: 'interaction-initial',
+    listing_id: 'listing-first',
+    listing_type: 'purchase',
+    is_listing_author: true,
+    status: 'accepted',
+    stage: 'paid',
+    created_at: date,
+  };
+  const complaint: UserCard['complaints']['items'][number] = {
+    id: 'complaint-initial',
+    target_type: 'listing',
+    status: 'open',
+    opened_at: date,
+    is_reporter: true,
+    is_subject: false,
+  };
+  const hydrated: UserCard = {
+    ...card,
+    interactions: page([interaction], 'i+2'),
+    complaints: page([complaint], 'c/2'),
+    blocks: page([
+      {
+        decision_id: 'block-lifted',
+        created_at: date,
+        ends_at: '2026-12-04T12:00:00Z',
+        lifted_at: '2026-12-03T18:00:00Z',
+        active: false,
+      },
+    ]),
+  };
+  const requests: Record<string, string>[] = [];
+  stubFetch((url) => {
+    expect(url.pathname).toBe(details);
+    const parameters = Object.fromEntries(url.searchParams);
+    requests.push(parameters);
+    if (parameters.cursor === 'i+2') {
+      return Response.json({
+        ...card,
+        interactions: page([
+          {
+            ...interaction,
+            id: 'interaction-second',
+            listing_type: 'future-type',
+            is_listing_author: false,
+            stage: null,
+          },
+        ]),
+      });
+    }
+    if (parameters.complaints_cursor === 'c/2') {
+      return Response.json({
+        ...card,
+        complaints: page([
+          { ...complaint, id: 'complaint-second', is_subject: true, is_reporter: false },
+        ]),
+      });
+    }
+    return Response.json(hydrated);
+  });
+
+  const history = async (name: string) => {
+    const heading = await screen.findByRole('heading', { name });
+    if (!heading.parentElement) throw new Error('Missing history group');
+    return within(heading.parentElement);
+  };
+  renderPage();
+  const interactions = await history(users.interactions);
+  const complaints = await history(users.complaints);
+  const blocks = await history(users.blocks);
+  expect(interactions.getByText('Group purchase · Accepted')).toBeVisible();
+  expect(interactions.getByText(/interaction-initial/)).toHaveTextContent('Listing author · Paid');
+  expect(complaints.getByText(/complaint-initial/)).toHaveTextContent('Reporter');
+  expect(blocks.getByText(users.blockInactive)).toBeVisible();
+  expect(blocks.getByText(/block-lifted/)).toHaveTextContent(/Ends .*Lifted .*block-lifted/);
+
+  await user.click(interactions.getByRole('button', { name: 'Go to next page' }));
+  expect(await interactions.findByText('future-type · Accepted')).toBeVisible();
+  const row = interactions.getByText(/interaction-second/);
+  expect(row).toHaveTextContent('Participant · Listing ID: listing-first');
+  expect(row).not.toHaveTextContent('Paid');
+  expect(complaints.getByText(/complaint-initial/)).toBeVisible();
+  await user.click(complaints.getByRole('button', { name: 'Go to next page' }));
+  expect(await complaints.findByText(/complaint-second/)).toHaveTextContent('Subject of complaint');
+  expect(interactions.getByText(/interaction-second/)).toBeVisible();
+  expect(blocks.getByText(/block-lifted/)).toBeVisible();
+  expect(requests).toEqual([{}, { cursor: 'i+2' }, { complaints_cursor: 'c/2' }]);
+});

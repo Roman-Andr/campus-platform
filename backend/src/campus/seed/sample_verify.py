@@ -6,11 +6,11 @@ from datetime import datetime
 from math import isclose
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import SQLColumnExpression, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Settings
-from campus.modules import identity, listings, reputation
+from campus.modules import chat, identity, listings, reputation
 from campus.seed.sample_accounts import EMAIL_DOMAIN
 from campus.seed.sample_listings import ITEMS, LOAD_EVENT_TITLE
 from campus.seed.sample_options import ACCOUNT_TYPES, SCENARIOS
@@ -197,6 +197,13 @@ async def group_counts(session: AsyncSession, sql: str) -> dict[str, int]:
     return dict(result.all())
 
 
+async def count_by(
+    session: AsyncSession, field: SQLColumnExpression[str]
+) -> dict[str, int]:
+    result = await session.execute(select(field, func.count()).group_by(field))
+    return {str(name): count for name, count in result}
+
+
 async def verify_sample(
     session: AsyncSession, settings: Settings, now: datetime
 ) -> Mapping[str, Any]:
@@ -234,16 +241,10 @@ async def verify_sample(
 async def report_sample(
     session: AsyncSession, load_id: object, limit: int, city_id: object
 ) -> Mapping[str, Any]:
-    types = await group_counts(
-        session, "SELECT account_type, count(*) FROM identity_user GROUP BY 1"
-    )
-    kinds = await group_counts(session, "SELECT kind, count(*) FROM listing GROUP BY 1")
-    listing_states = await group_counts(
-        session, "SELECT status, count(*) FROM listing GROUP BY 1"
-    )
-    interaction_states = await group_counts(
-        session, "SELECT status, count(*) FROM listing_interaction GROUP BY 1"
-    )
+    types = await count_by(session, identity.User.account_type)
+    kinds = await count_by(session, listings.Listing.kind)
+    listing_states = await count_by(session, listings.Listing.status)
+    interaction_states = await count_by(session, listings.Interaction.status)
     messages = await group_counts(
         session,
         """
@@ -293,9 +294,7 @@ async def report_sample(
             JOIN university_city c ON c.id = u.city_id GROUP BY 1
         """,
         ),
-        "roles": await group_counts(
-            session, "SELECT role, count(*) FROM identity_role_assignment GROUP BY 1"
-        ),
+        "roles": await count_by(session, identity.RoleAssignment.role),
         "affiliations": await group_counts(
             session,
             """
@@ -309,9 +308,7 @@ async def report_sample(
         "interaction_statuses": interaction_states,
         "reviews": reviews,
         "messages": messages,
-        "chats": await group_counts(
-            session, "SELECT kind, count(*) FROM chat GROUP BY 1"
-        ),
+        "chats": await count_by(session, chat.Chat.kind),
         "history_entries": await session.scalar(
             text("SELECT count(*) FROM listing_event")
         ),

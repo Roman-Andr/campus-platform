@@ -16,7 +16,6 @@ import '../../../core/router/app_router.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../communities/community_screens.dart';
-import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../../translation/presentation/translatable_text.dart';
 import '../application/listings.dart';
@@ -29,7 +28,6 @@ import 'components/listing_trust.dart';
 import 'components/service_listing_layout.dart';
 import 'exchange_widgets.dart';
 import 'listing_photos.dart';
-import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'view_data/listing_status_data.dart';
@@ -195,6 +193,8 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
     final canParticipate = me != null && _canParticipate(me, item);
     final authorKnown = item.authorName.trim().isNotEmpty;
     final canChange = online && widget.fresh;
+    final showViewerToolbar =
+        canChange && me != null && !owner && !privateStatus;
     final mine = me != null && !owner
         ? ref.watch(
             exchange
@@ -326,18 +326,14 @@ class _ItemListingScreenState extends ConsumerState<ItemListingScreen> {
         leading: listingBackButton(context),
         centerTitle: true,
         title: Text(l.itemDetailTitle),
-        actions: [
-          if (widget.fresh && ListingShareButton.available(item))
-            ListingShareButton(listing: item),
-          if (canChange && me != null && !owner && !privateStatus)
-            FavoriteButton(listing: item, bookmark: true),
-          if (canChange && me != null && !owner && !privateStatus)
-            ReportContentButton(
-              type: ComplaintTargetType.listing,
-              id: item.id,
-              subject: item.title,
-            ),
-        ],
+        actions: listingDetailToolbar(
+          item,
+          showShare: widget.fresh,
+          showReport: showViewerToolbar,
+          bookmark: showViewerToolbar
+              ? FavoriteButton(listing: item, bookmark: true)
+              : null,
+        ),
       ),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

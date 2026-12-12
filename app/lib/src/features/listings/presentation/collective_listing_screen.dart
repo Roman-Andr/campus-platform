@@ -8,7 +8,6 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../calendar/presentation/add_to_calendar.dart';
 import '../../chat/presentation/chat_actions.dart';
-import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/events.dart';
 import '../application/listings.dart';
@@ -22,7 +21,6 @@ import 'event_no_show_screen.dart';
 import 'event_screen.dart';
 import 'interaction_widgets.dart';
 import 'listing_photos.dart';
-import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'publication_screen.dart';
@@ -56,19 +54,15 @@ class CollectiveListingScreen extends ConsumerWidget {
       title: item.title,
       translationListing: item,
       appBarTitle: l.listingDetails,
-      appBarActions: [
-        if (fresh && ListingShareButton.available(item))
-          ListingShareButton(listing: item),
-        if (viewer &&
+      appBarActions: listingDetailToolbar(
+        item,
+        showShare: fresh,
+        showReport:
+            viewer &&
             fresh &&
             item.status != ListingStatus.hidden &&
-            item.status != ListingStatus.draft)
-          ReportContentButton(
-            type: ComplaintTargetType.listing,
-            id: item.id,
-            subject: item.title,
-          ),
-      ],
+            item.status != ListingStatus.draft,
+      ),
       labels: [
         StatusLabel(data: StatusViewData(label: listingKindName(l, item.kind))),
         if (item.status != ListingStatus.active &&

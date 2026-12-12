@@ -13,7 +13,6 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../chat/presentation/chat_actions.dart';
-import '../../complaints/presentation/complaint_form.dart';
 import '../../profile/application/my_profile.dart';
 import '../application/listings.dart';
 import '../domain/help.dart';
@@ -21,7 +20,6 @@ import '../domain/lost_and_found.dart';
 import 'cancellation.dart';
 import 'components/service_listing_layout.dart';
 import 'listing_photos.dart';
-import 'listing_share_button.dart';
 import 'listings_screens.dart';
 import 'my_screens.dart';
 import 'view_data/listing_status_data.dart';
@@ -79,16 +77,12 @@ class LostAndFoundScreen extends ConsumerWidget {
       title: title,
       translationListing: document ? null : listing,
       onRefresh: refresh,
-      appBarActions: [
-        if (fresh && ListingShareButton.available(listing))
-          ListingShareButton(listing: listing),
-        if (user != null && !owner && fresh)
-          ReportContentButton(
-            type: ComplaintTargetType.listing,
-            id: listing.id,
-            subject: title,
-          ),
-      ],
+      appBarActions: listingDetailToolbar(
+        listing,
+        showShare: fresh,
+        showReport: user != null && !owner && fresh,
+        reportSubject: title,
+      ),
       labels: [
         StatusLabel(
           data: StatusViewData(

@@ -48,6 +48,7 @@ from campus.modules.identity import (
     User,
     area_profile_output,
     blocked_between,
+    load_profile_places,
     user_skills,
 )
 from campus.modules.listings import shared_interaction
@@ -58,7 +59,7 @@ from campus.modules.reputation import (
     profile_badges,
     public_reputation,
 )
-from campus.modules.university import AccountType, City, Dormitory, Faculty
+from campus.modules.university import AccountType
 
 router = api_router(
     prefix="/users",
@@ -139,12 +140,14 @@ async def _details(
 ) -> ProfileDetailsOutput | None:
     if user.city_id is None or user.faculty_id is None:
         return None
-    city = await session.get(City, user.city_id)
-    faculty = await session.get(Faculty, user.faculty_id)
-    dormitory = (
-        await session.get(Dormitory, user.dormitory_id) if user.dormitory_id else None
+    places = await load_profile_places(
+        session,
+        city_id=user.city_id,
+        faculty_id=user.faculty_id,
+        dormitory_id=user.dormitory_id,
     )
-    assert city is not None  # noqa: S101 - foreign key
+    assert places is not None  # noqa: S101 - foreign key
+    city, faculty, dormitory = places
     assert faculty is not None  # noqa: S101 - foreign key
     return ProfileDetailsOutput(
         city=_place(city, city.id, locale),

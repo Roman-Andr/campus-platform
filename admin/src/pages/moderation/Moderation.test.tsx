@@ -252,3 +252,82 @@ it('surfaces a stale reason and a denied deactivation, then retries with the sam
   expect(key(requests[2])).toBe(key(requests[1]));
   expect(key(requests[2])).not.toBe(key(requests[0]));
 });
+
+it('keeps document history cursors scoped to the selected kind and retains an open draft', async () => {
+  const user = userEvent.setup();
+  const historyRequests: string[] = [];
+  stubFetch((url) => {
+    expect(url.startsWith(docsPath)).toBe(true);
+    const query = new URL(url, 'https://example.invalid').searchParams;
+    expect(query.get('order_by')).toBe('-version');
+    const kind = query.get('kind') ?? 'missing-kind';
+    const cursor = query.get('cursor');
+    historyRequests.push(`${kind}:${cursor ?? 'first'}`);
+    if (kind === 'privacy_policy') return page([]);
+    return cursor === 'older'
+      ? page([document])
+      : page([{ ...document, id: 'recent', version: 2 }], 'older');
+  });
+
+  renderPage('/documents');
+  const kind = screen.getByRole('combobox', { name: documents.kind });
+  await user.click(await screen.findByRole('button', { name: moderation.more }));
+  expect(await screen.findByRole('link', { name: 'Version 1' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Version 2' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: moderation.more })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: documents.new }));
+  expect(kind).toHaveAttribute('aria-disabled', 'true');
+  await user.type(screen.getByRole('textbox', { name: moderation.en }), 'Unsaved draft');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await user.click(screen.getByRole('button', { name: documents.new }));
+  expect(screen.getByRole('textbox', { name: moderation.en })).toHaveValue('Unsaved draft');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await user.click(kind);
+  await user.click(screen.getByRole('option', { name: documents.kinds.privacy_policy }));
+  expect(await screen.findByText(documents.empty)).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Version 2' })).not.toBeInTheDocument();
+  expect(historyRequests).toEqual([
+    'community_rules:first',
+    'community_rules:older',
+    'privacy_policy:first',
+  ]);
+});
+
+it('appends complaint reason pages while preserving each edit and rule-chapter link', async () => {
+  const user = userEvent.setup();
+  const other = { ...reason, id: 'older', name_en: 'Scam', rules_clause: '3.4' };
+  let respond: (response: Response) => void = () => undefined;
+  stubFetch((url) => {
+    const requested = new URL(url, 'https://example.invalid');
+    expect(requested.pathname).toBe(reasonsPath);
+    if (requested.searchParams.get('cursor') !== 'next') return page([reason], 'next');
+    return new Promise<Response>((resolve) => {
+      respond = resolve;
+    });
+  });
+
+  renderPage('/complaint-reasons');
+  const more = await screen.findByRole('button', { name: moderation.more });
+  await user.click(more);
+  expect(more).toBeDisabled();
+  expect(screen.getByText(reason.name_en)).toBeVisible();
+  respond(page([other]));
+  expect(await screen.findByText(other.name_en)).toBeVisible();
+  const [current, previous] = screen.getAllByRole('listitem');
+  if (!current || !previous) throw new Error('Expected the first and next reason rows');
+  expect(within(current).getByText(reason.name_en)).toBeVisible();
+  expect(within(current).getByRole('link', { name: 'Edit' })).toHaveAttribute(
+    'href',
+    '/complaint-reasons/reason',
+  );
+  expect(within(previous).getByRole('link', { name: 'Edit' })).toHaveAttribute(
+    'href',
+    '/complaint-reasons/older',
+  );
+  expect(within(previous).getByRole('link', { name: 'Rules v1 · Clause 3.4' })).toHaveAttribute(
+    'href',
+    '/documents/original',
+  );
+  expect(screen.queryByRole('button', { name: moderation.more })).not.toBeInTheDocument();
+});

@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { HttpError, useLocaleState, useTranslate } from 'react-admin';
 import {
   saveResource,
@@ -22,16 +22,20 @@ import {
 } from '../../api/resources';
 import { isProblemDetails } from '../../providers/problemDetails';
 import { useIdempotentMutation } from '../moderation/useIdempotentMutation';
+import { formatResourceDate, placeOptions } from './resourcePresentation';
 
 const numberFields = ['slot_minutes', 'consecutive_limit', 'daily_limit'] as const;
-const fields = ['name_ru', 'name_en', 'description', ...numberFields] as const;
-type Field = (typeof fields)[number];
+const textFields = ['name_ru', 'name_en', 'description'] as const;
+type Field = (typeof textFields)[number] | (typeof numberFields)[number];
 interface HoursRow {
   key: string;
   weekday: number;
   opens: string;
   closes: string;
 }
+
+type HoursField = Exclude<keyof HoursRow, 'key'>;
+const hoursPath = (index: number, field: HoursField) => `hours.${String(index)}.${field}`;
 
 const timeLabel = (minutes: number) =>
   [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
@@ -108,8 +112,48 @@ export function ResourceForm({
     update();
   }
 
-  function updateHours(row: HoursRow, changes: Partial<HoursRow>) {
-    setHours((rows) => rows.map((item) => (item.key === row.key ? { ...item, ...changes } : item)));
+  function feedback(field: string, fallback?: string) {
+    const message = errorAt(field) ?? (fallback === undefined ? undefined : errorAt(fallback));
+    return { error: Boolean(message), helperText: message, disabled: blocked };
+  }
+
+  function draftInput(field: Field) {
+    const multiline = field === 'description';
+    const numeric = numberFields.some((name) => name === field);
+    return (
+      <TextField
+        key={field}
+        label={label(field)}
+        value={draft[field]}
+        multiline={multiline}
+        minRows={multiline ? 2 : undefined}
+        slotProps={numeric ? { htmlInput: { inputMode: 'numeric' } } : undefined}
+        onChange={(event) => {
+          change(field, () => {
+            setDraft({ ...draft, [field]: event.target.value });
+          });
+        }}
+        {...feedback(field)}
+      />
+    );
+  }
+
+  function hoursInput(row: HoursRow, index: number, field: HoursField) {
+    const path = hoursPath(index, field);
+    return {
+      label: label(field),
+      value: row[field],
+      onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+        const value = event.target.value;
+        const changes = field === 'weekday' ? { weekday: Number(value) } : { [field]: value };
+        change(path, () => {
+          setHours((rows) =>
+            rows.map((item) => (item.key === row.key ? { ...item, ...changes } : item)),
+          );
+        });
+      },
+      ...feedback(path),
+    };
   }
 
   function submit() {
@@ -126,8 +170,8 @@ export function ResourceForm({
     const windows = hours.map(({ opens, closes, weekday }, index) => {
       const start = parseTime(opens);
       const end = parseTime(closes);
-      if (start === null) errors[`hours.${String(index)}.opens`] = label('time');
-      if (end === null) errors[`hours.${String(index)}.closes`] = label('time');
+      if (start === null) errors[hoursPath(index, 'opens')] = label('time');
+      if (end === null) errors[hoursPath(index, 'closes')] = label('time');
       return { weekday, opens: start ?? 0, closes: end ?? 0 };
     });
     setLocalErrors(errors);
@@ -205,33 +249,13 @@ export function ResourceForm({
                 <Alert severity="error">
                   {date && zone
                     ? t('app.resources.retryAfter', {
-                        date: new Intl.DateTimeFormat(locale, {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                          timeZone: zone,
-                        }).format(new Date(date)),
+                        date: formatResourceDate(date, locale, zone),
                         zone,
                       })
                     : (problem?.detail ?? problem?.title ?? label('failed'))}
                 </Alert>
               )}
-              {fields.slice(0, 3).map((field) => (
-                <TextField
-                  key={field}
-                  label={label(field)}
-                  value={draft[field]}
-                  multiline={field === 'description'}
-                  minRows={field === 'description' ? 2 : undefined}
-                  onChange={(event) => {
-                    change(field, () => {
-                      setDraft({ ...draft, [field]: event.target.value });
-                    });
-                  }}
-                  error={Boolean(errorAt(field))}
-                  helperText={errorAt(field)}
-                  disabled={blocked}
-                />
-              ))}
+              {textFields.map(draftInput)}
               <TextField
                 select
                 label={label('city')}
@@ -242,9 +266,7 @@ export function ResourceForm({
                     setArea('university');
                   });
                 }}
-                error={Boolean(errorAt('city_id'))}
-                helperText={errorAt('city_id')}
-                disabled={blocked}
+                {...feedback('city_id')}
               >
                 {places.cities.map((item) => (
                   <MenuItem key={item.id} value={item.id}>
@@ -261,37 +283,13 @@ export function ResourceForm({
                     setArea(event.target.value);
                   });
                 }}
-                error={Boolean(errorAt('dormitory_id') ?? errorAt('faculty_id'))}
-                helperText={errorAt('dormitory_id') ?? errorAt('faculty_id')}
+                {...feedback('dormitory_id', 'faculty_id')}
                 disabled={blocked || !city}
               >
                 <MenuItem value="university">{label('university')}</MenuItem>
-                {(['dormitory', 'faculty'] as const).flatMap((kind) =>
-                  places[kind === 'dormitory' ? 'dormitories' : 'faculties']
-                    .filter((item) => item.city_id === city)
-                    .map((item) => (
-                      <MenuItem key={kind + item.id} value={`${kind}:${item.id}`}>
-                        {item.name}
-                      </MenuItem>
-                    )),
-                )}
+                {placeOptions(places, city)}
               </TextField>
-              {numberFields.map((field) => (
-                <TextField
-                  key={field}
-                  label={label(field)}
-                  value={draft[field]}
-                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                  onChange={(event) => {
-                    change(field, () => {
-                      setDraft({ ...draft, [field]: event.target.value });
-                    });
-                  }}
-                  error={Boolean(errorAt(field))}
-                  helperText={errorAt(field)}
-                  disabled={blocked}
-                />
-              ))}
+              {numberFields.map(draftInput)}
               <Typography variant="subtitle1">
                 {label('hours')}
                 {zone ? ` (${zone})` : ''}
@@ -304,20 +302,7 @@ export function ResourceForm({
                   spacing={1}
                   sx={{ alignItems: { sm: 'flex-start' } }}
                 >
-                  <TextField
-                    select
-                    label={label('weekday')}
-                    value={row.weekday}
-                    onChange={(event) => {
-                      change(`hours.${String(index)}.weekday`, () => {
-                        updateHours(row, { weekday: Number(event.target.value) });
-                      });
-                    }}
-                    error={Boolean(errorAt(`hours.${String(index)}.weekday`))}
-                    helperText={errorAt(`hours.${String(index)}.weekday`)}
-                    disabled={blocked}
-                    sx={{ minWidth: 132 }}
-                  >
+                  <TextField select {...hoursInput(row, index, 'weekday')} sx={{ minWidth: 132 }}>
                     {Array.from({ length: 7 }, (_, day) => (
                       <MenuItem key={day} value={day}>
                         {weekdays.format(Date.UTC(2024, 0, day + 1))}
@@ -327,17 +312,8 @@ export function ResourceForm({
                   {(['opens', 'closes'] as const).map((field) => (
                     <TextField
                       key={field}
-                      label={label(field)}
                       placeholder={label('timeFormat')}
-                      value={row[field]}
-                      onChange={(event) => {
-                        change(`hours.${String(index)}.${field}`, () => {
-                          updateHours(row, { [field]: event.target.value });
-                        });
-                      }}
-                      error={Boolean(errorAt(`hours.${String(index)}.${field}`))}
-                      helperText={errorAt(`hours.${String(index)}.${field}`)}
-                      disabled={blocked}
+                      {...hoursInput(row, index, field)}
                     />
                   ))}
                   <IconButton

@@ -1,5 +1,5 @@
 import { Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslate } from 'react-admin';
 import {
@@ -11,6 +11,8 @@ import {
   type Photo,
 } from '../../api/moderationQueue';
 import { CaseTime } from './caseFields';
+import { EvidenceText } from './EvidenceContent';
+import { useEvidenceQuery } from './evidenceQuery';
 import { LoadMore, RequestError } from './shared';
 
 export function EvidenceToggle({ label, children }: { label: string; children: ReactNode }) {
@@ -33,12 +35,9 @@ export function EvidenceToggle({ label, children }: { label: string; children: R
 
 function EvidencePhoto({ path }: { path: string }) {
   const t = useTranslate();
-  const query = useQuery({
-    queryKey: ['moderation-evidence-photo', path],
-    queryFn: ({ signal }) => readPhoto(path, signal),
-    gcTime: 0,
-    retry: false,
-  });
+  const query = useEvidenceQuery(['moderation-evidence-photo', path], (signal) =>
+    readPhoto(path, signal),
+  );
   const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
     if (!query.data || query.isError || !image.current) return;
@@ -56,12 +55,9 @@ function EvidencePhoto({ path }: { path: string }) {
 
 function MessagePhotos({ path }: { path: string }) {
   const t = useTranslate();
-  const query = useQuery({
-    queryKey: ['moderation-message', path],
-    queryFn: ({ signal }) => read<{ photo_ids: string[] }>(path, signal),
-    gcTime: 0,
-    retry: false,
-  });
+  const query = useEvidenceQuery(['moderation-message', path], (signal) =>
+    read<{ photo_ids: string[] }>(path, signal),
+  );
   if (query.isPending) return <LinearProgress />;
   if (query.isError) return <RequestError error={query.error} />;
 
@@ -95,7 +91,7 @@ function Message({
       <Typography variant="body2">
         {sender} · <CaseTime iso={date} />
       </Typography>
-      <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</Typography>
+      <EvidenceText>{text}</EvidenceText>
       <EvidenceToggle label={t('app.queue.photos')}>
         <MessagePhotos path={path} />
       </EvidenceToggle>
@@ -105,12 +101,9 @@ function Message({
 
 export function ComplaintMessages({ path }: { path: string }) {
   const t = useTranslate();
-  const query = useQuery({
-    queryKey: ['moderation-complaint-messages', path],
-    queryFn: ({ signal }) => read<{ items: ComplaintMessage[] }>(path, signal),
-    gcTime: 0,
-    retry: false,
-  });
+  const query = useEvidenceQuery(['moderation-complaint-messages', path], (signal) =>
+    read<{ items: ComplaintMessage[] }>(path, signal),
+  );
   if (query.isPending) return <LinearProgress />;
   if (query.isError) return <RequestError error={query.error} />;
 
@@ -175,12 +168,9 @@ export function DisputeChat({ path }: { path: string }) {
 
 export function DisputePhoto({ path }: { path: string }) {
   const t = useTranslate();
-  const query = useQuery({
-    queryKey: ['moderation-case-photo', path],
-    queryFn: ({ signal }) => read<Photo>(path, signal),
-    gcTime: 0,
-    retry: false,
-  });
+  const query = useEvidenceQuery(['moderation-case-photo', path], (signal) =>
+    read<Photo>(path, signal),
+  );
   if (query.isPending) return <LinearProgress />;
   if (query.isError) return <RequestError error={query.error} />;
   return (

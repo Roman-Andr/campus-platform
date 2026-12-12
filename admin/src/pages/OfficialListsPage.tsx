@@ -5,9 +5,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  MenuItem,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +21,7 @@ import {
   getPlaces,
   startOfficialList,
 } from '../api/affiliations';
+import { CampusAreaFields } from './CampusAreaFields';
 
 const reportKey = (id: string) => ['official-list', id];
 
@@ -173,54 +172,29 @@ export function OfficialListsPage() {
         <Alert severity="error">{t('app.officialLists.loadError')}</Alert>
       )}
       <Stack component="form" spacing={2} onSubmit={prepare}>
-        <TextField
-          id="list-city"
-          select
-          label={t('app.officialLists.city')}
-          value={city}
-          onChange={(event) => {
-            setCity(event.target.value);
+        <CampusAreaFields
+          idPrefix="list"
+          values={{ city, kind, area }}
+          cities={cities.data?.items ?? []}
+          places={places.data?.items ?? []}
+          areaDisabled={!city || places.isPending}
+          labelPrefix="app.officialLists"
+          kindLabelPrefix="app.affiliations.kind"
+          onCityChange={(cityId) => {
+            setCity(cityId);
             setArea('');
             intent.current = undefined;
           }}
-        >
-          {(cities.data?.items ?? []).map((item) => (
-            <MenuItem key={item.id} value={item.id}>
-              {item.name}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          id="list-kind"
-          select
-          label={t('app.officialLists.kind')}
-          value={kind}
-          onChange={(event) => {
-            setKind(event.target.value as AreaKind);
+          onKindChange={(areaKind) => {
+            setKind(areaKind);
             setArea('');
             intent.current = undefined;
           }}
-        >
-          <MenuItem value="dormitory">{t('app.affiliations.kind.dormitory')}</MenuItem>
-          <MenuItem value="faculty">{t('app.affiliations.kind.faculty')}</MenuItem>
-        </TextField>
-        <TextField
-          id="list-area"
-          select
-          label={t('app.officialLists.area')}
-          value={area}
-          disabled={!city || places.isPending}
-          onChange={(event) => {
-            setArea(event.target.value);
+          onAreaChange={(areaId) => {
+            setArea(areaId);
             intent.current = undefined;
           }}
-        >
-          {(places.data?.items ?? []).map((item) => (
-            <MenuItem key={item.id} value={item.id}>
-              {item.name}
-            </MenuItem>
-          ))}
-        </TextField>
+        />
         <Typography>{t('app.officialLists.format')}</Typography>
         {area && (
           <Typography>

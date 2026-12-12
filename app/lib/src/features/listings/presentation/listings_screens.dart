@@ -19,7 +19,6 @@ import '../../../core/widgets/saved_data_notice.dart';
 import '../../affiliations/domain/affiliation.dart';
 import '../../chat/presentation/chat_actions.dart';
 import '../../communities/community_screens.dart';
-import '../../complaints/presentation/complaint_form.dart';
 import '../../points/application/my_points.dart';
 import '../../points/presentation/points_widgets.dart';
 import '../../profile/application/my_profile.dart';
@@ -46,7 +45,6 @@ import 'interaction_widgets.dart';
 import 'item_listing_screen.dart';
 import 'lesson_widgets.dart';
 import 'listing_photos.dart';
-import 'listing_share_button.dart';
 import 'loan_widgets.dart';
 import 'lost_and_found_screen.dart';
 import 'meeting_screen.dart';
@@ -258,18 +256,15 @@ class ListingScreen extends ConsumerWidget {
         leading: listingBackButton(context),
         title: Text(l.listingDetails),
         actions: [
-          if (listing.asData?.value case final item?
-              when ListingShareButton.available(item))
-            ListingShareButton(listing: item),
-          if (listing.asData?.value case final item?
-              when user != null &&
+          if (listing.asData?.value case final item?)
+            ...listingDetailToolbar(
+              item,
+              showShare: true,
+              showReport:
+                  user != null &&
                   item.authorId != user.id &&
                   item.status != ListingStatus.hidden &&
-                  item.status != ListingStatus.draft)
-            ReportContentButton(
-              type: ComplaintTargetType.listing,
-              id: item.id,
-              subject: item.title,
+                  item.status != ListingStatus.draft,
             ),
         ],
       ),

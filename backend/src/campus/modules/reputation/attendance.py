@@ -401,6 +401,19 @@ async def scan_attendance(
     )
 
 
+async def _locked_mark(
+    session: AsyncSession, listing_id: UUID, participant_id: UUID
+) -> AttendanceRecord | None:
+    return await session.scalar(
+        select(AttendanceRecord)
+        .where(
+            AttendanceRecord.listing_id == listing_id,
+            AttendanceRecord.participant_id == participant_id,
+        )
+        .with_for_update()
+    )
+
+
 async def record_mark(  # noqa: PLR0913, PLR0917 - one mark's inputs
     session: AsyncSession,
     listing: Listing,
@@ -411,14 +424,7 @@ async def record_mark(  # noqa: PLR0913, PLR0917 - one mark's inputs
     now: datetime,
 ) -> AttendanceResult:
     """Store an idempotent mark under the locked listing aggregate."""
-    record = await session.scalar(
-        select(AttendanceRecord)
-        .where(
-            AttendanceRecord.listing_id == listing.id,
-            AttendanceRecord.participant_id == participant_id,
-        )
-        .with_for_update()
-    )
+    record = await _locked_mark(session, listing.id, participant_id)
     if record is not None and record.removed_at is None:
         return AttendanceResult(
             listing_id=listing.id,
@@ -474,6 +480,17 @@ async def record_mark(  # noqa: PLR0913, PLR0917 - one mark's inputs
     )
 
 
+async def _locked_organizer_event(
+    session: AsyncSession, listing_id: UUID, organizer_id: UUID
+) -> Listing:
+    listing = await locked(session, listing_id)
+    if listing.author_id != organizer_id:
+        raise ProblemError(ATTENDANCE_FORBIDDEN)
+    if listing.kind not in SIGNUP_KINDS:
+        raise ProblemError(ATTENDANCE_UNAVAILABLE)
+    return listing
+
+
 async def remove_attendance(
     session: AsyncSession,
     listing_id: UUID,
@@ -481,56 +498,35 @@ async def remove_attendance(
     participant_id: UUID,
 ) -> AttendanceResult:
     """Remove a participant's mark; only the event organiser may do it."""
-    listing = await locked(session, listing_id)
-    if listing.author_id != organizer_id:
-        raise ProblemError(ATTENDANCE_FORBIDDEN)
-    if listing.kind not in SIGNUP_KINDS:
-        raise ProblemError(ATTENDANCE_UNAVAILABLE)
-    record = await session.scalar(
-        select(AttendanceRecord)
-        .where(
-            AttendanceRecord.listing_id == listing.id,
-            AttendanceRecord.participant_id == participant_id,
-        )
-        .with_for_update()
-    )
+    listing = await _locked_organizer_event(session, listing_id, organizer_id)
+    record = await _locked_mark(session, listing.id, participant_id)
     if record is None:
         raise ProblemError(ATTENDANCE_NOT_FOUND)
-    if record.removed_at is not None:
-        interaction = await session.get(Interaction, record.interaction_id)
-        return AttendanceResult(
-            listing_id=listing.id,
-            record=record,
-            result="already_removed",
-            version=listing.version,
-            registered=(
-                interaction is not None
-                and interaction.status == InteractionStatus.ACCEPTED
-            ),
-        )
-    now = clock.now()
-    record.removed_at = now
-    record.removed_by_id = organizer_id
-    listing.version += 1
+    already_removed = record.removed_at is not None
+    if not already_removed:
+        record.removed_at = clock.now()
+        record.removed_by_id = organizer_id
+        listing.version += 1
     interaction = await session.get(Interaction, record.interaction_id)
-    append_event(
-        session,
-        listing,
-        organizer_id,
-        "attendance_removed",
-        record.method,
-        interaction,
-        details={
-            "method": record.method,
-            "participant_id": str(participant_id),
-        },
-    )
-    await session.flush()
-    queue_attendance_event(session, listing, record, "removed")
+    if not already_removed:
+        append_event(
+            session,
+            listing,
+            organizer_id,
+            "attendance_removed",
+            record.method,
+            interaction,
+            details={
+                "method": record.method,
+                "participant_id": str(participant_id),
+            },
+        )
+        await session.flush()
+        queue_attendance_event(session, listing, record, "removed")
     return AttendanceResult(
         listing_id=listing.id,
         record=record,
-        result="removed",
+        result="already_removed" if already_removed else "removed",
         version=listing.version,
         registered=(
             interaction is not None and interaction.status == InteractionStatus.ACCEPTED
@@ -545,11 +541,7 @@ async def set_attendance_mode(
     mode: AttendanceMode,
 ) -> tuple[Listing, bool]:
     """Switch the event's mode; taken marks stay untouched."""
-    listing = await locked(session, listing_id)
-    if listing.author_id != organizer_id:
-        raise ProblemError(ATTENDANCE_FORBIDDEN)
-    if listing.kind not in SIGNUP_KINDS:
-        raise ProblemError(ATTENDANCE_UNAVAILABLE)
+    listing = await _locked_organizer_event(session, listing_id, organizer_id)
     previous = current_mode(listing)
     if previous is mode:
         return listing, False

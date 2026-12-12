@@ -1,9 +1,9 @@
 import { Button, LinearProgress, Stack, TextField, Typography } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { HttpError, useTranslate } from 'react-admin';
 import { forumEvidence, removeForumContent } from '../../api/forum';
-import { CaseTime } from './caseFields';
+import { EvidenceText, EvidenceHistory } from './EvidenceContent';
+import { useEvidenceQuery } from './evidenceQuery';
 import { RequestError } from './shared';
 import { useIdempotentMutation } from './useIdempotentMutation';
 
@@ -18,12 +18,9 @@ export function ForumEvidence({
 }) {
   const t = useTranslate();
   const [reason, setReason] = useState('');
-  const query = useQuery({
-    queryKey: ['forum-evidence', caseId],
-    queryFn: ({ signal }) => forumEvidence(caseId, signal),
-    gcTime: 0,
-    retry: false,
-  });
+  const query = useEvidenceQuery(['forum-evidence', caseId], (signal) =>
+    forumEvidence(caseId, signal),
+  );
   const remove = useIdempotentMutation(
     (reason: string, key) => removeForumContent(caseId, reason, key),
     () => void query.refetch(),
@@ -35,18 +32,8 @@ export function ForumEvidence({
   return (
     <Stack spacing={1}>
       {title && <Typography variant="subtitle1">{title}</Typography>}
-      <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{body}</Typography>
-      {versions.map((version, index) => (
-        <Stack key={`${version.replaced_at}:${String(index)}`} spacing={1} sx={{ pl: 2 }}>
-          <Typography variant="caption">
-            <CaseTime iso={version.replaced_at} />
-          </Typography>
-          {version.title && <Typography variant="subtitle2">{version.title}</Typography>}
-          <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {version.body}
-          </Typography>
-        </Stack>
-      ))}
+      <EvidenceText>{body}</EvidenceText>
+      <EvidenceHistory versions={versions} title={(version) => version.title} />
       <RequestError error={remove.error} />
       {allowDelete && status !== 'deleted' && (
         <Stack

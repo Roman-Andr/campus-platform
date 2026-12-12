@@ -1081,6 +1081,22 @@ credential expiration, preventing a valid POST from recreating a cleaned
 source. Monitor failed outbox/deadline jobs under the existing job policy;
 retry exhausted failures after repairing storage. Retention and URL TTLs
 come from configuration; server time comes from `campus.core.clock`.
+
+Assistant photos use `POST /api/v1/me/assistant/photo-uploads` with the same
+signed form, transcoding and owner-only completion/status operations. Pass
+ready IDs as `photo_ids` when posting a message. A photo-only message
+creates no provider request. Only ordinary caption text, never image data,
+file IDs, or signed URLs, can reach the AI provider. Read thumbnails
+through the owner-only `GET /api/v1/me/assistant/photos/{photo_id}` for retained
+exchanges. Clearing history stops new signing and schedules file cleanup;
+already-signed links are short-lived. Unsent files expire normally. The
+default limit of four photos per exchange is `CAMPUS_ASSISTANT_PHOTO_LIMIT`.
+`CAMPUS_ASSISTANT_PHOTO_STAGED_LIMIT` bounds each user's staged uploads and
+still-valid signed forms (default 12); a full budget returns 429 without
+creating another form. A saved photo stops consuming a permit once its
+form expires. Unsent photos release their permit when removed by expiry.
+Assistant photos cannot be used as listing uploads.
+
 ### Session revocation events
 
 `identity.sessions_revoked` is handled even without channel consumers.

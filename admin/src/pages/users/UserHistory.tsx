@@ -1,20 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Stack, Typography } from '@mui/material';
-import { useState, type ReactNode } from 'react';
+import { Button, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
 import { useLocaleState, useTranslate } from 'react-admin';
 import { getUserHistory, type UserCard, type UserHistory as HistoryKind } from '../../api/users';
 import { RequestError } from '../moderation/shared';
+
+interface HistoryRow {
+  id: string;
+  title: string;
+  details: (string | false | null | undefined)[];
+}
 
 export function UserHistory<K extends HistoryKind>({
   id,
   kind,
   firstPage,
-  children,
+  describe,
 }: {
   id: string;
   kind: K;
   firstPage: UserCard[K];
-  children: (page: UserCard[K]) => ReactNode;
+  describe: (item: UserCard[K]['items'][number]) => HistoryRow;
 }) {
   const t = useTranslate();
   const [locale] = useLocaleState();
@@ -40,7 +46,16 @@ export function UserHistory<K extends HistoryKind>({
         (page.items.length === 0 ? (
           <Typography>{t('app.users.noHistory')}</Typography>
         ) : (
-          children(page)
+          <List disablePadding>
+            {page.items.map((item) => {
+              const { id: rowId, title, details } = describe(item);
+              return (
+                <ListItem key={rowId} divider>
+                  <ListItemText primary={title} secondary={details.filter(Boolean).join(' · ')} />
+                </ListItem>
+              );
+            })}
+          </List>
         ))}
       {(cursor || next) && (
         <Stack direction="row" spacing={1}>

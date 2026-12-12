@@ -1,8 +1,14 @@
 import 'dart:async';
 
+import 'package:campus/src/core/api/generated/campus_api.dart'
+    show AssistantContextKind;
 import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
+import 'package:campus/src/features/complaints/presentation/complaint_form.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/presentation/listing_share_button.dart';
+import 'package:campus/src/features/listings/presentation/my_screens.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +35,7 @@ Future<ProviderContainer> _open(
   WidgetTester tester,
   FakeHttpAdapter server, {
   AppSettings settings = const AppSettings(language: AppLanguage.english),
+  String listingId = 'listing-1',
 }) async {
   final container = await tester.pumpCampusApp(
     InMemorySettingsRepository(settings),
@@ -36,18 +43,19 @@ Future<ProviderContainer> _open(
     overrides: [networkStatusProvider.overrideWith(_ControlledNetwork.new)],
   );
   unawaited(
-    container.read(appRouterProvider).push<void>('/listings/listing-1'),
+    container.read(appRouterProvider).push<void>('/listings/$listingId'),
   );
   await tester.pumpAndSettle();
   return container;
 }
 
 Map<String, Object?> _listing({
+  String id = 'listing-1',
   String kind = 'giveaway',
   String author = 'other',
   String status = 'active',
 }) =>
-    listingJson(kind: kind, author: author, status: status)
+    listingJson(id: id, kind: kind, author: author, status: status)
       ..['expires_at'] = '2099-01-01T00:00:00Z';
 
 void _compact(WidgetTester tester) {
@@ -67,6 +75,7 @@ void main() {
     tester,
   ) async {
     _compact(tester);
+    const listingId = '5a63edd9-87c1-4435-9082-b543a56e0af8';
     final server =
         FakeHttpAdapter(
           photos: {
@@ -74,9 +83,9 @@ void main() {
           },
         )..route(
           (r) => switch (r.path) {
-            _listingPath => jsonBody(
+            '/api/v1/listings/$listingId' => jsonBody(
               200,
-              _listing()
+              _listing(id: listingId)
                 ..['title'] = 'Настольная лампа с регулируемым плафоном'
                 ..['description'] = 'Работает отлично. Забрать можно вечером.'
                 ..['trust_min_completed'] = 2,
@@ -90,7 +99,31 @@ void main() {
       tester,
       server,
       settings: const AppSettings(language: AppLanguage.russian),
+      listingId: listingId,
     );
+    final actions = tester.widget<AppBar>(find.byType(AppBar)).actions!;
+    expect(actions, [
+      isA<ListingShareButton>(),
+      isA<AssistantContextButton>()
+          .having(
+            (button) => button.target.kind,
+            'kind',
+            AssistantContextKind.listing,
+          )
+          .having((button) => button.target.id, 'listing id', listingId)
+          .having((button) => button.iconOnly, 'icon only', true),
+      isA<FavoriteButton>().having(
+        (button) => button.bookmark,
+        'bookmark',
+        true,
+      ),
+      isA<ReportContentButton>().having(
+        (button) => button.subject,
+        'subject',
+        'Настольная лампа с регулируемым плафоном',
+      ),
+    ]);
+    expect(find.byTooltip('Спросить ассистента').hitTestable(), findsOneWidget);
     expect(find.text('Вещь'), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
     final gallery = find.byKey(const Key('listing-gallery'));

@@ -5794,20 +5794,315 @@ class AppLocalizationsRu extends AppLocalizations {
       'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.';
 
   @override
+  String get assistantCopyCode => 'Копировать код';
+
+  @override
+  String get assistantGalleryBefore => 'Было';
+
+  @override
+  String get assistantGalleryAfter => 'Станет';
+
+  @override
+  String get assistantGalleryUnavailable =>
+      'Фото недоступны или изменились. Запросите новый предпросмотр галереи.';
+
+  @override
+  String get assistantGalleryChoose => 'Выбрать фото';
+
+  @override
+  String get assistantGalleryApply => 'Применить изменения галереи';
+
+  @override
+  String get assistantGalleryEmpty => 'Нет прикреплённых фото';
+
+  @override
+  String get assistantGalleryCover => 'Обложка';
+
+  @override
+  String get assistantGallerySelectionHelp =>
+      'Выберите обложку, измените порядок или открепите фото. Без подтверждения ничего не изменится.';
+
+  @override
+  String get assistantGallerySetCover => 'Сделать обложкой';
+
+  @override
+  String get assistantGalleryMoveUp => 'Переместить вверх';
+
+  @override
+  String get assistantGalleryMoveDown => 'Переместить вниз';
+
+  @override
+  String get assistantGalleryDetach => 'Открепить от объявления';
+
+  @override
+  String get assistantGalleryReset => 'Сбросить выбор';
+
+  @override
+  String get assistantGalleryReview => 'Предпросмотр изменений';
+
+  @override
+  String get assistantShareReview =>
+      'Проверьте текст, прежде чем добавить его в черновик.';
+
+  @override
+  String get assistantShareTooLong =>
+      'Два текста не помещаются вместе. Сначала сократите текущий черновик.';
+
+  @override
+  String get assistantShareAdd => 'Добавить в черновик';
+
+  @override
+  String get assistantShareKeep => 'Оставить черновик как есть';
+
+  @override
+  String get assistantSharePhotoReview =>
+      'Проверьте фото перед добавлением в этот черновик.';
+
+  @override
+  String get assistantSharePhotoName => 'Полученное фото';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'В черновике нет места для этого фото.';
+
+  @override
+  String get assistantSharePhotoBusy =>
+      'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».';
+
+  @override
+  String get assistantPinLimit =>
+      'Открепите одно сообщение в этом диалоге, чтобы закрепить другое.';
+
+  @override
+  String get assistantPinnedMessages => 'Закреплённые сообщения';
+
+  @override
+  String get assistantPinMessage => 'Закрепить сообщение';
+
+  @override
+  String get assistantUnpinMessage => 'Открепить сообщение';
+
+  @override
+  String get assistantPinsLatest => 'К последним сообщениям';
+
+  @override
+  String get assistantPinnedPhoto => 'Сообщение с фото';
+
+  @override
+  String get assistantPinnedReply => 'Ответ ассистента';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoEdit => 'Изменить фото';
+
+  @override
+  String get assistantPhotoEditFailed =>
+      'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.';
+
+  @override
+  String get assistantPhotoEditDrag => 'Выделите нужную область на фото.';
+
+  @override
+  String get assistantPhotoEditCrop => 'Обрезать';
+
+  @override
+  String get assistantPhotoEditRotate => 'Повернуть вправо';
+
+  @override
+  String get assistantPhotoEditMask => 'Скрыть детали';
+
+  @override
+  String get assistantPhotoEditUndo => 'Отменить правку';
+
+  @override
+  String get assistantPhotoEditApply => 'Применить выделение';
+
+  @override
+  String get assistantPhotoEditClearSelection => 'Снять выделение';
+
+  @override
+  String get assistantPhotoEditUse => 'Использовать изменённое фото';
+
+  @override
+  String get assistantPhotoAttach => 'Прикрепить фото';
+
+  @override
+  String get assistantPhoto => 'Прикреплённое фото';
+
+  @override
+  String get assistantPhotoUploading => 'Загрузка фотографий';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
+
+  @override
   String get assistantPrompt => 'Сообщение ассистенту';
+
+  @override
+  String get assistantDictationStart => 'Диктовать на устройстве';
+
+  @override
+  String get assistantDictationStop => 'Остановить диктовку';
+
+  @override
+  String get assistantDictationProcessing => 'Обработка диктовки';
+
+  @override
+  String get assistantDictationUnavailable =>
+      'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.';
+
+  @override
+  String get assistantDictationPermission =>
+      'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.';
+
+  @override
+  String get assistantDictationNoSpeech =>
+      'Речь не распознана. Попробуйте ещё раз или наберите сообщение.';
+
+  @override
+  String get assistantDictationTooLong =>
+      'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
+
+  @override
+  String get assistantReferenceStarter => 'Спросить справочник';
+
+  @override
+  String get assistantReferencePrompt => 'Справка: ';
+
+  @override
+  String get assistantAskAboutCard => 'Спросить ассистента';
+
+  @override
+  String get assistantContextLoading => 'Загружаем карточку…';
+
+  @override
+  String get assistantContextUnavailable =>
+      'Карточка недоступна. Уберите её, чтобы отправить сообщение.';
+
+  @override
+  String get assistantContextRemove => 'Убрать карточку';
 
   @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 
   @override
+  String get assistantStarterEvents => 'Что сегодня в кампусе?';
+
+  @override
+  String get assistantStarterBookings => 'Покажи мои брони';
+
+  @override
+  String get assistantStarterRoom => 'Найди свободную аудиторию';
+
+  @override
   String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantStop => 'Остановить ответ';
+
+  @override
+  String get assistantResponseStopped =>
+      'Ответ остановлен. Этот фрагмент виден только здесь.';
+
+  @override
+  String get assistantEditAndRetry => 'Изменить и повторить';
+
+  @override
+  String get assistantSpeechPlay => 'Прочитать ответ вслух';
+
+  @override
+  String get assistantSpeechPause => 'Приостановить чтение';
+
+  @override
+  String get assistantSpeechResume => 'Продолжить чтение';
+
+  @override
+  String get assistantSpeechStop => 'Остановить чтение';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.';
+
+  @override
+  String get assistantSpeechTooLong =>
+      'Этот ответ слишком длинный для чтения вслух.';
+
+  @override
+  String get assistantSpeechFormula => 'Формула показана на экране.';
+
+  @override
+  String get assistantSpeechCode => 'Код показан на экране.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator делить на $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'квадратный корень из $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'плюс';
+
+  @override
+  String get assistantSpeechMinus => 'минус';
+
+  @override
+  String get assistantSpeechEquals => 'равно';
+
+  @override
+  String get assistantSpeechDivide => 'делить на';
+
+  @override
+  String get assistantSpeechMultiply => 'умножить на';
+
+  @override
+  String get assistantSpeechPower => 'в степени';
+
+  @override
+  String get assistantExportAnswer => 'Экспорт ответа';
+
+  @override
+  String get assistantExportScope =>
+      'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.';
+
+  @override
+  String get assistantExportPdf => 'Сохранить в PDF';
+
+  @override
+  String get assistantExportFormulaHint =>
+      'Формулы сохраняются в виде читаемого исходного текста TeX.';
+
+  @override
+  String get assistantExportMarkdown => 'Сохранить в Markdown';
+
+  @override
+  String assistantExportTable(int number) {
+    return 'Сохранить таблицу $number в CSV';
+  }
+
+  @override
+  String get assistantExportFailed =>
+      'Не удалось сохранить файл. Попробуйте ещё раз.';
+
+  @override
+  String get assistantExportTooLarge =>
+      'Этот ответ слишком длинный для экспорта в файл.';
+
+  @override
+  String get assistantExportClose => 'Закрыть';
+
+  @override
+  String get assistantExportRemovedLink => '[ссылка скрыта]';
 
   @override
   String get assistantEarlier => 'Ранние сообщения';
@@ -5857,6 +6152,63 @@ class AppLocalizationsRu extends AppLocalizations {
       'Разрешить трансграничную передачу данных';
 
   @override
+  String get assistantConversations => 'Диалоги ассистента';
+
+  @override
+  String get assistantConversationNew => 'Новый чат';
+
+  @override
+  String get assistantConversationSearch => 'Поиск по диалогам';
+
+  @override
+  String get assistantConversationEmpty => 'Диалоги не найдены';
+
+  @override
+  String get assistantConversationDefault => 'Основной диалог';
+
+  @override
+  String get assistantConversationUntitled => 'Диалог без названия';
+
+  @override
+  String get assistantConversationRename => 'Переименовать диалог';
+
+  @override
+  String get assistantConversationDelete => 'Удалить диалог';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Удалить этот диалог и его сообщения? Отменить действие нельзя.';
+
+  @override
+  String get assistantConversationName => 'Название диалога';
+
+  @override
+  String get assistantConversationSave => 'Сохранить название';
+
+  @override
+  String get assistantConversationMore => 'Показать ещё диалоги';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Удалить черновик?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Неотправленный текст и вложения в этом диалоге будут удалены.';
+
+  @override
+  String get assistantConversationDiscard => 'Удалить черновик';
+
+  @override
+  String get assistantTemporaryTitle => 'Временный чат';
+
+  @override
+  String get assistantTemporaryEnd => 'Завершить временный чат';
+
+  @override
+  String get assistantTemporaryNotice =>
+      'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.';
+
+  @override
   String assistantReadCall(String name) {
     return 'Функция чтения: $name';
   }
@@ -5865,7 +6217,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantListing => 'Открыть объявление';
 
   @override
+  String get assistantListingEditBefore => 'Было';
+
+  @override
+  String get assistantListingEditAfter => 'Станет';
+
+  @override
+  String get assistantListingEditTitle => 'Название';
+
+  @override
+  String get assistantListingEditDescription => 'Описание';
+
+  @override
+  String get assistantListingEditApply => 'Применить изменения';
+
+  @override
   String get assistantActionConfirm => 'Подтвердить';
+
+  @override
+  String get assistantPublishListing => 'Опубликовать';
+
+  @override
+  String get assistantOpenListing => 'Открыть объявление';
 
   @override
   String get assistantActionEdit => 'Изменить';
