@@ -5794,6 +5794,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.';
 
   @override
+  String get assistantCopyCode => 'Копировать код';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override
@@ -5830,6 +5833,15 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
+
+  @override
+  String get assistantStarterEvents => 'Что сегодня в кампусе?';
+
+  @override
+  String get assistantStarterBookings => 'Покажи мои брони';
+
+  @override
+  String get assistantStarterRoom => 'Найди свободную аудиторию';
 
   @override
   String get assistantSend => 'Отправить сообщение';

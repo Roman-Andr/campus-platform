@@ -5447,6 +5447,10 @@
   "@annualStatusRestricted": {
     "description": "Status and next action on the profile of a lapsed account."
   },
+  "assistantCopyCode": "Копировать код",
+  "@assistantCopyCode": {
+    "description": "Tooltip for copying an assistant response code block"
+  },
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",
@@ -5469,6 +5473,12 @@
   "@assistantDictationTooLong": {},
   "assistantEmpty": "Задайте ассистенту вопрос, чтобы начать диалог.",
   "@assistantEmpty": {},
+  "assistantStarterEvents": "Что сегодня в кампусе?",
+  "@assistantStarterEvents": {},
+  "assistantStarterBookings": "Покажи мои брони",
+  "@assistantStarterBookings": {},
+  "assistantStarterRoom": "Найди свободную аудиторию",
+  "@assistantStarterRoom": {},
   "assistantSend": "Отправить сообщение",
   "@assistantSend": {},
   "assistantEarlier": "Ранние сообщения",
