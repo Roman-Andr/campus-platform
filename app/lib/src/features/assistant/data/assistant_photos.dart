@@ -10,10 +10,17 @@ import '../../../core/api/interceptors.dart';
 import '../../../core/photos/photo_upload.dart';
 
 class AssistantPhotoDraft {
-  AssistantPhotoDraft(this.name, this.bytes);
+  AssistantPhotoDraft(this.name, this.bytes, {required this.previewAllowed});
 
   final String name;
   final Uint8List bytes;
+  final bool previewAllowed;
+  bool _uploadStarted = false;
+
+  /// Editing requires a safe preview and no earlier upload attempt.
+  bool get canEdit => previewAllowed && !_uploadStarted;
+
+  void beginUpload() => _uploadStarted = true;
   AssistantPhotoUpload? _form;
   String _key = const Uuid().v7();
   String _completionKey = const Uuid().v7();

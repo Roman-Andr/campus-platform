@@ -295,6 +295,10 @@ void main() {
       );
       expect(find.text('picture.png'), findsOneWidget);
       expect(api.prompts, isEmpty);
+      expect(
+        tester.widget<InputChip>(find.byType(InputChip)).onPressed,
+        isNull,
+      );
 
       await tester.tap(send);
       await tester.pump();

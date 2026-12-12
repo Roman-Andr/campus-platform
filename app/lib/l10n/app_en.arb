@@ -3517,6 +3517,46 @@
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",
   "@assistantOpen": {},
+  "assistantPhotoEdit": "Edit photo",
+  "@assistantPhotoEdit": {
+    "description": "Button or title for the local photo editor"
+  },
+  "assistantPhotoEditFailed": "Could not edit this photo. Try a smaller JPG, PNG or WebP.",
+  "@assistantPhotoEditFailed": {
+    "description": "Photo editor error for unsupported or oversized images"
+  },
+  "assistantPhotoEditDrag": "Drag over the area to crop or hide.",
+  "@assistantPhotoEditDrag": {
+    "description": "Instruction for selecting a crop or opaque mask"
+  },
+  "assistantPhotoEditCrop": "Crop",
+  "@assistantPhotoEditCrop": {
+    "description": "Photo editor crop tool"
+  },
+  "assistantPhotoEditRotate": "Rotate right",
+  "@assistantPhotoEditRotate": {
+    "description": "Photo editor clockwise rotation tool"
+  },
+  "assistantPhotoEditMask": "Hide details",
+  "@assistantPhotoEditMask": {
+    "description": "Photo editor tool that permanently covers pixels"
+  },
+  "assistantPhotoEditUndo": "Undo",
+  "@assistantPhotoEditUndo": {
+    "description": "Undo the last local edit"
+  },
+  "assistantPhotoEditApply": "Apply selection",
+  "@assistantPhotoEditApply": {
+    "description": "Apply the selected crop or opaque mask"
+  },
+  "assistantPhotoEditClearSelection": "Clear selection",
+  "@assistantPhotoEditClearSelection": {
+    "description": "Leave the current crop or mask tool without changing the photo"
+  },
+  "assistantPhotoEditUse": "Use edited photo",
+  "@assistantPhotoEditUse": {
+    "description": "Accept the edited photo as the draft attachment, without uploading it"
+  },
   "assistantPhotoAttach": "Attach photo",
   "@assistantPhotoAttach": {},
   "assistantPhoto": "Attached photo",

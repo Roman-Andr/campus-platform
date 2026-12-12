@@ -5803,6 +5803,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoEdit => 'Изменить фото';
+
+  @override
+  String get assistantPhotoEditFailed =>
+      'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.';
+
+  @override
+  String get assistantPhotoEditDrag => 'Выделите нужную область на фото.';
+
+  @override
+  String get assistantPhotoEditCrop => 'Обрезать';
+
+  @override
+  String get assistantPhotoEditRotate => 'Повернуть вправо';
+
+  @override
+  String get assistantPhotoEditMask => 'Скрыть детали';
+
+  @override
+  String get assistantPhotoEditUndo => 'Отменить правку';
+
+  @override
+  String get assistantPhotoEditApply => 'Применить выделение';
+
+  @override
+  String get assistantPhotoEditClearSelection => 'Снять выделение';
+
+  @override
+  String get assistantPhotoEditUse => 'Использовать изменённое фото';
+
+  @override
   String get assistantPhotoAttach => 'Прикрепить фото';
 
   @override
