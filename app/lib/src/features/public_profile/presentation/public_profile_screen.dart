@@ -126,6 +126,17 @@ class _ProfileView extends StatelessWidget {
                   ),
           ),
         ),
+        ProfileSurface(
+          padding: EdgeInsets.zero,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.article_outlined),
+              title: Text(l10n.personalPageTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.personalPageOf(profile.id)),
+            ),
+          ],
+        ),
         if (profile.limited)
           InlineNotice(
             key: const Key('public-profile-limited'),

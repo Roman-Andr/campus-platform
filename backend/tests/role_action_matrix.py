@@ -124,7 +124,6 @@ PENDING = {
     "vote": {"own_scope": 143, "other_scope": 143},
     "book": {"own_scope": 134, "other_scope": 134},
     "ai": {"search": 112, "assistant": 113, "ai_function": 146},
-    "follow_personal_page": {"follow": 156, "publish": 155},
     "pin": {"own_scope": 101, "other_scope": 101, "city": 101, "university": 101},
     "manage_resources": {"own_scope": 135, "other_scope": 135},
     "moderate": {"dispute": 94},
@@ -135,6 +134,7 @@ PENDING = {
     "audit_dashboard_export": {"export": 140},
 }
 LIVE = {
+    "follow_personal_page": ("publish", "follow"),
     "administrate": ("assign_role", "reference_data", "domains"),
     "publish_respond": (
         "publish_community",

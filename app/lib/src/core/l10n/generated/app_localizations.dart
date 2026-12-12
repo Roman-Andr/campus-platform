@@ -11732,6 +11732,60 @@ abstract class AppLocalizations {
   /// **'Публикации'**
   String get communityPosts;
 
+  /// Personal page: personalPageTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Личная страница'**
+  String get personalPageTitle;
+
+  /// Personal page: pageCommentPolicy
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто может комментировать'**
+  String get pageCommentPolicy;
+
+  /// Load the next page of posts
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё публикации'**
+  String get pageMorePosts;
+
+  /// Personal page: pageEveryone
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get pageEveryone;
+
+  /// Personal page: pageSubscribers
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписчики'**
+  String get pageSubscribers;
+
+  /// Personal page: pageNobody
+  ///
+  /// In ru, this message translates to:
+  /// **'Никто'**
+  String get pageNobody;
+
+  /// Personal page: pageCloseComments
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть комментарии'**
+  String get pageCloseComments;
+
+  /// Personal page: pageOpenComments
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть комментарии'**
+  String get pageOpenComments;
+
+  /// Personal page: pageUnavailable
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница недоступна.'**
+  String get pageUnavailable;
+
   /// communityNoPosts
   ///
   /// In ru, this message translates to:
