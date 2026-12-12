@@ -2561,6 +2561,50 @@ async def exchange_offers(
     return ExchangeOfferList(items=items)
 
 
+async def _submit_lesson(  # noqa: PLR0913 - submission context
+    session: DbSession,
+    listing: Listing,
+    data: LessonInput,
+    settings: Settings,
+    *,
+    actor_id: UUID,
+    original: Interaction | None = None,
+) -> InteractionOutput:
+    """Submit a new or repeat lesson request after route-specific gates."""
+    slots = lesson_slots(data, settings)
+    retry = await rate_limit(
+        session,
+        actor_id,
+        "requested",
+        settings.listing_response_limit,
+        settings.listing_response_window,
+    )
+    if retry is not None:
+        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
+    participant_id = original.participant_id if original is not None else actor_id
+    interaction = new_lesson(listing, participant_id, settings, actor_id)
+    add_lesson_slots(interaction, slots, actor_id)
+    session.add(interaction)
+    await session.flush()
+    listing.version += 1
+    details: dict[str, Any] = {}
+    if original is not None:
+        details["source_interaction_id"] = str(original.id)
+    details["options"] = lesson_details(slots)
+    record(
+        session,
+        listing,
+        actor_id,
+        "requested",
+        None,
+        interaction,
+        details=details,
+    )
+    await schedule_author_response(session, listing, interaction)
+    await session.flush()
+    return InteractionOutput.model_validate(interaction)
+
+
 @router.post("/{listing_id}/lessons", status_code=201)
 async def propose_lesson(
     listing_id: UUID,
@@ -2580,33 +2624,7 @@ async def propose_lesson(
     if listing.kind != "skill" or listing.status != ListingStatus.ACTIVE:
         raise ProblemError(CONFLICT)
     settings: Settings = request.app.state.settings
-    slots = lesson_slots(data, settings)
-    retry = await rate_limit(
-        session,
-        user.id,
-        "requested",
-        settings.listing_response_limit,
-        settings.listing_response_window,
-    )
-    if retry is not None:
-        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
-    interaction = new_lesson(listing, user.id, settings, user.id)
-    add_lesson_slots(interaction, slots, user.id)
-    session.add(interaction)
-    await session.flush()
-    listing.version += 1
-    record(
-        session,
-        listing,
-        user.id,
-        "requested",
-        None,
-        interaction,
-        details={"options": lesson_details(slots)},
-    )
-    await schedule_author_response(session, listing, interaction)
-    await session.flush()
-    return InteractionOutput.model_validate(interaction)
+    return await _submit_lesson(session, listing, data, settings, actor_id=user.id)
 
 
 async def lesson_context(
@@ -2703,41 +2721,14 @@ async def repeat_lesson(  # noqa: PLR0913, PLR0917 - request context
         raise ProblemError(CONFLICT)
     require_live(listing)
     settings: Settings = request.app.state.settings
-    slots = lesson_slots(data, settings)
-    retry = await rate_limit(
+    return await _submit_lesson(
         session,
-        principal.user_id,
-        "requested",
-        settings.listing_response_limit,
-        settings.listing_response_window,
-    )
-    if retry is not None:
-        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
-    interaction = new_lesson(
         listing,
-        original.participant_id,
+        data,
         settings,
-        principal.user_id,
+        actor_id=principal.user_id,
+        original=original,
     )
-    add_lesson_slots(interaction, slots, principal.user_id)
-    session.add(interaction)
-    await session.flush()
-    listing.version += 1
-    record(
-        session,
-        listing,
-        principal.user_id,
-        "requested",
-        None,
-        interaction,
-        details={
-            "source_interaction_id": str(original.id),
-            "options": lesson_details(slots),
-        },
-    )
-    await schedule_author_response(session, listing, interaction)
-    await session.flush()
-    return InteractionOutput.model_validate(interaction)
 
 
 @router.post("/{listing_id}/responses", status_code=201)
