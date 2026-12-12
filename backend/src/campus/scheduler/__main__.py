@@ -18,18 +18,7 @@ from campus.core.metrics import Metrics, metrics_server
 from campus.core.observability import configure_observability
 from campus.core.runtime import run_until_signal
 from campus.core.tasks import CLEANUP_TASK, DEADLINES_TASK, create_broker, kick
-from campus.modules.account_deletion import register_deletion_task
-from campus.modules.communities import register_publication_tasks
-from campus.modules.data_exports import register_data_export_task
-from campus.modules.forum import register_forum_embedding_schedule
-from campus.modules.identity import register_annual_status_tasks
-from campus.modules.listings import (
-    register_listing_index_schedule,
-    register_saved_search_schedule,
-)
-from campus.modules.profiles import register_skill_embedding_schedule
-from campus.modules.reference import register_reference_index
-from campus.modules.weekly_digest import register_weekly_digest_schedule
+from campus.scheduled_tasks import register_scheduled_tasks
 
 logger = structlog.get_logger(__name__)
 
@@ -39,16 +28,7 @@ async def serve(stop: asyncio.Event) -> None:
     settings = get_settings()
     metrics = Metrics(settings, "scheduler")
     broker = create_broker(settings, metrics)
-    register_annual_status_tasks(broker, settings)
-    register_deletion_task(broker, settings)
-    register_publication_tasks(broker, settings)
-    register_data_export_task(broker, settings)
-    register_listing_index_schedule(broker, settings)
-    register_reference_index(broker, settings)
-    register_forum_embedding_schedule(broker, settings)
-    register_skill_embedding_schedule(broker, settings)
-    register_saved_search_schedule(broker, settings)
-    register_weekly_digest_schedule(broker, settings)
+    register_scheduled_tasks(broker, settings)
     await broker.startup()
     logger.info("scheduler_started")
     async with metrics_server(metrics):
