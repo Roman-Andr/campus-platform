@@ -709,3 +709,28 @@ voice or a network-only voice leaves the reply as text. Verify pause/resume
 on a long answer and interruption after leaving or switching replies.
 
 [android-tts]: https://developer.android.com/reference/android/speech/tts/TextToSpeech
+
+### Assistant dictation (Android)
+
+The assistant microphone uses [Android's on-device speech recognizer][android-speech]
+on Android 12 or later when the device supplies one. The requested recognition
+language follows the app locale (Russian or English); the matching on-device
+language model must be available. The app never starts a download or uses the
+network speech recognizer as a fallback. On unsupported platforms, or when the
+microphone or language model is unavailable, use the normal keyboard.
+
+The microphone is requested only after tapping the dictation button. Use the
+red stop button to finish the capture early. The app receives only the
+recognized text and adds it to the editable draft, never sending it
+automatically. Neither the app backend nor the Campus AI provider receives any
+recorded audio. Leaving the chat or backgrounding the app cancels capture.
+
+On a supported physical Android device, check both language settings, deny and
+then grant microphone access, dictate with a typed draft already present, tap
+Stop, edit the result and verify that the assistant only receives it after
+pressing Send. Also leave the app while recording and while its permission
+prompt is pending. Check that the draft stays unchanged, capture stops or
+never starts in the background, and returning does not start it until a
+fresh tap if the Activity was stopped.
+
+[android-speech]: https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)

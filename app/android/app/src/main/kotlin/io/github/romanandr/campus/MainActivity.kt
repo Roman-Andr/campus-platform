@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var confirmationChannel: MethodChannel? = null
     private var assistantSpeech: AndroidAssistantSpeech? = null
+    private var dictation: AndroidDictation? = null
     private var pushChannel: MethodChannel? = null
     private var permissionResult: MethodChannel.Result? = null
     private val sendPushEvent: (String) -> Unit = { event ->
@@ -28,6 +29,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         assistantSpeech = AndroidAssistantSpeech(this, flutterEngine.dartExecutor.binaryMessenger)
+        dictation = AndroidDictation(this, flutterEngine.dartExecutor.binaryMessenger)
         pushChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "campus/android_push",
         ).also { it.setMethodCallHandler(::handlePushCall) }
@@ -74,6 +76,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         assistantSpeech?.dispose()
         assistantSpeech = null
+        dictation?.dispose()
+        dictation = null
         if (AndroidPushNotifications.onChange === sendPushEvent) AndroidPushNotifications.onChange = null
         confirmationChannel?.setMethodCallHandler(null)
         confirmationChannel = null
@@ -88,11 +92,18 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         assistantSpeech?.resumeActivity()
+        dictation?.resume()
     }
 
     override fun onPause() {
         assistantSpeech?.pauseActivity()
+        dictation?.pause()
         super.onPause()
+    }
+
+    override fun onStop() {
+        dictation?.cancel()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -156,6 +167,7 @@ class MainActivity : FlutterActivity() {
         requestCode: Int, permissions: Array<String>, grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        dictation?.onPermissionResult(requestCode)
         if (requestCode == PUSH_PERMISSION) {
             permissionResult?.success(AndroidPushNotifications.hasPermission(this))
             permissionResult = null
