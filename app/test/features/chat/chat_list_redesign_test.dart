@@ -15,7 +15,6 @@ import 'package:campus/src/features/chat/presentation/chat_row.dart';
 import 'package:campus/src/features/chat/presentation/chat_screen.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -24,22 +23,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/realtime/fake_centrifuge.dart';
 import '../../core/realtime/realtime_test_server.dart';
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'chat_fixtures.dart';
 
 void main() {
-  setUpAll(() async {
-    final fonts = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      fonts.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await fonts.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   const groupId = '01890a5d-ac96-774b-bcce-b302099a8061';
   const unknownId = '01890a5d-ac96-774b-bcce-b302099a8062';

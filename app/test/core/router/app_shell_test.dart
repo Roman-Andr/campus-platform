@@ -36,6 +36,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/chat/chat_fixtures.dart';
 import '../../features/listings/fixtures.dart';
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import '../realtime/fake_centrifuge.dart';
 import '../realtime/realtime_test_server.dart';
@@ -422,18 +423,7 @@ void main() {
   }
 
   group('adaptive route goldens', () {
-    setUpAll(() async {
-      final manrope = FontLoader('Manrope');
-      for (final weight in [400, 500, 600, 700]) {
-        manrope.addFont(
-          rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-        );
-      }
-      await manrope.load();
-      await (FontLoader(
-        'MaterialIcons',
-      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-    });
+    setUpAll(loadGoldenFonts);
 
     for (final width in [360.0, 900.0, 1440.0]) {
       testWidgets('campus routes at ${width.toInt()}', (tester) async {

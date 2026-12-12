@@ -6,11 +6,11 @@ import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/listings/presentation/components/listing_card.dart';
 import 'package:campus/src/features/listings/presentation/view_data/listing_card_data.dart';
 import 'package:campus/src/features/listings/presentation/view_data/listing_status_data.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../catalog/pattern_stories.dart';
+import '../../helpers/golden_fonts.dart';
 
 Widget host(Widget child, {double scale = 1}) => MaterialApp(
   theme: CampusTheme.build(PaletteId.sage, Brightness.light),
@@ -117,14 +117,7 @@ void main() {
     expect(find.byType(PhotoTile), findsNWidgets(6));
   });
   testWidgets('representative listing composition golden', (tester) async {
-    final fonts = FontLoader('Manrope');
-    for (final w in [400, 500, 600, 700]) {
-      fonts.addFont(rootBundle.load('assets/fonts/manrope/Manrope-$w.ttf'));
-    }
-    await fonts.load();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await loadGoldenFonts();
     await tester.binding.setSurfaceSize(const Size(390, 680));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
