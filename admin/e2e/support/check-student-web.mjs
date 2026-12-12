@@ -158,23 +158,88 @@ async function signIn(page, data, fromSharedLink) {
   return response;
 }
 
-async function checkPoster(page, eventId) {
-  await openRoute(page, `/listings/${eventId}`);
-  await page.getByRole('button', { name: 'Share', exact: true }).click({ force: true, timeout });
-  await semanticsText(page, 'Poster QR code').click({ force: true, timeout });
+function posterBudget() {
+  const deadline = performance.now() + timeout;
+  return () => {
+    const milliseconds = Math.ceil(deadline - performance.now());
+    if (milliseconds <= 0) throw new Error('Poster action exhausted its time budget');
+    return milliseconds;
+  };
+}
+
+async function posterStage(label, action, observe = async () => ({})) {
+  const start = performance.now();
+  try {
+    await action();
+  } catch (error) {
+    const elapsedMs = Math.round(performance.now() - start);
+    const observations = await observe().catch(() => ({}));
+    throw new Error(
+      `Poster smoke: ${label} failed after ${elapsedMs}ms ${JSON.stringify(observations)}`,
+      { cause: error },
+    );
+  }
+}
+
+async function checkPoster(page, data) {
+  const route = `/listings/${data.event_id}`;
+  const share = page.getByRole('button', { name: 'Share', exact: true });
+  const title = semanticsText(page, data.event_title);
+  const poster = semanticsText(page, 'Poster QR code');
+  await posterStage(
+    'event readiness and Share',
+    async () => {
+      await openRoute(page, route);
+      const action = posterBudget();
+      await expect(page).toHaveURL(origin + route, { timeout: action() });
+      // The preceding listing also has Share; wait for this seeded event first.
+      await expect(title).toBeVisible({ timeout: action() });
+      await share.click({ force: true, timeout: action() });
+    },
+    async () => ({
+      onEventRoute: page.url() === origin + route,
+      eventTitleVisible: await title.isVisible(),
+      shareMatches: await share.count(),
+    }),
+  );
+  await posterStage(
+    'Poster QR code menu',
+    () => poster.click({ force: true, timeout }),
+    async () => ({ posterMatches: await poster.count(), shareMatches: await share.count() }),
+  );
   for (const [label, file, signature] of [
     ['Save PNG', 'campus-poster.png', '89504e470d0a1a0a'],
     ['Save printable PDF', 'campus-poster.pdf', '255044462d'],
   ]) {
-    const [download] = await Promise.all([
-      page.waitForEvent('download', { timeout }),
-      page.getByRole('button', { name: label, exact: true }).click({ force: true, timeout }),
-    ]);
-    assert.equal(download.suggestedFilename(), file);
-    assert.ok(
-      readFileSync(await download.path())
-        .toString('hex')
-        .startsWith(signature),
+    const save = page.getByRole('button', { name: label, exact: true });
+    const remaining = posterBudget();
+    let saveReady = false;
+    let downloadReceived = false;
+    await posterStage(
+      label,
+      async () => {
+        // Both controls are disabled while the previous export is still busy.
+        await expect(save).toBeEnabled({ timeout: remaining() });
+        saveReady = true;
+        const [download] = await Promise.all([
+          page.waitForEvent('download', { timeout: remaining() }),
+          save.click({ force: true, timeout: remaining() }),
+        ]);
+        downloadReceived = true;
+        assert.equal(download.suggestedFilename(), file);
+        assert.ok(
+          readFileSync(await download.path())
+            .toString('hex')
+            .startsWith(signature),
+        );
+      },
+      async () => ({
+        saveReady,
+        downloadReceived,
+        saveMatches: await save.count(),
+        exportErrorVisible: await semanticsText(page, 'Could not export the poster').isVisible(),
+        listingUnavailable: await semanticsText(page, 'The listing is unavailable.').isVisible(),
+      }),
     );
   }
   await page.getByRole('button', { name: 'Close', exact: true }).click({ force: true, timeout });
@@ -211,7 +276,7 @@ async function runSession(browser, persistent) {
     }
     await expect(page).toHaveURL(origin + listingPath, { timeout });
     await expect(initialListing).toBeVisible({ timeout });
-    if (persistent) await checkPoster(page, data.event_id);
+    if (persistent) await checkPoster(page, data);
 
     if (browser.browserType().name() === 'chromium') {
       await openRoute(page, '/');

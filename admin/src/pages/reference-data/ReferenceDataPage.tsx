@@ -19,28 +19,35 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { useReferenceList, type ReferenceEntry, type ReferenceKind } from '../../api/referenceData';
 import { RequestError } from '../moderation/shared';
 import { ReferenceEditor } from './ReferenceEditor';
-import { cityName, hasCampus, kinds, referencePath } from './shared';
+import {
+  cityChoices,
+  cityName,
+  hasCampus,
+  kinds,
+  referenceFields,
+  referenceName,
+  referencePath,
+} from './shared';
 
 function ReferenceList({ kind }: { kind: ReferenceKind }) {
   const t = useTranslate();
   const [locale] = useLocaleState();
   const [search, setSearch] = useState('');
-  const [cityId, setCityId] = useState('');
-  const [domainStatus, setDomainStatus] = useState('');
+  const [filter, setFilter] = useState('');
+  const campus = hasCampus(kind);
   const entries = useReferenceList(kind);
-  const cities = useReferenceList('cities', hasCampus(kind));
+  const cities = useReferenceList('cities', campus);
   const cityOptions = cities.data ?? [];
   const domain = kind === 'email-domains';
   const query = search.trim().toLocaleLowerCase(locale);
-  const rowName = (entry: ReferenceEntry) =>
-    entry.kind === 'email-domains' ? entry.domain : locale === 'ru' ? entry.name_ru : entry.name_en;
   const rows = (entries.data ?? [])
     .filter((entry) => {
-      if (cityId && (!('city_id' in entry) || entry.city_id !== cityId)) return false;
+      if (campus && filter && (!('city_id' in entry) || entry.city_id !== filter)) return false;
       if (
-        domainStatus &&
+        domain &&
+        filter &&
         entry.kind === 'email-domains' &&
-        entry.active !== (domainStatus === 'active')
+        entry.active !== (filter === 'active')
       )
         return false;
       const terms =
@@ -49,7 +56,7 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
           : [entry.code, entry.name_ru, entry.name_en];
       return terms.some((term) => term.toLocaleLowerCase(locale).includes(query));
     })
-    .sort((a, b) => rowName(a).localeCompare(rowName(b), locale));
+    .sort((a, b) => referenceName(a, locale).localeCompare(referenceName(b, locale), locale));
 
   function cells(entry: ReferenceEntry) {
     if (entry.kind === 'email-domains') {
@@ -64,9 +71,8 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
     return names;
   }
 
-  const headings = domain ? ['domain', 'account_type', 'status'] : ['code', 'name_ru', 'name_en'];
-  if (kind === 'cities') headings.push('timezone');
-  if (hasCampus(kind)) headings.push('city_id');
+  const fields = referenceFields(kind);
+  const headings = domain ? [...fields, 'status'] : fields;
 
   return (
     <Stack spacing={2}>
@@ -83,46 +89,36 @@ function ReferenceList({ kind }: { kind: ReferenceKind }) {
           }}
           size="small"
         />
-        {hasCampus(kind) && (
+        {(campus || domain) && (
           <TextField
             select
             size="small"
-            label={t('app.referenceData.fields.city_id')}
-            value={cityId}
+            label={t(`app.referenceData.fields.${campus ? 'city_id' : 'status'}`)}
+            value={filter}
             onChange={(event) => {
-              setCityId(event.target.value);
+              setFilter(event.target.value);
             }}
             sx={{ minWidth: 160 }}
           >
             <MenuItem value="">{t('app.referenceData.all')}</MenuItem>
-            {cityOptions.map(({ id }) => (
-              <MenuItem value={id} key={id}>
-                {cityName(cityOptions, id, locale)}
+            {(campus
+              ? cityChoices(cityOptions, locale)
+              : ['active', 'retired'].map((value) => ({
+                  value,
+                  label: t(`app.referenceData.${value}`),
+                }))
+            ).map(({ value, label }) => (
+              <MenuItem value={value} key={value}>
+                {label}
               </MenuItem>
             ))}
-          </TextField>
-        )}
-        {domain && (
-          <TextField
-            select
-            size="small"
-            label={t('app.referenceData.fields.status')}
-            value={domainStatus}
-            onChange={(event) => {
-              setDomainStatus(event.target.value);
-            }}
-            sx={{ minWidth: 160 }}
-          >
-            <MenuItem value="">{t('app.referenceData.all')}</MenuItem>
-            <MenuItem value="active">{t('app.referenceData.active')}</MenuItem>
-            <MenuItem value="retired">{t('app.referenceData.retired')}</MenuItem>
           </TextField>
         )}
         <Button component={Link} to={referencePath(kind) + '/new'} variant="contained">
           {t('ra.action.create')}
         </Button>
       </Stack>
-      <RequestError error={entries.error ?? (hasCampus(kind) ? cities.error : null)} />
+      <RequestError error={entries.error ?? (campus ? cities.error : null)} />
       {entries.isPending && <Typography>{t('ra.message.loading')}</Typography>}
       {entries.isSuccess &&
         (rows.length === 0 ? (
