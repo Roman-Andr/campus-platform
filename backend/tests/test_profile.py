@@ -284,6 +284,24 @@ async def test_places_only_of_the_city(
     assert (await student.me()).json()["profile_complete"] is False
 
 
+async def test_unknown_city_keeps_course_error(
+    student: Account, places: Places
+) -> None:
+    response = await student.put(
+        moscow_profile(
+            places,
+            city_id=str(uuid4()),
+            faculty_id=str(uuid4()),
+            dormitory_id=str(uuid4()),
+            course=None,
+        )
+    )
+    assert list(pointers(response).items()) == [
+        ("#/city_id", "not_found"),
+        ("#/course", "missing"),
+    ]
+
+
 @pytest.mark.parametrize(
     ("course", "expected"),
     [
