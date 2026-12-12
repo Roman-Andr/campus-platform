@@ -14,7 +14,7 @@ from campus.core import clock
 from campus.core.config import Environment, Settings
 from campus.core.db import create_engine, create_session_factory
 from campus.core.web import ProblemError
-from campus.modules import identity, listings
+from campus.modules import chat, identity, listings
 from campus.seed import sample
 from campus.seed.sample_listings import EXAMPLES, LOAD_EVENT_TITLE, examples
 from campus.seed.sample_options import SampleOptions
@@ -106,6 +106,8 @@ async def test_tiny_generation_and_verify(
     assert "empty application database" in str(rejected)
     assert first["accounts"] == 16
     assert first["profile_aggregates"] == 16
+    assert first["roles"] == {role.value: 1 for role in identity.Role}
+    assert first["chats"][chat.PERSONAL_KIND] == TINY.accounts - 1
     assert len(first["accounts_by_city"]) == 4
     assert len(first["listings_by_scenario"]) == 5
     assert len(first["listings_by_kind"]) == 7
