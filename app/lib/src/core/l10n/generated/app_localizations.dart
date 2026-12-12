@@ -10124,11 +10124,77 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// No description provided for @assistantPhotoAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get assistantPhotoAttach;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикреплённое фото'**
+  String get assistantPhoto;
+
+  /// No description provided for @assistantPhotoUploading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка фотографий'**
+  String get assistantPhotoUploading;
+
+  /// No description provided for @assistantPhotoFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
+  String get assistantPhotoFailed;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:
   /// **'Сообщение ассистенту'**
   String get assistantPrompt;
+
+  /// No description provided for @assistantDictationStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовать на устройстве'**
+  String get assistantDictationStart;
+
+  /// No description provided for @assistantDictationStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить диктовку'**
+  String get assistantDictationStop;
+
+  /// No description provided for @assistantDictationProcessing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обработка диктовки'**
+  String get assistantDictationProcessing;
+
+  /// No description provided for @assistantDictationUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.'**
+  String get assistantDictationUnavailable;
+
+  /// No description provided for @assistantDictationPermission.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.'**
+  String get assistantDictationPermission;
+
+  /// No description provided for @assistantDictationNoSpeech.
+  ///
+  /// In ru, this message translates to:
+  /// **'Речь не распознана. Попробуйте ещё раз или наберите сообщение.'**
+  String get assistantDictationNoSpeech;
+
+  /// No description provided for @assistantDictationTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.'**
+  String get assistantDictationTooLong;
 
   /// No description provided for @assistantEmpty.
   ///
@@ -10159,6 +10225,162 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Отправить сообщение'**
   String get assistantSend;
+
+  /// No description provided for @assistantSpeechPlay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прочитать ответ вслух'**
+  String get assistantSpeechPlay;
+
+  /// No description provided for @assistantSpeechPause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приостановить чтение'**
+  String get assistantSpeechPause;
+
+  /// No description provided for @assistantSpeechResume.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продолжить чтение'**
+  String get assistantSpeechResume;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить чтение'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.'**
+  String get assistantSpeechUnavailable;
+
+  /// No description provided for @assistantSpeechTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для чтения вслух.'**
+  String get assistantSpeechTooLong;
+
+  /// No description provided for @assistantSpeechFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формула показана на экране.'**
+  String get assistantSpeechFormula;
+
+  /// No description provided for @assistantSpeechCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код показан на экране.'**
+  String get assistantSpeechCode;
+
+  /// No description provided for @assistantSpeechFraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{numerator} делить на {denominator}'**
+  String assistantSpeechFraction(String numerator, String denominator);
+
+  /// No description provided for @assistantSpeechSquareRoot.
+  ///
+  /// In ru, this message translates to:
+  /// **'квадратный корень из {radicand}'**
+  String assistantSpeechSquareRoot(String radicand);
+
+  /// No description provided for @assistantSpeechPlus.
+  ///
+  /// In ru, this message translates to:
+  /// **'плюс'**
+  String get assistantSpeechPlus;
+
+  /// No description provided for @assistantSpeechMinus.
+  ///
+  /// In ru, this message translates to:
+  /// **'минус'**
+  String get assistantSpeechMinus;
+
+  /// No description provided for @assistantSpeechEquals.
+  ///
+  /// In ru, this message translates to:
+  /// **'равно'**
+  String get assistantSpeechEquals;
+
+  /// No description provided for @assistantSpeechDivide.
+  ///
+  /// In ru, this message translates to:
+  /// **'делить на'**
+  String get assistantSpeechDivide;
+
+  /// No description provided for @assistantSpeechMultiply.
+  ///
+  /// In ru, this message translates to:
+  /// **'умножить на'**
+  String get assistantSpeechMultiply;
+
+  /// No description provided for @assistantSpeechPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'в степени'**
+  String get assistantSpeechPower;
+
+  /// No description provided for @assistantExportAnswer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт ответа'**
+  String get assistantExportAnswer;
+
+  /// No description provided for @assistantExportScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.'**
+  String get assistantExportScope;
+
+  /// No description provided for @assistantExportPdf.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в PDF'**
+  String get assistantExportPdf;
+
+  /// No description provided for @assistantExportFormulaHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формулы сохраняются в виде читаемого исходного текста TeX.'**
+  String get assistantExportFormulaHint;
+
+  /// No description provided for @assistantExportMarkdown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в Markdown'**
+  String get assistantExportMarkdown;
+
+  /// No description provided for @assistantExportTable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить таблицу {number} в CSV'**
+  String assistantExportTable(int number);
+
+  /// No description provided for @assistantExportFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить файл. Попробуйте ещё раз.'**
+  String get assistantExportFailed;
+
+  /// No description provided for @assistantExportTooLarge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для экспорта в файл.'**
+  String get assistantExportTooLarge;
+
+  /// No description provided for @assistantExportClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get assistantExportClose;
+
+  /// No description provided for @assistantExportRemovedLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'[ссылка скрыта]'**
+  String get assistantExportRemovedLink;
 
   /// No description provided for @assistantEarlier.
   ///
