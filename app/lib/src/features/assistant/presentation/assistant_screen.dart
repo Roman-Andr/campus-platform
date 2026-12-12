@@ -22,6 +22,7 @@ import '../../listings/application/assistant_listing_seed.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
+import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
@@ -66,6 +67,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _activeConversation;
   String? _conversationTitle;
   String? _prompt;
+  AssistantGeneration? _generation;
+  CancelToken? _uploadCancel;
+  ({String prompt, String answer, bool canEdit})? _interrupted;
+  bool _generationAllowsEdit = false;
   int? _limit;
   bool _busy = false;
   bool _consentRequired = false;
@@ -80,12 +85,20 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (ModalRoute.isCurrentOf(context) == false) _speech.stop();
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _speech.stop();
+      _uploadCancel?.cancel();
+      if (_generation case final generation? when !generation.stopped) {
+        generation.stop().ignore();
+      }
+    }
   }
 
   @override
   void dispose() {
     _cancel.cancel();
+    _uploadCancel?.cancel();
+    if (_generation case final generation?) generation.close().ignore();
     _speech.dispose();
     _composer.dispose();
     super.dispose();
@@ -222,11 +235,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         text.runes.length > _limit!) {
       return;
     }
+    final conversation = widget.conversationId;
+    final uploadCancel = photos.isEmpty ? null : CancelToken();
+    _uploadCancel = uploadCancel;
+    AssistantGeneration? generation;
     _start();
-    setState(() => _prompt = text);
+    setState(() {
+      _prompt = text;
+      _interrupted = null;
+    });
     _composer.clear();
     var clearedRemotely = false;
-    var intent = text;
+    var intent = jsonEncode([conversation, text, const <String>[]]);
     try {
       final ids = <String>[];
       if (photos.isNotEmpty) {
@@ -237,21 +257,41 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
           photo.beginUpload();
-          ids.add(await uploader.upload(photo, _cancel));
+          ids.add(await uploader.upload(photo, uploadCancel!));
           if (!mounted) return;
+          if (uploadCancel.isCancelled) {
+            _composer.text = text;
+            return;
+          }
         }
-        setState(() => _uploadingPhotos = false);
-        intent = jsonEncode([text, ids]);
+        intent = jsonEncode([conversation, text, ids]);
       }
+      if (ModalRoute.isCurrentOf(context) == false) {
+        _composer.text = text;
+        return;
+      }
+      _uploadCancel = null;
       final api = ref.read(assistantApiProvider);
-      await for (final update in api.send(
-        text,
-        _sendKeys.of(intent),
-        _cancel,
-        photoIds: ids,
-        conversationId: widget.conversationId,
-      )) {
-        if (!mounted) return;
+      final key = _sendKeys.of(intent);
+      final active = AssistantGeneration(
+        (cancel) => api.send(
+          text,
+          key,
+          cancel,
+          photoIds: ids,
+          conversationId: conversation,
+        ),
+      );
+      generation = active;
+      setState(() {
+        _uploadingPhotos = false;
+        _generation = active;
+        _generationAllowsEdit = includePhotos || _photos.isEmpty;
+      });
+      await active.run((update) {
+        if (!mounted || !identical(_generation, active) || active.stopped) {
+          return;
+        }
         setState(() {
           switch (update) {
             case AssistantDelta(:final text):
@@ -268,10 +308,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _photos.removeWhere(photos.contains);
           }
         });
-      }
+      });
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation?.stopped == true) return;
       _composer.text = text;
+      if (uploadCancel?.isCancelled == true) return;
       final failure = ApiFailure.from(error);
       final code = failure is ProblemFailure ? failure.code : null;
       clearedRemotely = code == ProblemCode.assistantCleared;
@@ -293,10 +334,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _cursor = null;
       }
     } finally {
+      generation?.close().ignore();
+      if (identical(_uploadCancel, uploadCancel)) _uploadCancel = null;
       if (mounted) {
         setState(() {
           _busy = false;
           _uploadingPhotos = false;
+          _generation = null;
           _prompt = null;
           _reply.clear();
           _readCalls.clear();
@@ -304,6 +348,39 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
       }
     }
+  }
+
+  void _stop() {
+    final generation = _generation;
+    final prompt = _prompt;
+    if (generation == null ||
+        generation.stopped ||
+        prompt == null ||
+        prompt.isEmpty) {
+      return;
+    }
+    setState(() {
+      _interrupted = (
+        prompt: prompt,
+        answer: _reply.toString(),
+        canEdit: _generationAllowsEdit,
+      );
+      _prompt = null;
+    });
+    generation.stop().ignore();
+  }
+
+  void _editForRetry(String prompt) {
+    if (_busy ||
+        _consentRequired ||
+        !ref.read(networkStatusProvider) ||
+        _composer.text.isNotEmpty) {
+      return;
+    }
+    _composer.value = TextEditingValue(
+      text: prompt,
+      selection: TextSelection.collapsed(offset: prompt.length),
+    );
   }
 
   Future<bool> _resolve(
@@ -458,6 +535,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _actionErrors.clear();
       _photos.clear();
       _photoError = null;
+      _interrupted = null;
       _cursor = null;
     });
   }
@@ -559,6 +637,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         !_pickingPhotos &&
         !_editingPhoto &&
         !_consentRequired;
+    final interrupted = _interrupted;
+    final latest = _exchanges.firstOrNull;
+    // A completed exchange has no draft bytes to restore. Never present a
+    // text-only retry as a retry of a prompt that included photos.
+    final retryPrompt = interrupted != null
+        ? (interrupted.canEdit ? interrupted.prompt : null)
+        : (latest != null &&
+                  latest.prompt.isNotEmpty &&
+                  (latest.photoIds?.isEmpty ?? true) &&
+                  _photos.isEmpty
+              ? latest.prompt
+              : null);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -620,6 +710,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   reverse: true,
                   padding: CampusSpace.page,
                   children: [
+                    if (interrupted != null)
+                      _ExchangeView(
+                        prompt: interrupted.prompt,
+                        answer: interrupted.answer,
+                        readCalls: const [],
+                        listingIds: const [],
+                        details: [Text(l10n.assistantResponseStopped)],
+                      ),
                     if (_prompt case final prompt?)
                       _ExchangeView(
                         prompt: prompt,
@@ -684,7 +782,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             : () => _load(cursor: cursor),
                         child: Text(l10n.assistantEarlier),
                       ),
-                    if (_exchanges.isEmpty && _prompt == null)
+                    if (_exchanges.isEmpty &&
+                        _prompt == null &&
+                        interrupted == null)
                       if (_limit case final limit?)
                         _emptyConversation(l10n, canCompose, limit),
                   ],
@@ -743,6 +843,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     ),
                 ],
               ),
+            if (canCompose && retryPrompt != null)
+              ValueListenableBuilder(
+                valueListenable: _composer,
+                builder: (context, value, _) => TextButton(
+                  onPressed: value.text.isEmpty
+                      ? () => _editForRetry(retryPrompt)
+                      : null,
+                  child: Text(l10n.assistantEditAndRetry),
+                ),
+              ),
             if (!_consentRequired)
               Padding(
                 padding: CampusSpace.page,
@@ -774,19 +884,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       enabled: canCompose,
                       maxChars: _limit,
                     ),
-                    ValueListenableBuilder(
-                      valueListenable: _composer,
-                      builder: (context, value, _) => IconButton.filled(
-                        onPressed:
-                            canCompose &&
-                                (value.text.trim().isNotEmpty ||
-                                    _photos.isNotEmpty)
-                            ? _send
-                            : null,
-                        tooltip: l10n.assistantSend,
-                        icon: const Icon(Icons.send),
+                    if (_generation != null && (_prompt?.isNotEmpty ?? false))
+                      IconButton.filled(
+                        onPressed: _stop,
+                        tooltip: l10n.assistantStop,
+                        icon: const Icon(Icons.stop),
+                      )
+                    else
+                      ValueListenableBuilder(
+                        valueListenable: _composer,
+                        builder: (context, value, _) => IconButton.filled(
+                          onPressed:
+                              canCompose &&
+                                  (value.text.trim().isNotEmpty ||
+                                      _photos.isNotEmpty)
+                              ? _send
+                              : null,
+                          tooltip: l10n.assistantSend,
+                          icon: const Icon(Icons.send),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
