@@ -99,6 +99,9 @@ dialogues:
       - prompt: "Что я выставил в кампусе? Покажи мои объявления."
         calls: [{tool: my_listings}]
         listings: [*books]
+      - prompt: "Поставь другое фото на обложку объявления об учебниках."
+        calls: [{tool: edit_own_listing_gallery, args: {listing_id: *books}}]
+        cards: [{tool: edit_own_listing_gallery, args: {listing_id: *books}}]
       - prompt: "Измени название моего объявления об учебниках на «Учебники по математике»."
         calls:
           - {tool: edit_own_listing_text, args: {listing_id: *books, title: "Учебники по математике"}, omit_args: [description]}
