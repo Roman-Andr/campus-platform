@@ -4,6 +4,7 @@ import asyncio
 from datetime import timedelta
 from uuid import UUID, uuid4
 
+import httpx2
 import pytest
 import time_machine
 from sqlalchemy import func, select, update
@@ -58,6 +59,14 @@ def allow_time_travel(auth: Auth) -> None:
     auth.app.state.settings = auth.settings
 
 
+async def deletion_request(
+    account: Account, method: str = "POST", *, key: str | None = None
+) -> httpx2.Response:
+    response = await call(account, method, PATH, key=key)
+    assert response.status_code == 200, response.text
+    return response
+
+
 async def run_deletion(auth: Auth) -> int:
     return await anonymize_due_accounts(auth.app.state.session_factory, auth.settings)
 
@@ -68,13 +77,12 @@ async def test_pending_blocks_publication_and_response_until_cancelled(
     listing = await publish(borrower)
     with time_machine.travel(clock.now(), tick=False) as travel:
         first, second = await asyncio.gather(
-            call(owner, "POST", PATH), call(owner, "POST", PATH)
+            deletion_request(owner), deletion_request(owner)
         )
-        assert first.status_code == second.status_code == 200
         assert first.json() == second.json()
         key = str(uuid4())
-        same = await call(owner, "POST", PATH, key=key)
-        replay = await call(owner, "POST", PATH, key=key)
+        same = await deletion_request(owner, key=key)
+        replay = await deletion_request(owner, key=key)
         assert replay.json() == same.json() == first.json()
         assert replay.headers["Idempotent-Replayed"] == "true"
         assert_problem(
@@ -86,7 +94,7 @@ async def test_pending_blocks_publication_and_response_until_cancelled(
         assert (await owner.me()).status_code == 200
         travel.shift(timedelta(days=29))
         assert await run_deletion(owner.auth) == 0
-        cancelled = await call(owner, "DELETE", PATH)
+        cancelled = await deletion_request(owner, "DELETE")
         assert cancelled.json() == {"scheduled_at": None, "postponed": False}
         travel.shift(timedelta(days=2))
         assert await run_deletion(owner.auth) == 0
@@ -148,7 +156,7 @@ async def test_outstanding_obligations(
     assert response.json()["errors"] == [
         {"code": code, "detail": listing["title"], "pointer": f"/{path}/{object_id}"},
     ]
-    assert (await call(target, "GET", PATH)).json()["scheduled_at"] is None
+    assert (await deletion_request(target, "GET")).json()["scheduled_at"] is None
 
 
 async def test_new_obligation_postpones_once_then_resumes(
@@ -157,15 +165,14 @@ async def test_new_obligation_postpones_once_then_resumes(
     _, body = await loan(owner, borrower)
     db = owner.auth.db
     with time_machine.travel(clock.now(), tick=False) as travel:
-        response = await call(borrower, "POST", PATH)
-        assert response.status_code == 200
+        response = await deletion_request(borrower)
         interaction = await db.get_one(Interaction, UUID(body["id"]))
         interaction.stage = "issued"
         interaction.return_due_at = clock.now() + timedelta(days=35)
         await db.commit()
         travel.shift(timedelta(days=30))
         assert await run_deletion(owner.auth) == 0
-        assert (await call(borrower, "GET", PATH)).json() == {
+        assert (await deletion_request(borrower, "GET")).json() == {
             "scheduled_at": response.json()["scheduled_at"],
             "postponed": True,
         }
@@ -250,12 +257,11 @@ async def test_due_task_erases_private_data_and_keeps_history(  # noqa: PLR0915 
     db.add(UserSkill(user_id=deleted_id, tag_id=tag.id, kind="can"))
     await db.commit()
     photo_id, photo_key = photo.id, photo.key
-    for suffix in ("/source", "/photo", "/preview"):
-        await storage_io(storage.write, photo_key + suffix, b"personal photo")
+    for part in ("source", "photo", "preview"):
+        await storage_io(storage.write, f"{photo_key}/{part}", b"personal photo")
 
     with at(clock.now()):
-        response = await call(owner, "POST", PATH)
-        assert response.status_code == 200, response.text
+        await deletion_request(owner)
         due = clock.now() + timedelta(days=30)
     with at(due - timedelta(microseconds=1)):
         assert await run_deletion(auth) == 0
@@ -287,13 +293,12 @@ async def test_due_task_erases_private_data_and_keeps_history(  # noqa: PLR0915 
                 is None
             )
         assert await db.get(File, photo_id) is None
-        for suffix in ("/source", "/photo", "/preview"):
-            result = await asyncio.to_thread(
-                storage.client.list_objects_v2,
-                Bucket=auth.settings.s3_bucket,
-                Prefix=f"{photo_key}{suffix}",
-            )
-            assert result["KeyCount"] == 0
+        result = await asyncio.to_thread(
+            storage.client.list_objects_v2,
+            Bucket=auth.settings.s3_bucket,
+            Prefix=f"{photo_key}/",
+        )
+        assert result["KeyCount"] == 0
         cancelled = await db.get_one(Interaction, interaction_id)
         assert (cancelled.status, cancelled.cancelled_by, cancelled.late_cancelled) == (
             "cancelled",
@@ -334,9 +339,11 @@ async def test_blocked_session_can_manage_own_deletion(
     assert_problem(await owner.me(), 401, "unauthorized")
     restricted = Account(owner.auth, await owner.auth.login())
     assert_problem(await restricted.me(), 403, "account_blocked")
-    assert (await call(restricted, "POST", PATH)).status_code == 200
-    assert (await call(restricted, "GET", PATH)).json()["scheduled_at"] is not None
-    assert (await call(restricted, "DELETE", PATH)).status_code == 200
+    await deletion_request(restricted)
+    assert (await deletion_request(restricted, "GET")).json()[
+        "scheduled_at"
+    ] is not None
+    await deletion_request(restricted, "DELETE")
 
 
 @pytest.mark.parametrize("account_type", ["alumni", "former_employee"])
@@ -383,9 +390,9 @@ async def test_deletion_is_self_service_for_each_role(
         account_type=account_type,
         places=places,
     )
-    assert (await call(user, "GET", PATH)).json()["scheduled_at"] is None
-    assert (await call(user, "POST", PATH)).status_code == 200
-    assert (await call(user, "DELETE", PATH)).json()["scheduled_at"] is None
+    assert (await deletion_request(user, "GET")).json()["scheduled_at"] is None
+    await deletion_request(user)
+    assert (await deletion_request(user, "DELETE")).json()["scheduled_at"] is None
 
 
 async def test_anonymous_cannot_manage_deletion(auth: Auth) -> None:

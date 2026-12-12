@@ -65,11 +65,9 @@ async def request_export(
 
 
 async def _generate(session: AsyncSession, job: JobInfo, *, settings: Settings) -> None:
-    export = (
-        await session.scalars(select(DataExport).where(DataExport.id == job.id))
-    ).one()
-    user = (await session.scalars(select(User).where(User.id == export.owner_id))).one()
-    file = (await session.scalars(select(File).where(File.id == export.file_id))).one()
+    export = await session.get_one(DataExport, job.id)
+    user = await session.get_one(User, export.owner_id)
+    file = await session.get_one(File, export.file_id)
     addresses = {row.email.casefold() for row in await export_addresses(session, user)}
     archive = await build_archive(session, user.id, addresses)
     export.expires_at = await store_data_archive(file, archive, settings)
@@ -87,7 +85,7 @@ async def _generate(session: AsyncSession, job: JobInfo, *, settings: Settings) 
 async def _remove_archive(
     session: AsyncSession, export: DataExport, settings: Settings
 ) -> None:
-    file = (await session.scalars(select(File).where(File.id == export.file_id))).one()
+    file = await session.get_one(File, export.file_id)
     export.file_id = None
     await session.flush()
     await delete_data_archive(session, file, settings)
