@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:markdown/markdown.dart' as md;
 
 import '../../../core/l10n/l10n.dart';
-import 'assistant_math.dart';
+import '../application/assistant_formula_syntax.dart';
 
 const _answerBudget = 24000;
 const _utteranceBudget = 260;
@@ -55,7 +55,7 @@ List<String>? assistantSpeechChunks(String answer, AppLocalizations l10n) {
 
 String _read(md.Node node, AppLocalizations l10n) {
   if (node is! md.Element) return _safe(node.textContent);
-  if (assistantSpeechLatex(node) case final latex?) {
+  if (assistantFormulaLatex(node) case final latex?) {
     return ' ${_readFormula(latex, l10n)} ';
   }
   final children = node.children ?? const <md.Node>[];

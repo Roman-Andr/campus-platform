@@ -10100,6 +10100,30 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// No description provided for @assistantPhotoAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get assistantPhotoAttach;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикреплённое фото'**
+  String get assistantPhoto;
+
+  /// No description provided for @assistantPhotoUploading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка фотографий'**
+  String get assistantPhotoUploading;
+
+  /// No description provided for @assistantPhotoFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
+  String get assistantPhotoFailed;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:
@@ -10273,6 +10297,66 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'в степени'**
   String get assistantSpeechPower;
+
+  /// No description provided for @assistantExportAnswer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт ответа'**
+  String get assistantExportAnswer;
+
+  /// No description provided for @assistantExportScope.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.'**
+  String get assistantExportScope;
+
+  /// No description provided for @assistantExportPdf.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в PDF'**
+  String get assistantExportPdf;
+
+  /// No description provided for @assistantExportFormulaHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формулы сохраняются в виде читаемого исходного текста TeX.'**
+  String get assistantExportFormulaHint;
+
+  /// No description provided for @assistantExportMarkdown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в Markdown'**
+  String get assistantExportMarkdown;
+
+  /// No description provided for @assistantExportTable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить таблицу {number} в CSV'**
+  String assistantExportTable(int number);
+
+  /// No description provided for @assistantExportFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить файл. Попробуйте ещё раз.'**
+  String get assistantExportFailed;
+
+  /// No description provided for @assistantExportTooLarge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот ответ слишком длинный для экспорта в файл.'**
+  String get assistantExportTooLarge;
+
+  /// No description provided for @assistantExportClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get assistantExportClose;
+
+  /// No description provided for @assistantExportRemovedLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'[ссылка скрыта]'**
+  String get assistantExportRemovedLink;
 
   /// No description provided for @assistantEarlier.
   ///

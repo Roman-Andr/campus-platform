@@ -5803,6 +5803,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoAttach => 'Прикрепить фото';
+
+  @override
+  String get assistantPhoto => 'Прикреплённое фото';
+
+  @override
+  String get assistantPhotoUploading => 'Загрузка фотографий';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
+
+  @override
   String get assistantPrompt => 'Сообщение ассистенту';
 
   @override
@@ -5899,6 +5912,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantSpeechPower => 'в степени';
+
+  @override
+  String get assistantExportAnswer => 'Экспорт ответа';
+
+  @override
+  String get assistantExportScope =>
+      'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.';
+
+  @override
+  String get assistantExportPdf => 'Сохранить в PDF';
+
+  @override
+  String get assistantExportFormulaHint =>
+      'Формулы сохраняются в виде читаемого исходного текста TeX.';
+
+  @override
+  String get assistantExportMarkdown => 'Сохранить в Markdown';
+
+  @override
+  String assistantExportTable(int number) {
+    return 'Сохранить таблицу $number в CSV';
+  }
+
+  @override
+  String get assistantExportFailed =>
+      'Не удалось сохранить файл. Попробуйте ещё раз.';
+
+  @override
+  String get assistantExportTooLarge =>
+      'Этот ответ слишком длинный для экспорта в файл.';
+
+  @override
+  String get assistantExportClose => 'Закрыть';
+
+  @override
+  String get assistantExportRemovedLink => '[ссылка скрыта]';
 
   @override
   String get assistantEarlier => 'Ранние сообщения';

@@ -84,7 +84,12 @@ class _History implements AssistantApi {
   ) => throw UnimplementedError();
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) {
     if (!clearedOnSend) throw UnimplementedError();
     return Stream.error(
       ProblemFailure(
