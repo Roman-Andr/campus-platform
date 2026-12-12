@@ -6127,12 +6127,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantConversationDiscard => 'Discard draft';
 
   @override
+  String get assistantTemporaryTitle => 'Temporary chat';
+
+  @override
+  String get assistantTemporaryEnd => 'End temporary chat';
+
+  @override
+  String get assistantTemporaryNotice =>
+      'Text only, without Campus lookups, actions or attachments. This chat is not added to your history and is cleared when you leave the screen or background the app. The AI provider processes the text and may retain it under its policy. Campus keeps usage and short-lived retry data.';
+
+  @override
   String assistantReadCall(String name) {
     return 'Read function: $name';
   }
 
   @override
   String get assistantListing => 'Open listing';
+
+  @override
+  String get assistantListingEditBefore => 'Before';
+
+  @override
+  String get assistantListingEditAfter => 'After';
+
+  @override
+  String get assistantListingEditTitle => 'Title';
+
+  @override
+  String get assistantListingEditDescription => 'Description';
+
+  @override
+  String get assistantListingEditApply => 'Apply edit';
 
   @override
   String get assistantActionConfirm => 'Confirm';
