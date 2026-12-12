@@ -111,7 +111,7 @@ void main() {
     final field = find.byType(TextField);
     final composer = tester.widget<TextField>(field).controller!;
     final starters = find.byType(ActionChip);
-    expect(starters, findsNWidgets(3));
+    expect(starters, findsNWidgets(4));
     expect(
       find.widgetWithText(ActionChip, "What's happening on campus today?"),
       findsOneWidget,
@@ -196,7 +196,7 @@ void main() {
   ) async {
     final api = _StarterApi();
     await _mount(tester, api);
-    expect(find.byType(ActionChip), findsNWidgets(3));
+    expect(find.byType(ActionChip), findsNWidgets(4));
 
     final pending = Completer<void>();
     api.delayHistory = pending;
@@ -209,7 +209,7 @@ void main() {
     pending.complete();
     await refresh;
     await tester.pumpAndSettle();
-    expect(find.byType(ActionChip), findsNWidgets(3));
+    expect(find.byType(ActionChip), findsNWidgets(4));
     expect(api.prompts, isEmpty);
   });
 }

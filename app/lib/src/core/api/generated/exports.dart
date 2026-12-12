@@ -159,6 +159,7 @@ export 'calendar/calendar_client.dart';
 export 'calendar/models/calendar_feed_link.dart';
 export 'calendar/models/calendar_feed_status.dart';
 export 'campus_reference/campus_reference_client.dart';
+export 'campus_reference/models/official_reference_results.dart';
 export 'campus_reference/models/reference_answer.dart';
 export 'campus_reference/models/reference_answer_draft.dart';
 export 'campus_reference/models/reference_answer_mode.dart';

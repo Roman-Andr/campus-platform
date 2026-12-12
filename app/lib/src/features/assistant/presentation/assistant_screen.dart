@@ -391,13 +391,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             spacing: CampusSpace.sm,
             runSpacing: CampusSpace.xs,
             children: [
-              for (final prompt in [
-                l10n.assistantStarterEvents,
-                l10n.assistantStarterBookings,
-                l10n.assistantStarterRoom,
+              for (final (label, prompt) in [
+                (l10n.assistantStarterEvents, l10n.assistantStarterEvents),
+                (l10n.assistantStarterBookings, l10n.assistantStarterBookings),
+                (l10n.assistantStarterRoom, l10n.assistantStarterRoom),
+                (l10n.assistantReferenceStarter, l10n.assistantReferencePrompt),
               ])
                 ActionChip(
-                  label: Text(prompt),
+                  label: Text(label),
                   onPressed:
                       value.text.isEmpty && prompt.runes.length <= maxChars
                       ? () {

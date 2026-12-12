@@ -53,6 +53,11 @@ from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import MemberReads, ReadTargets, read_result
+from campus.modules.ai.reference_grounding import (
+    REFERENCE_READ,
+    ReferenceEvidence,
+    uses_official_reference,
+)
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.ai.vectors import embedding_model
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
@@ -313,11 +318,18 @@ class AiGateway:
             return
 
         history = provider_history(history, self._settings)
+        reference_mode = uses_official_reference(prompt)
+        allowed_reads = {
+            name: operation
+            for name, operation in reads.catalog.items()
+            if (name == REFERENCE_READ) == reference_mode
+        }
+        allowed_proposals = {} if reference_mode else proposals.catalog
         schema_bytes = len(
             json.dumps(
                 [
                     (name, operation.description, operation.schema)
-                    for name, operation in (reads.catalog | proposals.catalog).items()
+                    for name, operation in (allowed_reads | allowed_proposals).items()
                 ],
                 ensure_ascii=False,
             ).encode()
@@ -333,6 +345,7 @@ class AiGateway:
                 proposals,
                 deadline=deadline,
                 schema_bytes=schema_bytes,
+                reference_mode=reference_mode,
             )
             pending = ""
             async with aclosing(stream):
@@ -353,7 +366,7 @@ class AiGateway:
             done = TextDone(prepared.usage.total_tokens or prepared.billed_tokens)
         yield done
 
-    async def _stream_tools(  # noqa: PLR0912, PLR0913 - model stream dispatch
+    async def _stream_tools(  # noqa: PLR0912, PLR0913, PLR0915 - model stream dispatch
         self,
         user_id: UUID,
         prepared: _Prepared,
@@ -362,6 +375,7 @@ class AiGateway:
         *,
         deadline: float,
         schema_bytes: int,
+        reference_mode: bool,
     ) -> AsyncGenerator[str | ReadCalled | ListingsRead | ReadLimit]:
         agent = _agent(
             prepared.model,
@@ -375,6 +389,7 @@ class AiGateway:
                         sequential=True,
                     )
                     for name, operation in reads.catalog.items()
+                    if (name == REFERENCE_READ) == reference_mode
                 ),
                 *(
                     Tool.from_schema(
@@ -385,10 +400,12 @@ class AiGateway:
                         sequential=True,
                     )
                     for name, operation in proposals.catalog.items()
+                    if not reference_mode
                 ),
             ],
         )
         output_tokens = prepared.reservation.output_tokens
+        reference: ReferenceEvidence | None = None
         calls_left = self._settings.assistant_read_calls
         other_calls = (
             self._settings.assistant_action_limit
@@ -427,10 +444,38 @@ class AiGateway:
                             response = await stack.enter_async_context(
                                 node.stream(run.ctx)
                             )
+                        fragments: list[str] = []
                         async for text in _text_fragments(aiter(response), deadline):
-                            yield text
+                            if not reference_mode:
+                                yield text
+                            elif reference is not None:
+                                fragments.append(text)
+                            # The initial reference step may emit arbitrary
+                            # preamble text; never show or store it.
                         if response.response.state != "complete":
                             raise ProblemError(AI_UNAVAILABLE)
+                        if reference is not None:
+                            text = "".join(fragments)
+                            if any(
+                                isinstance(part, ToolCallPart)
+                                for part in response.response.parts
+                            ):
+                                text = ""
+                            async with asyncio.timeout_at(deadline):
+                                current = await self._current_reference(reference)
+                            yield self._reference_reply(current, text, proposals)
+                            return
+                        called = [
+                            part.tool_name
+                            for part in response.response.parts
+                            if isinstance(part, ToolCallPart)
+                        ]
+                        if reference_mode and called != [REFERENCE_READ]:
+                            prepared.charged = prepared.billed_tokens
+                            yield self._reference_reply(
+                                ReferenceEvidence(()), "", proposals
+                            )
+                            return
                         for part in response.response.parts:
                             if not isinstance(part, ToolCallPart):
                                 continue
@@ -460,13 +505,39 @@ class AiGateway:
                                 and event.part.tool_name in reads.catalog
                             ):
                                 yield ReadCalled(event.part.tool_name)
-                            elif (
-                                isinstance(event, FunctionToolResultEvent)
-                                and event.part.metadata
-                            ):
-                                yield ListingsRead(event.part.metadata)
+                            elif isinstance(event, FunctionToolResultEvent):
+                                if isinstance(event.part.metadata, ReferenceEvidence):
+                                    reference = event.part.metadata
+                                    if not reference.excerpts:
+                                        yield self._reference_reply(
+                                            reference, "", proposals
+                                        )
+                                        return
+                                elif isinstance(event.part.metadata, ReadTargets):
+                                    yield ListingsRead(event.part.metadata)
                         if prepared.usage.requests >= request_limit:
                             return
+
+    async def _current_reference(
+        self, reference: ReferenceEvidence
+    ) -> ReferenceEvidence:
+        from campus.modules.reference import official_fragments_current  # noqa: PLC0415 - reference uses the AI gateway
+
+        async with self._sessions() as session:
+            if await official_fragments_current(
+                session, {excerpt.id for excerpt in reference.excerpts}
+            ):
+                return reference
+        return ReferenceEvidence(())
+
+    @staticmethod
+    def _reference_reply(
+        reference: ReferenceEvidence, text: str, proposals: Proposals
+    ) -> str:
+        answer, sources = reference.answer(text, proposals.locale)
+        for label, path in sources:
+            proposals.notice(label, path)
+        return answer
 
     def _read_tool(
         self, reads: MemberReads, name: str, aliases: Pseudonyms

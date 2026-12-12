@@ -10172,6 +10172,18 @@ abstract class AppLocalizations {
   /// **'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.'**
   String get assistantDictationTooLong;
 
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить справочник'**
+  String get assistantReferenceStarter;
+
+  /// Assistant official campus reference mode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Справка: '**
+  String get assistantReferencePrompt;
+
   /// No description provided for @assistantEmpty.
   ///
   /// In ru, this message translates to:

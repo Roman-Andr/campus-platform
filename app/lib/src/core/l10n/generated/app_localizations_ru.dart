@@ -5844,6 +5844,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
 
   @override
+  String get assistantReferenceStarter => 'Спросить справочник';
+
+  @override
+  String get assistantReferencePrompt => 'Справка: ';
+
+  @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 

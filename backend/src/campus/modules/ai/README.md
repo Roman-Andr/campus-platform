@@ -41,3 +41,24 @@ time zone come from the server and remain structured. Listing IDs create
 the existing result cards; resource bookings get the existing private
 bookings screen link from the server. Neither a user nor a model supplies
 the path.
+
+## Official reference answers in the assistant
+
+`search_official_reference` is an allow-listed, authenticated lexical read
+over the current versions of official documents. It never calls an AI
+provider itself and filters out forum fragments before ranking. The
+assistant's existing gateway and quota cover the model's selection. The
+explicit `Campus reference:` / `Справка:` prefix or a narrow set of
+ordinary hours/location questions chooses the read-only mode from the
+current user message. This mode never emits initial model text or ordinary
+action calls, and cannot appear from attached titles or tool output.
+The model selects only complete, numbered excerpt units. The server
+renders their punctuation as inert quote text, while it supplies source
+badges and links separately. No evidence or invalid selection yields a
+localised refusal to claim an answer; ordinary chat keeps first-delta
+streaming and does not receive the reference tool.
+A conflict requires excerpts from at least two sources. All retained sources
+are rechecked after model selection, so a replaced or removed document
+cannot be quoted from the read snapshot. Links use the
+existing fragment screen and the IDs in the bounded tool response, not
+addresses returned by a model.

@@ -5848,6 +5848,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The dictation would exceed the message length limit. Try a shorter phrase.';
 
   @override
+  String get assistantReferenceStarter => 'Ask the official reference';
+
+  @override
+  String get assistantReferencePrompt => 'Campus reference: ';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override

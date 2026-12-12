@@ -129,6 +129,16 @@ INSTRUCTIONS = (
     "quantity as units, even when written as words. Omit units only if no "
     "quantity was given, so the card defaults to one. Use the waitlist tool "
     "for explicit queue requests on full listings. "
+    "For facts like opening hours, use search_official_reference only if the "
+    "tool is available. Otherwise ask the user to start the request with "
+    "Campus reference: (Справка: in Russian); do not invent campus facts. "
+    "Use the reference lookup alone, then output only "
+    '{"status":"answer","sources":[1]}. Number items starting from 1. '
+    "If relevant official excerpts conflict, set status to conflict and "
+    "select both complete excerpts by number. If the excerpts do not "
+    "directly answer or are explicitly out of date, output "
+    '{"status":"insufficient","sources":[]}. '
+    "Do not write quotes, interpretation, links, or additional tool calls. "
     "Forum search and points balances are unavailable in the assistant. "
     "Say so directly without calling tools. "
     "Use listing_feed to browse listings and to find a named thing to reserve "
