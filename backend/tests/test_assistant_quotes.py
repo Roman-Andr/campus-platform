@@ -147,7 +147,8 @@ async def test_quote_card_document_is_bound_before_replay_and_expiry(
         "quote": quote,
     }
     sent = await client.post(URL, headers=key, params=params, json=body)
-    assert sent.status_code == 200 and "event: done" in sent.text
+    assert sent.status_code == 200
+    assert "event: done" in sent.text
     assert len(calls) == 1
     assert calls[0]["campus_user_request"] == body["text"]
     assert calls[0]["campus_document_excerpt"] == body["document_excerpt"]
@@ -157,7 +158,8 @@ async def test_quote_card_document_is_bound_before_replay_and_expiry(
     persisted = await borrower.auth.db.scalar(
         select(AssistantTurn).where(AssistantTurn.prompt == body["text"])
     )
-    assert persisted is not None and persisted.context_ref is not None
+    assert persisted is not None
+    assert persisted.context_ref is not None
     assert set(persisted.context_ref) == {
         "kind",
         "id",
@@ -171,10 +173,8 @@ async def test_quote_card_document_is_bound_before_replay_and_expiry(
     changed = await client.post(
         URL, headers=key, params=params, json={**body, "quote": {**quote, "start": 8}}
     )
-    assert (
-        changed.status_code == 422
-        and changed.json()["code"] == "idempotency_key_reused"
-    )
+    assert changed.status_code == 422
+    assert changed.json()["code"] == "idempotency_key_reused"
     async with borrower.auth.app.state.session_factory.begin() as session:
         source = await session.get(AssistantTurn, turn)
         assert source is not None
@@ -198,7 +198,8 @@ async def test_official_mode_validates_but_does_not_forward_the_quote_attachment
     body = {"text": "Справка: где деканат?", "quote": quote}
     sent = await borrower.auth.client.post(URL, headers=key, params=params, json=body)
     assert sent.status_code == 200
-    assert calls and all("campus_quote_excerpt" not in frame for frame in calls)
+    assert calls
+    assert all("campus_quote_excerpt" not in frame for frame in calls)
     denied = await borrower.auth.client.post(
         URL,
         headers=key,

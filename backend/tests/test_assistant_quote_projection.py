@@ -78,7 +78,7 @@ def test_ambiguous_fragments_are_not_selectable(source: str) -> None:
 
 
 def test_quote_locator_rejects_unbounded_or_raw_payloads() -> None:
-    payload = dict(version="v1", turn_id=uuid4(), ordinal=0, digest="1" * 64)
+    payload = {"version": "v1", "turn_id": uuid4(), "ordinal": 0, "digest": "1" * 64}
     with pytest.raises(ValidationError):
         QuoteLocator.model_validate(payload | {"start": 0, "end": 401})
     with pytest.raises(ValidationError):
