@@ -10100,11 +10100,77 @@ abstract class AppLocalizations {
   /// **'Открыть ассистента'**
   String get assistantOpen;
 
+  /// No description provided for @assistantPhotoAttach.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить фото'**
+  String get assistantPhotoAttach;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикреплённое фото'**
+  String get assistantPhoto;
+
+  /// No description provided for @assistantPhotoUploading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка фотографий'**
+  String get assistantPhotoUploading;
+
+  /// No description provided for @assistantPhotoFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить фотографии. Повторите отправку или уберите файл.'**
+  String get assistantPhotoFailed;
+
   /// No description provided for @assistantPrompt.
   ///
   /// In ru, this message translates to:
   /// **'Сообщение ассистенту'**
   String get assistantPrompt;
+
+  /// No description provided for @assistantDictationStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовать на устройстве'**
+  String get assistantDictationStart;
+
+  /// No description provided for @assistantDictationStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить диктовку'**
+  String get assistantDictationStop;
+
+  /// No description provided for @assistantDictationProcessing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обработка диктовки'**
+  String get assistantDictationProcessing;
+
+  /// No description provided for @assistantDictationUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.'**
+  String get assistantDictationUnavailable;
+
+  /// No description provided for @assistantDictationPermission.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.'**
+  String get assistantDictationPermission;
+
+  /// No description provided for @assistantDictationNoSpeech.
+  ///
+  /// In ru, this message translates to:
+  /// **'Речь не распознана. Попробуйте ещё раз или наберите сообщение.'**
+  String get assistantDictationNoSpeech;
+
+  /// No description provided for @assistantDictationTooLong.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.'**
+  String get assistantDictationTooLong;
 
   /// No description provided for @assistantEmpty.
   ///

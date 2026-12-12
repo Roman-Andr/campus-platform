@@ -5807,7 +5807,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantOpen => 'Open assistant';
 
   @override
+  String get assistantPhotoAttach => 'Attach photo';
+
+  @override
+  String get assistantPhoto => 'Attached photo';
+
+  @override
+  String get assistantPhotoUploading => 'Uploading photos';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Could not upload the photos. Try sending again or remove the file.';
+
+  @override
   String get assistantPrompt => 'Message the assistant';
+
+  @override
+  String get assistantDictationStart => 'Dictate on device';
+
+  @override
+  String get assistantDictationStop => 'Stop dictation';
+
+  @override
+  String get assistantDictationProcessing => 'Processing dictation';
+
+  @override
+  String get assistantDictationUnavailable =>
+      'On-device dictation is unavailable. You can still type.';
+
+  @override
+  String get assistantDictationPermission =>
+      'Allow microphone access in Android settings to dictate, or type your message.';
+
+  @override
+  String get assistantDictationNoSpeech =>
+      'No speech was recognized. Try again or type your message.';
+
+  @override
+  String get assistantDictationTooLong =>
+      'The dictation would exceed the message length limit. Try a shorter phrase.';
 
   @override
   String get assistantEmpty => 'Ask the assistant a question to start.';

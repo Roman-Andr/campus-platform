@@ -164,6 +164,8 @@ class Settings(BaseSettings):
     assistant_context_messages: int = Field(default=12, ge=0)
     assistant_context_tokens: int = Field(default=8192, ge=0)
     assistant_message_chars: int = Field(default=2000, gt=0)
+    assistant_photo_limit: int = Field(default=4, gt=0, le=10)
+    assistant_photo_staged_limit: int = Field(default=12, gt=0)
     assistant_action_ttl: timedelta = Field(
         default=timedelta(minutes=10), gt=timedelta()
     )
