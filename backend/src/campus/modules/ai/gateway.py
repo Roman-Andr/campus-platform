@@ -81,6 +81,7 @@ class _Text:
     data_field: str | None = None
     source_users: frozenset[UUID] = frozenset()
     context: AssistantContextPreview | None = None
+    document_excerpt: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,9 +109,14 @@ async def _provider_inputs(
     )
     if call.context is not None:
         inputs = (*inputs, call.context.title)
+    if call.document_excerpt is not None:
+        inputs = (*inputs, call.document_excerpt)
     masked, aliases = await pseudonymize(session, inputs)
     if call.tool_schema_bytes is not None:
         fields: dict[str, object] = {"campus_user_request": masked[0]}
+        if call.document_excerpt is not None:
+            fields["campus_document_excerpt"] = masked[-1]
+            masked = masked[:-1]
         if call.context is not None:
             fields["campus_context"] = call.context.model_copy(
                 update={"title": masked[-1]}
@@ -314,6 +320,7 @@ class AiGateway:
         proposals: Proposals | None = None,
         locale: Locale,
         context: AssistantContextPreview | None = None,
+        document_excerpt: str | None = None,
     ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
         """Stream pseudonym-restored text, with tools only when explicitly provided."""
         reply = guard_reply(prompt, self._settings, locale)
@@ -360,6 +367,7 @@ class AiGateway:
                 history,
                 schema_bytes,
                 context=None if reference_mode else context,
+                document_excerpt=None if reference_mode else document_excerpt,
             ),
         ) as prepared:
             deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout

@@ -32,6 +32,7 @@ import 'assistant_consent.dart';
 import 'assistant_context.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
+import 'assistant_document.dart';
 import 'assistant_markdown.dart';
 import 'assistant_photo_editor.dart';
 import 'assistant_photo_view.dart';
@@ -71,6 +72,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _photoError;
   final _listingIds = <String>[];
   AssistantContextTarget? _selectedContext;
+  AssistantDocumentDraft? _document;
+  bool _previewingDocument = false;
   String? _cursor;
   AssistantPins? _pins;
   AssistantPin? _anchor;
@@ -244,6 +247,74 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Future<void> _addDocument() async {
+    if (_previewingDocument ||
+        _pickingPhotos ||
+        _editingPhoto ||
+        _anchor != null ||
+        _consentRequired ||
+        _busy ||
+        !ref.read(networkStatusProvider)) {
+      return;
+    }
+    final l = context.l10n;
+    setState(() => _previewingDocument = true);
+    try {
+      final file = await ref.read(assistantDocumentPickerProvider)();
+      if (file == null || !mounted || ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
+      final format = assistantDocumentFormat(file);
+      final bytes = await readAssistantDocument(file, _cancel);
+      if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+      final preview = await ref.read(assistantDocumentPreviewProvider)(
+        fileFormat: format,
+        body: bytes,
+        cancelToken: _cancel,
+      );
+      if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+      final draft = await showDialog<AssistantDocumentDraft>(
+        context: context,
+        builder: (_) =>
+            AssistantDocumentDialog(name: file.name, preview: preview),
+      );
+      if (mounted && draft != null && ModalRoute.isCurrentOf(context) != false) {
+        setState(() => _document = draft);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      final failure = ApiFailure.from(error);
+      final status = failure is ProblemFailure ? failure.problem.status : null;
+      final message = switch (error) {
+        AssistantDocumentFailure(tooLarge: true) => l.assistantDocumentTooLarge,
+        AssistantDocumentFailure() => l.assistantDocumentNoText,
+        _ when status == 413 => l.assistantDocumentTooLarge,
+        _ when status == 415 || status == 422 => l.assistantDocumentNoText,
+        _ => _failureMessage(l, error),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _previewingDocument = false);
+    }
+  }
+
+  Future<void> _showSelectedDocument(AssistantDocumentDraft draft) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(draft.name),
+          scrollable: true,
+          content: SelectableText(draft.excerpt),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l10n.consentCancel),
+            ),
+          ],
+        ),
+      );
+
   Widget _pinControl(String turnId, AssistantMessagePart part, bool enabled) {
     final pinned = _isPinned(turnId, part);
     return IconButton(
@@ -300,6 +371,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (remaining <= 0 ||
         _busy ||
         _pickingPhotos ||
+        _previewingDocument ||
         _anchor != null ||
         _editingPhoto) {
       return;
@@ -390,6 +462,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ? List.of(_photos)
         : const <AssistantPhotoDraft>[];
     final target = includeAttachments ? _selectedContext : null;
+    final document = includeAttachments ? _document : null;
     final preview = target == null
         ? null
         : ref
@@ -407,9 +480,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _anchor != null ||
         _pickingPhotos ||
         _editingPhoto ||
+        _previewingDocument ||
         _limit == null ||
         _consentRequired ||
-        (text.isEmpty && (photos.isEmpty || target != null)) ||
+        (text.isEmpty &&
+            (photos.isEmpty || target != null || document != null)) ||
         text.runes.length > _limit!) {
       return;
     }
@@ -429,6 +504,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       text,
       target?.kind.toJson(),
       target?.id,
+      document?.selectionId,
       ids,
     ]);
     var intent = requestIntent(const <String>[]);
@@ -466,6 +542,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           cancel,
           photoIds: ids,
           conversationId: conversation,
+          documentExcerpt: document?.excerpt,
           context: target == null
               ? null
               : AssistantContextRef(kind: target.kind, id: target.id),
@@ -476,7 +553,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _uploadingPhotos = false;
         _generation = active;
         _generationAllowsEdit =
-            includeAttachments || (_photos.isEmpty && _selectedContext == null);
+            includeAttachments || (_photos.isEmpty && _selectedContext == null && _document == null);
       });
       await active.run((update) {
         if (!mounted || !identical(_generation, active) || active.stopped) {
@@ -498,6 +575,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _photos.removeWhere(photos.contains);
               sent = true;
               if (_selectedContext == target) _selectedContext = null;
+              if (_document == document) _document = null;
           }
         });
       });
@@ -710,6 +788,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _busy ||
         _pickingPhotos ||
         _editingPhoto ||
+        _previewingDocument ||
         !ref.read(networkStatusProvider)) {
       return;
     }
@@ -739,6 +818,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final target = _selectedContext;
     setState(() {
       _selectedContext = null;
+      _document = null;
       _exchanges.clear();
       if (_pins case final pins?) {
         _pins = AssistantPins(items: const [], limit: pins.limit);
@@ -803,7 +883,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       context: context,
       builder: (_) => AssistantConversations(currentId: _activeConversation),
     );
-    if (!mounted || _busy || _pickingPhotos || _editingPhoto) return;
+    if (!mounted || _busy || _pickingPhotos || _editingPhoto || _previewingDocument) {
+      return;
+    }
     if (selection?.deleted == true) {
       _resetAfterClear(consumeLink: selection!.id == widget.conversationId);
     }
@@ -814,7 +896,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!selection.deleted &&
         (_composer.text.trim().isNotEmpty ||
             _photos.isNotEmpty ||
-            _selectedContext != null)) {
+            _selectedContext != null ||
+            _document != null)) {
       final confirmed = await showCampusDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -836,6 +919,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           _busy ||
           _pickingPhotos ||
           _editingPhoto ||
+          _previewingDocument ||
           confirmed != true) {
         return;
       }
@@ -866,7 +950,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             )),
           );
     final canSend =
-        canCompose && (target == null || preview?.asData?.value != null);
+        canCompose && !_previewingDocument && (target == null || preview?.asData?.value != null);
     final interrupted = _interrupted;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
@@ -878,6 +962,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   (latest.photoIds?.isEmpty ?? true) &&
                   latest.hasContext != true &&
                   target == null &&
+                  _document == null &&
                   _photos.isEmpty
               ? latest.prompt
               : null);
@@ -889,14 +974,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
+            onPressed: !online || _busy || _pickingPhotos || _editingPhoto || _previewingDocument
                 ? null
                 : () => context.push(AppRoutes.temporaryAssistant),
             icon: const Icon(Icons.visibility_off_outlined),
             tooltip: l10n.assistantTemporaryTitle,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
+            onPressed: !online || _busy || _pickingPhotos || _editingPhoto || _previewingDocument
                 ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),
@@ -908,6 +993,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     _busy ||
                     _pickingPhotos ||
                     _editingPhoto ||
+                    _previewingDocument ||
                     _limit == null
                 ? null
                 : _clear,
@@ -1080,6 +1166,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                 ),
               ),
+            if (_document case final draft? when !_consentRequired)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.lg),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    avatar: const Icon(Icons.description_outlined),
+                    label: Text(
+                      draft.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: _busy
+                        ? null
+                        : () => _showSelectedDocument(draft),
+                    onDeleted: _busy
+                        ? null
+                        : () => setState(() => _document = null),
+                    deleteButtonTooltipMessage: l10n.assistantDocumentRemove,
+                  ),
+                ),
+              ),
             if (_photoError case final message?)
               InlineNotice(message: message, tone: NoticeTone.error),
             if (_photos.isNotEmpty)
@@ -1157,6 +1265,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         tooltip: l10n.assistantPhotoAttach,
                         icon: const Icon(Icons.attach_file),
                       ),
+                    IconButton(
+                      onPressed: canCompose && !_previewingDocument
+                          ? _addDocument
+                          : null,
+                      icon: const Icon(Icons.description_outlined),
+                      tooltip: l10n.assistantDocumentChoose,
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _composer,
@@ -1187,7 +1302,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           onPressed:
                               canSend &&
                                   (value.text.trim().isNotEmpty ||
-                                      (target == null && _photos.isNotEmpty))
+                                      (target == null && _document == null && _photos.isNotEmpty))
                               ? _send
                               : null,
                           tooltip: l10n.assistantSend,

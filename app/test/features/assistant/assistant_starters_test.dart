@@ -7,10 +7,12 @@ import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_document.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,7 @@ class _StarterApi implements AssistantApi {
   Completer<void>? delayHistory;
   final prompts = <String>[];
   final targets = <AssistantContextRef?>[];
+  final documents = <String?>[];
 
   @override
   Future<AssistantHistory> history(
@@ -53,9 +56,11 @@ class _StarterApi implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
   }) {
     prompts.add(text);
     targets.add(context);
+    documents.add(documentExcerpt);
     return Stream.value(
       AssistantDone(
         AssistantExchange.fromJson({
@@ -94,12 +99,41 @@ Future<void> _mount(
   Locale locale = const Locale('en'),
   bool online = true,
   AssistantContextTarget? target,
+  bool document = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         assistantApiProvider.overrideWithValue(api),
         networkStatusProvider.overrideWithValue(online),
+        if (document) ...[
+          assistantDocumentPickerProvider.overrideWithValue(
+            () async => XFile.fromData(
+              Uint8List.fromList([1, 2, 3]),
+              name: 'Rules.pdf',
+              path: 'Rules.pdf',
+              mimeType: 'application/pdf',
+            ),
+          ),
+          assistantDocumentPreviewProvider.overrideWithValue(({
+            required fileFormat,
+            required body,
+            cancelToken,
+          }) async {
+            expect(fileFormat, AssistantDocumentFormat.pdf);
+            expect(body, [1, 2, 3]);
+            return const AssistantDocumentPreview(
+              excerptMaxChars: 250,
+              sections: [
+                AssistantDocumentSection(page: 1, text: 'Page one selection.'),
+                AssistantDocumentSection(
+                  page: 2,
+                  text: 'Page two is not selected.',
+                ),
+              ],
+            );
+          }),
+        ],
         if (target != null)
           assistantContextPreviewProvider.overrideWith(
             (ref, request) async => AssistantContextPreview(
@@ -222,6 +256,38 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, 'Keep this draft');
     expect(api.prompts, isEmpty);
   });
+
+  testWidgets(
+    'chooses document pages without auto-sending or altering the draft',
+    (tester) async {
+      final api = _StarterApi();
+      await _mount(tester, api, document: true);
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'Summarize only this.');
+      await tester.tap(find.byTooltip('Choose a document'));
+      await tester.pumpAndSettle();
+      expect(find.text('Page one selection.'), findsOneWidget);
+      expect(api.prompts, isEmpty);
+      final attach = find.widgetWithText(FilledButton, 'Attach selected text');
+      expect(tester.widget<FilledButton>(attach).onPressed, isNull);
+      await tester.tap(find.text('Include this page'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(attach).onPressed, isNotNull);
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(InputChip, 'Rules.pdf'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'Summarize only this.',
+      );
+      expect(api.prompts, isEmpty);
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(api.prompts, ['Summarize only this.']);
+      expect(api.documents, ['Page one selection.']);
+      expect(find.byType(InputChip), findsNothing);
+    },
+  );
 
   testWidgets('an attached card stays in an editable draft until send', (
     tester,

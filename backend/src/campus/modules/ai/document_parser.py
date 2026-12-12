@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 from docx import Document
 from docx.table import Table
-from pypdf import PdfReader, overwrite_configuration
+from pypdf import PdfReader, apply_configuration
 
 _PDF = "pdf"
 _DOCX = "docx"
@@ -42,10 +42,10 @@ class Limits:
     cpu_seconds: int
 
 
-def _pdf_parts(data: bytes, limits: Limits) -> Iterator[tuple[int, str]]:
+def _pdf_parts(data: bytes, limits: Limits) -> Iterator[str]:
     if not data.startswith(b"%PDF-"):
         raise RejectedDocumentError
-    with overwrite_configuration(
+    with apply_configuration(
         jbig2dec_binary=None,
         maximum_declared_stream_length=limits.expanded,
         zlib_maximum_output_length=limits.expanded,
@@ -54,8 +54,8 @@ def _pdf_parts(data: bytes, limits: Limits) -> Iterator[tuple[int, str]]:
         reader = PdfReader(BytesIO(data), strict=True)
         if reader.is_encrypted or len(reader.pages) > limits.pages:
             raise RejectedDocumentError
-        for number, page in enumerate(reader.pages, 1):
-            yield number, page.extract_text()
+        for page in reader.pages:
+            yield page.extract_text()
 
 
 def _forbid_doctype(*_args: object) -> None:
@@ -128,7 +128,7 @@ def preview_sections(
         raise RejectedDocumentError
     if file_format == _PDF:
         # Preserve true PDF page numbers even when a page contains no text.
-        texts = _checked((text for _, text in _pdf_parts(data, limits)), limits.chars)
+        texts = _checked(_pdf_parts(data, limits), limits.chars)
         sections: list[dict[str, int | str]] = [
             {"page": page, "text": text} for page, text in enumerate(texts, 1)
         ]

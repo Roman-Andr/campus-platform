@@ -80,9 +80,9 @@ async def _limit(
     key = f"assistant:document-preview:{principal.user_id}:{bucket}"
     try:
         async with redis.pipeline(transaction=True) as pipeline:
-            count, _expires = await (
-                pipeline.incr(key).expire(key, _SECONDS_PER_MINUTE).execute()
-            )
+            pipeline.incr(key)
+            pipeline.expire(key, _SECONDS_PER_MINUTE)
+            count, _expires = await pipeline.execute()
     except RedisError:
         raise ProblemError(_PREVIEW_UNAVAILABLE) from None
     if count > settings.assistant_document_previews_per_minute:

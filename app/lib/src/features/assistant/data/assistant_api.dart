@@ -80,6 +80,7 @@ class AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
+    String? documentExcerpt,
   }) async* {
     final frames = _client.sendAssistantMessage(
       conversationId: conversationId,
@@ -87,6 +88,7 @@ class AssistantApi {
         text: text,
         context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
+        documentExcerpt: documentExcerpt,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,
