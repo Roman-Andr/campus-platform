@@ -105,6 +105,31 @@ async def process_photo(session: AsyncSession, job: JobInfo) -> None:
     file.size, file.status = len(data), "ready"
 
 
+async def delete_photo_variants(
+    storage: Storage, file: File, *, include_source: bool = False
+) -> None:
+    for suffix in ("/photo", "/preview"):
+        await storage_io(storage.delete, file.key + suffix)
+    if include_source:
+        await storage_io(storage.delete, file.key + "/source")
+
+
+def _retains_photo_variants(file: File) -> bool:
+    if file.chat_id is not None:
+        # Attached chat photos belong to the chat's deleted-message cleanup.
+        return file.message_id is not None
+    return any(
+        attachment is not None
+        for attachment in (
+            file.listing_id,
+            file.profile_user_id,
+            file.dispute_id,
+            file.page_id,
+            file.publication_id,
+        )
+    )
+
+
 @deadline_handlers.register("files.expire")
 async def expire_photo(session: AsyncSession, job: JobInfo) -> None:
     file = await locked_file(session, UUID(job.payload["file_id"]))
@@ -114,24 +139,8 @@ async def expire_photo(session: AsyncSession, job: JobInfo) -> None:
     # Expiry is never earlier than the upload credential expiration. Otherwise
     # a still-valid POST could recreate a source after cleanup removed its row.
     await storage_io(storage.delete, file.key + "/source")
-    if file.chat_id is not None:
-        # An attached chat photo is owned by the chat and its 30-day deleted
-        # message cleanup; an unattached upload expires normally.
-        if file.message_id is not None:
-            return
-        for suffix in ("/photo", "/preview"):
-            await storage_io(storage.delete, file.key + suffix)
-        await session.delete(file)
-        return
-    if (
-        file.listing_id is None
-        and file.profile_user_id is None
-        and file.dispute_id is None
-        and file.page_id is None
-        and file.publication_id is None
-    ):
-        for suffix in ("/photo", "/preview"):
-            await storage_io(storage.delete, file.key + suffix)
+    if not _retains_photo_variants(file):
+        await delete_photo_variants(storage, file)
         await session.delete(file)
 
 
@@ -158,8 +167,7 @@ async def purge_listing_photos(
         return 0
     storage = Storage(settings)
     for file in files:
-        for suffix in ("/photo", "/preview", "/source"):
-            await storage_io(storage.delete, file.key + suffix)
+        await delete_photo_variants(storage, file, include_source=True)
         await session.delete(file)
     return len(files)
 
@@ -195,8 +203,7 @@ async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) 
         return
     storage = Storage(event.settings)
     for file in files:
-        for suffix in ("/photo", "/preview", "/source"):
-            await storage_io(storage.delete, file.key + suffix)
+        await delete_photo_variants(storage, file, include_source=True)
         if file.upload_expires_at > clock.now():
             # An already issued upload credential can still write the source.
             # Leave the expiry job a tombstone so it can remove it again.
