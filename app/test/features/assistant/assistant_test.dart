@@ -13,6 +13,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tex_math_flutter/tex_math_flutter.dart';
 
 import '../../helpers/fake_api.dart';
 import '../listings/fixtures.dart';
@@ -28,7 +29,9 @@ const _exchange = {
   'id': 'exchange-1',
   'created_at': '2026-12-03T10:00:00Z',
   'prompt': 'Hello',
-  'answer': '## Early reply',
+  'answer':
+      '## Early reply\n\n'
+      r'$x^2$',
   'tokens': 32,
   'listing_ids': ['listing-1'],
   'read_calls': ['Read a listing'],
@@ -213,10 +216,26 @@ void main() {
     expect(find.text('Early reply'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    api.add(const AssistantDelta(' reply'));
+    api.add(
+      const AssistantDelta(
+        ' reply\n\n'
+        r'$x^2',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(r'$x^2'), findsOneWidget);
+    expect(find.byType(TexMath), findsNothing);
+    api.add(const AssistantDelta(r'$'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(TexMath), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
     api.finish(AssistantExchange.fromJson(_exchange));
     await tester.pumpAndSettle();
     expect(find.text('Early reply'), findsOneWidget);
+    expect(find.byType(TexMath), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Campus bicycle'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
