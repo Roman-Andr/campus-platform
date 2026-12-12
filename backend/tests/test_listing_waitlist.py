@@ -197,10 +197,14 @@ async def test_rejection_offers_the_place_with_a_timer(
     assert offer_message.payload["type"] == "listing.offer"
     assert offer_message.payload["important"] is True
     assert offer_message.payload["recipients"] == [first.tokens["user"]["id"]]
-    assert offer_message.payload["params"]["entry_id"] == offered["id"]
-    assert (
-        offer_message.payload["params"]["offer_revision"] == offered["offer_revision"]
-    )
+    assert offer_message.payload["params"] == {
+        "listing_id": listing["id"],
+        "entry_id": offered["id"],
+        "offer_revision": offered["offer_revision"],
+        "offer_expires_at": (
+            now + owner.auth.settings.listing_offer_timeout
+        ).isoformat(),
+    }
     history = (await request(owner, "GET", f"/{listing['id']}/events")).json()["items"]
     assert any(
         event["action"] == "offered"
@@ -208,6 +212,31 @@ async def test_rejection_offers_the_place_with_a_timer(
         and event["status"] == "offered"
         for event in history
     )
+
+
+async def test_queue_breaks_creation_time_ties_by_entry_id(
+    owner: Account, borrower: Account, places: Places
+) -> None:
+    listing, interaction = await busy(owner, borrower)
+    members = [await queuer(owner.auth, places, number) for number in (1, 2)]
+    now = clock.now()
+    with time_machine.travel(now, tick=False):
+        joined = [await join(member, listing) for member in members]
+    assert [response.status_code for response in joined] == [201, 201]
+    assert joined[0].json()["created_at"] == joined[1].json()["created_at"]
+    by_id = sorted(
+        zip(joined, members, strict=True), key=lambda pair: UUID(pair[0].json()["id"])
+    )
+    for position, (_, member) in enumerate(by_id, start=1):
+        assert (await my_entry(member, listing)).json()["position"] == position
+
+    assert (await move(owner, listing, interaction, "rejected")).status_code == 200
+    first, second = [member for _, member in by_id]
+    assert (await my_entry(first, listing)).json()["status"] == "offered"
+    assert (await my_entry(second, listing)).json()["status"] == "waiting"
+    assert (await leave(first, listing)).status_code == 204
+    remaining = (await my_entry(second, listing)).json()
+    assert (remaining["status"], remaining["position"]) == ("offered", 1)
 
 
 async def test_unconfirmed_offer_expires_and_moves_on(
