@@ -56,6 +56,16 @@ const payload = (request?: RequestInit) => {
 };
 const field = (name: string) => screen.getByRole('textbox', { name });
 
+async function fillLocalized(
+  user: ReturnType<typeof userEvent.setup>,
+  labels: Record<'code' | 'name_ru' | 'name_en', string>,
+  values: Record<'code' | 'name_ru' | 'name_en', string>,
+) {
+  for (const name of ['code', 'name_ru', 'name_en'] as const) {
+    await user.type(field(labels[name]), values[name]);
+  }
+}
+
 function stubFetch(handle: (url: string, request: RequestInit) => Response) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
     if (typeof url !== 'string') throw new Error('Expected request URL');
@@ -93,9 +103,7 @@ it('creates a bilingual city, keeps the idempotency key on retry, and reads it b
     return list(city);
   });
   const user = await renderPage('/cities/new');
-  await user.type(field(messages.fields.code), city.code);
-  await user.type(field(messages.fields.name_ru), city.name_ru);
-  await user.type(field(messages.fields.name_en), city.name_en);
+  await fillLocalized(user, messages.fields, city);
   await user.type(field(messages.fields.timezone), city.timezone);
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('unavailable');
@@ -134,9 +142,7 @@ it('shows the localized timezone validation and duplicate without leaving the dr
       : problem(409, 'reference_duplicate');
   });
   const user = await renderPage('/cities/new', 'ru');
-  await user.type(field(local.fields.code), city.code);
-  await user.type(field(local.fields.name_ru), city.name_ru);
-  await user.type(field(local.fields.name_en), city.name_en);
+  await fillLocalized(user, local.fields, city);
   const timezone = field(local.fields.timezone);
   await user.type(timezone, 'Bad/Zone');
   const save = screen.getByRole('button', { name: 'Сохранить' });
@@ -293,9 +299,7 @@ it('refreshes the campus options when a selected city is removed and keeps the d
     throw new Error(`Unexpected URL ${url}`);
   });
   const user = await renderPage('/dormitories/new');
-  await user.type(field(messages.fields.code), dorm.code);
-  await user.type(field(messages.fields.name_ru), dorm.name_ru);
-  await user.type(field(messages.fields.name_en), dorm.name_en);
+  await fillLocalized(user, messages.fields, dorm);
   const campus = screen.getByRole('combobox', { name: messages.fields.city_id });
   await user.click(campus);
   await user.click(await screen.findByRole('option', { name: city.name_en }));

@@ -28,20 +28,19 @@ import {
 import { isProblemDetails } from '../../providers/problemDetails';
 import { RequestError } from '../moderation/shared';
 import { useIdempotentMutation } from '../moderation/useIdempotentMutation';
-import { cityName, hasCampus, problemCode, referencePath } from './shared';
+import {
+  cityChoices,
+  cityName,
+  hasCampus,
+  problemCode,
+  referenceFields,
+  referenceName,
+  referencePath,
+  type ReferenceField as Field,
+} from './shared';
 
-const localizedFields = ['code', 'name_ru', 'name_en'] as const;
-const domainFields = ['domain', 'account_type'] as const;
-type Field =
-  (typeof localizedFields)[number] | (typeof domainFields)[number] | 'city_id' | 'timezone';
 type Draft = Partial<Record<Field, string>>;
 type ConflictChoices = Partial<Record<Field, 'draft' | 'server'>>;
-
-function editorFields(kind: ReferenceKind): readonly Field[] {
-  if (kind === 'email-domains') return domainFields;
-  if (kind === 'cities') return [...localizedFields, 'timezone'];
-  return hasCampus(kind) ? [...localizedFields, 'city_id'] : localizedFields;
-}
 
 function fieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof HttpError) || !isProblemDetails(error.body)) return {};
@@ -99,7 +98,7 @@ function EditorForm({ kind, initial }: { kind: ReferenceKind; initial?: Referenc
   const latest = useReferenceEntry(kind, stale ? (entry?.id ?? '') : '', entry?.version);
   const latestEntry = latest.isSuccess && !latest.isFetching ? latest.data : undefined;
   const errors = fieldErrors(mutation.error);
-  const fields = editorFields(kind);
+  const fields = referenceFields(kind);
   const previous: Draft = entry ?? {};
   const current: Draft = latestEntry ?? {};
   const serverChanges = fields.filter((field) => current[field] !== previous[field]);
@@ -293,18 +292,19 @@ function EditorForm({ kind, initial }: { kind: ReferenceKind; initial?: Referenc
                 }));
               }}
             >
-              {citySelect &&
-                options.map(({ id }) => (
-                  <MenuItem key={id} value={id}>
-                    {cityName(options, id, locale)}
-                  </MenuItem>
-                ))}
-              {accountSelect &&
-                (['student', 'employee'] as const).map((type) => (
-                  <MenuItem key={type} value={type}>
-                    {t(`app.referenceData.accountTypes.${type}`)}
-                  </MenuItem>
-                ))}
+              {(citySelect
+                ? cityChoices(options, locale)
+                : accountSelect
+                  ? ['student', 'employee'].map((value) => ({
+                      value,
+                      label: t(`app.referenceData.accountTypes.${value}`),
+                    }))
+                  : []
+              ).map(({ value, label }) => (
+                <MenuItem key={value} value={value}>
+                  {label}
+                </MenuItem>
+              ))}
             </TextField>
           );
         })}
@@ -343,7 +343,7 @@ function EditorForm({ kind, initial }: { kind: ReferenceKind; initial?: Referenc
         <DialogTitle id="reference-action-title">{t(`app.referenceData.${action}`)}</DialogTitle>
         <DialogContent>
           {t(`app.referenceData.${action}Confirm`, {
-            name: domain?.domain ?? (locale === 'ru' ? previous.name_ru : previous.name_en),
+            name: entry && referenceName(entry, locale),
           })}
         </DialogContent>
         <DialogActions>
