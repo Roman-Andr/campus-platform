@@ -28,7 +28,7 @@ const _exchange = {
   'id': 'exchange-1',
   'created_at': '2026-12-03T10:00:00Z',
   'prompt': 'Hello',
-  'answer': 'Early reply',
+  'answer': '## Early reply',
   'tokens': 32,
   'listing_ids': ['listing-1'],
   'read_calls': ['Read a listing'],
@@ -201,25 +201,22 @@ void main() {
     await tester.tap(send);
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    api.add(const AssistantDelta('Early'));
+    api.add(const AssistantDelta('## Early'));
     api.add(const AssistantReadCall('Read a listing'));
     api.add(const AssistantListing('listing-1'));
     await tester.pump();
     await tester.pump();
     expect(api.prompts, ['Hello']);
-    Finder reply(String text) => find.byWidgetPredicate(
-      (widget) => widget is SelectableText && widget.data == text,
-    );
-    expect(reply('Early'), findsOneWidget);
+    expect(find.text('Early'), findsOneWidget);
     expect(find.textContaining('Read a listing'), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Campus bicycle'), findsOneWidget);
-    expect(reply('Early reply'), findsNothing);
+    expect(find.text('Early reply'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
     api.add(const AssistantDelta(' reply'));
     api.finish(AssistantExchange.fromJson(_exchange));
     await tester.pumpAndSettle();
-    expect(reply('Early reply'), findsOneWidget);
+    expect(find.text('Early reply'), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Campus bicycle'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
@@ -228,7 +225,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
     await tester.pumpAndSettle();
     expect(api.cleared, isTrue);
-    expect(reply('Early reply'), findsNothing);
+    expect(find.text('Early reply'), findsNothing);
   });
 }
 

@@ -5798,6 +5798,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your university status has expired. You can finish existing interactions and view your history. Confirm your status to create listings and respond to new ones.';
 
   @override
+  String get assistantCopyCode => 'Copy code';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override
@@ -5808,6 +5811,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
+
+  @override
+  String get assistantStarterEvents => 'What\'s happening on campus today?';
+
+  @override
+  String get assistantStarterBookings => 'Show my bookings';
+
+  @override
+  String get assistantStarterRoom => 'Find a free study room';
 
   @override
   String get assistantSend => 'Send message';

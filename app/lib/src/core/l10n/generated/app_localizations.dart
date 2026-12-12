@@ -10082,6 +10082,12 @@ abstract class AppLocalizations {
   /// **'Срок подтверждения статуса истёк. Вы можете завершить начатые взаимодействия и посмотреть историю. Подтвердите статус, чтобы создавать объявления и откликаться на новые.'**
   String get annualStatusRestricted;
 
+  /// Tooltip for copying an assistant response code block
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать код'**
+  String get assistantCopyCode;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
@@ -10105,6 +10111,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Задайте ассистенту вопрос, чтобы начать диалог.'**
   String get assistantEmpty;
+
+  /// No description provided for @assistantStarterEvents.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что сегодня в кампусе?'**
+  String get assistantStarterEvents;
+
+  /// No description provided for @assistantStarterBookings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажи мои брони'**
+  String get assistantStarterBookings;
+
+  /// No description provided for @assistantStarterRoom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найди свободную аудиторию'**
+  String get assistantStarterRoom;
 
   /// No description provided for @assistantSend.
   ///
