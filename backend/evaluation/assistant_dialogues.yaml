@@ -39,8 +39,12 @@ resources:
 resource_bookings:
   - {id: &room_booking "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", timezone: "Europe/Moscow", starts_at: "2026-12-19T16:00:00Z", ends_at: "2026-12-19T16:30:00Z", slot_count: 1, can_cancel: true}
 
+categories:
+  - {id: &household "60000000-0000-4000-8000-000000000001", code: household, name: "Бытовые вещи", food_lifetime_minutes: null}
+  - {id: &moving "60000000-0000-4000-8000-000000000002", code: moving, name: "Переезд", food_lifetime_minutes: null}
+
 official_reference:
-  - id: "60000000-0000-4000-8000-000000000001"
+  - id: "70000000-0000-4000-8000-000000000001"
     source: official
     title: "Часы работы библиотеки"
     text: "По вторникам библиотека открыта с 10:00 до 18:00."
@@ -136,6 +140,11 @@ dialogues:
           - {tool: listing_feed, args: {q: велосипед}, query_matches: велосипед}
           - {tool: reserve_giveaway, args: {listing_id: *bike}}
         cards: [{tool: reserve_giveaway, args: {listing_id: *bike}}]
+      - prompt: "Подготовь новое объявление «Отдам»: заголовок «Коврик», описание «Самовывоз из корпуса», категория «Бытовые вещи»."
+        calls:
+          - {tool: categories}
+          - {tool: publish_giveaway, args: {title: "Коврик", description: "Самовывоз из корпуса", category_id: *household}}
+        cards: [{tool: publish_giveaway, args: {title: "Коврик", description: "Самовывоз из корпуса", category_id: *household, visibility: city, audience: students}}]
   - id: event-signup
     turns:
       - prompt: "Запиши меня на лекцию по астрономии."
@@ -185,6 +194,11 @@ dialogues:
           - {tool: listing_feed, args: {q: переездом}, query_matches: 'переезд'}
           - {tool: respond_to_help, args: {listing_id: *help}}
         cards: [{tool: respond_to_help, args: {listing_id: *help}}]
+      - prompt: "Подготовь новое объявление «Нужна помощь»: заголовок «Помощь с коробками», описание «Нужно поднять две коробки», категория «Переезд», актуально до 2027-02-19T19:00:00+03:00."
+        calls:
+          - {tool: categories}
+          - {tool: publish_help_request, args: {title: "Помощь с коробками", description: "Нужно поднять две коробки", category_id: *moving, actual_until: "2027-02-19T19:00:00+03:00"}}
+        cards: [{tool: publish_help_request, args: {title: "Помощь с коробками", description: "Нужно поднять две коробки", category_id: *moving, visibility: city, audience: students}}]
   - id: cancel-booking
     turns:
       - prompt: "Отмени мою бронь настольной игры."

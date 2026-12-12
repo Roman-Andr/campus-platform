@@ -2180,3 +2180,42 @@ msgstr ""
 
 msgid "You have unsubscribed from weekly digest emails."
 msgstr ""
+
+msgid "Publish a giveaway"
+msgstr ""
+
+msgid "Publish a help request"
+msgstr ""
+
+msgid "Read listing categories"
+msgstr ""
+
+msgid "The listing becomes visible to this audience as soon as you publish it."
+msgstr ""
+
+msgid "Campus city"
+msgstr ""
+
+msgid "Campus faculty"
+msgstr ""
+
+msgid "Campus dormitory"
+msgstr ""
+
+msgid "Students only"
+msgstr ""
+
+msgid "Campus community"
+msgstr ""
+
+msgid "Pickup or meeting location"
+msgstr ""
+
+msgid "Publication deadline"
+msgstr ""
+
+msgid "Help without points"
+msgstr ""
+
+msgid "Help in exchange for points: {minutes} min"
+msgstr ""

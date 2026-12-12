@@ -17,6 +17,7 @@ import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
+import '../../listings/application/assistant_listing_seed.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
@@ -290,8 +291,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ref.invalidate(resourceSlotsProvider);
           case 'draft_message':
             break;
+          case 'publish_giveaway':
+          case 'publish_help_request':
+            refreshListings(ref);
           default:
-            ref.invalidate(listingProvider(card.targetId));
+            ref.invalidate(listingProvider(result.targetId));
         }
       }
       return true;
@@ -315,6 +319,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _editAction(AssistantActionCard card) async {
     if (!await _resolve(card, AssistantDecision.reject) || !mounted) return;
+    if (card.listingPreview case final preview?
+        when preview.kind == 'giveaway' || preview.kind == 'help') {
+      final seed = AssistantListingSeed(card.id, preview);
+      unawaited(context.push<void>(seed.path, extra: seed));
+      return;
+    }
     final l10n = context.l10n;
     final target = '${card.targetLabel} (${card.targetId})';
     _composer.text = l10n.assistantActionChange(card.label, target);

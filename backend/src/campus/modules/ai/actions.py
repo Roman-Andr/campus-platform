@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Request
 from httpx2 import ASGITransport, AsyncClient
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import Receive, Scope, Send
@@ -34,6 +35,18 @@ from campus.core.web.routing import (
 )
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.privacy import Pseudonyms
+from campus.modules.ai.publishing import (
+    PUBLICATION_CONSEQUENCE,
+    PUBLICATION_LABELS,
+    PUBLICATION_PATHS,
+    PUBLISH_HELP,
+    AssistantListingPreview,
+    city_timezone,
+    legacy_preview,
+    publication_body,
+    publication_preview,
+    supported_fields,
+)
 from campus.modules.ai.read_tools import _FORWARDED_HEADERS, _inline
 
 DRAFT = "draft_message"
@@ -41,6 +54,7 @@ CLARIFY = "clarify_action"
 BOOK_RESOURCE = "book_resource_slot"
 CANCEL_RESOURCE = "cancel_resource_booking"
 ACTION_LABELS = {
+    **PUBLICATION_LABELS,
     "reserve_giveaway": N_("Book this item"),
     "signup_event": N_("Sign up for this event"),
     "join_listing_waitlist": N_("Join the waitlist"),
@@ -52,6 +66,7 @@ ACTION_LABELS = {
     DRAFT: N_("Send this message"),
 }
 CONSEQUENCES = {
+    **dict.fromkeys(PUBLICATION_LABELS, PUBLICATION_CONSEQUENCE),
     "reserve_giveaway": N_("The item is held for you and the owner is notified."),
     "signup_event": N_(
         "A place is taken, or you join the queue if you chose that option."
@@ -157,6 +172,9 @@ class AssistantActionCard(BaseModel):
     expires_at: Instant
     chat_id: UUID | None = None
     failure_text: str | None = None
+    listing_preview: AssistantListingPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
@@ -164,6 +182,15 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
     state = ActionState(row.state)
     if state == ActionState.PROPOSED and row.expires_at <= clock.now():
         state = ActionState.EXPIRED
+    preview_data = row.parameters.get("listing_preview")
+    preview = (
+        AssistantListingPreview.model_validate(preview_data)
+        if preview_data is not None
+        else None
+    )
+    parameters = AssistantActionParameters.model_validate(row.parameters)
+    if preview is not None:
+        parameters.text = legacy_preview(preview, locale)
     return AssistantActionCard(
         id=row.id,
         operation=row.operation,
@@ -171,10 +198,11 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
         consequence=translate(CONSEQUENCES[row.operation], locale),
         target_id=row.target_id,
         target_label=row.target_label,
-        parameters=AssistantActionParameters.model_validate(row.parameters),
+        parameters=parameters,
         state=state,
         expires_at=row.expires_at,
         chat_id=row.chat_id,
+        listing_preview=preview,
         failure_text=(row.failure.get("detail") or row.failure["title"])
         if row.failure
         else None,
@@ -315,6 +343,59 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
     return operations
 
 
+def _publication_category(schema: dict[str, Any]) -> dict[str, Any]:
+    uuid_type = {"type": "string", "format": "uuid"}
+    match schema:
+        case {"anyOf": [first, second], **metadata} if metadata.keys() <= {"title"}:
+            for candidate, nullable in ((first, second), (second, first)):
+                if candidate == uuid_type and nullable == {"type": "null"}:
+                    return uuid_type
+        case {
+            "type": ["string", "null"] | ["null", "string"],
+            "format": "uuid",
+            **metadata,
+        } if metadata.keys() <= {"title"}:
+            return uuid_type
+    raise RuntimeError("Invalid assistant publication category schema")
+
+
+def _publication_operation(name: str, op: Operation) -> Operation:
+    if op.path != PUBLICATION_PATHS[name]:
+        raise RuntimeError(f"Invalid assistant publication operation: {name}")
+    properties = {
+        key: value
+        for key, value in op.schema["properties"].items()
+        if key in supported_fields(name)
+    }
+    # Domain schema allows null for regular editor drafts; confirmed
+    # publications require an actual category.
+    properties["category_id"] = _publication_category(properties["category_id"])
+    required = [*op.schema["required"], "category_id"]
+    description = (
+        "Propose a new listing on the user's behalf, only when explicitly "
+        "asked to publish or create one. Never invent the user's location, "
+        "conditions or deadline. Use categories to get the correct category "
+        "ID. Omit visibility and audience unless requested; the preview "
+        "shows the effective scope and audience before publication. "
+        + (
+            "This publishes a help request. Supply the required relevance "
+            "deadline as actual_until with offset or until as relative wall "
+            "time in the user's campus. Ask only for missing details."
+            if name == PUBLISH_HELP
+            else "This publishes an item offered for free."
+        )
+    )
+    if name == PUBLISH_HELP:
+        properties["until"] = RelativeTime.model_json_schema()
+        required.remove("actual_until")
+    return Operation(
+        op.method,
+        op.path,
+        description,
+        {**op.schema, "properties": properties, "required": required},
+    )
+
+
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
@@ -329,6 +410,9 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             valid_path = op.path.startswith(prefix)
         if op.method != "post" or not valid_path:
             raise RuntimeError(f"Invalid assistant action: {name}")
+        if name in PUBLICATION_PATHS:
+            catalog[name] = _publication_operation(name, op)
+            continue
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
         description = op.description
@@ -524,6 +608,9 @@ class MemberDomain:
         )
 
     async def execute(self, session: AsyncSession, action: AssistantAction) -> None:
+        if action.operation in PUBLICATION_PATHS:
+            await self._publish(session, action)
+            return
         if action.operation == DRAFT:
             chat = await self.call(
                 session,
@@ -573,6 +660,26 @@ class MemberDomain:
             and (result["result"] != "queued" or not body["join_queue"])
         ):
             raise as_domain_error(self.request, ProblemError(EVENT_FULL))
+
+    async def _publish(self, session: AsyncSession, action: AssistantAction) -> None:
+        body = action.parameters["publication_body"]
+        result = await self.call(session, action.id, action.operation, {}, body)
+        locale = action.parameters.get("preview_locale") or request_locale(self.request)
+        preview = await publication_preview(session, result, locale)
+        if (saved := action.parameters.get("listing_preview")) is not None:
+            previous = AssistantListingPreview.model_validate(saved)
+            if previous != preview:
+                raise as_domain_error(self.request, ProblemError(CHANGED))
+            action.target_id = UUID(result["id"])
+            return
+        # Initial execution runs in the rolled-back domain precheck. Persist
+        # only the immutable user preview, never the rolled-back listing ID.
+        if result["is_food"] and preview.deadline is not None:
+            body["food_expires_at"] = preview.deadline.isoformat()
+        action.parameters["listing_preview"] = preview.model_dump(mode="json")
+        action.parameters["preview_locale"] = locale
+        if preview.deadline is not None:
+            action.expires_at = min(action.expires_at, preview.deadline)
 
     async def lock_resource(
         self, session: AsyncSession, key: UUID, resource_id: UUID
@@ -728,6 +835,7 @@ class Proposals:
         aliases: Pseudonyms,
     ) -> AssistantAction:
         expires_at = clock.now() + self.settings.assistant_action_ttl
+        parameters: dict[str, Any]
         if name == DRAFT:
             target_id = UUID(arguments["recipient_id"])
             profile = await self.domain.call(
@@ -742,6 +850,23 @@ class Proposals:
             label = f"{profile['first_name']} {profile['last_name']}"
             parameters = {"text": text}
             version = None
+        elif name in PUBLICATION_PATHS:
+            relative = None
+            if name == PUBLISH_HELP:
+                if ("until" in arguments) == ("actual_until" in arguments):
+                    raise ValueError("Provide exactly one relevance deadline")
+                if "until" in arguments:
+                    zone = await city_timezone(session, self.principal.user_id)
+                    if zone is None:
+                        raise ProblemError(NOT_FOUND)
+                    relative = resolve_time(
+                        RelativeTime.model_validate(arguments["until"]),
+                        zone,
+                        clock.now(),
+                    )
+            body = publication_body(name, arguments, aliases, relative)
+            target_id, label, version = key, body["title"], None
+            parameters = {"publication_body": body}
         elif name == BOOK_RESOURCE:
             target_id = UUID(arguments["resource_id"])
             resource = await self.domain.lock_resource(session, key, target_id)
