@@ -5822,6 +5822,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'В черновике нет места для этого фото.';
 
   @override
+  String get assistantSharePhotoBusy =>
+      'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override

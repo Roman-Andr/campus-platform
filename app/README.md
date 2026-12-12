@@ -754,3 +754,10 @@ assistant draft or leave it unchanged. Adding never uploads it; use Send to
 submit it through the ordinary attachment flow. Document sharing is not part of
 this feature and awaits #781. A real Android share-picker/device matrix has
 not been validated by the automated tests.
+
+
+The share-read deadline has a host-only regression check:
+`bash tool/test_android_share_deadline.sh` (JDK, no Android device needed).
+An eight-second Android handoff timeout releases the UI even if a provider is
+slow; the one worker lane remains unavailable until the old read/cleanup
+ends. The regular Attach photo action remains available.

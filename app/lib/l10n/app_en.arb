@@ -3535,6 +3535,8 @@
   "@assistantSharePhotoName": {},
   "assistantShareNoPhotoSlot": "There is no room for this photo in the draft.",
   "@assistantShareNoPhotoSlot": {},
+  "assistantSharePhotoBusy": "Could not read the shared photo. You can choose it again using Attach photo.",
+  "@assistantSharePhotoBusy": {},
   "assistantTitle": "Assistant",
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",

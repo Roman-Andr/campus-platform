@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.CancellationSignal
 import android.os.Process
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -46,22 +45,31 @@ internal object AssistantSharePhoto {
         }
     }
 
-    fun read(context: Context, source: Source, configuredMax: Int, cancel: CancellationSignal): Photo? {
+    fun read(
+        context: Context,
+        source: Source,
+        configuredMax: Int,
+        ticket: AssistantSharePhotoWorker.Ticket,
+    ): Photo? {
+        val cancel = ticket.signal
         val max = minOf(MAX_BYTES, configuredMax)
         if (max < 16) return null
         return try {
             if (context.checkUriPermission(source.uri, Process.myPid(), Process.myUid(), READ) !=
                 PackageManager.PERMISSION_GRANTED
             ) return null
+            if (ticket.canceled) return null
             cancel.throwIfCanceled()
             val resolver = context.contentResolver
             val descriptor = resolver.openAssetFileDescriptor(source.uri, "r", cancel) ?: return null
             descriptor.use { asset ->
-                if (asset.length > max) return null
+                if (!ticket.useDescriptor(asset) || asset.length > max) return null
                 asset.createInputStream().use { input ->
+                    if (!ticket.useStream(input)) return null
                     val header = ByteArray(16)
                     var filled = 0
                     while (filled < header.size) {
+                        if (ticket.canceled) return null
                         cancel.throwIfCanceled()
                         val count = input.read(header, filled, header.size - filled)
                         if (count <= 0) return null
@@ -73,6 +81,7 @@ internal object AssistantSharePhoto {
                     output.write(header)
                     val buffer = ByteArray(8192)
                     while (true) {
+                        if (ticket.canceled) return null
                         cancel.throwIfCanceled()
                         val available = max - output.size()
                         val read = input.read(buffer, 0, minOf(available + 1, buffer.size))
@@ -80,6 +89,7 @@ internal object AssistantSharePhoto {
                         if (read == 0 || read > available) return null
                         output.write(buffer, 0, read)
                     }
+                    if (ticket.canceled) return null
                     val bytes = output.toByteArray()
                     if (!completeContainer(bytes, mime)) return null
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/auth/auth_session.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../../../core/router/app_router.dart';
 import '../application/assistant_share.dart';
 import '../application/assistant_share_image.dart';
+import '../application/assistant_share_wait.dart';
 
 /// Android receives OS shares while the chat may not be mounted. Only an
 /// already-restored private session can take one from the transient inbox.
@@ -88,10 +90,12 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
       await _channel.invokeMethod<void>('activate', nonce);
       if (!mounted || owner == null || nonce == null) return;
       final maxPhotoBytes = ref.read(photoConfigProvider).maxBytes;
-      final payload = await _channel.invokeMethod<Object?>('take', {
-        'owner': nonce,
-        'maxPhotoBytes': maxPhotoBytes,
-      });
+      final payload = await awaitAssistantShareRead(
+        _channel.invokeMethod<Object?>('take', {
+          'owner': nonce,
+          'maxPhotoBytes': maxPhotoBytes,
+        }),
+      );
       if (!mounted ||
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
           !identical(owner, _activeOwner())) {
@@ -111,8 +115,16 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
       if (path != AppRoutes.assistant) {
         unawaited(router.push<void>(AppRoutes.assistant));
       }
-    } on PlatformException {
+    } on PlatformException catch (error) {
       // An unavailable share bridge must not make the regular app unusable.
+      if (error.code == 'assistant_share_busy' &&
+          mounted &&
+          identical(owner, _activeOwner()) &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.assistantSharePhotoBusy)),
+        );
+      }
     } on MissingPluginException {
       // Local desktop and test builds can have no Android bridge.
     }

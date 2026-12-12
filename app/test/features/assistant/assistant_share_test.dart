@@ -9,6 +9,7 @@ import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/application/assistant_share.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_image.dart';
+import 'package:campus/src/features/assistant/application/assistant_share_wait.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -30,6 +31,26 @@ final _pngShare = {
 };
 
 void main() {
+  test('a finite share bridge reply reaches its waiting caller', () async {
+    final reply = await awaitAssistantShareRead(Future<String>.value('photo'));
+    expect(reply, 'photo');
+  });
+
+  test(
+    'an overdue share reply cannot block or later repopulate the queue',
+    () async {
+      final old = Completer<String?>();
+      final settled = awaitAssistantShareRead(old.future, limit: Duration.zero);
+      expect(await settled, isNull);
+      old.complete('late photo');
+      expect(await settled, isNull);
+      final next = await awaitAssistantShareRead(
+        Future<String>.value('new photo'),
+      );
+      expect(next, 'new photo');
+    },
+  );
+
   test(
     'a pending share never overwrites the current draft or crosses sessions',
     () {

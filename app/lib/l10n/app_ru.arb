@@ -5473,6 +5473,8 @@
   "@assistantSharePhotoName": {},
   "assistantShareNoPhotoSlot": "В черновике нет места для этого фото.",
   "@assistantShareNoPhotoSlot": {},
+  "assistantSharePhotoBusy": "Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».",
+  "@assistantSharePhotoBusy": {},
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",

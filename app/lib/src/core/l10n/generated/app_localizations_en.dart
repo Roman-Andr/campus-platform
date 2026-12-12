@@ -5826,6 +5826,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no room for this photo in the draft.';
 
   @override
+  String get assistantSharePhotoBusy =>
+      'Could not read the shared photo. You can choose it again using Attach photo.';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override

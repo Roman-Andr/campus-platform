@@ -10130,6 +10130,12 @@ abstract class AppLocalizations {
   /// **'В черновике нет места для этого фото.'**
   String get assistantShareNoPhotoSlot;
 
+  /// No description provided for @assistantSharePhotoBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
+  String get assistantSharePhotoBusy;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
