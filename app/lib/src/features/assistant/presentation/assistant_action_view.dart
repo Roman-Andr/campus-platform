@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ class AssistantActionView extends StatefulWidget {
     this.onEdit,
     this.onReject,
     this.onSelectGallery,
+    this.gallerySession,
     super.key,
   });
 
@@ -28,6 +30,7 @@ class AssistantActionView extends StatefulWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onReject;
   final ValueChanged<List<String>>? onSelectGallery;
+  final CancelToken? gallerySession;
 
   @override
   State<AssistantActionView> createState() => _AssistantActionViewState();
@@ -141,6 +144,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                 listingId: card.targetId,
                 preview: data.gallery!,
                 onSelect: widget.onSelectGallery,
+                session: widget.gallerySession,
                 onConfirm: widget.onConfirm,
               ),
             if (status != null) Text(status),

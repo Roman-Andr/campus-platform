@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
@@ -52,11 +55,27 @@ FakeHttpAdapter _history() => FakeHttpAdapter()
     'message_max_chars': 2000,
   });
 
-Widget _screen(FakeHttpAdapter adapter, List<String> current) {
+class _TestStatus extends AuthStatus {
+  @override
+  Future<AuthenticationStatus> build() async =>
+      AuthenticationStatus.authenticated;
+
+  void signedOut() =>
+      state = const AsyncData(AuthenticationStatus.unauthenticated);
+}
+
+Widget _screen(
+  FakeHttpAdapter adapter,
+  List<String> current, {
+  AuthStorage? storage,
+  _TestStatus? auth,
+}) {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
   return ProviderScope(
     overrides: [
+      if (storage != null) authStorageProvider.overrideWithValue(storage),
+      if (auth != null) authStatusProvider.overrideWith(() => auth),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       listingPhotosProvider('my-listing').overrideWith(
         (_) async => [
@@ -98,6 +117,30 @@ Future<void> _untilVisible(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets('account change dismisses the private gallery without posting', (
+    tester,
+  ) async {
+    final api = _history();
+    final storage = AuthStorage(campusSecureStorage, isWeb: true);
+    await storage.write(const AuthToken(accessToken: 'gallery-account-a'));
+    final auth = _TestStatus();
+    await tester.pumpWidget(
+      _screen(api, _before, storage: storage, auth: auth),
+    );
+    final choose = find.text('Choose photos');
+    await _untilVisible(tester, choose);
+    await tester.ensureVisible(choose);
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('second')), findsOneWidget);
+    await storage.write(const AuthToken(accessToken: 'gallery-account-b'));
+    auth.signedOut();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const ValueKey('second')), findsNothing);
+    expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+  });
+
   testWidgets('choose actual thumbnails, review sealed order, then confirm', (
     tester,
   ) async {

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ class AssistantGalleryView extends ConsumerWidget {
   const AssistantGalleryView({
     required this.listingId,
     required this.preview,
+    this.session,
     this.onSelect,
     this.onConfirm,
     super.key,
@@ -21,6 +23,7 @@ class AssistantGalleryView extends ConsumerWidget {
 
   final String listingId;
   final AssistantGalleryPreview preview;
+  final CancelToken? session;
   final ValueChanged<List<String>>? onSelect;
   final VoidCallback? onConfirm;
 
@@ -41,6 +44,7 @@ class AssistantGalleryView extends ConsumerWidget {
           photo.id: factory(photo.previewUrl, cacheKey: 'preview:${photo.id}'),
       },
       preview: preview,
+      session: session,
       onSelect: onSelect,
       onConfirm: onConfirm,
     );
@@ -51,6 +55,7 @@ class _GalleryPreview extends StatefulWidget {
   const _GalleryPreview({
     required this.assets,
     required this.preview,
+    this.session,
     this.onSelect,
     this.onConfirm,
     super.key,
@@ -58,6 +63,7 @@ class _GalleryPreview extends StatefulWidget {
 
   final Map<String, ImageProvider> assets;
   final AssistantGalleryPreview preview;
+  final CancelToken? session;
   final ValueChanged<List<String>>? onSelect;
   final VoidCallback? onConfirm;
 
@@ -86,14 +92,32 @@ class _GalleryPreviewState extends State<_GalleryPreview> {
   }
 
   Future<void> _choose() async {
+    final session = widget.session;
+    if (session?.isCancelled == true) return;
+    final before = widget.preview.before;
+    final assets = widget.assets;
+    final onSelect = widget.onSelect;
     final order = await showCampusDialog<List<String>>(
       context: context,
-      builder: (_) => _GallerySelection(
-        before: widget.preview.before,
-        assets: widget.assets,
+      builder: (_) => FutureBuilder(
+        future: session?.whenCancel,
+        builder: (context, _) {
+          if (session?.isCancelled != true) {
+            return _GallerySelection(before: before, assets: assets);
+          }
+          final route = ModalRoute.of(context);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (route != null && route.isActive) {
+              route.navigator?.removeRoute(route);
+            }
+          });
+          return const SizedBox.shrink();
+        },
       ),
     );
-    if (mounted && order != null) widget.onSelect?.call(order);
+    if (mounted && session?.isCancelled != true && order != null) {
+      onSelect?.call(order);
+    }
   }
 
   Widget _strip(String label, List<String> order) => Column(
