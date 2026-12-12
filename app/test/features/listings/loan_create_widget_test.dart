@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
+import 'listing_widget_setup.dart';
 
 final _maxThirty = LoanConfig(
   maxPeriodDays: 30,
@@ -31,10 +32,7 @@ Map<String, Object?> loanListingJson({
   ...?extra,
 };
 
-void english(WidgetTester tester) {
-  tester.platformDispatcher.localesTestValue = const [Locale('en')];
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-}
+void english(WidgetTester tester) => setListingTestEnglish(tester);
 
 /// A server that publishes loans and appends them to the feed.
 FakeHttpAdapter loanFormServer({
@@ -66,16 +64,7 @@ Future<ProviderContainer> openLoanForm(
   WidgetTester tester,
   FakeHttpAdapter server, {
   List<Override> overrides = const [],
-}) async {
-  final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
-    adapter: server,
-    overrides: overrides,
-  );
-  unawaited(container.read(appRouterProvider).push('/loan/new'));
-  await tester.pumpAndSettle();
-  return container;
-}
+}) => openListingTestRoute(tester, server, '/loan/new', overrides: overrides);
 
 Future<void> fillForm(WidgetTester tester, {String days = '5'}) async {
   await tester.tap(find.byKey(const Key('listing-category')));
