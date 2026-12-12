@@ -14,8 +14,10 @@ import 'models/assistant_conversation_title.dart'
     show AssistantConversationTitle;
 import 'models/assistant_history.dart' as models show AssistantHistory;
 import 'models/assistant_input.dart' as models show AssistantInput;
+import 'models/assistant_message_part.dart' as models show AssistantMessagePart;
 import 'models/assistant_photo_output.dart' as models show AssistantPhotoOutput;
 import 'models/assistant_photo_upload.dart' as models show AssistantPhotoUpload;
+import 'models/assistant_pins.dart' as models show AssistantPins;
 import 'models/campus_day.dart' as models show CampusDay;
 import 'models/page_assistant_conversation_output.dart'
     as models
@@ -237,6 +239,100 @@ class AssistantClient {
     );
   }
 
+  /// Pin Assistant Message
+  Future<models.AssistantPins> pinAssistantMessage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required models.AssistantMessagePart part,
+    String? conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((part.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/pins/" +
+          Uri.encodeComponent(turnId) +
+          "/" +
+          Uri.encodeComponent((part.toJson()).toString()),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AssistantPins.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Unpin Assistant Message
+  Future<models.AssistantPins> unpinAssistantMessage({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String turnId,
+    required models.AssistantMessagePart part,
+    String? conversationId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(turnId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((part.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/pins/" +
+          Uri.encodeComponent(turnId) +
+          "/" +
+          Uri.encodeComponent((part.toJson()).toString()),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AssistantPins.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// My Campus Day
   ///
   /// Read your dated Campus commitments, never another member's or a waitlist.
@@ -284,6 +380,7 @@ class AssistantClient {
     CancelToken? cancelToken,
     Options? options,
     String? conversationId,
+    String? anchor,
 
     /// Number of items; the default (20) and the maximum (100) are set in the server configuration.
     int? size,
@@ -303,6 +400,7 @@ class AssistantClient {
       options: _options,
       queryParameters: <String, Object?>{
         if (conversationId != null) "conversation_id": conversationId,
+        if (anchor != null) "anchor": anchor,
         if (size != null) "size": size,
         if (cursor != null) "cursor": cursor,
       },
