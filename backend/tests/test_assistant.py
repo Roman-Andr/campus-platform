@@ -183,7 +183,9 @@ async def test_streams_while_provider_is_waiting_and_clear_wins(
 async def test_disconnected_stream_releases_claim_and_preserves_completed_history(
     auth: Auth, monkeypatch: pytest.MonkeyPatch, spec: str, phase: str
 ) -> None:
-    configure(auth)
+    # A mid-stream disconnect can charge the full conservative reservation.
+    # Keep this lifecycle test independent of the changing tool catalog size.
+    configure(auth, ai_daily_tokens=500_000)
     _, headers = await ready(auth)
     calls = 0
 
@@ -272,7 +274,7 @@ async def test_disconnected_stream_releases_claim_and_preserves_completed_histor
     assert len(history) == (2 if phase == "terminal" else 1)
 
     retried = await send(auth, "Stopped question", key)
-    assert retried[-1]["event"] == "done"
+    assert retried[-1]["event"] == "done", retried
     if phase == "terminal":
         assert retried[-1]["exchange"]["id"] == history[0]["id"]
     assert (await send(auth, "Stopped question", key))[-1] == retried[-1]
