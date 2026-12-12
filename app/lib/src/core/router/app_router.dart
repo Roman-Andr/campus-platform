@@ -32,6 +32,7 @@ import '../../features/data_exports/presentation/data_exports_screen.dart';
 import '../../features/disputes/presentation/dispute_screen.dart';
 import '../../features/forum/forum_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/listings/application/assistant_listing_seed.dart';
 import '../../features/listings/presentation/attendance_screen.dart';
 import '../../features/listings/presentation/create_lost_and_found_screen.dart';
 import '../../features/listings/presentation/event_no_show_screen.dart';
@@ -271,7 +272,14 @@ GoRouter appRouter(Ref ref) {
       _campusShell(rootNavigator),
       GoRoute(
         path: '/giveaway/new',
-        builder: (context, state) => const CreateListingScreen(),
+        builder: (context, state) => CreateListingScreen(
+          assistantDraftId: AssistantListingSeed.idFrom(state.uri),
+          assistantPreview: AssistantListingSeed.previewFrom(
+            state.uri,
+            state.extra,
+            'giveaway',
+          ),
+        ),
       ),
       GoRoute(
         path: '/exchange/new',
@@ -316,7 +324,14 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/help/new',
-        builder: (context, state) => const CreateHelpScreen(),
+        builder: (context, state) => CreateHelpScreen(
+          assistantDraftId: AssistantListingSeed.idFrom(state.uri),
+          assistantPreview: AssistantListingSeed.previewFrom(
+            state.uri,
+            state.extra,
+            'help',
+          ),
+        ),
       ),
       GoRoute(
         path: '/lost-and-found/new',

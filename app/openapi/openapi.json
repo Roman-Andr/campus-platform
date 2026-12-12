@@ -58524,6 +58524,10 @@
               "null"
             ],
             "title": "Failure Text"
+          },
+          "listing_preview": {
+            "$ref": "#/components/schemas/AssistantListingPreview",
+            "title": "Listing Preview"
           }
         },
         "type": "object",
@@ -58720,6 +58724,89 @@
           "text"
         ],
         "title": "AssistantInput"
+      },
+      "AssistantListingPreview": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "visibility": {
+            "type": "string",
+            "title": "Visibility"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "area_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Area Id"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "deadline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 instant with an explicit offset; returned in UTC.",
+            "title": "Deadline"
+          },
+          "help_location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "title": "Help Location"
+          },
+          "points_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Points Duration Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "description",
+          "visibility",
+          "audience",
+          "category_id",
+          "category_name",
+          "area_id",
+          "area_name",
+          "timezone"
+        ],
+        "title": "AssistantListingPreview"
       },
       "AssistantOption": {
         "properties": {

@@ -10214,6 +10214,18 @@ abstract class AppLocalizations {
   /// **'Подтвердить'**
   String get assistantActionConfirm;
 
+  /// No description provided for @assistantPublishListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать'**
+  String get assistantPublishListing;
+
+  /// No description provided for @assistantOpenListing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть объявление'**
+  String get assistantOpenListing;
+
   /// No description provided for @assistantActionEdit.
   ///
   /// In ru, this message translates to:

@@ -338,6 +338,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     app: FastAPI = client.app
     document = app.openapi()
     operations = {
+        "categories": "/listings/categories",
         "listing_feed": "/listings",
         "get_listing": "/listings/{listing_id}",
         "get_public_profile": "/users/{user_id}",
@@ -353,6 +354,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
     guidance = {
+        "categories": "category names and IDs",
         "listing_feed": "Leave area unset",
         "get_listing": "single matching feed result",
         "get_public_profile": "privacy settings request",
@@ -385,7 +387,9 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
         else:
             assert tool.description == description
         parameters = [
-            param for param in get["parameters"] if param["in"] in ("path", "query")
+            param
+            for param in get.get("parameters", [])
+            if param["in"] in ("path", "query")
         ]
         assert set(tool.schema["properties"]) == {param["name"] for param in parameters}
         assert tool.schema["required"] == [

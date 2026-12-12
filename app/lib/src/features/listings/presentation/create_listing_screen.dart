@@ -17,6 +17,7 @@ import '../../../core/design_system/patterns/patterns.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/destinations.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/assistant_listing_seed.dart';
 import '../application/item_editor_submission.dart';
 import '../application/listing_photo_draft.dart';
 import '../application/listings.dart';
@@ -33,9 +34,17 @@ import 'components/listing_trust.dart';
 import 'listing_photos.dart';
 
 class CreateListingScreen extends ConsumerStatefulWidget {
-  const CreateListingScreen({this.initial, this.kind = 'giveaway', super.key});
+  const CreateListingScreen({
+    this.initial,
+    this.kind = 'giveaway',
+    this.assistantDraftId,
+    this.assistantPreview,
+    super.key,
+  });
   final ListingOutput? initial;
   final String kind;
+  final String? assistantDraftId;
+  final AssistantListingPreview? assistantPreview;
 
   @override
   ConsumerState<CreateListingScreen> createState() =>
@@ -49,7 +58,9 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final entry = [widget.kind, ?widget.initial?.id].join('/');
+    final entry =
+        AssistantListingSeed.entryFor(widget.kind, widget.assistantDraftId) ??
+        [widget.kind, ?widget.initial?.id].join('/');
     final draftProvider = itemDraftSessionProvider((entry, _route));
     final session = ref.watch(draftProvider);
     return session.when(
@@ -74,6 +85,8 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
         child: _ItemEditor(
           initial: widget.initial,
           initialKind: widget.kind,
+          entry: entry,
+          assistantPreview: widget.assistantPreview,
           owner: local?.$1,
           local: local?.$2,
         ),
@@ -88,6 +101,8 @@ class _ItemEditor extends ConsumerStatefulWidget {
   const _ItemEditor({
     required this.initial,
     required this.initialKind,
+    required this.entry,
+    required this.assistantPreview,
     required this.owner,
     required this.local,
   });
@@ -95,7 +110,8 @@ class _ItemEditor extends ConsumerStatefulWidget {
   final ItemDraft? local;
   final ListingOutput? initial;
   final String initialKind;
-  String get entry => [initialKind, ?initial?.id].join('/');
+  final String entry;
+  final AssistantListingPreview? assistantPreview;
 
   @override
   ConsumerState<_ItemEditor> createState() => _ItemEditorState();
@@ -104,7 +120,10 @@ class _ItemEditor extends ConsumerStatefulWidget {
 class _ItemEditorState extends ConsumerState<_ItemEditor> {
   final _form = GlobalKey<FormState>();
   final _errorNotice = GlobalKey();
-  Map<String, Object?> get _restored => widget.local?.form ?? const {};
+  late final _assistantForm = AssistantListingSeed.form(
+    widget.assistantPreview,
+  );
+  Map<String, Object?> get _restored => widget.local?.form ?? _assistantForm;
   late final _submission = ItemEditorSubmission(
     listingId: _restored['listingId'] as String?,
   );

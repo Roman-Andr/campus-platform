@@ -2267,3 +2267,42 @@ msgstr "Отписаться от писем с дайджестом"
 
 msgid "You have unsubscribed from weekly digest emails."
 msgstr "Вы отписались от писем с еженедельным дайджестом."
+
+msgid "Publish a giveaway"
+msgstr "Опубликовать объявление «Отдам»"
+
+msgid "Publish a help request"
+msgstr "Опубликовать объявление «Нужна помощь»"
+
+msgid "Read listing categories"
+msgstr "Показать категории объявлений"
+
+msgid "The listing becomes visible to this audience as soon as you publish it."
+msgstr "После публикации объявление сразу увидит выбранная аудитория."
+
+msgid "Campus city"
+msgstr "Город-кампус"
+
+msgid "Campus faculty"
+msgstr "Факультет"
+
+msgid "Campus dormitory"
+msgstr "Общежитие"
+
+msgid "Students only"
+msgstr "Только студенты"
+
+msgid "Campus community"
+msgstr "Сообщество кампуса"
+
+msgid "Pickup or meeting location"
+msgstr "Место встречи или самовывоза"
+
+msgid "Publication deadline"
+msgstr "Актуально до"
+
+msgid "Help without points"
+msgstr "Помощь без баллов"
+
+msgid "Help in exchange for points: {minutes} min"
+msgstr "Помощь за баллы: {minutes} мин"

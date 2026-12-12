@@ -7,6 +7,7 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/api_error_view.dart';
+import '../application/assistant_listing_seed.dart';
 import '../application/listings.dart';
 import '../data/item_draft_store.dart';
 import 'components/service_editor_draft.dart';
@@ -73,6 +74,10 @@ class LocalDraftsList extends ConsumerWidget {
                     final id = ids.firstOrNull;
                     if (id == null) {
                       await context.push<void>(_createRoutes[kind]!);
+                    } else if (ids case ['assistant', final actionId]) {
+                      await context.push<void>(
+                        AssistantListingSeed.route(kind, actionId),
+                      );
                     } else if (kind == 'event' || kind == 'ride') {
                       await context.push<void>(
                         '/event/${Uri.encodeComponent(id)}/edit',

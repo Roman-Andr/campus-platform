@@ -8,6 +8,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
+import 'assistant_publication_view.dart';
 
 class AssistantActionView extends StatefulWidget {
   const AssistantActionView({
@@ -81,6 +82,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
       _ => null,
     };
     final data = card.parameters;
+    final listingPreview = card.listingPreview;
     final targetId = Uri.encodeComponent(card.targetId);
     final path = switch (card.operation) {
       'draft_message' => '/users/$targetId',
@@ -98,10 +100,17 @@ class _AssistantActionViewState extends State<AssistantActionView> {
           spacing: CampusSpace.xs,
           children: [
             Text(card.label, style: Theme.of(context).textTheme.titleMedium),
-            TextButton(
-              onPressed: () => context.push(path),
-              child: Text(card.targetLabel),
-            ),
+            if (listingPreview != null)
+              AssistantPublicationView(listingPreview),
+            if (listingPreview == null || state == ActionState.executed)
+              TextButton(
+                onPressed: () => context.push(path),
+                child: Text(
+                  listingPreview == null
+                      ? card.targetLabel
+                      : l10n.assistantOpenListing,
+                ),
+              ),
             if (data.foodExpiresAt case final deadline?) FoodTimeLeft(deadline),
             if (data.slotCount case final count?)
               Text(l10n.bookingSlotCount(count)),
@@ -117,7 +126,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               Text(l10n.assistantActionStart(start, zone)),
             if (data.interactionId case final interaction?)
               SelectableText(l10n.assistantActionInteraction(interaction)),
-            if (data.text case final draftText?) SelectableText(draftText),
+            if (data.text case final draftText? when listingPreview == null)
+              SelectableText(draftText),
             Text(card.consequence),
             if (status != null) Text(status),
             if (widget.error ?? card.failureText case final error?)
@@ -140,6 +150,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                     child: Text(
                       draft
                           ? l10n.assistantActionSendDraft
+                          : listingPreview != null
+                          ? l10n.assistantPublishListing
                           : l10n.assistantActionConfirm,
                     ),
                   ),

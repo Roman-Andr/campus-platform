@@ -18,6 +18,7 @@ from campus.modules.ai.model_data import data_block
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 
 READ_LABELS = {
+    "categories": N_("Read listing categories"),
     "listing_feed": N_("Browse or search listings"),
     "get_listing": N_("Read a listing"),
     "get_public_profile": N_("Read a public profile"),
@@ -32,6 +33,11 @@ READ_LABELS = {
 }
 
 _READ_GUIDANCE = {
+    "categories": (
+        "Read category names and IDs before proposing a giveaway or help listing. "
+        "Food is available only for giveaways. Ask for the category only if several "
+        "match the user's description."
+    ),
     "listing_feed": (
         "Use for listings, including finding named things to reserve. "
         "Include only filters requested by the user. Leave area unset for "

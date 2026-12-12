@@ -12,6 +12,7 @@ import '../../../core/time/city_time.dart';
 import '../../../core/widgets/city_date_time_picker.dart';
 import '../../points/domain/points.dart';
 import '../../profile/application/my_profile.dart';
+import '../application/assistant_listing_seed.dart';
 import '../application/help_config.dart';
 import '../application/listings.dart';
 import '../application/service_listing_draft.dart';
@@ -25,22 +26,36 @@ import 'listings_screens.dart' show scopeName;
 
 /// Composes the publication editor for a help request.
 class CreateHelpScreen extends StatelessWidget {
-  const CreateHelpScreen({this.initial, super.key});
+  const CreateHelpScreen({
+    this.initial,
+    this.assistantDraftId,
+    this.assistantPreview,
+    super.key,
+  });
 
   final ListingOutput? initial;
+  final String? assistantDraftId;
+  final AssistantListingPreview? assistantPreview;
 
   @override
   Widget build(BuildContext context) => ServiceEditorEntry(
-    entry: ['help', ?initial?.id].join('/'),
-    builder: (draft) => _HelpEditor(initial: initial, draft: draft),
+    entry:
+        AssistantListingSeed.entryFor('help', assistantDraftId) ??
+        ['help', ?initial?.id].join('/'),
+    builder: (draft) => _HelpEditor(
+      initial: initial,
+      draft: draft,
+      assistantPreview: assistantPreview,
+    ),
   );
 }
 
 class _HelpEditor extends ConsumerStatefulWidget {
-  const _HelpEditor({this.initial, this.draft});
+  const _HelpEditor({this.initial, this.draft, this.assistantPreview});
 
   final ListingOutput? initial;
   final ServiceListingDraft? draft;
+  final AssistantListingPreview? assistantPreview;
 
   @override
   ConsumerState<_HelpEditor> createState() => _HelpEditorState();
@@ -51,7 +66,10 @@ class _HelpEditorState extends ConsumerState<_HelpEditor>
   final _form = GlobalKey<FormState>();
   @override
   late final localDraft = widget.draft;
-  Map<String, Object?> get _restored => localDraft?.restored ?? const {};
+  late final Map<String, Object?> _restored = switch (localDraft?.restored) {
+    final data? when data.isNotEmpty => data,
+    _ => AssistantListingSeed.form(widget.assistantPreview),
+  };
   late final _title = TextEditingController(
     text: _restored['title'] as String? ?? widget.initial?.title ?? '',
   );

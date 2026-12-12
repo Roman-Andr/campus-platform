@@ -5871,6 +5871,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantActionConfirm => 'Confirm';
 
   @override
+  String get assistantPublishListing => 'Publish';
+
+  @override
+  String get assistantOpenListing => 'Open listing';
+
+  @override
   String get assistantActionEdit => 'Edit';
 
   @override
