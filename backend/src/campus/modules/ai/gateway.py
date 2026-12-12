@@ -52,7 +52,7 @@ from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
 from campus.modules.ai.provider_health import TextProviderHealth
-from campus.modules.ai.read_tools import MemberReads, read_result
+from campus.modules.ai.read_tools import MemberReads, ReadTargets, read_result
 from campus.modules.ai.usage import Reservation, reserve, settle
 from campus.modules.ai.vectors import embedding_model
 from campus.modules.identity import SkillTag, ai_provider_allowed, lock_consent_state
@@ -128,7 +128,7 @@ class ReadCalled:
 
 @dataclass(frozen=True, slots=True)
 class ListingsRead:
-    ids: tuple[UUID, ...]
+    targets: ReadTargets
 
 
 @dataclass(frozen=True, slots=True)
@@ -473,7 +473,7 @@ class AiGateway:
     ) -> Callable[..., Awaitable[ToolReturn[str]]]:
         async def read(**arguments: Any) -> ToolReturn[str]:
             async with self._sessions() as session:
-                result, ids = await read_result(
+                result, targets = await read_result(
                     reads,
                     name,
                     arguments,
@@ -481,7 +481,7 @@ class AiGateway:
                     aliases=aliases,
                     limit=self._settings.assistant_read_result_bytes,
                 )
-            return ToolReturn(result, metadata=ids)
+            return ToolReturn(result, metadata=targets)
 
         return read
 

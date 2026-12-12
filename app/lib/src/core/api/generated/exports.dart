@@ -103,6 +103,8 @@ export 'assistant/models/assistant_exchange.dart';
 export 'assistant/models/assistant_history.dart';
 export 'assistant/models/assistant_input.dart';
 export 'assistant/models/assistant_option.dart';
+export 'assistant/models/campus_day.dart';
+export 'assistant/models/campus_day_item.dart';
 export 'audit/audit_client.dart';
 export 'audit/models/audit_record_out.dart';
 export 'audit/models/field_error.dart';

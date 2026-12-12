@@ -878,6 +878,9 @@ msgstr "Минимальное число элементов — {min_length}."
 msgid "Must have at most {max_length} items."
 msgstr "Максимальное число элементов — {max_length}."
 
+msgid "My resource bookings"
+msgstr "Мои брони ресурсов"
+
 msgid "Name changed recently"
 msgstr "Имя недавно менялось"
 
@@ -1090,6 +1093,9 @@ msgstr "Посмотреть свободные слоты ресурсов"
 
 msgid "Read my bookings, sign-ups and applications"
 msgstr "Просмотр моих броней, записей и откликов"
+
+msgid "Read my day in Campus"
+msgstr "Мой день в «Кампусе»"
 
 msgid "Read my listings"
 msgstr "Просмотр моих объявлений"
