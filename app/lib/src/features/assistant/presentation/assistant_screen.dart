@@ -270,7 +270,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       return;
     }
     final owner = _shareOwner(ref.read(authStatusProvider).asData?.value);
-    if (owner != null) _bindDraftSession(owner);
+    if (owner == null) return;
+    _bindDraftSession(owner);
     final session = _cancel;
     final l = context.l10n;
     bool ownsSession() => !session.isCancelled && _ownsDraftSession(owner);
@@ -1299,9 +1300,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final error = _error;
     final online = ref.watch(networkStatusProvider);
     final shared = ref.watch(assistantSharedDraftProvider);
-    final shareOwner = shared == null
-        ? null
-        : _shareOwner(ref.watch(authStatusProvider).asData?.value);
+    final documentOwner = _shareOwner(
+      ref.watch(authStatusProvider).asData?.value,
+    );
+    final shareOwner = shared == null ? null : documentOwner;
     final sharedPhoto = shared?.image;
     final sharedPreviewAllowed =
         shared != null &&
@@ -1659,7 +1661,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         icon: const Icon(Icons.attach_file),
                       ),
                     IconButton(
-                      onPressed: canCompose && !_previewingDocument
+                      onPressed:
+                          canCompose &&
+                              documentOwner != null &&
+                              !_previewingDocument
                           ? _addDocument
                           : null,
                       icon: const Icon(Icons.description_outlined),

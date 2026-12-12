@@ -358,6 +358,31 @@ void main() {
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
+  testWidgets('document picker cannot start without an active account', (
+    tester,
+  ) async {
+    var picks = 0;
+    final runtime = await _mount(
+      tester,
+      signedIn: false,
+      onDocumentPick: () => picks++,
+      documentPreview: ({required fileFormat, required body, cancelToken}) {
+        throw StateError('Signed-out selection cannot produce a preview.');
+      },
+    );
+    final attach = find.byTooltip('Choose a document');
+    expect(tester.widget<IconButton>(attach).onPressed, isNull);
+    expect(picks, 0);
+
+    await runtime.storage.write(const AuthToken(accessToken: 'test-account-b'));
+    runtime.status.set(AuthenticationStatus.authenticated);
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(attach).onPressed, isNotNull);
+    expect(picks, 0);
+    expect(find.byType(AssistantDocumentDialog), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
   for (final delayed in [false, true]) {
     testWidgets('account change hides a private document preview ($delayed)', (
       tester,
@@ -522,6 +547,7 @@ _mount(
   PhotoPicker? picker,
   AssistantContextTarget? card,
   AssistantDocumentPreviewer? documentPreview,
+  VoidCallback? onDocumentPick,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -563,13 +589,14 @@ _mount(
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       if (picker != null) photoPickerProvider.overrideWithValue(picker),
       if (documentPreview != null) ...[
-        assistantDocumentPickerProvider.overrideWithValue(
-          () async => XFile.fromData(
+        assistantDocumentPickerProvider.overrideWithValue(() async {
+          onDocumentPick?.call();
+          return XFile.fromData(
             Uint8List.fromList([1, 2, 3]),
             name: 'Old-account.pdf',
             path: 'Old-account.pdf',
-          ),
-        ),
+          );
+        }),
         assistantDocumentPreviewProvider.overrideWithValue(documentPreview),
       ],
       if (card != null)

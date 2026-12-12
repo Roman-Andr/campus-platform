@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/auth/auth_session.dart';
+import 'package:campus/src/core/auth/auth_storage.dart';
+import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
@@ -98,6 +101,12 @@ class _StarterApi implements AssistantApi {
   }) => throw UnimplementedError();
 }
 
+class _DocumentAuth extends AuthStatus {
+  @override
+  Future<AuthenticationStatus> build() async =>
+      AuthenticationStatus.authenticated;
+}
+
 Future<void> _mount(
   WidgetTester tester,
   _StarterApi api, {
@@ -107,12 +116,20 @@ Future<void> _mount(
   bool document = false,
   VoidCallback? onDocumentPick,
 }) async {
+  final storage = AuthStorage(campusSecureStorage, isWeb: true);
+  if (document) {
+    await storage.write(
+      const AuthToken(accessToken: 'synthetic-document-user'),
+    );
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         assistantApiProvider.overrideWithValue(api),
         networkStatusProvider.overrideWithValue(online),
         if (document) ...[
+          authStatusProvider.overrideWith(_DocumentAuth.new),
+          authStorageProvider.overrideWithValue(storage),
           assistantDocumentPickerProvider.overrideWithValue(() async {
             onDocumentPick?.call();
             return XFile.fromData(
