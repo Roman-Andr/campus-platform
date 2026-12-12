@@ -15,6 +15,7 @@ import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_upload.dart';
+import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
@@ -24,6 +25,7 @@ import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
+import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
 import 'assistant_photo_draft_thumbnail.dart';
@@ -31,7 +33,9 @@ import 'assistant_photo_view.dart';
 import 'assistant_read_aloud.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key});
+  const AssistantScreen({this.conversationId, super.key});
+
+  final String? conversationId;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -58,6 +62,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _photoError;
   final _listingIds = <String>[];
   String? _cursor;
+  String? _activeConversation;
+  String? _conversationTitle;
   String? _prompt;
   int? _limit;
   bool _busy = false;
@@ -96,7 +102,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final page = await ref
           .read(assistantApiProvider)
-          .history(_cancel, cursor: cursor);
+          .history(
+            _cancel,
+            cursor: cursor,
+            conversationId: widget.conversationId,
+          );
       if (!mounted) return;
       setState(() {
         if (cursor == null) {
@@ -107,6 +117,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _exchanges.addAll(page.items);
         _cursor = page.nextPage;
         _limit = page.messageMaxChars;
+        _activeConversation = page.conversationId;
+        _conversationTitle = page.conversationTitle;
         _photoLimit = page.photoLimit;
         _consentRequired = page.providerConsentRequired;
       });
@@ -201,6 +213,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _sendKeys.of(intent),
         requestCancel,
         photoIds: ids,
+        conversationId: widget.conversationId,
       )) {
         if (!mounted || !_ownsShareSession(sharedOwner)) return;
         setState(() {
@@ -267,7 +280,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final result = await ref
           .read(assistantApiProvider)
-          .resolve(card, decision, _actionKeys.of(key), _cancel);
+          .resolve(
+            card,
+            decision,
+            _actionKeys.of(key),
+            _cancel,
+            conversationId: _activeConversation ?? widget.conversationId,
+          );
       if (!mounted) return false;
       _actionKeys.done(key);
       setState(() {
@@ -368,7 +387,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       await ref
           .read(assistantApiProvider)
-          .clear(_clearKeys.of(intent), _cancel);
+          .clear(
+            _clearKeys.of(intent),
+            _cancel,
+            conversationId: widget.conversationId,
+          );
       if (!mounted) return;
       _clearKeys.done(intent);
       _sendKeys.done(_composer.text.trim());
@@ -402,13 +425,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             spacing: CampusSpace.sm,
             runSpacing: CampusSpace.xs,
             children: [
-              for (final prompt in [
-                l10n.assistantStarterEvents,
-                l10n.assistantStarterBookings,
-                l10n.assistantStarterRoom,
+              for (final (label, prompt) in [
+                (l10n.assistantStarterEvents, l10n.assistantStarterEvents),
+                (l10n.assistantStarterBookings, l10n.assistantStarterBookings),
+                (l10n.assistantStarterRoom, l10n.assistantStarterRoom),
+                (l10n.assistantReferenceStarter, l10n.assistantReferencePrompt),
               ])
                 ActionChip(
-                  label: Text(prompt),
+                  label: Text(label),
                   onPressed:
                       value.text.isEmpty && prompt.runes.length <= maxChars
                       ? () {
@@ -605,6 +629,40 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
+  Future<void> _chooseConversation() async {
+    final selection = await showCampusDialog<AssistantConversationChoice>(
+      context: context,
+      builder: (_) => AssistantConversations(currentId: _activeConversation),
+    );
+    if (!mounted) return;
+    if (selection == null || selection.id == widget.conversationId) {
+      await _load();
+      return;
+    }
+    if (!selection.deleted &&
+        (_composer.text.trim().isNotEmpty || _photos.isNotEmpty)) {
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.assistantConversationDiscardTitle),
+          content: Text(context.l10n.assistantConversationDiscardPrompt),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.consentCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.assistantConversationDiscard),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+    context.replace(AppRoutes.assistantFor(selection.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -622,8 +680,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         !_consentRequired;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.assistantTitle),
+        title: Text(
+          _conversationTitle ?? l10n.assistantTitle,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          IconButton(
+            onPressed: !online || _busy || _pickingPhotos
+                ? null
+                : _chooseConversation,
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l10n.assistantConversations,
+          ),
           IconButton(
             onPressed: !online || _busy || _pickingPhotos || _limit == null
                 ? null

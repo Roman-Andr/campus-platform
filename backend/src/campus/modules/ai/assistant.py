@@ -71,6 +71,14 @@ from campus.modules.ai.attachments import (
     request_upload,
     retain_photos,
 )
+from campus.modules.ai.conversations import (
+    clear_conversation,
+    conversation_turns,
+    get_conversation,
+    lock_assistant_owner,
+    require_active_owner,
+)
+from campus.modules.ai.conversations import router as conversations_router
 from campus.modules.ai.day import CampusDay, campus_day
 from campus.modules.ai.gateway import (
     AiGateway,
@@ -79,7 +87,12 @@ from campus.modules.ai.gateway import (
     ReadLimit,
     TextDone,
 )
-from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
+from campus.modules.ai.models import (
+    ActionState,
+    AssistantAction,
+    AssistantConversation,
+    AssistantTurn,
+)
 from campus.modules.ai.policy import policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
@@ -129,6 +142,16 @@ INSTRUCTIONS = (
     "quantity as units, even when written as words. Omit units only if no "
     "quantity was given, so the card defaults to one. Use the waitlist tool "
     "for explicit queue requests on full listings. "
+    "For facts like opening hours, use search_official_reference only if the "
+    "tool is available. Otherwise ask the user to start the request with "
+    "Campus reference: (Справка: in Russian); do not invent campus facts. "
+    "Use the reference lookup alone, then output only "
+    '{"status":"answer","sources":[1]}. Number items starting from 1. '
+    "If relevant official excerpts conflict, set status to conflict and "
+    "select both complete excerpts by number. If the excerpts do not "
+    "directly answer or are explicitly out of date, output "
+    '{"status":"insufficient","sources":[]}. '
+    "Do not write quotes, interpretation, links, or additional tool calls. "
     "Forum search and points balances are unavailable in the assistant. "
     "Say so directly without calling tools. "
     "Use listing_feed to browse listings and to find a named thing to reserve "
@@ -195,6 +218,8 @@ class AssistantHistory(Page[AssistantExchange]):
     provider_consent_required: bool
     message_max_chars: int
     photo_limit: int = 0
+    conversation_id: UUID | None = None
+    conversation_title: str | None = None
 
 
 class AssistantEvent(BaseModel):
@@ -245,6 +270,7 @@ class AssistantStreamRoute(ApiRoute):
 
 
 router = api_router(tags=["Assistant"])
+router.include_router(conversations_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 
 
@@ -319,31 +345,31 @@ def _exchange(
     )
 
 
-async def _lock(session: AsyncSession, user_id: UUID) -> None:
-    await session.execute(
-        select(
-            func.pg_advisory_xact_lock(func.hashtextextended(f"assistant:{user_id}", 0))
-        )
-    )
-
-
-@router.get(MESSAGES)
-async def list_assistant_messages(
+@router.get(MESSAGES, responses={404: {"model": Problem}})
+async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
     request: Request,
     response: Response,
     session: DbSession,
     principal: CurrentUser,
     page: PageQuery,
+    *,
+    conversation_id: UUID | None = None,
 ) -> AssistantHistory:
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
+    conversation = await get_conversation(session, principal.user_id, conversation_id)
+    context = f"assistant:{principal.user_id}"
+    if not conversation.is_default:
+        context += f":{conversation.id}"
     result = await paginate(
         session,
-        _completed(principal.user_id, settings),
+        _completed(principal.user_id, settings).where(
+            AssistantTurn.conversation_id == conversation.id
+        ),
         page,
         AssistantExchange,
         settings=settings,
-        context=f"assistant:{principal.user_id}",
+        context=context,
     )
     cards = await actions_by_turn(session, request, [item.id for item in result.items])
     return AssistantHistory(
@@ -360,13 +386,23 @@ async def list_assistant_messages(
         and not await ai_provider_allowed(session, principal.user_id),
         message_max_chars=settings.assistant_message_chars,
         photo_limit=settings.assistant_photo_limit,
+        conversation_id=conversation.id,
+        conversation_title=conversation.title,
     )
 
 
-@router.delete(MESSAGES, status_code=204)
-async def clear_assistant_messages(session: DbSession, principal: CurrentUser) -> None:
-    await _clear(session, principal.user_id)
-    await forget_photos(session, principal.user_id)
+@router.delete(MESSAGES, status_code=204, responses={404: {"model": Problem}})
+async def clear_assistant_messages(
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    conversation_id: UUID | None = None,
+) -> None:
+    await lock_assistant_owner(session, principal.user_id)
+    conversation = await get_conversation(session, principal.user_id, conversation_id)
+    await clear_conversation(
+        session, principal.user_id, conversation.id, request.app.state.settings
+    )
 
 
 @on_account_anonymized
@@ -374,13 +410,13 @@ async def erase_assistant_history(
     session: AsyncSession,
     event: AccountAnonymized,
 ) -> None:
-    await _clear(session, event.user_id)
+    await lock_assistant_owner(session, event.user_id)
+    await session.execute(
+        delete(AssistantConversation).where(
+            AssistantConversation.user_id == event.user_id
+        )
+    )
     await forget_photos(session, event.user_id, settings=event.settings)
-
-
-async def _clear(session: AsyncSession, user_id: UUID) -> None:
-    await _lock(session, user_id)
-    await session.execute(delete(AssistantTurn).where(AssistantTurn.user_id == user_id))
 
 
 @router.post(
@@ -396,7 +432,8 @@ async def request_assistant_photo_upload(
     from campus.modules.files import require_author  # noqa: PLC0415
 
     await require_author(session, principal)
-    await _lock(session, principal.user_id)
+    await lock_assistant_owner(session, principal.user_id)
+    await require_active_owner(session, principal.user_id)
     return await request_upload(session, request.app.state.settings, principal.user_id)
 
 
@@ -450,6 +487,7 @@ async def send_assistant_message(
     session: DbSession,
     principal: CurrentUser,
     body: AssistantInput,
+    conversation_id: UUID | None = None,
 ) -> AssistantStream:
     """Stream JSON in delta, read_call, listing, done, and error events.
 
@@ -470,13 +508,16 @@ async def send_assistant_message(
 
     user_id = principal.user_id
     key: UUID = request.state.idempotency_key
-    await _lock(session, user_id)
+    await lock_assistant_owner(session, user_id)
+    await require_active_owner(session, user_id)
+    conversation = await get_conversation(session, user_id, conversation_id)
+    scope = conversation_turns(user_id, conversation.id)
     now = clock.now()
     # Clean up abandoned claims left by a stopped process. A live stream can
     # never recreate a deleted row because it finishes with a conditional update.
     await session.execute(
         delete(AssistantTurn).where(
-            AssistantTurn.user_id == user_id,
+            *scope,
             AssistantTurn.answer.is_(None),
             AssistantTurn.created_at
             <= now - timedelta(seconds=settings.ai_timeout * 2),
@@ -484,7 +525,7 @@ async def send_assistant_message(
     )
     existing = await session.scalar(
         select(AssistantTurn).where(
-            AssistantTurn.user_id == user_id,
+            *scope,
             AssistantTurn.request_key == key,
         )
     )
@@ -507,7 +548,7 @@ async def send_assistant_message(
     pending = await session.scalar(
         select(AssistantTurn.id)
         .where(
-            AssistantTurn.user_id == user_id,
+            *scope,
             AssistantTurn.answer.is_(None),
         )
         .limit(1)
@@ -518,6 +559,7 @@ async def send_assistant_message(
     photos = await ready_photos(session, user_id, body.photo_ids)
     turn = AssistantTurn(
         user_id=user_id,
+        conversation_id=conversation.id,
         request_key=key,
         prompt=body.text,
         photo_ids=body.photo_ids,
@@ -535,7 +577,10 @@ async def send_assistant_message(
 
     rows = await session.scalars(
         _completed(user_id, settings)
-        .where(AssistantTurn.prompt != "")
+        .where(
+            AssistantTurn.conversation_id == conversation.id,
+            AssistantTurn.prompt != "",
+        )
         .limit(settings.assistant_context_messages // 2)
     )
     history = tuple((row.prompt, row.answer) for row in rows if row.answer is not None)
@@ -737,8 +782,11 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     *,
     reject: bool = False,
     draft: bool = False,
+    conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
-    row = await owned_action(session, action_id, principal.user_id)
+    row = await owned_action(
+        session, action_id, principal.user_id, conversation_id=conversation_id
+    )
     if not reject and (row.operation == DRAFT) != draft:
         raise ProblemError(NOT_FOUND)
     if row.state == (ActionState.REJECTED if reject else ActionState.EXECUTED):
@@ -771,9 +819,12 @@ async def confirm_assistant_action(
     request: Request,
     session: DbSession,
     principal: CurrentUser,
+    conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     """Apply the immutable proposal once after the user selects Confirm."""
-    return await _resolve_action(request, session, principal, action_id)
+    return await _resolve_action(
+        request, session, principal, action_id, conversation_id=conversation_id
+    )
 
 
 @action_router.post(
@@ -784,9 +835,17 @@ async def reject_assistant_action(
     request: Request,
     session: DbSession,
     principal: CurrentUser,
+    conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     """Cancel a proposal without changing the target."""
-    return await _resolve_action(request, session, principal, action_id, reject=True)
+    return await _resolve_action(
+        request,
+        session,
+        principal,
+        action_id,
+        reject=True,
+        conversation_id=conversation_id,
+    )
 
 
 @action_router.post(
@@ -797,9 +856,17 @@ async def send_assistant_draft(
     request: Request,
     session: DbSession,
     principal: CurrentUser,
+    conversation_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     """Send a private draft after the user sees it and explicitly selects Send."""
-    return await _resolve_action(request, session, principal, action_id, draft=True)
+    return await _resolve_action(
+        request,
+        session,
+        principal,
+        action_id,
+        draft=True,
+        conversation_id=conversation_id,
+    )
 
 
 @register_cleanup("assistant_history")
@@ -825,6 +892,22 @@ async def purge_assistant_history(
                 AssistantTurn.created_at <= clock.now() - settings.idempotency_key_ttl,
             )
             .values(request_key=None)
+        )
+        replay_cutoff = clock.now() - settings.idempotency_key_ttl
+        await session.execute(
+            delete(AssistantConversation).where(
+                AssistantConversation.deleted_at.is_not(None),
+                AssistantConversation.created_at <= replay_cutoff,
+            )
+        )
+        await session.execute(
+            update(AssistantConversation)
+            .where(
+                AssistantConversation.create_key.is_not(None),
+                AssistantConversation.deleted_at.is_(None),
+                AssistantConversation.created_at <= replay_cutoff,
+            )
+            .values(create_key=None)
         )
         await session.execute(
             update(AssistantAction)

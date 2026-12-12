@@ -170,6 +170,55 @@ void main() {
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
 
+  testWidgets('a share preserves a pushed named conversation and its draft', (
+    tester,
+  ) async {
+    final runtime = await _mount(tester, startOutside: true);
+    unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'named draft');
+    runtime.native.pending = _pngShare;
+    await _changed(tester);
+
+    expect(
+      tester
+          .widget<AssistantScreen>(find.byType(AssistantScreen))
+          .conversationId,
+      'planning',
+    );
+    expect(runtime.api.sent.single.query['conversation_id'], 'planning');
+    await tester.tap(find.text('Add to draft'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove photo'), findsOneWidget);
+    expect(find.text('named draft'), findsOneWidget);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('a share stays pending without leaving a temporary route', (
+    tester,
+  ) async {
+    final runtime = await _mount(tester, startOutside: true);
+    unawaited(runtime.router.push<void>(AppRoutes.temporaryAssistant));
+    await tester.pumpAndSettle();
+    runtime.native.pending = _pngShare;
+    await _changed(tester);
+
+    expect(find.text('Temporary route fixture'), findsOneWidget);
+    expect(find.byType(AssistantScreen), findsNothing);
+    expect(
+      runtime.container.read(assistantSharedDraftProvider)?.image,
+      isNotNull,
+    );
+    expect(runtime.api.sent, isEmpty);
+
+    runtime.router.pop();
+    unawaited(runtime.router.push<void>(AppRoutes.assistantFor('planning')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add to draft'), findsOneWidget);
+    expect(find.byTooltip('Remove photo'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
   testWidgets(
     'cold text share opens the assistant only for a restored session',
     (tester) async {
@@ -297,6 +346,7 @@ Future<
     _TestStatus status,
     AuthStorage storage,
     ProviderContainer container,
+    GoRouter router,
   })
 >
 _mount(
@@ -350,8 +400,16 @@ _mount(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
       GoRoute(
+        path: AppRoutes.temporaryAssistant,
+        builder: (_, _) =>
+            const Scaffold(body: Text('Temporary route fixture')),
+      ),
+      GoRoute(
         path: AppRoutes.assistant,
-        builder: (_, _) => const AssistantScreen(),
+        builder: (_, state) {
+          final thread = state.uri.queryParameters['conversation'];
+          return AssistantScreen(key: ValueKey(thread), conversationId: thread);
+        },
       ),
     ],
   );
@@ -376,5 +434,6 @@ _mount(
     status: status,
     storage: storage,
     container: container,
+    router: router,
   );
 }

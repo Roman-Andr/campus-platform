@@ -136,6 +136,42 @@ async def retain_photos(
             await expire_later(session, file)
 
 
+async def forget_unreferenced_photos(
+    session: AsyncSession,
+    user_id: UUID,
+    file_ids: set[UUID],
+    settings: Settings,
+) -> None:
+    """Revoke photos removed from one conversation, not another surviving turn."""
+    if not file_ids:
+        return
+    from campus.modules.files import File, expire_later  # noqa: PLC0415
+
+    now = clock.now()
+    still_claimed = (
+        select(AssistantTurn.id)
+        .where(
+            AssistantTurn.user_id == user_id,
+            AssistantTurn.created_at > now - settings.assistant_history_retention,
+            AssistantTurn.photo_ids.contains(array([File.id])),
+        )
+        .correlate(File)
+        .exists()
+    )
+    # The caller holds the same owner lock as uploads and new message claims.
+    # Include pending turns: finishing one can still attach its photos.
+    files = await session.scalars(
+        owned_photos(user_id)
+        .where(File.id.in_(file_ids), ~still_claimed)
+        .order_by(File.id)
+        .with_for_update()
+    )
+    for file in files:
+        file.status = "rejected"
+        file.expires_at = max(now, file.upload_expires_at)
+        await expire_later(session, file)
+
+
 async def forget_photos(
     session: AsyncSession, user_id: UUID, *, settings: Settings | None = None
 ) -> None:

@@ -43,6 +43,7 @@ class _History implements AssistantApi {
   Future<AssistantHistory> history(
     CancelToken cancel, {
     String? cursor,
+    String? conversationId,
   }) async => AssistantHistory.fromJson({
     'items': removedOnReload
         ? <Object?>[]
@@ -72,16 +73,20 @@ class _History implements AssistantApi {
   });
 
   @override
-  Future<void> clear(String key, CancelToken cancel) =>
-      throw UnimplementedError();
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 
   @override
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) => throw UnimplementedError();
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 
   @override
   Stream<AssistantUpdate> send(
@@ -89,6 +94,7 @@ class _History implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
   }) {
     if (!clearedOnSend) throw UnimplementedError();
     return Stream.error(

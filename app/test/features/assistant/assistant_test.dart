@@ -173,6 +173,40 @@ void main() {
     expect(find.text('Confirm'), findsNothing);
   });
 
+  testWidgets('official reference starts an editable unsent RU draft', (
+    tester,
+  ) async {
+    final api = _AssistantFixture();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [assistantApiProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('ru'),
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final starter = find.widgetWithText(ActionChip, 'Спросить справочник');
+    final field = find.byType(TextField);
+    final composer = tester.widget<TextField>(field).controller!;
+    await tester.enterText(field, 'Мой черновик');
+    await tester.pump();
+    expect(tester.widget<ActionChip>(starter).onPressed, isNull);
+    await tester.enterText(field, '');
+    await tester.pump();
+    await tester.tap(starter);
+    await tester.pump();
+    expect(composer.text, 'Справка: ');
+    expect(api.prompts, isEmpty);
+  });
+
   testWidgets('renders the first delta while the stream is still open', (
     tester,
   ) async {
@@ -379,6 +413,7 @@ class _AssistantFixture implements AssistantApi {
   Future<AssistantHistory> history(
     CancelToken cancel, {
     String? cursor,
+    String? conversationId,
   }) async => AssistantHistory.fromJson({
     ..._history,
     if (initial case final exchange?) 'items': [exchange.toJson()],
@@ -389,8 +424,9 @@ class _AssistantFixture implements AssistantApi {
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) async {
+    CancelToken cancel, {
+    String? conversationId,
+  }) async {
     decisions.add(decision);
     return AssistantActionCard.fromJson({
       ...card.toJson(),
@@ -404,6 +440,7 @@ class _AssistantFixture implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
   }) {
     prompts.add(text);
     sentPhotoIds.add(photoIds);
@@ -411,5 +448,9 @@ class _AssistantFixture implements AssistantApi {
   }
 
   @override
-  Future<void> clear(String key, CancelToken cancel) async => cleared = true;
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) async => cleared = true;
 }

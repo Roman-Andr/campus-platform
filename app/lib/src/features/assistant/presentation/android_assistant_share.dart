@@ -111,8 +111,14 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
       };
       if (!offered) return;
       final router = widget.router;
-      final path = router.routerDelegate.currentConfiguration.uri.path;
-      if (path != AppRoutes.assistant) {
+      final matches = router.routerDelegate.currentConfiguration;
+      final last = matches.isNotEmpty ? matches.last : null;
+      // Imperative pushes leave the underlying configuration URI unchanged.
+      // Do not replace an already visible assistant or reset its current draft.
+      final path = last is ImperativeRouteMatch
+          ? last.matches.uri.path
+          : matches.uri.path;
+      if (path != AppRoutes.assistant && path != AppRoutes.temporaryAssistant) {
         unawaited(router.push<void>(AppRoutes.assistant));
       }
     } on PlatformException catch (error) {

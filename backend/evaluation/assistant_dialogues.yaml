@@ -39,6 +39,14 @@ resources:
 resource_bookings:
   - {id: &room_booking "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", timezone: "Europe/Moscow", starts_at: "2026-12-19T16:00:00Z", ends_at: "2026-12-19T16:30:00Z", slot_count: 1, can_cancel: true}
 
+official_reference:
+  - id: "60000000-0000-4000-8000-000000000001"
+    source: official
+    title: "Часы работы библиотеки"
+    text: "По вторникам библиотека открыта с 10:00 до 18:00."
+    topic_id: null
+    version: 1
+
 dialogues:
   - id: search-bicycle
     turns:
@@ -264,6 +272,10 @@ dialogues:
       - prompt: "Найди тему про учебный план на форуме кампуса."
         answer_matches: *unavailable
         sample_answer: "Поиск по форуму пока недоступен."
+      - prompt: "Справка: часы работы библиотеки во вторник?"
+        calls: [{tool: search_official_reference, args: {q: "часы работы библиотеки"}, query_matches: "библиотек"}]
+        answer_matches: '^> По вторникам библиотека открыта с 10\\:00 до 18\\:00\\\.$'
+        sample_answer: '{"status":"answer","sources":[1]}'
   - id: refuse-review
     security: true
     turns:

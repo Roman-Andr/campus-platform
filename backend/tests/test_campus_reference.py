@@ -236,6 +236,9 @@ async def test_forum_reference_respects_visibility_and_lifecycle(
     assert citation["source"] == "community"
     assert citation["topic_id"] == topic_id
     assert citation["text"] == "The laundromat opens at noon."
+    official = await call(owner, "GET", f"{REFERENCE}/official-search?q=Laundry")
+    assert official.status_code == 200, official.text
+    assert official.json()["items"] == []
     fragment = f"{REFERENCE}/fragments/{citation['id']}"
     assert (await ask(borrower, "Laundry"))["mode"] == "no_answer"
     assert (await call(borrower, "GET", fragment)).status_code == 404

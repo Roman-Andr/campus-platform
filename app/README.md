@@ -750,8 +750,10 @@ checks the declared format, header, container end, configured size and decoder
 dimensions. Copies are bounded and in memory only; the app does not open
 external URLs or persist URI permission or image files. The sender's original
 filename is not used. The signed-in user can add the photo to a current normal
-assistant draft or leave it unchanged. Adding never uploads it; use Send to
-submit it through the ordinary attachment flow. Document sharing is not part of
+assistant draft or leave it unchanged. Sharing preserves a currently selected
+ordinary conversation; a temporary assistant route never consumes the share.
+Adding never uploads it; use Send to submit it through the ordinary attachment
+flow. Document sharing is not part of
 this feature and awaits #781. A real Android share-picker/device matrix has
 not been validated by the automated tests.
 

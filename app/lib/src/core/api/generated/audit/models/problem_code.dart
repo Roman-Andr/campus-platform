@@ -24,6 +24,7 @@ enum ProblemCodeValue {
   assistantActionTime("assistant-action-time"),
   assistantBusy("assistant-busy"),
   assistantCleared("assistant-cleared"),
+  assistantConversationLimit("assistant-conversation-limit"),
   assistantEventFull("assistant-event-full"),
   badRequest("bad_request"),
   blockSelf("block_self"),
@@ -366,6 +367,9 @@ sealed class ProblemCode {
   static const assistantBusy = ProblemCodeKnown(ProblemCodeValue.assistantBusy);
   static const assistantCleared = ProblemCodeKnown(
     ProblemCodeValue.assistantCleared,
+  );
+  static const assistantConversationLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantConversationLimit,
   );
   static const assistantEventFull = ProblemCodeKnown(
     ProblemCodeValue.assistantEventFull,
