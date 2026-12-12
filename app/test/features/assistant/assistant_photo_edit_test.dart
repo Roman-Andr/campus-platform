@@ -12,6 +12,7 @@ import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/data/assistant_photo_raster.dart';
 import 'package:campus/src/features/assistant/data/assistant_photos.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_view.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -341,9 +342,7 @@ void main() {
       expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
 
       final chip = tester.widget<InputChip>(find.byType(InputChip));
-      final thumbnail = chip.avatar! as Image;
-      final provider = thumbnail.image as ResizeImage;
-      final savedBytes = (provider.imageProvider as MemoryImage).bytes;
+      final savedBytes = (chip.avatar! as AssistantPhotoDraftThumbnail).bytes;
       await tester.tap(find.byTooltip('Send message'));
       await _pumpUntil(
         tester,
