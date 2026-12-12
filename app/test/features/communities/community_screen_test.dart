@@ -4,6 +4,7 @@ import 'package:campus/src/core/router/notification_route.dart';
 import 'package:campus/src/features/communities/club_catalog.dart';
 import 'package:campus/src/features/communities/community_screens.dart';
 import 'package:campus/src/features/communities/page_polls.dart';
+import 'package:campus/src/features/complaints/presentation/complaint_form.dart';
 import 'package:campus/src/features/complaints/presentation/complaint_labels.dart';
 import 'package:campus/src/features/notifications/presentation/notification_settings_labels.dart';
 import 'package:campus/src/features/profile/application/my_profile.dart';
@@ -457,6 +458,146 @@ void main() {
       isTrue,
     );
   });
+
+  void publicationActions(
+    String description, {
+    String status = 'published',
+    bool editable = true,
+    List<String> voted = const [],
+    bool pollBounds = true,
+    bool moderator = false,
+    required Set<String> shown,
+  }) {
+    testWidgets('publication actions: $description', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final adapter = FakeHttpAdapter()
+        ..route((options) {
+          if (options.path.endsWith('/posts')) {
+            return jsonBody(200, {
+              'items': [
+                {
+                  ..._pollPost(voted: voted, anonymous: true),
+                  'status': status,
+                  'can_edit': editable,
+                  if (status == 'hidden') 'poll': null,
+                },
+              ],
+            });
+          }
+          return jsonBody(200, {
+            ..._pollPage,
+            'can_temporarily_hide': moderator,
+            if (!pollBounds) 'poll_max_options': null,
+          });
+        });
+      await tester.pumpWidget(
+        _app(_dio(adapter), const CommunityScreen(id: 'club')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Which day?'), findsOneWidget);
+      for (final tooltip in ['Edit post', 'Delete', 'Temporarily hide']) {
+        expect(
+          find.byTooltip(tooltip),
+          shown.contains(tooltip) ? findsOneWidget : findsNothing,
+        );
+      }
+      expect(
+        find.byType(ReportContentButton),
+        status == 'published' ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  publicationActions(
+    'editable poll with no votes',
+    shown: {'Edit post', 'Delete'},
+  );
+  publicationActions(
+    'poll after voting',
+    voted: ['monday'],
+    moderator: true,
+    shown: {'Delete', 'Temporarily hide'},
+  );
+  publicationActions(
+    'poll without configured bounds',
+    pollBounds: false,
+    moderator: true,
+    shown: {'Delete', 'Temporarily hide'},
+  );
+  publicationActions(
+    'hidden post',
+    status: 'hidden',
+    moderator: true,
+    shown: {'Delete'},
+  );
+  publicationActions(
+    'moderator without edit access',
+    editable: false,
+    moderator: true,
+    shown: {'Temporarily hide'},
+  );
+
+  testWidgets(
+    'publication delete cancels without a write and retries with the same key',
+    (tester) async {
+      const postPath = '/api/v1/community-pages/club/posts/poll';
+      var attempts = 0;
+      final adapter = FakeHttpAdapter()
+        ..route((options) {
+          if (options.path == postPath && options.method == 'DELETE') {
+            attempts++;
+            return attempts == 1
+                ? problemBody(500, 'internal_error')
+                : ResponseBody.fromString('', 204);
+          }
+          if (options.path.endsWith('/posts')) {
+            return jsonBody(200, {
+              'items': [
+                if (attempts < 2)
+                  {
+                    ..._pollPost(voted: [], anonymous: true),
+                    'can_edit': true,
+                    'poll': null,
+                  },
+              ],
+            });
+          }
+          return jsonBody(200, _pollPage);
+        });
+      await tester.pumpWidget(
+        _app(_dio(adapter), const CommunityScreen(id: 'club')),
+      );
+      await tester.pumpAndSettle();
+      Future<void> openConfirmation() async {
+        final button = find.byTooltip('Delete');
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text('Delete this post?'), findsOneWidget);
+      }
+
+      await openConfirmation();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(attempts, 0);
+
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        await openConfirmation();
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+        await tester.pumpAndSettle();
+        expect(attempts, attempt);
+      }
+      final deletes = adapter.sent.where(
+        (request) => request.method == 'DELETE',
+      );
+      expect(deletes.map((request) => request.path), [postPath, postPath]);
+      final keys = deletes.map((request) => request.headers['Idempotency-Key']);
+      expect(keys.first, isNotNull);
+      expect(keys.last, keys.first);
+      expect(find.text('Which day?'), findsNothing);
+    },
+  );
 
   testWidgets('my subscriptions requests the next cursor and can go back', (
     tester,

@@ -774,127 +774,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             ],
             data: (items) => [
               if (items.isEmpty) ListTile(title: Text(l.communityNoPosts)),
-              for (final post in items)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          post.pageName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        if (post.status == PostStatus.hidden)
-                          Text(l.communityHidden),
-                        if (post.editedAt != null) Text(l.communityEdited),
-                        if (post.pinnedUntil != null) Text(l.communityPinned),
-                        if (post.closed) Text(l.communityClosed),
-                        if (post.body.isNotEmpty) Text(post.body),
-                        if (post.poll case final PollResult poll)
-                          PagePollBallot(
-                            key: ValueKey(post.id),
-                            post: post,
-                            poll: poll,
-                            onVote: () => ref.invalidate(_postsProvider(id)),
-                          ),
-                        for (final photo in post.photos)
-                          AspectRatio(
-                            aspectRatio: 1.6,
-                            child: CampusPhoto(
-                              url: photo.url,
-                              cacheKey: 'post:${photo.id}',
-                            ),
-                          ),
-                        Wrap(
-                          children: [
-                            if (post.status == PostStatus.published)
-                              ReportContentButton(
-                                type: ComplaintTargetType.publication,
-                                id: post.id,
-                                subject: post.pageName,
-                              ),
-                            if (post.canEdit) ...[
-                              if (post.status == PostStatus.published &&
-                                  switch (post.poll) {
-                                    final PollResult poll =>
-                                      poll.totalVotes == 0 &&
-                                          page.pollMinOptions != null &&
-                                          page.pollMaxOptions != null,
-                                    _ => true,
-                                  })
-                                IconButton(
-                                  tooltip: l.communityEdit,
-                                  icon: const Icon(Icons.edit_outlined),
-                                  onPressed: _saving
-                                      ? null
-                                      : () => post.poll is PollResult
-                                            ? _poll(post)
-                                            : _post(post),
-                                ),
-                              IconButton(
-                                tooltip: l.communityDelete,
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: _saving
-                                    ? null
-                                    : () async {
-                                        if (!await _confirm(
-                                              context,
-                                              l.communityDeletePost,
-                                            ) ||
-                                            !mounted) {
-                                          return;
-                                        }
-                                        await _change(
-                                          'delete:${post.id}',
-                                          (options) =>
-                                              api.communityPages.deletePagePost(
-                                                pageId: id,
-                                                postId: post.id,
-                                                options: options,
-                                              ),
-                                        );
-                                      },
-                              ),
-                            ],
-                            if (page.canTemporarilyHide &&
-                                post.status == PostStatus.published)
-                              IconButton(
-                                tooltip: l.communityHide,
-                                icon: const Icon(Icons.visibility_off_outlined),
-                                onPressed: _saving
-                                    ? null
-                                    : () async {
-                                        final reason = await _prompt(
-                                          context,
-                                          l.communityHide,
-                                          l.communityHideReason,
-                                        );
-                                        if (reason == null || !mounted) return;
-                                        await _change(
-                                          'hide:${post.id}:$reason',
-                                          (options) async {
-                                            await api.moderationSanctions
-                                                .temporarilyHideContent(
-                                                  targetType:
-                                                      ComplaintTargetType
-                                                          .publication,
-                                                  targetId: post.id,
-                                                  body: HideInput(
-                                                    reason: reason,
-                                                  ),
-                                                  options: options,
-                                                );
-                                          },
-                                        );
-                                      },
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              for (final post in items) _publicationCard(page, post, api),
             ],
           ),
           if (listings != null) ...[
@@ -922,6 +802,115 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _publicationCard(
+    CommunityPageOutput page,
+    PagePostOutput post,
+    CampusApi api,
+  ) {
+    final l = context.l10n;
+    Future<void> deletePost() async {
+      if (!await _confirm(context, l.communityDeletePost) || !mounted) return;
+      await _change(
+        'delete:${post.id}',
+        (options) => api.communityPages.deletePagePost(
+          pageId: page.id,
+          postId: post.id,
+          options: options,
+        ),
+      );
+    }
+
+    Future<void> hidePost() async {
+      final reason = await _prompt(
+        context,
+        l.communityHide,
+        l.communityHideReason,
+      );
+      if (reason == null || !mounted) return;
+      await _change('hide:${post.id}:$reason', (options) async {
+        await api.moderationSanctions.temporarilyHideContent(
+          targetType: ComplaintTargetType.publication,
+          targetId: post.id,
+          body: HideInput(reason: reason),
+          options: options,
+        );
+      });
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(post.pageName, style: Theme.of(context).textTheme.titleMedium),
+            if (post.status == PostStatus.hidden) Text(l.communityHidden),
+            if (post.editedAt != null) Text(l.communityEdited),
+            if (post.pinnedUntil != null) Text(l.communityPinned),
+            if (post.closed) Text(l.communityClosed),
+            if (post.body.isNotEmpty) Text(post.body),
+            if (post.poll case final PollResult poll)
+              PagePollBallot(
+                key: ValueKey(post.id),
+                post: post,
+                poll: poll,
+                onVote: () => ref.invalidate(_postsProvider(page.id)),
+              ),
+            for (final photo in post.photos)
+              AspectRatio(
+                aspectRatio: 1.6,
+                child: CampusPhoto(
+                  url: photo.url,
+                  cacheKey: 'post:${photo.id}',
+                ),
+              ),
+            Wrap(
+              children: [
+                if (post.status == PostStatus.published)
+                  ReportContentButton(
+                    type: ComplaintTargetType.publication,
+                    id: post.id,
+                    subject: post.pageName,
+                  ),
+                if (post.canEdit) ...[
+                  if (post.status == PostStatus.published &&
+                      switch (post.poll) {
+                        final PollResult poll =>
+                          poll.totalVotes == 0 &&
+                              page.pollMinOptions != null &&
+                              page.pollMaxOptions != null,
+                        _ => true,
+                      })
+                    IconButton(
+                      tooltip: l.communityEdit,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: _saving
+                          ? null
+                          : () => post.poll is PollResult
+                                ? _poll(post)
+                                : _post(post),
+                    ),
+                  IconButton(
+                    tooltip: l.communityDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _saving ? null : deletePost,
+                  ),
+                ],
+                if (page.canTemporarilyHide &&
+                    post.status == PostStatus.published)
+                  IconButton(
+                    tooltip: l.communityHide,
+                    icon: const Icon(Icons.visibility_off_outlined),
+                    onPressed: _saving ? null : hidePost,
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
