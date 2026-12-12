@@ -608,6 +608,8 @@ async def list_assistant_photos(  # noqa: PLR0913 - paging and private request c
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
     user_id = principal.user_id
+    await lock_assistant_owner(session, user_id)
+    await require_active_owner(session, user_id)
     conversation = await get_conversation(session, user_id, conversation_id)
     return await paginate(
         session,
@@ -640,6 +642,8 @@ async def get_assistant_photo(  # noqa: PLR0913 - private scoped read
         return await _legacy_assistant_photo(
             session, settings, principal.user_id, photo_id
         )
+    await lock_assistant_owner(session, principal.user_id)
+    await require_active_owner(session, principal.user_id)
     await get_conversation(session, principal.user_id, conversation_id)
     file = await session.scalar(
         retained_photos(principal.user_id, settings, conversation_id).where(
