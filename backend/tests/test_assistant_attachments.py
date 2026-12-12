@@ -155,6 +155,24 @@ async def test_reuse_binds_order_and_scope_without_model_or_new_upload(
     }
 
 
+async def test_scoped_replay_denies_retired_file_without_affecting_legacy_replay(
+    owner: Account,
+) -> None:
+    auth = owner.auth
+    headers = owner.headers
+    storage_config(auth)
+    photo = await upload(owner)
+    legacy_key, scoped_key = headers_for(headers), headers_for(headers)
+    legacy = await photo_message(auth, legacy_key, [photo])
+    assert (await _reused(auth, scoped_key, [photo])).status_code == 200
+    async with auth.app.state.session_factory.begin() as session:
+        file = await session.get(File, UUID(photo))
+        assert file is not None
+        file.expires_at = clock.now() - timedelta(seconds=1)
+    assert (await _reused(auth, scoped_key, [photo])).status_code == 404
+    assert await photo_message(auth, legacy_key, [photo]) == legacy
+
+
 async def test_pending_expired_and_cleared_assets_never_become_reusable(
     owner: Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:

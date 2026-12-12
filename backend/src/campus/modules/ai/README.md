@@ -167,13 +167,13 @@ history anchor as pins, but bookmarks don't consume the per-thread pin limit.
 
 ### Retained photo library
 
-The photo picker for a saved conversation lists only unique, ready,
+The retained-photo API for a saved conversation lists only unique, ready,
 unexpired photos referenced by its completed retained turns, newest upload
 first. The optional conversation scope on photo reads reauthorizes that
 reference before signing the existing short-lived private URLs, capping them
 at that dialogue's last retained claim and the file's own expiry. Legacy
-owner-wide explicit photo links retain their owner-wide scope. Adding a photo to a draft is
-a local edit. Sending the draft supplies ordered scoped reuse references
+owner-wide explicit photo links keep their existing scope and signing policy.
+A client can add a retained photo to a draft without sending it. Sending the draft supplies ordered scoped reuse references
 separately from fresh/legacy photo IDs; the server verifies every reused
 reference again under the owner and file locks. The two ordered groups are
 part of the existing request replay binding. Clearing or expiring turns does

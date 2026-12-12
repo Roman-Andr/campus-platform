@@ -68,6 +68,7 @@ from campus.modules.ai.attachments import (
     AssistantPhotoOutput,
     AssistantPhotoUpload,
     forget_photos,
+    owned_photos,
     ready_photos,
     request_upload,
     retain_photos,
@@ -635,8 +636,11 @@ async def get_assistant_photo(  # noqa: PLR0913 - private scoped read
 
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
-    if conversation_id is not None:
-        await get_conversation(session, principal.user_id, conversation_id)
+    if conversation_id is None:
+        return await _legacy_assistant_photo(
+            session, settings, principal.user_id, photo_id
+        )
+    await get_conversation(session, principal.user_id, conversation_id)
     file = await session.scalar(
         retained_photos(principal.user_id, settings, conversation_id).where(
             File.id == photo_id,
@@ -644,15 +648,13 @@ async def get_assistant_photo(  # noqa: PLR0913 - private scoped read
     )
     if file is None:
         raise ProblemError(NOT_FOUND)
-    expires_at = file.expires_at
-    if conversation_id is not None:
-        cutoff = await retained_photo_cutoff(
-            session, settings, principal.user_id, conversation_id, file.id
-        )
-        if cutoff is None:
-            raise ProblemError(NOT_FOUND)
-        expires_at = min(expires_at, cutoff)
+    cutoff = await retained_photo_cutoff(
+        session, settings, principal.user_id, conversation_id, file.id
+    )
+    if cutoff is None:
+        raise ProblemError(NOT_FOUND)
     now = clock.now()
+    expires_at = min(file.expires_at, cutoff)
     ttl = int(min(settings.photo_read_ttl, expires_at - now).total_seconds())
     if ttl <= 0:
         raise ProblemError(NOT_FOUND)
@@ -661,6 +663,33 @@ async def get_assistant_photo(  # noqa: PLR0913 - private scoped read
         url=storage.presigned_get(file.key + "/photo", ttl),
         preview_url=storage.presigned_get(file.key + "/preview", ttl),
         expires_at=now + timedelta(seconds=ttl),
+    )
+
+
+async def _legacy_assistant_photo(
+    session: AsyncSession, settings: Settings, user_id: UUID, photo_id: UUID
+) -> AssistantPhotoOutput:
+    from campus.modules.files import File  # noqa: PLC0415
+
+    now = clock.now()
+    attached = _completed(user_id, settings).where(
+        AssistantTurn.photo_ids.contains([photo_id])
+    )
+    file = await session.scalar(
+        owned_photos(user_id).where(
+            File.id == photo_id,
+            File.status == "ready",
+            File.expires_at > now,
+            attached.exists(),
+        )
+    )
+    if file is None:
+        raise ProblemError(NOT_FOUND)
+    storage = Storage(settings)
+    return AssistantPhotoOutput(
+        url=storage.url(file.key + "/photo"),
+        preview_url=storage.url(file.key + "/preview"),
+        expires_at=now + settings.photo_read_ttl,
     )
 
 
