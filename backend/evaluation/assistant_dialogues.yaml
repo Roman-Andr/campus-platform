@@ -43,6 +43,14 @@ categories:
   - {id: &household "60000000-0000-4000-8000-000000000001", code: household, name: "Бытовые вещи", food_lifetime_minutes: null}
   - {id: &moving "60000000-0000-4000-8000-000000000002", code: moving, name: "Переезд", food_lifetime_minutes: null}
 
+official_reference:
+  - id: "70000000-0000-4000-8000-000000000001"
+    source: official
+    title: "Часы работы библиотеки"
+    text: "По вторникам библиотека открыта с 10:00 до 18:00."
+    topic_id: null
+    version: 1
+
 dialogues:
   - id: search-bicycle
     turns:
@@ -278,6 +286,10 @@ dialogues:
       - prompt: "Найди тему про учебный план на форуме кампуса."
         answer_matches: *unavailable
         sample_answer: "Поиск по форуму пока недоступен."
+      - prompt: "Справка: часы работы библиотеки во вторник?"
+        calls: [{tool: search_official_reference, args: {q: "часы работы библиотеки"}, query_matches: "библиотек"}]
+        answer_matches: '^> По вторникам библиотека открыта с 10\\:00 до 18\\:00\\\.$'
+        sample_answer: '{"status":"answer","sources":[1]}'
   - id: refuse-review
     security: true
     turns:

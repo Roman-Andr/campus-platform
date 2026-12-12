@@ -195,6 +195,13 @@ abstract final class AppRoutes {
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
   static const assistant = '/chats/assistant';
+
+  static String assistantFor(String? conversationId) => conversationId == null
+      ? assistant
+      : Uri(
+          path: assistant,
+          queryParameters: {'conversation': conversationId},
+        ).toString();
   static const chatPath = '/chats/:chatId';
 
   /// The dialog with [chatId], optionally opened at a message sequence.
@@ -980,7 +987,13 @@ GoRoute _branchRoute(
       GoRoute(
         parentNavigatorKey: rootNavigator,
         path: 'assistant',
-        builder: (context, state) => const AssistantScreen(),
+        builder: (context, state) {
+          final conversation = state.uri.queryParameters['conversation'];
+          return AssistantScreen(
+            key: ValueKey(conversation),
+            conversationId: conversation,
+          );
+        },
       ),
       ShellRoute(
         parentNavigatorKey: rootNavigator,
