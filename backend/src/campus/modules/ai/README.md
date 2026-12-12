@@ -154,3 +154,15 @@ member digests, individual expiry and no cached response. Missing consent
 and exhausted quota do not enter the set; the gateway still checks consent
 and reserves the actual quota. Rejected requests do not renew its TTL.
 An unavailable replay store fails closed before any provider request.
+
+### Private Giveaway draft with a selected chat photo
+
+A separate proposal can select one existing assistant photo for a fresh
+private Giveaway draft. It does not write a draft before confirmation and
+never publishes. The dedicated confirmation binds the exact retained owned
+conversation and displayed photo to the stored proposal. It creates the
+ordinary private draft and stages the copy in one transaction; a failed
+stage leaves no draft or queued attachment. Replay addresses the action,
+not a second listing. The worker rechecks the private draft's exact version,
+owner, kind and empty gallery, then copies only the sanitized variants. It
+does not attach to an edited, published, or already-populated draft.
