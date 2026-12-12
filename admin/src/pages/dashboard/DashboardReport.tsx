@@ -1,5 +1,6 @@
 import {
   Box,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -8,12 +9,12 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Typography,
 } from '@mui/material';
 import { LineChart } from '@mui/x-charts/LineChart';
 import type { LineSeries } from '@mui/x-charts';
 import { useState } from 'react';
-import { MenuItem, TextField } from '@mui/material';
 import { useLocaleState, useTranslate } from 'react-admin';
 import type { DashboardStatistics } from '../../api/dashboard';
 
@@ -25,7 +26,20 @@ type Metric = [string, string | number];
 interface Point {
   day: string;
 }
-type Series<Row> = [string, (row: Row) => number | null];
+type Series<Row, Value = number | null> = [string, (row: Row) => Value];
+
+function summarize<Row>(
+  rows: Row[],
+  series: Series<Row, number>[],
+  format: (value: number) => string,
+): Metric[] {
+  return series.map(([label, value]) => [label, format(sum(rows, value))]);
+}
+
+function percentFormat(locale: string) {
+  const formatter = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+  return (value: number) => formatter.format(value);
+}
 
 function Metrics({ items }: { items: Metric[] }) {
   return (
@@ -104,7 +118,7 @@ function TotalsTable({
 }: {
   label: string;
   columns: string[];
-  rows: Metric[] | (string | number)[][];
+  rows: (string | number)[][];
 }) {
   const t = useTranslate();
   return (
@@ -167,10 +181,16 @@ function ActivityAndListings({ data }: { data: DashboardStatistics }) {
   }
   const published = t('app.dashboard.published');
   const completed = t('app.dashboard.completed');
-  const dau = t('app.dashboard.dau');
-  const wau = t('app.dashboard.wau');
-  const mau = t('app.dashboard.mau');
-  const registrations = t('app.dashboard.registrations');
+  type ActivityDay = DashboardStatistics['activity'][number];
+  const activeUsers: Series<ActivityDay, number>[] = [
+    [t('app.dashboard.dau'), (row) => row.dau],
+    [t('app.dashboard.wau'), (row) => row.wau],
+    [t('app.dashboard.mau'), (row) => row.mau],
+  ];
+  const registrations: Series<ActivityDay, number> = [
+    t('app.dashboard.registrations'),
+    (row) => row.registrations,
+  ];
 
   return (
     <Stack spacing={2}>
@@ -180,22 +200,15 @@ function ActivityAndListings({ data }: { data: DashboardStatistics }) {
       {latest && (
         <Metrics
           items={[
-            [dau, fmt(latest.dau)],
-            [wau, fmt(latest.wau)],
-            [mau, fmt(latest.mau)],
-            [registrations, fmt(sum(data.activity, (row) => row.registrations))],
+            ...activeUsers.map(([label, value]): Metric => [label, fmt(value(latest))]),
+            ...summarize(data.activity, [registrations], fmt),
           ]}
         />
       )}
       <Trend
         label={t('app.dashboard.activityDaily')}
         rows={data.activity}
-        series={[
-          [dau, (row) => row.dau],
-          [wau, (row) => row.wau],
-          [mau, (row) => row.mau],
-          [registrations, (row) => row.registrations],
-        ]}
+        series={[...activeUsers, registrations]}
       />
       <Typography component="h2" variant="h6">
         {t('app.dashboard.listings')}
@@ -239,8 +252,7 @@ function TrustAndModeration({ data }: { data: DashboardStatistics }) {
   const [reviewKind, setReviewKind] = useState('auto_hidden');
   const rounded = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const fmt = (value: number) => rounded.format(value);
-  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
-  const pct = (value: number) => percent.format(value);
+  const pct = percentFormat(locale);
   const trust = data.trust;
   const qr = share(
     sum(trust, (row) => row.qr),
@@ -250,9 +262,11 @@ function TrustAndModeration({ data }: { data: DashboardStatistics }) {
   const daily = new Map(
     data.review_days.filter((row) => row.kind === reviewKind).map((row) => [row.day, row]),
   );
-  const noShows = t('app.dashboard.noShows');
-  const cancellations = t('app.dashboard.cancellations');
-  const late = t('app.dashboard.late');
+  const incidents: Series<DashboardStatistics['trust'][number], number>[] = [
+    [t('app.dashboard.noShows'), (row) => row.no_shows],
+    [t('app.dashboard.cancellations'), (row) => row.cancelled_after_acceptance],
+    [t('app.dashboard.late'), (row) => row.late_cancellations],
+  ];
   const qrLabel = t('app.dashboard.qr');
   const median = t('app.dashboard.median');
   const p90 = t('app.dashboard.p90');
@@ -268,9 +282,7 @@ function TrustAndModeration({ data }: { data: DashboardStatistics }) {
         items={[
           [qrLabel, qr === null ? unavailable : pct(qr)],
           [t('app.dashboard.offlineQr'), fmt(sum(trust, (row) => row.offline_qr))],
-          [noShows, fmt(sum(trust, (row) => row.no_shows))],
-          [cancellations, fmt(sum(trust, (row) => row.cancelled_after_acceptance))],
-          [late, fmt(sum(trust, (row) => row.late_cancellations))],
+          ...summarize(trust, incidents, fmt),
         ]}
       />
       <Trend
@@ -279,15 +291,7 @@ function TrustAndModeration({ data }: { data: DashboardStatistics }) {
         series={[[qrLabel, (row) => row.qr_share]]}
         format={pct}
       />
-      <Trend
-        label={t('app.dashboard.incidentsDaily')}
-        rows={trust}
-        series={[
-          [noShows, (row) => row.no_shows],
-          [cancellations, (row) => row.cancelled_after_acceptance],
-          [late, (row) => row.late_cancellations],
-        ]}
-      />
+      <Trend label={t('app.dashboard.incidentsDaily')} rows={trust} series={incidents} />
       <Typography component="h2" variant="h6">
         {t('app.dashboard.moderation')}
       </Typography>
@@ -358,16 +362,25 @@ function AiReport({ data }: { data: DashboardStatistics }) {
   const currency = (value: number) => dollars.format(value);
   const integer = new Intl.NumberFormat(locale);
   const number = (value: number) => integer.format(value);
-  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
-  const pct = (value: number) => percent.format(value);
-  const requests = t('app.dashboard.requests');
-  const input = t('app.dashboard.input');
-  const output = t('app.dashboard.output');
-  const unallocated = t('app.dashboard.unallocated');
+  const pct = percentFormat(locale);
+  type AiDay = DashboardStatistics['ai'][number];
+  const requests: Series<AiDay, number>[] = [[t('app.dashboard.requests'), (row) => row.requests]];
+  const tokens: Series<AiDay, number>[] = [
+    [t('app.dashboard.input'), (row) => row.input_tokens],
+    [t('app.dashboard.output'), (row) => row.output_tokens],
+    [t('app.dashboard.unallocated'), (row) => row.unallocated_tokens],
+  ];
   const cost = t('app.dashboard.cost');
-  const confirmed = t('app.dashboard.confirmed');
-  const rejected = t('app.dashboard.rejected');
-  const expired = t('app.dashboard.expired');
+  const outcomes = [
+    ['confirmed', 'confirmed_share'],
+    ['rejected', 'rejected_share'],
+    ['expired', 'expired_share'],
+  ] as const;
+  const actions = outcomes.map(([count, dailyShare]) => ({
+    label: t(`app.dashboard.${count}`),
+    total: sum(data.ai, (row) => row[count]),
+    daily: (row: AiDay) => row[dailyShare],
+  }));
   const unavailable = t('app.dashboard.unavailable');
   const rows = data.ai;
   const proposals = sum(rows, (row) => row.proposed);
@@ -386,10 +399,8 @@ function AiReport({ data }: { data: DashboardStatistics }) {
       </Typography>
       <Metrics
         items={[
-          [requests, number(sum(rows, (row) => row.requests))],
-          [input, number(sum(rows, (row) => row.input_tokens))],
-          [output, number(sum(rows, (row) => row.output_tokens))],
-          [unallocated, number(sum(rows, (row) => row.unallocated_tokens))],
+          ...summarize(rows, requests, number),
+          ...summarize(rows, tokens, number),
           [
             cost,
             rows.some((row) => row.estimated_cost_usd === null)
@@ -398,20 +409,8 @@ function AiReport({ data }: { data: DashboardStatistics }) {
           ],
         ]}
       />
-      <Trend
-        label={t('app.dashboard.requestsDaily')}
-        rows={rows}
-        series={[[requests, (row) => row.requests]]}
-      />
-      <Trend
-        label={t('app.dashboard.tokensDaily')}
-        rows={rows}
-        series={[
-          [input, (row) => row.input_tokens],
-          [output, (row) => row.output_tokens],
-          [unallocated, (row) => row.unallocated_tokens],
-        ]}
-      />
+      <Trend label={t('app.dashboard.requestsDaily')} rows={rows} series={requests} />
+      <Trend label={t('app.dashboard.tokensDaily')} rows={rows} series={tokens} />
       <Trend
         label={t('app.dashboard.costDaily')}
         rows={rows}
@@ -421,19 +420,13 @@ function AiReport({ data }: { data: DashboardStatistics }) {
       <Metrics
         items={[
           [t('app.dashboard.proposed'), number(proposals)],
-          [confirmed, outcome(sum(rows, (row) => row.confirmed))],
-          [rejected, outcome(sum(rows, (row) => row.rejected))],
-          [expired, outcome(sum(rows, (row) => row.expired))],
+          ...actions.map(({ label, total }): Metric => [label, outcome(total)]),
         ]}
       />
       <Trend
         label={t('app.dashboard.actionsDaily')}
         rows={rows}
-        series={[
-          [confirmed, (row) => row.confirmed_share],
-          [rejected, (row) => row.rejected_share],
-          [expired, (row) => row.expired_share],
-        ]}
+        series={actions.map(({ label, daily }) => [label, daily])}
         format={pct}
       />
     </Stack>
