@@ -22,6 +22,7 @@ import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
+import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
@@ -541,6 +542,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         prompt: exchange.prompt,
                         photoIds: exchange.photoIds ?? const [],
                         answer: exchange.answer,
+                        exportable: true,
                         readCalls: exchange.readCalls,
                         listingIds: exchange.listingIds,
                         details: [
@@ -696,6 +698,7 @@ class _ExchangeView extends StatelessWidget {
     required this.answer,
     required this.readCalls,
     required this.listingIds,
+    this.exportable = false,
     this.details = const [],
   });
 
@@ -704,6 +707,7 @@ class _ExchangeView extends StatelessWidget {
   final String answer;
   final List<String> readCalls;
   final List<String> listingIds;
+  final bool exportable;
   final List<Widget> details;
 
   @override
@@ -737,7 +741,14 @@ class _ExchangeView extends StatelessWidget {
             const SizedBox(height: CampusSpace.md),
             Text(l10n.assistantTitle, style: label),
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
-            if (answer.isNotEmpty) AssistantMarkdown(answer),
+            if (answer.isNotEmpty) ...[
+              AssistantMarkdown(answer),
+              if (exportable && answer.trim().isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AssistantAnswerExport(answer: answer),
+                ),
+            ],
             for (final id in listingIds) _AssistantListingCard(id: id),
             ...details,
           ],

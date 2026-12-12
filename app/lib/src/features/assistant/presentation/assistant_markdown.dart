@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/assistant_formula_syntax.dart';
 import 'assistant_math.dart';
 
 /// Render model output as Markdown, not as web content.
