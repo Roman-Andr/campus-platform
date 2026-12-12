@@ -2399,3 +2399,9 @@ msgstr "В этом диалоге достигнут лимит закрепл�
 
 msgid "Unpin a message before pinning another one."
 msgstr "Открепите одно сообщение, чтобы закрепить другое."
+
+msgid "Create a private giveaway draft with this photo"
+msgstr "Создать приватный черновик выдачи с этим фото"
+
+msgid "Only you can see this draft. Edit and publish it separately."
+msgstr "Этот черновик виден только вам. Отредактируйте и опубликуйте его отдельно."

@@ -112,7 +112,11 @@ from campus.modules.ai.models import (
     AssistantConversation,
     AssistantTurn,
 )
-from campus.modules.ai.photo_assignment import ATTACH_PHOTO
+from campus.modules.ai.photo_assignment import (
+    ATTACH_PHOTO,
+    PHOTO_DRAFT,
+    PHOTO_OPERATIONS,
+)
 from campus.modules.ai.pins import AssistantPins, read_pins, retained_turns
 from campus.modules.ai.pins import router as pins_router
 from campus.modules.ai.policy import policy_row
@@ -1106,12 +1110,12 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     )
     guarded_operation = (
         row.operation
-        if row.operation in {DRAFT, EDIT_GALLERY, EDIT_LISTING, ATTACH_PHOTO}
+        if row.operation in PHOTO_OPERATIONS | {DRAFT, EDIT_GALLERY, EDIT_LISTING}
         else None
     )
     if not reject and guarded_operation != expected_operation:
         raise ProblemError(NOT_FOUND)
-    if expected_operation == ATTACH_PHOTO and (
+    if expected_operation in PHOTO_OPERATIONS and (
         photo_id is None or row.parameters.get("photo_id") != str(photo_id)
     ):
         raise ProblemError(NOT_FOUND)
@@ -1119,7 +1123,7 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
         return action_card(row, request)
     if (
         not reject
-        and row.operation == ATTACH_PHOTO
+        and row.operation in PHOTO_OPERATIONS
         and row.state == ActionState.CONFIRMED
     ):
         return action_card(row, request)
@@ -1169,6 +1173,38 @@ async def confirm_assistant_photo(
     principal: CurrentUser,
 ) -> AssistantActionCard | Response:
     """Confirm the exact displayed photo and listing for asynchronous attachment."""
+    return await _confirm_exact_photo(
+        action_id, body, request, session, principal, operation=ATTACH_PHOTO
+    )
+
+
+@action_router.post(
+    ACTIONS + "/confirm-photo-draft",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_photo_draft(
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AssistantActionCard | Response:
+    """Confirm the sealed photo for one new private Giveaway draft."""
+    return await _confirm_exact_photo(
+        action_id, body, request, session, principal, operation=PHOTO_DRAFT
+    )
+
+
+async def _confirm_exact_photo(  # noqa: PLR0913 - route, scope and operation
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+    *,
+    operation: str,
+) -> AssistantActionCard | Response:
     from campus.modules.identity import lock_account_access  # noqa: PLC0415
 
     await lock_account_access(session, principal.user_id)
@@ -1180,7 +1216,7 @@ async def confirm_assistant_photo(
         session,
         principal,
         action_id,
-        expected_operation=ATTACH_PHOTO,
+        expected_operation=operation,
         conversation_id=body.conversation_id,
         photo_id=body.photo_id,
     )
