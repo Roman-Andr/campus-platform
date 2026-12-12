@@ -93,6 +93,7 @@ from campus.modules.ai.models import (
     AssistantConversation,
     AssistantTurn,
 )
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO
 from campus.modules.ai.policy import policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
@@ -187,6 +188,9 @@ INSTRUCTIONS = (
     "consider only bookings whose can_cancel is true, and copy the booking ID "
     "into cancel_resource_booking only if exactly one booking was selected. "
     "If several match, ask which one with clarify_action. "
+    "For an explicit request to attach a photo to an existing listing, "
+    "use my_listings to identify the user's own listing, then attach_assistant_photo. "
+    "Do not invent a photo ID or claim that the photo was attached. "
     "If a read is unavailable, say so without inventing results."
 )
 READ_LIMIT = N_(
@@ -668,7 +672,9 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
             settings,
             text_health=TextProviderHealth(redis_client(request), settings),
         )
-        proposals = Proposals(request, principal, sessions)
+        proposals = Proposals(
+            request, principal, sessions, turn.conversation_id, turn.photo_ids
+        )
         stream = gateway.stream_text(
             turn.user_id,
             turn.prompt,
@@ -819,13 +825,25 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
     reject: bool = False,
     draft: bool = False,
     conversation_id: UUID | None = None,
+    photo_id: UUID | None = None,
 ) -> AssistantActionCard | Response:
     row = await owned_action(
         session, action_id, principal.user_id, conversation_id=conversation_id
     )
-    if not reject and (row.operation == DRAFT) != draft:
+    if not reject and (
+        (row.operation == DRAFT) != draft
+        or (row.operation == ATTACH_PHOTO) != (photo_id is not None)
+    ):
+        raise ProblemError(NOT_FOUND)
+    if photo_id is not None and row.parameters.get("photo_id") != str(photo_id):
         raise ProblemError(NOT_FOUND)
     if row.state == (ActionState.REJECTED if reject else ActionState.EXECUTED):
+        return action_card(row, request)
+    if (
+        not reject
+        and row.operation == ATTACH_PHOTO
+        and row.state == ActionState.CONFIRMED
+    ):
         return action_card(row, request)
     if row.failure and (not reject or row.state == ActionState.EXPIRED):
         return _action_problem(Problem.model_validate(row.failure))
@@ -845,6 +863,39 @@ async def _resolve_action(  # noqa: PLR0913 - route context and card intent
         except DomainError as exc:
             return _action_problem(exc.problem, exc.headers)
     return action_card(row, request)
+
+
+class AttachmentApproval(BaseModel):
+    conversation_id: UUID
+    photo_id: UUID
+
+
+@action_router.post(
+    ACTIONS + "/confirm-photo",
+    response_model=AssistantActionCard,
+    responses=ACTION_ERRORS,
+)
+async def confirm_assistant_photo(
+    action_id: UUID,
+    body: AttachmentApproval,
+    request: Request,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AssistantActionCard | Response:
+    """Confirm the exact displayed photo and listing for asynchronous attachment."""
+    from campus.modules.identity import lock_account_access  # noqa: PLC0415
+
+    await lock_account_access(session, principal.user_id)
+    await lock_assistant_owner(session, principal.user_id)
+    await get_conversation(session, principal.user_id, body.conversation_id)
+    return await _resolve_action(
+        request,
+        session,
+        principal,
+        action_id,
+        conversation_id=body.conversation_id,
+        photo_id=body.photo_id,
+    )
 
 
 @action_router.post(

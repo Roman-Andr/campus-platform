@@ -8,6 +8,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/app_router.dart';
 import '../../listings/presentation/components/food_time_left.dart';
+import 'assistant_photo_view.dart';
 import 'assistant_publication_view.dart';
 
 class AssistantActionView extends StatefulWidget {
@@ -17,6 +18,7 @@ class AssistantActionView extends StatefulWidget {
     this.onConfirm,
     this.onEdit,
     this.onReject,
+    this.onRefresh,
     super.key,
   });
 
@@ -25,6 +27,7 @@ class AssistantActionView extends StatefulWidget {
   final VoidCallback? onConfirm;
   final VoidCallback? onEdit;
   final VoidCallback? onReject;
+  final VoidCallback? onRefresh;
 
   @override
   State<AssistantActionView> createState() => _AssistantActionViewState();
@@ -33,6 +36,7 @@ class AssistantActionView extends StatefulWidget {
 class _AssistantActionViewState extends State<AssistantActionView> {
   Timer? _timer;
   bool _elapsed = false;
+  String? _loadedPhoto;
 
   @override
   void initState() {
@@ -69,11 +73,13 @@ class _AssistantActionViewState extends State<AssistantActionView> {
     final l10n = context.l10n;
     final card = widget.card;
     final draft = card.operation == 'draft_message';
+    final attachment = card.operation == 'attach_assistant_photo';
     final state = _elapsed && card.state == ActionState.proposed
         ? ActionState.expired
         : card.state;
     final status = switch (state) {
       ActionState.proposed => null,
+      ActionState.confirmed when attachment => l10n.assistantPhotoAttaching,
       ActionState.confirmed => l10n.assistantActionConfirmed,
       ActionState.executed => l10n.assistantActionExecuted,
       ActionState.failed => l10n.assistantActionFailed,
@@ -129,8 +135,19 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               SelectableText(l10n.assistantActionInteraction(interaction)),
             if (data.text case final draftText? when listingPreview == null)
               SelectableText(draftText),
+            if (data.photoId case final id?)
+              AssistantPhotoView(
+                key: ValueKey(id),
+                id: id,
+                onReady: () => setState(() => _loadedPhoto = id),
+              ),
             Text(card.consequence),
             if (status != null) Text(status),
+            if (attachment && state == ActionState.confirmed)
+              TextButton(
+                onPressed: widget.onRefresh,
+                child: Text(l10n.assistantPhotoCheckStatus),
+              ),
             if (widget.error ?? card.failureText case final error?)
               Text(
                 error,
@@ -147,7 +164,12 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                 spacing: CampusSpace.xs,
                 children: [
                   FilledButton(
-                    onPressed: widget.onConfirm,
+                    onPressed:
+                        !attachment ||
+                            (_loadedPhoto != null &&
+                                _loadedPhoto == data.photoId)
+                        ? widget.onConfirm
+                        : null,
                     child: Text(
                       draft
                           ? l10n.assistantActionSendDraft

@@ -108,6 +108,7 @@ export 'assistant/models/assistant_listing_preview.dart';
 export 'assistant/models/assistant_option.dart';
 export 'assistant/models/assistant_photo_output.dart';
 export 'assistant/models/assistant_photo_upload.dart';
+export 'assistant/models/attachment_approval.dart';
 export 'assistant/models/campus_day.dart';
 export 'assistant/models/campus_day_item.dart';
 export 'assistant/models/page_assistant_conversation_output.dart';

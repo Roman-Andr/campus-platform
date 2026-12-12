@@ -44,6 +44,22 @@ class AssistantApi {
     String? conversationId,
   }) {
     final options = Options(headers: {idempotencyKeyHeader: key});
+    if (card.operation == 'attach_assistant_photo' &&
+        decision == AssistantDecision.confirm) {
+      final photoId = card.parameters.photoId;
+      if (photoId == null || conversationId == null) {
+        throw StateError('Photo preview or conversation is missing');
+      }
+      return _client.confirmAssistantPhoto(
+        actionId: card.id,
+        body: AttachmentApproval(
+          conversationId: conversationId,
+          photoId: photoId,
+        ),
+        options: options,
+        cancelToken: cancel,
+      );
+    }
     return switch (decision) {
       AssistantDecision.confirm => _client.confirmAssistantAction(
         actionId: card.id,

@@ -769,6 +769,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card,
                                       AssistantDecision.reject,
                                     ),
+                              onRefresh: online && !_busy ? _load : null,
                               onEdit: canCompose
                                   ? () => _editAction(card)
                                   : null,

@@ -34,6 +34,13 @@ from campus.core.web.routing import (
     check_account_gates,
 )
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
+from campus.modules.ai.photo_assignment import (
+    ATTACH_FAILED,
+    ATTACH_PHOTO,
+    choose_photo,
+    queue_attachment,
+    validate_listing,
+)
 from campus.modules.ai.privacy import Pseudonyms
 from campus.modules.ai.publishing import (
     PUBLICATION_CONSEQUENCE,
@@ -64,6 +71,7 @@ ACTION_LABELS = {
     BOOK_RESOURCE: N_("Book this resource"),
     CANCEL_RESOURCE: N_("Cancel this resource booking"),
     DRAFT: N_("Send this message"),
+    ATTACH_PHOTO: N_("Attach this photo"),
 }
 CONSEQUENCES = {
     **dict.fromkeys(PUBLICATION_LABELS, PUBLICATION_CONSEQUENCE),
@@ -84,6 +92,7 @@ CONSEQUENCES = {
     BOOK_RESOURCE: N_("The selected slots are reserved for you."),
     CANCEL_RESOURCE: N_("All slots in this booking will be released."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
+    ATTACH_PHOTO: N_("People who can see this listing will be able to see this photo."),
 }
 CHANGED = ProblemType(
     "assistant-action-changed",
@@ -158,6 +167,7 @@ class AssistantActionParameters(BaseModel):
     food_expires_at: Instant | None = None
     timezone: str | None = None
     interaction_id: UUID | None = None
+    photo_id: UUID | None = None
 
 
 class AssistantActionCard(BaseModel):
@@ -191,6 +201,14 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
     parameters = AssistantActionParameters.model_validate(row.parameters)
     if preview is not None:
         parameters.text = legacy_preview(preview, locale)
+    failure = row.failure
+    failure_text = None
+    if failure:
+        failure_text = (
+            translate(ATTACH_FAILED.detail or ATTACH_FAILED.title, locale)
+            if failure["code"] == ATTACH_FAILED.code
+            else failure.get("detail") or failure["title"]
+        )
     return AssistantActionCard(
         id=row.id,
         operation=row.operation,
@@ -203,9 +221,7 @@ def action_card(row: AssistantAction, request: Request) -> AssistantActionCard:
         expires_at=row.expires_at,
         chat_id=row.chat_id,
         listing_preview=preview,
-        failure_text=(row.failure.get("detail") or row.failure["title"])
-        if row.failure
-        else None,
+        failure_text=failure_text,
     )
 
 
@@ -325,7 +341,7 @@ def _operation(
 
 def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
     needed = {
-        *ACTION_LABELS,
+        *ACTION_LABELS.keys() - {ATTACH_PHOTO},
         "create_chat",
         "send_message",
         "get_listing",
@@ -399,7 +415,7 @@ def _publication_operation(name: str, op: Operation) -> Operation:
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {DRAFT}:
+    for name in ACTION_LABELS.keys() - {ATTACH_PHOTO, DRAFT}:
         op = operations[name]
         if name == CANCEL_RESOURCE:
             valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
@@ -500,6 +516,20 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
                 "text": operations["send_message"].schema["properties"]["text"],
             },
             "required": ["recipient_id", "text"],
+            "additionalProperties": False,
+        },
+    )
+    catalog[ATTACH_PHOTO] = Operation(
+        "",
+        "",
+        "Propose adding the one photo the user uploaded to their own "
+        "existing listing, only on explicit request. Pass the listing ID "
+        "from my_listings, or clarify if the listing is not clear. The "
+        "attachment is selected by Campus, not by the tool.",
+        {
+            "type": "object",
+            "properties": {"listing_id": {"type": "string", "format": "uuid"}},
+            "required": ["listing_id"],
             "additionalProperties": False,
         },
     )
@@ -716,7 +746,11 @@ class Proposals:
         request: Request,
         principal: Principal,
         sessions: async_sessionmaker[AsyncSession],
+        conversation_id: UUID,
+        photo_ids: Sequence[UUID] = (),
     ) -> None:
+        self.conversation_id = conversation_id
+        self.photo_ids = photo_ids
         self.request = request
         self.principal = principal
         self.domain = MemberDomain(request, principal.user_id)
@@ -783,12 +817,16 @@ class Proposals:
                 savepoint = await session.begin_nested()
                 try:
                     await check_account_gates(self.request, session, self.principal)
-                    action = await self._prepare(
-                        session, action_id, name, arguments, aliases
+                    action = (
+                        await self._prepare_attachment(session, action_id, arguments)
+                        if name == ATTACH_PHOTO
+                        else await self._prepare(
+                            session, action_id, name, arguments, aliases
+                        )
                     )
                     # Cancellation needs the checked booking snapshot for the
                     # card; _prepare already called the domain endpoint for it.
-                    if name != CANCEL_RESOURCE:
+                    if name not in (CANCEL_RESOURCE, ATTACH_PHOTO):
                         await self.domain.execute(session, action)
                     await session.flush()
                 finally:
@@ -825,6 +863,35 @@ class Proposals:
         )
         self.notice(exc.problem.detail or exc.problem.title, path)
         return json.dumps({"campus_action_error": exc.problem.code})
+
+    async def _prepare_attachment(
+        self, session: AsyncSession, key: UUID, arguments: dict[str, Any]
+    ) -> AssistantAction:
+        from campus.modules.listings import locked  # noqa: PLC0415
+
+        target_id = UUID(arguments["listing_id"])
+        model = await self.domain.lock_listing(session, key, target_id)
+        listing_row = await locked(session, target_id)
+        validate_listing(listing_row, self.principal.user_id)
+        photo_id = await choose_photo(
+            session,
+            self.settings,
+            self.principal.user_id,
+            self.conversation_id,
+            self.photo_ids,
+        )
+        label, version = model["title"], model["version"]
+        parameters = {"photo_id": str(photo_id)}
+        return AssistantAction(
+            id=key,
+            operation=ATTACH_PHOTO,
+            target_id=target_id,
+            target_label=label,
+            target_version=version,
+            parameters=parameters,
+            expires_at=clock.now() + self.settings.assistant_action_ttl,
+            state=ActionState.PROPOSED,
+        )
 
     async def _prepare(
         self,
@@ -1057,9 +1124,15 @@ async def confirm_action(
                 target = await lock(session, row.id, row.target_id)
                 if target["version"] != row.target_version:
                     raise as_domain_error(request, ProblemError(CHANGED))
+            is_photo = row.operation == ATTACH_PHOTO
+            if is_photo:
+                await queue_attachment(
+                    session, request.app.state.settings, principal.user_id, row
+                )
             row.transition(ActionState.CONFIRMED)
             row.confirmed_at = clock.now()
-            await domain.execute(session, row)
+            if not is_photo:
+                await domain.execute(session, row)
             await session.flush()
     except ProblemError as error:
         exc = as_domain_error(request, error)
@@ -1078,4 +1151,5 @@ async def confirm_action(
             row.failure = exc.problem.model_dump(mode="json")
         raise
     else:
-        row.transition(ActionState.EXECUTED)
+        if row.operation != ATTACH_PHOTO:
+            row.transition(ActionState.EXECUTED)

@@ -2339,3 +2339,21 @@ msgstr "Помощь без баллов"
 
 msgid "Help in exchange for points: {minutes} min"
 msgstr "Помощь за баллы: {minutes} мин"
+
+msgid "Attach this photo"
+msgstr "Прикрепить это фото"
+
+msgid "People who can see this listing will be able to see this photo."
+msgstr "Фото увидят те, кому доступно объявление."
+
+msgid "The photo could not be attached"
+msgstr "Не удалось прикрепить фото"
+
+msgid "Reopen the listing before trying again."
+msgstr "Снова откройте объявление, прежде чем повторить попытку."
+
+msgid "Choose a photo to attach"
+msgstr "Выберите фото для прикрепления"
+
+msgid "Send just the photo you want to attach and name its listing."
+msgstr "Отправьте только нужное фото и укажите объявление."

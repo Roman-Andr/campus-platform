@@ -54,6 +54,7 @@ from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
 from campus.modules.ai.model_data import data_block
+from campus.modules.ai.photo_assignment import ATTACH_PHOTO
 from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
     _listing_ids,
@@ -124,6 +125,7 @@ def _matches_value(expected: Any, actual: Any) -> bool:
 
 class Turn(StrictModel):
     prompt: str = Field(min_length=1)
+    selected_photos: list[str] = Field(default_factory=list)
     calls: list[Call] = Field(default_factory=list)
     listings: list[str] = Field(default_factory=list)
     # Only explicitly expected proposal tools may be used.
@@ -156,6 +158,7 @@ class Suite(StrictModel):
 
 @dataclass
 class Trace:
+    selected_photos: list[str] = field(default_factory=list)
     calls: list[Call] = field(default_factory=list)
     listings: set[str] = field(default_factory=set)
     cards: list[Call] = field(default_factory=list)
@@ -410,7 +413,19 @@ class FixtureTools:
         ):
             trace.error = "action_limit"
             return '{"campus_action_error":"limit"}'
-        if (card := self.card(name, args)) is not None:
+        card = (
+            (
+                {**args, "photo_id": trace.selected_photos[0]}
+                if name == ATTACH_PHOTO
+                and len(trace.selected_photos) == 1
+                and args["listing_id"] in self.suite.own_listings
+                and self.listings[args["listing_id"]]["kind"] in {"giveaway", "help"}
+                else None
+            )
+            if name == ATTACH_PHOTO
+            else self.card(name, args)
+        )
+        if card is not None:
             trace.cards.append(Call(tool=name, args=card))
             return '{"campus_action":"proposed_for_user_confirmation"}'
         return '{"campus_action_error":"unavailable"}'
@@ -507,7 +522,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
     reads: dict[str, Any],
     actions: dict[str, Any],
 ) -> Trace:
-    trace = Trace()
+    trace = Trace(selected_photos=turn.selected_photos)
     started = monotonic()
     settings = fixture.settings
     if (

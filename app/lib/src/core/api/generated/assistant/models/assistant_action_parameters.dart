@@ -12,44 +12,45 @@ class AssistantActionParameters {
     this.foodExpiresAt,
     this.timezone,
     this.interactionId,
+    this.photoId,
     this.additionalProperties = const {},
   });
 
-  factory AssistantActionParameters.fromJson(Map<String, Object?> json) =>
-      AssistantActionParameters(
-        text: json.containsKey("text") ? json["text"] as String? : null,
-        units: json.containsKey("units")
-            ? json["units"] == null
-                  ? null
-                  : _readJsonInteger(json["units"])
-            : null,
-        slotCount: json.containsKey("slot_count")
-            ? json["slot_count"] == null
-                  ? null
-                  : _readJsonInteger(json["slot_count"])
-            : null,
-        joinQueue: json.containsKey("join_queue")
-            ? json["join_queue"] as bool?
-            : null,
-        startsAt: json.containsKey("starts_at")
-            ? json["starts_at"] as String?
-            : null,
-        foodExpiresAt: json.containsKey("food_expires_at")
-            ? json["food_expires_at"] == null
-                  ? null
-                  : DateTime.parse(json["food_expires_at"] as String).toUtc()
-            : null,
-        timezone: json.containsKey("timezone")
-            ? json["timezone"] as String?
-            : null,
-        interactionId: json.containsKey("interaction_id")
-            ? json["interaction_id"] as String?
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory AssistantActionParameters.fromJson(
+    Map<String, Object?> json,
+  ) => AssistantActionParameters(
+    text: json.containsKey("text") ? json["text"] as String? : null,
+    units: json.containsKey("units")
+        ? json["units"] == null
+              ? null
+              : _readJsonInteger(json["units"])
+        : null,
+    slotCount: json.containsKey("slot_count")
+        ? json["slot_count"] == null
+              ? null
+              : _readJsonInteger(json["slot_count"])
+        : null,
+    joinQueue: json.containsKey("join_queue")
+        ? json["join_queue"] as bool?
+        : null,
+    startsAt: json.containsKey("starts_at")
+        ? json["starts_at"] as String?
+        : null,
+    foodExpiresAt: json.containsKey("food_expires_at")
+        ? json["food_expires_at"] == null
+              ? null
+              : DateTime.parse(json["food_expires_at"] as String).toUtc()
+        : null,
+    timezone: json.containsKey("timezone") ? json["timezone"] as String? : null,
+    interactionId: json.containsKey("interaction_id")
+        ? json["interaction_id"] as String?
+        : null,
+    photoId: json.containsKey("photo_id") ? json["photo_id"] as String? : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final String? text;
 
@@ -68,6 +69,8 @@ class AssistantActionParameters {
 
   final String? interactionId;
 
+  final String? photoId;
+
   static const _knownKeys = <String>{
     "text",
     "units",
@@ -77,6 +80,7 @@ class AssistantActionParameters {
     "food_expires_at",
     "timezone",
     "interaction_id",
+    "photo_id",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -93,6 +97,7 @@ class AssistantActionParameters {
       "food_expires_at": this.foodExpiresAt?.toUtc().toIso8601String(),
     if (this.timezone != null) "timezone": this.timezone,
     if (this.interactionId != null) "interaction_id": this.interactionId,
+    if (this.photoId != null) "photo_id": this.photoId,
   };
 }
 
