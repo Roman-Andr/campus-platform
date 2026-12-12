@@ -131,7 +131,7 @@ void main() {
           if (options.method == 'PUT') {
             expect(options.headers['Idempotency-Key'], isNotEmpty);
             if (options.path.endsWith('/comments')) {
-              policy = (options.data as Map)['policy'] as String;
+              policy = SentRequest(options).json['policy'] as String;
               return ResponseBody.fromString('', 204);
             }
             expect(options.path, endsWith('/personal/person'));
