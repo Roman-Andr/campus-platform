@@ -6,6 +6,8 @@ import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_answer_export.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_read_aloud.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -157,6 +159,8 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('A partial answer'), findsOneWidget);
+    expect(find.byType(AssistantAnswerExport), findsNothing);
+    expect(find.byType(AssistantReadAloud), findsNothing);
     await tester.tap(_stop);
     await tester.pumpAndSettle();
     expect(stopped.cancelled, isTrue);
@@ -164,6 +168,8 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('A partial answer'), findsOneWidget);
     expect(find.textContaining('Response stopped'), findsOneWidget);
+    expect(find.byType(AssistantAnswerExport), findsNothing);
+    expect(find.byType(AssistantReadAloud), findsNothing);
     expect(_stop, findsNothing);
     expect(app.sends, hasLength(1));
 
@@ -191,6 +197,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Response stopped'), findsNothing);
     expect(find.text('Completed answer settled'), findsOneWidget);
+    expect(find.byType(AssistantAnswerExport), findsOneWidget);
+    expect(find.byType(AssistantReadAloud), findsOneWidget);
   });
 
   testWidgets(

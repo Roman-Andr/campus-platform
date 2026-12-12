@@ -3557,6 +3557,47 @@
   "@assistantResponseStopped": {},
   "assistantEditAndRetry": "Edit and retry",
   "@assistantEditAndRetry": {},
+  "assistantSpeechPlay": "Read answer aloud",
+  "@assistantSpeechPlay": {},
+  "assistantSpeechPause": "Pause reading",
+  "@assistantSpeechPause": {},
+  "assistantSpeechResume": "Resume reading",
+  "@assistantSpeechResume": {},
+  "assistantSpeechStop": "Stop reading",
+  "@assistantSpeechStop": {},
+  "assistantSpeechUnavailable": "An installed voice for this language is not available. You can still read the answer on screen.",
+  "@assistantSpeechUnavailable": {},
+  "assistantSpeechTooLong": "This answer is too long to read aloud.",
+  "@assistantSpeechTooLong": {},
+  "assistantSpeechFormula": "Formula shown on screen.",
+  "@assistantSpeechFormula": {},
+  "assistantSpeechCode": "Code shown on screen.",
+  "@assistantSpeechCode": {},
+  "assistantSpeechFraction": "{numerator} over {denominator}",
+  "@assistantSpeechFraction": {
+    "placeholders": {
+      "numerator": {"type": "String"},
+      "denominator": {"type": "String"}
+    }
+  },
+  "assistantSpeechSquareRoot": "square root of {radicand}",
+  "@assistantSpeechSquareRoot": {
+    "placeholders": {
+      "radicand": {"type": "String"}
+    }
+  },
+  "assistantSpeechPlus": "plus",
+  "@assistantSpeechPlus": {},
+  "assistantSpeechMinus": "minus",
+  "@assistantSpeechMinus": {},
+  "assistantSpeechEquals": "equals",
+  "@assistantSpeechEquals": {},
+  "assistantSpeechDivide": "divided by",
+  "@assistantSpeechDivide": {},
+  "assistantSpeechMultiply": "times",
+  "@assistantSpeechMultiply": {},
+  "assistantSpeechPower": "to the power of",
+  "@assistantSpeechPower": {},
   "assistantExportAnswer": "Export answer",
   "@assistantExportAnswer": {},
   "assistantExportScope": "Only this answer or the selected table. Link addresses, attachments and action cards are not included.",

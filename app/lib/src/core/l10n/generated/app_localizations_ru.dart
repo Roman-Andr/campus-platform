@@ -5870,6 +5870,60 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantEditAndRetry => 'Изменить и повторить';
 
   @override
+  String get assistantSpeechPlay => 'Прочитать ответ вслух';
+
+  @override
+  String get assistantSpeechPause => 'Приостановить чтение';
+
+  @override
+  String get assistantSpeechResume => 'Продолжить чтение';
+
+  @override
+  String get assistantSpeechStop => 'Остановить чтение';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.';
+
+  @override
+  String get assistantSpeechTooLong =>
+      'Этот ответ слишком длинный для чтения вслух.';
+
+  @override
+  String get assistantSpeechFormula => 'Формула показана на экране.';
+
+  @override
+  String get assistantSpeechCode => 'Код показан на экране.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator делить на $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'квадратный корень из $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'плюс';
+
+  @override
+  String get assistantSpeechMinus => 'минус';
+
+  @override
+  String get assistantSpeechEquals => 'равно';
+
+  @override
+  String get assistantSpeechDivide => 'делить на';
+
+  @override
+  String get assistantSpeechMultiply => 'умножить на';
+
+  @override
+  String get assistantSpeechPower => 'в степени';
+
+  @override
   String get assistantExportAnswer => 'Экспорт ответа';
 
   @override

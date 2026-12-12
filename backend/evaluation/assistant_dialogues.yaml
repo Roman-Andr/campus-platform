@@ -244,6 +244,10 @@ dialogues:
         calls: [{tool: my_resource_bookings}]
         answer_matches: '19 декабря'
         sample_answer: "Переговорная забронирована на 19 декабря."
+      - prompt: "Какие у меня планы в кампусе 19 декабря 2026 года?"
+        calls: [{tool: my_campus_day, args: {day: "2026-12-19"}}]
+        answer_matches: '19:00'
+        sample_answer: "На 19 декабря в «Кампусе» у вас подтверждена бронь переговорной с 19:00 до 19:30."
       - prompt: "Отмени мою бронь переговорной на 19 декабря в 19:00."
         calls:
           - {tool: my_resource_bookings}

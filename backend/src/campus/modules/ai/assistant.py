@@ -9,7 +9,7 @@ from uuid import UUID
 
 import structlog
 from anyio import CancelScope
-from fastapi import APIRouter, Header, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from fastapi.sse import format_sse_event
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Select, delete, func, select, update
@@ -71,6 +71,7 @@ from campus.modules.ai.attachments import (
     request_upload,
     retain_photos,
 )
+from campus.modules.ai.day import CampusDay, campus_day
 from campus.modules.ai.gateway import (
     AiGateway,
     ListingsRead,
@@ -137,6 +138,13 @@ INSTRUCTIONS = (
     "rides. Only add optional "
     "filters such as area when the user asks for that restriction. "
     "'In Campus' or 'в кампусе' means the platform, so leave area unset. "
+    "Use my_campus_day to answer what the user is doing today, tomorrow or on "
+    "a requested date in Campus. Interpret times in the result timezone, keep "
+    "chronological order, and distinguish confirmed bookings, hosted events "
+    "and return deadlines. An empty list means no scheduled Campus items; if "
+    "truncated, say only the first entries are shown. Do not add public events "
+    "the user has not joined, suggest an external calendar, invent URLs, or "
+    "call mutation tools for this request. "
     "Use my_reservations for the user's bookings, sign-ups and applications. "
     "Use list_skill_matches for reciprocal profile skills. Dismissing a skill "
     "suggestion is available only in the app. "
@@ -260,6 +268,31 @@ class AssistantStreamRoute(ApiRoute):
 
 router = api_router(tags=["Assistant"])
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
+
+
+@router.get("/me/assistant/day", response_model_exclude_none=True)
+async def my_campus_day(
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    day: Annotated[
+        str,
+        Query(description="today, tomorrow, yesterday, or YYYY-MM-DD in campus time."),
+    ] = "today",
+) -> CampusDay:
+    """Read your dated Campus commitments, never another member's or a waitlist."""
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        return await campus_day(
+            session,
+            principal.user_id,
+            day,
+            request_locale(request),
+            request.app.state.settings.notification_default_timezone,
+        )
+    except ValueError:
+        raise ProblemError(VALIDATION_FAILED) from None
 
 
 def _read_label(name: str, locale: Locale) -> str:
@@ -578,6 +611,7 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
     read_calls: list[str] = []
     listing_ids: dict[UUID, None] = {}
     completed = False
+    has_resource_booking_link = False
     problem: ProblemError | None = None
     try:
         gateway = AiGateway(
@@ -622,7 +656,16 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
                         )
                     )
                 elif isinstance(chunk, ListingsRead):
-                    for listing_id in chunk.ids:
+                    if (
+                        chunk.targets.has_resource_bookings
+                        and not has_resource_booking_link
+                    ):
+                        has_resource_booking_link = True
+                        proposals.notice(
+                            translate(N_("My resource bookings"), locale),
+                            "/my/resource-bookings",
+                        )
+                    for listing_id in chunk.targets.listing_ids:
                         if listing_id not in listing_ids:
                             listing_ids[listing_id] = None
                             yield _frame(

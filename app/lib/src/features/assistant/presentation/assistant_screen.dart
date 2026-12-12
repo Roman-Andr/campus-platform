@@ -27,6 +27,7 @@ import 'assistant_consent.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
 import 'assistant_photo_view.dart';
+import 'assistant_read_aloud.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({super.key});
@@ -37,6 +38,7 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _composer = TextEditingController();
+  final _speech = AssistantSpeechController();
   final _cancel = CancelToken();
   var _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
@@ -69,9 +71,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) _speech.stop();
+  }
+
+  @override
   void dispose() {
     _cancel.cancel();
     if (_generation case final generation?) generation.close().ignore();
+    _speech.dispose();
     _composer.dispose();
     super.dispose();
   }
@@ -101,6 +110,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _photoLimit = page.photoLimit;
         _consentRequired = page.providerConsentRequired;
       });
+      _speech.retainVisibleAnswers(_exchanges.map((exchange) => exchange.id));
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
@@ -232,6 +242,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           photo.reset();
         }
         _exchanges.clear();
+        _speech.stop();
         _cursor = null;
       }
     } finally {
@@ -398,6 +409,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (!mounted) return;
       _clearKeys.done(intent);
       _sendKeys = MutationKeys();
+      _speech.stop();
       setState(() {
         _exchanges.clear();
         _photos.clear();
@@ -545,6 +557,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         photoIds: exchange.photoIds ?? const [],
                         answer: exchange.answer,
                         exportable: true,
+                        speech: exchange.answer.trim().isEmpty
+                            ? null
+                            : AssistantReadAloud(
+                                controller: _speech,
+                                answerId: exchange.id,
+                                answer: exchange.answer,
+                              ),
                         readCalls: exchange.readCalls,
                         listingIds: exchange.listingIds,
                         details: [
@@ -719,6 +738,7 @@ class _ExchangeView extends StatelessWidget {
     required this.answer,
     required this.readCalls,
     required this.listingIds,
+    this.speech,
     this.exportable = false,
     this.details = const [],
   });
@@ -728,6 +748,7 @@ class _ExchangeView extends StatelessWidget {
   final String answer;
   final List<String> readCalls;
   final List<String> listingIds;
+  final Widget? speech;
   final bool exportable;
   final List<Widget> details;
 
@@ -764,10 +785,14 @@ class _ExchangeView extends StatelessWidget {
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
               AssistantMarkdown(answer),
-              if (exportable && answer.trim().isNotEmpty)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AssistantAnswerExport(answer: answer),
+              if (speech != null || (exportable && answer.trim().isNotEmpty))
+                Wrap(
+                  spacing: CampusSpace.sm,
+                  children: [
+                    ?speech,
+                    if (exportable && answer.trim().isNotEmpty)
+                      AssistantAnswerExport(answer: answer),
+                  ],
                 ),
             ],
             for (final id in listingIds) _AssistantListingCard(id: id),
