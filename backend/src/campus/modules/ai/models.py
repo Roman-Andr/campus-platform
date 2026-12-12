@@ -129,6 +129,7 @@ class AssistantTurn(Entity):
     )
     conversation_id: Mapped[UUID]
     request_key: Mapped[UUID | None]
+    context_ref: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
     prompt: Mapped[str] = mapped_column(Text)
     answer: Mapped[str | None] = mapped_column(Text)
     prompt_pinned_at: Mapped[datetime | None]

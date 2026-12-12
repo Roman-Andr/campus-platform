@@ -46,8 +46,9 @@ from campus.core.config import Locale, Settings
 from campus.core.metrics import ai_provider_errors
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import Proposals
+from campus.modules.ai.context import AssistantContextPreview
 from campus.modules.ai.guardrails import guard_reply, provider_history
-from campus.modules.ai.model_data import data_block
+from campus.modules.ai.model_data import data_block, data_envelope
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.privacy import Pseudonyms, pseudonymize
 from campus.modules.ai.problems import AI_CONSENT_REQUIRED, AI_UNAVAILABLE
@@ -79,6 +80,7 @@ class _Text:
     tool_schema_bytes: int | None = None
     data_field: str | None = None
     source_users: frozenset[UUID] = frozenset()
+    context: AssistantContextPreview | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,9 +106,17 @@ async def _provider_inputs(
         call.instructions,
         *(text for pair in call.history for text in pair),
     )
+    if call.context is not None:
+        inputs = (*inputs, call.context.title)
     masked, aliases = await pseudonymize(session, inputs)
     if call.tool_schema_bytes is not None:
-        masked = (data_block("campus_user_request", masked[0]), *masked[1:])
+        fields: dict[str, object] = {"campus_user_request": masked[0]}
+        if call.context is not None:
+            fields["campus_context"] = call.context.model_copy(
+                update={"title": masked[-1]}
+            ).model_dump(mode="json", exclude_none=True)
+            masked = masked[:-1]
+        masked = (data_envelope(fields), *masked[1:])
     return masked, aliases
 
 
@@ -303,6 +313,7 @@ class AiGateway:
         reads: MemberReads | None = None,
         proposals: Proposals | None = None,
         locale: Locale,
+        context: AssistantContextPreview | None = None,
     ) -> AsyncGenerator[str | TextDone | ReadCalled | ListingsRead | ReadLimit]:
         """Stream pseudonym-restored text, with tools only when explicitly provided."""
         reply = guard_reply(prompt, self._settings, locale)
@@ -342,7 +353,14 @@ class AiGateway:
             ).encode()
         )
         async with self._prepare(
-            user_id, _Text(prompt, instructions, history, schema_bytes)
+            user_id,
+            _Text(
+                prompt,
+                instructions,
+                history,
+                schema_bytes,
+                context=None if reference_mode else context,
+            ),
         ) as prepared:
             deadline = asyncio.get_running_loop().time() + self._settings.ai_timeout
             stream = self._stream_tools(

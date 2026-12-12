@@ -100,6 +100,7 @@ class _ExportHistory implements AssistantApi {
     CancelToken cancel, {
     List<String> photoIds = const [],
     String? conversationId,
+    AssistantContextRef? context,
   }) => throw UnimplementedError();
 }
 

@@ -6,6 +6,10 @@ import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import 'models/assistant_action_card.dart' as models show AssistantActionCard;
+import 'models/assistant_context_kind.dart' as models show AssistantContextKind;
+import 'models/assistant_context_preview.dart'
+    as models
+    show AssistantContextPreview;
 import 'models/assistant_conversation_output.dart'
     as models
     show AssistantConversationOutput;
@@ -371,6 +375,57 @@ class AssistantClient {
       cancelToken: cancelToken,
     );
     return models.CampusDay.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Preview Assistant Context
+  ///
+  /// Preview a visible card for the selected ordinary assistant dialogue.
+  Future<models.AssistantContextPreview> previewAssistantContext({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AssistantContextKind kind,
+    required String targetId,
+    String? conversationId,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((kind.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(targetId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/context/" +
+          Uri.encodeComponent((kind.toJson()).toString()) +
+          "/" +
+          Uri.encodeComponent(targetId),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (conversationId != null) "conversation_id": conversationId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AssistantContextPreview.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// List Assistant Messages
