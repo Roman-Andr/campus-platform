@@ -3513,6 +3513,62 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantGalleryBefore": "Before",
+  "@assistantGalleryBefore": {
+    "description": "Assistant listing gallery: Before"
+  },
+  "assistantGalleryAfter": "After",
+  "@assistantGalleryAfter": {
+    "description": "Assistant listing gallery: After"
+  },
+  "assistantGalleryUnavailable": "Photos unavailable or changed. Ask for a new gallery preview.",
+  "@assistantGalleryUnavailable": {
+    "description": "Assistant listing gallery: Photos unavailable or changed. Ask for a new gallery preview."
+  },
+  "assistantGalleryChoose": "Choose photos",
+  "@assistantGalleryChoose": {
+    "description": "Assistant listing gallery: Choose photos"
+  },
+  "assistantGalleryApply": "Apply gallery changes",
+  "@assistantGalleryApply": {
+    "description": "Assistant listing gallery: Apply gallery changes"
+  },
+  "assistantGalleryEmpty": "No attached photos",
+  "@assistantGalleryEmpty": {
+    "description": "Assistant listing gallery: No attached photos"
+  },
+  "assistantGalleryCover": "Cover",
+  "@assistantGalleryCover": {
+    "description": "Assistant listing gallery: Cover"
+  },
+  "assistantGallerySelectionHelp": "Choose a cover, reorder, or detach photos. Nothing changes until you confirm.",
+  "@assistantGallerySelectionHelp": {
+    "description": "Assistant listing gallery: Choose a cover, reorder, or detach photos. Nothing changes until you confirm."
+  },
+  "assistantGallerySetCover": "Set as cover",
+  "@assistantGallerySetCover": {
+    "description": "Assistant listing gallery: Set as cover"
+  },
+  "assistantGalleryMoveUp": "Move up",
+  "@assistantGalleryMoveUp": {
+    "description": "Assistant listing gallery: Move up"
+  },
+  "assistantGalleryMoveDown": "Move down",
+  "@assistantGalleryMoveDown": {
+    "description": "Assistant listing gallery: Move down"
+  },
+  "assistantGalleryDetach": "Detach from listing",
+  "@assistantGalleryDetach": {
+    "description": "Assistant listing gallery: Detach from listing"
+  },
+  "assistantGalleryReset": "Reset choices",
+  "@assistantGalleryReset": {
+    "description": "Assistant listing gallery: Reset choices"
+  },
+  "assistantGalleryReview": "Review gallery changes",
+  "@assistantGalleryReview": {
+    "description": "Assistant listing gallery: Review gallery changes"
+  },
   "assistantShareReview": "Review the shared text before adding it to the draft.",
   "@assistantShareReview": {
     "description": "Android text share draft review"

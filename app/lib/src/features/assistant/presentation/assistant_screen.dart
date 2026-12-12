@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
+import '../../../core/api/interceptors.dart' show idempotencyKeyHeader;
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
 import '../../../core/auth/auth_session.dart';
@@ -63,6 +64,7 @@ class AssistantScreen extends ConsumerStatefulWidget {
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _composer = TextEditingController();
   Object? _acceptedShareOwner;
+  Object? _historyOwner;
   ProviderSubscription<AsyncValue<AuthenticationStatus>>? _shareSession;
   var _cancel = CancelToken();
   final _speech = AssistantSpeechController();
@@ -166,6 +168,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _load({String? cursor, AssistantHistoryOrigin? anchor}) async {
     if (_busy) return;
     final session = _cancel;
+    final owner = ref.read(authStorageProvider).current?.sessionIdentity;
     _start();
     try {
       final page = anchor != null
@@ -183,8 +186,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   cursor: cursor,
                   conversationId: widget.conversationId,
                 );
-      if (!mounted || session.isCancelled) return;
+      if (!mounted ||
+          session.isCancelled ||
+          !identical(
+            owner,
+            ref.read(authStorageProvider).current?.sessionIdentity,
+          )) {
+        return;
+      }
+      if (owner != null) _watchContentSession();
       setState(() {
+        _historyOwner = owner;
         if (cursor == null) {
           _anchor = anchor;
           _exchanges.clear();
@@ -663,23 +675,54 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<bool> _resolve(
     AssistantActionCard card,
-    AssistantDecision decision,
-  ) async {
-    if (_busy || !ref.read(networkStatusProvider)) return false;
-    final session = _cancel;
+    AssistantDecision decision, {
+    List<String>? galleryOrder,
+    CancelToken? gallerySession,
+    Object? galleryOwner,
+    String? galleryConversation,
+  }) async {
+    final session = gallerySession ?? _cancel;
+    bool active() =>
+        mounted &&
+        !session.isCancelled &&
+        (gallerySession == null ||
+            (galleryConversation ==
+                    (_activeConversation ?? widget.conversationId) &&
+                identical(
+                  galleryOwner,
+                  ref.read(authStorageProvider).current?.sessionIdentity,
+                )));
+    if (!active() || _busy || !ref.read(networkStatusProvider)) return false;
+    final l10n = context.l10n;
     _start();
-    final key = '${card.id}/${decision.name}';
+    final key = galleryOrder == null
+        ? '${card.id}/${decision.name}'
+        : '${card.id}/gallery/${galleryOrder.join(",")}';
     try {
-      final result = await ref
-          .read(assistantApiProvider)
-          .resolve(
-            card,
-            decision,
-            _actionKeys.of(key),
-            session,
-            conversationId: _activeConversation ?? widget.conversationId,
-          );
-      if (!mounted || session.isCancelled) return false;
+      final conversationId = _activeConversation ?? widget.conversationId;
+      final result = galleryOrder == null
+          ? await ref
+                .read(assistantApiProvider)
+                .resolve(
+                  card,
+                  decision,
+                  _actionKeys.of(key),
+                  session,
+                  conversationId: conversationId,
+                )
+          : await ref
+                .read(campusApiProvider)
+                .assistant
+                .selectAssistantGalleryOrder(
+                  actionId: card.id,
+                  conversationId: conversationId,
+                  body: GallerySelection(fileIds: galleryOrder),
+                  options: Options(
+                    headers: {idempotencyKeyHeader: _actionKeys.of(key)},
+                  ),
+                  cancelToken: session,
+                );
+      if (!active()) return false;
       _actionKeys.done(key);
       setState(() {
         _actionErrors.remove(card.id);
@@ -691,6 +734,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           case 'cancel_resource_booking':
             ref.invalidate(myResourceBookingsProvider);
             ref.invalidate(resourceSlotsProvider);
+          case 'edit_own_listing_gallery':
+            refreshListings(ref);
           case 'draft_message':
             break;
           case 'publish_giveaway':
@@ -702,22 +747,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       return true;
     } on Object catch (error) {
-      if (!mounted || session.isCancelled) return false;
+      if (!active()) return false;
       final failure = ApiFailure.from(error);
       final message = failure is ProblemFailure
           ? failure.problem.detail ?? failure.problem.title
-          : _failureMessage(context.l10n, error);
+          : _failureMessage(l10n, error);
       setState(() => _actionErrors[card.id] = message);
       if (failure is ProblemFailure) {
         setState(() => _busy = false);
         await _load();
-        if (mounted && !session.isCancelled) {
+        if (active()) {
           setState(() => _actionErrors[card.id] = message);
         }
       }
       return false;
     } finally {
-      if (mounted && !session.isCancelled) setState(() => _busy = false);
+      if (active()) setState(() => _busy = false);
     }
   }
 
@@ -914,9 +959,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final inbox = ref.read(assistantSharedDraftProvider.notifier);
     if (!inbox.dismiss(shared, owner) || !add) return;
     _acceptedShareOwner = owner;
-    _shareSession ??= ref.listenManual(authStatusProvider, (_, next) {
-      _clearForeignShare(next.asData?.value);
-    });
+    _watchContentSession();
     if (image != null) {
       final name = context.l10n.assistantSharePhotoName;
       setState(() {
@@ -946,10 +989,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       owner == null ||
       identical(owner, _shareOwner(ref.read(authStatusProvider).asData?.value));
 
+  void _watchContentSession() {
+    _shareSession ??= ref.listenManual(authStatusProvider, (_, next) {
+      _clearForeignShare(next.asData?.value);
+    });
+  }
+
   bool _clearForeignShare(AuthenticationStatus? status) {
-    final owner = _acceptedShareOwner;
+    final owner = _acceptedShareOwner ?? _historyOwner;
     if (owner == null || identical(owner, _shareOwner(status))) return false;
     _acceptedShareOwner = null;
+    _historyOwner = null;
     _uploadCancel?.cancel();
     _uploadCancel = null;
     if (_generation case final generation?) generation.close().ignore();
@@ -1160,6 +1210,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final shareOwner = shared == null
         ? null
         : _shareOwner(ref.watch(authStatusProvider).asData?.value);
+    final renderedSession = _cancel;
+    final historyOwner = _historyOwner;
+    final galleryConversation = _activeConversation ?? widget.conversationId;
     final sharedPhoto = shared?.image;
     final sharedPreviewAllowed =
         shared != null &&
@@ -1387,6 +1440,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               key: ValueKey(card.id),
                               card: _resolvedActions[card.id] ?? card,
                               error: _actionErrors[card.id],
+                              gallerySession: renderedSession,
                               onConfirm: _busy || !online
                                   ? null
                                   : () => _resolve(
@@ -1394,12 +1448,34 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card.operation == 'draft_message'
                                           ? AssistantDecision.sendDraft
                                           : AssistantDecision.confirm,
+                                      gallerySession:
+                                          card.parameters.gallery == null
+                                          ? null
+                                          : renderedSession,
+                                      galleryOwner: historyOwner,
+                                      galleryConversation: galleryConversation,
                                     ),
                               onReject: _busy || !online
                                   ? null
                                   : () => _resolve(
                                       card,
                                       AssistantDecision.reject,
+                                      gallerySession:
+                                          card.parameters.gallery == null
+                                          ? null
+                                          : renderedSession,
+                                      galleryOwner: historyOwner,
+                                      galleryConversation: galleryConversation,
+                                    ),
+                              onSelectGallery: _busy || !online
+                                  ? null
+                                  : (order) => _resolve(
+                                      card,
+                                      AssistantDecision.confirm,
+                                      galleryOrder: order,
+                                      gallerySession: renderedSession,
+                                      galleryOwner: historyOwner,
+                                      galleryConversation: galleryConversation,
                                     ),
                               onEdit: canCompose
                                   ? () => _editAction(card)
