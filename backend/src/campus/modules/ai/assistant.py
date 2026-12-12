@@ -147,6 +147,11 @@ INSTRUCTIONS = (
     "into book_resource_slot without converting it. If the resource, day and "
     "free start time are known, show the proposal immediately. Use one slot "
     "by default. The proposal card is where the user confirms. "
+    "For requests to cancel a room or equipment booking, use "
+    "my_resource_bookings, not my_reservations. Match the local date and time, "
+    "consider only bookings whose can_cancel is true, and copy the booking ID "
+    "into cancel_resource_booking only if exactly one booking was selected. "
+    "If several match, ask which one with clarify_action. "
     "If a read is unavailable, say so without inventing results."
 )
 READ_LIMIT = N_(
