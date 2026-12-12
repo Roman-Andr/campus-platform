@@ -584,6 +584,12 @@ msgstr "Достигнут лимит поиска в Кампусе. Уточн
 msgid "I can't change your privacy."
 msgstr "Я не могу изменить приватность."
 
+msgid "I couldn't verify an answer in the current official Campus reference."
+msgstr "Не удалось подтвердить ответ по актуальному официальному справочнику «Кампуса»."
+
+msgid "Official reference excerpt {number}"
+msgstr "Выдержка из официального справочника {number}"
+
 msgid "Open your profile privacy settings to manage visibility."
 msgstr "Откройте настройки приватности в профиле."
 
@@ -640,8 +646,14 @@ msgstr "Откройте экран «Активность», чтобы пос�
 msgid "I can't submit complaints."
 msgstr "Я не могу отправить жалобу."
 
+msgid "Search the official Campus reference"
+msgstr "Поиск в официальном справочнике «Кампуса»"
+
 msgid "The document is too large."
 msgstr "Документ превышает допустимый размер."
+
+msgid "The official Campus sources disagree. Check the excerpts before relying on them."
+msgstr "Официальные источники «Кампуса» расходятся. Сверьтесь с выдержками перед тем, как пользоваться ответом."
 
 msgid "The upload is missing, expired or has changed."
 msgstr "Загрузка отсутствует, устарела или была изменена."

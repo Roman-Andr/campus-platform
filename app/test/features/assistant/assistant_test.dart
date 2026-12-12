@@ -173,6 +173,40 @@ void main() {
     expect(find.text('Confirm'), findsNothing);
   });
 
+  testWidgets('official reference starts an editable unsent RU draft', (
+    tester,
+  ) async {
+    final api = _AssistantFixture();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [assistantApiProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('ru'),
+          home: AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final starter = find.widgetWithText(ActionChip, 'Спросить справочник');
+    final field = find.byType(TextField);
+    final composer = tester.widget<TextField>(field).controller!;
+    await tester.enterText(field, 'Мой черновик');
+    await tester.pump();
+    expect(tester.widget<ActionChip>(starter).onPressed, isNull);
+    await tester.enterText(field, '');
+    await tester.pump();
+    await tester.tap(starter);
+    await tester.pump();
+    expect(composer.text, 'Справка: ');
+    expect(api.prompts, isEmpty);
+  });
+
   testWidgets('renders the first delta while the stream is still open', (
     tester,
   ) async {
