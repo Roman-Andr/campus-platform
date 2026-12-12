@@ -10,6 +10,7 @@ from uuid import UUID, uuid5
 
 from sqlalchemy import (
     ColumnElement,
+    Select,
     SQLColumnExpression,
     and_,
     func,
@@ -852,14 +853,31 @@ def offer_key(entry_id: UUID) -> str:
     return f"waitlist-offer:{entry_id}"
 
 
+_ACTIVE_QUEUE = (WaitlistStatus.WAITING, WaitlistStatus.OFFERED)
+_QUEUE_ORDER = (WaitlistEntry.created_at, WaitlistEntry.id)
+
+
+def _queue_entries(
+    listing_id: UUID, *statuses: WaitlistStatus
+) -> Select[WaitlistEntry]:
+    status = (
+        WaitlistEntry.status == statuses[0]
+        if len(statuses) == 1
+        else WaitlistEntry.status.in_(statuses)
+    )
+    return select(WaitlistEntry).where(WaitlistEntry.listing_id == listing_id, status)
+
+
+def _waiting_fifo(listing_id: UUID) -> Select[WaitlistEntry]:
+    return _queue_entries(listing_id, WaitlistStatus.WAITING).order_by(*_QUEUE_ORDER)
+
+
 async def active_waitlist(
     session: AsyncSession, listing_id: UUID, participant_id: UUID
 ) -> WaitlistEntry | None:
     return await session.scalar(
-        select(WaitlistEntry).where(
-            WaitlistEntry.listing_id == listing_id,
-            WaitlistEntry.participant_id == participant_id,
-            WaitlistEntry.status.in_((WaitlistStatus.WAITING, WaitlistStatus.OFFERED)),
+        _queue_entries(listing_id, *_ACTIVE_QUEUE).where(
+            WaitlistEntry.participant_id == participant_id
         )
     )
 
@@ -891,12 +909,7 @@ async def require_current_offer(
 
 
 async def active_offer(session: AsyncSession, listing_id: UUID) -> WaitlistEntry | None:
-    return await session.scalar(
-        select(WaitlistEntry).where(
-            WaitlistEntry.listing_id == listing_id,
-            WaitlistEntry.status == WaitlistStatus.OFFERED,
-        )
-    )
+    return await session.scalar(_queue_entries(listing_id, WaitlistStatus.OFFERED))
 
 
 async def has_free_slot(session: AsyncSession, listing: Listing) -> bool:
@@ -928,21 +941,19 @@ async def has_free_slot(session: AsyncSession, listing: Listing) -> bool:
 
 async def waitlist_position(session: AsyncSession, entry: WaitlistEntry) -> int | None:
     """One-based position among the waiting and offered entries."""
-    if entry.status not in (WaitlistStatus.WAITING, WaitlistStatus.OFFERED):
+    if entry.status not in _ACTIVE_QUEUE:
         return None
-    ids = list(
-        await session.scalars(
-            select(WaitlistEntry.id)
-            .where(
-                WaitlistEntry.listing_id == entry.listing_id,
-                WaitlistEntry.status.in_(
-                    (WaitlistStatus.WAITING, WaitlistStatus.OFFERED)
-                ),
-            )
-            .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
+    ranked = (
+        _queue_entries(entry.listing_id, *_ACTIVE_QUEUE)
+        .with_only_columns(
+            WaitlistEntry.id,
+            func.row_number().over(order_by=_QUEUE_ORDER).label("position"),
         )
+        .subquery()
     )
-    return ids.index(entry.id) + 1 if entry.id in ids else None
+    return await session.scalar(
+        select(ranked.c.position).where(ranked.c.id == entry.id)
+    )
 
 
 def record_waitlist(  # noqa: PLR0913, PLR0917 - event fields
@@ -1011,8 +1022,8 @@ async def join_waitlist(  # noqa: PLR0912 - capacity and purchase rules
     if participating is not None:
         raise ProblemError(WAITLIST_PARTICIPATING)
     if listing.kind in SIGNUP_KINDS:
-        free = (listing.remaining_places or 0) > len(
-            await event_offers(session, listing)
+        free = (listing.remaining_places or 0) > await _event_offers_count(
+            session, listing
         )
     elif listing.kind == "purchase":
         # While collecting, a free volume is taken directly; after fixation
@@ -1054,14 +1065,8 @@ async def clear_waitlist(session: AsyncSession, listing: Listing, reason: str) -
     """Remove the remaining queue and tell every member about the closure."""
     entries = list(
         await session.scalars(
-            select(WaitlistEntry)
-            .where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status.in_(
-                    (WaitlistStatus.WAITING, WaitlistStatus.OFFERED)
-                ),
-            )
-            .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
+            _queue_entries(listing.id, *_ACTIVE_QUEUE)
+            .order_by(*_QUEUE_ORDER)
             .with_for_update()
         )
     )
@@ -1088,16 +1093,7 @@ async def clear_waitlist(session: AsyncSession, listing: Listing, reason: str) -
 
 async def open_to_all(session: AsyncSession, listing: Listing) -> None:
     """Announce once that, close to the start, places are open to everyone."""
-    entries = list(
-        await session.scalars(
-            select(WaitlistEntry).where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status.in_(
-                    (WaitlistStatus.WAITING, WaitlistStatus.OFFERED)
-                ),
-            )
-        )
-    )
+    entries = list(await session.scalars(_queue_entries(listing.id, *_ACTIVE_QUEUE)))
     if not entries:
         return
     announced = await session.scalar(
@@ -1149,6 +1145,48 @@ async def open_to_all(session: AsyncSession, listing: Listing) -> None:
     )
 
 
+async def _announce_offer(  # noqa: PLR0913, PLR0917 - offer state and timing
+    session: AsyncSession,
+    listing: Listing,
+    entry: WaitlistEntry,
+    previous: str,
+    expires_at: datetime,
+    offer_timeout: timedelta,
+    open_all_before: timedelta,
+    *,
+    units: int | None = None,
+    schedule: bool = True,
+) -> None:
+    listing.version += 1
+    record_waitlist(session, listing, None, "offered", entry, previous)
+    payload = {
+        "listing_id": str(listing.id),
+        "entry_id": str(entry.id),
+        "offer_revision": offer_revision(entry),
+        "offer_expires_at": expires_at.isoformat(),
+    }
+    notify(
+        session,
+        {entry.participant_id},
+        "listing.offer",
+        payload if units is None else {**payload, "units": units},
+        message=LISTING_OFFER,
+    )
+    if not schedule:
+        return
+    await schedule_deadline(
+        session,
+        "listing.offer",
+        expires_at,
+        {
+            "entry_id": str(entry.id),
+            "offer_timeout": int(offer_timeout.total_seconds()),
+            "open_all_before": int(open_all_before.total_seconds()),
+        },
+        key=offer_key(entry.id),
+    )
+
+
 async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     session: AsyncSession,
     listing: Listing,
@@ -1180,16 +1218,7 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     if starts_at is not None and starts_at - now <= open_all_before:
         await open_to_all(session, listing)
         return None
-    entry = await session.scalar(
-        select(WaitlistEntry)
-        .where(
-            WaitlistEntry.listing_id == listing.id,
-            WaitlistEntry.status == WaitlistStatus.WAITING,
-        )
-        .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
-        .limit(1)
-        .with_for_update()
-    )
+    entry = await session.scalar(_waiting_fifo(listing.id).limit(1).with_for_update())
     if entry is None:
         return None
     expires_at = now + offer_timeout
@@ -1201,32 +1230,17 @@ async def offer_next(  # noqa: PLR0911 - early exits of the offer rule
     entry.status = WaitlistStatus.OFFERED
     entry.offered_at = now
     entry.offer_expires_at = expires_at
-    listing.version += 1
-    record_waitlist(session, listing, None, "offered", entry, previous)
-    notify(
+    await _announce_offer(
         session,
-        {entry.participant_id},
-        "listing.offer",
-        {
-            "listing_id": str(listing.id),
-            "entry_id": str(entry.id),
-            "offer_revision": offer_revision(entry),
-            "offer_expires_at": expires_at.isoformat(),
-        },
-        message=LISTING_OFFER,
+        listing,
+        entry,
+        previous,
+        expires_at,
+        offer_timeout,
+        open_all_before,
+        # The listing expiry owns the timeout if it coincides with the food deadline.
+        schedule=expires_at != listing.food_deadline,
     )
-    if expires_at != listing.food_deadline:
-        await schedule_deadline(
-            session,
-            "listing.offer",
-            expires_at,
-            {
-                "entry_id": str(entry.id),
-                "offer_timeout": int(offer_timeout.total_seconds()),
-                "open_all_before": int(open_all_before.total_seconds()),
-            },
-            key=offer_key(entry.id),
-        )
     return entry
 
 
@@ -1931,14 +1945,7 @@ async def update_purchase_conditions(  # noqa: PLR0913 - edited fields
     recipients = await purchase_participants(session, listing)
     recipients |= {
         entry.participant_id
-        for entry in await session.scalars(
-            select(WaitlistEntry).where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status.in_(
-                    (WaitlistStatus.WAITING, WaitlistStatus.OFFERED)
-                ),
-            )
-        )
+        for entry in await session.scalars(_queue_entries(listing.id, *_ACTIVE_QUEUE))
     }
     notify(
         session,
@@ -1975,12 +1982,7 @@ async def expire_purchase_offers(session: AsyncSession, listing: Listing) -> Non
     """
     entries = list(
         await session.scalars(
-            select(WaitlistEntry)
-            .where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status == WaitlistStatus.OFFERED,
-            )
-            .with_for_update()
+            _queue_entries(listing.id, WaitlistStatus.OFFERED).with_for_update()
         )
     )
     for entry in entries:
@@ -2278,17 +2280,7 @@ async def offer_purchase_units(
     free = await purchase_available_units(session, listing)
     if free <= 0:
         return
-    entries = list(
-        await session.scalars(
-            select(WaitlistEntry)
-            .where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status == WaitlistStatus.WAITING,
-            )
-            .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
-            .with_for_update()
-        )
-    )
+    entries = list(await session.scalars(_waiting_fifo(listing.id).with_for_update()))
     now = clock.now()
     for entry in entries:
         if free <= 0:
@@ -2301,31 +2293,15 @@ async def offer_purchase_units(
         entry.offer_units = offered
         entry.offered_at = now
         entry.offer_expires_at = now + offer_timeout
-        listing.version += 1
-        record_waitlist(session, listing, None, "offered", entry, previous)
-        notify(
+        await _announce_offer(
             session,
-            {entry.participant_id},
-            "listing.offer",
-            {
-                "listing_id": str(listing.id),
-                "entry_id": str(entry.id),
-                "offer_revision": offer_revision(entry),
-                "units": offered,
-                "offer_expires_at": entry.offer_expires_at.isoformat(),
-            },
-            message=LISTING_OFFER,
-        )
-        await schedule_deadline(
-            session,
-            "listing.offer",
+            listing,
+            entry,
+            previous,
             entry.offer_expires_at,
-            {
-                "entry_id": str(entry.id),
-                "offer_timeout": int(offer_timeout.total_seconds()),
-                "open_all_before": int(open_all_before.total_seconds()),
-            },
-            key=offer_key(entry.id),
+            offer_timeout,
+            open_all_before,
+            units=offered,
         )
         free -= offered
 
@@ -3956,12 +3932,18 @@ def validate_event(
 
 async def event_offers(session: AsyncSession, listing: Listing) -> list[WaitlistEntry]:
     return list(
-        await session.scalars(
-            select(WaitlistEntry).where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status == WaitlistStatus.OFFERED,
+        await session.scalars(_queue_entries(listing.id, WaitlistStatus.OFFERED))
+    )
+
+
+async def _event_offers_count(session: AsyncSession, listing: Listing) -> int:
+    return (
+        await session.scalar(
+            _queue_entries(listing.id, WaitlistStatus.OFFERED).with_only_columns(
+                func.count()
             )
         )
+        or 0
     )
 
 
@@ -3990,22 +3972,12 @@ async def offer_event_places(
         if listing.remaining_places:
             await open_to_all(session, listing)
         return
-    available = (listing.remaining_places or 0) - len(
-        await event_offers(session, listing)
+    available = (listing.remaining_places or 0) - await _event_offers_count(
+        session, listing
     )
     if available <= 0:
         return
-    entries = list(
-        await session.scalars(
-            select(WaitlistEntry)
-            .where(
-                WaitlistEntry.listing_id == listing.id,
-                WaitlistEntry.status == WaitlistStatus.WAITING,
-            )
-            .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
-            .limit(available)
-        )
-    )
+    entries = list(await session.scalars(_waiting_fifo(listing.id).limit(available)))
     for entry in entries:
         entry.status = WaitlistStatus.OFFERED
         entry.offer_slot = None
@@ -4018,30 +3990,14 @@ async def offer_event_places(
         entry.offer_expires_at = min(
             now + offer_timeout, listing.event_starts_at - open_all_before
         )
-        listing.version += 1
-        record_waitlist(session, listing, None, "offered", entry, "waiting")
-        notify(
+        await _announce_offer(
             session,
-            {entry.participant_id},
-            "listing.offer",
-            {
-                "listing_id": str(listing.id),
-                "entry_id": str(entry.id),
-                "offer_revision": offer_revision(entry),
-                "offer_expires_at": entry.offer_expires_at.isoformat(),
-            },
-            message=LISTING_OFFER,
-        )
-        await schedule_deadline(
-            session,
-            "listing.offer",
+            listing,
+            entry,
+            "waiting",
             entry.offer_expires_at,
-            {
-                "entry_id": str(entry.id),
-                "offer_timeout": int(offer_timeout.total_seconds()),
-                "open_all_before": int(open_all_before.total_seconds()),
-            },
-            key=offer_key(entry.id),
+            offer_timeout,
+            open_all_before,
         )
 
 
