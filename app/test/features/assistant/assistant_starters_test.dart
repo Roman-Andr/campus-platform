@@ -39,7 +39,12 @@ class _StarterApi implements AssistantApi {
   }
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) {
     prompts.add(text);
     return Stream.value(
       AssistantDone(

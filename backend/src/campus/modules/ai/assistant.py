@@ -9,7 +9,7 @@ from uuid import UUID
 
 import structlog
 from anyio import CancelScope
-from fastapi import APIRouter, Header, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from fastapi.sse import format_sse_event
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Select, delete, func, select, update
@@ -21,6 +21,7 @@ from campus.core import clock
 from campus.core.anonymization import AccountAnonymized, on_account_anonymized
 from campus.core.config import Locale, Settings
 from campus.core.i18n import N_, translate
+from campus.core.storage import Storage
 from campus.core.tasks import register_cleanup
 from campus.core.web import (
     ApiRoute,
@@ -61,6 +62,16 @@ from campus.modules.ai.actions import (
     expire_action,
     owned_action,
 )
+from campus.modules.ai.attachments import (
+    AssistantPhotoOutput,
+    AssistantPhotoUpload,
+    forget_photos,
+    owned_photos,
+    ready_photos,
+    request_upload,
+    retain_photos,
+)
+from campus.modules.ai.day import CampusDay, campus_day
 from campus.modules.ai.gateway import (
     AiGateway,
     ListingsRead,
@@ -72,7 +83,7 @@ from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.policy import policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
-from campus.modules.identity import ai_provider_allowed
+from campus.modules.identity import ProfiledUser, ai_provider_allowed
 
 log = structlog.get_logger()
 MESSAGES = "/me/assistant/messages"
@@ -127,6 +138,13 @@ INSTRUCTIONS = (
     "rides. Only add optional "
     "filters such as area when the user asks for that restriction. "
     "'In Campus' or 'в кампусе' means the platform, so leave area unset. "
+    "Use my_campus_day to answer what the user is doing today, tomorrow or on "
+    "a requested date in Campus. Interpret times in the result timezone, keep "
+    "chronological order, and distinguish confirmed bookings, hosted events "
+    "and return deadlines. An empty list means no scheduled Campus items; if "
+    "truncated, say only the first entries are shown. Do not add public events "
+    "the user has not joined, suggest an external calendar, invent URLs, or "
+    "call mutation tools for this request. "
     "Use my_reservations for the user's bookings, sign-ups and applications. "
     "Use list_skill_matches for reciprocal profile skills. Dismissing a skill "
     "suggestion is available only in the app. "
@@ -156,7 +174,8 @@ ASSISTANT_CLEARED = ProblemType(
 
 
 class AssistantInput(BaseModel):
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True)]
+    photo_ids: list[UUID] = Field(default_factory=list)
 
 
 class AssistantExchange(BaseModel):
@@ -167,6 +186,7 @@ class AssistantExchange(BaseModel):
     tokens: int
     listing_ids: list[UUID]
     read_calls: list[str]
+    photo_ids: list[UUID] = Field(default_factory=list)
     actions: list[AssistantActionCard] = Field(default_factory=list)
     action_notices: list[ActionNotice] = Field(default_factory=list)
 
@@ -174,6 +194,7 @@ class AssistantExchange(BaseModel):
 class AssistantHistory(Page[AssistantExchange]):
     provider_consent_required: bool
     message_max_chars: int
+    photo_limit: int = 0
 
 
 class AssistantEvent(BaseModel):
@@ -227,6 +248,31 @@ router = api_router(tags=["Assistant"])
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 
 
+@router.get("/me/assistant/day", response_model_exclude_none=True)
+async def my_campus_day(
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    day: Annotated[
+        str,
+        Query(description="today, tomorrow, yesterday, or YYYY-MM-DD in campus time."),
+    ] = "today",
+) -> CampusDay:
+    """Read your dated Campus commitments, never another member's or a waitlist."""
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        return await campus_day(
+            session,
+            principal.user_id,
+            day,
+            request_locale(request),
+            request.app.state.settings.notification_default_timezone,
+        )
+    except ValueError:
+        raise ProblemError(VALIDATION_FAILED) from None
+
+
 def _read_label(name: str, locale: Locale) -> str:
     return translate(READ_LABELS.get(name, name), locale)
 
@@ -264,6 +310,7 @@ def _exchange(
         answer=turn.answer,
         tokens=turn.tokens,
         listing_ids=turn.listing_ids,
+        photo_ids=turn.photo_ids,
         read_calls=turn.read_calls,
         actions=actions,
         action_notices=[
@@ -312,12 +359,14 @@ async def list_assistant_messages(
         and (await policy_row(session)).enabled
         and not await ai_provider_allowed(session, principal.user_id),
         message_max_chars=settings.assistant_message_chars,
+        photo_limit=settings.assistant_photo_limit,
     )
 
 
 @router.delete(MESSAGES, status_code=204)
 async def clear_assistant_messages(session: DbSession, principal: CurrentUser) -> None:
     await _clear(session, principal.user_id)
+    await forget_photos(session, principal.user_id)
 
 
 @on_account_anonymized
@@ -326,11 +375,64 @@ async def erase_assistant_history(
     event: AccountAnonymized,
 ) -> None:
     await _clear(session, event.user_id)
+    await forget_photos(session, event.user_id, settings=event.settings)
 
 
 async def _clear(session: AsyncSession, user_id: UUID) -> None:
     await _lock(session, user_id)
     await session.execute(delete(AssistantTurn).where(AssistantTurn.user_id == user_id))
+
+
+@router.post(
+    "/me/assistant/photo-uploads",
+    status_code=201,
+    responses={429: {"model": Problem}},
+)
+async def request_assistant_photo_upload(
+    request: Request, response: Response, session: DbSession, principal: ProfiledUser
+) -> AssistantPhotoUpload:
+    """Issue a private, size-limited form for an assistant photo."""
+    response.headers["Cache-Control"] = "private, no-store"
+    from campus.modules.files import require_author  # noqa: PLC0415
+
+    await require_author(session, principal)
+    await _lock(session, principal.user_id)
+    return await request_upload(session, request.app.state.settings, principal.user_id)
+
+
+@router.get("/me/assistant/photos/{photo_id}")
+async def get_assistant_photo(
+    photo_id: UUID,
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+) -> AssistantPhotoOutput:
+    """Sign a short-lived image URL only for an owned, retained exchange."""
+    from campus.modules.files import File  # noqa: PLC0415
+
+    response.headers["Cache-Control"] = "private, no-store"
+    settings: Settings = request.app.state.settings
+    now = clock.now()
+    attached = _completed(principal.user_id, settings).where(
+        AssistantTurn.photo_ids.contains([photo_id])
+    )
+    file = await session.scalar(
+        owned_photos(principal.user_id).where(
+            File.id == photo_id,
+            File.status == "ready",
+            File.expires_at > now,
+            attached.exists(),
+        )
+    )
+    if file is None:
+        raise ProblemError(NOT_FOUND)
+    storage = Storage(settings)
+    return AssistantPhotoOutput(
+        url=storage.url(file.key + "/photo"),
+        preview_url=storage.url(file.key + "/preview"),
+        expires_at=now + settings.photo_read_ttl,
+    )
 
 
 @stream_router.post(
@@ -357,7 +459,13 @@ async def send_assistant_message(
     A terminal error carries RFC 9457 Problem Details in problem.
     """
     settings: Settings = request.app.state.settings
-    if len(body.text) > settings.assistant_message_chars or "\x00" in body.text:
+    if (
+        (not body.text and not body.photo_ids)
+        or len(body.text) > settings.assistant_message_chars
+        or "\x00" in body.text
+        or len(body.photo_ids) > settings.assistant_photo_limit
+        or len(set(body.photo_ids)) != len(body.photo_ids)
+    ):
         raise ProblemError(VALIDATION_FAILED)
 
     user_id = principal.user_id
@@ -384,7 +492,7 @@ async def send_assistant_message(
         if existing.created_at > now - min(
             settings.idempotency_key_ttl, settings.assistant_history_retention
         ):
-            if existing.prompt != body.text:
+            if existing.prompt != body.text or existing.photo_ids != body.photo_ids:
                 raise ProblemError(IDEMPOTENCY_KEY_REUSED)
             if existing.answer is None:
                 raise ProblemError(ASSISTANT_BUSY)
@@ -407,12 +515,30 @@ async def send_assistant_message(
     if pending is not None:
         raise ProblemError(ASSISTANT_BUSY)
 
+    photos = await ready_photos(session, user_id, body.photo_ids)
+    turn = AssistantTurn(
+        user_id=user_id,
+        request_key=key,
+        prompt=body.text,
+        photo_ids=body.photo_ids,
+    )
+    session.add(turn)
+    if not body.text:
+        # A photo alone is a private saved message, not a prompt.
+        turn.answer = ""
+        turn.tokens = 0
+        await session.flush()
+        await retain_photos(
+            session, photos, turn.created_at + settings.assistant_history_retention
+        )
+        return AssistantStream(_replay(_exchange(turn, [])))
+
     rows = await session.scalars(
-        _completed(user_id, settings).limit(settings.assistant_context_messages // 2)
+        _completed(user_id, settings)
+        .where(AssistantTurn.prompt != "")
+        .limit(settings.assistant_context_messages // 2)
     )
     history = tuple((row.prompt, row.answer) for row in rows if row.answer is not None)
-    turn = AssistantTurn(user_id=user_id, request_key=key, prompt=body.text)
-    session.add(turn)
     await session.flush()
     return AssistantStream(_answer(request, turn, settings, history, principal))
 
@@ -428,7 +554,8 @@ async def _replay(exchange: AssistantExchange) -> AsyncGenerator[bytes]:
         yield _frame(AssistantEvent(event="read_call", function=name))
     for listing_id in exchange.listing_ids:
         yield _frame(AssistantEvent(event="listing", listing_id=listing_id))
-    yield _frame(AssistantEvent(event="delta", text=exchange.answer))
+    if exchange.answer:
+        yield _frame(AssistantEvent(event="delta", text=exchange.answer))
     yield _frame(AssistantEvent(event="done", exchange=exchange))
 
 
@@ -445,6 +572,7 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
     read_calls: list[str] = []
     listing_ids: dict[UUID, None] = {}
     completed = False
+    has_resource_booking_link = False
     problem: ProblemError | None = None
     try:
         gateway = AiGateway(
@@ -489,7 +617,16 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
                         )
                     )
                 elif isinstance(chunk, ListingsRead):
-                    for listing_id in chunk.ids:
+                    if (
+                        chunk.targets.has_resource_bookings
+                        and not has_resource_booking_link
+                    ):
+                        has_resource_booking_link = True
+                        proposals.notice(
+                            translate(N_("My resource bookings"), locale),
+                            "/my/resource-bookings",
+                        )
+                    for listing_id in chunk.targets.listing_ids:
                         if listing_id not in listing_ids:
                             listing_ids[listing_id] = None
                             yield _frame(
@@ -553,6 +690,11 @@ async def _finish(
         )
         if turn is None:
             raise ProblemError(ASSISTANT_CLEARED)
+        settings: Settings = proposals.request.app.state.settings
+        photos = await ready_photos(session, turn.user_id, turn.photo_ids)
+        await retain_photos(
+            session, photos, turn.created_at + settings.assistant_history_retention
+        )
         for action in proposals.cards:
             action.turn_id = turn.id
         session.add_all(proposals.cards)
