@@ -1,10 +1,10 @@
 package io.github.romanandr.campus
 
 /** Single, transient incoming share. Never stores a user id, token or file. */
-internal class AssistantShareInbox {
-    private data class Entry(val text: String, val owner: String?)
+internal class AssistantShareInbox<T> {
+    private data class Entry<T>(val payload: T, val owner: String?)
 
-    private var pending: Entry? = null
+    private var pending: Entry<T>? = null
     private var session: String? = null
     private var beforeFirstRestore = true
 
@@ -20,18 +20,20 @@ internal class AssistantShareInbox {
         session = owner
     }
 
-    fun offer(text: String, coldStart: Boolean): Boolean {
+    fun offer(payload: T, coldStart: Boolean): Boolean {
         if (pending != null || session == null && !(coldStart && beforeFirstRestore)) return false
-        pending = Entry(text, session)
+        pending = Entry(payload, session)
         return true
     }
 
-    fun take(owner: String): String? {
+    fun take(owner: String): T? {
         val entry = pending ?: return null
         if (session != owner || entry.owner != owner) return null
         pending = null
-        return entry.text
+        return entry.payload
     }
+
+    fun owns(owner: String) = session == owner
 
     fun clear() {
         pending = null

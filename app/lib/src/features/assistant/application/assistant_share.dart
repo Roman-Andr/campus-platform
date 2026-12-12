@@ -1,15 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'assistant_share_image.dart';
+
 const _maxShareCodeUnits = 8000;
 
 /// Bound to the in-process authentication generation, never navigation state
 /// or a saved user draft. A token refresh preserves the generation; signing
 /// out and signing back in (even to the same account) starts a different one.
 class AssistantSharedDraft {
-  const AssistantSharedDraft(this.owner, this.text);
+  const AssistantSharedDraft(this.owner, this.text) : image = null;
+  const AssistantSharedDraft.photo(this.owner, this.image) : text = '';
 
   final Object owner;
   final String text;
+  final AssistantSharedImage? image;
 }
 
 final assistantSharedDraftProvider =
@@ -30,6 +34,13 @@ class AssistantSharedInbox extends Notifier<AssistantSharedDraft?> {
     discardOther(owner);
     if (state != null) return false;
     state = AssistantSharedDraft(owner, text);
+    return true;
+  }
+
+  bool offerPhoto(Object owner, AssistantSharedImage image) {
+    discardOther(owner);
+    if (state != null) return false;
+    state = AssistantSharedDraft.photo(owner, image);
     return true;
   }
 

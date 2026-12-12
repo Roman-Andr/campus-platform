@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.WindowManager
@@ -18,7 +19,15 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private val assistantShareInbox = AssistantShareInbox()
+    private sealed interface IncomingShare {
+        data class Text(val text: String) : IncomingShare
+        data class Image(val source: AssistantSharePhoto.Source) : IncomingShare
+    }
+
+    private val assistantShareInbox = AssistantShareInbox<IncomingShare>()
+    private var shareOwner: String? = null
+    private var shareForeground = false
+    private var shareRead: CancellationSignal? = null
     private var assistantShareChannel: MethodChannel? = null
     private var confirmationChannel: MethodChannel? = null
     private var assistantSpeech: AndroidAssistantSpeech? = null
@@ -33,7 +42,7 @@ class MainActivity : FlutterActivity() {
         val incoming = intent
         if (incoming != null && AssistantShareText.isShare(incoming)) {
             if (savedInstanceState == null) {
-                AssistantShareText.extract(incoming)?.let { assistantShareInbox.offer(it, coldStart = true) }
+                sharePayload(incoming)?.let { assistantShareInbox.offer(it, coldStart = true) }
             }
             setIntent(AssistantShareText.inertIntent(this))
         }
@@ -48,12 +57,21 @@ class MainActivity : FlutterActivity() {
             channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "activate" -> {
-                        assistantShareInbox.activate(call.arguments as? String)
+                        val owner = call.arguments as? String
+                        if (owner != shareOwner) shareRead?.cancel()
+                        shareOwner = owner
+                        assistantShareInbox.activate(owner)
                         result.success(null)
                     }
-                    "take" -> result.success(
-                        (call.arguments as? String)?.let(assistantShareInbox::take),
-                    )
+                    "invalidate" -> {
+                        if (call.arguments == shareOwner) {
+                            shareRead?.cancel()
+                            shareOwner = null
+                            assistantShareInbox.activate(null)
+                        }
+                        result.success(null)
+                    }
+                    "take" -> takeAssistantShare(call, result)
                     else -> result.notImplemented()
                 }
             }
@@ -118,6 +136,9 @@ class MainActivity : FlutterActivity() {
         permissionResult = null
         assistantShareChannel?.setMethodCallHandler(null)
         assistantShareChannel = null
+        shareForeground = false
+        shareOwner = null
+        shareRead?.cancel()
         assistantShareInbox.clear()
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -126,11 +147,15 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         assistantSpeech?.resumeActivity()
         dictation?.resume()
+        shareForeground = true
+        assistantShareChannel?.invokeMethod("changed", null)
     }
 
     override fun onPause() {
         assistantSpeech?.pauseActivity()
         dictation?.pause()
+        shareForeground = false
+        shareRead?.cancel()
         super.onPause()
     }
 
@@ -144,7 +169,7 @@ class MainActivity : FlutterActivity() {
             val inert = AssistantShareText.inertIntent(this)
             setIntent(inert)
             super.onNewIntent(inert)
-            val shared = AssistantShareText.extract(intent)
+            val shared = sharePayload(intent)
             if (shared != null && assistantShareInbox.offer(shared, coldStart = false)) {
                 assistantShareChannel?.invokeMethod("changed", null)
             }
@@ -152,6 +177,44 @@ class MainActivity : FlutterActivity() {
         }
         super.onNewIntent(intent)
         if (AndroidPushNotifications.acceptOpen(this, intent)) sendPushEvent("changed")
+    }
+
+    private fun sharePayload(intent: Intent): IncomingShare? =
+        AssistantShareText.extract(intent)?.let { IncomingShare.Text(it) }
+            ?: AssistantSharePhoto.extract(intent)?.let { IncomingShare.Image(it) }
+
+    private fun takeAssistantShare(call: MethodCall, result: MethodChannel.Result) {
+        val owner = (call.arguments as? String) ?: call.argument<String>("owner")
+        if (!shareForeground || owner == null || shareRead != null) {
+            result.success(null)
+            return
+        }
+        when (val payload = assistantShareInbox.take(owner)) {
+            null -> result.success(null)
+            is IncomingShare.Text -> result.success(payload.text)
+            is IncomingShare.Image -> {
+                val max = call.argument<Int>("maxPhotoBytes") ?: 0
+                val cancel = CancellationSignal()
+                shareRead = cancel
+                val context = applicationContext
+                // One read at a time, on a worker: content provider IPC can block.
+                Thread {
+                    val photo = AssistantSharePhoto.read(context, payload.source, max, cancel)
+                    runOnUiThread {
+                        shareRead = null
+                        if (photo == null || cancel.isCanceled || !shareForeground ||
+                            !assistantShareInbox.owns(owner)
+                        ) {
+                            result.success(null)
+                        } else {
+                            result.success(mapOf("mime" to photo.mime, "bytes" to photo.bytes))
+                        }
+                        // A new share may have arrived while this request was in flight.
+                        if (shareForeground) assistantShareChannel?.invokeMethod("changed", null)
+                    }
+                }.start()
+            }
+        }
     }
 
     private fun handlePushCall(call: MethodCall, result: MethodChannel.Result) {

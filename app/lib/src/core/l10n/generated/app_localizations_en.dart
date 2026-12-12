@@ -5815,6 +5815,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantShareKeep => 'Keep draft as is';
 
   @override
+  String get assistantSharePhotoReview =>
+      'Review shared photo before adding it to this draft.';
+
+  @override
+  String get assistantSharePhotoName => 'Shared photo';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'There is no room for this photo in the draft.';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override

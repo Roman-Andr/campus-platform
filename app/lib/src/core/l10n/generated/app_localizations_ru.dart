@@ -5811,6 +5811,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantShareKeep => 'Оставить черновик как есть';
 
   @override
+  String get assistantSharePhotoReview =>
+      'Проверьте фото перед добавлением в этот черновик.';
+
+  @override
+  String get assistantSharePhotoName => 'Полученное фото';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'В черновике нет места для этого фото.';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override

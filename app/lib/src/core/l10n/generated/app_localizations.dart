@@ -10112,6 +10112,24 @@ abstract class AppLocalizations {
   /// **'Оставить черновик как есть'**
   String get assistantShareKeep;
 
+  /// No description provided for @assistantSharePhotoReview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте фото перед добавлением в этот черновик.'**
+  String get assistantSharePhotoReview;
+
+  /// No description provided for @assistantSharePhotoName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Полученное фото'**
+  String get assistantSharePhotoName;
+
+  /// No description provided for @assistantShareNoPhotoSlot.
+  ///
+  /// In ru, this message translates to:
+  /// **'В черновике нет места для этого фото.'**
+  String get assistantShareNoPhotoSlot;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:

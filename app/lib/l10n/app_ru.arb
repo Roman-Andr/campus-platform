@@ -5467,6 +5467,12 @@
   "@assistantShareKeep": {
     "description": "Discard the incoming shared text without changing the existing draft"
   },
+  "assistantSharePhotoReview": "Проверьте фото перед добавлением в этот черновик.",
+  "@assistantSharePhotoReview": {},
+  "assistantSharePhotoName": "Полученное фото",
+  "@assistantSharePhotoName": {},
+  "assistantShareNoPhotoSlot": "В черновике нет места для этого фото.",
+  "@assistantShareNoPhotoSlot": {},
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/auth/auth_session.dart';
@@ -7,6 +8,7 @@ import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/application/assistant_share.dart';
+import 'package:campus/src/features/assistant/application/assistant_share_image.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -20,6 +22,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../helpers/fake_api.dart';
 
 const _channel = MethodChannel('campus/assistant_share');
+final _pngShare = {
+  'mime': 'image/png',
+  'bytes': base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX6cAAAAASUVORK5CYII=',
+  ),
+};
 
 void main() {
   test(
@@ -84,6 +92,62 @@ void main() {
       expect(runtime.native.activations.last, isNull);
     },
   );
+
+  test(
+    'share bridge rejects mislabeled, too large, and untyped image data',
+    () {
+      expect(AssistantSharedImage.read(_pngShare, 1024), isNotNull);
+      expect(AssistantSharedImage.read(_pngShare, 16), isNull);
+      expect(
+        AssistantSharedImage.read({..._pngShare, 'mime': 'image/jpeg'}, 1024),
+        isNull,
+      );
+      expect(
+        AssistantSharedImage.read({
+          ..._pngShare,
+          'mime': 'image/svg+xml',
+        }, 1024),
+        isNull,
+      );
+      expect(
+        AssistantSharedImage.read({
+          'mime': 'image/png',
+          'bytes': [1, 2, 3],
+        }, 1024),
+        isNull,
+      );
+      expect(
+        AssistantSharedImage.read({'uri': 'content://example/photo'}, 1024),
+        isNull,
+      );
+    },
+  );
+
+  testWidgets('an Android photo needs review and never uploads on Add', (
+    tester,
+  ) async {
+    final runtime = await _mount(tester);
+    final input = find.byType(TextField);
+    await tester.enterText(input, 'existing draft');
+    runtime.native.pending = _pngShare;
+    await _changed(tester);
+    expect(
+      find.text('Review shared photo before adding it to this draft.'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Remove photo'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    await tester.tap(find.text('Add to draft'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove photo'), findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, 'existing draft');
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    await runtime.storage.delete();
+    runtime.status.set(AuthenticationStatus.unauthenticated);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove photo'), findsNothing);
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
 
   testWidgets(
     'cold text share opens the assistant only for a restored session',
@@ -167,7 +231,7 @@ class _TestStatus extends AuthStatus {
 }
 
 class _NativeShare {
-  String? pending;
+  Object? pending;
   Completer<String?>? delayed;
   final activations = <String?>[];
   final reads = <String>[];
@@ -179,8 +243,12 @@ class _NativeShare {
         if (owner == null) pending = null;
         activations.add(owner);
         return null;
+      case 'invalidate':
+        pending = null;
+        return null;
       case 'take':
-        reads.add(call.arguments as String);
+        final args = call.arguments as Map<Object?, Object?>;
+        reads.add(args['owner']! as String);
         final wait = delayed;
         delayed = null;
         final text = pending;
@@ -216,6 +284,7 @@ _mount(
   bool signedIn = true,
   String? coldShare,
 }) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
   final native = _NativeShare()..pending = coldShare;
@@ -244,6 +313,7 @@ _mount(
       'next_page': null,
       'provider_consent_required': false,
       'message_max_chars': 2000,
+      'photo_limit': 4,
     });
   final dio = Dio()..httpClientAdapter = api;
   addTearDown(() => dio.close(force: true));

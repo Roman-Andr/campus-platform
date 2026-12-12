@@ -743,3 +743,14 @@ never starts in the background, and returning does not start it until a
 fresh tap if the Activity was stopped.
 
 [android-speech]: https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)
+
+Android can also receive one photo via Share. Only temporarily granted content
+streams for JPEG, PNG, or WebP are accepted. Before showing a preview, the app
+checks the declared format, header, container end, configured size and decoder
+dimensions. Copies are bounded and in memory only; the app does not open
+external URLs or persist URI permission or image files. The sender's original
+filename is not used. The signed-in user can add the photo to a current normal
+assistant draft or leave it unchanged. Adding never uploads it; use Send to
+submit it through the ordinary attachment flow. Document sharing is not part of
+this feature and awaits #781. A real Android share-picker/device matrix has
+not been validated by the automated tests.

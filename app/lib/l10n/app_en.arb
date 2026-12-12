@@ -3529,6 +3529,12 @@
   "@assistantShareKeep": {
     "description": "Discard the incoming shared text without changing the existing draft"
   },
+  "assistantSharePhotoReview": "Review shared photo before adding it to this draft.",
+  "@assistantSharePhotoReview": {},
+  "assistantSharePhotoName": "Shared photo",
+  "@assistantSharePhotoName": {},
+  "assistantShareNoPhotoSlot": "There is no room for this photo in the draft.",
+  "@assistantShareNoPhotoSlot": {},
   "assistantTitle": "Assistant",
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",

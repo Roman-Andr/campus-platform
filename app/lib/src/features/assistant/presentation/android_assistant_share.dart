@@ -8,8 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/auth/auth_session.dart';
+import '../../../core/photos/photo_upload.dart';
 import '../../../core/router/app_router.dart';
 import '../application/assistant_share.dart';
+import '../application/assistant_share_image.dart';
 
 /// Android receives OS shares while the chat may not be mounted. Only an
 /// already-restored private session can take one from the transient inbox.
@@ -52,6 +54,13 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
     });
     ref.listenManual(authStatusProvider, (_, next) {
       if (next.isLoading) return;
+      final nonce = _nonce;
+      final owner = _activeOwner();
+      if (!identical(owner, _boundOwner) && nonce != null) {
+        ref.read(assistantSharedDraftProvider.notifier).discardOther(owner);
+        // Cancel a provider read without waiting for the serialized take call.
+        _channel.invokeMethod<void>('invalidate', nonce).ignore();
+      }
       _schedule();
     }, fireImmediately: true);
   }
@@ -78,16 +87,28 @@ class _AndroidAssistantShareState extends ConsumerState<AndroidAssistantShare> {
     try {
       await _channel.invokeMethod<void>('activate', nonce);
       if (!mounted || owner == null || nonce == null) return;
-      final text = await _channel.invokeMethod<Object?>('take', nonce);
-      if (!mounted || text is! String || !identical(owner, _activeOwner())) {
+      final maxPhotoBytes = ref.read(photoConfigProvider).maxBytes;
+      final payload = await _channel.invokeMethod<Object?>('take', {
+        'owner': nonce,
+        'maxPhotoBytes': maxPhotoBytes,
+      });
+      if (!mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          !identical(owner, _activeOwner())) {
         return;
       }
       final inbox = ref.read(assistantSharedDraftProvider.notifier);
-      if (!inbox.offer(owner, text)) return;
+      final offered = switch (payload) {
+        final String text => inbox.offer(owner, text),
+        _ => switch (AssistantSharedImage.read(payload, maxPhotoBytes)) {
+          final image? => inbox.offerPhoto(owner, image),
+          null => false,
+        },
+      };
+      if (!offered) return;
       final router = widget.router;
       final path = router.routerDelegate.currentConfiguration.uri.path;
-      if (path != AppRoutes.assistant &&
-          !path.startsWith('${AppRoutes.assistant}/')) {
+      if (path != AppRoutes.assistant) {
         unawaited(router.push<void>(AppRoutes.assistant));
       }
     } on PlatformException {
