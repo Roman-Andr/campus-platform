@@ -23,6 +23,7 @@ from uuid import UUID
 import httpx2
 import jwt
 import structlog
+from httpx2 import AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -83,6 +84,21 @@ def _credentials(settings: Settings) -> tuple[str, str, str]:
     return settings.fcm_project_id, settings.fcm_client_email, private_key
 
 
+async def _post(settings: Settings, url: str, **request: Any) -> httpx2.Response:
+    try:
+        async with AsyncClient(timeout=settings.fcm_timeout) as client:
+            return await client.post(url, **request)
+    except httpx2.HTTPError as error:
+        raise FcmTemporaryError from error
+
+
+def _provider_unavailable(status: int) -> bool:
+    return (
+        status == HTTPStatus.TOO_MANY_REQUESTS
+        or status >= HTTPStatus.INTERNAL_SERVER_ERROR
+    )
+
+
 async def _access_token(settings: Settings, client_email: str, private_key: str) -> str:
     issued_at = clock.now()
     try:
@@ -99,17 +115,14 @@ async def _access_token(settings: Settings, client_email: str, private_key: str)
         )
     except (ValueError, TypeError, jwt.PyJWTError) as error:
         raise FcmPermanentError from error
-    try:
-        async with httpx2.AsyncClient(timeout=settings.fcm_timeout) as client:
-            response = await client.post(
-                OAUTH_ENDPOINT,
-                data={
-                    "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-                    "assertion": assertion,
-                },
-            )
-    except httpx2.HTTPError as error:
-        raise FcmTemporaryError from error
+    response = await _post(
+        settings,
+        OAUTH_ENDPOINT,
+        data={
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": assertion,
+        },
+    )
     if response.status_code == HTTPStatus.OK:
         try:
             access_token = response.json().get("access_token")
@@ -118,10 +131,7 @@ async def _access_token(settings: Settings, client_email: str, private_key: str)
         if not isinstance(access_token, str) or not access_token:
             raise FcmPermanentError
         return access_token
-    if (
-        response.status_code == HTTPStatus.TOO_MANY_REQUESTS
-        or response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR
-    ):
+    if _provider_unavailable(response.status_code):
         raise FcmTemporaryError
     raise FcmPermanentError
 
@@ -157,15 +167,9 @@ async def send_message(settings: Settings, token: str, message: dict[str, Any]) 
     access_token = await _access_token(settings, client_email, private_key)
     url = f"{settings.fcm_api_url.rstrip('/')}/v1/projects/{project_id}/messages:send"
     body = {"message": {**message, "token": token}}
-    try:
-        async with httpx2.AsyncClient(timeout=settings.fcm_timeout) as client:
-            response = await client.post(
-                url,
-                json=body,
-                headers={"Authorization": f"Bearer {access_token}"},
-            )
-    except httpx2.HTTPError as error:
-        raise FcmTemporaryError from error
+    response = await _post(
+        settings, url, json=body, headers={"Authorization": f"Bearer {access_token}"}
+    )
     if response.status_code == HTTPStatus.OK:
         return
     problem = _error(response)
@@ -175,13 +179,8 @@ async def send_message(settings: Settings, token: str, message: dict[str, Any]) 
         raise FcmTokenInvalidError
     if response.status_code == HTTPStatus.BAD_REQUEST and _mentions_token(problem):
         raise FcmTokenInvalidError
-    if (
+    if response.status_code == HTTPStatus.REQUEST_TIMEOUT or _provider_unavailable(
         response.status_code
-        in {
-            HTTPStatus.REQUEST_TIMEOUT,
-            HTTPStatus.TOO_MANY_REQUESTS,
-        }
-        or response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR
     ):
         raise FcmTemporaryError
     raise FcmPermanentError

@@ -7,12 +7,12 @@ request (``Accept-Language``); the language is echoed in
 e.g. to pick a city at registration.
 """
 
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Locale
@@ -81,20 +81,15 @@ def _localized(request: Request, response: Response) -> Locale:
     return locale
 
 
-type Reference = City | Dormitory | Faculty
-
-
-def _by_name[Q: Select[Any]](query: Q, model: type[Reference], locale: Locale) -> Q:
-    return query.order_by(model.name_column(locale), model.id)
-
-
 @router.get("/cities")
 async def list_cities(
     request: Request, response: Response, session: DbSession
 ) -> CityList:
     """All campus cities, by name."""
     locale = _localized(request, response)
-    cities = await session.scalars(_by_name(select(City), City, locale))
+    cities = await session.scalars(
+        select(City).order_by(City.name_column(locale), City.id)
+    )
     return CityList(
         items=[
             CityOut(
@@ -108,28 +103,30 @@ async def list_cities(
     )
 
 
-async def _places(
+async def _places[Place: (Dormitory, Faculty)](
     session: AsyncSession,
-    model: type[Dormitory | Faculty],
+    model: type[Place],
     locale: Locale,
     city_id: UUID | None,
 ) -> CityPlaceList:
-    query: Select[Dormitory | Faculty] = select(model)
+    query = (
+        select(model, City.timezone)
+        .join(City, City.id == model.city_id)
+        .order_by(model.name_column(locale), model.id)
+    )
     if city_id is not None:
         query = query.where(model.city_id == city_id)
-    places = await session.scalars(_by_name(query, model, locale))
-    city_zones = await session.execute(select(City.id, City.timezone))
-    timezones = dict(city_zones.all())
+    places = await session.execute(query)
     return CityPlaceList(
         items=[
             CityPlaceOut(
                 id=place.id,
                 city_id=place.city_id,
-                city_timezone=timezones[place.city_id],
+                city_timezone=timezone,
                 code=place.code,
                 name=place.name_in(locale),
             )
-            for place in places
+            for place, timezone in places
         ]
     )
 

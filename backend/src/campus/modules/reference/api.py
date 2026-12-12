@@ -35,6 +35,7 @@ from campus.modules.reference.retrieval import (
     readable_fragments,
     search,
     to_match,
+    usable_embedding,
 )
 
 
@@ -174,13 +175,7 @@ async def ask_campus_reference(  # noqa: PLR0913 - request dependencies
         matches = lexical
         model = embedding_model(settings)
         if model and await session.scalar(
-            query.where(
-                ReferenceFragment.embedding_model == model,
-                (
-                    ReferenceFragment.topic_id.is_(None)
-                    | query.selected_columns.forum_granted
-                ),
-            )
+            query.where(usable_embedding(model, query.selected_columns.forum_granted))
             .exists()
             .select()
         ):

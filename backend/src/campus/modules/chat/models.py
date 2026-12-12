@@ -220,33 +220,25 @@ class ChatMessageDedup(Base):
     created_at: Mapped[datetime] = mapped_column(default=clock.now)
 
 
-class ChatMessage(Base):
-    """A message of a chat; ranged by ``created_at`` into month partitions.
-
-    The key is ``(id, created_at)`` because PostgreSQL requires the
-    partition key in the primary key. Look a message up by id together with
-    its creation time, taken from :class:`ChatMessageDedup`.
-
-    ``search_vector`` is maintained by PostgreSQL from the current text, so
-    an edit reindexes the message without a worker. The partial GIN index
-    covers only messages visible in history; deleting a message removes it
-    from both the index and search results. The revision table of #81 is not
-    part of this vector, so original versions are never searchable.
-    """
-
-    __tablename__ = "chat_message"
-    __table_args__ = (
-        PrimaryKeyConstraint("id", "created_at", name="pk_chat_message"),
+def _message_table_args(
+    table: str,
+) -> tuple[PrimaryKeyConstraint, CheckConstraint, CheckConstraint, Index, Index]:
+    return (
+        PrimaryKeyConstraint("id", "created_at", name=f"pk_{table}"),
         CheckConstraint("sequence > 0", name="sequence_positive"),
         CheckConstraint("length(text) > 0", name="text_not_empty"),
-        Index("ix_chat_message_chat_id_sequence", "chat_id", "sequence"),
+        Index(f"ix_{table}_chat_id_sequence", "chat_id", "sequence"),
         Index(
-            "ix_chat_message_search",
+            f"ix_{table}_search",
             "search_vector",
             postgresql_using="gin",
             postgresql_where=text("deleted_at IS NULL"),
         ),
     )
+
+
+class _PartitionedMessage:
+    """Identical storage in the monthly and yearly message tables."""
 
     id: Mapped[UUID] = mapped_column(server_default=func.uuidv7())
     chat_id: Mapped[UUID] = mapped_column(ForeignKey("chat.id", ondelete="CASCADE"))
@@ -277,7 +269,25 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(default=clock.now)
 
 
-class ChatMessageArchive(Base):
+class ChatMessage(_PartitionedMessage, Base):
+    """A message of a chat; ranged by ``created_at`` into month partitions.
+
+    The key is ``(id, created_at)`` because PostgreSQL requires the
+    partition key in the primary key. Look a message up by id together with
+    its creation time, taken from :class:`ChatMessageDedup`.
+
+    ``search_vector`` is maintained by PostgreSQL from the current text, so
+    an edit reindexes the message without a worker. The partial GIN index
+    covers only messages visible in history; deleting a message removes it
+    from both the index and search results. The revision table of #81 is not
+    part of this vector, so original versions are never searchable.
+    """
+
+    __tablename__ = "chat_message"
+    __table_args__ = _message_table_args(__tablename__)
+
+
+class ChatMessageArchive(_PartitionedMessage, Base):
     """Messages older than the active window, partitioned by year.
 
     The archive is a separate partitioned table, not a child of
@@ -288,46 +298,7 @@ class ChatMessageArchive(Base):
     """
 
     __tablename__ = "chat_message_archive"
-    __table_args__ = (
-        PrimaryKeyConstraint("id", "created_at", name="pk_chat_message_archive"),
-        CheckConstraint("sequence > 0", name="sequence_positive"),
-        CheckConstraint("length(text) > 0", name="text_not_empty"),
-        Index(
-            "ix_chat_message_archive_chat_id_sequence",
-            "chat_id",
-            "sequence",
-        ),
-        Index(
-            "ix_chat_message_archive_search",
-            "search_vector",
-            postgresql_using="gin",
-            postgresql_where=text("deleted_at IS NULL"),
-        ),
-    )
-
-    id: Mapped[UUID] = mapped_column(server_default=func.uuidv7())
-    chat_id: Mapped[UUID] = mapped_column(ForeignKey("chat.id", ondelete="CASCADE"))
-    sender_id: Mapped[UUID] = mapped_column(
-        ForeignKey("identity_user.id", ondelete="CASCADE")
-    )
-    client_id: Mapped[UUID]
-    sequence: Mapped[int] = mapped_column(BigInteger)
-    via_assistant: Mapped[bool] = mapped_column(server_default=text("false"))
-    text: Mapped[str] = mapped_column(Text)
-    reply_to_id: Mapped[UUID | None]
-    version: Mapped[int] = mapped_column(default=1)
-    # Archived rows keep the deletion marker and the generated search vector:
-    # moving a row must not change what the history or search returns.
-    deleted_at: Mapped[datetime | None]
-    search_vector: Mapped[Any] = mapped_column(
-        TSVECTOR,
-        Computed(
-            "to_tsvector('russian', text) || to_tsvector('english', text)",
-            persisted=True,
-        ),
-        nullable=False,
-    )
-    created_at: Mapped[datetime] = mapped_column(default=clock.now)
+    __table_args__ = _message_table_args(__tablename__)
 
 
 class ChatMessageHistory(Base):

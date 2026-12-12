@@ -475,33 +475,37 @@ async def trust_statistics(
 async def moderation_statistics(
     session: AsyncSession, period: Period, settings: Settings, now: datetime
 ) -> tuple[list[DashboardReviewSummary], list[ReviewDay]]:
-    regular = ComplaintCase.auto_hidden_at.is_(None)
+    targets: dict[ReviewKind, timedelta] = {
+        "auto_hidden": settings.auto_hide_target_time,
+        "complaint": settings.complaint_target_time,
+        "dispute": settings.dispute_target_time,
+        "appeal": settings.appeal_target_time,
+    }
+    auto_hidden = ComplaintCase.auto_hidden_at.is_not(None)
     cases = (
         select(
-            literal("complaint").label("kind"),
-            ComplaintCase.opened_at.label("opened"),
+            case((auto_hidden, "auto_hidden"), else_="complaint").label("kind"),
+            func.coalesce(ComplaintCase.auto_hidden_at, ComplaintCase.opened_at).label(
+                "opened"
+            ),
             ComplaintCase.decided_at.label("decided"),
-            literal(settings.complaint_target_time).label("target"),
+            case(
+                (auto_hidden, literal(targets["auto_hidden"])),
+                else_=literal(targets["complaint"]),
+            ).label("target"),
         )
-        .where(regular)
         .union_all(
-            select(
-                literal("auto_hidden"),
-                ComplaintCase.auto_hidden_at,
-                ComplaintCase.decided_at,
-                literal(settings.auto_hide_target_time),
-            ).where(~regular),
             select(
                 literal("dispute"),
                 Dispute.opened_at,
                 Dispute.resolved_at,
-                literal(settings.dispute_target_time),
+                literal(targets["dispute"]),
             ),
             select(
                 literal("appeal"),
                 Appeal.created_at,
                 Appeal.decided_at,
-                literal(settings.appeal_target_time),
+                literal(targets["appeal"]),
             ),
         )
         .subquery()
@@ -552,12 +556,6 @@ async def moderation_statistics(
         )
         .order_by(cases.c.kind, day)
     )
-    targets: dict[ReviewKind, timedelta] = {
-        "auto_hidden": settings.auto_hide_target_time,
-        "complaint": settings.complaint_target_time,
-        "dispute": settings.dispute_target_time,
-        "appeal": settings.appeal_target_time,
-    }
     summaries = {
         kind: DashboardReviewSummary(
             kind=kind, target_hours=target / timedelta(hours=1)
@@ -686,7 +684,9 @@ async def export_dashboard(
     permissions: Permissions,
 ) -> Response:
     """Download one dashboard aggregate table with headings in Accept-Language."""
-    data = await dashboard_statistics(session, filters, request.app.state.settings)
+    data = await dashboard_statistics(
+        session, filters, request.app.state.settings, report=report
+    )
     response = render_dashboard_csv(data, report, request_locale(request))
     await record_action(
         session,
@@ -705,7 +705,11 @@ async def export_dashboard(
 
 
 async def dashboard_statistics(
-    session: AsyncSession, filters: DashboardFilters, settings: Settings
+    session: AsyncSession,
+    filters: DashboardFilters,
+    settings: Settings,
+    *,
+    report: DashboardReport | None = None,
 ) -> DashboardStatistics:
     university_zone = ZoneInfo(settings.dashboard_timezone)
     zone = await area_timezone(session, filters, settings.dashboard_timezone)
@@ -730,9 +734,20 @@ async def dashboard_statistics(
         raise ProblemError(INVALID_PERIOD)
     period = Period(start, end, zone)
     global_period = Period(start, end, university_zone)
-    scenarios, categories = await listing_statistics(session, period, filters)
-    reviews, review_days = await moderation_statistics(
-        session, global_period, settings, now
+
+    # A CSV needs one report family, not the whole dashboard.
+    def wants(*reports: DashboardReport) -> bool:
+        return report is None or report in reports
+
+    scenarios, categories = (
+        await listing_statistics(session, period, filters)
+        if wants(DashboardReport.SCENARIOS, DashboardReport.CATEGORIES)
+        else ([], [])
+    )
+    reviews, review_days = (
+        await moderation_statistics(session, global_period, settings, now)
+        if wants(DashboardReport.MODERATION_DAILY, DashboardReport.MODERATION_SUMMARY)
+        else ([], [])
     )
     return DashboardStatistics(
         start=start,
@@ -741,11 +756,17 @@ async def dashboard_statistics(
         max_days=settings.dashboard_max_days,
         university_timezone=university_zone.key,
         area_timezone=zone.key,
-        activity=await activity(session, period, filters),
+        activity=await activity(session, period, filters)
+        if wants(DashboardReport.ACTIVITY)
+        else [],
         scenarios=scenarios,
         categories=categories,
-        trust=await trust_statistics(session, period, global_period, filters),
+        trust=await trust_statistics(session, period, global_period, filters)
+        if wants(DashboardReport.TRUST)
+        else [],
         reviews=reviews,
         review_days=review_days,
-        ai=await ai_statistics(session, global_period, settings),
+        ai=await ai_statistics(session, global_period, settings)
+        if wants(DashboardReport.AI)
+        else [],
     )

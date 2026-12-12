@@ -2,43 +2,7 @@ import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '
 import { type ReactNode } from 'react';
 import { useTranslate } from 'react-admin';
 import { auditDateFormat, auditUuid, type AuditRecord } from '../api/audit';
-
-const metadataIds = [
-  'area_id',
-  'case_id',
-  'decision_id',
-  'dormitory_id',
-  'faculty_id',
-  'first_message_id',
-  'interaction_id',
-  'last_message_id',
-  'listing_id',
-  'rules_document_id',
-  'target_id',
-] as const;
-const metadataCodes = [
-  'action',
-  'channel',
-  'document_type',
-  'kind',
-  'outcome',
-  'role',
-  'source',
-  'state',
-  'status',
-  'target',
-  'target_type',
-] as const;
-const metadataFlags = [
-  'active',
-  'enrolled',
-  'hidden',
-  'required',
-  'restored',
-  'temporary',
-] as const;
-const metadataCounts = ['complaints', 'message_count', 'revoked_sessions', 'version'] as const;
-const metadataDates = ['confirmed_at', 'ends_at', 'expires_at'] as const;
+import { auditMetadata } from '../api/auditMetadata';
 
 type DisplayField = [label: string, value: ReactNode];
 
@@ -94,39 +58,14 @@ export function AuditRecordDialog({
     ],
   ];
 
-  // Only present known, structured audit metadata. Free-text reasons and
-  // arbitrary payload fields may contain material copied from a private case.
-  const displayMetadata = (data: Record<string, unknown>): DisplayField[] => {
-    const result: DisplayField[] = [];
-    for (const key of metadataIds) {
-      const value = data[key];
-      if (typeof value === 'string' && auditUuid.test(value)) result.push([field(key), value]);
-    }
-    for (const key of metadataCodes) {
-      const value = data[key];
-      if (typeof value === 'string' && /^[a-z][a-z_]*$/.test(value))
-        result.push([field(key), value]);
-    }
-    for (const key of metadataFlags) {
-      const value = data[key];
-      if (typeof value === 'boolean') result.push([field(key), yesNo(value)]);
-    }
-    for (const key of metadataCounts) {
-      const value = data[key];
-      if (typeof value === 'number' && Number.isSafeInteger(value))
-        result.push([field(key), value]);
-    }
-    for (const key of metadataDates) {
-      const value = data[key];
-      if (typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
-        const date = new Date(value);
-        if (Number.isFinite(date.getTime())) {
-          result.push([field(key), <time dateTime={value}>{dateFormat.format(date)}</time>]);
-        }
+  const displayMetadata = (data: Record<string, unknown>): DisplayField[] =>
+    auditMetadata(data).map(([key, value]): DisplayField => {
+      if (typeof value === 'boolean') return [field(key), yesNo(value)];
+      if (typeof value === 'object') {
+        return [field(key), <time dateTime={value.dateTime}>{dateFormat.format(value.date)}</time>];
       }
-    }
-    return result;
-  };
+      return [field(key), value];
+    });
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="audit-record-title">

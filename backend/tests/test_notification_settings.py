@@ -63,6 +63,12 @@ async def patch_settings(
     )
 
 
+async def save_settings(account: Account, body: dict[str, Any]) -> dict[str, Any]:
+    response = await patch_settings(account, body)
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
 async def leave_chat(account: Account, chat_id: str, key: str) -> Response:
     return await account.auth.client.delete(
         f"{CHAT_ROOT}/{chat_id}/membership",
@@ -139,32 +145,26 @@ async def test_defaults_are_all_enabled_with_quiet_hours(
     )
 
 
+@pytest.mark.parametrize("configured_end", [time(8, 0), time(9, 15)])
 async def test_patch_changes_only_given_fields_and_persists(
-    auth: Auth, owner: Account
+    auth: Auth, owner: Account, configured_end: time
 ) -> None:
-    first = await patch_settings(
-        owner,
-        {
-            "types": {"message.received": False},
-            "quiet_hours": {"start": "22:30"},
-        },
+    auth.app.state.settings = auth.settings.model_copy(
+        update={"notification_quiet_hours_end": configured_end}
     )
-    assert first.status_code == 200, first.text
-    data = first.json()
+    data = await save_settings(
+        owner, {"types": {"message.received": False}, "quiet_hours": {"start": "22:30"}}
+    )
     assert data["version"] == 1
     assert data["types"]["message.received"] is False
     assert data["types"]["status.changed"] is True
     assert data["quiet_hours"] == {
         "enabled": True,
         "start": "22:30:00",
-        "end": "08:00:00",
+        "end": configured_end.isoformat(),
     }
 
-    second = await patch_settings(
-        owner, {"version": 1, "quiet_hours": {"end": "07:00"}}
-    )
-    assert second.status_code == 200, second.text
-    data = second.json()
+    data = await save_settings(owner, {"version": 1, "quiet_hours": {"end": "07:00"}})
     assert data["version"] == 2
     assert data["quiet_hours"] == {
         "enabled": True,
@@ -204,9 +204,8 @@ async def test_each_role_manages_only_own_settings(
     assert (await account.put(profile)).status_code == 200
 
     assert (await get_settings(account))["version"] == 0
-    changed = await patch_settings(account, {"quiet_hours": {"start": "21:00"}})
-    assert changed.status_code == 200, changed.text
-    assert changed.json()["version"] == 1
+    changed = await save_settings(account, {"quiet_hours": {"start": "21:00"}})
+    assert changed["version"] == 1
 
     other = Account(auth, await auth.login(email="other@university.example"))
     assert (await other.put(moscow_profile(places))).status_code == 200
@@ -226,11 +225,10 @@ async def test_only_member_can_mute_chat(
     await auth.db.commit()
 
     version = (await get_settings(owner))["version"]
-    muted = await patch_settings(
+    muted = await save_settings(
         owner, {"version": version, "muted_chat_ids": [str(own_chat)]}
     )
-    assert muted.status_code == 200, muted.text
-    assert muted.json()["muted_chat_ids"] == [str(own_chat)]
+    assert muted["muted_chat_ids"] == [str(own_chat)]
 
     version = (await get_settings(owner))["version"]
     forbidden = await patch_settings(
@@ -248,8 +246,7 @@ async def test_only_member_can_mute_chat(
     assert foreign_attempt.status_code == 403
 
     version = (await get_settings(owner))["version"]
-    unmuted = await patch_settings(owner, {"version": version, "muted_chat_ids": []})
-    assert unmuted.status_code == 200
+    await save_settings(owner, {"version": version, "muted_chat_ids": []})
     assert await auth.db.scalar(select(func.count()).select_from(MutedChat)) == 0
     await revoke_chat_access(auth.db, own_chat, owner_id)
     await auth.db.commit()
@@ -281,11 +278,10 @@ async def test_mute_replacement_requires_current_version(
     assert stale.json()["current_version"] == 1
 
     current = (await get_settings(owner))["version"]
-    muted = await patch_settings(
+    muted = await save_settings(
         owner, {"version": current, "muted_chat_ids": [str(chat_id)]}
     )
-    assert muted.status_code == 200, muted.text
-    assert muted.json()["muted_chat_ids"] == [str(chat_id)]
+    assert muted["muted_chat_ids"] == [str(chat_id)]
 
 
 async def test_leaving_muted_chat_keeps_other_mutes_editable(
@@ -297,10 +293,7 @@ async def test_leaving_muted_chat_keeps_other_mutes_editable(
     other = uuid4()
     await grant_chat_access(auth.db, other, UUID(owner.tokens["user"]["id"]))
     await auth.db.commit()
-    muted = await patch_settings(
-        owner, {"version": 0, "muted_chat_ids": [leaving, str(other)]}
-    )
-    assert muted.status_code == 200, muted.text
+    await save_settings(owner, {"version": 0, "muted_chat_ids": [leaving, str(other)]})
 
     assert (await leave_chat(owner, leaving, str(uuid4()))).status_code == 204
     current = await get_settings(owner)
@@ -308,10 +301,9 @@ async def test_leaving_muted_chat_keeps_other_mutes_editable(
     assert current["muted_chat_ids"] == [str(other)]
     assert list(await auth.db.scalars(select(MutedChat.chat_id))) == [other]
 
-    saved = await patch_settings(owner, {"version": 2, "muted_chat_ids": []})
-    assert saved.status_code == 200, saved.text
-    assert saved.json()["muted_chat_ids"] == []
-    assert saved.json()["version"] == 3
+    saved = await save_settings(owner, {"version": 2, "muted_chat_ids": []})
+    assert saved["muted_chat_ids"] == []
+    assert saved["version"] == 3
     denied = await patch_settings(owner, {"version": 3, "muted_chat_ids": [leaving]})
     assert denied.status_code == 403
     assert denied.json()["code"] == "notification_chat_forbidden"
@@ -328,8 +320,7 @@ async def test_legacy_mute_is_hidden_and_pruned_on_save(
         await grant_chat_access(auth.db, stale, user_id)
         await revoke_chat_access(auth.db, stale, user_id)
     await auth.db.commit()
-    muted = await patch_settings(owner, {"version": 0, "muted_chat_ids": [str(active)]})
-    assert muted.status_code == 200, muted.text
+    await save_settings(owner, {"version": 0, "muted_chat_ids": [str(active)]})
     auth.db.add(MutedChat(user_id=user_id, chat_id=stale))
     await auth.db.commit()
 
@@ -337,10 +328,9 @@ async def test_legacy_mute_is_hidden_and_pruned_on_save(
     assert current["version"] == 1
     assert current["muted_chat_ids"] == [str(active)]
     # A client that cached the old list can still unmute the active chat.
-    saved = await patch_settings(owner, {"version": 1, "muted_chat_ids": [str(stale)]})
-    assert saved.status_code == 200, saved.text
-    assert saved.json()["muted_chat_ids"] == []
-    assert saved.json()["version"] == 2
+    saved = await save_settings(owner, {"version": 1, "muted_chat_ids": [str(stale)]})
+    assert saved["muted_chat_ids"] == []
+    assert saved["version"] == 2
     assert await auth.db.scalar(select(func.count()).select_from(MutedChat)) == 0
 
 
@@ -352,10 +342,7 @@ async def test_concurrent_leave_and_settings_save_preserve_version_and_replay(
     assert chat.status_code == 201, chat.text
     chat_id = chat.json()["id"]
     if already_muted:
-        initial = await patch_settings(
-            owner, {"version": 0, "muted_chat_ids": [chat_id]}
-        )
-        assert initial.status_code == 200, initial.text
+        await save_settings(owner, {"version": 0, "muted_chat_ids": [chat_id]})
     version = int(already_muted)
     payload = {
         "version": version,
@@ -405,9 +392,7 @@ async def test_unknown_type_and_invalid_quiet_hours(
     assert unknown.headers["content-type"] == "application/problem+json"
     assert unknown.json()["code"] == "notification_type_unknown"
 
-    assert (
-        await patch_settings(owner, {"quiet_hours": {"start": "22:00"}})
-    ).status_code == 200
+    await save_settings(owner, {"quiet_hours": {"start": "22:00"}})
     empty = await patch_settings(owner, {"quiet_hours": {"end": "22:00"}})
     assert empty.status_code == 422
     assert empty.json()["code"] == "notification_quiet_hours_invalid"
@@ -543,8 +528,7 @@ async def test_disabled_quiet_hours_deliver_at_night(
     auth: Auth, owner: Account, engine: AsyncEngine, external: list[UUID]
 ) -> None:
     with time_machine.travel(NIGHT_IN_MOSCOW, tick=False):
-        changed = await patch_settings(owner, {"quiet_hours": {"enabled": False}})
-        assert changed.status_code == 200, changed.text
+        await save_settings(owner, {"quiet_hours": {"enabled": False}})
         await enqueue(auth, owner)
         await drain(engine, auth)
 
@@ -574,18 +558,16 @@ async def test_disabled_type_and_muted_chat_suppress_external(
     await auth.db.commit()
 
     with time_machine.travel(NOON_IN_MOSCOW, tick=False):
-        disabled = await patch_settings(owner, {"types": {"status.changed": False}})
-        assert disabled.status_code == 200, disabled.text
+        await save_settings(owner, {"types": {"status.changed": False}})
         await enqueue(auth, owner)
         await drain(engine, auth)
         assert external == []
         assert len((await feed(owner))["items"]) == 1
 
         version = (await get_settings(owner))["version"]
-        muted = await patch_settings(
+        await save_settings(
             owner, {"version": version, "muted_chat_ids": [str(chat_id)]}
         )
-        assert muted.status_code == 200, muted.text
         await enqueue(
             auth, owner, kind="message.received", params={"chat_id": str(chat_id)}
         )
@@ -598,10 +580,7 @@ async def test_disabled_type_and_muted_chat_suppress_external(
         assert len((await feed(owner))["items"]) == 2
 
         version = (await get_settings(owner))["version"]
-        unmuted = await patch_settings(
-            owner, {"version": version, "muted_chat_ids": []}
-        )
-        assert unmuted.status_code == 200, unmuted.text
+        await save_settings(owner, {"version": version, "muted_chat_ids": []})
         await enqueue(
             auth, owner, kind="message.received", params={"chat_id": str(chat_id)}
         )

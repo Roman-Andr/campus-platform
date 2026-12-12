@@ -1,7 +1,6 @@
 """Archiving of old messages and cleanup of empty chats (specification, 5.3.2).
 
-Run by the cleanup task (``CAMPUS_CLEANUP_CRON``). Two independent jobs
-share this module:
+Run by the cleanup task (``CAMPUS_CLEANUP_CRON``):
 
 - Messages older than ``chat_message_archive_after`` are moved out of the
   active partitioned table into the yearly ``chat_message_archive``
@@ -19,6 +18,7 @@ share this module:
   Photos are deleted from S3 before their rows and the chat are committed.
   Missing objects are allowed; a storage failure rolls the chat back for the
   next run. The report contains counts and per-chat failures only.
+- Expired hidden revisions and photos of deleted messages are purged.
 
 Complaint snapshots live in ``chat_message_snapshot`` without foreign keys
 to the chat, so deleting a chat never deletes evidence of a complaint.
@@ -81,34 +81,27 @@ _ARCHIVE_SQL = text(
     """
 )
 
-_EVIDENCE_SUFFIXES = ("/photo", "/preview")
+_PHOTO_SUFFIXES = ("/source", "/photo", "/preview")
 
 
-async def _snapshot_protected_file_ids(
-    session: AsyncSession, files: list[File]
-) -> set[UUID]:
-    """Files whose processed objects belong to a complaint attachment."""
-    ids = [file.id for file in files]
-    if not ids:
-        return set()
-    return set(
+async def _purge_photo_objects(
+    session: AsyncSession, files: list[File], settings: Settings
+) -> int:
+    """Remove objects before deleting their rows; return the evidence count."""
+    protected = set(
         await session.scalars(
             select(ChatMessageSnapshotPhoto.file_id).where(
-                ChatMessageSnapshotPhoto.file_id.in_(ids)
+                ChatMessageSnapshotPhoto.file_id.in_([file.id for file in files])
             )
         )
     )
-
-
-async def _delete_file_objects(
-    storage: Storage, file: File, *, keep_evidence: bool
-) -> None:
-    """Delete the original source; processed objects may be case evidence."""
-    await storage_io(storage.delete, file.key + "/source")
-    if keep_evidence:
-        return
-    for suffix in _EVIDENCE_SUFFIXES:
-        await storage_io(storage.delete, file.key + suffix)
+    storage = Storage(settings)
+    for file in files:
+        # A complaint keeps the processed photo and preview, not the source.
+        suffixes = ("/source",) if file.id in protected else _PHOTO_SUFFIXES
+        for suffix in suffixes:
+            await storage_io(storage.delete, file.key + suffix)
+    return len(protected)
 
 
 async def archive_messages(
@@ -182,14 +175,7 @@ async def _purge_chat(
         )
     )
     if files:
-        protected = await _snapshot_protected_file_ids(session, files)
-        storage = Storage(settings)
-        for file in files:
-            await _delete_file_objects(
-                storage,
-                file,
-                keep_evidence=file.id in protected,
-            )
+        await _purge_photo_objects(session, files, settings)
         for file in files:
             await session.delete(file)
         # File has no relationship object, so make the FK order explicit:
@@ -293,19 +279,12 @@ async def purge_message_versions(
                     )
                 )
                 if files:
-                    protected = await _snapshot_protected_file_ids(db, files)
-                    storage = Storage(settings)
-                    for file in files:
-                        await _delete_file_objects(
-                            storage,
-                            file,
-                            keep_evidence=file.id in protected,
-                        )
+                    protected = await _purge_photo_objects(db, files, settings)
                     await db.execute(
                         delete(File).where(File.id.in_([file.id for file in files]))
                     )
                     report["files"] += len(files)
-                    report["protected"] += len(protected)
+                    report["protected"] += protected
                 purged = await db.scalars(
                     text(
                         """

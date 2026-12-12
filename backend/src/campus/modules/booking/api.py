@@ -49,6 +49,7 @@ from campus.modules.booking.service import (
     add_booking,
     cancel_booking,
     occupied_slots,
+    owned_bookings,
     permitted_areas,
     require_bookable,
     resource_and_zone,
@@ -289,13 +290,24 @@ async def list_managed_booking_resources(
     )
 
 
+async def member_resource(
+    session: AsyncSession,
+    resource_id: UUID,
+    principal: CurrentUser,
+    *,
+    lock: bool = False,
+) -> tuple[Resource, ZoneInfo]:
+    resource, zone = await resource_and_zone(session, resource_id, lock=lock)
+    await require_bookable(session, principal.user_id, resource)
+    return resource, zone
+
+
 @router.get("/resources/{resource_id}")
 async def get_booking_resource(
     resource_id: UUID, request: Request, session: DbSession, principal: CurrentUser
 ) -> ResourceSummary:
     """Read a visible active resource and the campus time zone used for booking."""
-    resource, zone = await resource_and_zone(session, resource_id)
-    await require_bookable(session, principal.user_id, resource)
+    resource, zone = await member_resource(session, resource_id, principal)
     return summary(resource, zone, request)
 
 
@@ -370,20 +382,26 @@ def management_filter(permissions: Permissions) -> ColumnElement[bool]:
 async def validate_area(session: AsyncSession, body: ResourceSchedule) -> None:
     if await session.get(City, body.city_id) is None:
         raise ProblemError(NOT_FOUND)
-    if body.dormitory_id is not None and not await session.scalar(
-        select(Dormitory.id).where(
-            Dormitory.id == body.dormitory_id,
-            Dormitory.city_id == body.city_id,
-        )
+    for model, area_id in (
+        (Dormitory, body.dormitory_id),
+        (Faculty, body.faculty_id),
     ):
-        raise ProblemError(NOT_FOUND)
-    if body.faculty_id is not None and not await session.scalar(
-        select(Faculty.id).where(
-            Faculty.id == body.faculty_id,
-            Faculty.city_id == body.city_id,
-        )
-    ):
-        raise ProblemError(NOT_FOUND)
+        if area_id is not None and not await session.scalar(
+            select(model.id).where(model.id == area_id, model.city_id == body.city_id)
+        ):
+            raise ProblemError(NOT_FOUND)
+
+
+async def audit_resource(
+    session: AsyncSession, resource: Resource, action: str, actor_id: UUID | None
+) -> None:
+    await record_action(
+        session,
+        actor_id=actor_id,
+        action=f"booking.resource.{action}",
+        object_type="resource",
+        object_id=resource.id,
+    )
 
 
 @router.post("/resources", status_code=201)
@@ -397,13 +415,7 @@ async def create_booking_resource(
     resource = Resource(**body.model_dump(), version=1)
     session.add(resource)
     await session.flush()
-    await record_action(
-        session,
-        actor_id=permissions.user_id,
-        action="booking.resource.create",
-        object_type="resource",
-        object_id=resource.id,
-    )
+    await audit_resource(session, resource, "create", permissions.user_id)
     return ResourceDetails.model_validate(resource)
 
 
@@ -461,7 +473,7 @@ async def apply_resource_change(session: AsyncSession, job: JobInfo) -> None:
         require_management(permissions, settings.dormitory_id, settings.faculty_id)
         await validate_area(session, settings)
     except ProblemError:
-        action = "booking.resource.discard_change"
+        action = "discard_change"
     else:
         ends_at = await commitments_end(session, resource.id)
         if ends_at is not None:
@@ -470,15 +482,11 @@ async def apply_resource_change(session: AsyncSession, job: JobInfo) -> None:
             return
         for key, value in settings.model_dump().items():
             setattr(resource, key, value)
-        action = "booking.resource.apply_change"
+        action = "apply_change"
     resource.pending_change = None
     resource.version += 1
-    await record_action(
-        session,
-        actor_id=actor.id if actor is not None else None,
-        action=action,
-        object_type="resource",
-        object_id=resource.id,
+    await audit_resource(
+        session, resource, action, actor.id if actor is not None else None
     )
 
 
@@ -538,15 +546,8 @@ async def update_booking_resource(  # noqa: PLR0913, PLR0917 - request inputs
         resource.version += 1
         if not resource.active:
             await queue.archive_queue(session, resource)
-        await record_action(
-            session,
-            actor_id=permissions.user_id,
-            action="booking.resource.defer_change"
-            if pending
-            else "booking.resource.update",
-            object_type="resource",
-            object_id=resource.id,
-        )
+        action = "defer_change" if pending else "update"
+        await audit_resource(session, resource, action, permissions.user_id)
     return ResourceDetails.model_validate(resource)
 
 
@@ -595,8 +596,7 @@ async def get_resource_slots(  # noqa: PLR0913, PLR0917 - request inputs
     available_only: bool = False,
 ) -> SlotGrid:
     """Read the local-day grid, optionally limiting it to free future slots."""
-    resource, zone = await resource_and_zone(session, resource_id)
-    await require_bookable(session, principal.user_id, resource)
+    resource, zone = await member_resource(session, resource_id, principal)
     now = clock.now()
     day = day or now.astimezone(zone).date()
     try:
@@ -646,8 +646,7 @@ async def book_resource_slot(
     principal: CurrentUser,
 ) -> BookingOutput:
     """Atomically book one or more consecutive slots starting at an explicit instant."""
-    resource, zone = await resource_and_zone(session, resource_id, lock=True)
-    await require_bookable(session, principal.user_id, resource)
+    resource, zone = await member_resource(session, resource_id, principal, lock=True)
     slots = select_slots(resource, zone, body.starts_at, body.slot_count)
     timing = queue.offer_timing(request.app.state.settings)
     for slot in slots:
@@ -665,13 +664,9 @@ async def my_resource_bookings(
 ) -> MyBookings:
     """Read your own resource bookings, including past and cancelled bookings."""
     rows = await session.execute(
-        select(Booking, Resource)
-        .join(
-            Resource,
-            Booking.resource_id == Resource.id,
+        owned_bookings(principal.user_id).order_by(
+            Booking.starts_at.desc(), Booking.id.desc()
         )
-        .where(Booking.user_id == principal.user_id)
-        .order_by(Booking.starts_at.desc(), Booking.id.desc())
     )
     return MyBookings(
         items=[output(booking, resource, request) for booking, resource in rows]
@@ -706,15 +701,12 @@ async def join_resource_slot_queue(
     principal: CurrentUser,
 ) -> QueuePosition:
     """Join the FIFO waitlist for one occupied slot."""
-    resource, zone = await resource_and_zone(session, resource_id, lock=True)
-    await require_bookable(session, principal.user_id, resource)
+    resource, zone = await member_resource(session, resource_id, principal, lock=True)
     (slot,) = select_slots(resource, zone, body.starts_at, 1)
     entry = await queue.join(
         session, resource, principal.user_id, slot.starts_at, request.app.state.settings
     )
-    entries = await queue.active_entries(
-        session, resource.id, slot.starts_at, slot.starts_at
-    )
+    entries = await queue.active_entries(session, resource.id, slot.starts_at)
     return QueuePosition(id=entry.id, position=len(entries), expires_at=None)
 
 
@@ -731,13 +723,10 @@ async def reply_to_resource_slot_queue(
     principal: CurrentUser,
 ) -> QueueReplyResult:
     """Leave your queue or explicitly accept or decline your current offer."""
-    resource, zone = await resource_and_zone(session, resource_id, lock=True)
-    await require_bookable(session, principal.user_id, resource)
+    resource, zone = await member_resource(session, resource_id, principal, lock=True)
     (slot,) = select_slots(resource, zone, body.starts_at, 1)
     timing = queue.offer_timing(request.app.state.settings)
-    entries = await queue.active_entries(
-        session, resource.id, slot.starts_at, slot.starts_at
-    )
+    entries = await queue.active_entries(session, resource.id, slot.starts_at)
     entry = next(
         (
             entry

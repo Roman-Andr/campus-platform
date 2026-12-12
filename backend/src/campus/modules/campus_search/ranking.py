@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, or_, select, tuple_
+from sqlalchemy import ColumnElement, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,19 +23,27 @@ class Candidate:
     semantic_only: bool
 
 
-def _best_matches(
-    documents: Subquery, query: Select[Any], score: ColumnElement[float], limit: int
-) -> Select[Any]:
+async def _best_matches(
+    session: AsyncSession,
+    documents: Subquery,
+    score: ColumnElement[float],
+    limit: int,
+    criteria: ColumnElement[bool],
+) -> dict[UUID, UUID]:
+    score = score.label("score")
     matches = (
-        query.ext(distinct_on(documents.c.id))
+        select(documents.c.id, documents.c.match_id, score)
+        .where(criteria)
+        .ext(distinct_on(documents.c.id))
         .order_by(documents.c.id, score.desc(), documents.c.match_id)
         .subquery()
     )
-    return (
+    rows = await session.execute(
         select(matches.c.id, matches.c.match_id)
         .order_by(matches.c.score.desc(), matches.c.id)
         .limit(limit)
     )
+    return {row.id: row.match_id for row in rows}
 
 
 async def _semantic_matches(
@@ -48,30 +56,20 @@ async def _semantic_matches(
     vector = index_vector(embedding.vector)
     if vector is None:
         return {}
-    distance = documents.c.embedding.cosine_distance(vector)
-    score = (1 - distance).label("score")
-    query = select(documents.c.id, documents.c.match_id, score).where(
-        (score >= min_similarity),
-        or_(
-            documents.c.dimensions.is_(None),
-            documents.c.dimensions == len(embedding.vector),
-        ),
+    score = 1 - documents.c.embedding.cosine_distance(vector)
+    dimensions = documents.c.dimensions
+    eligible = (score >= min_similarity) & or_(
+        dimensions.is_(None), dimensions == len(embedding.vector)
     )
+    timeout = f"{settings.listing_search_vector_sql_timeout_ms}ms"
     savepoint = await session.begin_nested()
     try:
         await session.scalar(
-            select(
-                func.set_config(
-                    "statement_timeout",
-                    f"{settings.listing_search_vector_sql_timeout_ms}ms",
-                    True,
-                )
-            )
+            select(func.set_config("statement_timeout", timeout, True))
         )
-        rows = await session.execute(
-            _best_matches(documents, query, score, settings.campus_search_candidates)
+        return await _best_matches(
+            session, documents, score, settings.campus_search_candidates, eligible
         )
-        return {row.id: row.match_id for row in rows}
     except DBAPIError as error:
         if getattr(error.orig, "sqlstate", None) == "57014":
             return {}
@@ -87,14 +85,10 @@ async def ranked_candidates(
     embedding: Embedding | None,
     min_similarity: float,
 ) -> list[Candidate]:
-    score = documents.c.rank.label("score")
-    query = select(documents.c.id, documents.c.match_id, score).where(
-        documents.c.lexical
+    limit = settings.campus_search_candidates
+    lexical = await _best_matches(
+        session, documents, documents.c.rank, limit, documents.c.lexical
     )
-    rows = await session.execute(
-        _best_matches(documents, query, score, settings.campus_search_candidates)
-    )
-    lexical = {row.id: row.match_id for row in rows}
     semantic = (
         await _semantic_matches(session, documents, settings, embedding, min_similarity)
         if embedding is not None
@@ -109,7 +103,7 @@ async def ranked_candidates(
         Candidate(item, lexical[item], False)
         if item in lexical
         else Candidate(item, semantic[item], True)
-        for item in ordered[: settings.campus_search_candidates]
+        for item in ordered[:limit]
     ]
 
 

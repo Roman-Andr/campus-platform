@@ -26,7 +26,7 @@ export async function listAuditRecords(
   return json as AuditPage;
 }
 
-export const auditUuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+export { auditUuid } from './auditMetadata';
 export const auditDateFormat = (locale: string) =>
   new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',

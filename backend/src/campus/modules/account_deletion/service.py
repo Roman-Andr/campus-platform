@@ -46,9 +46,11 @@ DEFERRED_BODY = N_(
 )
 
 
-async def deletion_obligations(
+async def lock_deletion_obligations(
     session: AsyncSession, user_id: UUID
-) -> list[FieldError]:
+) -> tuple[list[Listing], list[FieldError]]:
+    """Lock listing roots before checking deletion obligations."""
+    listings = await lock_deletion_listings(session, user_id)
     party = or_(Listing.author_id == user_id, Interaction.participant_id == user_id)
     interaction = (
         select(Interaction.id, Listing.title)
@@ -101,7 +103,7 @@ async def deletion_obligations(
             errors.append(
                 FieldError(code=code, detail=title, pointer=f"/{path}/{object_id}")
             )
-    return errors
+    return listings, errors
 
 
 def _due(now: datetime, settings: Settings) -> tuple[ColumnElement[bool], ...]:
@@ -131,8 +133,7 @@ async def _anonymize_due(
     if user is None:
         return False
 
-    listings = await lock_deletion_listings(session, user.id)
-    obligations = await deletion_obligations(session, user.id)
+    listings, obligations = await lock_deletion_obligations(session, user.id)
     if not obligations:
         try:
             await revoke_user_roles(session, user_id=user.id, reason="account_deleted")

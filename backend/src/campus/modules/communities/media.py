@@ -35,6 +35,23 @@ async def photos(
     return [by_id[file_id] for file_id in ids if file_id in by_id]
 
 
+async def page_covers(
+    session: AsyncSession, page_ids: list[UUID], settings: Settings
+) -> dict[UUID, PhotoOutput]:
+    if not page_ids:
+        return {}
+    rows = await session.execute(
+        select(File.id, File.page_id).where(File.page_id.in_(page_ids))
+    )
+    page_by_cover = {
+        file_id: page_id for file_id, page_id in rows if page_id is not None
+    }
+    return {
+        page_by_cover[photo.id]: photo
+        for photo in await photos(session, list(page_by_cover), settings)
+    }
+
+
 def require_upload(file: File | None, owner_id: UUID) -> File:
     if (
         file is None
