@@ -19,13 +19,13 @@ import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'fixtures.dart';
 import 'photo_fixtures.dart';
@@ -163,16 +163,7 @@ ResponseBody _readReply(RequestOptions request) =>
     : jsonBody(200, pageJson([]));
 
 void main() {
-  setUpAll(() async {
-    final text = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      text.addFont(rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'));
-    }
-    await text.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   testWidgets(
     'event validation focuses the first missing field with the IME open',

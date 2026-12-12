@@ -12,7 +12,6 @@ import 'package:campus/src/features/profile/application/my_profile.dart';
 import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import 'skills_widget_test.dart' show tapVisible;
 
@@ -83,18 +83,7 @@ Future<void> pumpEditor(
 }
 
 void main() {
-  setUpAll(() async {
-    final loader = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      loader.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await loader.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
 
   testWidgets('skill editor shows required fields in the light theme', (
     tester,
