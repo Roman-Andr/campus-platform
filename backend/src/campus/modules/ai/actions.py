@@ -343,6 +343,46 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
     return operations
 
 
+def _publication_operation(name: str, op: Operation) -> Operation:
+    if op.path != PUBLICATION_PATHS[name]:
+        raise RuntimeError(f"Invalid assistant publication operation: {name}")
+    properties = {
+        key: value
+        for key, value in op.schema["properties"].items()
+        if key in supported_fields(name)
+    }
+    # Domain schema allows null for regular editor drafts; confirmed
+    # publications require an actual category.
+    category = properties["category_id"]
+    properties["category_id"] = next(
+        branch for branch in category["anyOf"] if branch.get("format") == "uuid"
+    )
+    required = [*op.schema["required"], "category_id"]
+    description = (
+        "Propose a new listing on the user's behalf, only when explicitly "
+        "asked to publish or create one. Never invent the user's location, "
+        "conditions or deadline. Use categories to get the correct category "
+        "ID. Omit visibility and audience unless requested; the preview "
+        "shows the effective scope and audience before publication. "
+        + (
+            "This publishes a help request. Supply the required relevance "
+            "deadline as actual_until with offset or until as relative wall "
+            "time in the user's campus. Ask only for missing details."
+            if name == PUBLISH_HELP
+            else "This publishes an item offered for free."
+        )
+    )
+    if name == PUBLISH_HELP:
+        properties["until"] = RelativeTime.model_json_schema()
+        required.remove("actual_until")
+    return Operation(
+        op.method,
+        op.path,
+        description,
+        {**op.schema, "properties": properties, "required": required},
+    )
+
+
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
@@ -357,41 +397,12 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
             valid_path = op.path.startswith(prefix)
         if op.method != "post" or not valid_path:
             raise RuntimeError(f"Invalid assistant action: {name}")
+        if name in PUBLICATION_PATHS:
+            catalog[name] = _publication_operation(name, op)
+            continue
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
         description = op.description
-        if name in PUBLICATION_PATHS:
-            if op.path != PUBLICATION_PATHS[name]:
-                raise RuntimeError(f"Invalid assistant publication operation: {name}")
-            properties = {
-                key: value
-                for key, value in properties.items()
-                if key in supported_fields(name)
-            }
-            # Domain schema allows null for regular editor drafts; confirmed
-            # publications require an actual category.
-            category = properties["category_id"]
-            properties["category_id"] = next(
-                branch for branch in category["anyOf"] if branch.get("format") == "uuid"
-            )
-            required.append("category_id")
-            description = (
-                "Propose a new listing on the user's behalf, only when explicitly "
-                "asked to publish or create one. Never invent the user's location, "
-                "conditions or deadline. Use categories to get the correct category "
-                "ID. Omit visibility and audience unless requested; the preview "
-                "shows the effective scope and audience before publication. "
-                + (
-                    "This publishes a help request. Supply the required relevance "
-                    "deadline as actual_until with offset or until as relative wall "
-                    "time in the user's campus. Ask only for missing details."
-                    if name == PUBLISH_HELP
-                    else "This publishes an item offered for free."
-                )
-            )
-            if name == PUBLISH_HELP:
-                properties["until"] = RelativeTime.model_json_schema()
-                required.remove("actual_until")
         if name == "join_listing_purchase":
             properties["units"] = {**properties["units"], "default": 1}
             required.remove("units")
