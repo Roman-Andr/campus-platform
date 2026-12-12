@@ -12,7 +12,7 @@ from anyio import CancelScope
 from fastapi import APIRouter, Header, Query, Request, Response
 from fastapi.sse import format_sse_event
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy import Select, delete, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.responses import StreamingResponse
 from starlette.types import Send
@@ -93,6 +93,8 @@ from campus.modules.ai.models import (
     AssistantConversation,
     AssistantTurn,
 )
+from campus.modules.ai.pins import AssistantPins, read_pins, retained_turns
+from campus.modules.ai.pins import router as pins_router
 from campus.modules.ai.policy import policy_row
 from campus.modules.ai.provider_health import TextProviderHealth
 from campus.modules.ai.read_tools import READ_LABELS, MemberReads
@@ -220,6 +222,7 @@ class AssistantHistory(Page[AssistantExchange]):
     photo_limit: int = 0
     conversation_id: UUID | None = None
     conversation_title: str | None = None
+    pins: AssistantPins = Field(default_factory=lambda: AssistantPins(items=[]))
 
 
 class AssistantEvent(BaseModel):
@@ -271,6 +274,7 @@ class AssistantStreamRoute(ApiRoute):
 
 router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
+router.include_router(pins_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 
 
@@ -316,9 +320,7 @@ def _completed(user_id: UUID, settings: Settings) -> Select[AssistantTurn]:
         select(AssistantTurn)
         .where(
             AssistantTurn.user_id == user_id,
-            AssistantTurn.answer.is_not(None),
-            AssistantTurn.created_at
-            > clock.now() - settings.assistant_history_retention,
+            *retained_turns(settings),
         )
         .order_by(AssistantTurn.created_at.desc(), AssistantTurn.id.desc())
     )
@@ -354,6 +356,7 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
     page: PageQuery,
     *,
     conversation_id: UUID | None = None,
+    anchor: UUID | None = None,
 ) -> AssistantHistory:
     response.headers["Cache-Control"] = "private, no-store"
     settings: Settings = request.app.state.settings
@@ -361,16 +364,29 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
     context = f"assistant:{principal.user_id}"
     if not conversation.is_default:
         context += f":{conversation.id}"
+    query = _completed(principal.user_id, settings).where(
+        AssistantTurn.conversation_id == conversation.id
+    )
+    if anchor is not None:
+        if page.cursor is not None:
+            raise ProblemError(VALIDATION_FAILED)
+        target = await session.scalar(query.where(AssistantTurn.id == anchor))
+        if target is None:
+            raise ProblemError(NOT_FOUND)
+        query = query.where(
+            tuple_(AssistantTurn.created_at, AssistantTurn.id)
+            <= tuple_(target.created_at, target.id)
+        )
     result = await paginate(
         session,
-        _completed(principal.user_id, settings).where(
-            AssistantTurn.conversation_id == conversation.id
-        ),
+        query,
         page,
         AssistantExchange,
         settings=settings,
         context=context,
     )
+    if anchor is not None and (not result.items or result.items[0].id != anchor):
+        raise ProblemError(NOT_FOUND)
     cards = await actions_by_turn(session, request, [item.id for item in result.items])
     return AssistantHistory(
         items=[
@@ -388,6 +404,7 @@ async def list_assistant_messages(  # noqa: PLR0913 - paging and request context
         photo_limit=settings.assistant_photo_limit,
         conversation_id=conversation.id,
         conversation_title=conversation.title,
+        pins=await read_pins(session, settings, principal.user_id, conversation.id),
     )
 
 

@@ -2180,3 +2180,9 @@ msgstr ""
 
 msgid "You have unsubscribed from weekly digest emails."
 msgstr ""
+
+msgid "This conversation has reached the pinned message limit."
+msgstr ""
+
+msgid "Unpin a message before pinning another one."
+msgstr ""
