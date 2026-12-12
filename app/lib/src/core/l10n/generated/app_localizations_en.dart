@@ -5848,6 +5848,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The dictation would exceed the message length limit. Try a shorter phrase.';
 
   @override
+  String get assistantReferenceStarter => 'Ask the official reference';
+
+  @override
+  String get assistantReferencePrompt => 'Campus reference: ';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
@@ -6006,6 +6012,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantCrossBorderConfirm => 'Allow cross-border data transfer';
+
+  @override
+  String get assistantConversations => 'Assistant conversations';
+
+  @override
+  String get assistantConversationNew => 'New chat';
+
+  @override
+  String get assistantConversationSearch => 'Search conversations';
+
+  @override
+  String get assistantConversationEmpty => 'No conversations found';
+
+  @override
+  String get assistantConversationDefault => 'Main conversation';
+
+  @override
+  String get assistantConversationUntitled => 'Untitled conversation';
+
+  @override
+  String get assistantConversationRename => 'Rename conversation';
+
+  @override
+  String get assistantConversationDelete => 'Delete conversation';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Delete this conversation and its messages? This cannot be undone.';
+
+  @override
+  String get assistantConversationName => 'Conversation name';
+
+  @override
+  String get assistantConversationSave => 'Save name';
+
+  @override
+  String get assistantConversationMore => 'Load more conversations';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Discard draft?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Unsent text and attachments in this chat will be discarded.';
+
+  @override
+  String get assistantConversationDiscard => 'Discard draft';
 
   @override
   String assistantReadCall(String name) {

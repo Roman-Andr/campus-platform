@@ -4,9 +4,13 @@ import 'dart:typed_data';
 
 import 'package:campus/src/core/api/api_client.dart';
 import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
+import 'package:campus/src/features/assistant/data/assistant_conversation_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_answer_export.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_read_aloud.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -77,10 +81,14 @@ class _Harness {
   Iterable<SentRequest> get sends =>
       adapter.sent.where((request) => request.method == 'POST');
 
-  Future<void> mount(WidgetTester tester) async {
+  Future<void> mount(WidgetTester tester, {String? conversationId}) async {
     adapter.route((request) {
       if (request.method == 'GET' && request.path == _url) {
         return jsonBody(200, _history);
+      }
+      if (request.method == 'GET' &&
+          request.path == '/api/v1/me/assistant/conversations') {
+        return jsonBody(200, {'items': <Object?>[], 'next_page': null});
       }
       if (request.method == 'POST' && request.path == _url) {
         final attempt = _Stream();
@@ -98,16 +106,20 @@ class _Harness {
           assistantApiProvider.overrideWithValue(
             AssistantApi(CampusApi(dio).assistant),
           ),
+          assistantConversationApiProvider.overrideWithValue(
+            AssistantConversationApi(CampusApi(dio).assistant),
+          ),
         ],
-        child: const MaterialApp(
-          localizationsDelegates: [
+        child: MaterialApp(
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+          localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          locale: Locale('en'),
-          home: AssistantScreen(),
+          locale: const Locale('en'),
+          home: AssistantScreen(conversationId: conversationId),
         ),
       ),
     );
@@ -200,6 +212,82 @@ void main() {
     expect(find.byType(AssistantAnswerExport), findsOneWidget);
     expect(find.byType(AssistantReadAloud), findsOneWidget);
   });
+
+  testWidgets('leaving a named conversation releases only its generation', (
+    tester,
+  ) async {
+    final app = _Harness();
+    await app.mount(tester, conversationId: 'first-thread');
+    await _enter(tester, 'Same prompt');
+    await _submit(tester, app);
+    final old = app.attempts.single;
+    expect(app.sends.first.query['conversation_id'], 'first-thread');
+    old.delta('Private fragment from the first thread');
+    await tester.pump();
+    await tester.pump();
+
+    final context = tester.element(find.byType(AssistantScreen));
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) =>
+              const AssistantScreen(conversationId: 'second-thread'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(old.cancelled, isTrue);
+    expect(find.text('Private fragment from the first thread'), findsNothing);
+    expect(_draft(tester), isEmpty);
+    await _enter(tester, 'Same prompt');
+    await _submit(tester, app);
+    expect(app.sends.last.query['conversation_id'], 'second-thread');
+    expect(
+      app.sends.last.headers['Idempotency-Key'],
+      isNot(app.sends.first.headers['Idempotency-Key']),
+    );
+    app.attempts.last.finish('second', 'Same prompt');
+    await tester.pumpAndSettle();
+    expect(find.text('Completed answer second'), findsOneWidget);
+  });
+
+  testWidgets(
+    'same-route deletion keeps typed text but drops a stopped draft',
+    (tester) async {
+      final app = _Harness();
+      await app.mount(tester);
+      await _enter(tester, 'Question before deletion');
+      await _submit(tester, app);
+      app.attempts.single.delta('Old private fragment');
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(_stop);
+      await tester.pumpAndSettle();
+      expect(find.text('Old private fragment'), findsOneWidget);
+
+      await _enter(tester, 'Keep my typed draft');
+      await tester.tap(find.byTooltip('Assistant conversations'));
+      await tester.pumpAndSettle();
+      // The default row intentionally has no Delete. Exercise the screen's
+      // defensive branch with the receipt a successful picker delete returns.
+      final dialog = tester.element(find.byType(AssistantConversations));
+      Navigator.of(dialog)
+          .pop<AssistantConversationChoice>((id: null, deleted: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Old private fragment'), findsNothing);
+      expect(_edit, findsNothing);
+      expect(_draft(tester), 'Keep my typed draft');
+
+      await _enter(tester, 'Question before deletion');
+      await _submit(tester, app);
+      expect(
+        app.sends.last.headers['Idempotency-Key'],
+        isNot(app.sends.first.headers['Idempotency-Key']),
+      );
+      app.attempts.last.finish('new', 'Question before deletion');
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'editing a completed prompt submits a new exchange only on Send',

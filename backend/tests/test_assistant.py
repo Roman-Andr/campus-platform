@@ -448,6 +448,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     app: FastAPI = client.app
     document = app.openapi()
     operations = {
+        "search_official_reference": "/campus-reference/official-search",
         "listing_feed": "/listings",
         "get_listing": "/listings/{listing_id}",
         "get_public_profile": "/users/{user_id}",
@@ -464,6 +465,7 @@ def test_read_catalog_matches_openapi(client: Any) -> None:
     catalog = read_catalog(document)
     assert catalog.keys() == operations.keys()
     guidance = {
+        "search_official_reference": "alone and without a preamble",
         "listing_feed": "Leave area unset",
         "get_listing": "single matching feed result",
         "get_public_profile": "privacy settings request",
@@ -583,7 +585,7 @@ async def test_assistant_reads_as_member(  # noqa: PLR0913, PLR0915 - role matri
         returned = _returns(messages)
         if not returned:
             assert {tool.name for tool in info.function_tools} == {
-                *READ_LABELS,
+                *(READ_LABELS.keys() - {"search_official_reference"}),
                 *ACTION_LABELS,
                 CLARIFY,
             }

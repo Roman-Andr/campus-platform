@@ -15,6 +15,7 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
+import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
@@ -24,13 +25,16 @@ import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
+import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_read_aloud.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key});
+  const AssistantScreen({this.conversationId, super.key});
+
+  final String? conversationId;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -55,8 +59,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _photoError;
   final _listingIds = <String>[];
   String? _cursor;
+  String? _activeConversation;
+  String? _conversationTitle;
   String? _prompt;
   AssistantGeneration? _generation;
+  CancelToken? _uploadCancel;
   ({String prompt, String answer, bool canEdit})? _interrupted;
   bool _generationAllowsEdit = false;
   int? _limit;
@@ -73,12 +80,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (ModalRoute.isCurrentOf(context) == false) _speech.stop();
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _speech.stop();
+      _uploadCancel?.cancel();
+      if (_generation case final generation? when !generation.stopped) {
+        generation.stop().ignore();
+      }
+    }
   }
 
   @override
   void dispose() {
     _cancel.cancel();
+    _uploadCancel?.cancel();
     if (_generation case final generation?) generation.close().ignore();
     _speech.dispose();
     _composer.dispose();
@@ -96,7 +110,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final page = await ref
           .read(assistantApiProvider)
-          .history(_cancel, cursor: cursor);
+          .history(
+            _cancel,
+            cursor: cursor,
+            conversationId: widget.conversationId,
+          );
       if (!mounted) return;
       setState(() {
         if (cursor == null) {
@@ -107,6 +125,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _exchanges.addAll(page.items);
         _cursor = page.nextPage;
         _limit = page.messageMaxChars;
+        _activeConversation = page.conversationId;
+        _conversationTitle = page.conversationTitle;
         _photoLimit = page.photoLimit;
         _consentRequired = page.providerConsentRequired;
       });
@@ -169,6 +189,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         text.runes.length > _limit!) {
       return;
     }
+    final conversation = widget.conversationId;
+    final uploadCancel = photos.isEmpty ? null : CancelToken();
+    _uploadCancel = uploadCancel;
     AssistantGeneration? generation;
     _start();
     setState(() {
@@ -177,7 +200,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
     _composer.clear();
     var clearedRemotely = false;
-    var intent = text;
+    var intent = jsonEncode([conversation, text, const <String>[]]);
     try {
       final ids = <String>[];
       if (photos.isNotEmpty) {
@@ -187,15 +210,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
-          ids.add(await uploader.upload(photo, _cancel));
+          ids.add(await uploader.upload(photo, uploadCancel!));
           if (!mounted) return;
+          if (uploadCancel.isCancelled) {
+            _composer.text = text;
+            return;
+          }
         }
-        intent = jsonEncode([text, ids]);
+        intent = jsonEncode([conversation, text, ids]);
       }
+      if (ModalRoute.isCurrentOf(context) == false) {
+        _composer.text = text;
+        return;
+      }
+      _uploadCancel = null;
       final api = ref.read(assistantApiProvider);
       final key = _sendKeys.of(intent);
       final active = AssistantGeneration(
-        (cancel) => api.send(text, key, cancel, photoIds: ids),
+        (cancel) => api.send(
+          text,
+          key,
+          cancel,
+          photoIds: ids,
+          conversationId: conversation,
+        ),
       );
       generation = active;
       setState(() {
@@ -204,7 +242,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _generationAllowsEdit = includePhotos || _photos.isEmpty;
       });
       await active.run((update) {
-        if (!mounted || active.stopped) return;
+        if (!mounted || !identical(_generation, active) || active.stopped) {
+          return;
+        }
         setState(() {
           switch (update) {
             case AssistantDelta(:final text):
@@ -225,6 +265,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     } on Object catch (error) {
       if (!mounted || generation?.stopped == true) return;
       _composer.text = text;
+      if (uploadCancel?.isCancelled == true) return;
       final failure = ApiFailure.from(error);
       final code = failure is ProblemFailure ? failure.code : null;
       clearedRemotely = code == ProblemCode.assistantCleared;
@@ -247,6 +288,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
     } finally {
       generation?.close().ignore();
+      if (identical(_uploadCancel, uploadCancel)) _uploadCancel = null;
       if (mounted) {
         setState(() {
           _busy = false;
@@ -304,7 +346,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final result = await ref
           .read(assistantApiProvider)
-          .resolve(card, decision, _actionKeys.of(key), _cancel);
+          .resolve(
+            card,
+            decision,
+            _actionKeys.of(key),
+            _cancel,
+            conversationId: _activeConversation ?? widget.conversationId,
+          );
       if (!mounted) return false;
       _actionKeys.done(key);
       setState(() {
@@ -405,23 +453,33 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       await ref
           .read(assistantApiProvider)
-          .clear(_clearKeys.of(intent), _cancel);
+          .clear(
+            _clearKeys.of(intent),
+            _cancel,
+            conversationId: widget.conversationId,
+          );
       if (!mounted) return;
       _clearKeys.done(intent);
-      _sendKeys = MutationKeys();
-      _speech.stop();
-      setState(() {
-        _exchanges.clear();
-        _photos.clear();
-        _photoError = null;
-        _interrupted = null;
-        _cursor = null;
-      });
+      _resetAfterClear();
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _resetAfterClear() {
+    _sendKeys = MutationKeys();
+    _speech.stop();
+    setState(() {
+      _exchanges.clear();
+      _resolvedActions.clear();
+      _actionErrors.clear();
+      _photos.clear();
+      _photoError = null;
+      _interrupted = null;
+      _cursor = null;
+    });
   }
 
   Widget _emptyConversation(
@@ -440,13 +498,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             spacing: CampusSpace.sm,
             runSpacing: CampusSpace.xs,
             children: [
-              for (final prompt in [
-                l10n.assistantStarterEvents,
-                l10n.assistantStarterBookings,
-                l10n.assistantStarterRoom,
+              for (final (label, prompt) in [
+                (l10n.assistantStarterEvents, l10n.assistantStarterEvents),
+                (l10n.assistantStarterBookings, l10n.assistantStarterBookings),
+                (l10n.assistantStarterRoom, l10n.assistantStarterRoom),
+                (l10n.assistantReferenceStarter, l10n.assistantReferencePrompt),
               ])
                 ActionChip(
-                  label: Text(prompt),
+                  label: Text(label),
                   onPressed:
                       value.text.isEmpty && prompt.runes.length <= maxChars
                       ? () {
@@ -466,6 +525,41 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ],
     ],
   );
+
+  Future<void> _chooseConversation() async {
+    final selection = await showCampusDialog<AssistantConversationChoice>(
+      context: context,
+      builder: (_) => AssistantConversations(currentId: _activeConversation),
+    );
+    if (!mounted || _busy || _pickingPhotos) return;
+    if (selection?.deleted == true) _resetAfterClear();
+    if (selection == null || selection.id == widget.conversationId) {
+      await _load();
+      return;
+    }
+    if (!selection.deleted &&
+        (_composer.text.trim().isNotEmpty || _photos.isNotEmpty)) {
+      final confirmed = await showCampusDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.assistantConversationDiscardTitle),
+          content: Text(context.l10n.assistantConversationDiscardPrompt),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.consentCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.assistantConversationDiscard),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true || _busy || _pickingPhotos) return;
+    }
+    context.replace(AppRoutes.assistantFor(selection.id));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -492,8 +586,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               : null);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.assistantTitle),
+        title: Text(
+          _conversationTitle ?? l10n.assistantTitle,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          IconButton(
+            onPressed: !online || _busy || _pickingPhotos
+                ? null
+                : _chooseConversation,
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l10n.assistantConversations,
+          ),
           IconButton(
             onPressed: !online || _busy || _pickingPhotos || _limit == null
                 ? null
