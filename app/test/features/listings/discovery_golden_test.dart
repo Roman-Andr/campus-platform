@@ -6,7 +6,6 @@ import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
