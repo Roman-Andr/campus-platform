@@ -41,7 +41,7 @@ mkdir -p build/release
 #   number: 1000 for armeabi-v7a, 2000 for arm64-v8a).
 sign_apk() {
   local source=$1 target=$2 abi=$3 expected_version_code=$4
-  local badging version_code stray verification fingerprint
+  local badging version_code entries stray verification fingerprint
   badging=$("$aapt" dump badging "$source")
   grep -Fxq "sdkVersion:'26'" <<< "$badging"
   version_code=$(grep -o "versionCode='[0-9]*'" <<< "$badging" | head -n 1 | tr -dc '0-9')
@@ -53,11 +53,19 @@ sign_apk() {
   # Android libraries are published as AARs with the native code of every ABI
   # (ML Kit ships ~9 MiB of foreign-ABI libraries), and only ABI splits strip
   # it. Catch a build that silently carries foreign code again.
-  stray=$(unzip -Z1 "$source" | grep '^lib/' | grep -v "^lib/$abi/" || true)
+  entries=$(unzip -Z1 "$source")
+  stray=$(grep '^lib/' <<< "$entries" | grep -v "^lib/$abi/" || true)
   if [[ -n $stray ]]; then
     printf '::error::%s contains native code for another ABI:\n%s\n' "$source" "$stray"
     exit 1
   fi
+  # A fresh install must be able to scan before any Play Services download.
+  if ! grep -Fxq "lib/$abi/libbarhopper_v3.so" <<< "$entries" ||
+     ! grep -Eq '^assets/.*barcode.*\.tflite$' <<< "$entries"; then
+    echo "::error::$source is missing the bundled barcode scanner for $abi"
+    exit 1
+  fi
+  grep -E '^assets/.*barcode.*\.tflite$' <<< "$entries"
   "$apksigner" sign --ks "${CAMPUS_ANDROID_KEYSTORE:?}" --ks-type PKCS12 \
     --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
     --ks-key-alias "${ANDROID_KEY_ALIAS:?}" --out "$target" "$source"
@@ -84,7 +92,14 @@ sign_apk build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
 
 # Symbols are needed to read obfuscated stack traces: `flutter symbolize` or
 # the Sentry upload use the files archived here.
-tar -czf build/release/campus-symbols.tar.gz -C build symbols
+for arch in android-arm android-arm64; do
+  if [[ ! -s build/symbols/app.$arch.symbols ]]; then
+    echo "::error::Missing debug symbols for $arch"
+    exit 1
+  fi
+done
+tar -czf build/release/campus-symbols.tar.gz -C build \
+  symbols/app.android-arm.symbols symbols/app.android-arm64.symbols
 
 printf 'Release artifacts:\n'
 ls -l build/release

@@ -152,8 +152,10 @@ flutter build apk --release \
 Выпускаются `campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a).
 Записывайте фактический размер каждого артефакта после сборки. Установленный
 размер больше размера файла на объём распакованных библиотек.
-Стектрейсы обфусцированной сборки читаются только вместе с символами из
-`build/symbols`: `flutter symbolize -d build/symbols -i <файл>`.
+Для расшифровки стектрейса выберите файл символов той же сборки и ABI.
+Для `campus.apk` выполните
+`flutter symbolize -d build/symbols/app.android-arm64.symbols -i <файл>`.
+Для `campus-v7a.apk` укажите `build/symbols/app.android-arm.symbols`.
 
 Что даёт размер:
 
@@ -334,7 +336,7 @@ flutter test integration_test/error_reporting_test.dart -d <android-device>
 и лежат в артефакте `release-symbols` запуска release workflow
 (`.github/release/android.sh`). Загрузите их в GlitchTip (`sentry-cli
 debug-files upload`, если сервер поддерживает Dart-символы) или
-разбирайте вручную: `flutter symbolize -d build/symbols -i <файл>`.
+разбирайте вручную по инструкции в разделе «Размер APK».
 
 Android-тест запускает настоящее приложение, принимает контролируемую
 ошибку локальным HTTP-приёмником, проверяет release/окружение и отсутствие
