@@ -174,6 +174,15 @@ void main() {
       expect(find.text('Share: 2 units'), findsOneWidget);
       expect(find.text('Amount: ₽25.00'), findsOneWidget);
 
+      // The join confirmation can cover the next action at the bottom
+      // of the page. Settled animations do not imply its timer has fired.
+      await tester.pumpAndSettle();
+      final confirmation = find.byType(SnackBar);
+      for (var i = 0; i < 100 && confirmation.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(confirmation, findsNothing);
+
       await scrollTo(find.byKey(const Key('purchase-share-units')));
       await tester.enterText(
         find.byKey(const Key('purchase-share-units')),
