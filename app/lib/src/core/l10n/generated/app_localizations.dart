@@ -10643,7 +10643,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantBranchHelp.
   ///
   /// In ru, this message translates to:
-  /// **'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. ИИ ничего не отправится.'**
+  /// **'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.'**
   String get assistantBranchHelp;
 
   /// No description provided for @assistantBranchTitle.

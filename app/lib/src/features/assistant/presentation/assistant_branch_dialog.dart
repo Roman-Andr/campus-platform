@@ -65,7 +65,7 @@ class _BranchDialogState extends ConsumerState<_AssistantBranchDialog> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_active) return;
+    if (_busy || !_active || ModalRoute.isCurrentOf(context) != true) return;
     final title = _title.text.trim();
     setState(() {
       _busy = true;
@@ -76,8 +76,9 @@ class _BranchDialogState extends ConsumerState<_AssistantBranchDialog> {
       if (!mounted || !_active) return;
       if (result == null) {
         final route = ModalRoute.of(context);
-        if (route != null && route.isActive)
+        if (route != null && route.isActive) {
           route.navigator?.removeRoute(route);
+        }
       } else if (ModalRoute.isCurrentOf(context) == true) {
         Navigator.of(context).pop(result);
       }

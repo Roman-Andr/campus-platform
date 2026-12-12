@@ -795,8 +795,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!mounted ||
         !active() ||
         branch == null ||
-        ModalRoute.isCurrentOf(context) != true)
+        ModalRoute.isCurrentOf(context) != true) {
       return;
+    }
     await context.push<void>(AppRoutes.assistantFor(branch));
   }
 

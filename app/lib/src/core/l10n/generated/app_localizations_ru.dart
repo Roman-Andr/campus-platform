@@ -6101,7 +6101,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantBranchHelp =>
-      'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. ИИ ничего не отправится.';
+      'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.';
 
   @override
   String get assistantBranchTitle => 'Название нового чата (необязательно)';

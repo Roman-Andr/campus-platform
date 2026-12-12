@@ -5672,7 +5672,7 @@
   "@assistantBookmarksEarlier": {},
   "assistantBranch": "Создать ветку отсюда",
   "@assistantBranch": {},
-  "assistantBranchHelp": "В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. ИИ ничего не отправится.",
+  "assistantBranchHelp": "В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. Ассистент не получит нового запроса.",
   "@assistantBranchHelp": {},
   "assistantBranchTitle": "Название нового чата (необязательно)",
   "@assistantBranchTitle": {},
