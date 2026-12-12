@@ -154,3 +154,13 @@ member digests, individual expiry and no cached response. Missing consent
 and exhausted quota do not enter the set; the gateway still checks consent
 and reserves the actual quota. Rejected requests do not renew its TTL.
 An unavailable replay store fails closed before any provider request.
+### Saved assistant messages
+
+Bookmarks are private pointers to an owned, retained, completed turn and one
+part (prompt or reply), optionally with an 80-character user label. The saved
+list contains no copied messages, previews, actions, attachments or hidden
+data. Bookmark labels are not model context. Conversation deletion, history
+clear and expiry hide originals and their pointers; physical turn/user
+deletion cascades to bookmarks. Temporary sessions don't persist turns and
+can't be saved. In the app, opening a bookmark uses the same owner-scoped
+history anchor as pins, but bookmarks don't consume the per-thread pin limit.

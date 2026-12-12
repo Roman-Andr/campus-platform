@@ -79,6 +79,7 @@ from campus.modules.ai.context import (
     AssistantContextRef,
     read_assistant_context,
 )
+from campus.modules.ai.bookmarks import router as bookmarks_router
 from campus.modules.ai.conversations import (
     clear_conversation,
     conversation_turns,
@@ -374,6 +375,7 @@ class AssistantTemporaryRoute(AssistantStreamRoute):
 router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
 router.include_router(pins_router)
+router.include_router(bookmarks_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 temporary_router = APIRouter(route_class=AssistantTemporaryRoute)
 

@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:campus/src/core/api/api_client.dart';
+import 'package:campus/src/core/api/network_status.dart';
+import 'package:campus/src/core/design_system/foundations/palette.dart';
+import 'package:campus/src/core/design_system/theme/campus_theme.dart';
+import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/features/assistant/data/assistant_api.dart';
+import 'package:campus/src/features/assistant/data/assistant_bookmarks_api.dart';
+import 'package:campus/src/features/assistant/data/assistant_pins_api.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_bookmarks.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_api.dart';
+
+Map<String, Object?> _row(String id, {String? label}) => {
+  'id': id,
+  'turn_id': 'turn-$id',
+  'conversation_id': 'thread-$id',
+  'part': 'answer',
+  'label': label,
+  'created_at': '2026-12-12T18:00:00Z',
+};
+
+Future<void> _show(
+  WidgetTester tester,
+  FakeHttpAdapter adapter,
+  Widget home,
+) async {
+  final dio = Dio()..httpClientAdapter = adapter;
+  addTearDown(() => dio.close(force: true));
+  final client = CampusApi(dio).assistant;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        assistantApiProvider.overrideWithValue(AssistantApi(client)),
+        assistantPinsApiProvider.overrideWithValue(AssistantPinsApi(client)),
+        networkStatusProvider.overrideWithValue(true),
+        assistantBookmarksApiProvider.overrideWithValue(
+          AssistantBookmarksApi(client),
+        ),
+      ],
+      child: MaterialApp(
+        theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: home,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('pages, opens exact origin, renames, and removes only pointer', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, {
+        'items': [_row('first', label: 'Important')],
+        'next_page': 'older',
+      })
+      ..reply(200, {
+        'items': [_row('second')],
+        'next_page': null,
+      })
+      ..reply(200, _row('first', label: 'Updated'))
+      ..reply(204);
+    AssistantBookmarkOutput? opened;
+    await _show(
+      tester,
+      adapter,
+      AssistantBookmarks(
+        onOpen: (v) {
+          opened = v;
+          return Completer<void>().future;
+        },
+      ),
+    );
+    await tester.tap(find.text('Important'));
+    expect(opened?.conversationId, 'thread-first');
+    expect(opened?.turnId, 'turn-first');
+    expect(opened?.part, AssistantBookmarkPart.answer);
+    await tester.tap(find.text('Earlier bookmarks'));
+    await tester.pumpAndSettle();
+    expect(adapter.sent[1].query['cursor'], 'older');
+    expect(find.text('Assistant reply'), findsOneWidget);
+    final first = find.byKey(const ValueKey('first'));
+    await tester.tap(
+      find.descendant(of: first, matching: find.byTooltip('Rename bookmark')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Updated');
+    await tester.tap(find.widgetWithText(FilledButton, 'Bookmark message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Updated'), findsOneWidget);
+    expect(adapter.sent[2].method, 'PUT');
+    expect(adapter.sent[2].data.toString(), contains('Updated'));
+    await tester.tap(
+      find.descendant(of: first, matching: find.byTooltip('Remove bookmark')),
+    );
+    await tester.pumpAndSettle();
+    expect(first, findsNothing);
+    expect(find.text('Assistant reply'), findsOneWidget);
+    expect(adapter.sent[3].method, 'DELETE');
+    expect(adapter.sent[3].path, endsWith('/bookmarks/turn-first/answer'));
+  });
+  testWidgets('opens an owned history anchor and handles vanished source', (
+    tester,
+  ) async {
+    final adapter = FakeHttpAdapter()
+      ..replyProblem(404, 'not-found')
+      ..reply(200, {
+        'items': <Object?>[],
+        'next_page': null,
+        'provider_consent_required': false,
+        'message_max_chars': 2000,
+        'conversation_id': 'thread-first',
+      });
+    await _show(
+      tester,
+      adapter,
+      const AssistantScreen(
+        conversationId: 'thread-first',
+        initialOrigin: (
+          turnId: 'turn-first',
+          part: AssistantMessagePart.answer,
+        ),
+      ),
+    );
+    expect(adapter.sent.first.query['conversation_id'], 'thread-first');
+    expect(adapter.sent.first.query['anchor'], 'turn-first');
+    expect(
+      find.text('This saved message is no longer available.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Show latest messages'));
+    await tester.pumpAndSettle();
+    expect(adapter.sent[1].query['anchor'], isNull);
+    expect(
+      find.text('This saved message is no longer available.'),
+      findsNothing,
+    );
+  });
+}

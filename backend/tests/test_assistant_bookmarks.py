@@ -1,0 +1,212 @@
+"""Saved message pointers never resurrect or disclose private dialogue."""
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from datetime import timedelta
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from pydantic_ai.models.function import FunctionModel
+from sqlalchemy import func, select, update
+
+from campus.core import clock
+from campus.modules.ai import gateway
+from campus.modules.ai.models import AssistantBookmark, AssistantTurn
+from tests.test_ai_gateway import ready
+from tests.test_assistant import URL, configure, headers_for, send
+from tests.test_identity import Auth
+from tests.test_identity import auth as auth  # noqa: PLC0414
+
+BOOKMARKS = "/api/v1/me/assistant/bookmarks"
+THREADS = "/api/v1/me/assistant/conversations"
+
+
+async def _setup(auth: Auth, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    configure(auth)
+
+    async def offline_response(*_: object) -> AsyncIterator[str]:
+        yield "A completed answer with a private internal redaction fixture."
+
+    monkeypatch.setattr(
+        gateway,
+        "infer_model",
+        lambda _: FunctionModel(stream_function=offline_response),
+    )
+    _, headers = await ready(auth)
+    return headers
+
+
+async def _save(
+    auth: Auth,
+    headers: dict[str, str],
+    turn_id: str,
+    part: str,
+    label: str | None = None,
+) -> dict[str, Any]:
+    response = await auth.client.put(
+        f"{BOOKMARKS}/{turn_id}/{part}",
+        json={"label": label},
+        headers=headers_for(headers),
+    )
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "private, no-store"
+    return response.json()
+
+
+async def _list(auth: Auth, headers: dict[str, str]) -> list[dict[str, Any]]:
+    response = await auth.client.get(BOOKMARKS, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "private, no-store"
+    return response.json()["items"]
+
+
+async def test_bookmarks_are_global_owner_only_pointers_and_rename_without_duplicates(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = await _setup(auth, monkeypatch)
+    _, other = await ready(auth, email="saved-other@university.example")
+    turn = (await send(auth, "Private prompt", headers_for(headers)))[-1]["exchange"]
+    turn_id = turn["id"]
+    prompt, answer = await asyncio.gather(
+        _save(auth, headers, turn_id, "prompt", "  Мой запрос  "),
+        _save(auth, headers, turn_id, "answer", "Keep"),
+    )
+    assert prompt["label"] == "Мой запрос"
+    assert answer["label"] == "Keep"
+    assert prompt["id"] != answer["id"]
+    assert set(prompt) == {
+        "id",
+        "conversation_id",
+        "turn_id",
+        "part",
+        "label",
+        "created_at",
+    }
+
+    copies = await asyncio.gather(
+        _save(auth, headers, turn_id, "answer"),
+        _save(auth, headers, turn_id, "answer"),
+    )
+    assert copies == [answer, answer]
+    renamed = await _save(auth, headers, turn_id, "answer", "Renamed")
+    assert renamed["id"] == answer["id"]
+    assert renamed["label"] == "Renamed"
+    reset = await _save(auth, headers, turn_id, "answer", " ")
+    assert reset["id"] == answer["id"]
+    assert reset["label"] is None
+
+    invisible = await auth.client.put(
+        f"{BOOKMARKS}/{turn_id}/prompt",
+        json={"label": "Foreign"},
+        headers=headers_for(other),
+    )
+    assert invisible.status_code == 404
+    assert await _list(auth, other) == []
+    foreign_remove = await auth.client.delete(
+        f"{BOOKMARKS}/{turn_id}/prompt", headers=headers_for(other)
+    )
+    assert foreign_remove.status_code == 204
+    assert len(await _list(auth, headers)) == 2
+
+    response = await auth.client.get(BOOKMARKS, headers=headers, params={"size": 1})
+    page = response.json()
+    assert response.status_code == 200
+    assert len(page["items"]) == 1
+    cursor = page["next_page"]
+    assert cursor is not None
+    other_page = await auth.client.get(
+        BOOKMARKS, headers=other, params={"cursor": cursor}
+    )
+    assert other_page.status_code == 400
+    next_page = await auth.client.get(
+        BOOKMARKS, headers=headers, params={"cursor": cursor, "size": 1}
+    )
+    assert next_page.status_code == 200
+    assert {page["items"][0]["id"], next_page.json()["items"][0]["id"]} == {
+        prompt["id"],
+        answer["id"],
+    }
+
+    for _ in range(2):
+        removed = await auth.client.delete(
+            f"{BOOKMARKS}/{turn_id}/prompt", headers=headers_for(headers)
+        )
+        assert removed.status_code == 204
+    assert [item["part"] for item in await _list(auth, headers)] == ["answer"]
+    retained = (await auth.client.get(URL, headers=headers)).json()["items"]
+    assert [item["id"] for item in retained] == [turn_id]
+
+
+async def test_expired_deleted_and_nonretained_messages_are_not_bookmarkable(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = await _setup(auth, monkeypatch)
+    created = await auth.client.post(THREADS, headers=headers_for(headers))
+    assert created.status_code == 201
+    conversation_id = created.json()["id"]
+    sent = await auth.client.post(
+        URL,
+        params={"conversation_id": conversation_id},
+        json={"text": "One private conversation"},
+        headers=headers_for(headers),
+    )
+    assert sent.status_code == 200
+    terminal = [
+        json.loads(line[6:])
+        for line in sent.text.splitlines()
+        if line.startswith("data: ")
+    ][-1]
+    assert terminal["event"] == "done"
+    threaded_turn = terminal["exchange"]["id"]
+    assert (await _save(auth, headers, threaded_turn, "answer"))[
+        "conversation_id"
+    ] == conversation_id
+
+    original = (await send(auth, "Private default conversation", headers_for(headers)))[
+        -1
+    ]
+    expired_turn = original["exchange"]["id"]
+    await _save(auth, headers, expired_turn, "prompt")
+    async with auth.app.state.session_factory.begin() as session:
+        await session.execute(
+            update(AssistantTurn)
+            .where(AssistantTurn.id == UUID(expired_turn))
+            .values(
+                created_at=clock.now()
+                - auth.settings.assistant_history_retention
+                - timedelta(seconds=1)
+            )
+        )
+    assert [item["conversation_id"] for item in await _list(auth, headers)] == [
+        conversation_id
+    ]
+
+    deleted = await auth.client.delete(
+        f"{THREADS}/{conversation_id}", headers=headers_for(headers)
+    )
+    assert deleted.status_code == 204
+    assert await _list(auth, headers) == []
+    for turn_id in (threaded_turn, expired_turn, str(uuid4())):
+        denied = await auth.client.put(
+            f"{BOOKMARKS}/{turn_id}/prompt",
+            json={},
+            headers=headers_for(headers),
+        )
+        assert denied.status_code == 404
+
+    # Database cascade removes all parts even if a pointer was hidden before GC.
+    async with auth.app.state.session_factory.begin() as session:
+        assert (
+            await session.scalar(select(func.count()).select_from(AssistantBookmark))
+            == 1
+        )
+        expired = await session.get(AssistantTurn, UUID(expired_turn))
+        assert expired is not None
+        await session.delete(expired)
+        await session.flush()
+        assert (
+            await session.scalar(select(func.count()).select_from(AssistantBookmark))
+            == 0
+        )
