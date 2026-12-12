@@ -162,6 +162,10 @@ class Settings(BaseSettings):
         default=timedelta(days=30), gt=timedelta(0)
     )
     assistant_conversation_limit: int = Field(default=100, gt=0)
+    assistant_temporary_retry_ttl: timedelta = Field(
+        default=timedelta(minutes=10), gt=timedelta(0), le=timedelta(minutes=15)
+    )
+    assistant_temporary_retry_limit: int = Field(default=64, gt=0, le=256)
     assistant_context_messages: int = Field(default=12, ge=0)
     assistant_context_tokens: int = Field(default=8192, ge=0)
     assistant_message_chars: int = Field(default=2000, gt=0)
