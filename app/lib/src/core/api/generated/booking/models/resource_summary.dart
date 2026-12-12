@@ -7,6 +7,9 @@ class ResourceSummary {
     required this.timezone,
     required this.consecutiveLimit,
     required this.version,
+
+    /// Verified number of seats for a meeting room, if configured.
+    this.meetingCapacity,
     this.additionalProperties = const {},
   });
 
@@ -17,6 +20,11 @@ class ResourceSummary {
         timezone: json["timezone"] as String,
         consecutiveLimit: _readJsonInteger(json["consecutive_limit"]),
         version: _readJsonInteger(json["version"]),
+        meetingCapacity: json.containsKey("meeting_capacity")
+            ? json["meeting_capacity"] == null
+                  ? null
+                  : _readJsonInteger(json["meeting_capacity"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,12 +41,16 @@ class ResourceSummary {
 
   final int version;
 
+  /// Verified number of seats for a meeting room, if configured.
+  final int? meetingCapacity;
+
   static const _knownKeys = <String>{
     "id",
     "name",
     "timezone",
     "consecutive_limit",
     "version",
+    "meeting_capacity",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -51,6 +63,7 @@ class ResourceSummary {
     "timezone": this.timezone,
     "consecutive_limit": this.consecutiveLimit,
     "version": this.version,
+    if (this.meetingCapacity != null) "meeting_capacity": this.meetingCapacity,
   };
 }
 

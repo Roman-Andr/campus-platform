@@ -90,6 +90,11 @@ class ResourceSummary(BaseModel):
     timezone: str
     consecutive_limit: int
     version: int
+    meeting_capacity: int | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Verified number of seats for a meeting room, if configured.",
+    )
 
 
 class ResourceCatalog(BaseModel):
@@ -191,6 +196,7 @@ def summary(resource: Resource, zone: ZoneInfo, request: Request) -> ResourceSum
         timezone=zone.key,
         consecutive_limit=resource.consecutive_limit,
         version=resource.version,
+        meeting_capacity=resource.meeting_capacity,
     )
 
 
@@ -516,8 +522,10 @@ async def update_booking_resource(  # noqa: PLR0913, PLR0917 - request inputs
     validate_schedule(request, body)
     await validate_area(session, body)
     values = body.model_dump()
-    if "description" not in body.model_fields_set:
-        values.pop("description")
+    # Preserve optional metadata when older clients replace the schedule.
+    for field in ("description", "meeting_capacity"):
+        if field not in body.model_fields_set:
+            values.pop(field)
     changes = {
         key: value for key, value in values.items() if getattr(resource, key) != value
     }

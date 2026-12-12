@@ -14338,6 +14338,11 @@ export interface components {
       /** Description */
       description?: string | null;
       /**
+       * Meeting Capacity
+       * @description Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+       */
+      meeting_capacity?: number | null;
+      /**
        * Active
        * @default true
        */
@@ -14377,6 +14382,11 @@ export interface components {
       name_en: string;
       /** Description */
       description?: string | null;
+      /**
+       * Meeting Capacity
+       * @description Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value.
+       */
+      meeting_capacity?: number | null;
       /**
        * Active
        * @default true
@@ -14441,6 +14451,11 @@ export interface components {
       consecutive_limit: number;
       /** Version */
       version: number;
+      /**
+       * Meeting Capacity
+       * @description Verified number of seats for a meeting room, if configured.
+       */
+      meeting_capacity?: number | null;
     };
     /** ReviewDay */
     ReviewDay: {

@@ -24,6 +24,7 @@ class Resource(LocalizedName, Entity):
     __tablename__ = "booking_resource"
     __table_args__ = (
         CheckConstraint("num_nonnulls(dormitory_id, faculty_id) <= 1", name="area"),
+        CheckConstraint("meeting_capacity > 0", name="meeting_capacity"),
         CheckConstraint(
             "slot_minutes BETWEEN 1 AND 1440 AND consecutive_limit > 0"
             " AND daily_limit >= consecutive_limit",
@@ -47,6 +48,7 @@ class Resource(LocalizedName, Entity):
     dormitory_id: Mapped[UUID | None]
     faculty_id: Mapped[UUID | None]
     description: Mapped[str | None] = mapped_column(Text)
+    meeting_capacity: Mapped[int | None]
     pending_change: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True)
     )

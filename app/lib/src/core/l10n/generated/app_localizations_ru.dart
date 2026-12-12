@@ -6640,6 +6640,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resourceManagementDescription => 'Описание';
 
   @override
+  String get resourceManagementMeetingCapacity =>
+      'Подтверждённое число мест в переговорной';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Оставьте пустым для оборудования или непроверенной комнаты.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Введите целое положительное число мест.';
+
+  @override
   String get resourceManagementArea => 'Область';
 
   @override

@@ -5,11 +5,12 @@ from typing import Annotated, NamedTuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from campus.core.db import NAME_MAX_LENGTH
 
 MINUTES_PER_DAY = 24 * 60
+MAX_MEETING_CAPACITY = 2**31 - 1
 
 
 class OpeningHours(BaseModel):
@@ -41,7 +42,25 @@ class ResourceInput(ResourceSchedule):
     name_ru: Annotated[str, Field(min_length=1, max_length=NAME_MAX_LENGTH)]
     name_en: Annotated[str, Field(min_length=1, max_length=NAME_MAX_LENGTH)]
     description: str | None = None
+    meeting_capacity: (
+        Annotated[
+            int,
+            Field(strict=True, ge=0, le=MAX_MEETING_CAPACITY),
+        ]
+        | None
+    ) = Field(
+        default=None,
+        description=(
+            "Verified meeting-room seats. Leave unset for equipment or an "
+            "unverified room; set null or zero to clear a previously saved value."
+        ),
+    )
     active: bool = True
+
+    @field_validator("meeting_capacity")
+    @classmethod
+    def normalize_meeting_capacity(cls, value: int | None) -> int | None:
+        return value or None
 
 
 class Slot(NamedTuple):

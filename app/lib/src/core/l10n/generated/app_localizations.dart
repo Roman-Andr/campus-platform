@@ -11600,6 +11600,24 @@ abstract class AppLocalizations {
   /// **'Описание'**
   String get resourceManagementDescription;
 
+  /// No description provided for @resourceManagementMeetingCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённое число мест в переговорной'**
+  String get resourceManagementMeetingCapacity;
+
+  /// No description provided for @resourceManagementMeetingCapacityHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставьте пустым для оборудования или непроверенной комнаты.'**
+  String get resourceManagementMeetingCapacityHint;
+
+  /// No description provided for @resourceManagementMeetingCapacityInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите целое положительное число мест.'**
+  String get resourceManagementMeetingCapacityInvalid;
+
   /// No description provided for @resourceManagementArea.
   ///
   /// In ru, this message translates to:

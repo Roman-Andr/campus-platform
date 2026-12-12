@@ -6638,6 +6638,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resourceManagementDescription => 'Description';
 
   @override
+  String get resourceManagementMeetingCapacity => 'Verified meeting-room seats';
+
+  @override
+  String get resourceManagementMeetingCapacityHint =>
+      'Leave blank for equipment or an unverified room.';
+
+  @override
+  String get resourceManagementMeetingCapacityInvalid =>
+      'Enter a positive whole number of seats.';
+
+  @override
   String get resourceManagementArea => 'Area';
 
   @override

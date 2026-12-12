@@ -74630,6 +74630,16 @@
             ],
             "title": "Description"
           },
+          "meeting_capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Meeting Capacity",
+            "description": "Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value."
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
@@ -74737,6 +74747,16 @@
               "null"
             ],
             "title": "Description"
+          },
+          "meeting_capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Meeting Capacity",
+            "description": "Verified meeting-room seats. Leave unset for equipment or an unverified room; set null or zero to clear a previously saved value."
           },
           "active": {
             "type": "boolean",
@@ -74887,6 +74907,14 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "meeting_capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "title": "Meeting Capacity",
+            "description": "Verified number of seats for a meeting room, if configured."
           }
         },
         "type": "object",
