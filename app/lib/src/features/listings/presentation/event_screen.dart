@@ -503,62 +503,19 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen>
             title: l.collectiveEditorDetails,
             child: EditorFieldGroup(
               children: [
-                TextFormField(
-                  key: const Key('event-title'),
-                  controller: title,
-                  decoration: InputDecoration(labelText: l.listingTitle),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? l.listingEditorRequired
-                      : null,
+                ...collectiveListingTextFields(
+                  l,
+                  editor: 'event',
+                  title: title,
+                  description: description,
                 ),
-                TextFormField(
-                  key: const Key('event-description'),
-                  controller: description,
-                  minLines: 3,
-                  maxLines: null,
-                  decoration: InputDecoration(labelText: l.listingDescription),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? l.listingEditorRequired
-                      : null,
-                ),
-                categories!.when(
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, _) => Column(
-                    children: [
-                      Text(apiFailureMessage(l, error)),
-                      TextButton(
-                        onPressed: () =>
-                            ref.invalidate(listingCategoriesProvider),
-                        child: Text(l.errorRetry),
-                      ),
-                    ],
-                  ),
-                  data: (items) => items.isEmpty
-                      ? Text(l.listingCategoriesEmpty)
-                      : DropdownButtonFormField<String>(
-                          key: const Key('event-category'),
-                          isExpanded: true,
-                          initialValue:
-                              items.any((item) => item.id == categoryId)
-                              ? categoryId
-                              : null,
-                          decoration: InputDecoration(
-                            labelText: l.listingCategory,
-                          ),
-                          items: [
-                            for (final item in items)
-                              DropdownMenuItem(
-                                value: item.id,
-                                child: Text(item.name),
-                              ),
-                          ],
-                          validator: (value) =>
-                              items.any((item) => item.id == value)
-                              ? null
-                              : l.profileChoose,
-                          onChanged: (value) =>
-                              setState(() => categoryId = value),
-                        ),
+                collectiveListingCategory(
+                  l,
+                  editor: 'event',
+                  categories: categories!,
+                  selected: categoryId,
+                  onChanged: (value) => setState(() => categoryId = value),
+                  onRetry: () => ref.invalidate(listingCategoriesProvider),
                 ),
               ],
             ),

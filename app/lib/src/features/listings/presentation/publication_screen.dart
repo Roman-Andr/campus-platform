@@ -15,6 +15,7 @@ import '../application/listings.dart';
 import '../domain/feed.dart';
 import '../domain/publication.dart';
 import 'components/listing_editor.dart';
+import 'components/listing_editor_binding.dart';
 import 'components/local_listing_draft.dart';
 import 'components/service_listing_layout.dart';
 import 'listings_screens.dart';
@@ -300,23 +301,11 @@ class _CreatePublicationScreenState
           title: l.collectiveEditorDetails,
           child: EditorFieldGroup(
             children: [
-              TextFormField(
-                key: const Key('publication-title'),
-                controller: title,
-                decoration: InputDecoration(labelText: l.listingTitle),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? l.listingEditorRequired
-                    : null,
-              ),
-              TextFormField(
-                key: const Key('publication-description'),
-                controller: description,
-                decoration: InputDecoration(labelText: l.listingDescription),
-                minLines: 3,
-                maxLines: null,
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? l.listingEditorRequired
-                    : null,
+              ...collectiveListingTextFields(
+                l,
+                editor: 'publication',
+                title: title,
+                description: description,
               ),
             ],
           ),

@@ -192,6 +192,46 @@ void main() {
     }),
   );
 
+  for (final (kind, editor) in [
+    ('event', const CreateEventScreen()),
+    ('purchase', const CreatePurchaseScreen()),
+  ]) {
+    testWidgets(
+      '$kind editor retries categories and rejects unavailable values',
+      (tester) => withClock(Clock.fixed(_now), () async {
+        const path = '/api/v1/listings/categories';
+        const current = 'category-items';
+        var attempts = 0;
+        final server = FakeHttpAdapter(categories: null)
+          ..route((request) {
+            if (request.method != 'GET' || request.path != path) {
+              return _readReply(request);
+            }
+            if (++attempts == 1) return problemBody(400, 'validation_failed');
+            return jsonBody(200, {
+              'items': [
+                {'id': current, 'code': 'items', 'name': 'Items'},
+              ],
+            });
+          });
+
+        await _open(tester, editor, server: server);
+
+        final category = _field('$kind-category');
+        expect(category, findsNothing);
+        expect(attempts, 1);
+        await _tap(tester, find.text('Try again'));
+        expect(attempts, 2);
+        final field = tester.widget<DropdownButtonFormField<String>>(category);
+        expect(field.initialValue, isNull);
+        expect(field.validator?.call('removed'), 'Choose from the list.');
+        expect(field.validator?.call(current), isNull);
+        await _category(tester, '$kind-category');
+        expect(tester.state<FormFieldState<String>>(category).value, current);
+      }),
+    );
+  }
+
   testWidgets(
     'an event conflict keeps the draft until the new version is reviewed',
     (tester) => withClock(Clock.fixed(_now), () async {
