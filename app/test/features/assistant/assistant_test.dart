@@ -423,8 +423,9 @@ class _FakePhotos implements AssistantPhotos {
   @override
   Future<String> upload(AssistantPhotoDraft draft, CancelToken cancel) async {
     attempts.add(draft);
-    if (rejectFirst && attempts.length == 1)
+    if (rejectFirst && attempts.length == 1) {
       throw const AssistantPhotoRejected();
+    }
     await uploadBarrier?.future;
     return 'photo-1';
   }
