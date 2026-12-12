@@ -5949,6 +5949,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantPhotoAttaching => 'Attaching the photo…';
 
   @override
+  String get assistantPhotoCreatePrivateDraft => 'Create private draft';
+
+  @override
+  String get assistantPhotoOpenPrivateDraft => 'Open private draft';
+
+  @override
+  String get assistantPhotoDraftUnavailable =>
+      'This private draft is no longer available.';
+
+  @override
   String get assistantPhotoCheckStatus => 'Check status';
 
   @override
