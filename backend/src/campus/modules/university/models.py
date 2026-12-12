@@ -13,7 +13,7 @@ from uuid import UUID
 from zoneinfo import available_timezones
 
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, String, UniqueConstraint, text
-from sqlalchemy.orm import Mapped, mapped_column, validates
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column, validates
 
 from campus.core.db import Entity, LocalizedName
 
@@ -77,40 +77,35 @@ class City(ReferenceVersion, LocalizedName, Entity):
         return check_timezone(timezone)
 
 
-class Dormitory(ReferenceVersion, LocalizedName, Entity):
+class _CityPlace:
+    city_id: Mapped[UUID] = mapped_column(
+        ForeignKey("university_city.id", ondelete="RESTRICT")
+    )
+    code: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
+
+    @declared_attr.directive
+    @classmethod
+    def __table_args__(
+        cls,
+    ) -> tuple[UniqueConstraint, UniqueConstraint, CheckConstraint]:
+        # Referencing tables can require that a place belongs to a specific city.
+        return (
+            UniqueConstraint("city_id", "code"),
+            UniqueConstraint("city_id", "id"),
+            _code_check(),
+        )
+
+
+class Dormitory(_CityPlace, ReferenceVersion, LocalizedName, Entity):
     """A dormitory in a campus city."""
 
     __tablename__ = "university_dormitory"
-    # (city_id, id) is the target of foreign keys that require the row to
-    # belong to a given city, e.g. the dormitory of a user's city.
-    __table_args__ = (
-        UniqueConstraint("city_id", "code"),
-        UniqueConstraint("city_id", "id"),
-        _code_check(),
-    )
-
-    city_id: Mapped[UUID] = mapped_column(
-        ForeignKey("university_city.id", ondelete="RESTRICT")
-    )
-    code: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
 
 
-class Faculty(ReferenceVersion, LocalizedName, Entity):
+class Faculty(_CityPlace, ReferenceVersion, LocalizedName, Entity):
     """A faculty (or school) of the university in a campus city."""
 
     __tablename__ = "university_faculty"
-    # (city_id, id) is the target of foreign keys that require the row to
-    # belong to a given city, e.g. the dormitory of a user's city.
-    __table_args__ = (
-        UniqueConstraint("city_id", "code"),
-        UniqueConstraint("city_id", "id"),
-        _code_check(),
-    )
-
-    city_id: Mapped[UUID] = mapped_column(
-        ForeignKey("university_city.id", ondelete="RESTRICT")
-    )
-    code: Mapped[str] = mapped_column(String(CODE_MAX_LENGTH))
 
 
 class EmailDomain(ReferenceVersion, Entity):

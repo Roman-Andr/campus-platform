@@ -58,22 +58,18 @@ async def test_default_data_has_hse_campuses(session: AsyncSession) -> None:
         assert city_ids == {city.id for city in cities.values()}
 
 
-async def test_first_load_reports_created_rows(session: AsyncSession) -> None:
-    report = await seed_reference_data(session)
-
-    assert report.created == await row_counts(session)
-    assert report.created["university_city"] == 4
-
-
-async def test_repeated_load_creates_no_duplicates(session: AsyncSession) -> None:
-    await seed_reference_data(session)
+async def test_load_reports_only_new_rows(session: AsyncSession) -> None:
+    first = await seed_reference_data(session)
     await session.commit()
     counts = await row_counts(session)
 
-    report = await seed_reference_data(session)
+    assert first.created == counts
+    assert first.created["university_city"] == 4
+
+    repeated = await seed_reference_data(session)
     await session.commit()
 
-    assert set(report.created.values()) == {0}
+    assert set(repeated.created.values()) == {0}
     assert await row_counts(session) == counts
 
 
