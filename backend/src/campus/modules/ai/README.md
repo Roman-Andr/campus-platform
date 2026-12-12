@@ -164,3 +164,24 @@ clear and expiry hide originals and their pointers; physical turn/user
 deletion cascades to bookmarks. Temporary sessions don't persist turns and
 can't be saved. In the app, opening a bookmark uses the same owner-scoped
 history anchor as pins, but bookmarks don't consume the per-thread pin limit.
+
+### Retained photo library
+
+The photo picker for a saved conversation lists only unique, ready,
+unexpired photos referenced by its completed retained turns, newest upload
+first. The optional conversation scope on photo reads reauthorizes that
+reference before signing the existing short-lived private URLs, capping them
+at that dialogue's last retained claim and the file's own expiry. Legacy
+owner-wide explicit photo links retain their owner-wide scope. Adding a photo to a draft is
+a local edit. Sending the draft supplies ordered scoped reuse references
+separately from fresh/legacy photo IDs; the server verifies every reused
+reference again under the owner and file locks. The two ordered groups are
+part of the existing request replay binding. Clearing or expiring turns does
+not create any second copy of their files. The library does not claim to list
+documents: transient analysis excerpts are not saved original documents.
+A document variant would require a separate explicit save choice, with the
+filename and expiry shown before saving. Do not derive this from a previously
+sent excerpt: a saved original must be a private owned asset tied to the
+ordinary conversation, with its lifetime capped by both document TTL and
+conversation retention. Reusing it would reopen the excerpt picker without
+sending to the model; the user must still confirm exactly what text to send.

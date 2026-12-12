@@ -137,6 +137,9 @@ class AssistantTurn(Entity):
     answer_pinned_at: Mapped[datetime | None]
     tokens: Mapped[int | None] = mapped_column(BigInteger)
     photo_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    reused_photo_ids: Mapped[list[UUID]] = mapped_column(
+        ARRAY(Uuid), server_default="{}"
+    )
     listing_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     read_calls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
