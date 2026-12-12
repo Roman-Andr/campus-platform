@@ -6,12 +6,12 @@ import 'package:campus/src/features/public_profile/data/public_profile_api.dart'
 import 'package:campus/src/features/public_profile/domain/public_profile.dart';
 import 'package:campus/src/features/reviews/application/review.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import '../public_profile/public_profile_fixtures.dart';
 import 'fixtures.dart';
@@ -24,16 +24,7 @@ void main() {
   late MemoryImage portrait;
 
   setUpAll(() async {
-    final manrope = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      manrope.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await manrope.load();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await loadGoldenFonts();
     portrait = MemoryImage(
       File('test/features/profile/fixtures/public_portrait.jpg')
           .readAsBytesSync(),

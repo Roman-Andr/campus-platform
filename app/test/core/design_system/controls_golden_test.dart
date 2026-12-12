@@ -1,23 +1,13 @@
 import 'package:campus/src/core/design_system/components/components.dart';
 import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/golden_fonts.dart';
+
 void main() {
-  setUpAll(() async {
-    final loader = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      loader.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await loader.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
+  setUpAll(loadGoldenFonts);
   for (final brightness in Brightness.values) {
     testWidgets('common controls ${brightness.name}', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 780));
