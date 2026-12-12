@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from campus.core.audit import AuditRecord, record_action
 from campus.modules.administration import dashboard
 from campus.modules.administration.dashboard_csv import csv_cell
+from campus.modules.ai.conversations import get_conversation
 from campus.modules.ai.models import AssistantAction, AssistantTurn, DailyUsage
 from campus.modules.ai.policy import effective_policy, policy_row
 from campus.modules.ai.usage import reserve, settle
@@ -396,7 +397,13 @@ async def add_ai_usage(staff: Staff) -> None:
     ).one()
     assert tuple(quota) == (3, 780)
 
-    turn = AssistantTurn(user_id=user_id, prompt="A prompt", created_at=MOSCOW_MIDNIGHT)
+    conversation = await get_conversation(db, user_id, None)
+    turn = AssistantTurn(
+        user_id=user_id,
+        conversation_id=conversation.id,
+        prompt="A prompt",
+        created_at=MOSCOW_MIDNIGHT,
+    )
     db.add(turn)
     await db.flush()
     for state in ("proposed", "confirmed", "executed", "failed", "rejected", "expired"):
