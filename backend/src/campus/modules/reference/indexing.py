@@ -22,7 +22,14 @@ from campus.modules.reference.models import (
     ReferenceFragment,
     ReferenceUpload,
 )
-from campus.modules.reference.sources import current_upload, solved_topics
+from campus.modules.reference.sources import (
+    current_upload,
+    join_live_sources,
+    solved_topics,
+    topic_authors_granted,
+    topic_matches,
+    upload_matches,
+)
 
 logger = structlog.get_logger(__name__)
 INDEX_TASK = "campus.reference.refresh_index"
@@ -33,12 +40,7 @@ async def reconcile_topics(session: AsyncSession, settings: Settings) -> None:
     await session.execute(
         delete(ReferenceFragment).where(
             ReferenceFragment.topic_id.is_not(None),
-            ~select(topics.c.id)
-            .where(
-                topics.c.id == ReferenceFragment.topic_id,
-                topics.c.digest == ReferenceFragment.topic_digest,
-            )
-            .exists(),
+            ~select(topics.c.id).where(topic_matches(topics)).exists(),
         )
     )
     pending = await session.execute(
@@ -124,26 +126,18 @@ async def _write_vector(
 ) -> None:
     uploads = current_upload()
     topics = solved_topics()
+    query = select(
+        ReferenceFragment.id,
+        ReferenceFragment.context,
+        ReferenceFragment.text,
+        uploads.c.uploader_id,
+        topics.c.question_author,
+        topics.c.answer_author,
+    )
     async with resources.sessions() as session:
         rows = (
             await session.execute(
-                select(
-                    ReferenceFragment.id,
-                    ReferenceFragment.context,
-                    ReferenceFragment.text,
-                    uploads.c.uploader_id,
-                    topics.c.question_author,
-                    topics.c.answer_author,
-                )
-                .outerjoin(uploads, uploads.c.id == ReferenceFragment.upload_id)
-                .outerjoin(
-                    topics,
-                    and_(
-                        topics.c.id == ReferenceFragment.topic_id,
-                        topics.c.digest == ReferenceFragment.topic_digest,
-                    ),
-                )
-                .where(
+                join_live_sources(query, uploads, topics).where(
                     ReferenceFragment.id.in_(fragment_ids),
                     or_(
                         and_(
@@ -153,8 +147,7 @@ async def _write_vector(
                         and_(
                             topics.c.question_author.is_not(None),
                             topics.c.answer_author.is_not(None),
-                            ai_provider_granted(topics.c.question_author),
-                            ai_provider_granted(topics.c.answer_author),
+                            topic_authors_granted(topics),
                         ),
                     ),
                 )
@@ -211,16 +204,14 @@ async def refresh_reference(resources: WorkerResources) -> None:
                 or_(
                     select(uploads.c.id)
                     .where(
-                        uploads.c.id == ReferenceFragment.upload_id,
+                        upload_matches(uploads),
                         ai_provider_granted(uploads.c.uploader_id),
                     )
                     .exists(),
                     select(topics.c.id)
                     .where(
-                        topics.c.id == ReferenceFragment.topic_id,
-                        topics.c.digest == ReferenceFragment.topic_digest,
-                        ai_provider_granted(topics.c.question_author),
-                        ai_provider_granted(topics.c.answer_author),
+                        topic_matches(topics),
+                        topic_authors_granted(topics),
                     )
                     .exists(),
                 ),

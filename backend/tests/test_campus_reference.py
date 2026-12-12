@@ -97,6 +97,13 @@ async def ask(account: Account, question: str) -> dict[str, Any]:
     return dict(response.json())
 
 
+async def accept_reply(author: Account, path: str, reply: dict[str, Any]) -> None:
+    response = await call(
+        author, "PATCH", f"{path}/flags", {"accepted_comment_id": reply["id"]}
+    )
+    assert response.status_code == 200, response.text
+
+
 @pytest.mark.parametrize(
     "role", ["student", "employee", "alumni", "headman", "moderator", "administrator"]
 )
@@ -219,11 +226,7 @@ async def test_forum_reference_respects_visibility_and_lifecycle(
     path = f"{FORUM}/topics/{topic_id}"
     reply = await comment(owner, path, body="The laundromat opens at noon.")
     await comment(owner, path, body="This unselected response mentions aardvarks.")
-    assert (
-        await call(
-            owner, "PATCH", f"{path}/flags", {"accepted_comment_id": reply["id"]}
-        )
-    ).status_code == 200
+    await accept_reply(owner, path, reply)
     worker = resources(owner.auth)
     await indexing.refresh_reference(worker)
 
@@ -345,8 +348,14 @@ async def test_hybrid_grounding_consent_and_quota(  # noqa: PLR0915 - provider l
     assert (await ask(owner, "cycling"))["mode"] == "no_answer"
 
 
+@pytest.mark.parametrize("withheld", ["question", "answer"])
+@pytest.mark.parametrize("revoke_after_selection", [False, True])
 async def test_forum_authors_must_consent_before_transfer(
-    owner: Account, borrower: Account, monkeypatch: pytest.MonkeyPatch
+    owner: Account,
+    borrower: Account,
+    monkeypatch: pytest.MonkeyPatch,
+    withheld: str,
+    revoke_after_selection: bool,
 ) -> None:
     auth = owner.auth
     auth.app.state.settings = auth.settings.model_copy(
@@ -356,14 +365,27 @@ async def test_forum_authors_must_consent_before_transfer(
     embeddings = OfflineEmbeddings()
     monkeypatch.setattr(gateway, "infer_embedding_model", embeddings.model)
     await grant_ai(owner)
-    path = f"{FORUM}/topics/{await topic(owner, await section(owner))}"
-    reply = await comment(borrower, path, body="Meet at the track.")
-    assert (
-        await call(
-            owner, "PATCH", f"{path}/flags", {"accepted_comment_id": reply["id"]}
-        )
-    ).status_code == 200
+    author, respondent = (
+        (borrower, owner) if withheld == "question" else (owner, borrower)
+    )
+    path = f"{FORUM}/topics/{await topic(author, await section(author))}"
+    reply = await comment(respondent, path, body="Meet at the track.")
+    await accept_reply(author, path, reply)
+    selected: list[UUID] = []
+    if revoke_after_selection:
+        await grant_ai(borrower)
+        write_vector = indexing._write_vector
+
+        async def revoke_then_write(
+            worker: WorkerResources, ids: list[UUID], model: str
+        ) -> None:
+            selected.extend(ids)
+            await consent(auth, borrower.headers, AI_CONSENT, accepted=False)
+            await write_vector(worker, ids, model)
+
+        monkeypatch.setattr(indexing, "_write_vector", revoke_then_write)
     await indexing.refresh_reference(resources(auth))
+    assert bool(selected) == revoke_after_selection
     assert (await ask(owner, "runners"))["mode"] == "search"
     assert embeddings.calls == []
 

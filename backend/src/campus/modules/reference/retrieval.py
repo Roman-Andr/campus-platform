@@ -21,10 +21,14 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core.config import Settings
-from campus.modules.identity import ai_provider_granted
 from campus.modules.publications import ForumSection, visible_sections
 from campus.modules.reference.models import ReferenceFragment
-from campus.modules.reference.sources import current_upload, solved_topics
+from campus.modules.reference.sources import (
+    current_upload,
+    join_live_sources,
+    solved_topics,
+    topic_authors_granted,
+)
 
 
 class ReferenceSource(StrEnum):
@@ -58,29 +62,19 @@ async def readable_fragments(
 ) -> Select[FragmentRow]:
     uploads = current_upload()
     topics = solved_topics()
+    query = select(
+        ReferenceFragment.id,
+        ReferenceFragment.topic_id,
+        ReferenceFragment.text,
+        ReferenceFragment.context,
+        func.coalesce(uploads.c.title, topics.c.title).label("title"),
+        uploads.c.version,
+        topics.c.question_author,
+        topics.c.answer_author,
+        topic_authors_granted(topics).label("forum_granted"),
+    )
     return (
-        select(
-            ReferenceFragment.id,
-            ReferenceFragment.topic_id,
-            ReferenceFragment.text,
-            ReferenceFragment.context,
-            func.coalesce(uploads.c.title, topics.c.title).label("title"),
-            uploads.c.version,
-            topics.c.question_author,
-            topics.c.answer_author,
-            and_(
-                ai_provider_granted(topics.c.question_author),
-                ai_provider_granted(topics.c.answer_author),
-            ).label("forum_granted"),
-        )
-        .outerjoin(uploads, uploads.c.id == ReferenceFragment.upload_id)
-        .outerjoin(
-            topics,
-            and_(
-                topics.c.id == ReferenceFragment.topic_id,
-                topics.c.digest == ReferenceFragment.topic_digest,
-            ),
-        )
+        join_live_sources(query, uploads, topics)
         .outerjoin(ForumSection, ForumSection.id == topics.c.forum_section_id)
         .where(
             or_(
@@ -124,13 +118,12 @@ class QueryVector:
     values: list[float]
 
 
-def _semantic_score(
-    vector: QueryVector,
-) -> tuple[ColumnElement[bool], ColumnElement[float]]:
-    distance = ReferenceFragment.embedding.cosine_distance(vector.values)
-    return (
-        ReferenceFragment.embedding_model == vector.model,
-        1 - distance,
+def usable_embedding(
+    model: str, forum_granted: ColumnElement[bool]
+) -> ColumnElement[bool]:
+    return and_(
+        ReferenceFragment.embedding_model == model,
+        or_(ReferenceFragment.topic_id.is_(None), forum_granted),
     )
 
 
@@ -162,15 +155,10 @@ async def search(
     relevant: ColumnElement[bool] = lexical
     score: ColumnElement[float] = rank
     if vector is not None:
-        comparable, similarity = _semantic_score(vector)
-        semantic = (
-            comparable
-            & or_(
-                ReferenceFragment.topic_id.is_(None),
-                query.selected_columns.forum_granted,
-            )
-            & (similarity >= settings.reference_semantic_threshold)
-        )
+        similarity = 1 - ReferenceFragment.embedding.cosine_distance(vector.values)
+        semantic = usable_embedding(
+            vector.model, query.selected_columns.forum_granted
+        ) & (similarity >= settings.reference_semantic_threshold)
         relevant = or_(lexical, semantic)
 
         score = rank + case((semantic, similarity), else_=0)
@@ -188,10 +176,7 @@ async def reference_search(
     query = await readable_fragments(session, user_id)
     cols = query.selected_columns
     lexical, rank = reference_ranking(q, settings)
-    usable = and_(
-        ReferenceFragment.embedding_model == model,
-        or_(ReferenceFragment.topic_id.is_(None), cols.forum_granted),
-    )
+    usable = usable_embedding(model, cols.forum_granted)
     return query.with_only_columns(
         cols.id,
         cols.id.label("match_id"),
