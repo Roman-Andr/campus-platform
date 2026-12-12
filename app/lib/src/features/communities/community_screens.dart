@@ -23,24 +23,21 @@ import 'page_polls.dart';
 const communityPath = '/community-pages';
 const clubCatalogPath = '/clubs';
 
-final editableClubsProvider = FutureProvider.autoDispose((ref) async {
-  final api = ref.watch(campusApiProvider).communityPages;
-  const limit = 50;
-  final clubs = <CommunityPageOutput>[];
-  List<CommunityPageOutput> batch;
-  do {
-    batch = (await api.listCommunityPages(
-      after: clubs.lastOrNull?.id,
-      limit: limit,
-      editableClubs: true,
-    )).items;
-    clubs.addAll(batch);
-  } while (batch.length == limit);
-  return clubs;
-});
+final editableClubsProvider = FutureProvider.autoDispose(
+  (ref) => _listCommunityPages(
+    ref.watch(campusApiProvider).communityPages,
+    editableClubs: true,
+  ),
+);
 
-final _communitiesProvider = FutureProvider.autoDispose((ref) async {
-  final api = ref.watch(campusApiProvider).communityPages;
+final _communitiesProvider = FutureProvider.autoDispose(
+  (ref) => _listCommunityPages(ref.watch(campusApiProvider).communityPages),
+);
+
+Future<List<CommunityPageOutput>> _listCommunityPages(
+  CommunityPagesClient api, {
+  bool? editableClubs,
+}) async {
   final pages = <CommunityPageOutput>[];
   const limit = 50;
   List<CommunityPageOutput> batch;
@@ -48,11 +45,12 @@ final _communitiesProvider = FutureProvider.autoDispose((ref) async {
     batch = (await api.listCommunityPages(
       after: pages.lastOrNull?.id,
       limit: limit,
+      editableClubs: editableClubs,
     )).items;
     pages.addAll(batch);
   } while (batch.length == limit);
   return pages;
-});
+}
 
 final _pageProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref
@@ -995,20 +993,15 @@ Future<String?> _prompt(BuildContext context, String title, String label) {
   );
 }
 
-class _CreateClubDialog extends ConsumerStatefulWidget {
-  const _CreateClubDialog();
-
-  @override
-  ConsumerState<_CreateClubDialog> createState() => _CreateClubDialogState();
-}
-
-class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
-  final _keys = MutationKeys();
-  String _name = '';
-  String _description = '';
-  String? _cover;
+mixin _CommunityDialogAction<T extends ConsumerStatefulWidget>
+    on ConsumerState<T> {
   bool _busy = false;
   String? _error;
+
+  final _keys = MutationKeys();
+
+  Options _mutationOptions(Object body) =>
+      Options(headers: {'Idempotency-Key': _keys.of(jsonEncode(body))});
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -1025,6 +1018,20 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
       if (mounted) setState(() => _busy = false);
     }
   }
+}
+
+class _CreateClubDialog extends ConsumerStatefulWidget {
+  const _CreateClubDialog();
+
+  @override
+  ConsumerState<_CreateClubDialog> createState() => _CreateClubDialogState();
+}
+
+class _CreateClubDialogState extends ConsumerState<_CreateClubDialog>
+    with _CommunityDialogAction<_CreateClubDialog> {
+  String _name = '';
+  String _description = '';
+  String? _cover;
 
   @override
   Widget build(BuildContext context) {
@@ -1098,14 +1105,7 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
                   final created = await ref
                       .read(campusApiProvider)
                       .communityPages
-                      .createClub(
-                        body: data,
-                        options: Options(
-                          headers: {
-                            'Idempotency-Key': _keys.of(jsonEncode(data)),
-                          },
-                        ),
-                      );
+                      .createClub(body: data, options: _mutationOptions(data));
                   if (context.mounted) Navigator.pop(context, created);
                 }),
           child: Text(l.communitySave),
@@ -1124,36 +1124,18 @@ class _PostDialog extends ConsumerStatefulWidget {
   ConsumerState<_PostDialog> createState() => _PostDialogState();
 }
 
-class _PostDialogState extends ConsumerState<_PostDialog> {
-  final _keys = MutationKeys();
+class _PostDialogState extends ConsumerState<_PostDialog>
+    with _CommunityDialogAction<_PostDialog> {
   late final _body = TextEditingController(text: widget.initial?.body);
   late final _ids =
       widget.initial?.photos.map((photo) => photo.id).toList() ?? <String>[];
   late bool _closed = widget.initial?.closed ?? false;
   late DateTime? _pin = widget.initial?.pinnedUntil;
-  bool _busy = false;
-  String? _error;
 
   @override
   void dispose() {
     _body.dispose();
     super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await action();
-    } catch (error) {
-      if (mounted) {
-        setState(() => _error = apiFailureMessage(context.l10n, error));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _choosePin() async {
@@ -1265,9 +1247,7 @@ class _PostDialogState extends ConsumerState<_PostDialog> {
                     pinnedUntil: _pin,
                     closed: _closed,
                   );
-                  final options = Options(
-                    headers: {'Idempotency-Key': _keys.of(jsonEncode(body))},
-                  );
+                  final options = _mutationOptions(body);
                   final api = ref.read(campusApiProvider).communityPages;
                   if (initial == null) {
                     await api.publishPagePost(
