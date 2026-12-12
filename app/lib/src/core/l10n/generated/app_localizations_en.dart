@@ -5825,6 +5825,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSend => 'Send message';
 
   @override
+  String get assistantStop => 'Stop response';
+
+  @override
+  String get assistantResponseStopped =>
+      'Response stopped. This partial answer is only shown here.';
+
+  @override
+  String get assistantEditAndRetry => 'Edit and retry';
+
+  @override
   String get assistantEarlier => 'Earlier messages';
 
   @override

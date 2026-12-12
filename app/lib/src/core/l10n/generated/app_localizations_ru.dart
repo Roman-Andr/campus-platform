@@ -5822,6 +5822,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantSend => 'Отправить сообщение';
 
   @override
+  String get assistantStop => 'Остановить ответ';
+
+  @override
+  String get assistantResponseStopped =>
+      'Ответ остановлен. Этот фрагмент виден только здесь.';
+
+  @override
+  String get assistantEditAndRetry => 'Изменить и повторить';
+
+  @override
   String get assistantEarlier => 'Ранние сообщения';
 
   @override

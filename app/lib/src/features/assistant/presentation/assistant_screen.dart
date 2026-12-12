@@ -15,6 +15,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
+import '../data/assistant_generation.dart';
 import 'assistant_action_view.dart';
 import 'assistant_consent.dart';
 import 'assistant_markdown.dart';
@@ -40,6 +41,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _listingIds = <String>[];
   String? _cursor;
   String? _prompt;
+  AssistantGeneration? _generation;
+  ({String prompt, String answer})? _interrupted;
   int? _limit;
   bool _busy = false;
   bool _consentRequired = false;
@@ -54,6 +57,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void dispose() {
     _cancel.cancel();
+    if (_generation case final generation?) generation.close().ignore();
     _composer.dispose();
     super.dispose();
   }
@@ -99,14 +103,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         text.runes.length > _limit!) {
       return;
     }
+    final api = ref.read(assistantApiProvider);
+    final key = _sendKeys.of(text);
+    final generation = AssistantGeneration(
+      (cancel) => api.send(text, key, cancel),
+    );
     _start();
-    setState(() => _prompt = text);
+    setState(() {
+      _generation = generation;
+      _prompt = text;
+      _interrupted = null;
+    });
     _composer.clear();
     var clearedRemotely = false;
     try {
-      final api = ref.read(assistantApiProvider);
-      await for (final update in api.send(text, _sendKeys.of(text), _cancel)) {
-        if (!mounted) return;
+      await generation.run((update) {
+        if (!mounted || generation.stopped) return;
         setState(() {
           switch (update) {
             case AssistantDelta(:final text):
@@ -122,9 +134,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _sendKeys.done(text);
           }
         });
-      }
+      });
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation.stopped) return;
       _composer.text = text;
       final failure = ApiFailure.from(error);
       final code = failure is ProblemFailure ? failure.code : null;
@@ -139,9 +151,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _cursor = null;
       }
     } finally {
+      generation.close().ignore();
       if (mounted) {
         setState(() {
           _busy = false;
+          _generation = null;
           _prompt = null;
           _reply.clear();
           _readCalls.clear();
@@ -149,6 +163,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
       }
     }
+  }
+
+  void _stop() {
+    final generation = _generation;
+    final prompt = _prompt;
+    if (generation == null || generation.stopped || prompt == null) return;
+    setState(() {
+      _interrupted = (prompt: prompt, answer: _reply.toString());
+      _prompt = null;
+    });
+    generation.stop().ignore();
+  }
+
+  void _editForRetry(String prompt) {
+    if (_busy ||
+        _consentRequired ||
+        !ref.read(networkStatusProvider) ||
+        _composer.text.isNotEmpty) {
+      return;
+    }
+    _composer.value = TextEditingValue(
+      text: prompt,
+      selection: TextSelection.collapsed(offset: prompt.length),
+    );
   }
 
   Future<bool> _resolve(
@@ -260,6 +298,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _sendKeys.done(_composer.text.trim());
       setState(() {
         _exchanges.clear();
+        _interrupted = null;
         _cursor = null;
       });
     } on Object catch (error) {
@@ -318,6 +357,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final error = _error;
     final online = ref.watch(networkStatusProvider);
     final canCompose = online && _limit != null && !_busy && !_consentRequired;
+    final interrupted = _interrupted;
+    final retryPrompt =
+        interrupted?.prompt ??
+        (_exchanges.isEmpty ? null : _exchanges.first.prompt);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.assistantTitle),
@@ -362,6 +405,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   reverse: true,
                   padding: CampusSpace.page,
                   children: [
+                    if (interrupted != null)
+                      _ExchangeView(
+                        prompt: interrupted.prompt,
+                        answer: interrupted.answer,
+                        readCalls: const [],
+                        listingIds: const [],
+                        details: [Text(l10n.assistantResponseStopped)],
+                      ),
                     if (_prompt case final prompt?)
                       _ExchangeView(
                         prompt: prompt,
@@ -417,13 +468,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             : () => _load(cursor: cursor),
                         child: Text(l10n.assistantEarlier),
                       ),
-                    if (_exchanges.isEmpty && _prompt == null)
+                    if (_exchanges.isEmpty &&
+                        _prompt == null &&
+                        interrupted == null)
                       if (_limit case final limit?)
                         _emptyConversation(l10n, canCompose, limit),
                   ],
                 ),
               ),
             ),
+            if (canCompose && retryPrompt != null)
+              ValueListenableBuilder(
+                valueListenable: _composer,
+                builder: (context, value, _) => TextButton(
+                  onPressed: value.text.isEmpty
+                      ? () => _editForRetry(retryPrompt)
+                      : null,
+                  child: Text(l10n.assistantEditAndRetry),
+                ),
+              ),
             if (!_consentRequired)
               Padding(
                 padding: CampusSpace.page,
@@ -442,16 +505,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         ),
                       ),
                     ),
-                    ValueListenableBuilder(
-                      valueListenable: _composer,
-                      builder: (context, value, _) => IconButton.filled(
-                        onPressed: canCompose && value.text.trim().isNotEmpty
-                            ? _send
-                            : null,
-                        tooltip: l10n.assistantSend,
-                        icon: const Icon(Icons.send),
+                    if (_generation != null && _prompt != null)
+                      IconButton.filled(
+                        onPressed: _stop,
+                        tooltip: l10n.assistantStop,
+                        icon: const Icon(Icons.stop),
+                      )
+                    else
+                      ValueListenableBuilder(
+                        valueListenable: _composer,
+                        builder: (context, value, _) => IconButton.filled(
+                          onPressed: canCompose && value.text.trim().isNotEmpty
+                              ? _send
+                              : null,
+                          tooltip: l10n.assistantSend,
+                          icon: const Icon(Icons.send),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
