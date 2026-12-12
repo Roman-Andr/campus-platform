@@ -12648,6 +12648,7 @@ export interface components {
         | 'assistant-event-full'
         | 'bad_request'
         | 'block_self'
+        | 'booking_already_cancelled'
         | 'booking_invalid_slot'
         | 'booking_offer_missing'
         | 'booking_queue_duplicate'

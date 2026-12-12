@@ -12,6 +12,7 @@ import '../../../core/api/network_status.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
@@ -167,9 +168,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _actionErrors.remove(card.id);
         _resolvedActions[card.id] = result;
       });
-      if (result.state == ActionState.executed &&
-          card.operation != 'draft_message') {
-        ref.invalidate(listingProvider(card.targetId));
+      if (result.state == ActionState.executed) {
+        switch (card.operation) {
+          case 'book_resource_slot':
+          case 'cancel_resource_booking':
+            ref.invalidate(myResourceBookingsProvider);
+            ref.invalidate(resourceSlotsProvider);
+          case 'draft_message':
+            break;
+          default:
+            ref.invalidate(listingProvider(card.targetId));
+        }
       }
       return true;
     } on Object catch (error) {

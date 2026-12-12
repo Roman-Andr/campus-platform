@@ -84,6 +84,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
     final targetId = Uri.encodeComponent(card.targetId);
     final path = switch (card.operation) {
       'draft_message' => '/users/$targetId',
+      'cancel_resource_booking' => AppRoutes.myResourceBookings,
       'book_resource_slot' => AppRoutes.resourceOf(
         card.targetId,
         at: DateTime.tryParse(data.startsAt ?? ''),
