@@ -193,6 +193,7 @@ async def seed_web(db):
         "listing": title,
         "listing_id": str(listing.id),
         "event_id": str(event.id),
+        "event_title": event.title,
         "chat": str(chat.id),
         "message": message,
     }
