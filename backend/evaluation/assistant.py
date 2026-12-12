@@ -59,6 +59,11 @@ from campus.modules.ai.read_tools import (
     localize_resource_times,
     read_catalog,
 )
+from campus.modules.ai.reference_grounding import (
+    REFERENCE_READ,
+    ReferenceEvidence,
+    uses_official_reference,
+)
 
 DIALOGUES = Path(__file__).with_name("assistant_dialogues.yaml")
 REPETITIONS = 3
@@ -143,6 +148,7 @@ class Suite(StrictModel):
     waitlist: list[dict[str, Any]]
     resources: dict[str, dict[str, Any]]
     resource_bookings: list[dict[str, Any]]
+    official_reference: list[dict[str, Any]]
     dialogues: list[Dialogue] = Field(min_length=COUNT, max_length=COUNT)
 
 
@@ -237,6 +243,14 @@ class FixtureTools:
                 )
             case "my_campus_day":
                 return self._campus_day(args.get("day", "today"))
+            case "search_official_reference":
+                return {
+                    "items": [
+                        row
+                        for row in self.suite.official_reference
+                        if search_terms(args["q"]) & search_terms(row["title"])
+                    ]
+                }
             case "listing_feed":
                 terms = search_terms(args.get("q") or "")
                 kind, area = args.get("kind"), args.get("area", "city")
@@ -406,6 +420,7 @@ READ_NAMES = frozenset(
         "get_resource_slots",
         "my_resource_bookings",
         "my_campus_day",
+        REFERENCE_READ,
     }
 )
 
@@ -485,6 +500,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
         trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
         return trace
 
+    reference_mode = uses_official_reference(turn.prompt)
     tools = [
         Tool.from_schema(
             fixture.tool_function(name, trace, read=name in reads),
@@ -494,6 +510,7 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
             sequential=True,
         )
         for name, operation in (reads | actions).items()
+        if (name == REFERENCE_READ) == reference_mode
     ]
     agent = Agent(model, instructions=INSTRUCTIONS, tools=tools, retries=0)
     agent.instrument = False
@@ -540,6 +557,18 @@ async def run_turn(  # noqa: PLR0913 - one turn's execution inputs
                 _record(event, trace, started)
     except (AgentRunError, TimeoutError, ValueError) as exc:
         trace.error = type(exc).__name__
+    if reference_mode:
+        # Never score unvalidated provider text as a reference answer.
+        result = (
+            fixture.read(REFERENCE_READ, trace.calls[0].args)
+            if trace.error is None
+            and [call.tool for call in trace.calls] == [REFERENCE_READ]
+            else None
+        )
+        evidence = ReferenceEvidence.from_retained(result or {})
+        answer, _ = evidence.answer(trace.text, settings.default_locale)
+        trace.fragments[:] = [answer]
+        trace.first_fragment_ms = round((monotonic() - started) * 1000, 3)
     return trace
 
 

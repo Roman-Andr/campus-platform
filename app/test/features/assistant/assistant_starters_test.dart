@@ -30,7 +30,11 @@ class _StarterApi implements AssistantApi {
   final prompts = <String>[];
 
   @override
-  Future<AssistantHistory> history(CancelToken cancel, {String? cursor}) async {
+  Future<AssistantHistory> history(
+    CancelToken cancel, {
+    String? cursor,
+    String? conversationId,
+  }) async {
     await delayHistory?.future;
     return AssistantHistory.fromJson({
       ..._history,
@@ -44,6 +48,7 @@ class _StarterApi implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    String? conversationId,
   }) {
     prompts.add(text);
     return Stream.value(
@@ -62,16 +67,20 @@ class _StarterApi implements AssistantApi {
   }
 
   @override
-  Future<void> clear(String key, CancelToken cancel) =>
-      throw UnimplementedError();
+  Future<void> clear(
+    String key,
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 
   @override
   Future<AssistantActionCard> resolve(
     AssistantActionCard card,
     AssistantDecision decision,
     String key,
-    CancelToken cancel,
-  ) => throw UnimplementedError();
+    CancelToken cancel, {
+    String? conversationId,
+  }) => throw UnimplementedError();
 }
 
 Future<void> _mount(
@@ -111,7 +120,7 @@ void main() {
     final field = find.byType(TextField);
     final composer = tester.widget<TextField>(field).controller!;
     final starters = find.byType(ActionChip);
-    expect(starters, findsNWidgets(3));
+    expect(starters, findsNWidgets(4));
     expect(
       find.widgetWithText(ActionChip, "What's happening on campus today?"),
       findsOneWidget,
@@ -196,7 +205,7 @@ void main() {
   ) async {
     final api = _StarterApi();
     await _mount(tester, api);
-    expect(find.byType(ActionChip), findsNWidgets(3));
+    expect(find.byType(ActionChip), findsNWidgets(4));
 
     final pending = Completer<void>();
     api.delayHistory = pending;
@@ -209,7 +218,7 @@ void main() {
     pending.complete();
     await refresh;
     await tester.pumpAndSettle();
-    expect(find.byType(ActionChip), findsNWidgets(3));
+    expect(find.byType(ActionChip), findsNWidgets(4));
     expect(api.prompts, isEmpty);
   });
 }

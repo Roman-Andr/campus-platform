@@ -5875,6 +5875,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
 
   @override
+  String get assistantReferenceStarter => 'Спросить справочник';
+
+  @override
+  String get assistantReferencePrompt => 'Справка: ';
+
+  @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 
@@ -6026,6 +6032,53 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get assistantCrossBorderConfirm =>
       'Разрешить трансграничную передачу данных';
+
+  @override
+  String get assistantConversations => 'Диалоги ассистента';
+
+  @override
+  String get assistantConversationNew => 'Новый чат';
+
+  @override
+  String get assistantConversationSearch => 'Поиск по диалогам';
+
+  @override
+  String get assistantConversationEmpty => 'Диалоги не найдены';
+
+  @override
+  String get assistantConversationDefault => 'Основной диалог';
+
+  @override
+  String get assistantConversationUntitled => 'Диалог без названия';
+
+  @override
+  String get assistantConversationRename => 'Переименовать диалог';
+
+  @override
+  String get assistantConversationDelete => 'Удалить диалог';
+
+  @override
+  String get assistantConversationDeleteConfirm =>
+      'Удалить этот диалог и его сообщения? Отменить действие нельзя.';
+
+  @override
+  String get assistantConversationName => 'Название диалога';
+
+  @override
+  String get assistantConversationSave => 'Сохранить название';
+
+  @override
+  String get assistantConversationMore => 'Показать ещё диалоги';
+
+  @override
+  String get assistantConversationDiscardTitle => 'Удалить черновик?';
+
+  @override
+  String get assistantConversationDiscardPrompt =>
+      'Неотправленный текст и вложения в этом диалоге будут удалены.';
+
+  @override
+  String get assistantConversationDiscard => 'Удалить черновик';
 
   @override
   String assistantReadCall(String name) {

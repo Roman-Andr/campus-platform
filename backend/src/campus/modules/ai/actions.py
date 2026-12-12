@@ -886,9 +886,15 @@ def _listing_parameters(
 
 
 async def owned_action(
-    session: AsyncSession, action_id: UUID, user_id: UUID
+    session: AsyncSession,
+    action_id: UUID,
+    user_id: UUID,
+    *,
+    conversation_id: UUID | None = None,
 ) -> AssistantAction:
-    row = await session.scalar(
+    # An explicit conversation binds the active UI's card to that thread.
+    # Without it, legacy callers resolve the original owned turn by card UUID.
+    statement = (
         select(AssistantAction)
         .join(AssistantTurn, AssistantTurn.id == AssistantAction.turn_id)
         .where(
@@ -898,6 +904,9 @@ async def owned_action(
         )
         .with_for_update(of=AssistantAction)
     )
+    if conversation_id is not None:
+        statement = statement.where(AssistantTurn.conversation_id == conversation_id)
+    row = await session.scalar(statement)
     if row is None:
         raise ProblemError(NOT_FOUND)
     return row

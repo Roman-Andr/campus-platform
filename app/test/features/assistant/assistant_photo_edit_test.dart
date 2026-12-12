@@ -8,13 +8,16 @@ import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
 import 'package:campus/src/core/photos/photo_upload.dart';
+import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/data/assistant_photo_raster.dart';
 import 'package:campus/src/features/assistant/data/assistant_photos.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_conversations.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_view.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -376,6 +379,138 @@ void main() {
       expect(find.byType(AssistantPhotoView), findsOneWidget);
     },
   );
+
+  for (final scenario in ['default reset', 'Clear', 'named deletion']) {
+    testWidgets('$scenario drops the edited photo without sending it', (
+      tester,
+    ) async {
+      const namedId = 'named-thread';
+      const defaultId = 'default-thread';
+      final named = scenario == 'named deletion';
+      final id = named ? namedId : null;
+      Map<String, Object?> history(String threadId) => {
+        'items': <Object?>[],
+        'next_page': null,
+        'photo_limit': 3,
+        'provider_consent_required': false,
+        'message_max_chars': 2000,
+        'conversation_id': threadId,
+        'conversation_title': threadId == namedId ? 'Planning' : null,
+      };
+      final api = FakeHttpAdapter()..reply(200, history(id ?? defaultId));
+      if (scenario == 'Clear') {
+        api.reply(204, null);
+      } else {
+        api.reply(200, {
+          'items': [
+            {
+              'id': defaultId,
+              'title': null,
+              'created_at': '2026-12-12T00:00:00Z',
+              'is_default': true,
+            },
+            if (named)
+              {
+                'id': namedId,
+                'title': 'Planning',
+                'created_at': '2026-12-12T00:00:00Z',
+                'is_default': false,
+              },
+          ],
+          'next_page': null,
+        });
+        if (named) api.reply(204, null);
+        api.reply(200, history(defaultId));
+      }
+      final uploader = _UploadProbe();
+      final dio = Dio()..httpClientAdapter = api;
+      final router = GoRouter(
+        initialLocation: AppRoutes.assistantFor(id),
+        routes: [
+          GoRoute(
+            path: AppRoutes.assistant,
+            builder: (context, state) {
+              final thread = state.uri.queryParameters['conversation'];
+              return AssistantScreen(
+                key: ValueKey(thread),
+                conversationId: thread,
+              );
+            },
+          ),
+        ],
+      );
+      addTearDown(() {
+        router.dispose();
+        dio.close(force: true);
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            campusApiProvider.overrideWithValue(CampusApi(dio)),
+            assistantPhotosProvider.overrideWithValue(uploader),
+            photoConfigProvider.overrideWithValue(_editConfig),
+            photoPickerProvider.overrideWithValue(_Picker()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), 'Unsent text');
+      await tester.tap(find.byTooltip('Attach photo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('source-with-private-name.jpg'));
+      await _waitForRaster(tester, (image) => image.width == 8);
+      await tester.tap(find.text('Rotate right'));
+      await _waitForRaster(tester, (image) => image.width == 6);
+      await tester.tap(find.widgetWithText(FilledButton, 'Use edited photo'));
+      await _pumpUntil(
+        tester,
+        () => find.text('assistant-photo.png').evaluate().isNotEmpty,
+      );
+
+      if (scenario == 'Clear') {
+        await tester.tap(find.byTooltip('Clear history'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
+      } else {
+        await tester.tap(find.byTooltip('Assistant conversations'));
+        await tester.pumpAndSettle();
+        if (named) {
+          await tester.tap(find.byTooltip('Delete conversation'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Delete conversation'),
+          );
+        } else {
+          expect(find.byTooltip('Delete conversation'), findsNothing);
+          // The default row has no Delete control; inject the typed result.
+          Navigator.of(tester.element(find.byType(AssistantConversations)))
+              .pop<AssistantConversationChoice>((id: null, deleted: true));
+        }
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InputChip), findsNothing);
+      expect(find.text('assistant-photo.png'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('assistant-photo-edit-preview')),
+        findsNothing,
+      );
+      expect(find.text('Unsent text'), named ? findsNothing : findsOneWidget);
+      expect(uploader.attempts, isEmpty);
+      expect(api.sent.where((request) => request.method == 'POST'), isEmpty);
+      expect(
+        api.sent.where((request) => request.method == 'DELETE').length,
+        scenario == 'default reset' ? 0 : 1,
+      );
+    });
+  }
 }
 
 Future<void> _waitForRaster(
