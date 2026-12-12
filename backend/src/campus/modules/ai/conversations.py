@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from html import unescape
 from typing import Annotated
@@ -232,16 +233,22 @@ async def create_assistant_conversation(
     return AssistantConversationOutput.model_validate(row, from_attributes=True)
 
 
+@dataclass(frozen=True)
+class _BranchCreation:
+    digest: str
+    title: str | None
+
+
 async def _create_owned(
     session: AsyncSession,
     user_id: UUID,
     key: UUID,
     settings: Settings,
     *,
-    binding: str | None = None,
-    title: str | None = None,
+    branch: _BranchCreation | None = None,
 ) -> tuple[AssistantConversation, bool]:
     """Create or replay under the existing assistant owner transaction lock."""
+    binding = branch.digest if branch is not None else None
     row = await session.scalar(
         select(AssistantConversation).where(
             AssistantConversation.user_id == user_id,
@@ -277,7 +284,7 @@ async def _create_owned(
         is_default=False,
         create_key=key,
         branch_key_digest=binding,
-        title=title,
+        title=branch.title if branch is not None else None,
     )
     session.add(row)
     await session.flush()
@@ -389,14 +396,16 @@ async def branch_assistant_conversation(  # noqa: PLR0913 - route and owner cont
         user_id,
         request.state.idempotency_key,
         settings,
-        binding=digest(
-            settings,
-            "assistant-branch:"
-            + json.dumps(
-                [str(user_id), str(conversation_id), str(body.turn_id), body.title]
+        branch=_BranchCreation(
+            digest(
+                settings,
+                "assistant-branch:"
+                + json.dumps(
+                    [str(user_id), str(conversation_id), str(body.turn_id), body.title]
+                ),
             ),
+            body.title,
         ),
-        title=body.title,
     )
     if created:
         # Random new IDs must preserve original order for tied timestamps.

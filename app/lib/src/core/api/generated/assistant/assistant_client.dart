@@ -15,6 +15,9 @@ import 'models/assistant_bookmark_output.dart'
 import 'models/assistant_bookmark_part.dart'
     as models
     show AssistantBookmarkPart;
+import 'models/assistant_branch_request.dart'
+    as models
+    show AssistantBranchRequest;
 import 'models/assistant_context_kind.dart' as models show AssistantContextKind;
 import 'models/assistant_context_preview.dart'
     as models
@@ -258,6 +261,52 @@ class AssistantClient {
           Uri.encodeComponent(conversationId),
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Branch Assistant Conversation
+  ///
+  /// Copy the retained text through a selected completed exchange.
+  Future<models.AssistantConversationOutput> branchAssistantConversation({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String conversationId,
+    required models.AssistantBranchRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(conversationId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/assistant/conversations/" +
+          Uri.encodeComponent(conversationId) +
+          "/branches",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AssistantConversationOutput.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 

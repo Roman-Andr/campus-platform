@@ -3,8 +3,8 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from datetime import timedelta
-from typing import Any
+from datetime import datetime, timedelta
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -428,6 +428,7 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
     old = now - timedelta(days=400)
     first, anchor, later = sorted(uuid4() for _ in range(3))
     pending, expired, foreign = uuid4(), uuid4(), uuid4()
+    unsafe_prompt, unsafe_answer = uuid4(), uuid4()
     auth.db.add_all(
         AssistantTurn(
             id=turn_id,
@@ -441,6 +442,10 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
             photo_ids=[uuid4()],
             read_calls=["my_reservations"],
             action_notices=[{"opaque": "never copied"}],
+            request_key=uuid4(),
+            context_ref={"kind": "listing", "id": str(uuid4())},
+            prompt_pinned_at=now,
+            answer_pinned_at=now,
         )
         for turn_id, conversation, created_at, prompt, answer in (
             (first, source, now, "Earlier message.", "Earlier answer."),
@@ -454,6 +459,8 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
             ),
             (later, source, now, "Later message", "Later answer"),
             (pending, source, now, "Unfinished", None),
+            (unsafe_prompt, source, now, "https://private.example/draft", "An answer."),
+            (unsafe_answer, source, now, "A prompt.", "[Only link](/private)"),
             (expired, source, old, "Expired message", "Expired answer"),
             (foreign, UUID(separate_id), now, "Other thread", "Other answer"),
         )
@@ -461,12 +468,14 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
     await auth.db.commit()
     path = f"{CONVERSATIONS}/{source_id}/branches"
     key = headers_for(headers)
-    body = {"turn_id": str(anchor)}
+    body = {"turn_id": str(anchor), "title": "Independent draft"}
 
     for denied_headers, denied_id in (
         (headers, pending),
         (headers, expired),
         (headers, foreign),
+        (headers, unsafe_prompt),
+        (headers, unsafe_answer),
         (outsider, anchor),
     ):
         denied = await auth.client.post(
@@ -474,51 +483,35 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
         )
         assert denied.status_code == 404, denied.text
 
+    malformed = await auth.client.post(
+        path, headers=key, json={**body, "return_original_photos": True}
+    )
+    assert malformed.status_code == 422
     result = await auth.client.post(path, headers=key, json=body)
     assert result.status_code == 201, result.text
     assert result.headers["Cache-Control"] == "private, no-store"
     branch_id = result.json()["id"]
     assert branch_id not in {source_id, separate_id}
+    assert result.json()["title"] == "Independent draft"
     assert (
         await auth.client.post(path, headers=key, json=body)
     ).json() == result.json()
-    changed = await auth.client.post(path, headers=key, json={"turn_id": str(first)})
+    changed = await auth.client.post(
+        path, headers=key, json={**body, "turn_id": str(first)}
+    )
     assert changed.status_code == 422, changed.text
+    changed_title = await auth.client.post(
+        path, headers=key, json={**body, "title": "Different title"}
+    )
+    assert changed_title.status_code == 422, changed_title.text
     reused_as_empty = await auth.client.post(CONVERSATIONS, headers=key)
     assert reused_as_empty.status_code == 422, reused_as_empty.text
     capped = await auth.client.post(path, headers=headers_for(headers), json=body)
     assert capped.status_code == 409, capped.text
 
-    history = await auth.client.get(
-        MESSAGES, params={"conversation_id": branch_id}, headers=headers
+    items = await _assert_branch_text_only(
+        auth, headers, branch_id, {str(first), str(anchor), str(later)}, now
     )
-    assert history.status_code == 200, history.text
-    items = history.json()["items"]
-    assert [(item["prompt"], item["answer"]) for item in items] == [
-        ("At 10:30.", "Selected text."),
-        ("Earlier message.", "Earlier answer."),
-    ]
-    assert not {item["id"] for item in items} & {str(first), str(anchor), str(later)}
-    assert all(
-        item["tokens"] == 0
-        and not any(
-            item[field]
-            for field in (
-                "photo_ids",
-                "read_calls",
-                "listing_ids",
-                "action_notices",
-                "actions",
-            )
-        )
-        for item in items
-    )
-    stored_times = await auth.db.scalars(
-        select(AssistantTurn.created_at).where(
-            AssistantTurn.conversation_id == UUID(branch_id)
-        )
-    )
-    assert list(stored_times) == [now, now]
 
     deleted_other = await auth.client.delete(
         f"{CONVERSATIONS}/{separate_id}", headers=headers_for(headers)
@@ -543,3 +536,53 @@ async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -
     )
     assert deleted_branch.status_code == 204, deleted_branch.text
     assert (await auth.client.post(path, headers=key, json=body)).status_code == 404
+
+
+async def _assert_branch_text_only(
+    auth: Auth,
+    headers: dict[str, str],
+    branch_id: str,
+    source_ids: set[str],
+    now: datetime,
+) -> list[dict[str, Any]]:
+    history = await auth.client.get(
+        MESSAGES, params={"conversation_id": branch_id}, headers=headers
+    )
+    assert history.status_code == 200, history.text
+    items = cast("list[dict[str, Any]]", history.json()["items"])
+    assert [(item["prompt"], item["answer"]) for item in items] == [
+        ("At 10:30.", "Selected text."),
+        ("Earlier message.", "Earlier answer."),
+    ]
+    assert not {item["id"] for item in items} & source_ids
+    assert all(
+        item["tokens"] == 0
+        and not any(
+            item[field]
+            for field in (
+                "photo_ids",
+                "read_calls",
+                "listing_ids",
+                "action_notices",
+                "actions",
+            )
+        )
+        for item in items
+    )
+    stored = (
+        await auth.db.scalars(
+            select(AssistantTurn).where(
+                AssistantTurn.conversation_id == UUID(branch_id)
+            )
+        )
+    ).all()
+    assert [turn.created_at for turn in stored] == [now, now]
+    assert all(
+        turn.request_key is None
+        and turn.context_ref is None
+        and turn.prompt_pinned_at is None
+        and turn.answer_pinned_at is None
+        for turn in stored
+    )
+
+    return items

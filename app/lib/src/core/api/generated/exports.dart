@@ -102,6 +102,7 @@ export 'assistant/models/assistant_action_parameters.dart';
 export 'assistant/models/assistant_bookmark_label.dart';
 export 'assistant/models/assistant_bookmark_output.dart';
 export 'assistant/models/assistant_bookmark_part.dart';
+export 'assistant/models/assistant_branch_request.dart';
 export 'assistant/models/assistant_context_kind.dart';
 export 'assistant/models/assistant_context_preview.dart';
 export 'assistant/models/assistant_context_ref.dart';
