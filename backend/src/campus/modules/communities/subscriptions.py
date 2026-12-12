@@ -80,18 +80,21 @@ async def can_view_page_content(
     )
 
 
-async def subscription_summary(
-    session: AsyncSession, page_id: UUID, user_id: UUID
-) -> tuple[int, bool]:
-    count, matches = (
-        await session.execute(
-            select(
-                func.count(),
-                func.count().filter(PageSubscription.user_id == user_id),
-            ).where(PageSubscription.page_id == page_id)
+async def subscription_summaries(
+    session: AsyncSession, page_ids: list[UUID], user_id: UUID
+) -> dict[UUID, tuple[int, bool]]:
+    if not page_ids:
+        return {}
+    rows = await session.execute(
+        select(
+            PageSubscription.page_id,
+            func.count(),
+            func.count().filter(PageSubscription.user_id == user_id),
         )
-    ).one()
-    return count, bool(matches)
+        .where(PageSubscription.page_id.in_(page_ids))
+        .group_by(PageSubscription.page_id)
+    )
+    return {page_id: (count, bool(matches)) for page_id, count, matches in rows}
 
 
 async def subscribe(
