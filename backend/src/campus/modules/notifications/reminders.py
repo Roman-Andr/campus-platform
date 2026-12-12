@@ -20,11 +20,15 @@ REMINDER_TEXT = N_("An event or return deadline is approaching.")
 RETURN_REMINDER_TEXT = N_("The return deadline of your loan is approaching.")
 
 
-async def cancel_reminders(session: AsyncSession, key: str) -> None:
-    """Serialize with firing and invalidate already queued, unsaved reminders."""
-    reminder = await session.scalar(
+async def _lock_reminder(session: AsyncSession, key: str) -> Reminder | None:
+    return await session.scalar(
         select(Reminder).where(Reminder.key == key).with_for_update()
     )
+
+
+async def cancel_reminders(session: AsyncSession, key: str) -> None:
+    """Serialize with firing and invalidate already queued, unsaved reminders."""
+    reminder = await _lock_reminder(session, key)
     if reminder is not None:
         reminder.active = False
 
@@ -65,9 +69,7 @@ async def schedule_reminders(  # noqa: PLR0913 - domain schedule contract
         )
         .on_conflict_do_nothing()
     )
-    reminder = await session.scalar(
-        select(Reminder).where(Reminder.key == key).with_for_update()
-    )
+    reminder = await _lock_reminder(session, key)
     assert reminder is not None  # noqa: S101 - inserted above
     if (
         reminder.active
@@ -75,7 +77,7 @@ async def schedule_reminders(  # noqa: PLR0913 - domain schedule contract
         and reminder.payload == payload
     ):
         return
-    await cancel_reminders(session, key)
+    # Replacing the revision invalidates old queued jobs while the row is locked.
     reminder.revision = uuid4()
     reminder.active = True
     reminder.starts_at = starts_at
@@ -105,9 +107,7 @@ async def schedule_reminders(  # noqa: PLR0913 - domain schedule contract
 
 @deadline_handlers.register("notifications.remind")
 async def remind(session: AsyncSession, job: JobInfo) -> None:
-    reminder = await session.scalar(
-        select(Reminder).where(Reminder.key == job.payload["key"]).with_for_update()
-    )
+    reminder = await _lock_reminder(session, job.payload["key"])
     if (
         reminder is None
         or not reminder.active

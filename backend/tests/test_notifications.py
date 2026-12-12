@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 import time_machine
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from campus.core import clock
 from campus.core.db import create_session_factory
@@ -98,6 +98,25 @@ async def enqueue(auth: Auth, account: Account, **kwargs: Any) -> UUID:
     return event_id
 
 
+def event_payload(account: Account, kind: str, **overrides: Any) -> dict[str, Any]:
+    return {
+        "recipients": [account.tokens["user"]["id"]],
+        "type": kind,
+        "params": {},
+        "text": {"en": "Updated", "ru": "Обновлено"},
+    } | overrides
+
+
+async def intake_job(
+    sessions: async_sessionmaker[AsyncSession], job: JobInfo, *, replay: bool = False
+) -> None:
+    async with sessions() as session, session.begin():
+        await persist_notifications(session, job)
+        if replay:
+            # The second delivery sees the first write before either is committed.
+            await persist_notifications(session, job)
+
+
 async def test_rollback_replay_reordering_and_channel_failure(
     auth: Auth, owner: Account, engine: AsyncEngine, realtime: list[Any]
 ) -> None:
@@ -145,25 +164,18 @@ async def test_concurrent_duplicate_and_late_event(
     auth: Auth, owner: Account, engine: AsyncEngine, realtime: list[Any]
 ) -> None:
     del auth, realtime
-    payload = {
-        "event_id": str(uuid4()),
-        "recipients": [owner.tokens["user"]["id"]],
-        "type": "response.created",
-        "params": {},
-        "text": {"en": "Updated", "ru": "Обновлено"},
-    }
+    payload = event_payload(owner, "response.created", event_id=str(uuid4()))
     sessions = create_session_factory(engine)
 
-    async def deliver() -> None:
-        async with sessions() as session, session.begin():
-            await persist_notifications(session, JobInfo(uuid4(), "test", payload, 1))
+    async def deliver(*, replay: bool = False) -> None:
+        await intake_job(sessions, JobInfo(uuid4(), "test", payload, 1), replay=replay)
 
     await asyncio.gather(deliver(), deliver())
     first = (await feed(owner, ascending=True, size=1))["items"][0]
     # An older source timestamp saved later must remain recoverable.
     payload["event_id"] = str(uuid4())
     payload["occurred_at"] = (clock.now() - timedelta(days=1)).isoformat()
-    await deliver()
+    await deliver(replay=True)
     recovered = await feed(owner, ascending=True, after_sequence=first["sequence"])
     assert len(recovered["items"]) == 1
     assert recovered["items"][0]["sequence"] == 2
@@ -253,27 +265,20 @@ async def test_group_intake_release_race_and_rollback(
     start = clock.now()
     window = auth.settings.notification_group_window
     sessions = create_session_factory(engine)
-    payload = {
-        "recipients": [owner.tokens["user"]["id"]],
-        "type": "response.created",
-        "params": {"object_id": str(uuid4())},
-        "text": {"en": "Updated", "ru": "Обновлено"},
-    }
+    payload = event_payload(
+        owner, "response.created", params={"object_id": str(uuid4())}
+    )
 
-    async def intake(event_id: UUID, occurred_at: datetime) -> None:
-        async with sessions() as session, session.begin():
-            await persist_notifications(
-                session,
-                JobInfo(
-                    event_id,
-                    "test",
-                    {
-                        **payload,
-                        "occurred_at": occurred_at.isoformat(),
-                    },
-                    1,
-                ),
-            )
+    async def intake(
+        event_id: UUID, occurred_at: datetime, *, replay: bool = False
+    ) -> None:
+        await intake_job(
+            sessions,
+            JobInfo(
+                event_id, "test", {**payload, "occurred_at": occurred_at.isoformat()}, 1
+            ),
+            replay=replay,
+        )
 
     with time_machine.travel(start, tick=False) as timer:
         await persist_notifications(auth.db, JobInfo(uuid4(), "test", payload, 1))
@@ -288,7 +293,7 @@ async def test_group_intake_release_race_and_rollback(
         )
         first, late = uuid4(), uuid4()
         await asyncio.gather(intake(first, start), intake(first, start))
-        await intake(uuid4(), start - timedelta(seconds=1))
+        await intake(uuid4(), start - timedelta(seconds=1), replay=True)
         timer.shift(window)
         await asyncio.gather(
             drain(engine, auth), intake(late, start), intake(late, start)
@@ -480,18 +485,8 @@ async def test_available_listing_producer_contract(
     sorted(NOTIFICATION_TYPES - {"listing.meeting.reminder", SAVED_SEARCH_MATCHES}),
 )
 async def test_registered_contracts(auth: Auth, owner: Account, kind: str) -> None:
-    job = JobInfo(
-        uuid4(),
-        "test",
-        {
-            "event_id": str(uuid4()),
-            "recipients": [owner.tokens["user"]["id"]],
-            "type": kind,
-            "params": {},
-            "text": {"ru": "Обновлено", "en": "Updated"},
-        },
-        1,
-    )
+    payload = event_payload(owner, kind, event_id=str(uuid4()))
+    job = JobInfo(uuid4(), "test", payload, 1)
     await persist_notifications(auth.db, job)
     await auth.db.commit()
     assert await auth.db.scalar(select(func.count()).select_from(Notification)) == 1
@@ -505,17 +500,7 @@ async def test_unknown_contract_rejected(auth: Auth, owner: Account) -> None:
     with pytest.raises(ValueError, match="Unknown notification type"):
         await persist_notifications(
             auth.db,
-            JobInfo(
-                uuid4(),
-                "test",
-                {
-                    "recipients": [owner.tokens["user"]["id"]],
-                    "type": "unknown",
-                    "params": {},
-                    "text": {},
-                },
-                1,
-            ),
+            JobInfo(uuid4(), "test", event_payload(owner, "unknown", text={}), 1),
         )
     await auth.db.rollback()
     # An obsolete reminder is harmless even if a deadline job is replayed.
