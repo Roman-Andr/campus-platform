@@ -95,6 +95,7 @@ class AssistantConversation(Entity):
     is_default: Mapped[bool]
     create_key: Mapped[UUID | None]
     deleted_at: Mapped[datetime | None]
+    branch_key_digest: Mapped[str | None] = mapped_column(String(64))
 
 
 class AssistantTurn(Entity):

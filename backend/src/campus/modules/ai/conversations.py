@@ -1,11 +1,16 @@
 """Owner-scoped assistant conversations and compatibility with the legacy chat."""
 
+import json
+import re
+from datetime import datetime
+from html import unescape
 from typing import Annotated
-from uuid import UUID
+from unicodedata import category, normalize
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import BaseModel, StringConstraints
-from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from pydantic import BaseModel, ConfigDict, StringConstraints
+from sqlalchemy import ColumnElement, delete, func, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -24,13 +29,23 @@ from campus.core.web import (
     api_router,
     paginate,
 )
+from campus.core.web.auth import digest
 from campus.core.web.problems import NOT_FOUND, VALIDATION_FAILED
+from campus.core.web.routing import IDEMPOTENCY_KEY_REUSED
 from campus.modules.ai.attachments import forget_unreferenced_photos
 from campus.modules.ai.models import AssistantConversation, AssistantTurn
 from campus.modules.identity import User
 
 CONVERSATIONS = "/me/assistant/conversations"
 CONVERSATION = CONVERSATIONS + "/{conversation_id}"
+# Refuse exceptionally large snapshots instead of allocating unbounded memory
+# or silently dropping part of the selected, retained history.
+_BRANCH_TURNS_MAX = 500
+# Fail closed: branches copy prose rather than exporting links or HTML. Reject
+# a whole line rather than guessing how a nested or disguised link is parsed.
+_LINK_SYNTAX = re.compile(
+    r"[\[\]<>/@\\]|(?<=\w)[.:](?=\S)|[?#](?=\w)|[^\s]%(?=[0-9a-fA-F]{2})"
+)
 CONVERSATION_LIMIT = ProblemType(
     "assistant-conversation-limit",
     409,
@@ -57,10 +72,20 @@ class AssistantConversationOutput(BaseModel):
     is_default: bool
 
 
+_ConversationTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+
+
 class AssistantConversationTitle(BaseModel):
-    title: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
-    ]
+    title: _ConversationTitle
+
+
+class AssistantBranchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    turn_id: UUID
+    title: _ConversationTitle | None = None
 
 
 async def lock_assistant_owner(session: AsyncSession, user_id: UUID) -> None:
@@ -199,9 +224,24 @@ async def create_assistant_conversation(
     response.headers["Cache-Control"] = "private, no-store"
     user_id = principal.user_id
     settings: Settings = request.app.state.settings
-    key: UUID = request.state.idempotency_key
     await lock_assistant_owner(session, user_id)
     await require_active_owner(session, user_id)
+    row, _ = await _create_owned(
+        session, user_id, request.state.idempotency_key, settings
+    )
+    return AssistantConversationOutput.model_validate(row, from_attributes=True)
+
+
+async def _create_owned(
+    session: AsyncSession,
+    user_id: UUID,
+    key: UUID,
+    settings: Settings,
+    *,
+    binding: str | None = None,
+    title: str | None = None,
+) -> tuple[AssistantConversation, bool]:
+    """Create or replay under the existing assistant owner transaction lock."""
     row = await session.scalar(
         select(AssistantConversation).where(
             AssistantConversation.user_id == user_id,
@@ -212,9 +252,12 @@ async def create_assistant_conversation(
         if row.created_at > clock.now() - settings.idempotency_key_ttl:
             if row.deleted_at is not None:
                 raise ProblemError(NOT_FOUND)
-            return AssistantConversationOutput.model_validate(row, from_attributes=True)
+            if row.branch_key_digest != binding:
+                raise ProblemError(IDEMPOTENCY_KEY_REUSED)
+            return row, False
         if row.deleted_at is None:
             row.create_key = None
+            row.branch_key_digest = None
         else:
             await session.delete(row)
         await session.flush()
@@ -229,9 +272,147 @@ async def create_assistant_conversation(
     )
     if count is not None and count >= settings.assistant_conversation_limit:
         raise ProblemError(CONVERSATION_LIMIT)
-    row = AssistantConversation(user_id=user_id, is_default=False, create_key=key)
+    row = AssistantConversation(
+        user_id=user_id,
+        is_default=False,
+        create_key=key,
+        branch_key_digest=binding,
+        title=title,
+    )
     session.add(row)
     await session.flush()
+    return row, True
+
+
+def _branch_text(text: str) -> str:
+    # Preserve ordinary text, including safe Unicode and times (handled below).
+    result: list[str] = []
+    for line in text.splitlines():
+        normalized = normalize("NFKC", unescape(line))
+        if any(category(char).startswith("C") and char != "\t" for char in normalized):
+            continue
+        # Accept digits:digits without allowing URI schemes such as urn:... .
+        probe = re.sub(r"(?<!\w)[0-9]{1,2}:[0-9]{2}(?!\w)", "", normalized)
+        if not _LINK_SYNTAX.search(probe):
+            result.append(normalized)
+    return "\n".join(result).strip()
+
+
+async def _branch_prefix(
+    session: AsyncSession,
+    user_id: UUID,
+    conversation_id: UUID,
+    turn_id: UUID,
+    cutoff: datetime,
+) -> list[tuple[datetime, str, str]]:
+    scope = (
+        *conversation_turns(user_id, conversation_id),
+        AssistantTurn.answer.is_not(None),
+        AssistantTurn.created_at > cutoff,
+    )
+    anchor = (
+        select(AssistantTurn.created_at, AssistantTurn.id)
+        .where(*scope, AssistantTurn.id == turn_id)
+        .cte("branch_anchor")
+    )
+    result = await session.execute(
+        select(
+            AssistantTurn.id,
+            AssistantTurn.created_at,
+            AssistantTurn.prompt,
+            AssistantTurn.answer,
+        )
+        .select_from(AssistantTurn)
+        .join(
+            anchor,
+            tuple_(AssistantTurn.created_at, AssistantTurn.id)
+            <= tuple_(anchor.c.created_at, anchor.c.id),
+        )
+        .where(*scope)
+        .order_by(AssistantTurn.created_at, AssistantTurn.id)
+        .limit(_BRANCH_TURNS_MAX + 1)
+    )
+    rows = result.all()
+    if len(rows) > _BRANCH_TURNS_MAX:
+        raise ProblemError(VALIDATION_FAILED)
+    if not rows or rows[-1].id != turn_id:
+        raise ProblemError(NOT_FOUND)
+    projected = []
+    for source, created, prompt, answer in rows:
+        safe_prompt = _branch_text(prompt)
+        safe_answer = _branch_text(answer or "")
+        if safe_prompt and safe_answer:
+            projected.append((created, safe_prompt, safe_answer))
+        elif source == turn_id:
+            raise ProblemError(NOT_FOUND)
+    return projected
+
+
+@creation.post(
+    CONVERSATION + "/branches",
+    status_code=201,
+    responses={
+        404: {"model": Problem},
+        409: {"model": Problem},
+        422: {"model": Problem},
+    },
+)
+async def branch_assistant_conversation(  # noqa: PLR0913 - route and owner context
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: CurrentUser,
+    *,
+    conversation_id: UUID,
+    body: AssistantBranchRequest,
+) -> AssistantConversationOutput:
+    """Copy the retained text through a selected completed exchange."""
+    response.headers["Cache-Control"] = "private, no-store"
+    user_id = principal.user_id
+    settings: Settings = request.app.state.settings
+    await lock_assistant_owner(session, user_id)
+    await require_active_owner(session, user_id)
+    await get_conversation(session, user_id, conversation_id)
+    if body.title is not None and any(
+        category(char).startswith("C") for char in body.title
+    ):
+        raise ProblemError(VALIDATION_FAILED)
+    prefix = await _branch_prefix(
+        session,
+        user_id,
+        conversation_id,
+        body.turn_id,
+        clock.now() - settings.assistant_history_retention,
+    )
+    row, created = await _create_owned(
+        session,
+        user_id,
+        request.state.idempotency_key,
+        settings,
+        binding=digest(
+            settings,
+            "assistant-branch:"
+            + json.dumps(
+                [str(user_id), str(conversation_id), str(body.turn_id), body.title]
+            ),
+        ),
+        title=body.title,
+    )
+    if created:
+        # Random new IDs must preserve original order for tied timestamps.
+        ids = sorted(uuid4() for _ in prefix)
+        session.add_all(
+            AssistantTurn(
+                id=turn_id,
+                user_id=user_id,
+                conversation_id=row.id,
+                created_at=created_at,
+                prompt=prompt,
+                answer=answer,
+                tokens=0,
+            )
+            for turn_id, (created_at, prompt, answer) in zip(ids, prefix, strict=True)
+        )
     return AssistantConversationOutput.model_validate(row, from_attributes=True)
 
 

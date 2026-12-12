@@ -415,3 +415,131 @@ async def test_resolve_card_rejects_wrong_active_thread_but_keeps_legacy_binding
     legacy = await auth.client.post(path + "/reject", headers=headers_for(headers))
     assert legacy.status_code == 200, legacy.text
     assert legacy.json() == rejected.json()
+
+
+async def test_branch_retains_only_the_owned_completed_text_prefix(auth: Auth) -> None:
+    configure(auth, assistant_conversation_limit=3)
+    user_id, headers = await ready(auth)
+    _, outsider = await ready(auth, email="branch-other@university.example")
+    source_id = await create(auth, headers_for(headers))
+    separate_id = await create(auth, headers_for(headers))
+    source = UUID(source_id)
+    now = clock.now()
+    old = now - timedelta(days=400)
+    first, anchor, later = sorted(uuid4() for _ in range(3))
+    pending, expired, foreign = uuid4(), uuid4(), uuid4()
+    auth.db.add_all(
+        AssistantTurn(
+            id=turn_id,
+            user_id=user_id,
+            conversation_id=conversation,
+            created_at=created_at,
+            prompt=prompt,
+            answer=answer,
+            tokens=40 if answer is not None else None,
+            listing_ids=[uuid4()],
+            photo_ids=[uuid4()],
+            read_calls=["my_reservations"],
+            action_notices=[{"opaque": "never copied"}],
+        )
+        for turn_id, conversation, created_at, prompt, answer in (
+            (first, source, now, "Earlier message.", "Earlier answer."),
+            (
+                anchor,
+                source,
+                now,
+                "At 10:30.\nhttps://photos.example/secret?token=private",
+                "Selected text.\n[private](/api/private)\n"
+                "&lt;https://campus.local/secret&gt;\nwww.example.org",
+            ),
+            (later, source, now, "Later message", "Later answer"),
+            (pending, source, now, "Unfinished", None),
+            (expired, source, old, "Expired message", "Expired answer"),
+            (foreign, UUID(separate_id), now, "Other thread", "Other answer"),
+        )
+    )
+    await auth.db.commit()
+    path = f"{CONVERSATIONS}/{source_id}/branches"
+    key = headers_for(headers)
+    body = {"turn_id": str(anchor)}
+
+    for denied_headers, denied_id in (
+        (headers, pending),
+        (headers, expired),
+        (headers, foreign),
+        (outsider, anchor),
+    ):
+        denied = await auth.client.post(
+            path, headers=headers_for(denied_headers), json={"turn_id": str(denied_id)}
+        )
+        assert denied.status_code == 404, denied.text
+
+    result = await auth.client.post(path, headers=key, json=body)
+    assert result.status_code == 201, result.text
+    assert result.headers["Cache-Control"] == "private, no-store"
+    branch_id = result.json()["id"]
+    assert branch_id not in {source_id, separate_id}
+    assert (
+        await auth.client.post(path, headers=key, json=body)
+    ).json() == result.json()
+    changed = await auth.client.post(path, headers=key, json={"turn_id": str(first)})
+    assert changed.status_code == 422, changed.text
+    reused_as_empty = await auth.client.post(CONVERSATIONS, headers=key)
+    assert reused_as_empty.status_code == 422, reused_as_empty.text
+    capped = await auth.client.post(path, headers=headers_for(headers), json=body)
+    assert capped.status_code == 409, capped.text
+
+    history = await auth.client.get(
+        MESSAGES, params={"conversation_id": branch_id}, headers=headers
+    )
+    assert history.status_code == 200, history.text
+    items = history.json()["items"]
+    assert [(item["prompt"], item["answer"]) for item in items] == [
+        ("At 10:30.", "Selected text."),
+        ("Earlier message.", "Earlier answer."),
+    ]
+    assert not {item["id"] for item in items} & {str(first), str(anchor), str(later)}
+    assert all(
+        item["tokens"] == 0
+        and not any(
+            item[field]
+            for field in (
+                "photo_ids",
+                "read_calls",
+                "listing_ids",
+                "action_notices",
+                "actions",
+            )
+        )
+        for item in items
+    )
+    stored_times = await auth.db.scalars(
+        select(AssistantTurn.created_at).where(
+            AssistantTurn.conversation_id == UUID(branch_id)
+        )
+    )
+    assert list(stored_times) == [now, now]
+
+    deleted_other = await auth.client.delete(
+        f"{CONVERSATIONS}/{separate_id}", headers=headers_for(headers)
+    )
+    assert deleted_other.status_code == 204, deleted_other.text
+    branched_twice = await auth.client.post(
+        f"{CONVERSATIONS}/{branch_id}/branches",
+        headers=headers_for(headers),
+        json={"turn_id": items[1]["id"]},
+    )
+    assert branched_twice.status_code == 201, branched_twice.text
+    twice_history = await auth.client.get(
+        MESSAGES,
+        params={"conversation_id": branched_twice.json()["id"]},
+        headers=headers,
+    )
+    [copied] = twice_history.json()["items"]
+    assert copied["prompt"] == "Earlier message."
+    assert copied["id"] != items[1]["id"]
+    deleted_branch = await auth.client.delete(
+        f"{CONVERSATIONS}/{branch_id}", headers=headers_for(headers)
+    )
+    assert deleted_branch.status_code == 204, deleted_branch.text
+    assert (await auth.client.post(path, headers=key, json=body)).status_code == 404
