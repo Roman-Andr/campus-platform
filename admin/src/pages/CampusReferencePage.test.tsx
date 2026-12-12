@@ -1,10 +1,8 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminContext } from 'react-admin';
-import { MemoryRouter } from 'react-router-dom';
 import { i18nProvider } from '../i18n';
 import { CampusReferencePage } from './CampusReferencePage';
+import { renderPanel } from '../test/renderPanel';
 
 vi.mock('../providers', async () => {
   const { createHttpClient } = await import('../providers/httpClient');
@@ -73,13 +71,7 @@ it('uploads a replacement through the signed form and confirms deletion', async 
   });
   const user = userEvent.setup();
   await i18nProvider.changeLocale('en');
-  render(
-    <MemoryRouter>
-      <AdminContext i18nProvider={i18nProvider} queryClient={new QueryClient()}>
-        <CampusReferencePage />
-      </AdminContext>
-    </MemoryRouter>,
-  );
+  renderPanel(<CampusReferencePage />);
 
   expect(await screen.findByText(/Version 1.*Embeddings: 2\/3/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Replace document' }));

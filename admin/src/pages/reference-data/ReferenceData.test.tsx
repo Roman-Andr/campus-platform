@@ -1,13 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminContext } from 'react-admin';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import type { ReferenceEntry } from '../../api/referenceData';
 import { i18nProvider } from '../../i18n';
 import { en } from '../../i18n/en';
 import { ru } from '../../i18n/ru';
 import { ReferenceDataPage } from './ReferenceDataPage';
+import { renderPanel } from '../../test/renderPanel';
 
 vi.mock('../../providers', async () => {
   const { createHttpClient } = await import('../../providers/httpClient');
@@ -75,15 +74,11 @@ function stubFetch(handle: (url: string, request: RequestInit) => Response) {
 
 async function renderPage(path: string, locale = 'en') {
   await i18nProvider.changeLocale(locale);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <MemoryRouter initialEntries={['/reference-data' + path]}>
-      <AdminContext queryClient={queryClient} i18nProvider={i18nProvider}>
-        <Routes>
-          <Route path="/reference-data/:kind?/:entryId?" element={<ReferenceDataPage />} />
-        </Routes>
-      </AdminContext>
-    </MemoryRouter>,
+  renderPanel(
+    <Routes>
+      <Route path="/reference-data/:kind?/:entryId?" element={<ReferenceDataPage />} />
+    </Routes>,
+    { initialEntry: '/reference-data' + path, retry: false },
   );
   return userEvent.setup();
 }

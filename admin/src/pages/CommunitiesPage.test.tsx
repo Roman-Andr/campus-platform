@@ -1,11 +1,10 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminContext, type AuthProvider } from 'react-admin';
-import { MemoryRouter } from 'react-router-dom';
+import { type AuthProvider } from 'react-admin';
 import { i18nProvider } from '../i18n';
 import { en } from '../i18n/en';
 import { CommunitiesPage } from './CommunitiesPage';
+import { renderPanel } from '../test/renderPanel';
 
 vi.mock('../providers', async () => {
   const { createHttpClient } = await import('../providers/httpClient');
@@ -43,17 +42,7 @@ test('a moderator can force a transfer from a frozen club', async () => {
     checkError: vi.fn(),
     getPermissions: () => Promise.resolve(['moderator']),
   };
-  render(
-    <MemoryRouter>
-      <AdminContext
-        authProvider={authProvider}
-        i18nProvider={i18nProvider}
-        queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <CommunitiesPage />
-      </AdminContext>
-    </MemoryRouter>,
-  );
+  renderPanel(<CommunitiesPage />, { authProvider, retry: false });
   const user = userEvent.setup();
   const inactiveOnly = screen.getByRole('checkbox', { name: words.inactiveOnly });
   await user.click(inactiveOnly);
