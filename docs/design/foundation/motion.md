@@ -186,16 +186,28 @@ Flutter profile builds already publish `Flutter.Frame` from the scheduler's
 `addTimingsCallback`: `build`, `raster` and `elapsed` are FrameTiming durations
 in microseconds. DevTools 2.61 exports these in `flutterFrames` (possibly
 inside a wrapper). Derive the following stats for each export, using its
-observed active refresh rate. This command fails for an empty/missing frame
-list rather than reporting zero work as success.
+observed active refresh rate. Use one recording per file. The command
+requires a positive rate and numbered frames with nonnegative durations.
+Repeated copies of a frame must agree on the two measured durations.
+Discard the output if jq exits with an error.
 
 ```sh
 TRACE="$OUT/normal-shell.json"
 HZ='<observed active Hz for this recording>'
 jq -e --argjson hz "$HZ" '
   def p95: sort | .[((length * 0.95 | ceil) - 1)];
-  [.. | objects | .flutterFrames? // empty | .[]] |
-  unique_by(.number) as $f |
+  def nonnegative: type == "number" and isfinite and . >= 0;
+  if ($hz | nonnegative and . > 0) then .
+  else error("Invalid refresh rate") end |
+  [.. | objects | select(has("flutterFrames")) | .flutterFrames |
+    if type == "array" then .[] else error("Invalid frame list") end |
+    if type == "object" and (.number | nonnegative and . == floor)
+       and (.build | nonnegative) and (.raster | nonnegative)
+    then {number, build, raster} else error("Invalid FrameTiming") end] |
+  group_by(.number) | map(
+    if (unique | length) == 1 then .[0]
+    else error("Conflicting FrameTiming values") end
+  ) as $f |
   if ($f | length) == 0 then error("No FrameTiming frames") else
     {frames: ($f | length), hz: $hz, budget_ms: (1000 / $hz),
      build_p95_ms: ($f | map(.build / 1000) | p95),
