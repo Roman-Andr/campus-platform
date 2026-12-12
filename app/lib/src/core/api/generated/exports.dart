@@ -105,6 +105,8 @@ export 'assistant/models/assistant_input.dart';
 export 'assistant/models/assistant_option.dart';
 export 'assistant/models/assistant_photo_output.dart';
 export 'assistant/models/assistant_photo_upload.dart';
+export 'assistant/models/campus_day.dart';
+export 'assistant/models/campus_day_item.dart';
 export 'audit/audit_client.dart';
 export 'audit/models/audit_record_out.dart';
 export 'audit/models/field_error.dart';

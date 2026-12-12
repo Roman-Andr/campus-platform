@@ -22,13 +22,14 @@ class CalendarBooking:
     cancelled_at: datetime | None
 
 
-async def calendar_bookings(
+async def calendar_bookings(  # noqa: PLR0913 - shared owner query with optional scopes
     session: AsyncSession,
     user_id: UUID,
     locale: Locale,
     *,
     booking_id: UUID | None = None,
     cancellation_cutoff: datetime | None = None,
+    active_during: tuple[datetime, datetime] | None = None,
 ) -> list[CalendarBooking]:
     query = owned_bookings(user_id).order_by(Booking.starts_at, Booking.id)
     if booking_id is not None:
@@ -39,6 +40,13 @@ async def calendar_bookings(
                 Booking.cancelled_at.is_(None),
                 Booking.cancelled_at >= cancellation_cutoff,
             )
+        )
+    if active_during is not None:
+        start, end = active_during
+        query = query.where(
+            Booking.starts_at < end,
+            Booking.ends_at > start,
+            Booking.cancelled_at.is_(None),
         )
     rows = await session.execute(query)
     return [

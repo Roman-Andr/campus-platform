@@ -35,7 +35,12 @@ class _AssistantApi implements AssistantApi {
   });
 
   @override
-  Stream<AssistantUpdate> send(String text, String key, CancelToken cancel) {
+  Stream<AssistantUpdate> send(
+    String text,
+    String key,
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) {
     prompts.add(text);
     return const Stream.empty();
   }
