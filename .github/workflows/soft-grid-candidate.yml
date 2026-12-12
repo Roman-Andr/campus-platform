@@ -1,48 +1,120 @@
-name: FrameTiming parser checks
+name: Soft Grid hosted sign-in
 on:
   push:
     branches: [chore/373-redesign-acceptance]
 permissions:
   contents: read
 jobs:
-  parser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  screenshots:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: fbf79aa4994a892f8296eec202ad9ef98673e29a
+          ref: efcb8c61d22d795093c28970a4584069df3d0b06
           persist-credentials: false
-      - name: Exercise the documented parser on synthetic data
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+          pub-cache: true
+      - working-directory: app
         run: |
           git rev-parse HEAD
-          jq --version
-          python3 - <<'PY'
-          import json, re, subprocess, pathlib, math
-          doc=pathlib.Path("docs/design/foundation/motion.md").read_text().split("### Physical Android")[1]
-          blocks=re.findall(r"```sh\n(.*?)```",doc,re.S)
-          for block in blocks: subprocess.run(["bash","-n"],input=block,text=True,check=True)
-          print("bash -n",len(blocks))
-          query=doc.split('jq -e --argjson hz "$HZ" \'')[1].split("' \"$TRACE\"")[0]
-          def parse(obj,hz):
-           r=subprocess.run(["jq","-e","--argjson","hz",str(hz),query],input=json.dumps(obj),capture_output=True,text=True)
-           return json.loads(r.stdout) if r.returncode==0 else None
-          for hz in (60,90,120,144,59.94,100):
-           b=math.floor(1e6/hz)
-           f=[dict(number=i,build=1000,raster=2000) for i in range(16)]
-           f.extend([dict(number=i,build=x,raster=y) for i,(x,y) in enumerate([(b,b),(b+1,b),(b,b+2),(b+3,b+4)],16)])
-           for obj in (dict(flutterFrames=f),dict(data=[dict(flutterFrames=f[::-1]),dict(flutterFrames=f[:2])])):
-            a=parse(obj,hz)
-            assert a==dict(frames=20,hz=hz,budget_ms=1000/hz,build_p95_ms=(b+1)/1000,build_max_ms=(b+3)/1000,raster_p95_ms=(b+2)/1000,raster_max_ms=(b+4)/1000,over_budget_frames=3),a
-           print("synthetic Hz",hz,"direct + nested, duplicate, boundary and union OK")
-          for obj in ({},{"flutterFrames":[]}):assert parse(obj,60)==None
-          print("missing/empty rejected")
-          good=dict(number=0,build=0,raster=12)
-          for bad in (0,-1,'"60"', 'null','false'):
-              assert parse(dict(flutterFrames=[good]),bad) is None,bad
-          for bad in ({},dict(build=1,raster=2),dict(good,number=0.2),dict(good,number=-1),dict(good,build=-1),dict(good,raster="1"),dict(good,build=None),dict(good,raster=99),dict(good,build=1)):
-              assert parse(dict(flutterFrames=[good,bad]),60) is None,bad
-          assert parse(dict(flutterFrames={"a":good}),60) is None
-          assert parse(dict(flutterFrames=[good,good]),60)['frames']==1
-          print('Invalid rates, IDs, durations, conflicts, list type and valid zero values OK')
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --no-pub --target-platform android-x64
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk
+      - name: Prepare disposable emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir captures
+          cat > smoke.py <<'PY'
+          from subprocess import check_output
+          from pathlib import Path
+          from time import sleep
+          import re, xml.etree.ElementTree as ET
+          app='io.github.romanandr.campus'
+          def adb(*args):
+              return check_output(['adb',*args],timeout=75)
+          def shell(line):
+              return adb('shell',line).decode()
+          def screen(name):
+              sleep(2)
+              assert app in shell('dumpsys window | grep mCurrentFocus')
+              Path('captures/'+name+'.png').write_bytes(adb('exec-out','screencap','-p'))
+          def nodes():
+              for _ in range(4):
+                  sleep(1)
+                  try:
+                      shell('uiautomator dump /sdcard/current.xml')
+                      return list(ET.fromstring(shell('cat /sdcard/current.xml')).iter('node'))
+                  except Exception:
+                      pass
+              raise RuntimeError('No view tree')
+          def find(what):
+              for _ in range(7):
+                  for node in nodes():
+                      if what in ' '.join(node.get(a,'') for a in ('class','text','content-desc')):
+                          x,y,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
+                          shell(f'input tap {(x+r)//2} {(y+b)//2}')
+                          return
+                  shell('input swipe 900 1650 900 800 500')
+              raise RuntimeError(what)
+          print(shell('getprop ro.build.version.sdk; wm size; wm density'))
+          adb("install","app/build/app/outputs/flutter-apk/app-debug.apk")
+          shell('svc wifi disable; svc data disable; settings put system font_scale 1.0')
+          shell('am start -W -n '+app+'/.MainActivity')
+          sleep(9)
+          screen('01-en')
+          find('EditText')
+          sleep(1)
+          shell('input text invalid; input keyevent 66')
+          sleep(2)
+          if 'mInputShown=true' in shell('dumpsys input_method'):
+              shell('input keyevent 4')
+          screen('02-en-validation')
+          print(shell('cmd locale set-app-locales '+app+' --user 0 --locales ru-RU'))
+          shell('settings put system font_scale 2.0')
+          sleep(4)
+          screen('03-ru')
+          find('Получить код')
+          screen('04-ru-validation')
+          labels=' '.join(n.get('text','')+' '+n.get('content-desc','') for n in nodes())
+          print('Localized error:', 'Введите адрес почты' in labels)
+          assert 'Enter an e-mail address' not in labels
+          find('EditText')
+          sleep(2)
+          shell('settings put system accelerometer_rotation 0; settings put system user_rotation 1')
+          sleep(4)
+          screen('05-ru-ime')
+          print('IME shown:', 'mInputShown=true' in shell('dumpsys input_method'))
+          if 'mInputShown=true' in shell('dumpsys input_method'):
+              shell('input keyevent 4')
+          screen('06-ru-landscape')
           PY
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          emulator-build: 15261927
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swangle -memory 3072 -cores 2
+          script: python3 smoke.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sign-in-emulator
+          retention-days: 14
+          path: captures/*.png
