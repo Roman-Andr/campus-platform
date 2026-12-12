@@ -69,24 +69,66 @@ final _subscriptionsProvider = FutureProvider.autoDispose.family((
       .listPageSubscriptions(cursor: cursor);
 });
 
-final _postsProvider = FutureProvider.autoDispose.family((
-  ref,
-  String id,
-) async {
-  final api = ref.watch(campusApiProvider).communityPages;
-  const limit = 30;
-  final posts = <PagePostOutput>[];
-  List<PagePostOutput> batch;
-  do {
-    batch = (await api.listPagePosts(
+typedef _Posts = ({List<PagePostOutput> items, int? nextOffset});
+
+final _postsProvider = AsyncNotifierProvider.autoDispose
+    .family<_PagePosts, _Posts, String>(_PagePosts.new);
+
+class _PagePosts extends AsyncNotifier<_Posts> {
+  _PagePosts(this.id);
+  final String id;
+  late CancelToken _cancel;
+
+  @override
+  Future<_Posts> build() {
+    final cancel = _cancel = CancelToken();
+    ref.onDispose(cancel.cancel);
+    return _fetch(ref.watch(campusApiProvider).communityPages, cancel, 0);
+  }
+
+  Future<_Posts> _fetch(
+    CommunityPagesClient api,
+    CancelToken cancel,
+    int offset,
+  ) async {
+    const limit = 30;
+    final batch = (await api.listPagePosts(
       pageId: id,
-      offset: posts.length,
+      offset: offset,
       limit: limit,
+      cancelToken: cancel,
     )).items;
-    posts.addAll(batch);
-  } while (batch.length == limit);
-  return posts;
-});
+    return (
+      items: batch,
+      nextOffset: batch.length == limit ? offset + limit : null,
+    );
+  }
+
+  Future<void> loadNext() async {
+    final current = state.value;
+    final offset = current?.nextOffset;
+    if (current == null || offset == null || state.isLoading) return;
+    final cancel = _cancel;
+    try {
+      final next = await _fetch(
+        ref.read(campusApiProvider).communityPages,
+        cancel,
+        offset,
+      );
+      if (!ref.mounted || cancel.isCancelled) return;
+      final seen = {for (final item in current.items) item.id};
+      state = AsyncData((
+        items: [
+          ...current.items,
+          ...next.items.where((item) => seen.add(item.id)),
+        ],
+        nextOffset: next.nextOffset,
+      ));
+    } catch (error, stack) {
+      if (!cancel.isCancelled) state = AsyncError(error, stack);
+    }
+  }
+}
 
 final _clubListingsProvider = FutureProvider.autoDispose.family((
   ref,
@@ -412,6 +454,49 @@ class _ClubCard extends StatelessWidget {
   }
 }
 
+final _personalPageProvider = FutureProvider.autoDispose.family((
+  ref,
+  String ownerId,
+) async {
+  final page = await ref
+      .watch(campusApiProvider)
+      .communityPages
+      .openPersonalPage(
+        ownerId: ownerId,
+        options: Options(
+          headers: {'Idempotency-Key': MutationKeys().of(ownerId)},
+        ),
+      );
+  return page.id;
+});
+
+class PersonalPageEntry extends ConsumerWidget {
+  const PersonalPageEntry({required this.ownerId, super.key});
+  final String ownerId;
+
+  static Future<void> open(BuildContext context, String ownerId) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => PersonalPageEntry(ownerId: ownerId)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = _personalPageProvider(ownerId);
+    return ref
+        .watch(provider)
+        .when(
+          data: (id) => CommunityScreen(id: id),
+          loading: () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (error, _) => Scaffold(
+            appBar: AppBar(title: Text(context.l10n.personalPageTitle)),
+            body: _LoadError(error, () => ref.invalidate(provider)),
+          ),
+        );
+  }
+}
+
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({required this.id, super.key});
   final String id;
@@ -513,6 +598,17 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
   final _keys = MutationKeys();
   bool _saving = false;
   Object? _error;
+
+  bool _loadingPosts = false;
+
+  Future<void> _loadPosts() async {
+    setState(() => _loadingPosts = true);
+    try {
+      await ref.read(_postsProvider(widget.page.id).notifier).loadNext();
+    } finally {
+      if (mounted) setState(() => _loadingPosts = false);
+    }
+  }
 
   void _refresh() {
     ref.invalidate(_pageProvider(widget.page.id));
@@ -639,6 +735,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                           onSaved: () {
                             ref.invalidate(_pageProvider(id));
                             ref.invalidate(_subscriptionsProvider);
+                            ref.invalidate(_postsProvider(id));
                           },
                         ),
                   child: Text(
@@ -647,6 +744,40 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                 ),
             ],
           ),
+          if (page.kind == PageKind.personal && page.canPublish)
+            DropdownButtonFormField<String>(
+              key: ValueKey(page.commentPolicy),
+              initialValue: page.commentPolicy,
+              decoration: InputDecoration(labelText: l.pageCommentPolicy),
+              items: [
+                DropdownMenuItem(
+                  value: 'everyone',
+                  child: Text(l.pageEveryone),
+                ),
+                DropdownMenuItem(
+                  value: 'subscribers',
+                  child: Text(l.pageSubscribers),
+                ),
+                DropdownMenuItem(value: 'nobody', child: Text(l.pageNobody)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      unawaited(
+                        _change(
+                          'policy:$value',
+                          (options) => api.communityPages.setPageComments(
+                            pageId: id,
+                            body: CommentSettings(
+                              policy: CommentSettingsPolicy.fromJson(value),
+                            ),
+                            options: options,
+                          ),
+                        ),
+                      );
+                    },
+            ),
           if (page.frozen) Text(l.communityFrozen),
           if (page.inactive) Text(l.clubCatalogInactive),
           if (_error case final error?) Text(apiFailureMessage(l, error)),
@@ -772,9 +903,15 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             error: (error, _) => [
               _LoadError(error, () => ref.invalidate(_postsProvider(id))),
             ],
-            data: (items) => [
-              if (items.isEmpty) ListTile(title: Text(l.communityNoPosts)),
-              for (final post in items) _publicationCard(page, post, api),
+            data: (batch) => [
+              if (batch.items.isEmpty)
+                ListTile(title: Text(l.communityNoPosts)),
+              for (final post in batch.items) _publicationCard(page, post, api),
+              if (batch.nextOffset != null)
+                TextButton(
+                  onPressed: _loadingPosts ? null : _loadPosts,
+                  child: Text(l.pageMorePosts),
+                ),
             ],
           ),
           if (listings != null) ...[
@@ -877,6 +1014,29 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
                     subject: post.pageName,
                   ),
                 if (post.canEdit) ...[
+                  if (page.kind == PageKind.personal &&
+                      post.status == PostStatus.published)
+                    IconButton(
+                      tooltip: post.closed
+                          ? l.pageOpenComments
+                          : l.pageCloseComments,
+                      icon: Icon(
+                        post.closed
+                            ? Icons.chat_bubble_outline
+                            : Icons.comments_disabled_outlined,
+                      ),
+                      onPressed: _saving
+                          ? null
+                          : () => _change(
+                              'comments:${post.id}:${!post.closed}',
+                              (options) => api.communityPages.setPostComments(
+                                pageId: page.id,
+                                postId: post.id,
+                                closed: !post.closed,
+                                options: options,
+                              ),
+                            ),
+                    ),
                   if (post.status == PostStatus.published &&
                       switch (post.poll) {
                         final PollResult poll =>
@@ -923,7 +1083,10 @@ class _LoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    title: Text(apiFailureMessage(context.l10n, error)),
+    title: Text(switch (ApiFailure.from(error)) {
+      ProblemFailure(status: 404) => context.l10n.pageUnavailable,
+      _ => apiFailureMessage(context.l10n, error),
+    }),
     trailing: IconButton(
       tooltip: context.l10n.communityRetry,
       icon: const Icon(Icons.refresh),

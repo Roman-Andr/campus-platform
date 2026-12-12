@@ -5,6 +5,7 @@ import 'page_kind.dart';
 
 class CommunityPageOutput {
   const CommunityPageOutput({
+    this.commentPolicy,
     required this.id,
     required this.kind,
     required this.name,
@@ -40,6 +41,9 @@ class CommunityPageOutput {
       throw ArgumentError("Missing required property: cover");
     }
     return CommunityPageOutput(
+      commentPolicy: json.containsKey("comment_policy")
+          ? json["comment_policy"] as String?
+          : null,
       id: json["id"] as String,
       kind: PageKind.fromJson(json["kind"]),
       name: json["name"] as String,
@@ -76,6 +80,8 @@ class CommunityPageOutput {
       },
     );
   }
+
+  final String? commentPolicy;
 
   final String id;
 
@@ -114,6 +120,7 @@ class CommunityPageOutput {
   final int? pollOptionMaxLength;
 
   static const _knownKeys = <String>{
+    "comment_policy",
     "id",
     "kind",
     "name",
@@ -139,6 +146,7 @@ class CommunityPageOutput {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.commentPolicy != null) "comment_policy": this.commentPolicy,
     "id": this.id,
     "kind": this.kind.toJson(),
     "name": this.name,

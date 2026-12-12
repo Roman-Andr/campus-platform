@@ -6923,6 +6923,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get communityPosts => 'Публикации';
 
   @override
+  String get personalPageTitle => 'Личная страница';
+
+  @override
+  String get pageCommentPolicy => 'Кто может комментировать';
+
+  @override
+  String get pageMorePosts => 'Показать ещё публикации';
+
+  @override
+  String get pageEveryone => 'Все';
+
+  @override
+  String get pageSubscribers => 'Подписчики';
+
+  @override
+  String get pageNobody => 'Никто';
+
+  @override
+  String get pageCloseComments => 'Закрыть комментарии';
+
+  @override
+  String get pageOpenComments => 'Открыть комментарии';
+
+  @override
+  String get pageUnavailable => 'Страница недоступна.';
+
+  @override
   String get communityNoPosts => 'Публикаций пока нет';
 
   @override

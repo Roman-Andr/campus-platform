@@ -32,6 +32,7 @@ from campus.modules.publications import (
     PageSubscription,
     PostStatus,
     Publication,
+    is_page_subscriber,
 )
 
 FAN_OUT_PAGE_POST = "communities.notify_subscribers"
@@ -75,8 +76,26 @@ async def can_view_page_content(
             select(page_content_visible(has_role(actor, Role.ADMINISTRATOR)))
             .select_from(Page)
             .join(User, User.id == actor.user_id)
-            .where(Page.id == page_id)
+            .where(Page.id == page_id, Page.deleted_at.is_(None))
         )
+    )
+
+
+async def can_comment_on_page(
+    session: AsyncSession, page: Page, post: Publication, actor: PermissionContext
+) -> bool:
+    if (
+        actor.account_type not in SUBSCRIBER_ACCOUNT_TYPES
+        or post.page_id != page.id
+        or post.status != PostStatus.PUBLISHED
+        or post.closed
+    ):
+        return False
+    if not await can_view_page_content(session, page.id, actor):
+        return False
+    return page.comment_policy == "everyone" or (
+        page.comment_policy == "subscribers"
+        and await is_page_subscriber(session, page.id, actor.user_id)
     )
 
 
@@ -105,13 +124,15 @@ async def subscribe(
     # Share the page lock with other subscribers. Publishing and deletion take
     # an exclusive lock so the subscription and publication timestamps agree.
     page = await session.scalar(
-        select(Page.id)
+        select(Page.kind)
         .where(Page.id == page_id, Page.deleted_at.is_(None))
         .with_for_update(read=True)
     )
     if page is None:
         raise ProblemError(NOT_FOUND)
     if not await can_view_page_content(session, page_id, actor):
+        if page == PageKind.PERSONAL:
+            raise ProblemError(NOT_FOUND)
         raise ProblemError(FORBIDDEN)
     await session.execute(
         insert(PageSubscription)

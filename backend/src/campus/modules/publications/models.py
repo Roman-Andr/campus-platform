@@ -64,6 +64,10 @@ class Page(Entity):
             "(kind = 'personal') = (owner_id IS NOT NULL))",
             name="ownership",
         ),
+        CheckConstraint(
+            "comment_policy IN ('everyone', 'subscribers', 'nobody')",
+            name="comment_policy",
+        ),
         Index("ix_community_page_owner_id", "owner_id"),
         Index("ix_community_page_transfer_to_id", "transfer_to_id"),
         Index(
@@ -74,6 +78,7 @@ class Page(Entity):
         ),
     )
 
+    comment_policy: Mapped[str] = mapped_column(String(16), server_default="everyone")
     kind: Mapped[str] = mapped_column(String(16))
     dormitory_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("university_dormitory.id"), unique=True

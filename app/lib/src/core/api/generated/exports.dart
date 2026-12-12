@@ -208,6 +208,8 @@ export 'community_pages/models/club_card.dart';
 export 'community_pages/models/club_order.dart';
 export 'community_pages/models/club_suggestions.dart';
 export 'community_pages/models/club_tag_input.dart';
+export 'community_pages/models/comment_settings.dart';
+export 'community_pages/models/comment_settings_policy.dart';
 export 'community_pages/models/community_page_input.dart';
 export 'community_pages/models/page_club_card.dart';
 export 'community_pages/models/page_page_subscription_output.dart';
