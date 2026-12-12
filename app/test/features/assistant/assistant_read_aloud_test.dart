@@ -94,6 +94,7 @@ class _History implements AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
   }) {

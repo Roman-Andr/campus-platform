@@ -6097,6 +6097,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantBookmarksEarlier => 'Более ранние закладки';
 
   @override
+  String get assistantSavedPhotos => 'Фото в этом диалоге';
+
+  @override
+  String get assistantAttachmentsEmpty =>
+      'В этом диалоге нет сохранённых фото.';
+
+  @override
+  String get assistantAttachmentReuse => 'Прикрепить к черновику';
+
+  @override
+  String get assistantAttachmentUnavailable =>
+      'Сохранённое фото больше недоступно. Удалите его и попробуйте снова.';
+
+  @override
   String get assistantBookmarkLatest => 'К последним сообщениям';
 
   @override

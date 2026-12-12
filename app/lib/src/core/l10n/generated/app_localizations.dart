@@ -10634,6 +10634,30 @@ abstract class AppLocalizations {
   /// **'Более ранние закладки'**
   String get assistantBookmarksEarlier;
 
+  /// No description provided for @assistantSavedPhotos.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото в этом диалоге'**
+  String get assistantSavedPhotos;
+
+  /// No description provided for @assistantAttachmentsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом диалоге нет сохранённых фото.'**
+  String get assistantAttachmentsEmpty;
+
+  /// No description provided for @assistantAttachmentReuse.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прикрепить к черновику'**
+  String get assistantAttachmentReuse;
+
+  /// No description provided for @assistantAttachmentUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранённое фото больше недоступно. Удалите его и попробуйте снова.'**
+  String get assistantAttachmentUnavailable;
+
   /// No description provided for @assistantBookmarkLatest.
   ///
   /// In ru, this message translates to:

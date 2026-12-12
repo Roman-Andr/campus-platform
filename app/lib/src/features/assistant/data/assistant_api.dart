@@ -78,6 +78,7 @@ class AssistantApi {
     String key,
     CancelToken cancel, {
     List<String> photoIds = const [],
+    List<String> reusedPhotoIds = const [],
     String? conversationId,
     AssistantContextRef? context,
   }) async* {
@@ -87,6 +88,7 @@ class AssistantApi {
         text: text,
         context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
+        reusedPhotoIds: reusedPhotoIds.isEmpty ? null : reusedPhotoIds,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,
