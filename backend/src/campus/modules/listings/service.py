@@ -784,15 +784,21 @@ def normalized_cancellation_reason(
     return text
 
 
+def _interactions_in_status(
+    listing_id: UUID, status: InteractionStatus, *, excluding: UUID | None = None
+) -> Select[Interaction]:
+    rows = select(Interaction).where(Interaction.listing_id == listing_id)
+    if excluding is not None:
+        rows = rows.where(Interaction.id != excluding)
+    return rows.where(Interaction.status == status)
+
+
 async def accepted_interactions(
     session: AsyncSession, listing_id: UUID
 ) -> list[Interaction]:
     return list(
         await session.scalars(
-            select(Interaction).where(
-                Interaction.listing_id == listing_id,
-                Interaction.status == InteractionStatus.ACCEPTED,
-            )
+            _interactions_in_status(listing_id, InteractionStatus.ACCEPTED)
         )
     )
 
@@ -2778,34 +2784,40 @@ async def expire_reservation(session: AsyncSession, job: JobInfo) -> None:
     )
 
 
+def _record_auto_rejection(
+    session: AsyncSession,
+    listing: Listing,
+    interaction: Interaction,
+    reason: str,
+    *,
+    actor_id: UUID | None = None,
+) -> None:
+    record(
+        session,
+        listing,
+        actor_id,
+        "auto_rejected",
+        InteractionStatus.PENDING,
+        interaction,
+        reason=reason,
+    )
+
+
 async def reject_pending(session: AsyncSession, listing: Listing, reason: str) -> None:
     pending = await session.scalars(
-        select(Interaction).where(
-            Interaction.listing_id == listing.id,
-            Interaction.status == InteractionStatus.PENDING,
-        )
+        _interactions_in_status(listing.id, InteractionStatus.PENDING)
     )
     for interaction in pending:
         interaction.status = InteractionStatus.REJECTED
-        record(
-            session,
-            listing,
-            None,
-            "auto_rejected",
-            InteractionStatus.PENDING,
-            interaction,
-            reason=reason,
-        )
+        _record_auto_rejection(session, listing, interaction, reason)
 
 
 async def has_executor(session: AsyncSession, listing_id: UUID) -> bool:
     """Whether a listing already has an accepted reserve selection."""
     selected = await session.scalar(
-        select(Interaction.id).where(
-            Interaction.listing_id == listing_id,
-            Interaction.status == InteractionStatus.ACCEPTED,
-            Interaction.executor.is_(True),
-        )
+        _interactions_in_status(listing_id, InteractionStatus.ACCEPTED)
+        .with_only_columns(Interaction.id)
+        .where(Interaction.executor.is_(True))
     )
     return selected is not None
 
@@ -2910,15 +2922,7 @@ async def expire_response(session: AsyncSession, job: JobInfo) -> None:
         released = True
     else:
         listing.version += 1
-    record(
-        session,
-        listing,
-        None,
-        "auto_rejected",
-        InteractionStatus.PENDING,
-        interaction,
-        reason="author_timeout",
-    )
+    _record_auto_rejection(session, listing, interaction, "author_timeout")
     if released:
         offer_timeout, open_all_before = offer_timing(payload=job.payload)
         await offer_next(
@@ -2938,6 +2942,15 @@ def require_live(listing: Listing) -> None:
         raise ProblemError(CONFLICT)
 
 
+def _require_open_response(listing: Listing, interaction: Interaction) -> None:
+    require_live(listing)
+    if (
+        interaction.response_due_at is not None
+        and interaction.response_due_at <= clock.now()
+    ):
+        raise ProblemError(CONFLICT)
+
+
 async def reject_exchange_offers(
     session: AsyncSession,
     listing: Listing,
@@ -2947,26 +2960,16 @@ async def reject_exchange_offers(
     """Reject every other pending offer once the author has chosen one."""
     offers = list(
         await session.scalars(
-            select(Interaction)
-            .where(
-                Interaction.listing_id == listing.id,
-                Interaction.id != selected.id,
-                Interaction.status == InteractionStatus.PENDING,
-            )
             # The eager meeting is an outer join; lock only the interaction.
-            .with_for_update(of=Interaction)
+            _interactions_in_status(
+                listing.id, InteractionStatus.PENDING, excluding=selected.id
+            ).with_for_update(of=Interaction)
         )
     )
     for offer in offers:
         offer.status = InteractionStatus.REJECTED
-        record(
-            session,
-            listing,
-            actor_id,
-            "auto_rejected",
-            InteractionStatus.PENDING,
-            offer,
-            reason=EXCHANGE_OFFER_DECLINED,
+        _record_auto_rejection(
+            session, listing, offer, EXCHANGE_OFFER_DECLINED, actor_id=actor_id
         )
 
 
@@ -3120,12 +3123,7 @@ async def transition(  # noqa: PLR0912, PLR0913, PLR0915 - aggregate transition
     ):
         raise ProblemError(CONFLICT)
     if interaction.status == InteractionStatus.PENDING and sanction_reason is None:
-        require_live(listing)
-        if (
-            interaction.response_due_at is not None
-            and interaction.response_due_at <= clock.now()
-        ):
-            raise ProblemError(CONFLICT)
+        _require_open_response(listing, interaction)
     # An issued loan is an obligation: the item is with the borrower, so the
     # participant cannot make the interaction disappear by cancelling it.
     if (
@@ -3519,7 +3517,14 @@ def record_meeting(  # noqa: PLR0913, PLR0917 - event fields
     )
 
 
-async def accept_lesson_option(  # noqa: PLR0912, PLR0913, PLR0917 - aggregate and actor
+async def _close_lesson_response(
+    session: AsyncSession, interaction: Interaction
+) -> None:
+    interaction.response_due_at = None
+    await cancel_deadline(session, reservation_key(interaction.id))
+
+
+async def accept_lesson_option(  # noqa: PLR0913, PLR0917 - aggregate and actor
     session: AsyncSession,
     listing: Listing,
     interaction: Interaction,
@@ -3549,12 +3554,7 @@ async def accept_lesson_option(  # noqa: PLR0912, PLR0913, PLR0917 - aggregate a
         raise ProblemError(CONFLICT)
     if actor_id != expected:
         raise ProblemError(FORBIDDEN)
-    require_live(listing)
-    if (
-        interaction.response_due_at is not None
-        and interaction.response_due_at <= clock.now()
-    ):
-        raise ProblemError(CONFLICT)
+    _require_open_response(listing, interaction)
     if option.time <= clock.now():
         raise ProblemError(MEETING_TIME_INVALID)
     await reserve_service_points(session, listing, interaction, settings)
@@ -3564,8 +3564,7 @@ async def accept_lesson_option(  # noqa: PLR0912, PLR0913, PLR0917 - aggregate a
     option.status = LessonOptionStatus.SELECTED
     interaction.status = InteractionStatus.ACCEPTED
     interaction.stage = TYPE_POLICIES[listing.kind].initial_stage
-    interaction.response_due_at = None
-    await cancel_deadline(session, f"interaction:{interaction.id}")
+    await _close_lesson_response(session, interaction)
     meeting = interaction.meeting
     if meeting is None:
         meeting = Meeting(interaction_id=interaction.id, version=1)
@@ -3632,12 +3631,7 @@ async def propose_lesson_counter(  # noqa: PLR0913, PLR0917 - aggregate and prop
         raise ProblemError(FORBIDDEN)
     if interaction.status != InteractionStatus.PENDING:
         raise ProblemError(CONFLICT)
-    require_live(listing)
-    if (
-        interaction.response_due_at is not None
-        and interaction.response_due_at <= clock.now()
-    ):
-        raise ProblemError(CONFLICT)
+    _require_open_response(listing, interaction)
     time, location, online = validate_lesson_slot(time, location, online, settings)
     for old in interaction.options:
         if old.proposed_by_id == actor_id and old.status == LessonOptionStatus.PROPOSED:
@@ -3652,8 +3646,7 @@ async def propose_lesson_counter(  # noqa: PLR0913, PLR0917 - aggregate and prop
         status=LessonOptionStatus.PROPOSED,
     )
     interaction.options.append(option)
-    interaction.response_due_at = None
-    await cancel_deadline(session, f"interaction:{interaction.id}")
+    await _close_lesson_response(session, interaction)
     details: dict[str, Any] = {
         "time": time.isoformat(),
         "location": location,

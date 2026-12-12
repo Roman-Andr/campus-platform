@@ -509,6 +509,18 @@ async def test_author_timeout_rejects_lesson(owner: Account, borrower: Account) 
     ):
         assert await deadlines(owner) == 0
 
+    with time_machine.travel(now + timedelta(hours=24), tick=False):
+        # The API closes the response window at the exact boundary,
+        # even before the scheduler rejects the application.
+        option_id = interaction["options"][-1]["id"]
+        assert (
+            await accept_option(owner, listing, interaction, option_id)
+        ).status_code == 409
+        counter = await counter_propose(
+            owner, listing, interaction, slot(now + timedelta(days=2, hours=2))
+        )
+        assert counter.status_code == 409
+
     with time_machine.travel(now + timedelta(hours=24, seconds=1), tick=False):
         assert await deadlines(owner) == 1
         assert await deadlines(owner) == 0
@@ -529,7 +541,15 @@ async def test_author_timeout_rejects_lesson(owner: Account, borrower: Account) 
         auto_rejected = [
             event for event in events if event["action"] == "auto_rejected"
         ]
-        assert [event["reason"] for event in auto_rejected] == ["author_timeout"]
+        assert [
+            (
+                event["reason"],
+                event["previous_status"],
+                event["status"],
+                event["actor_id"],
+            )
+            for event in auto_rejected
+        ] == [("author_timeout", "pending", "rejected", None)]
 
 
 async def test_timeout_is_configurable(owner: Account, borrower: Account) -> None:
