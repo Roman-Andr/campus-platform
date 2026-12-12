@@ -104,6 +104,7 @@ export 'assistant/models/assistant_conversation_title.dart';
 export 'assistant/models/assistant_exchange.dart';
 export 'assistant/models/assistant_history.dart';
 export 'assistant/models/assistant_input.dart';
+export 'assistant/models/assistant_listing_preview.dart';
 export 'assistant/models/assistant_option.dart';
 export 'assistant/models/assistant_photo_output.dart';
 export 'assistant/models/assistant_photo_upload.dart';
