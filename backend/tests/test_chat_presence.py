@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from campus.core import clock
 from campus.core.outbox import OutboxMessage, process_outbox
-from campus.modules.chat import ChatMessage
+from campus.modules.chat import ChatMessage, chat_is_open
 from tests.test_chat import (
     account,
     bearer,
@@ -290,24 +290,28 @@ async def test_presence_wakeup_goes_to_the_chat_channel_only(
 
     monkeypatch.setattr("campus.modules.chat.consumers.publish_channel", fake_publish)
 
-    assert (await heartbeat(alice, chat_id, typing=True, open_=True)).status_code == 200
-    assert await process_outbox(sessions, chat_auth.settings) == 1
-    assert len(published) == 1
-    channel, payload, delivery_id = published[0]
-    assert channel == f"chat:{chat_id}"
-    assert payload["user_id"] == user_id(alice)
-    assert payload["typing"] is True
-    assert payload["open"] is True
-    assert payload["chat_id"] == chat_id
-    assert payload["occurred_at"]
-    assert delivery_id
-
-    assert (await close_presence(alice, chat_id)).status_code == 204
-    assert await process_outbox(sessions, chat_auth.settings) == 1
-    channel, payload, _ = published[1]
-    assert channel == f"chat:{chat_id}"
-    assert payload["typing"] is False
-    assert payload["open"] is False
+    start = (clock.now() + timedelta(seconds=1)).replace(microsecond=0)
+    for offset, expected in enumerate((True, False)):
+        now = start + timedelta(seconds=offset)
+        with time_machine.travel(now, tick=False):
+            if expected:
+                response = await heartbeat(alice, chat_id, typing=True, open_=True)
+                assert response.status_code == 200, response.text
+            else:
+                response = await close_presence(alice, chat_id)
+                assert response.status_code == 204, response.text
+            assert await process_outbox(sessions, chat_auth.settings) == 1
+        assert len(published) == offset + 1
+        channel, payload, delivery_id = published[offset]
+        assert channel == f"chat:{chat_id}"
+        assert payload == {
+            "chat_id": chat_id,
+            "user_id": user_id(alice),
+            "typing": expected,
+            "open": expected,
+            "occurred_at": now.isoformat(),
+        }
+        assert delivery_id
 
     # A refused heartbeat publishes nothing: membership is checked first.
     assert (await heartbeat(carol, chat_id, typing=True)).status_code == 404
@@ -328,21 +332,46 @@ async def test_ttl_and_heartbeat_come_from_configuration(
         alice = await account(auth, "alice@university.example")
         bob = await account(auth, "bob@university.example")
         chat_id = (await create_chat(alice, bob)).json()["id"]
-        start = clock.now()
-        started = await heartbeat(alice, chat_id, typing=True, open_=True)
-        assert started.status_code == 200, started.text
-        assert started.json()["heartbeat_interval_seconds"] == 3
-        typing_expiry = datetime.fromisoformat(
-            started.json()["typing_expires_at"].replace("Z", "+00:00")
-        )
-        assert abs((typing_expiry - start).total_seconds() - 2) < 1
+        start = (clock.now() + timedelta(seconds=1)).replace(microsecond=0)
+        with time_machine.travel(start, tick=False):
+            started = await heartbeat(alice, chat_id, typing=True, open_=True)
+            assert started.status_code == 200, started.text
+            assert started.json()["heartbeat_interval_seconds"] == 3
+            typing_expiry = datetime.fromisoformat(started.json()["typing_expires_at"])
+            assert typing_expiry == start + timedelta(seconds=2)
 
-        with time_machine.travel(start + timedelta(seconds=3), tick=False):
-            assert await items(bob, chat_id) == [
-                {"user_id": user_id(alice), "typing": False, "open": True}
-            ]
-        with time_machine.travel(start + timedelta(seconds=11), tick=False):
-            assert await items(bob, chat_id) == []
+        # The observer HGETALL and device HMGET both count the exact TTL
+        # boundary as fresh. Refresh only the open flag, leaving typing alone.
+        for delta, fresh in ((timedelta(), True), (timedelta(milliseconds=1), False)):
+            with time_machine.travel(typing_expiry + delta, tick=False):
+                assert await items(bob, chat_id) == [
+                    {"user_id": user_id(alice), "typing": fresh, "open": True}
+                ]
+                own = await heartbeat(alice, chat_id, open_=True)
+                assert own.status_code == 200, own.text
+                assert own.json()["typing"] is fresh
+
+        open_expiry = datetime.fromisoformat(own.json()["open_expires_at"])
+        for delta, fresh in ((timedelta(), True), (timedelta(milliseconds=1), False)):
+            with time_machine.travel(open_expiry + delta, tick=False):
+                observed = (
+                    [{"user_id": user_id(alice), "typing": False, "open": True}]
+                    if fresh
+                    else []
+                )
+                assert await items(bob, chat_id) == observed
+                assert (
+                    await chat_is_open(
+                        auth.db,
+                        auth.redis,
+                        chat_id=UUID(chat_id),
+                        user_id=UUID(user_id(alice)),
+                        settings=auth.settings,
+                    )
+                ) is fresh
+                own = await heartbeat(alice, chat_id, typing=False)
+                assert own.status_code == 200, own.text
+                assert own.json()["open"] is fresh
 
 
 async def test_presence_reports_redis_failure_as_a_problem(
