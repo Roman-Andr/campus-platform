@@ -28,6 +28,7 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
     text: ref.read(signInFlowProvider).email,
   );
   var _busy = false;
+  var _revalidate = false;
   String? _error;
 
   @override
@@ -37,9 +38,18 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
+    if (_busy) return;
+    if (!_form.currentState!.validate()) {
+      // Rebuild the validation message on edits and locale changes.
+      setState(() {
+        _revalidate = true;
+        _error = null;
+      });
+      return;
+    }
     final email = normalizeEmail(_email.text);
     setState(() {
+      _revalidate = false;
       _busy = true;
       _error = null;
     });
@@ -170,6 +180,9 @@ class _SignInEmailScreenState extends ConsumerState<SignInEmailScreen> {
                 key: const Key('sign-in-email'),
                 controller: _email,
                 enabled: !_busy,
+                autovalidateMode: _revalidate
+                    ? AutovalidateMode.always
+                    : AutovalidateMode.disabled,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 autofillHints: const [AutofillHints.email],
