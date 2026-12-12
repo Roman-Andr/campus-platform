@@ -2,13 +2,16 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 
 import httpx2
 import time_machine
+from pydantic import SecretStr
 
+from campus.core import clock
 from campus.modules.communities.catalog import keyboard_terms, mark_inactive_clubs
+from campus.modules.files import File
 from campus.modules.identity import Role
 from campus.modules.publications import Page
 from tests.test_community_pages import PAGES, PANEL, member, post
@@ -17,6 +20,7 @@ from tests.test_disputes import administrator, grant, moderator, new_student
 from tests.test_identity import Auth
 from tests.test_listings import auth, borrower, owner, places, staff
 from tests.test_profile import Account, Places
+from tests.test_qr import user_id
 
 __all__ = ["administrator", "auth", "borrower", "moderator", "owner", "places", "staff"]
 
@@ -80,6 +84,85 @@ async def test_bilingual_search_typos_and_cursor(
     ):
         assert response.status_code == 400
         assert response.headers["content-type"].startswith("application/problem+json")
+
+
+async def test_list_and_catalog_keep_covers_and_subscriptions_with_their_pages(
+    owner: Account, borrower: Account
+) -> None:
+    configure(
+        owner.auth,
+        s3_endpoint_url="https://objects.example.test",
+        s3_access_key=SecretStr("test-object-access"),
+        s3_secret_key=SecretStr("test-object-secret"),
+    )
+    with_cover = await create(owner, "With a cover")
+    unready = await create(owner, "Cover not ready")
+    empty = await create(owner, "No cover")
+    expires = clock.now() + timedelta(hours=1)
+    async with owner.auth.app.state.session_factory.begin() as session:
+        ready = File(
+            owner_id=user_id(owner),
+            page_id=UUID(with_cover),
+            status="ready",
+            key="club-cover/ready",
+            upload_expires_at=expires,
+            expires_at=expires,
+        )
+        session.add_all(
+            [
+                ready,
+                File(
+                    owner_id=user_id(owner),
+                    page_id=UUID(unready),
+                    status="processing",
+                    key="club-cover/unready",
+                    upload_expires_at=expires,
+                    expires_at=expires,
+                ),
+            ]
+        )
+        await session.flush()
+        cover_id = str(ready.id)
+
+    for account, page in (
+        (owner, with_cover),
+        (borrower, with_cover),
+        (owner, unready),
+    ):
+        assert (
+            await call(account, "PUT", f"{PAGES}/{page}/subscription")
+        ).status_code == 204
+
+    pages = await get(borrower, PAGES)
+    assert set(ids(pages)) == {with_cover, unready, empty}
+    assert {
+        item["id"]: (item["subscriber_count"], item["subscribed"])
+        for item in pages.json()["items"]
+    } == {with_cover: (2, True), unready: (1, False), empty: (0, False)}
+
+    catalog = await get(borrower)
+    assert set(ids(catalog)) == {with_cover, unready, empty}
+    for response in (pages, catalog):
+        covers = {item["id"]: item["cover"] for item in response.json()["items"]}
+        assert covers[unready] is None
+        assert covers[empty] is None
+        assert covers[with_cover]["id"] == cover_id
+        for field, name in (("url", "photo"), ("preview_url", "preview")):
+            url = urlsplit(covers[with_cover][field])
+            assert url.path.endswith(f"/club-cover/ready/{name}")
+            assert parse_qs(url.query)["X-Amz-Expires"] == [
+                str(int(owner.auth.settings.photo_read_ttl.total_seconds()))
+            ]
+
+    details = await call(borrower, "GET", f"{PAGES}/{with_cover}")
+    assert details.status_code == 200, details.text
+    assert details.json()["cover"]["id"] == cover_id
+    assert (details.json()["subscriber_count"], details.json()["subscribed"]) == (
+        2,
+        True,
+    )
+
+    assert ids(await get(borrower, PAGES, after=max(with_cover, unready, empty))) == []
 
 
 async def test_suggestions_allow_creation_and_use_threshold(owner: Account) -> None:
