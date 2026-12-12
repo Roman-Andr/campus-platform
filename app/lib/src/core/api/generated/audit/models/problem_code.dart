@@ -30,6 +30,7 @@ enum ProblemCodeValue {
   assistantGallerySelectionInvalid("assistant-gallery-selection-invalid"),
   assistantGallerySelectionLocked("assistant-gallery-selection-locked"),
   assistantGalleryUnavailable("assistant-gallery-unavailable"),
+  assistantPinLimit("assistant-pin-limit"),
   badRequest("bad_request"),
   blockSelf("block_self"),
   bookingAlreadyCancelled("booking_already_cancelled"),
@@ -389,6 +390,9 @@ sealed class ProblemCode {
   );
   static const assistantGalleryUnavailable = ProblemCodeKnown(
     ProblemCodeValue.assistantGalleryUnavailable,
+  );
+  static const assistantPinLimit = ProblemCodeKnown(
+    ProblemCodeValue.assistantPinLimit,
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
