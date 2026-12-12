@@ -11,6 +11,7 @@ import 'package:campus/src/features/assistant/application/assistant_share.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_image.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_wait.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as image;
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
@@ -169,6 +171,32 @@ void main() {
     expect(find.byTooltip('Remove photo'), findsNothing);
     expect(runtime.api.sent.map((request) => request.method), ['GET']);
   });
+
+  for (final oversize in [false, true]) {
+    testWidgets('JPEG review previews only bounded inputs: oversize=$oversize', (
+      tester,
+    ) async {
+      final runtime = await _mount(tester);
+      final bytes = image.encodeJpg(image.Image(width: 2, height: 2));
+      if (oversize) {
+        final sof = List.generate(
+          bytes.length - 1,
+          (i) => i,
+        ).firstWhere((i) => bytes[i] == 0xff && bytes[i + 1] == 0xc0);
+        // Change dimensions in the SOF header, not pixel data or transfer size.
+        bytes.setRange(sof + 5, sof + 9, [0x20, 0, 0x20, 0]);
+      }
+      runtime.native.pending = {'mime': 'image/jpeg', 'bytes': bytes};
+      await _changed(tester);
+      final count = oversize ? findsNothing : findsOneWidget;
+      expect(find.byType(AssistantPhotoDraftThumbnail), count);
+      await tester.tap(find.text('Add to draft'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AssistantPhotoDraftThumbnail), count);
+      expect(find.byTooltip('Remove photo'), findsOneWidget);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    });
+  }
 
   testWidgets('a share preserves a pushed named conversation and its draft', (
     tester,

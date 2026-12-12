@@ -5832,6 +5832,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoEdit => 'Изменить фото';
+
+  @override
+  String get assistantPhotoEditFailed =>
+      'Не удалось изменить фото. Попробуйте файл JPG, PNG или WebP меньшего размера.';
+
+  @override
+  String get assistantPhotoEditDrag => 'Выделите нужную область на фото.';
+
+  @override
+  String get assistantPhotoEditCrop => 'Обрезать';
+
+  @override
+  String get assistantPhotoEditRotate => 'Повернуть вправо';
+
+  @override
+  String get assistantPhotoEditMask => 'Скрыть детали';
+
+  @override
+  String get assistantPhotoEditUndo => 'Отменить правку';
+
+  @override
+  String get assistantPhotoEditApply => 'Применить выделение';
+
+  @override
+  String get assistantPhotoEditClearSelection => 'Снять выделение';
+
+  @override
+  String get assistantPhotoEditUse => 'Использовать изменённое фото';
+
+  @override
   String get assistantPhotoAttach => 'Прикрепить фото';
 
   @override
@@ -5893,6 +5924,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantStop => 'Остановить ответ';
+
+  @override
+  String get assistantResponseStopped =>
+      'Ответ остановлен. Этот фрагмент виден только здесь.';
+
+  @override
+  String get assistantEditAndRetry => 'Изменить и повторить';
 
   @override
   String get assistantSpeechPlay => 'Прочитать ответ вслух';
@@ -6088,6 +6129,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantActionConfirm => 'Подтвердить';
+
+  @override
+  String get assistantPublishListing => 'Опубликовать';
+
+  @override
+  String get assistantOpenListing => 'Открыть объявление';
 
   @override
   String get assistantActionEdit => 'Изменить';

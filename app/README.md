@@ -38,6 +38,7 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 | `CAMPUS_TOKEN_REFRESH_MARGIN` | 30 (секунд: обновить access-токен заранее) |
 | `CAMPUS_PROFILE_MAX_COURSE`   | 6 (старший курс в профиле, как на сервере) |
 | `CAMPUS_PHOTO_MAX_BYTES`      | 10485760 (10 МБ на фото, как на сервере)   |
+| `CAMPUS_PHOTO_MAX_PIXELS`     | 40000000 (верхний предел исходных пикселей, как на сервере) |
 | `CAMPUS_PHOTO_LISTING_LIMIT`  | 10 (фото в объявлении, как на сервере)     |
 | `CAMPUS_PHOTO_POLL_INTERVAL_MS` | 1000 (опрос статуса обработки фото)      |
 | `CAMPUS_PHOTO_PROCESSING_TIMEOUT` | 120 (секунд ожидания обработки)        |
@@ -146,6 +147,52 @@ flutter run -d emulator-5554
 
 Запускайте эмулятор после того, как APK собран: `flutter run` пересоберёт
 только изменившееся, уже в тех же лимитах.
+
+## Размер APK
+
+Релиз собирается по одному APK на ABI и с обфускацией:
+
+```sh
+flutter build apk --release \
+  --target-platform android-arm,android-arm64 \
+  --split-per-abi \
+  --obfuscate --split-debug-info=build/symbols
+```
+
+Выпускаются `campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a).
+Записывайте фактический размер каждого артефакта после сборки. Установленный
+размер больше размера файла на объём распакованных библиотек.
+Для расшифровки стектрейса выберите файл символов той же сборки и ABI.
+Для `campus.apk` выполните
+`flutter symbolize -d build/symbols/app.android-arm64.symbols -i <файл>`.
+Для `campus-v7a.apk` укажите `build/symbols/app.android-arm.symbols`.
+
+Что даёт размер:
+
+- `--split-per-abi` убирает движок, Dart-снимок и нативные зависимости
+  чужих архитектур. Одного `--target-platform android-arm64` мало:
+  библиотеки из сторонних AAR (ML Kit) остаются для всех ABI и добавляют
+  около 9 МиБ, поэтому скрипт релиза проверяет, что чужих `lib/<abi>/`
+  в APK нет.
+- Модель ML Kit остаётся внутри APK
+  (`dev.steenbakker.mobile_scanner.useUnbundled=false` в
+  `android/gradle.properties`). Первый офлайн-скан после установки APK
+  не должен зависеть от загрузки модели или от Google Play Services.
+- `jniLibs.useLegacyPackaging = true` (`android/app/build.gradle.kts`)
+  сжимает `.so` в APK: файл для скачивания вдвое меньше, установленный
+  размер больше примерно на объём распакованных библиотек.
+- `--obfuscate` сокращает `libapp.so` примерно на 15 %.
+- Шрифты Manrope обрезаны до Latin, кириллицы, пунктуации и валют
+  скриптом `tool/subset_fonts.py` (нужен `fonttools`).
+
+Разбор по частям — `flutter build apk --release --analyze-size
+--target-platform android-arm64`; состав готового APK — `unzip -l`.
+
+Перед выпуском установите подписанный APK на чистое устройство, войдите
+и подготовьте офлайн-подтверждение, не открывая сканер. Отключите сеть
+и первым запуском сканера примите офлайн-код с другого устройства.
+Убедитесь, что подтверждение попало в очередь и отправилось после
+восстановления сети. Повторите на устройстве без Google Play Services.
 
 ## Проверки
 
@@ -293,6 +340,13 @@ GlitchTip не участвует в запуске, входе или отпр�
 flutter test test/core/telemetry
 flutter test integration_test/error_reporting_test.dart -d <android-device>
 ```
+
+Релизные APK обфусцированы, поэтому имена функций в кадрах стека без
+символов нечитаемы. Символы собираются в `build/symbols` при выпуске
+и лежат в артефакте `release-symbols` запуска release workflow
+(`.github/release/android.sh`). Загрузите их в GlitchTip (`sentry-cli
+debug-files upload`, если сервер поддерживает Dart-символы) или
+разбирайте вручную по инструкции в разделе «Размер APK».
 
 Android-тест запускает настоящее приложение, принимает контролируемую
 ошибку локальным HTTP-приёмником, проверяет release/окружение и отсутствие

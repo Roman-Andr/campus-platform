@@ -5836,6 +5836,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantOpen => 'Open assistant';
 
   @override
+  String get assistantPhotoEdit => 'Edit photo';
+
+  @override
+  String get assistantPhotoEditFailed =>
+      'Could not edit this photo. Try a smaller JPG, PNG or WebP.';
+
+  @override
+  String get assistantPhotoEditDrag => 'Drag over the area to crop or hide.';
+
+  @override
+  String get assistantPhotoEditCrop => 'Crop';
+
+  @override
+  String get assistantPhotoEditRotate => 'Rotate right';
+
+  @override
+  String get assistantPhotoEditMask => 'Hide details';
+
+  @override
+  String get assistantPhotoEditUndo => 'Undo';
+
+  @override
+  String get assistantPhotoEditApply => 'Apply selection';
+
+  @override
+  String get assistantPhotoEditClearSelection => 'Clear selection';
+
+  @override
+  String get assistantPhotoEditUse => 'Use edited photo';
+
+  @override
   String get assistantPhotoAttach => 'Attach photo';
 
   @override
@@ -5896,6 +5927,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantSend => 'Send message';
+
+  @override
+  String get assistantStop => 'Stop response';
+
+  @override
+  String get assistantResponseStopped =>
+      'Response stopped. This partial answer is only shown here.';
+
+  @override
+  String get assistantEditAndRetry => 'Edit and retry';
 
   @override
   String get assistantSpeechPlay => 'Read answer aloud';
@@ -6089,6 +6130,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantActionConfirm => 'Confirm';
+
+  @override
+  String get assistantPublishListing => 'Publish';
+
+  @override
+  String get assistantOpenListing => 'Open listing';
 
   @override
   String get assistantActionEdit => 'Edit';
