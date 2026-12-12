@@ -1457,6 +1457,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
+  tex_math:
+    dependency: transitive
+    description:
+      name: tex_math
+      sha256: "76c45605495e235c9de4731b6090314fdb0ca81aa4adb5539d3d8ea18374cc98"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  tex_math_flutter:
+    dependency: "direct main"
+    description:
+      name: tex_math_flutter
+      sha256: ca97b82d159b314129d8ad73dea3daf331f22a6eca373a5f66879f4eb3f05261
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   timezone:
     dependency: "direct main"
     description:
