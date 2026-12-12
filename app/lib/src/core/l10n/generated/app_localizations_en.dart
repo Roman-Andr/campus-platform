@@ -5810,6 +5810,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
+  String get assistantStarterEvents => 'What\'s happening on campus today?';
+
+  @override
+  String get assistantStarterBookings => 'Show my bookings';
+
+  @override
+  String get assistantStarterRoom => 'Find a free study room';
+
+  @override
   String get assistantSend => 'Send message';
 
   @override
