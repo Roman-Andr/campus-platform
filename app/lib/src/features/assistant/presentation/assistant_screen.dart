@@ -497,6 +497,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           IconButton(
             onPressed: !online || _busy || _pickingPhotos
                 ? null
+                : () => context.push(AppRoutes.temporaryAssistant),
+            icon: const Icon(Icons.visibility_off_outlined),
+            tooltip: l10n.assistantTemporaryTitle,
+          ),
+          IconButton(
+            onPressed: !online || _busy || _pickingPhotos
+                ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),
             tooltip: l10n.assistantConversations,

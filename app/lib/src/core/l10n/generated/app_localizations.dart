@@ -10544,6 +10544,24 @@ abstract class AppLocalizations {
   /// **'Удалить черновик'**
   String get assistantConversationDiscard;
 
+  /// No description provided for @assistantTemporaryTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Временный чат'**
+  String get assistantTemporaryTitle;
+
+  /// No description provided for @assistantTemporaryEnd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить временный чат'**
+  String get assistantTemporaryEnd;
+
+  /// No description provided for @assistantTemporaryNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.'**
+  String get assistantTemporaryNotice;
+
   /// No description provided for @assistantReadCall.
   ///
   /// In ru, this message translates to:
