@@ -88,6 +88,7 @@ from campus.modules.ai.conversations import (
 )
 from campus.modules.ai.conversations import router as conversations_router
 from campus.modules.ai.day import CampusDay, campus_day
+from campus.modules.ai.document_preview import router as document_preview_router
 from campus.modules.ai.gateway import (
     AiGateway,
     ListingsRead,
@@ -374,6 +375,7 @@ class AssistantTemporaryRoute(AssistantStreamRoute):
 router = api_router(tags=["Assistant"])
 router.include_router(conversations_router)
 router.include_router(pins_router)
+router.include_router(document_preview_router)
 stream_router = APIRouter(route_class=AssistantStreamRoute, tags=["Assistant"])
 temporary_router = APIRouter(route_class=AssistantTemporaryRoute)
 
