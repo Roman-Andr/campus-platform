@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:campus/src/app.dart';
 import 'package:campus/src/core/api/api_client.dart' show AffiliationState;
@@ -9,12 +10,12 @@ import 'package:campus/src/features/public_profile/data/public_profile_api.dart'
 import 'package:campus/src/features/public_profile/domain/public_profile.dart';
 import 'package:campus/src/features/settings/application/settings_controller.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../../helpers/golden_fonts.dart';
 import '../../helpers/test_app.dart';
 import '../public_profile/public_profile_fixtures.dart';
 import 'profile_fixtures.dart';
@@ -27,16 +28,7 @@ void main() {
   late Uint8List publicPortrait;
 
   setUpAll(() async {
-    final loader = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      loader.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await loader.load();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await loadGoldenFonts();
     portrait = File('test/features/profile/fixtures/profile_portrait.jpg')
         .readAsBytesSync();
     publicPortrait = File('test/features/profile/fixtures/public_portrait.jpg')
