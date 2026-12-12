@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../data/assistant_api.dart';
+import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
@@ -27,6 +29,7 @@ import 'assistant_consent.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
+import 'assistant_photo_editor.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_read_aloud.dart';
 
@@ -43,7 +46,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _composer = TextEditingController();
   final _speech = AssistantSpeechController();
   final _cancel = CancelToken();
-  final _sendKeys = MutationKeys();
+  var _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
   final _actionKeys = MutationKeys();
   final _resolvedActions = <String, AssistantActionCard>{};
@@ -54,6 +57,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _photos = <AssistantPhotoDraft>[];
   int _photoLimit = 0;
   bool _pickingPhotos = false;
+  bool _editingPhoto = false;
   bool _uploadingPhotos = false;
   String? _photoError;
   final _listingIds = <String>[];
@@ -127,13 +131,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _pickPhotos() async {
     final remaining = _photoLimit - _photos.length;
-    if (remaining <= 0 || _pickingPhotos) return;
+    if (remaining <= 0 || _busy || _pickingPhotos || _editingPhoto) return;
     setState(() {
       _pickingPhotos = true;
       _photoError = null;
     });
     try {
-      final max = ref.read(photoConfigProvider).maxBytes;
+      final config = ref.read(photoConfigProvider);
+      final max = config.maxBytes;
       final selections = await ref
           .read(photoPickerProvider)
           .gallery(limit: remaining);
@@ -150,7 +155,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           }
           continue;
         }
-        photos.add(AssistantPhotoDraft(photo.name, await photo.readAsBytes()));
+        final bytes = await photo.readAsBytes();
+        photos.add(
+          AssistantPhotoDraft(
+            photo.name,
+            bytes,
+            previewAllowed: canDecodeAssistantPhoto(bytes, config),
+          ),
+        );
       }
       if (mounted) setState(() => _photos.addAll(photos));
     } on Object {
@@ -162,6 +174,38 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Future<void> _editPhoto(AssistantPhotoDraft photo) async {
+    if (_busy || _pickingPhotos || _editingPhoto || !photo.canEdit) return;
+    setState(() => _editingPhoto = true);
+    try {
+      final config = ref.read(photoConfigProvider);
+      final bytes = await showCampusDialog<Uint8List>(
+        context: context,
+        builder: (context) =>
+            AssistantPhotoEditor(source: photo.bytes, config: config),
+      );
+      if (!mounted || bytes == null) return;
+      final index = _photos.indexOf(photo);
+      if (index < 0 || !photo.canEdit) return;
+      setState(() {
+        _photos[index] = AssistantPhotoDraft(
+          'assistant-photo.png',
+          bytes,
+          previewAllowed: true,
+        );
+        _photoError = null;
+      });
+      // Drop the original composer thumbnail from the process-local cache.
+      await ResizeImage.resizeIfNeeded(
+        80,
+        null,
+        MemoryImage(photo.bytes),
+      ).evict();
+    } finally {
+      if (mounted) setState(() => _editingPhoto = false);
+    }
+  }
+
   Future<void> _send({bool includePhotos = true}) async {
     final text = _composer.text.trim();
     final photos = includePhotos
@@ -170,6 +214,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!ref.read(networkStatusProvider) ||
         _busy ||
         _pickingPhotos ||
+        _editingPhoto ||
         _limit == null ||
         _consentRequired ||
         (text.isEmpty && photos.isEmpty) ||
@@ -190,6 +235,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
+          photo.beginUpload();
           ids.add(await uploader.upload(photo, _cancel));
           if (!mounted) return;
         }
@@ -368,6 +414,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (confirmed != true ||
         !mounted ||
         _busy ||
+        _pickingPhotos ||
+        _editingPhoto ||
         !ref.read(networkStatusProvider)) {
       return;
     }
@@ -383,19 +431,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           );
       if (!mounted) return;
       _clearKeys.done(intent);
-      _sendKeys.done(_composer.text.trim());
-      _speech.stop();
-      setState(() {
-        _exchanges.clear();
-        _photos.clear();
-        _photoError = null;
-        _cursor = null;
-      });
+      _resetAfterClear();
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _resetAfterClear() {
+    _sendKeys = MutationKeys();
+    _speech.stop();
+    setState(() {
+      _exchanges.clear();
+      _resolvedActions.clear();
+      _actionErrors.clear();
+      _photos.clear();
+      _photoError = null;
+      _cursor = null;
+    });
   }
 
   Widget _emptyConversation(
@@ -447,7 +501,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       context: context,
       builder: (_) => AssistantConversations(currentId: _activeConversation),
     );
-    if (!mounted) return;
+    if (!mounted || _busy || _pickingPhotos || _editingPhoto) return;
+    if (selection?.deleted == true) _resetAfterClear();
     if (selection == null || selection.id == widget.conversationId) {
       await _load();
       return;
@@ -471,7 +526,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ],
         ),
       );
-      if (!mounted || confirmed != true) return;
+      if (!mounted ||
+          _busy ||
+          _pickingPhotos ||
+          _editingPhoto ||
+          confirmed != true) {
+        return;
+      }
     }
     context.replace(AppRoutes.assistantFor(selection.id));
   }
@@ -486,6 +547,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _limit != null &&
         !_busy &&
         !_pickingPhotos &&
+        !_editingPhoto &&
         !_consentRequired;
     return Scaffold(
       appBar: AppBar(
@@ -495,14 +557,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos
+            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
                 ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),
             tooltip: l10n.assistantConversations,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _limit == null
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    _limit == null
                 ? null
                 : _clear,
             icon: const Icon(Icons.delete_outline),
@@ -622,21 +689,41 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 children: [
                   for (final photo in _photos)
                     InputChip(
-                      avatar: Image.memory(
-                        photo.bytes,
-                        fit: BoxFit.cover,
-                        cacheWidth: 80,
-                        errorBuilder: (context, error, trace) =>
-                            const PhotoPlaceholder(),
-                      ),
+                      tooltip: photo.canEdit ? l10n.assistantPhotoEdit : null,
+                      onPressed:
+                          !_busy &&
+                              !_pickingPhotos &&
+                              !_editingPhoto &&
+                              photo.canEdit
+                          ? () => _editPhoto(photo)
+                          : null,
+                      avatar: photo.previewAllowed
+                          ? Image.memory(
+                              photo.bytes,
+                              fit: BoxFit.cover,
+                              cacheWidth: 80,
+                              errorBuilder: (context, error, trace) =>
+                                  const PhotoPlaceholder(),
+                            )
+                          : const PhotoPlaceholder(),
                       label: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 180),
-                        child: Text(
-                          photo.name,
-                          overflow: TextOverflow.ellipsis,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: CampusSpace.xs,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                photo.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (photo.canEdit)
+                              const Icon(Icons.edit_outlined, size: 16),
+                          ],
                         ),
                       ),
-                      onDeleted: !_busy && !_pickingPhotos
+                      onDeleted: !_busy && !_pickingPhotos && !_editingPhoto
                           ? () => setState(() {
                               _photos.remove(photo);
                               _photoError = null;
