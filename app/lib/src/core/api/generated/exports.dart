@@ -104,6 +104,8 @@ export 'assistant/models/assistant_history.dart';
 export 'assistant/models/assistant_input.dart';
 export 'assistant/models/assistant_listing_preview.dart';
 export 'assistant/models/assistant_option.dart';
+export 'assistant/models/assistant_photo_output.dart';
+export 'assistant/models/assistant_photo_upload.dart';
 export 'audit/audit_client.dart';
 export 'audit/models/audit_record_out.dart';
 export 'audit/models/field_error.dart';

@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var confirmationChannel: MethodChannel? = null
+    private var dictation: AndroidDictation? = null
     private var pushChannel: MethodChannel? = null
     private var permissionResult: MethodChannel.Result? = null
     private val sendPushEvent: (String) -> Unit = { event ->
@@ -26,6 +27,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        dictation = AndroidDictation(this, flutterEngine.dartExecutor.binaryMessenger)
         pushChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "campus/android_push",
         ).also { it.setMethodCallHandler(::handlePushCall) }
@@ -70,6 +72,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        dictation?.dispose()
+        dictation = null
         if (AndroidPushNotifications.onChange === sendPushEvent) AndroidPushNotifications.onChange = null
         confirmationChannel?.setMethodCallHandler(null)
         confirmationChannel = null
@@ -79,6 +83,21 @@ class MainActivity : FlutterActivity() {
         permissionResult?.success(false)
         permissionResult = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        dictation?.resume()
+    }
+
+    override fun onPause() {
+        dictation?.pause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        dictation?.cancel()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -142,6 +161,7 @@ class MainActivity : FlutterActivity() {
         requestCode: Int, permissions: Array<String>, grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        dictation?.onPermissionResult(requestCode)
         if (requestCode == PUSH_PERMISSION) {
             permissionResult?.success(AndroidPushNotifications.hasPermission(this))
             permissionResult = null

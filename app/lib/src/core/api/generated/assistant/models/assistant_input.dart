@@ -3,11 +3,17 @@
 class AssistantInput {
   const AssistantInput({
     required this.text,
+    this.photoIds,
     this.additionalProperties = const {},
   });
 
   factory AssistantInput.fromJson(Map<String, Object?> json) => AssistantInput(
     text: json["text"] as String,
+    photoIds: json.containsKey("photo_ids")
+        ? (json["photo_ids"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -16,7 +22,9 @@ class AssistantInput {
 
   final String text;
 
-  static const _knownKeys = <String>{"text"};
+  final List<String>? photoIds;
+
+  static const _knownKeys = <String>{"text", "photo_ids"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -24,5 +32,7 @@ class AssistantInput {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "text": this.text,
+    if (this.photoIds != null)
+      "photo_ids": this.photoIds?.map((item) => item).toList(),
   };
 }
