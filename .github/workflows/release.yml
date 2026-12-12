@@ -95,7 +95,15 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           name: signed-apk
-          path: app/build/release/campus.apk
+          path: app/build/release/*.apk
+          if-no-files-found: error
+      # Obfuscated builds need the symbol files to read stack traces. They are
+      # kept in the workflow artifact instead of the public release.
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: release-symbols
+          path: app/build/release/campus-symbols.tar.gz
           if-no-files-found: error
 
   publish:
@@ -114,16 +122,24 @@ jobs:
         with:
           name: signed-apk
           path: release
-      - name: Publish APK and notes
+      - name: Publish APKs and notes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          assets=(release/campus.apk release/campus-v7a.apk)
           if gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release.json"; then
-            if jq -e '.assets | any(.name == "campus.apk")' "$RUNNER_TEMP/release.json"; then
-              echo "APK is already attached to $TAG"
+            missing=()
+            for asset in "${assets[@]}"; do
+              if ! jq -e --arg name "$(basename "$asset")" \
+                '.assets | any(.name == $name)' "$RUNNER_TEMP/release.json" > /dev/null; then
+                missing+=("$asset")
+              fi
+            done
+            if (( ${#missing[@]} )); then
+              gh release upload "$TAG" "${missing[@]}"
             else
-              gh release upload "$TAG" release/campus.apk
+              echo "APKs are already attached to $TAG"
             fi
             if jq -e '.isDraft' "$RUNNER_TEMP/release.json"; then
               gh release edit "$TAG" --draft=false
@@ -137,7 +153,7 @@ jobs:
           git log "$range" --format=%s |
             awk '/^[a-z]+(\([^)]*\))?!?: / {print "- " $0}' > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag --title "$TAG" \
-            --notes-file "$RUNNER_TEMP/notes.md" release/campus.apk
+            --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
 
   desktop:
     if: github.ref_type == 'tag'
