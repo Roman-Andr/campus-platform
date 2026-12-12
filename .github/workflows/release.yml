@@ -69,7 +69,8 @@ jobs:
           fingerprint=$(keytool -exportcert -keystore "$CAMPUS_ANDROID_KEYSTORE" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" |
             sha256sum | cut -d ' ' -f1)
-          .github/release/android.sh 0.1.0 "$fingerprint"
+          version=$(awk '/^version:/ { sub(/\+.*/, "", $2); print $2 }' app/pubspec.yaml)
+          .github/release/android.sh "$version" "$fingerprint"
       - name: Sign with the release certificate
         if: github.ref_type == 'tag'
         env:

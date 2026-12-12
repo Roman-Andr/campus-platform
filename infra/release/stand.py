@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -13,19 +14,26 @@ from urllib.parse import urlsplit, urlunsplit
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE = ROOT / "infra/release/tmp"
 ENV_FILE = PRIVATE / ".env"
+BACKEND_SERVICES = ("api", "worker", "scheduler")
 
 
-def initialize(project, http_port, https_port, mailpit_port):
+def initialize(
+    project, http_port, https_port, mailpit_port, release="v0.2.0", load=False
+):
     if not re.fullmatch(r"campus-release-[a-z0-9-]+", project):
         raise ValueError("Use a dedicated campus-release-* project")
     ports = (http_port, https_port, mailpit_port)
     if len(set(ports)) != 3 or any(not 1024 <= port <= 65535 for port in ports):
         raise ValueError("Use three different unprivileged ports")
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40}", release):
+        raise ValueError("Use a release version or full commit SHA")
+    if load and not re.fullmatch(r"[0-9a-f]{40}", release):
+        raise ValueError("A load stand requires the full source commit SHA")
     PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     values = {
         "COMPOSE_PROJECT_NAME": project,
-        "CAMPUS_BACKEND_IMAGE": f"localhost/{project}:v0.1.0",
-        "CAMPUS_RELEASE": "v0.1.0",
+        "CAMPUS_BACKEND_IMAGE": f"localhost/{project}:{release}",
+        "CAMPUS_RELEASE": release,
         "CAMPUS_ENVIRONMENT": "staging",
         "POSTGRES_DB": "campus_test_release",
         "POSTGRES_PASSWORD": secrets.token_hex(24),
@@ -53,6 +61,14 @@ def initialize(project, http_port, https_port, mailpit_port):
         "CAMPUS_WEB_ROOT": str(PRIVATE / "web"),
         "CAMPUS_DOWNLOAD_ROOT": str(PRIVATE / "download"),
     }
+    if load:
+        values.update(
+            RELEASE_LOAD_STAND="true",
+            CAMPUS_SMTP_HOST="",
+            CAMPUS_ACCESS_TOKEN_TTL="PT1H",
+            CAMPUS_CENTRIFUGO_CONNECTION_TOKEN_TTL="PT20M",
+            CAMPUS_CENTRIFUGO_SUBSCRIPTION_TOKEN_TTL="PT20M",
+        )
     source = (ROOT / "infra/.env.example").read_text().splitlines()
     configured = []
     for line in source:
@@ -100,6 +116,13 @@ def compose_command(arguments, extra_environment=None):
         "-f",
         str(ROOT / "infra/release/compose.yaml"),
     ]
+    if "RELEASE_LOAD_STAND=true" in lines:
+        for path in (
+            "infra/compose.metrics.yaml",
+            "infra/load/compose.smoke.yaml",
+            "infra/release/compose.load.yaml",
+        ):
+            command.extend(["-f", str(ROOT / path)])
     cni = PRIVATE / "compose.cni.json"
     if cni.exists():
         command.extend(["-f", str(cni)])
@@ -116,6 +139,76 @@ def compose_output(arguments, extra_environment=None):
     return subprocess.check_output(
         command, env=environment, text=True, stderr=subprocess.PIPE
     )
+
+
+def backend_source_hashes():
+    files = (
+        *(ROOT / "backend/src").rglob("*.py"),
+        ROOT / "backend/uv.lock",
+        ROOT / "backend/pyproject.toml",
+    )
+    return {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in files
+    }
+
+
+def verify_backend_source_image(containers, source_hashes):
+    if len({containers[name]["image_id"] for name in BACKEND_SERVICES}) != 1:
+        raise ValueError("Backend processes must share the current source image")
+    image_hashes = json.loads(
+        subprocess.check_output(
+            [
+                "docker",
+                "exec",
+                containers["api"]["id"],
+                "python",
+                "-c",
+                (
+                    "import hashlib,json,pathlib; root=pathlib.Path('/app'); "
+                    "print(json.dumps({'backend/'+str(p.relative_to(root)):"
+                    "hashlib.sha256(p.read_bytes()).hexdigest() "
+                    "for p in [*(root/'src').rglob('*.py'), "
+                    "root/'uv.lock', root/'pyproject.toml']}))"
+                ),
+            ],
+            text=True,
+        )
+    )
+    if image_hashes != source_hashes:
+        raise ValueError("Backend processes must share the current source image")
+
+
+def running_backend():
+    states = {}
+    fields = (
+        '{"image_id":{{json .Image}},'
+        '"started_at":{{json .State.StartedAt}},"running":{{json .State.Running}}}'
+    )
+    for service in BACKEND_SERVICES:
+        identifiers = compose_output(
+            ["ps", "--status", "running", "--quiet", service]
+        ).splitlines()
+        if len(identifiers) != 1:
+            raise ValueError(f"Expected exactly one running {service} container")
+        state = json.loads(
+            subprocess.check_output(
+                [
+                    "docker",
+                    "inspect",
+                    "--type",
+                    "container",
+                    "--format",
+                    fields,
+                    identifiers[0],
+                ],
+                text=True,
+            )
+        )
+        if not state["running"]:
+            raise ValueError(f"Expected exactly one running {service} container")
+        states[service] = state | {"id": identifiers[0]}
+    return states
 
 
 def migration_counts(postgres, user, database):
@@ -354,15 +447,15 @@ def cni_hosts():
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Manage only the isolated v0.1.0 stand"
-    )
+    parser = argparse.ArgumentParser(description="Manage an isolated release stand")
     actions = parser.add_subparsers(dest="action", required=True)
     init = actions.add_parser("init")
-    init.add_argument("--project", default="campus-release-41")
-    init.add_argument("--http-port", type=int, default=18410)
-    init.add_argument("--https-port", type=int, default=18411)
-    init.add_argument("--mailpit-port", type=int, default=18412)
+    init.add_argument("--project", default="campus-release-110-local")
+    init.add_argument("--http-port", type=int, default=18510)
+    init.add_argument("--https-port", type=int, default=18511)
+    init.add_argument("--mailpit-port", type=int, default=18512)
+    init.add_argument("--release", default="v0.2.0")
+    init.add_argument("--load", action="store_true")
     command = actions.add_parser("compose")
     command.add_argument("arguments", nargs=argparse.REMAINDER)
     actions.add_parser("seed")
@@ -370,7 +463,14 @@ def main():
     actions.add_parser("migrate-check")
     args = parser.parse_args()
     if args.action == "init":
-        initialize(args.project, args.http_port, args.https_port, args.mailpit_port)
+        initialize(
+            args.project,
+            args.http_port,
+            args.https_port,
+            args.mailpit_port,
+            args.release,
+            args.load,
+        )
         return 0
     if args.action == "seed":
         return compose(["exec", "-T", "api", "campus-seed"])
