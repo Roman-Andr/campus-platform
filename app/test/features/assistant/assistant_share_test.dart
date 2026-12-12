@@ -6,6 +6,7 @@ import 'package:campus/src/core/auth/auth_session.dart';
 import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
+import 'package:campus/src/core/photos/photo_upload.dart';
 import 'package:campus/src/core/router/app_router.dart';
 import 'package:campus/src/features/assistant/application/assistant_share.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_image.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as image;
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
@@ -287,6 +289,42 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a late gallery result cannot restore photos after account change',
+    (tester) async {
+      final picker = _DeferredPhotoPicker();
+      final runtime = await _mount(tester, picker: picker);
+      runtime.native.pending = 'draft text from account A';
+      await _changed(tester);
+      await tester.tap(find.text('Add to draft'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Attach photo'));
+      await tester.pump();
+      expect(picker.calls, 1);
+
+      await runtime.storage.delete();
+      runtime.status.set(AuthenticationStatus.unauthenticated);
+      await tester.pump();
+      await runtime.storage.write(
+        const AuthToken(accessToken: 'test-account-b'),
+      );
+      runtime.status.set(AuthenticationStatus.authenticated);
+      await tester.pump();
+
+      picker.result.complete([
+        XFile.fromData(
+          _pngShare['bytes']! as Uint8List,
+          name: 'old-account.png',
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('draft text from account A'), findsNothing);
+      expect(find.text('old-account.png'), findsNothing);
+      expect(find.byTooltip('Remove photo'), findsNothing);
+      expect(runtime.api.sent.map((request) => request.method), ['GET']);
+    },
+  );
+
   testWidgets('late native payload from the old account is discarded', (
     tester,
   ) async {
@@ -315,6 +353,23 @@ void main() {
       isEmpty,
     );
   });
+}
+
+class _DeferredPhotoPicker implements PhotoPicker {
+  final result = Completer<List<XFile>>();
+  int calls = 0;
+
+  @override
+  bool get hasCamera => false;
+
+  @override
+  Future<XFile?> camera() async => null;
+
+  @override
+  Future<List<XFile>> gallery({required int limit}) {
+    calls++;
+    return result.future;
+  }
 }
 
 class _TestStatus extends AuthStatus {
@@ -382,6 +437,7 @@ _mount(
   bool startOutside = false,
   bool signedIn = true,
   String? coldShare,
+  PhotoPicker? picker,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -421,6 +477,7 @@ _mount(
       authStatusProvider.overrideWith(() => status),
       authStorageProvider.overrideWithValue(storage),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
+      if (picker != null) photoPickerProvider.overrideWithValue(picker),
     ],
   );
   final router = GoRouter(
