@@ -352,6 +352,11 @@ class HelpRequestInput(TrustThresholdInput):
     )
 
 
+class HelpDraftPublicationInput(HelpRequestInput):
+    version: int = Field(ge=1)
+    expected_area_id: UUID | None = None
+
+
 class LostAndFoundInput(BaseModel):
     """Publish an item notice or a privacy-limited document notice."""
 
@@ -1316,13 +1321,7 @@ async def publish_help_request(
     """
     user = await lock_affiliation_user(session, principal.user_id)
     settings: Settings = request.app.state.settings
-    check_text(data.title, data.description, settings)
-    await check_publish_access(session, user, data.visibility, data.audience)
-    await check_category(session, data.category_id)
-    location = normalize_help_location(data.help_location, settings)
-    now = clock.now()
-    if data.actual_until <= now or data.actual_until > now + settings.listing_lifetime:
-        raise ProblemError(HELP_DEADLINE_INVALID)
+    location = await validate_help_publication(session, user, data, settings)
     await publication_quota(session, user.id, settings)
     assert user.city_id is not None  # noqa: S101 - ProfiledUser
     listing = Listing(
@@ -1351,6 +1350,86 @@ async def publish_help_request(
     await session.flush()
     record(session, listing, user.id, "published", None)
     await expiry_deadline(session, listing)
+    return ListingOutput.model_validate(listing)
+
+
+async def validate_help_publication(
+    session: DbSession, user: User, data: HelpRequestInput, settings: Settings
+) -> str | None:
+    check_text(data.title, data.description, settings)
+    await check_publish_access(session, user, data.visibility, data.audience)
+    await check_category(session, data.category_id, kind="help")
+    location = normalize_help_location(data.help_location, settings)
+    check_help_deadline(data.actual_until, settings)
+    return location
+
+
+def check_help_deadline(until: datetime, settings: Settings) -> None:
+    now = clock.now()
+    if not now < until <= now + settings.listing_lifetime:
+        raise ProblemError(HELP_DEADLINE_INVALID)
+
+
+@router.post("/{listing_id}/publish-help-draft", response_model=ListingOutput)
+async def publish_help_draft(
+    listing_id: UUID,
+    data: HelpDraftPublicationInput,
+    request: Request,
+    session: DbSession,
+    principal: ProfiledUser,
+) -> ListingOutput | ProblemResponse:
+    """Publish an owned private Help draft with its explicit relevance deadline."""
+    listing = await session.scalar(
+        select(Listing)
+        .where(
+            Listing.id == listing_id,
+            Listing.author_id == principal.user_id,
+            Listing.kind == "help",
+        )
+        .with_for_update(of=Listing)
+    )
+    if listing is None:
+        raise ProblemError(NOT_FOUND)
+    if listing.status != ListingStatus.DRAFT or listing.purged_at is not None:
+        raise ProblemError(CONFLICT)
+    if listing.version != data.version:
+        return problem_response(
+            request,
+            STALE,
+            params={"version": listing.version},
+            current_version=listing.version,
+        )
+    user = await lock_affiliation_user(session, principal.user_id)
+    settings: Settings = request.app.state.settings
+    location = await validate_help_publication(session, user, data, settings)
+    check_expected_publish_area(user, data.visibility, data.expected_area_id)
+    await publication_quota(session, user.id, settings)
+    assert user.city_id is not None  # noqa: S101 - ProfiledUser
+    city = await session.get(City, user.city_id)
+    assert city is not None  # noqa: S101 - city foreign key
+    # The quota lock may wait longer than the remaining relevance window.
+    check_help_deadline(data.actual_until, settings)
+    listing.title = data.title
+    listing.description = data.description
+    listing.help_location = location
+    listing.points_duration_minutes = data.points_duration_minutes
+    listing.visibility = data.visibility
+    listing.audience = data.audience
+    listing.city_id = user.city_id
+    listing.city = city
+    listing.author_dormitory_id = user.dormitory_id
+    listing.faculty_id = (
+        user.faculty_id if data.visibility == Visibility.FACULTY else None
+    )
+    listing.dormitory_id = (
+        user.dormitory_id if data.visibility == Visibility.DORMITORY else None
+    )
+    listing.category_id = data.category_id
+    listing.expires_at = data.actual_until
+    data.apply_trust_threshold(listing)
+    change_listing(session, listing, ListingStatus.ACTIVE, user.id, "published")
+    await expiry_deadline(session, listing)
+    await session.flush()
     return ListingOutput.model_validate(listing)
 
 
@@ -2208,6 +2287,8 @@ async def apply_listing_edit(
     session: AsyncSession,
     actor_id: UUID,
 ) -> ListingOutput | ProblemResponse:
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
+        raise ProblemError(CONFLICT)
     if listing.version != data.version:
         return problem_response(
             request,
@@ -2384,6 +2465,8 @@ async def cancel_listing(  # noqa: PLR0913, PLR0917 - route fields
         and any(role.role == Role.ADMINISTRATOR for role in permissions.roles)
     ):
         raise ProblemError(FORBIDDEN)
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
+        raise ProblemError(CONFLICT)
     if listing.status != ListingStatus.DRAFT:
         require_live(listing)
     settings: Settings = request.app.state.settings
@@ -3311,6 +3394,8 @@ async def publish_listing(
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
     if listing.kind in PERMANENT_KINDS:
+        raise ProblemError(CONFLICT)
+    if listing.kind == "help" and listing.status == ListingStatus.DRAFT:
         raise ProblemError(CONFLICT)
     if (
         listing.status not in (ListingStatus.DRAFT, ListingStatus.EXPIRED)

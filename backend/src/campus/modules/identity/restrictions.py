@@ -63,6 +63,7 @@ DELETION_RESTRICTED_ROUTES = frozenset(
         "publish_giveaway",
         "publish_loan",
         "publish_help_request",
+        "publish_help_draft",
         "publish_exchange",
         "publish_skill",
         "publish_publication",
