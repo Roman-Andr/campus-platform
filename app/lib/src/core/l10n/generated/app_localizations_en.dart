@@ -5863,6 +5863,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSend => 'Send message';
 
   @override
+  String get assistantSpeechPlay => 'Read answer aloud';
+
+  @override
+  String get assistantSpeechPause => 'Pause reading';
+
+  @override
+  String get assistantSpeechResume => 'Resume reading';
+
+  @override
+  String get assistantSpeechStop => 'Stop reading';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'An installed voice for this language is not available. You can still read the answer on screen.';
+
+  @override
+  String get assistantSpeechTooLong => 'This answer is too long to read aloud.';
+
+  @override
+  String get assistantSpeechFormula => 'Formula shown on screen.';
+
+  @override
+  String get assistantSpeechCode => 'Code shown on screen.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator over $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'square root of $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'plus';
+
+  @override
+  String get assistantSpeechMinus => 'minus';
+
+  @override
+  String get assistantSpeechEquals => 'equals';
+
+  @override
+  String get assistantSpeechDivide => 'divided by';
+
+  @override
+  String get assistantSpeechMultiply => 'times';
+
+  @override
+  String get assistantSpeechPower => 'to the power of';
+
+  @override
   String get assistantExportAnswer => 'Export answer';
 
   @override
