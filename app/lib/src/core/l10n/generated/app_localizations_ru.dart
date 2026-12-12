@@ -5797,6 +5797,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantCopyCode => 'Копировать код';
 
   @override
+  String get assistantShareReview =>
+      'Проверьте текст, прежде чем добавить его в черновик.';
+
+  @override
+  String get assistantShareTooLong =>
+      'Два текста не помещаются вместе. Сначала сократите текущий черновик.';
+
+  @override
+  String get assistantShareAdd => 'Добавить в черновик';
+
+  @override
+  String get assistantShareKeep => 'Оставить черновик как есть';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override

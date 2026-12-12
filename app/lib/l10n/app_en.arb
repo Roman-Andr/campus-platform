@@ -3513,6 +3513,22 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantShareReview": "Review the shared text before adding it to the draft.",
+  "@assistantShareReview": {
+    "description": "Android text share draft review"
+  },
+  "assistantShareTooLong": "The two texts won’t fit together. Shorten the current draft first.",
+  "@assistantShareTooLong": {
+    "description": "The current draft plus shared text exceeds the limit"
+  },
+  "assistantShareAdd": "Add to draft",
+  "@assistantShareAdd": {
+    "description": "Append the shared text to the current assistant draft"
+  },
+  "assistantShareKeep": "Keep draft as is",
+  "@assistantShareKeep": {
+    "description": "Discard the incoming shared text without changing the existing draft"
+  },
   "assistantTitle": "Assistant",
   "@assistantTitle": {},
   "assistantOpen": "Open assistant",

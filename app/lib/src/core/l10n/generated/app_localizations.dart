@@ -10088,6 +10088,30 @@ abstract class AppLocalizations {
   /// **'Копировать код'**
   String get assistantCopyCode;
 
+  /// Android text share draft review
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте текст, прежде чем добавить его в черновик.'**
+  String get assistantShareReview;
+
+  /// The current draft plus shared text exceeds the limit
+  ///
+  /// In ru, this message translates to:
+  /// **'Два текста не помещаются вместе. Сначала сократите текущий черновик.'**
+  String get assistantShareTooLong;
+
+  /// Append the shared text to the current assistant draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в черновик'**
+  String get assistantShareAdd;
+
+  /// Discard the incoming shared text without changing the existing draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить черновик как есть'**
+  String get assistantShareKeep;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:

@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.WindowManager
@@ -17,6 +18,8 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val assistantShareInbox = AssistantShareInbox()
+    private var assistantShareChannel: MethodChannel? = null
     private var confirmationChannel: MethodChannel? = null
     private var pushChannel: MethodChannel? = null
     private var permissionResult: MethodChannel.Result? = null
@@ -24,8 +27,35 @@ class MainActivity : FlutterActivity() {
         runOnUiThread { pushChannel?.invokeMethod(event, null) }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val incoming = intent
+        if (incoming != null && AssistantShareText.isShare(incoming)) {
+            if (savedInstanceState == null) {
+                AssistantShareText.extract(incoming)?.let { assistantShareInbox.offer(it, coldStart = true) }
+            }
+            setIntent(AssistantShareText.inertIntent(this))
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        assistantShareChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, AssistantShareText.CHANNEL,
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "activate" -> {
+                        assistantShareInbox.activate(call.arguments as? String)
+                        result.success(null)
+                    }
+                    "take" -> result.success(
+                        (call.arguments as? String)?.let(assistantShareInbox::take),
+                    )
+                    else -> result.notImplemented()
+                }
+            }
+        }
         pushChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger, "campus/android_push",
         ).also { it.setMethodCallHandler(::handlePushCall) }
@@ -78,10 +108,23 @@ class MainActivity : FlutterActivity() {
         pushChannel = null
         permissionResult?.success(false)
         permissionResult = null
+        assistantShareChannel?.setMethodCallHandler(null)
+        assistantShareChannel = null
+        assistantShareInbox.clear()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (AssistantShareText.isShare(intent)) {
+            val inert = AssistantShareText.inertIntent(this)
+            setIntent(inert)
+            super.onNewIntent(inert)
+            val shared = AssistantShareText.extract(intent)
+            if (shared != null && assistantShareInbox.offer(shared, coldStart = false)) {
+                assistantShareChannel?.invokeMethod("changed", null)
+            }
+            return
+        }
         super.onNewIntent(intent)
         if (AndroidPushNotifications.acceptOpen(this, intent)) sendPushEvent("changed")
     }

@@ -5801,6 +5801,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCopyCode => 'Copy code';
 
   @override
+  String get assistantShareReview =>
+      'Review the shared text before adding it to the draft.';
+
+  @override
+  String get assistantShareTooLong =>
+      'The two texts won’t fit together. Shorten the current draft first.';
+
+  @override
+  String get assistantShareAdd => 'Add to draft';
+
+  @override
+  String get assistantShareKeep => 'Keep draft as is';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override

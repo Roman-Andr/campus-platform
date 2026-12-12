@@ -5451,6 +5451,22 @@
   "@assistantCopyCode": {
     "description": "Tooltip for copying an assistant response code block"
   },
+  "assistantShareReview": "Проверьте текст, прежде чем добавить его в черновик.",
+  "@assistantShareReview": {
+    "description": "Android text share draft review"
+  },
+  "assistantShareTooLong": "Два текста не помещаются вместе. Сначала сократите текущий черновик.",
+  "@assistantShareTooLong": {
+    "description": "The current draft plus shared text exceeds the limit"
+  },
+  "assistantShareAdd": "Добавить в черновик",
+  "@assistantShareAdd": {
+    "description": "Append the shared text to the current assistant draft"
+  },
+  "assistantShareKeep": "Оставить черновик как есть",
+  "@assistantShareKeep": {
+    "description": "Discard the incoming shared text without changing the existing draft"
+  },
   "assistantTitle": "Ассистент",
   "@assistantTitle": {},
   "assistantOpen": "Открыть ассистента",
