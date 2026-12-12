@@ -194,6 +194,7 @@ abstract final class AppRoutes {
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
   static const assistant = '/chats/assistant';
+  static const temporaryAssistant = '/chats/assistant-temporary';
 
   static String assistantFor(String? conversationId) => conversationId == null
       ? assistant

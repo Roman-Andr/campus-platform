@@ -10,15 +10,16 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_failure_message.dart';
 import '../../../core/api/mutation_keys.dart';
 import '../../../core/api/network_status.dart';
+import '../../../core/auth/auth_session.dart';
 import '../../../core/design_system/components/components.dart';
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/photos/photo_image.dart';
 import '../../../core/photos/photo_upload.dart';
 import '../../../core/router/app_router.dart';
 import '../../booking/application/booking.dart';
 import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
+import '../application/assistant_share.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_photos.dart';
 import 'assistant_action_view.dart';
@@ -27,6 +28,7 @@ import 'assistant_consent.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
+import 'assistant_photo_draft_thumbnail.dart';
 import 'assistant_photo_view.dart';
 import 'assistant_read_aloud.dart';
 
@@ -41,8 +43,10 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _composer = TextEditingController();
+  Object? _acceptedShareOwner;
+  ProviderSubscription<AsyncValue<AuthenticationStatus>>? _shareSession;
+  var _cancel = CancelToken();
   final _speech = AssistantSpeechController();
-  final _cancel = CancelToken();
   final _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
   final _actionKeys = MutationKeys();
@@ -81,6 +85,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void dispose() {
     _cancel.cancel();
+    _shareSession?.close();
     _speech.dispose();
     _composer.dispose();
     super.dispose();
@@ -163,6 +168,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _send({bool includePhotos = true}) async {
+    if (_acceptedShareOwner != null &&
+        _clearForeignShare(ref.read(authStatusProvider).asData?.value)) {
+      return;
+    }
+    final sharedOwner = _acceptedShareOwner;
+    final requestCancel = _cancel;
     final text = _composer.text.trim();
     final photos = includePhotos
         ? List.of(_photos)
@@ -190,8 +201,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
         final uploader = ref.read(assistantPhotosProvider);
         for (final photo in photos) {
-          ids.add(await uploader.upload(photo, _cancel));
-          if (!mounted) return;
+          ids.add(await uploader.upload(photo, requestCancel));
+          if (!mounted || !_ownsShareSession(sharedOwner)) return;
         }
         setState(() => _uploadingPhotos = false);
         intent = jsonEncode([text, ids]);
@@ -200,11 +211,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       await for (final update in api.send(
         text,
         _sendKeys.of(intent),
-        _cancel,
+        requestCancel,
         photoIds: ids,
         conversationId: widget.conversationId,
       )) {
-        if (!mounted) return;
+        if (!mounted || !_ownsShareSession(sharedOwner)) return;
         setState(() {
           switch (update) {
             case AssistantDelta(:final text):
@@ -223,7 +234,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         });
       }
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted || !_ownsShareSession(sharedOwner)) return;
       _composer.text = text;
       final failure = ApiFailure.from(error);
       final code = failure is ProblemFailure ? failure.code : null;
@@ -442,6 +453,182 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     ],
   );
 
+  Object? _shareOwner(AuthenticationStatus? status) =>
+      status == AuthenticationStatus.authenticated
+      ? ref.read(authStorageProvider).current?.sessionIdentity
+      : null;
+
+  void _reviewSharedDraft(AssistantSharedDraft shared, {required bool add}) {
+    final owner = _shareOwner(ref.read(authStatusProvider).asData?.value);
+    if (owner == null || !identical(owner, shared.owner)) return;
+    String? combined;
+    final image = shared.image;
+    if (add) {
+      final limit = _limit;
+      if (ModalRoute.isCurrentOf(context) != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          !ref.read(networkStatusProvider) ||
+          _busy ||
+          _pickingPhotos ||
+          _consentRequired ||
+          limit == null) {
+        return;
+      }
+      if (image != null) {
+        if (!_sharedPhotoFits(shared)) return;
+      } else {
+        combined = appendAssistantSharedText(
+          _composer.text,
+          shared.text,
+          limit,
+        );
+        if (combined == null) return;
+      }
+    }
+    final inbox = ref.read(assistantSharedDraftProvider.notifier);
+    if (!inbox.dismiss(shared, owner) || !add) return;
+    _acceptedShareOwner = owner;
+    _shareSession ??= ref.listenManual(authStatusProvider, (_, next) {
+      _clearForeignShare(next.asData?.value);
+    });
+    if (image != null) {
+      final name = context.l10n.assistantSharePhotoName;
+      setState(() {
+        _photoError = null;
+        _photos.add(AssistantPhotoDraft(name, image.bytes));
+      });
+    } else if (combined != null) {
+      _composer.value = TextEditingValue(
+        text: combined,
+        selection: TextSelection.collapsed(offset: combined.length),
+      );
+    }
+  }
+
+  bool _sharedPhotoFits(AssistantSharedDraft shared) =>
+      _photos.length < _photoLimit &&
+      (shared.image?.bytes.length ?? 0) <=
+          ref.read(photoConfigProvider).maxBytes;
+
+  bool _ownsShareSession(Object? owner) =>
+      owner == null ||
+      identical(owner, _shareOwner(ref.read(authStatusProvider).asData?.value));
+
+  bool _clearForeignShare(AuthenticationStatus? status) {
+    final owner = _acceptedShareOwner;
+    if (owner == null || identical(owner, _shareOwner(status))) return false;
+    _acceptedShareOwner = null;
+    _cancel.cancel();
+    _cancel = CancelToken();
+    _composer.clear();
+    if (mounted) {
+      setState(() {
+        _prompt = null;
+        _reply.clear();
+        _readCalls.clear();
+        _listingIds.clear();
+        _exchanges.clear();
+        _photos.clear();
+        _speech.stop();
+      });
+    }
+    return true;
+  }
+
+  Widget _sharedPhotoReview(AssistantSharedDraft shared, bool canCompose) {
+    final l10n = context.l10n;
+    final fits = _sharedPhotoFits(shared);
+    return Padding(
+      padding: CampusSpace.page,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(CampusSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CampusSpace.xs,
+            children: [
+              Text(l10n.assistantSharePhotoReview),
+              SizedBox.square(
+                dimension: 80,
+                child: AssistantPhotoDraftThumbnail(
+                  bytes: shared.image!.bytes,
+                  fit: BoxFit.contain,
+                  label: l10n.assistantSharePhotoName,
+                ),
+              ),
+              if (_limit != null && !fits) Text(l10n.assistantShareNoPhotoSlot),
+              Wrap(
+                spacing: CampusSpace.xs,
+                children: [
+                  FilledButton(
+                    onPressed: canCompose && fits
+                        ? () => _reviewSharedDraft(shared, add: true)
+                        : null,
+                    child: Text(l10n.assistantShareAdd),
+                  ),
+                  TextButton(
+                    onPressed: () => _reviewSharedDraft(shared, add: false),
+                    child: Text(l10n.assistantShareKeep),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sharedTextReview(AssistantSharedDraft shared, bool canCompose) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: CampusSpace.page,
+      child: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _composer,
+        builder: (context, value, _) {
+          final limit = _limit;
+          final fits =
+              limit != null &&
+              appendAssistantSharedText(value.text, shared.text, limit) != null;
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(CampusSpace.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CampusSpace.xs,
+                children: [
+                  Text(l10n.assistantShareReview),
+                  // This remains literal text, including any URL or markup.
+                  Text(
+                    shared.text,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (limit != null && !fits) Text(l10n.assistantShareTooLong),
+                  Wrap(
+                    spacing: CampusSpace.xs,
+                    children: [
+                      FilledButton(
+                        onPressed: canCompose && fits
+                            ? () => _reviewSharedDraft(shared, add: true)
+                            : null,
+                        child: Text(l10n.assistantShareAdd),
+                      ),
+                      TextButton(
+                        onPressed: () => _reviewSharedDraft(shared, add: false),
+                        child: Text(l10n.assistantShareKeep),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _chooseConversation() async {
     final selection = await showCampusDialog<AssistantConversationChoice>(
       context: context,
@@ -481,6 +668,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final l10n = context.l10n;
     final error = _error;
     final online = ref.watch(networkStatusProvider);
+    final shared = ref.watch(assistantSharedDraftProvider);
+    final shareOwner = shared == null
+        ? null
+        : _shareOwner(ref.watch(authStatusProvider).asData?.value);
     final canCompose =
         online &&
         _limit != null &&
@@ -614,6 +805,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
             ),
+            if (shared != null && identical(shareOwner, shared.owner))
+              if (shared.image == null)
+                _sharedTextReview(shared, canCompose)
+              else
+                _sharedPhotoReview(shared, canCompose),
             if (_photoError case final message?)
               InlineNotice(message: message, tone: NoticeTone.error),
             if (_photos.isNotEmpty)
@@ -622,12 +818,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 children: [
                   for (final photo in _photos)
                     InputChip(
-                      avatar: Image.memory(
-                        photo.bytes,
+                      avatar: AssistantPhotoDraftThumbnail(
+                        bytes: photo.bytes,
                         fit: BoxFit.cover,
-                        cacheWidth: 80,
-                        errorBuilder: (context, error, trace) =>
-                            const PhotoPlaceholder(),
                       ),
                       label: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 180),

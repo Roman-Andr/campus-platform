@@ -5801,6 +5801,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantCopyCode => 'Copy code';
 
   @override
+  String get assistantShareReview =>
+      'Review the shared text before adding it to the draft.';
+
+  @override
+  String get assistantShareTooLong =>
+      'The two texts won’t fit together. Shorten the current draft first.';
+
+  @override
+  String get assistantShareAdd => 'Add to draft';
+
+  @override
+  String get assistantShareKeep => 'Keep draft as is';
+
+  @override
+  String get assistantSharePhotoReview =>
+      'Review shared photo before adding it to this draft.';
+
+  @override
+  String get assistantSharePhotoName => 'Shared photo';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'There is no room for this photo in the draft.';
+
+  @override
+  String get assistantSharePhotoBusy =>
+      'Could not read the shared photo. You can choose it again using Attach photo.';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override

@@ -59,6 +59,15 @@ flutter build apk --debug       # APK: build/app/outputs/flutter-apk/
 flutter run --dart-define=CAMPUS_API_URL=http://10.0.2.2:8000
 ```
 
+## Поделиться текстом с ассистентом
+
+В Android можно выбрать «Кампус» в системном меню «Поделиться» для текста
+или ссылки. В уже открытой сессии ассистент предложит добавить текст в
+черновик или оставить черновик без изменений. Ссылки остаются текстом:
+Кампус их не открывает и ничего не отправляет до нажатия «Отправить».
+На других платформах скопируйте текст или ссылку и вставьте в поле
+сообщения ассистента.
+
 ## Скачать версию для компьютера
 
 Пакеты публикуются во вложениях [GitHub Releases](https://github.com/Roman-Andr/campus-platform/releases).
@@ -734,3 +743,23 @@ never starts in the background, and returning does not start it until a
 fresh tap if the Activity was stopped.
 
 [android-speech]: https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)
+
+Android can also receive one photo via Share. Only temporarily granted content
+streams for JPEG, PNG, or WebP are accepted. Before showing a preview, the app
+checks the declared format, header, container end, configured size and decoder
+dimensions. Copies are bounded and in memory only; the app does not open
+external URLs or persist URI permission or image files. The sender's original
+filename is not used. The signed-in user can add the photo to a current normal
+assistant draft or leave it unchanged. Sharing preserves a currently selected
+ordinary conversation; a temporary assistant route never consumes the share.
+Adding never uploads it; use Send to submit it through the ordinary attachment
+flow. Document sharing is not part of
+this feature and awaits #781. A real Android share-picker/device matrix has
+not been validated by the automated tests.
+
+
+The share-read deadline has a host-only regression check:
+`bash tool/test_android_share_deadline.sh` (JDK, no Android device needed).
+An eight-second Android handoff timeout releases the UI even if a provider is
+slow; the one worker lane remains unavailable until the old read/cleanup
+ends. The regular Attach photo action remains available.

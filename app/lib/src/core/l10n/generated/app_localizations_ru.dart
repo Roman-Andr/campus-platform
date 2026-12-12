@@ -5797,6 +5797,35 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantCopyCode => 'Копировать код';
 
   @override
+  String get assistantShareReview =>
+      'Проверьте текст, прежде чем добавить его в черновик.';
+
+  @override
+  String get assistantShareTooLong =>
+      'Два текста не помещаются вместе. Сначала сократите текущий черновик.';
+
+  @override
+  String get assistantShareAdd => 'Добавить в черновик';
+
+  @override
+  String get assistantShareKeep => 'Оставить черновик как есть';
+
+  @override
+  String get assistantSharePhotoReview =>
+      'Проверьте фото перед добавлением в этот черновик.';
+
+  @override
+  String get assistantSharePhotoName => 'Полученное фото';
+
+  @override
+  String get assistantShareNoPhotoSlot =>
+      'В черновике нет места для этого фото.';
+
+  @override
+  String get assistantSharePhotoBusy =>
+      'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».';
+
+  @override
   String get assistantTitle => 'Ассистент';
 
   @override

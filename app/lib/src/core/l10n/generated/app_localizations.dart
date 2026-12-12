@@ -10088,6 +10088,54 @@ abstract class AppLocalizations {
   /// **'Копировать код'**
   String get assistantCopyCode;
 
+  /// Android text share draft review
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте текст, прежде чем добавить его в черновик.'**
+  String get assistantShareReview;
+
+  /// The current draft plus shared text exceeds the limit
+  ///
+  /// In ru, this message translates to:
+  /// **'Два текста не помещаются вместе. Сначала сократите текущий черновик.'**
+  String get assistantShareTooLong;
+
+  /// Append the shared text to the current assistant draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить в черновик'**
+  String get assistantShareAdd;
+
+  /// Discard the incoming shared text without changing the existing draft
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить черновик как есть'**
+  String get assistantShareKeep;
+
+  /// No description provided for @assistantSharePhotoReview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте фото перед добавлением в этот черновик.'**
+  String get assistantSharePhotoReview;
+
+  /// No description provided for @assistantSharePhotoName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Полученное фото'**
+  String get assistantSharePhotoName;
+
+  /// No description provided for @assistantShareNoPhotoSlot.
+  ///
+  /// In ru, this message translates to:
+  /// **'В черновике нет места для этого фото.'**
+  String get assistantShareNoPhotoSlot;
+
+  /// No description provided for @assistantSharePhotoBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать полученное фото. Выберите его ещё раз через «Прикрепить фото».'**
+  String get assistantSharePhotoBusy;
+
   /// No description provided for @assistantTitle.
   ///
   /// In ru, this message translates to:
