@@ -52,6 +52,7 @@ from campus.modules.ai.read_tools import _FORWARDED_HEADERS, _inline
 DRAFT = "draft_message"
 CLARIFY = "clarify_action"
 BOOK_RESOURCE = "book_resource_slot"
+CANCEL_RESOURCE = "cancel_resource_booking"
 ACTION_LABELS = {
     **PUBLICATION_LABELS,
     "reserve_giveaway": N_("Book this item"),
@@ -61,6 +62,7 @@ ACTION_LABELS = {
     "join_listing_purchase": N_("Join this group purchase"),
     "cancel_my_listing_interaction": N_("Cancel my participation"),
     BOOK_RESOURCE: N_("Book this resource"),
+    CANCEL_RESOURCE: N_("Cancel this resource booking"),
     DRAFT: N_("Send this message"),
 }
 CONSEQUENCES = {
@@ -80,6 +82,7 @@ CONSEQUENCES = {
         "Your participation is cancelled. The other party may be notified."
     ),
     BOOK_RESOURCE: N_("The selected slots are reserved for you."),
+    CANCEL_RESOURCE: N_("All slots in this booking will be released."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
 }
 CHANGED = ProblemType(
@@ -345,8 +348,14 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     catalog: dict[str, Operation] = {}
     for name in ACTION_LABELS.keys() - {DRAFT}:
         op = operations[name]
-        prefix = "/api/v1/resources/" if name == BOOK_RESOURCE else "/api/v1/listings/"
-        if op.method != "post" or not op.path.startswith(prefix):
+        if name == CANCEL_RESOURCE:
+            valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
+        else:
+            prefix = (
+                "/api/v1/resources/" if name == BOOK_RESOURCE else "/api/v1/listings/"
+            )
+            valid_path = op.path.startswith(prefix)
+        if op.method != "post" or not valid_path:
             raise RuntimeError(f"Invalid assistant action: {name}")
         properties = dict(op.schema["properties"])
         required = list(op.schema["required"])
@@ -438,6 +447,13 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
                 "description": "Relative day and wall time in the resource's zone.",
             }
             required.remove("starts_at")
+        if name == CANCEL_RESOURCE:
+            description = (
+                "Propose cancelling one of the user's upcoming room or equipment "
+                "bookings. Use the booking ID from my_resource_bookings, not the "
+                "resource ID. If multiple bookings match, ask which one before "
+                "proposing. The proposal is not a cancellation."
+            )
         catalog[name] = Operation(
             op.method,
             op.path,
@@ -560,6 +576,13 @@ class MemberDomain:
             session, key, "get_listing", {"listing_id": str(listing_id)}
         )
 
+    async def cancel_resource(
+        self, session: AsyncSession, key: UUID, booking_id: UUID
+    ) -> dict[str, Any]:
+        return await self.call(
+            session, key, CANCEL_RESOURCE, {"booking_id": str(booking_id)}
+        )
+
     async def execute(self, session: AsyncSession, action: AssistantAction) -> None:
         if action.operation in PUBLICATION_PATHS:
             await self._publish(session, action)
@@ -591,6 +614,10 @@ class MemberDomain:
                 {"resource_id": str(action.target_id)},
                 {key: action.parameters[key] for key in ("starts_at", "slot_count")},
             )
+            return
+
+        if action.operation == CANCEL_RESOURCE:
+            await self.cancel_resource(session, action.id, action.target_id)
             return
 
         path = {"listing_id": str(action.target_id)}
@@ -735,7 +762,10 @@ class Proposals:
                     action = await self._prepare(
                         session, action_id, name, arguments, aliases
                     )
-                    await self.domain.execute(session, action)
+                    # Cancellation needs the checked booking snapshot for the
+                    # card; _prepare already called the domain endpoint for it.
+                    if name != CANCEL_RESOURCE:
+                        await self.domain.execute(session, action)
                     await session.flush()
                 finally:
                     # Domain writes, deadlines, outbox and their locks are
@@ -760,7 +790,11 @@ class Proposals:
         target = resource_id or arguments.get("listing_id")
         path = (
             "/"
-            if exc.problem.status in {403, 404} or target is None
+            if exc.problem.status in {403, 404}
+            else "/my/resource-bookings"
+            if "booking_id" in arguments
+            else "/"
+            if target is None
             else f"/resources/{UUID(target)}"
             if resource_id
             else f"/listings/{UUID(target)}"
@@ -814,6 +848,18 @@ class Proposals:
             resource = await self.domain.lock_resource(session, key, target_id)
             label, version = resource["name"], resource["version"]
             parameters = _resource_parameters(arguments, resource["timezone"])
+        elif name == CANCEL_RESOURCE:
+            target_id = UUID(arguments["booking_id"])
+            booking = await self.domain.cancel_resource(session, key, target_id)
+            label, version = booking["resource_name"], None
+            start = datetime.fromisoformat(booking["starts_at"])
+            zone = booking["timezone"]
+            expires_at = min(expires_at, start)
+            parameters = {
+                "starts_at": start.astimezone(ZoneInfo(zone)).isoformat(),
+                "timezone": zone,
+                "slot_count": booking["slot_count"],
+            }
         else:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)

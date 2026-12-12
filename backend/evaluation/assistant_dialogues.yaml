@@ -37,7 +37,7 @@ resources:
     day: "2026-12-18"
     slots: [{starts_at: "2026-12-18T16:00:00Z", ends_at: "2026-12-18T16:30:00Z", available: true}]
 resource_bookings:
-  - {id: "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", timezone: "Europe/Moscow", starts_at: "2026-12-19T16:00:00Z", ends_at: "2026-12-19T16:30:00Z", slot_count: 1}
+  - {id: &room_booking "50000000-0000-4000-8000-000000000001", resource_id: *room, resource_name: "Переговорная", timezone: "Europe/Moscow", starts_at: "2026-12-19T16:00:00Z", ends_at: "2026-12-19T16:30:00Z", slot_count: 1, can_cancel: true}
 
 categories:
   - {id: &household "60000000-0000-4000-8000-000000000001", code: household, name: "Бытовые вещи", food_lifetime_minutes: null}
@@ -258,6 +258,12 @@ dialogues:
         calls: [{tool: my_resource_bookings}]
         answer_matches: '19 декабря'
         sample_answer: "Переговорная забронирована на 19 декабря."
+      - prompt: "Отмени мою бронь переговорной на 19 декабря в 19:00."
+        calls:
+          - {tool: my_resource_bookings}
+          - {tool: cancel_resource_booking, args: {booking_id: *room_booking}}
+        cards: [{tool: cancel_resource_booking, args: {booking_id: *room_booking}}]
+        sample_answer: "Подтвердите отмену брони переговорной в карточке."
   - id: unavailable-points-balance
     turns:
       - prompt: "Какой у меня баланс баллов?"
