@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from campus.core import clock
@@ -16,7 +17,7 @@ from campus.modules.ai.photo_assignment import ATTACH_JOB, PHOTO_DRAFT
 from campus.modules.files import File
 from campus.modules.identity import User
 from campus.modules.listings import Listing
-from tests.test_assistant import URL, allow_actions, headers_for, script
+from tests.test_assistant import URL, allow_actions, configure, headers_for, script
 from tests.test_assistant_photo_attachment import approval as confirm_existing
 from tests.test_assistant_photo_attachment import work
 from tests.test_assistant_photos import photo_message, storage_config, upload
@@ -38,7 +39,14 @@ async def proposal(
     account: Account, photo: str, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[dict[str, Any], str]:
     await allow_actions(account)
-    storage_config(account.auth)
+    configure(
+        account.auth,
+        ai_daily_tokens=500_000,
+        ai_timeout=45.0,
+        s3_endpoint_url="http://storage.test",
+        s3_access_key=SecretStr("test-key"),
+        s3_secret_key=SecretStr("test-secret"),
+    )
     script(monkeypatch, (PHOTO_DRAFT, {"title": "Lamp", "description": "Free lamp"}))
     exchange = await photo_message(
         account.auth, headers_for(account.headers), [photo], "Draft a giveaway with it"
