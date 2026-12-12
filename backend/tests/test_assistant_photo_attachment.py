@@ -21,7 +21,7 @@ from campus.modules.ai.photo_assignment import (
 )
 from campus.modules.files import ASSISTANT_PHOTO, File
 from campus.modules.identity import User
-from campus.modules.listings import Listing
+from campus.modules.listings import Listing, ListingStatus
 from tests.test_assistant import URL, allow_actions, configure, headers_for, script
 from tests.test_assistant_photos import photo_message, storage_config, upload
 from tests.test_listings import auth, borrower, owner, places, publish
@@ -174,8 +174,9 @@ async def test_confirmed_photo_copy_retries_and_survives_chat_clear(  # noqa: PL
     assert [item["id"] for item in photos.json()["items"]] == [action]
 
 
+@pytest.mark.parametrize("cancelled", [False, True])
 async def test_multiple_photos_and_stale_listing_are_not_applied(
-    owner: Account, monkeypatch: pytest.MonkeyPatch
+    owner: Account, monkeypatch: pytest.MonkeyPatch, cancelled: bool
 ) -> None:
     auth = owner.auth
     storage_config(auth)
@@ -194,7 +195,10 @@ async def test_multiple_photos_and_stale_listing_are_not_applied(
 
     row = await auth.db.get(Listing, UUID(listing["id"]))
     assert row is not None
-    row.version += 1
+    if cancelled:
+        row.status = ListingStatus.CANCELLED
+    else:
+        row.version += 1
     await auth.db.commit()
 
     def refuse_copy(_storage: Storage, _source: str, _target: str) -> None:
@@ -299,3 +303,26 @@ async def test_pending_account_deletion_rejects_dedicated_approval(
         )
         is None
     )
+
+
+@pytest.mark.parametrize("status", [ListingStatus.DRAFT, ListingStatus.CANCELLED])
+async def test_non_live_listing_rejects_attachment_before_staging(
+    owner: Account, monkeypatch: pytest.MonkeyPatch, status: ListingStatus
+) -> None:
+    storage_config(owner.auth)
+    listing = await publish(owner)
+    photo = await upload(owner)
+    [card] = (await propose(owner, listing["id"], [photo], monkeypatch))["actions"]
+    auth = owner.auth
+    conversation = (await auth.client.get(URL, headers=owner.headers)).json()[
+        "conversation_id"
+    ]
+    row = await auth.db.get(Listing, UUID(listing["id"]))
+    assert row is not None
+    row.status = status
+    await auth.db.commit()
+    denied = await approval(owner, card["id"], photo, conversation)
+    assert denied.status_code == 409, denied.text
+    assert await auth.db.get(File, UUID(card["id"])) is None
+    unavailable = await propose(owner, listing["id"], [photo], monkeypatch)
+    assert unavailable["actions"] == []

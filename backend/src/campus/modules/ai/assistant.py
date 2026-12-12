@@ -188,7 +188,7 @@ INSTRUCTIONS = (
     "consider only bookings whose can_cancel is true, and copy the booking ID "
     "into cancel_resource_booking only if exactly one booking was selected. "
     "If several match, ask which one with clarify_action. "
-    "For an explicit request to attach a photo to an existing listing, "
+    "For an explicit request to attach a photo to an existing live listing, "
     "use my_listings to identify the user's own listing, then attach_assistant_photo. "
     "Do not invent a photo ID or claim that the photo was attached. "
     "If a read is unavailable, say so without inventing results."

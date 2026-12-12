@@ -109,11 +109,15 @@ async def _retained(
 
 
 def validate_listing(listing: Listing, owner_id: UUID) -> None:
-    from campus.modules.listings import FORBIDDEN  # noqa: PLC0415
+    from campus.modules.listings import FORBIDDEN, ListingStatus  # noqa: PLC0415
 
     if listing.author_id != owner_id:
         raise ProblemError(FORBIDDEN)
-    if listing.purged_at is not None or listing.is_document_notice:
+    if (
+        listing.purged_at is not None
+        or listing.is_document_notice
+        or listing.status not in (ListingStatus.ACTIVE, ListingStatus.BUSY)
+    ):
         raise ProblemError(ATTACH_FAILED)
 
 
