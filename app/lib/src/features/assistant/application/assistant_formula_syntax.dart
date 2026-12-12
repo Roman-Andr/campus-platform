@@ -8,10 +8,14 @@ final md.InlineSyntax assistantMathInlineSyntax = _InlineFormulaSyntax();
 const md.BlockSyntax assistantMathBlockSyntax = _DisplayFormulaSyntax();
 
 String? assistantFormulaSource(md.Element element) =>
+    _isFormula(element) ? element.attributes['source'] : null;
+
+String? assistantFormulaLatex(md.Element element) =>
+    _isFormula(element) ? element.attributes['latex'] : null;
+
+bool _isFormula(md.Element element) =>
     element.tag == assistantInlineFormulaTag ||
-        element.tag == assistantDisplayFormulaTag
-    ? element.attributes['source']
-    : null;
+    element.tag == assistantDisplayFormulaTag;
 
 md.Element _element(String tag, String latex, String source) =>
     md.Element.empty(tag)
