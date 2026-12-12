@@ -6098,6 +6098,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantBookmarksEarlier => 'Earlier bookmarks';
 
   @override
+  String get assistantBranch => 'Branch from this message';
+
+  @override
+  String get assistantBranchHelp =>
+      'The new private chat copies available text up to this message, without photos or actions. Nothing is sent to the AI.';
+
+  @override
+  String get assistantBranchTitle => 'New chat name (optional)';
+
+  @override
+  String get assistantBranchCreate => 'Create branch';
+
+  @override
   String get assistantBookmarkLatest => 'Show latest messages';
 
   @override

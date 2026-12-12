@@ -24,6 +24,7 @@ import '../../listings/application/listings.dart';
 import '../../listings/presentation/status_labels.dart';
 import '../application/assistant_share.dart';
 import '../data/assistant_api.dart';
+import '../data/assistant_conversation_api.dart';
 import '../data/assistant_generation.dart';
 import '../data/assistant_photo_raster.dart';
 import '../data/assistant_photos.dart';
@@ -31,6 +32,7 @@ import '../data/assistant_pins_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_bookmarks.dart';
+import 'assistant_branch_dialog.dart';
 import 'assistant_consent.dart';
 import 'assistant_context.dart';
 import 'assistant_conversations.dart';
@@ -69,6 +71,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _historyScroll = ScrollController();
   final _pinnedOrigin = GlobalKey();
   final _pinKeys = MutationKeys();
+  final _branchKeys = MutationKeys();
+  Object? _branchHistoryOwner;
   var _sendKeys = MutationKeys();
   final _clearKeys = MutationKeys();
   final _actionKeys = MutationKeys();
@@ -166,6 +170,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _load({String? cursor, AssistantHistoryOrigin? anchor}) async {
     if (_busy) return;
     final session = _cancel;
+    final branchOwner = assistantBookmarkOwner(ref);
     _start();
     try {
       final page = anchor != null
@@ -186,6 +191,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (!mounted || session.isCancelled) return;
       setState(() {
         if (cursor == null) {
+          _branchHistoryOwner = branchOwner;
           _anchor = anchor;
           _exchanges.clear();
           _resolvedActions.clear();
@@ -744,6 +750,56 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     unawaited(_send(includeAttachments: false));
   }
 
+  Future<void> _branchFrom(AssistantExchange exchange) async {
+    final owner = _branchHistoryOwner;
+    final conversation = _activeConversation;
+    final session = _cancel;
+    if (owner == null || conversation == null) return;
+    bool active() =>
+        mounted &&
+        !session.isCancelled &&
+        identical(owner, assistantBookmarkOwner(ref)) &&
+        _activeConversation == conversation &&
+        _exchanges.any((item) => item.id == exchange.id) &&
+        !_busy &&
+        !_pickingPhotos &&
+        !_editingPhoto &&
+        ref.read(networkStatusProvider);
+    if (!active() || ModalRoute.isCurrentOf(context) != true) return;
+    final branch = await showAssistantBranchDialog(
+      context,
+      owner: owner,
+      sourceSession: session,
+      create: (title, cancel) async {
+        if (!active() || cancel.isCancelled) return null;
+        final intent = jsonEncode([conversation, exchange.id, title]);
+        final result = await ref
+            .read(assistantConversationApiProvider)
+            .branch(
+              conversationId: conversation,
+              turnId: exchange.id,
+              title: title,
+              key: _branchKeys.of(intent),
+              cancel: cancel,
+            );
+        if (!active() || cancel.isCancelled) return null;
+        if (result.isDefault ||
+            result.id.isEmpty ||
+            result.id == conversation) {
+          throw StateError('Expected a new private conversation');
+        }
+        _branchKeys.done(intent);
+        return result.id;
+      },
+    );
+    if (!mounted ||
+        !active() ||
+        branch == null ||
+        ModalRoute.isCurrentOf(context) != true)
+      return;
+    await context.push<void>(AppRoutes.assistantFor(branch));
+  }
+
   Future<void> _reviewConsent() async {
     final accepted = await showCampusDialog<bool>(
       context: context,
@@ -1156,6 +1212,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final error = _error;
     final online = ref.watch(networkStatusProvider);
     final bookmarkOwner = assistantBookmarkOwner(ref);
+    final canBranch =
+        bookmarkOwner != null &&
+        identical(bookmarkOwner, _branchHistoryOwner) &&
+        _activeConversation != null &&
+        online &&
+        !_busy &&
+        !_pickingPhotos &&
+        !_editingPhoto;
     final shared = ref.watch(assistantSharedDraftProvider);
     final shareOwner = shared == null
         ? null
@@ -1353,6 +1417,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                 part: AssistantBookmarkPart.answer,
                                 enabled: online && !_busy,
                               ),
+                        branch:
+                            canBranch &&
+                                exchange.prompt.trim().isNotEmpty &&
+                                exchange.answer.trim().isNotEmpty
+                            ? IconButton(
+                                tooltip: l10n.assistantBranch,
+                                icon: const Icon(Icons.call_split),
+                                onPressed: () => _branchFrom(exchange),
+                              )
+                            : null,
                         selectedPart: _anchor?.turnId == exchange.id
                             ? _anchor?.part
                             : null,
@@ -1591,6 +1665,7 @@ class _ExchangeView extends StatelessWidget {
     required this.readCalls,
     required this.listingIds,
     this.speech,
+    this.branch,
     this.exportable = false,
     this.details = const [],
     this.promptPin,
@@ -1607,6 +1682,7 @@ class _ExchangeView extends StatelessWidget {
   final List<String> readCalls;
   final List<String> listingIds;
   final Widget? speech;
+  final Widget? branch;
   final bool exportable;
   final List<Widget> details;
   final Widget? promptPin;
@@ -1688,11 +1764,14 @@ class _ExchangeView extends StatelessWidget {
             for (final name in readCalls) Text(l10n.assistantReadCall(name)),
             if (answer.isNotEmpty) ...[
               AssistantMarkdown(answer),
-              if (speech != null || (exportable && answer.trim().isNotEmpty))
+              if (speech != null ||
+                  branch != null ||
+                  (exportable && answer.trim().isNotEmpty))
                 Wrap(
                   spacing: CampusSpace.sm,
                   children: [
                     ?speech,
+                    ?branch,
                     if (exportable && answer.trim().isNotEmpty)
                       AssistantAnswerExport(answer: answer),
                   ],

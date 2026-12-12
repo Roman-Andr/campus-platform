@@ -6097,6 +6097,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantBookmarksEarlier => 'Более ранние закладки';
 
   @override
+  String get assistantBranch => 'Создать ветку отсюда';
+
+  @override
+  String get assistantBranchHelp =>
+      'В новый личный чат попадёт доступный текст до этого сообщения, без фото и действий. ИИ ничего не отправится.';
+
+  @override
+  String get assistantBranchTitle => 'Название нового чата (необязательно)';
+
+  @override
+  String get assistantBranchCreate => 'Создать ветку';
+
+  @override
   String get assistantBookmarkLatest => 'К последним сообщениям';
 
   @override
