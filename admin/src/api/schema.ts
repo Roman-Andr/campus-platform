@@ -6260,6 +6260,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/me/assistant/context/{kind}/{target_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview Assistant Context
+     * @description Preview a visible card for the selected ordinary assistant dialogue.
+     */
+    get: operations['preview_assistant_context'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/me/assistant/messages': {
     parameters: {
       query?: never;
@@ -7461,6 +7481,36 @@ export interface components {
       /** Interaction Id */
       interaction_id?: string | null;
     };
+    /**
+     * AssistantContextKind
+     * @enum {string}
+     */
+    AssistantContextKind: 'listing' | 'club' | 'booking';
+    /** AssistantContextPreview */
+    AssistantContextPreview: {
+      target: components['schemas']['AssistantContextRef'];
+      /** Title */
+      title: string;
+      /** Status */
+      status?: string | null;
+      /** Listing Kind */
+      listing_kind?: string | null;
+      /** Starts At */
+      starts_at?: string | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /** Timezone */
+      timezone?: string | null;
+    };
+    /** AssistantContextRef */
+    AssistantContextRef: {
+      kind: components['schemas']['AssistantContextKind'];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+    };
     /** AssistantConversationOutput */
     AssistantConversationOutput: {
       /**
@@ -7509,6 +7559,11 @@ export interface components {
       read_calls: string[];
       /** Photo Ids */
       photo_ids?: string[];
+      /**
+       * Has Context
+       * @default false
+       */
+      has_context: boolean;
       /** Actions */
       actions?: components['schemas']['AssistantActionCard'][];
       /** Action Notices */
@@ -7544,6 +7599,8 @@ export interface components {
       text: string;
       /** Photo Ids */
       photo_ids?: string[];
+      /** Context */
+      context?: components['schemas']['AssistantContextRef'];
     };
     /** AssistantListingPreview */
     AssistantListingPreview: {
@@ -52087,6 +52144,99 @@ export interface operations {
       };
     };
   };
+  preview_assistant_context: {
+    parameters: {
+      query?: {
+        conversation_id?: string | null;
+      };
+      header: {
+        /** @description Client application. */
+        'X-Client-Platform': components['schemas']['ClientPlatform'];
+        /** @description Client version, e.g. 1.4.0. */
+        'X-Client-Version': string;
+      };
+      path: {
+        kind: components['schemas']['AssistantContextKind'];
+        target_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AssistantContextPreview'];
+        };
+      };
+      /** @description Bad request: client headers or Idempotency-Key missing or invalid (client_version_missing, client_version_invalid, idempotency_key_missing, idempotency_key_invalid, ...). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid, expired or revoked authentication (unauthorized). */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Invalid request (validation_failed) or Idempotency-Key used for a different request (idempotency_key_reused). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The client version is too old (client_update_required). */
+      426: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Internal error (internal_error). */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   list_assistant_messages: {
     parameters: {
       query?: {
@@ -52233,6 +52383,15 @@ export interface operations {
       };
       /** @description Current mandatory documents must be accepted (consent_required); errors list document kinds and version IDs. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Attached Campus record unavailable. */
+      404: {
         headers: {
           [name: string]: unknown;
         };

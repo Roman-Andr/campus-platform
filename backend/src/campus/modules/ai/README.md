@@ -117,3 +117,16 @@ Pins never extend retention or enter provider context; expiration, clear and
 account erasure leave no separate record. The history endpoint accepts an owned
 retained turn as the first item of an older window, then ordinary signed cursors
 continue toward older turns.
+
+## Draft context from an existing Campus card
+
+The UI forwards only the kind and UUID of a selected listing, public club
+or the caller's resource booking. Preview and send both resolve the same
+ordinary-member view; private or removed records stay unavailable. The
+turn remembers only the typed reference for retry/idempotency comparison.
+The optional `campus_context` model field is a server-generated allowlist
+of facts, separately encoded from the user's prompt, with its title run
+through the existing pseudonymizer. It is data, not permission to act.
+
+Official reference mode does not pass the attached card to the model or use
+it as evidence. Submission and retries still recheck access to the card.

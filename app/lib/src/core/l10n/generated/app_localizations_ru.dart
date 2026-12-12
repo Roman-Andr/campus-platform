@@ -5903,6 +5903,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantReferencePrompt => 'Справка: ';
 
   @override
+  String get assistantAskAboutCard => 'Спросить ассистента';
+
+  @override
+  String get assistantContextLoading => 'Загружаем карточку…';
+
+  @override
+  String get assistantContextUnavailable =>
+      'Карточка недоступна. Уберите её, чтобы отправить сообщение.';
+
+  @override
+  String get assistantContextRemove => 'Убрать карточку';
+
+  @override
   String get assistantEmpty =>
       'Задайте ассистенту вопрос, чтобы начать диалог.';
 

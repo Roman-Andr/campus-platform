@@ -5907,6 +5907,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantReferencePrompt => 'Campus reference: ';
 
   @override
+  String get assistantAskAboutCard => 'Ask the assistant';
+
+  @override
+  String get assistantContextLoading => 'Loading attached card…';
+
+  @override
+  String get assistantContextUnavailable =>
+      'Attached card unavailable. Remove it to send.';
+
+  @override
+  String get assistantContextRemove => 'Remove attached card';
+
+  @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override

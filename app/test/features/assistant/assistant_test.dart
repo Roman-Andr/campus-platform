@@ -526,6 +526,7 @@ class _AssistantFixture implements AssistantApi {
     CancelToken cancel, {
     List<String> photoIds = const [],
     String? conversationId,
+    AssistantContextRef? context,
   }) {
     if (prompts.isNotEmpty) {
       unawaited(_updates.close());

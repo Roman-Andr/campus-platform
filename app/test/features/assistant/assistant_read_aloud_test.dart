@@ -95,6 +95,7 @@ class _History implements AssistantApi {
     CancelToken cancel, {
     List<String> photoIds = const [],
     String? conversationId,
+    AssistantContextRef? context,
   }) {
     if (!clearedOnSend) throw UnimplementedError();
     return Stream.error(

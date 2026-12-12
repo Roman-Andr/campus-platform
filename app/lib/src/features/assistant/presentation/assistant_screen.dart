@@ -29,6 +29,7 @@ import '../data/assistant_pins_api.dart';
 import 'assistant_action_view.dart';
 import 'assistant_answer_export.dart';
 import 'assistant_consent.dart';
+import 'assistant_context.dart';
 import 'assistant_conversations.dart';
 import 'assistant_dictation.dart';
 import 'assistant_markdown.dart';
@@ -37,9 +38,11 @@ import 'assistant_photo_view.dart';
 import 'assistant_read_aloud.dart';
 
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({this.conversationId, super.key});
+  const AssistantScreen({this.conversationId, this.initialContext, super.key});
 
   final String? conversationId;
+
+  final AssistantContextTarget? initialContext;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -67,6 +70,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   bool _uploadingPhotos = false;
   String? _photoError;
   final _listingIds = <String>[];
+  AssistantContextTarget? _selectedContext;
   String? _cursor;
   AssistantPins? _pins;
   AssistantPin? _anchor;
@@ -85,6 +89,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedContext = widget.initialContext;
     unawaited(_load());
   }
 
@@ -98,6 +103,31 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         generation.stop().ignore();
       }
     }
+  }
+
+  @override
+  void didUpdateWidget(AssistantScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialContext != oldWidget.initialContext &&
+        widget.initialContext != null) {
+      _selectedContext = widget.initialContext;
+    }
+  }
+
+  void _consumeContextLink(AssistantContextTarget target) {
+    if (widget.initialContext == target) {
+      // replace keeps this page's State; the consumed ID no longer survives
+      // refresh in the browser URL.
+      unawaited(
+        GoRouter.maybeOf(context)
+            ?.replace<void>(AppRoutes.assistantFor(widget.conversationId)),
+      );
+    }
+  }
+
+  void _removeContext(AssistantContextTarget target) {
+    setState(() => _selectedContext = null);
+    _consumeContextLink(target);
   }
 
   @override
@@ -354,19 +384,32 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  Future<void> _send({bool includePhotos = true}) async {
+  Future<void> _send({bool includeAttachments = true}) async {
     final text = _composer.text.trim();
-    final photos = includePhotos
+    final photos = includeAttachments
         ? List.of(_photos)
         : const <AssistantPhotoDraft>[];
-    if (!ref.read(networkStatusProvider) ||
+    final target = includeAttachments ? _selectedContext : null;
+    final preview = target == null
+        ? null
+        : ref
+              .read(
+                assistantContextPreviewProvider((
+                  target: target,
+                  conversationId: widget.conversationId,
+                )),
+              )
+              .asData
+              ?.value;
+    if ((target != null && preview == null) ||
+        !ref.read(networkStatusProvider) ||
         _busy ||
         _anchor != null ||
         _pickingPhotos ||
         _editingPhoto ||
         _limit == null ||
         _consentRequired ||
-        (text.isEmpty && photos.isEmpty) ||
+        (text.isEmpty && (photos.isEmpty || target != null)) ||
         text.runes.length > _limit!) {
       return;
     }
@@ -381,7 +424,15 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
     _composer.clear();
     var clearedRemotely = false;
-    var intent = jsonEncode([conversation, text, const <String>[]]);
+    String requestIntent(List<String> ids) => jsonEncode([
+      conversation,
+      text,
+      target?.kind.toJson(),
+      target?.id,
+      ids,
+    ]);
+    var intent = requestIntent(const <String>[]);
+    var sent = false;
     try {
       final ids = <String>[];
       if (photos.isNotEmpty) {
@@ -399,7 +450,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             return;
           }
         }
-        intent = jsonEncode([conversation, text, ids]);
+        intent = requestIntent(ids);
       }
       if (ModalRoute.isCurrentOf(context) == false) {
         _composer.text = text;
@@ -415,13 +466,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           cancel,
           photoIds: ids,
           conversationId: conversation,
+          context: target == null
+              ? null
+              : AssistantContextRef(kind: target.kind, id: target.id),
         ),
       );
       generation = active;
       setState(() {
         _uploadingPhotos = false;
         _generation = active;
-        _generationAllowsEdit = includePhotos || _photos.isEmpty;
+        _generationAllowsEdit =
+            includeAttachments || (_photos.isEmpty && _selectedContext == null);
       });
       await active.run((update) {
         if (!mounted || !identical(_generation, active) || active.stopped) {
@@ -441,15 +496,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               _prompt = null;
               _sendKeys.done(intent);
               _photos.removeWhere(photos.contains);
+              sent = true;
+              if (_selectedContext == target) _selectedContext = null;
           }
         });
       });
+      if (sent && target != null && mounted) _consumeContextLink(target);
     } on Object catch (error) {
       if (!mounted || generation?.stopped == true) return;
       _composer.text = text;
       if (uploadCancel?.isCancelled == true) return;
       final failure = ApiFailure.from(error);
       final code = failure is ProblemFailure ? failure.code : null;
+      if (target != null &&
+          failure is ProblemFailure &&
+          failure.problem.status == 404) {
+        ref.invalidate(
+          assistantContextPreviewProvider((
+            target: target,
+            conversationId: widget.conversationId,
+          )),
+        );
+      }
       clearedRemotely = code == ProblemCode.assistantCleared;
       setState(() {
         if (_uploadingPhotos) {
@@ -599,7 +667,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _composer.text = context.l10n.assistantActionChoice(
       '${option.title} (${option.listingId})',
     );
-    unawaited(_send(includePhotos: false));
+    unawaited(_send(includeAttachments: false));
   }
 
   Future<void> _reviewConsent() async {
@@ -665,10 +733,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  void _resetAfterClear() {
+  void _resetAfterClear({bool consumeLink = true}) {
     _sendKeys = MutationKeys();
     _speech.stop();
+    final target = _selectedContext;
     setState(() {
+      _selectedContext = null;
       _exchanges.clear();
       if (_pins case final pins?) {
         _pins = AssistantPins(items: const [], limit: pins.limit);
@@ -681,6 +751,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _interrupted = null;
       _cursor = null;
     });
+    if (consumeLink && target != null) _consumeContextLink(target);
   }
 
   Widget _emptyConversation(
@@ -733,13 +804,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       builder: (_) => AssistantConversations(currentId: _activeConversation),
     );
     if (!mounted || _busy || _pickingPhotos || _editingPhoto) return;
-    if (selection?.deleted == true) _resetAfterClear();
+    if (selection?.deleted == true) {
+      _resetAfterClear(consumeLink: selection!.id == widget.conversationId);
+    }
     if (selection == null || selection.id == widget.conversationId) {
       await _load();
       return;
     }
     if (!selection.deleted &&
-        (_composer.text.trim().isNotEmpty || _photos.isNotEmpty)) {
+        (_composer.text.trim().isNotEmpty ||
+            _photos.isNotEmpty ||
+            _selectedContext != null)) {
       final confirmed = await showCampusDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -781,6 +856,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _anchor == null &&
         !_editingPhoto &&
         !_consentRequired;
+    final target = _selectedContext;
+    final preview = target == null
+        ? null
+        : ref.watch(
+            assistantContextPreviewProvider((
+              target: target,
+              conversationId: widget.conversationId,
+            )),
+          );
+    final canSend =
+        canCompose && (target == null || preview?.asData?.value != null);
     final interrupted = _interrupted;
     final latest = _exchanges.firstOrNull;
     // A completed exchange has no draft bytes to restore. Never present a
@@ -790,6 +876,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         : (latest != null &&
                   latest.prompt.isNotEmpty &&
                   (latest.photoIds?.isEmpty ?? true) &&
+                  latest.hasContext != true &&
+                  target == null &&
                   _photos.isEmpty
               ? latest.prompt
               : null);
@@ -963,6 +1051,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
             ),
+            if (target != null && !_consentRequired)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: CampusSpace.lg),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    avatar: const Icon(Icons.link),
+                    label: Text(
+                      preview?.asData?.value.title ??
+                          (preview?.isLoading == true
+                              ? l10n.assistantContextLoading
+                              : l10n.assistantContextUnavailable),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    deleteButtonTooltipMessage: l10n.assistantContextRemove,
+                    onDeleted: _busy || _editingPhoto
+                        ? null
+                        : () => _removeContext(target),
+                  ),
+                ),
+              ),
             if (_photoError case final message?)
               InlineNotice(message: message, tone: NoticeTone.error),
             if (_photos.isNotEmpty)
@@ -1068,9 +1178,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         valueListenable: _composer,
                         builder: (context, value, _) => IconButton.filled(
                           onPressed:
-                              canCompose &&
+                              canSend &&
                                   (value.text.trim().isNotEmpty ||
-                                      _photos.isNotEmpty)
+                                      (target == null && _photos.isNotEmpty))
                               ? _send
                               : null,
                           tooltip: l10n.assistantSend,
