@@ -266,11 +266,19 @@ void main() {
       await tester.pumpAndSettle();
       final firstId = _arguments(fixture.calls.single)['id'] as String;
 
-      await tester.ensureVisible(play);
-      await tester.tap(play);
+      // Center the other reply's button so the app bar cannot cover the tap.
+      await Scrollable.ensureVisible(tester.element(play), alignment: 0.5);
       await tester.pumpAndSettle();
-      final secondId = _arguments(fixture.calls.last)['id'] as String;
+      expect(play.hitTestable(), findsOneWidget);
+      await tester.tap(play.hitTestable());
+      await tester.pumpAndSettle();
+      final second = _arguments(fixture.calls.last);
+      final secondId = second['id'] as String;
       expect(secondId, isNot(firstId));
+      expect(
+        (second['chunks']! as List<Object?>).join(' '),
+        'Older reply only.',
+      );
       expect(fixture.calls.map((call) => call.method), [
         'play',
         'stop',
