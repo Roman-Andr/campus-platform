@@ -54,10 +54,14 @@ class AssistantApi {
   Stream<AssistantUpdate> send(
     String text,
     String key,
-    CancelToken cancel,
-  ) async* {
+    CancelToken cancel, {
+    List<String> photoIds = const [],
+  }) async* {
     final frames = _client.sendAssistantMessage(
-      body: AssistantInput(text: text),
+      body: AssistantInput(
+        text: text,
+        photoIds: photoIds.isEmpty ? null : photoIds,
+      ),
       options: Options(headers: {idempotencyKeyHeader: key})
         ..disableRetry = true,
       cancelToken: cancel,

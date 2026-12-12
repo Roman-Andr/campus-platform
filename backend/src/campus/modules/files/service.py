@@ -19,7 +19,7 @@ from campus.core.outbox import outbox_handlers
 from campus.core.storage import Storage, storage_io
 from campus.core.web import ProblemError, ProblemType
 from campus.modules.files.archives import DATA_EXPORT_PURPOSE
-from campus.modules.files.models import File
+from campus.modules.files.models import ASSISTANT_PHOTO, File
 from campus.modules.listings import CONFLICT, Listing, register_archive_purger
 
 register_heif_opener()
@@ -175,11 +175,12 @@ async def purge_listing_photos(
 @on_account_anonymized
 async def erase_account_photos(session: AsyncSession, event: AccountAnonymized) -> None:
     # Attached chat media and evidence remain with their conversation or case.
+    # The assistant handler erases its own photos after locking the dialogue.
     files = list(
         await session.scalars(
             select(File)
             .where(
-                File.purpose != DATA_EXPORT_PURPOSE,
+                File.purpose.notin_((DATA_EXPORT_PURPOSE, ASSISTANT_PHOTO)),
                 or_(
                     File.profile_user_id == event.user_id,
                     File.listing_id.in_(

@@ -5807,6 +5807,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantOpen => 'Open assistant';
 
   @override
+  String get assistantPhotoAttach => 'Attach photo';
+
+  @override
+  String get assistantPhoto => 'Attached photo';
+
+  @override
+  String get assistantPhotoUploading => 'Uploading photos';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Could not upload the photos. Try sending again or remove the file.';
+
+  @override
   String get assistantPrompt => 'Message the assistant';
 
   @override
