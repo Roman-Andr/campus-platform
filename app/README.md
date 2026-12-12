@@ -149,12 +149,11 @@ flutter build apk --release \
   --obfuscate --split-debug-info=build/symbols
 ```
 
-`campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a) весят около
-13 МиБ каждый вместо 101 МиБ у универсального APK. Установленный размер
-больше файла на объём распакованных библиотек (около 26 МиБ у arm64),
-но всё равно меньше прежнего APK. Стектрейсы обфусцированной сборки
-читаются только вместе с символами из `build/symbols`:
-`flutter symbolize -d build/symbols -i <файл>`.
+Выпускаются `campus.apk` (arm64) и `campus-v7a.apk` (armeabi-v7a).
+Записывайте фактический размер каждого артефакта после сборки. Установленный
+размер больше размера файла на объём распакованных библиотек.
+Стектрейсы обфусцированной сборки читаются только вместе с символами из
+`build/symbols`: `flutter symbolize -d build/symbols -i <файл>`.
 
 Что даёт размер:
 
@@ -163,11 +162,10 @@ flutter build apk --release \
   библиотеки из сторонних AAR (ML Kit) остаются для всех ABI и добавляют
   около 9 МиБ, поэтому скрипт релиза проверяет, что чужих `lib/<abi>/`
   в APK нет.
-- `dev.steenbakker.mobile_scanner.useUnbundled=true`
-  (`android/gradle.properties`) заменяет встроенную модель ML Kit на
-  скачиваемую через Google Play Services: минус 4,7 МиБ кода и 0,9 МиБ
-  `.tflite`. На устройстве без Play Services сканер показывает ошибку
-  в `errorBuilder`, остальное приложение работает.
+- Модель ML Kit остаётся внутри APK
+  (`dev.steenbakker.mobile_scanner.useUnbundled=false` в
+  `android/gradle.properties`). Первый офлайн-скан после установки APK
+  не должен зависеть от загрузки модели или от Google Play Services.
 - `jniLibs.useLegacyPackaging = true` (`android/app/build.gradle.kts`)
   сжимает `.so` в APK: файл для скачивания вдвое меньше, установленный
   размер больше примерно на объём распакованных библиотек.
@@ -177,6 +175,12 @@ flutter build apk --release \
 
 Разбор по частям — `flutter build apk --release --analyze-size
 --target-platform android-arm64`; состав готового APK — `unzip -l`.
+
+Перед выпуском установите подписанный APK на чистое устройство, войдите
+и подготовьте офлайн-подтверждение, не открывая сканер. Отключите сеть
+и первым запуском сканера примите офлайн-код с другого устройства.
+Убедитесь, что подтверждение попало в очередь и отправилось после
+восстановления сети. Повторите на устройстве без Google Play Services.
 
 ## Проверки
 
