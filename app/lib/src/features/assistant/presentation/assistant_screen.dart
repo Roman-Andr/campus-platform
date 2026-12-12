@@ -1155,6 +1155,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final l10n = context.l10n;
     final error = _error;
     final online = ref.watch(networkStatusProvider);
+    final bookmarkOwner = assistantBookmarkOwner(ref);
     final shared = ref.watch(assistantSharedDraftProvider);
     final shareOwner = shared == null
         ? null
@@ -1216,14 +1217,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             tooltip: l10n.assistantTemporaryTitle,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
+            onPressed:
+                !online ||
+                    _busy ||
+                    _pickingPhotos ||
+                    _editingPhoto ||
+                    bookmarkOwner == null
                 ? null
-                : () => context.push(AppRoutes.assistantSaved),
+                : () => context.push(
+                    AppRoutes.assistantSaved,
+                    extra: bookmarkOwner,
+                  ),
             icon: const Icon(Icons.bookmarks_outlined),
             tooltip: l10n.assistantBookmarks,
           ),
           IconButton(
-            onPressed: !online || _busy || _pickingPhotos
+            onPressed: !online || _busy || _pickingPhotos || _editingPhoto
                 ? null
                 : _chooseConversation,
             icon: const Icon(Icons.forum_outlined),

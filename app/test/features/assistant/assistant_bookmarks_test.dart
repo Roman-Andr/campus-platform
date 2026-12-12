@@ -44,22 +44,35 @@ Future<void> _show(
   Widget home, {
   AuthStorage? storage,
   _TestStatus? auth,
+  bool authenticated = true,
 }) async {
   final dio = Dio()..httpClientAdapter = adapter;
   addTearDown(() => dio.close(force: true));
   final client = CampusApi(dio).assistant;
+  final localStorage = storage ?? AuthStorage(campusSecureStorage, isWeb: true);
+  if (authenticated && localStorage.current == null) {
+    await localStorage.write(
+      const AuthToken(accessToken: 'test-bookmark-owner'),
+    );
+  }
+  final localAuth = auth ?? _TestStatus();
+  final container = ProviderContainer.test(
+    overrides: [
+      authStorageProvider.overrideWithValue(localStorage),
+      authStatusProvider.overrideWith(() => localAuth),
+      assistantApiProvider.overrideWithValue(AssistantApi(client)),
+      assistantPinsApiProvider.overrideWithValue(AssistantPinsApi(client)),
+      networkStatusProvider.overrideWithValue(true),
+      assistantBookmarksApiProvider.overrideWithValue(
+        AssistantBookmarksApi(client),
+      ),
+    ],
+  );
+  await container.read(authStatusProvider.future);
+  if (!authenticated) localAuth.signOut();
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        if (storage != null) authStorageProvider.overrideWithValue(storage),
-        if (auth != null) authStatusProvider.overrideWith(() => auth),
-        assistantApiProvider.overrideWithValue(AssistantApi(client)),
-        assistantPinsApiProvider.overrideWithValue(AssistantPinsApi(client)),
-        networkStatusProvider.overrideWithValue(true),
-        assistantBookmarksApiProvider.overrideWithValue(
-          AssistantBookmarksApi(client),
-        ),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: MaterialApp(
         theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -73,6 +86,17 @@ Future<void> _show(
 }
 
 void main() {
+  testWidgets('signed-out Saved reads nothing', (tester) async {
+    final adapter = FakeHttpAdapter();
+    await _show(
+      tester,
+      adapter,
+      AssistantBookmarksScreen(onOpen: (_) async {}),
+      authenticated: false,
+    );
+    expect(adapter.sent, isEmpty);
+  });
+
   testWidgets('account switch hides saved labels and dismisses rename', (
     tester,
   ) async {
@@ -100,6 +124,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Private name'), findsNothing);
+    expect(adapter.sent.map((request) => request.method), ['GET']);
+  });
+
+  testWidgets('rename cannot open under a successor account', (tester) async {
+    final adapter = FakeHttpAdapter()
+      ..reply(200, {
+        'items': [_row('first', label: 'Previous account label')],
+        'next_page': null,
+      });
+    final storage = AuthStorage(campusSecureStorage, isWeb: true);
+    await storage.write(const AuthToken(accessToken: 'bookmark-owner-a'));
+    final auth = _TestStatus();
+    await _show(
+      tester,
+      adapter,
+      AssistantBookmarksScreen(onOpen: (_) async {}),
+      storage: storage,
+      auth: auth,
+    );
+    expect(find.text('Previous account label'), findsOneWidget);
+    await tester.tap(find.byTooltip('Rename bookmark'));
+    // Rotate after opening, before the dialog has built its first frame.
+    await storage.write(const AuthToken(accessToken: 'bookmark-owner-b'));
+    auth.signOut();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Previous account label'), findsNothing);
     expect(adapter.sent.map((request) => request.method), ['GET']);
   });
 

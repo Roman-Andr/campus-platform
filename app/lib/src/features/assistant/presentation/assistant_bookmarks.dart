@@ -13,22 +13,37 @@ import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../data/assistant_bookmarks_api.dart';
 
+Object? assistantBookmarkOwner(WidgetRef ref) =>
+    ref.read(authStatusProvider).asData?.value ==
+        AuthenticationStatus.authenticated
+    ? ref.read(authStorageProvider).current?.sessionIdentity
+    : null;
+
 // A replaced account must not see these labels or complete old interactions.
 mixin _BookmarkSession<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   final _cancel = CancelToken();
-  late final _owner = ref.read(authStorageProvider).current?.sessionIdentity;
+  Object? get _owner;
 
   bool get _active =>
       mounted &&
       !_cancel.isCancelled &&
-      identical(_owner, ref.read(authStorageProvider).current?.sessionIdentity);
+      _owner != null &&
+      identical(_owner, assistantBookmarkOwner(ref));
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(authStatusProvider, (_, next) {
+      if (next.asData?.value != AuthenticationStatus.authenticated ||
+          !identical(_owner, assistantBookmarkOwner(ref))) {
+        _cancel.cancel();
+      }
+    });
+  }
 
   bool _watchSession() {
-    if (_owner == null) return _active;
-    final authenticated =
-        ref.watch(authStatusProvider).asData?.value ==
-        AuthenticationStatus.authenticated;
-    return authenticated && _active;
+    ref.watch(authStatusProvider);
+    return _active;
   }
 
   @override
@@ -40,8 +55,13 @@ mixin _BookmarkSession<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
 /// Global, owner-only saved pointers, not another copy of the dialogue.
 class AssistantBookmarksScreen extends ConsumerStatefulWidget {
-  const AssistantBookmarksScreen({required this.onOpen, super.key});
+  const AssistantBookmarksScreen({
+    this.openingOwner,
+    required this.onOpen,
+    super.key,
+  });
 
+  final Object? openingOwner;
   final Future<void> Function(AssistantBookmarkOutput) onOpen;
 
   @override
@@ -51,6 +71,8 @@ class AssistantBookmarksScreen extends ConsumerStatefulWidget {
 
 class _AssistantBookmarksState extends ConsumerState<AssistantBookmarksScreen>
     with _BookmarkSession<AssistantBookmarksScreen> {
+  @override
+  late final Object? _owner;
   final _keys = MutationKeys();
   final _bookmarks = <AssistantBookmarkOutput>[];
   String? _next;
@@ -61,6 +83,7 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarksScreen>
 
   @override
   void initState() {
+    _owner = widget.openingOwner ?? assistantBookmarkOwner(ref);
     super.initState();
     unawaited(_load());
   }
@@ -114,6 +137,7 @@ class _AssistantBookmarksState extends ConsumerState<AssistantBookmarksScreen>
       context,
       item.turnId,
       item.part,
+      owner: _owner!,
       existing: item,
     );
     if (!_active || updated == null) return;
@@ -207,7 +231,7 @@ String _partTitle(AppLocalizations l10n, AssistantBookmarkPart part) =>
       _ => l10n.assistantBookmarkAnswer,
     };
 
-class AssistantBookmarkButton extends StatelessWidget {
+class AssistantBookmarkButton extends ConsumerWidget {
   const AssistantBookmarkButton({
     required this.turnId,
     required this.part,
@@ -219,16 +243,22 @@ class AssistantBookmarkButton extends StatelessWidget {
   final AssistantBookmarkPart part;
   final bool enabled;
 
-  Future<void> _save(BuildContext context) async {
-    final result = await _editBookmark(context, turnId, part);
-    if (!context.mounted || result == null) return;
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    final owner = assistantBookmarkOwner(ref);
+    if (owner == null) return;
+    final result = await _editBookmark(context, turnId, part, owner: owner);
+    if (!context.mounted ||
+        result == null ||
+        !identical(owner, assistantBookmarkOwner(ref))) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.assistantBookmarkSaved)),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return IconButton(
       tooltip: switch (part) {
@@ -236,7 +266,7 @@ class AssistantBookmarkButton extends StatelessWidget {
         _ => l10n.assistantBookmarkSaveAnswer,
       },
       icon: const Icon(Icons.bookmark_add_outlined),
-      onPressed: enabled ? () => _save(context) : null,
+      onPressed: enabled ? () => _save(context, ref) : null,
     );
   }
 }
@@ -245,22 +275,29 @@ Future<AssistantBookmarkOutput?> _editBookmark(
   BuildContext context,
   String turnId,
   AssistantBookmarkPart part, {
+  required Object owner,
   AssistantBookmarkOutput? existing,
 }) => showCampusDialog<AssistantBookmarkOutput>(
   context: context,
-  builder: (context) =>
-      _BookmarkLabel(turnId: turnId, part: part, existing: existing),
+  builder: (context) => _BookmarkLabel(
+    turnId: turnId,
+    part: part,
+    owner: owner,
+    existing: existing,
+  ),
 );
 
 class _BookmarkLabel extends ConsumerStatefulWidget {
   const _BookmarkLabel({
     required this.turnId,
     required this.part,
+    required this.owner,
     required this.existing,
   });
 
   final String turnId;
   final AssistantBookmarkPart part;
+  final Object owner;
   final AssistantBookmarkOutput? existing;
 
   @override
@@ -269,6 +306,8 @@ class _BookmarkLabel extends ConsumerStatefulWidget {
 
 class _BookmarkLabelState extends ConsumerState<_BookmarkLabel>
     with _BookmarkSession<_BookmarkLabel> {
+  @override
+  Object get _owner => widget.owner;
   final _keys = MutationKeys();
   late final _label = TextEditingController(text: widget.existing?.label);
   bool _busy = false;
