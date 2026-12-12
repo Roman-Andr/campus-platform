@@ -5497,6 +5497,31 @@
   "@assistantSpeechFormula": {},
   "assistantSpeechCode": "Код показан на экране.",
   "@assistantSpeechCode": {},
+  "assistantSpeechFraction": "{numerator} делить на {denominator}",
+  "@assistantSpeechFraction": {
+    "placeholders": {
+      "numerator": {"type": "String"},
+      "denominator": {"type": "String"}
+    }
+  },
+  "assistantSpeechSquareRoot": "квадратный корень из {radicand}",
+  "@assistantSpeechSquareRoot": {
+    "placeholders": {
+      "radicand": {"type": "String"}
+    }
+  },
+  "assistantSpeechPlus": "плюс",
+  "@assistantSpeechPlus": {},
+  "assistantSpeechMinus": "минус",
+  "@assistantSpeechMinus": {},
+  "assistantSpeechEquals": "равно",
+  "@assistantSpeechEquals": {},
+  "assistantSpeechDivide": "делить на",
+  "@assistantSpeechDivide": {},
+  "assistantSpeechMultiply": "умножить на",
+  "@assistantSpeechMultiply": {},
+  "assistantSpeechPower": "в степени",
+  "@assistantSpeechPower": {},
   "assistantEarlier": "Ранние сообщения",
   "@assistantEarlier": {},
   "assistantClear": "Очистить историю",

@@ -5875,6 +5875,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantSpeechCode => 'Code shown on screen.';
 
   @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator over $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'square root of $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'plus';
+
+  @override
+  String get assistantSpeechMinus => 'minus';
+
+  @override
+  String get assistantSpeechEquals => 'equals';
+
+  @override
+  String get assistantSpeechDivide => 'divided by';
+
+  @override
+  String get assistantSpeechMultiply => 'times';
+
+  @override
+  String get assistantSpeechPower => 'to the power of';
+
+  @override
   String get assistantEarlier => 'Earlier messages';
 
   @override

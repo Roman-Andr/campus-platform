@@ -79,35 +79,21 @@ String _read(md.Node node, AppLocalizations l10n) {
 }
 
 String _readFormula(String latex, AppLocalizations l10n) {
-  final ru = l10n.localeName.startsWith('ru');
   if (_fraction.firstMatch(latex) case final match?) {
-    return ru
-        ? '${match[1]} делить на ${match[2]}'
-        : '${match[1]} over ${match[2]}';
+    return l10n.assistantSpeechFraction(match[1]!, match[2]!);
   }
   if (_root.firstMatch(latex) case final match?) {
-    return ru
-        ? 'квадратный корень из ${match[1]}'
-        : 'square root of ${match[1]}';
+    return l10n.assistantSpeechSquareRoot(match[1]!);
   }
   if (!_simpleFormula.hasMatch(latex)) return l10n.assistantSpeechFormula;
-  final operators = ru
-      ? {
-          '+': 'плюс',
-          '-': 'минус',
-          '=': 'равно',
-          '/': 'делить на',
-          '*': 'умножить на',
-          '^': 'в степени',
-        }
-      : {
-          '+': 'plus',
-          '-': 'minus',
-          '=': 'equals',
-          '/': 'divided by',
-          '*': 'times',
-          '^': 'to the power of',
-        };
+  final operators = {
+    '+': l10n.assistantSpeechPlus,
+    '-': l10n.assistantSpeechMinus,
+    '=': l10n.assistantSpeechEquals,
+    '/': l10n.assistantSpeechDivide,
+    '*': l10n.assistantSpeechMultiply,
+    '^': l10n.assistantSpeechPower,
+  };
   return latex.replaceAllMapped(
     _operator,
     (match) => ' ${operators[match[0]]} ',

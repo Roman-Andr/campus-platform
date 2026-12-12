@@ -10226,6 +10226,54 @@ abstract class AppLocalizations {
   /// **'Код показан на экране.'**
   String get assistantSpeechCode;
 
+  /// No description provided for @assistantSpeechFraction.
+  ///
+  /// In ru, this message translates to:
+  /// **'{numerator} делить на {denominator}'**
+  String assistantSpeechFraction(String numerator, String denominator);
+
+  /// No description provided for @assistantSpeechSquareRoot.
+  ///
+  /// In ru, this message translates to:
+  /// **'квадратный корень из {radicand}'**
+  String assistantSpeechSquareRoot(String radicand);
+
+  /// No description provided for @assistantSpeechPlus.
+  ///
+  /// In ru, this message translates to:
+  /// **'плюс'**
+  String get assistantSpeechPlus;
+
+  /// No description provided for @assistantSpeechMinus.
+  ///
+  /// In ru, this message translates to:
+  /// **'минус'**
+  String get assistantSpeechMinus;
+
+  /// No description provided for @assistantSpeechEquals.
+  ///
+  /// In ru, this message translates to:
+  /// **'равно'**
+  String get assistantSpeechEquals;
+
+  /// No description provided for @assistantSpeechDivide.
+  ///
+  /// In ru, this message translates to:
+  /// **'делить на'**
+  String get assistantSpeechDivide;
+
+  /// No description provided for @assistantSpeechMultiply.
+  ///
+  /// In ru, this message translates to:
+  /// **'умножить на'**
+  String get assistantSpeechMultiply;
+
+  /// No description provided for @assistantSpeechPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'в степени'**
+  String get assistantSpeechPower;
+
   /// No description provided for @assistantEarlier.
   ///
   /// In ru, this message translates to:

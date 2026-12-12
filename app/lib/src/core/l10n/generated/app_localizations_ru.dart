@@ -5873,6 +5873,34 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantSpeechCode => 'Код показан на экране.';
 
   @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator делить на $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'квадратный корень из $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'плюс';
+
+  @override
+  String get assistantSpeechMinus => 'минус';
+
+  @override
+  String get assistantSpeechEquals => 'равно';
+
+  @override
+  String get assistantSpeechDivide => 'делить на';
+
+  @override
+  String get assistantSpeechMultiply => 'умножить на';
+
+  @override
+  String get assistantSpeechPower => 'в степени';
+
+  @override
   String get assistantEarlier => 'Ранние сообщения';
 
   @override

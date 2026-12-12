@@ -3559,6 +3559,31 @@
   "@assistantSpeechFormula": {},
   "assistantSpeechCode": "Code shown on screen.",
   "@assistantSpeechCode": {},
+  "assistantSpeechFraction": "{numerator} over {denominator}",
+  "@assistantSpeechFraction": {
+    "placeholders": {
+      "numerator": {"type": "String"},
+      "denominator": {"type": "String"}
+    }
+  },
+  "assistantSpeechSquareRoot": "square root of {radicand}",
+  "@assistantSpeechSquareRoot": {
+    "placeholders": {
+      "radicand": {"type": "String"}
+    }
+  },
+  "assistantSpeechPlus": "plus",
+  "@assistantSpeechPlus": {},
+  "assistantSpeechMinus": "minus",
+  "@assistantSpeechMinus": {},
+  "assistantSpeechEquals": "equals",
+  "@assistantSpeechEquals": {},
+  "assistantSpeechDivide": "divided by",
+  "@assistantSpeechDivide": {},
+  "assistantSpeechMultiply": "times",
+  "@assistantSpeechMultiply": {},
+  "assistantSpeechPower": "to the power of",
+  "@assistantSpeechPower": {},
   "assistantEarlier": "Earlier messages",
   "@assistantEarlier": {},
   "assistantClear": "Clear history",
