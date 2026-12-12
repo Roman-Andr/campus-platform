@@ -260,6 +260,9 @@ msgstr ""
 "Попросите составить новое предложение или откройте объявление, чтобы "
 "увидеть доступные варианты."
 
+msgid "Ask the assistant for a new preview using the current listing."
+msgstr "Попросите ассистента подготовить новый предпросмотр по текущему объявлению."
+
 msgid "Ask the organiser before leaving the purchase."
 msgstr "Попросите организатора перед выходом из закупки."
 
@@ -549,6 +552,9 @@ msgstr "Домен электронной почты не соответству
 msgid "Edit my listing photos"
 msgstr "Изменить фото моего объявления"
 
+msgid "Edit my listing"
+msgstr "Изменить моё объявление"
+
 msgid "Employees have no course."
 msgstr "У сотрудников нет курса."
 
@@ -604,6 +610,12 @@ msgstr "Не удалось подтвердить ответ по актуал�
 
 msgid "Official reference excerpt {number}"
 msgstr "Выдержка из официального справочника {number}"
+
+msgid "Only the title and description shown here can change."
+msgstr "Изменятся только показанные здесь название и описание."
+
+msgid "Open the listing in Campus to check which edits are available."
+msgstr "Откройте объявление в Кампусе, чтобы проверить доступные изменения."
 
 msgid "Open your profile privacy settings to manage visibility."
 msgstr "Откройте настройки приватности в профиле."
@@ -681,6 +693,9 @@ msgstr "Загрузка отсутствует, устарела или был�
 
 msgid "There are no editable photos in this listing."
 msgstr "В этом объявлении нет фото, которые можно изменить."
+
+msgid "This listing cannot be edited here."
+msgstr "Это объявление нельзя изменить здесь."
 
 msgid "Upload a readable PDF, DOCX or UTF-8 text document."
 msgstr "Загрузите читаемый PDF, DOCX или текстовый документ в UTF-8."

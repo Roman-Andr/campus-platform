@@ -10748,6 +10748,24 @@ abstract class AppLocalizations {
   /// **'Удалить черновик'**
   String get assistantConversationDiscard;
 
+  /// No description provided for @assistantTemporaryTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Временный чат'**
+  String get assistantTemporaryTitle;
+
+  /// No description provided for @assistantTemporaryEnd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить временный чат'**
+  String get assistantTemporaryEnd;
+
+  /// No description provided for @assistantTemporaryNotice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только текст, без поиска и действий в Кампусе и без вложений. Диалог не добавляется в историю и очищается при выходе с экрана или сворачивании приложения. Провайдер ИИ обрабатывает текст и может хранить его по своим правилам. Кампус хранит данные об использовании и краткосрочные данные о повторах запросов.'**
+  String get assistantTemporaryNotice;
+
   /// No description provided for @assistantReadCall.
   ///
   /// In ru, this message translates to:
@@ -10759,6 +10777,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Открыть объявление'**
   String get assistantListing;
+
+  /// Heading for the original text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Было'**
+  String get assistantListingEditBefore;
+
+  /// Heading for the proposed replacement text in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Станет'**
+  String get assistantListingEditAfter;
+
+  /// Title field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get assistantListingEditTitle;
+
+  /// Description field in a listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание'**
+  String get assistantListingEditDescription;
+
+  /// Button to apply the exact listing edit preview
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить изменения'**
+  String get assistantListingEditApply;
 
   /// No description provided for @assistantActionConfirm.
   ///

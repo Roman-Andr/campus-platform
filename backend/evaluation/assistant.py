@@ -54,6 +54,7 @@ from campus.modules.ai.assistant import INSTRUCTIONS
 from campus.modules.ai.gallery import EDIT_GALLERY
 from campus.modules.ai.gateway import _model_history, _model_settings
 from campus.modules.ai.guardrails import guard_reply, provider_history
+from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.ai.model_data import data_block
 from campus.modules.ai.publishing import PUBLICATION_PATHS, PUBLISH_HELP
 from campus.modules.ai.read_tools import (
@@ -337,13 +338,24 @@ class FixtureTools:
                 else None
             )
         listing = self.listings.get(args["listing_id"])
+        if listing is None:
+            return None
+        own = args["listing_id"] in self.suite.own_listings
         if name == EDIT_GALLERY:
+            return args if own else None
+        if name == EDIT_LISTING:
+            changed = {
+                key: args[key]
+                for key in ("title", "description")
+                if key in args and isinstance(args[key], str) and args[key].strip()
+            }
             return (
                 args
-                if listing is not None and args["listing_id"] in self.suite.own_listings
+                if own
+                and any(value != listing.get(key) for key, value in changed.items())
                 else None
             )
-        if listing is None or args["listing_id"] in self.suite.own_listings:
+        if own:
             return None
         kind = listing["kind"]
         match name:

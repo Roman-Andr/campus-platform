@@ -219,6 +219,9 @@ msgstr ""
 msgid "Ask for a new proposal or open the listing to see current options."
 msgstr ""
 
+msgid "Ask the assistant for a new preview using the current listing."
+msgstr ""
+
 msgid "Ask the organiser before leaving the purchase."
 msgstr ""
 
@@ -491,6 +494,9 @@ msgstr ""
 msgid "Edit my listing photos"
 msgstr ""
 
+msgid "Edit my listing"
+msgstr ""
+
 msgid "Employees have no course."
 msgstr ""
 
@@ -545,6 +551,12 @@ msgid "I couldn't verify an answer in the current official Campus reference."
 msgstr ""
 
 msgid "Official reference excerpt {number}"
+msgstr ""
+
+msgid "Only the title and description shown here can change."
+msgstr ""
+
+msgid "Open the listing in Campus to check which edits are available."
 msgstr ""
 
 msgid "Open your profile privacy settings to manage visibility."
@@ -620,6 +632,9 @@ msgid "The upload is missing, expired or has changed."
 msgstr ""
 
 msgid "There are no editable photos in this listing."
+msgstr ""
+
+msgid "This listing cannot be edited here."
 msgstr ""
 
 msgid "Upload a readable PDF, DOCX or UTF-8 text document."

@@ -13,6 +13,7 @@ from campus.core import clock
 from campus.core.web import ProblemError
 from campus.modules.ai.actions import action_catalog
 from campus.modules.ai.gallery import EDIT_GALLERY
+from campus.modules.ai.listing_edit import EDIT_LISTING
 from campus.modules.files import File
 from campus.modules.files import api as files_api
 from campus.modules.files.service import replace_listing_photos
@@ -253,3 +254,29 @@ async def test_gallery_writes_use_the_original_named_conversation(
     assert await _state(owner, listing["id"]) == original
     assert (await post(owner, CONFIRM, first)).status_code == 200
     assert await _state(owner, listing["id"]) == (original[0] + 1, target)
+
+
+async def test_gallery_and_text_cards_use_disjoint_confirmations_and_one_version(
+    owner: Account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    listing, before, _ = await _publish_gallery(owner)
+    title = "Renamed unchanged gallery listing"
+    script(monkeypatch, (EDIT_GALLERY, {"listing_id": listing["id"]}))
+    [gallery] = (await dialogue(owner, "Change the cover photo"))["actions"]
+    script(monkeypatch, (EDIT_LISTING, {"listing_id": listing["id"], "title": title}))
+    [text] = (await dialogue(owner, "Change the listing title"))["actions"]
+
+    assert (await resolve(owner, gallery, "confirm-listing-edit")).status_code == 404
+    assert (await resolve(owner, text, CONFIRM)).status_code == 404
+    assert (await _selection(owner, text, before[::-1])).status_code == 404
+    initial = await _state(owner, listing["id"])
+    approved = await _selection(owner, gallery, before[::-1])
+    assert approved.status_code == 200, approved.text
+    assert await _state(owner, listing["id"]) == initial
+    edited = await resolve(owner, text, "confirm-listing-edit")
+    assert edited.status_code == 200, edited.text
+    assert (await request(owner, "GET", f"/{listing['id']}")).json()["title"] == title
+    stale = await resolve(owner, gallery, CONFIRM)
+    assert stale.status_code == 409, stale.text
+    assert stale.json()["code"] == "assistant-gallery-changed"
+    assert await _state(owner, listing["id"]) == (initial[0] + 1, before)

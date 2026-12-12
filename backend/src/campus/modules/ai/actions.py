@@ -41,6 +41,13 @@ from campus.modules.ai.gallery import (
     GalleryProposal,
     current_gallery,
 )
+from campus.modules.ai.listing_edit import (
+    EDIT_LISTING,
+    EDIT_STALE,
+    AssistantListingEditPreview,
+    ListingEditProposal,
+    editable_listing,
+)
 from campus.modules.ai.models import ActionState, AssistantAction, AssistantTurn
 from campus.modules.ai.privacy import Pseudonyms
 from campus.modules.ai.publishing import (
@@ -73,6 +80,7 @@ ACTION_LABELS = {
     CANCEL_RESOURCE: N_("Cancel this resource booking"),
     EDIT_GALLERY: N_("Edit my listing photos"),
     DRAFT: N_("Send this message"),
+    EDIT_LISTING: N_("Edit my listing"),
 }
 CONSEQUENCES = {
     **dict.fromkeys(PUBLICATION_LABELS, PUBLICATION_CONSEQUENCE),
@@ -94,6 +102,7 @@ CONSEQUENCES = {
     CANCEL_RESOURCE: N_("All slots in this booking will be released."),
     EDIT_GALLERY: N_("Choose photos yourself, then confirm the displayed gallery."),
     DRAFT: N_("The recipient will receive the message below when you press Send."),
+    EDIT_LISTING: N_("Only the title and description shown here can change."),
 }
 CHANGED = ProblemType(
     "assistant-action-changed",
@@ -171,6 +180,9 @@ class AssistantActionParameters(BaseModel):
     gallery: AssistantGalleryPreview | SkipJsonSchema[None] = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    listing_edit: AssistantListingEditPreview | SkipJsonSchema[None] = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class AssistantActionCard(BaseModel):
@@ -246,7 +258,10 @@ async def actions_by_turn(
             stale = as_domain_error(
                 request,
                 ProblemError(
-                    GALLERY_CHANGED if row.operation == EDIT_GALLERY else CHANGED
+                    {
+                        EDIT_GALLERY: GALLERY_CHANGED,
+                        EDIT_LISTING: EDIT_STALE,
+                    }.get(row.operation, CHANGED)
                 ),
             ).problem
             card = card.model_copy(
@@ -348,16 +363,18 @@ def _api_operations(document: dict[str, Any]) -> dict[str, Operation]:
         "send_message",
         "get_listing",
         "set_listing_photos",
+        "edit_listing",
         "get_booking_resource",
         "get_public_profile",
-    } - {DRAFT, EDIT_GALLERY}
+    } - {DRAFT, EDIT_GALLERY, EDIT_LISTING}
     operations = {
         data["operationId"]: _operation(method, path, data, document)
         for path, entry in document["paths"].items()
         for method, data in entry.items()
-        if method in {"get", "post", "put"}
+        if method in {"get", "post", "put", "patch"}
         and data.get("operationId") in needed
         and (method != "put" or data["operationId"] == "set_listing_photos")
+        and (method != "patch" or data["operationId"] == "edit_listing")
     }
     if operations.keys() != needed:
         raise RuntimeError("Assistant domain operations are missing from OpenAPI")
@@ -426,7 +443,7 @@ def _publication_operation(name: str, op: Operation) -> Operation:
 def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
     operations = _api_operations(document)
     catalog: dict[str, Operation] = {}
-    for name in ACTION_LABELS.keys() - {DRAFT, EDIT_GALLERY}:
+    for name in ACTION_LABELS.keys() - {DRAFT, EDIT_GALLERY, EDIT_LISTING}:
         op = operations[name]
         if name == CANCEL_RESOURCE:
             valid_path = op.path == "/api/v1/me/resource-bookings/{booking_id}/cancel"
@@ -537,6 +554,14 @@ def action_catalog(document: dict[str, Any]) -> dict[str, Operation]:
         "Pass only the exact listing ID. The user selects thumbnails and reviews "
         "the new order. Do not resolve visual descriptions or choose photos.",
         GalleryProposal.model_json_schema(),
+    )
+    catalog[EDIT_LISTING] = Operation(
+        "",
+        "",
+        "Propose changing the title and/or description of the user's own listing. "
+        "Use its ID and the complete replacement text for each requested field. "
+        "Omit unchanged fields. This only creates a before/after preview.",
+        ListingEditProposal.model_json_schema(),
     )
     catalog[CLARIFY] = Operation(
         "",
@@ -694,6 +719,18 @@ class MemberDomain:
                 "set_listing_photos",
                 path,
                 {"file_ids": [str(photo) for photo in preview.after]},
+            )
+            return
+        if action.operation == EDIT_LISTING:
+            edit_preview = AssistantListingEditPreview.model_validate(
+                action.parameters["listing_edit"]
+            )
+            await self.call(
+                session,
+                action.id,
+                "edit_listing",
+                path,
+                {**edit_preview.after.model_dump(), "version": action.target_version},
             )
             return
         body = dict(action.parameters)
@@ -939,9 +976,10 @@ class Proposals:
             target_id = UUID(arguments["listing_id"])
             listing = await self.domain.lock_listing(session, key, target_id)
             label, version = listing["title"], listing["version"]
-            parameters, expires_at = await self._prepare_listing_parameters(
-                session, name, arguments, listing=listing, expires_at=expires_at
+            parameters = await self._prepare_listing_parameters(
+                session, name, arguments, aliases, listing=listing
             )
+            expires_at = _listing_action_expiry(name, parameters, expires_at)
         return AssistantAction(
             id=key,
             operation=name,
@@ -958,10 +996,10 @@ class Proposals:
         session: AsyncSession,
         name: str,
         arguments: dict[str, Any],
+        aliases: Pseudonyms,
         *,
         listing: dict[str, Any],
-        expires_at: datetime,
-    ) -> tuple[dict[str, Any], datetime]:
+    ) -> dict[str, Any]:
         if name == EDIT_GALLERY:
             photos = await current_gallery(session, listing, self.principal.user_id)
             if not photos:
@@ -971,13 +1009,15 @@ class Proposals:
                     mode="json"
                 )
             }
+        elif name == EDIT_LISTING:
+            parameters = _listing_edit_parameters(
+                arguments, listing, self.principal.user_id, aliases
+            )
         else:
             parameters = _listing_parameters(self.request, name, arguments, listing)
         if listing["is_food"] and (deadline := listing["expires_at"]) is not None:
             parameters["food_expires_at"] = deadline
-            if name == "reserve_giveaway":
-                expires_at = min(expires_at, datetime.fromisoformat(deadline))
-        return parameters, expires_at
+        return parameters
 
     async def _clarify(self, arguments: dict[str, Any], aliases: Pseudonyms) -> str:
         self.clarifications += 1
@@ -1044,6 +1084,42 @@ def _resource_parameters(arguments: dict[str, Any], zone: str) -> dict[str, Any]
         "timezone": zone,
         "slot_count": count,
     }
+
+
+def _listing_edit_parameters(
+    arguments: dict[str, Any],
+    listing: dict[str, Any],
+    user_id: UUID,
+    aliases: Pseudonyms,
+) -> dict[str, Any]:
+    edit = ListingEditProposal.model_validate(arguments)
+    before = editable_listing(listing, user_id)
+    changes: dict[str, str] = {}
+    for name in ("title", "description"):
+        if name in edit.model_fields_set:
+            value = getattr(edit, name)
+            if value is None:
+                raise ValueError("Explicit null is not replacement text")
+            value = aliases.restore(value)
+            if "\x00" in value:
+                raise ValueError("NUL in listing text")
+            changes[name] = value
+    after = before.model_copy(update=changes)
+    if before == after:
+        raise ValueError("Nothing to edit")
+    return {
+        "listing_edit": AssistantListingEditPreview(
+            before=before, after=after
+        ).model_dump()
+    }
+
+
+def _listing_action_expiry(
+    name: str, parameters: dict[str, Any], expires_at: datetime
+) -> datetime:
+    if name == "reserve_giveaway" and (deadline := parameters.get("food_expires_at")):
+        return min(expires_at, datetime.fromisoformat(deadline))
+    return expires_at
 
 
 def _listing_parameters(
@@ -1146,10 +1222,19 @@ async def confirm_action(
                     await check_gallery_snapshot(
                         session, row, principal.user_id, target
                     )
+                elif row.operation == EDIT_LISTING:
+                    current = editable_listing(target, principal.user_id)
+                    before = AssistantListingEditPreview.model_validate(
+                        row.parameters["listing_edit"]
+                    ).before
+                    if target["version"] != row.target_version or current != before:
+                        raise ProblemError(EDIT_STALE)
                 elif target["version"] != row.target_version:
                     raise as_domain_error(request, ProblemError(CHANGED))
             elif row.operation == EDIT_GALLERY:
                 raise ProblemError(GALLERY_CHANGED)
+            elif row.operation == EDIT_LISTING:
+                raise ProblemError(EDIT_STALE)
             row.transition(ActionState.CONFIRMED)
             row.confirmed_at = clock.now()
             await domain.execute(session, row)

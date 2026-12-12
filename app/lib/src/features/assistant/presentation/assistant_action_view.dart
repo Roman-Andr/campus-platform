@@ -71,7 +71,7 @@ class _AssistantActionViewState extends State<AssistantActionView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final card = widget.card;
-    final draft = card.operation == 'draft_message';
+    final listingEdit = card.operation == 'edit_own_listing_text';
     final state = _elapsed && card.state == ActionState.proposed
         ? ActionState.expired
         : card.state;
@@ -133,6 +133,8 @@ class _AssistantActionViewState extends State<AssistantActionView> {
               SelectableText(l10n.assistantActionInteraction(interaction)),
             if (data.text case final draftText? when listingPreview == null)
               SelectableText(draftText),
+            if (data.listingEdit case final preview?)
+              _ListingEditDiff(preview: preview),
             Text(card.consequence),
             if (state == ActionState.proposed && data.gallery != null)
               AssistantGalleryView(
@@ -159,14 +161,17 @@ class _AssistantActionViewState extends State<AssistantActionView> {
                 children: [
                   if (!galleryAction)
                     FilledButton(
-                      onPressed: widget.onConfirm,
-                      child: Text(
-                        draft
-                            ? l10n.assistantActionSendDraft
-                            : listingPreview != null
-                            ? l10n.assistantPublishListing
-                            : l10n.assistantActionConfirm,
-                      ),
+                      onPressed: listingEdit && data.listingEdit == null
+                          ? null
+                          : widget.onConfirm,
+                      child: Text(switch (card.operation) {
+                        'draft_message' => l10n.assistantActionSendDraft,
+                        'edit_own_listing_text' =>
+                          l10n.assistantListingEditApply,
+                        _ when listingPreview != null =>
+                          l10n.assistantPublishListing,
+                        _ => l10n.assistantActionConfirm,
+                      }),
                     ),
                   if (!galleryAction)
                     TextButton(
@@ -182,6 +187,43 @@ class _AssistantActionViewState extends State<AssistantActionView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ListingEditDiff extends StatelessWidget {
+  const _ListingEditDiff({required this.preview});
+
+  final AssistantListingEditPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context).textTheme;
+    final before = preview.before;
+    final after = preview.after;
+
+    List<Widget> field(String label, String oldText, String newText) => [
+      Text(label, style: theme.titleSmall),
+      Text(l10n.assistantListingEditBefore, style: theme.labelMedium),
+      SelectableText(oldText),
+      Text(l10n.assistantListingEditAfter, style: theme.labelMedium),
+      SelectableText(newText),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CampusSpace.xs,
+      children: [
+        if (before.title != after.title)
+          ...field(l10n.assistantListingEditTitle, before.title, after.title),
+        if (before.description != after.description)
+          ...field(
+            l10n.assistantListingEditDescription,
+            before.description,
+            after.description,
+          ),
+      ],
     );
   }
 }
