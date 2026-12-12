@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -27,6 +28,7 @@ from pydantic_ai.models.function import (
 )
 from pydantic_ai.models.test import TestModel
 from sqlalchemy import func, select, update
+from starlette.requests import ClientDisconnect
 from starlette.types import Message
 from structlog.testing import capture_logs
 
@@ -34,7 +36,14 @@ from campus.core import clock
 from campus.modules.ai import gateway as provider
 from campus.modules.ai.actions import ACTION_LABELS, CLARIFY, DRAFT, action_catalog
 from campus.modules.ai.assistant import purge_assistant_history
-from campus.modules.ai.models import ActionState, AiPolicyRow, AssistantAction
+from campus.modules.ai.models import (
+    ActionState,
+    AiPolicyRow,
+    AssistantAction,
+    AssistantTurn,
+    DailyUsage,
+    MonthlyUsage,
+)
 from campus.modules.ai.read_tools import READ_LABELS, read_catalog
 from campus.modules.chat import ChatMessage
 from campus.modules.identity import Role, RoleAssignment
@@ -167,6 +176,107 @@ async def test_streams_while_provider_is_waiting_and_clear_wins(
     assert frames[1] == {"event": "delta", "text": "Иван!"}
     assert frames[-1]["problem"]["code"] == "assistant-cleared"
     assert (await auth.client.get(URL, headers=headers)).json()["items"] == []
+
+
+@pytest.mark.parametrize("spec", ["2.3", "2.4"])
+@pytest.mark.parametrize("phase", ["headers", "delta", "terminal"])
+async def test_disconnected_stream_releases_claim_and_preserves_completed_history(
+    auth: Auth, monkeypatch: pytest.MonkeyPatch, spec: str, phase: str
+) -> None:
+    configure(auth)
+    _, headers = await ready(auth)
+    calls = 0
+
+    async def stream(_: list[ModelMessage], __: AgentInfo) -> AsyncIterator[str]:
+        nonlocal calls
+        calls += 1
+        yield "Partial answer"
+        yield " and the rest."
+
+    monkeypatch.setattr(
+        provider, "infer_model", lambda _: FunctionModel(stream_function=stream)
+    )
+    completed = await send(auth, "Earlier question", headers_for(headers))
+    key = headers_for(headers)
+    wire_headers = {**CLIENT_HEADERS, **key, "Content-Type": "application/json"}
+    disconnect_at = (
+        "http.response.start" if phase == "headers" else "http.response.body"
+    )
+    disconnected = asyncio.Event()
+    receiving = False
+    deltas = 0
+
+    async def receive() -> Message:
+        nonlocal receiving
+        if receiving:
+            await disconnected.wait()
+            return {"type": "http.disconnect"}
+        receiving = True
+        return {
+            "type": "http.request",
+            "body": json.dumps({"text": "Stopped question"}).encode(),
+        }
+
+    async def send_wire(message: Message) -> None:
+        nonlocal deltas
+        if message["type"] != disconnect_at:
+            return
+        if phase == "delta":
+            assert b"event: delta" in message["body"]
+            deltas += 1
+            if deltas == 1:
+                return
+        if phase == "terminal" and b"event: done" not in message["body"]:
+            return
+        if spec == "2.4":
+            raise BrokenPipeError(disconnect_at)
+        disconnected.set()
+        await asyncio.Future[None]()  # The streaming task is cancelled.
+
+    with pytest.raises(ClientDisconnect) if spec == "2.4" else nullcontext():
+        async with asyncio.timeout(5):
+            await auth.app(
+                {
+                    "type": "http",
+                    "asgi": {"version": "3.0", "spec_version": spec},
+                    "scheme": "http",
+                    "path": URL,
+                    "raw_path": URL.encode(),
+                    "query_string": b"",
+                    "headers": [
+                        (name.lower().encode(), value.encode())
+                        for name, value in wire_headers.items()
+                    ],
+                    "method": "POST",
+                    "server": ("test", 80),
+                    "client": ("127.0.0.1", 12345),
+                },
+                receive,
+                send_wire,
+            )
+
+    assert calls == (1 if phase == "headers" else 2)
+    async with auth.app.state.session_factory() as session:
+        assert (
+            await session.scalar(
+                select(func.count())
+                .select_from(AssistantTurn)
+                .where(AssistantTurn.answer.is_(None))
+            )
+            == 0
+        )
+        assert await session.scalar(select(func.sum(DailyUsage.reserved_tokens))) == 0
+        assert await session.scalar(select(func.sum(MonthlyUsage.chat_reserved))) == 0
+    history = (await auth.client.get(URL, headers=headers)).json()["items"]
+    assert history[-1]["id"] == completed[-1]["exchange"]["id"]
+    assert len(history) == (2 if phase == "terminal" else 1)
+
+    retried = await send(auth, "Stopped question", key)
+    assert retried[-1]["event"] == "done"
+    if phase == "terminal":
+        assert retried[-1]["exchange"]["id"] == history[0]["id"]
+    assert (await send(auth, "Stopped question", key))[-1] == retried[-1]
+    assert calls == (3 if phase == "delta" else 2)
 
 
 async def test_history_replay_isolation_context_and_clear(

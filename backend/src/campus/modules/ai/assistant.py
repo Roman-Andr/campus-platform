@@ -1,7 +1,7 @@
 """The private assistant dialogue and its Server-Sent Events transport."""
 
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing
 from datetime import timedelta
 from typing import Annotated, Literal
@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.responses import StreamingResponse
-from starlette.types import Send
+from starlette.types import Receive, Scope, Send
 
 from campus.core import clock
 from campus.core.anonymization import AccountAnonymized, on_account_anonymized
@@ -236,19 +236,41 @@ class AssistantEvent(BaseModel):
 class AssistantStream(StreamingResponse):
     media_type = "text/event-stream"
 
-    def __init__(self, events: AsyncGenerator[bytes]) -> None:
-        self.events = events
+    def __init__(
+        self,
+        events: AsyncGenerator[bytes],
+        *,
+        abandon: Callable[[], Awaitable[None]] | None = None,
+    ) -> None:
+        self._abandon = abandon
+        self._opened = False
+        self.events = self._open(events) if abandon is not None else events
         super().__init__(
-            events,
+            self.events,
             headers={
                 "Cache-Control": "private, no-store",
                 "X-Accel-Buffering": "no",
             },
         )
 
+    async def _open(self, events: AsyncGenerator[bytes]) -> AsyncGenerator[bytes]:
+        self._opened = True
+        async with aclosing(events):
+            async for frame in events:
+                yield frame
+
     async def stream_response(self, send: Send) -> None:
         async with aclosing(self.events):
             await super().stream_response(send)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # A disconnect can fail the header send before the generator enters
+            # its own cleanup. The committed pending claim still needs release.
+            if not self._opened and self._abandon is not None:
+                await self._abandon()
 
 
 class AssistantStreamRoute(ApiRoute):
@@ -585,7 +607,24 @@ async def send_assistant_message(
     )
     history = tuple((row.prompt, row.answer) for row in rows if row.answer is not None)
     await session.flush()
-    return AssistantStream(_answer(request, turn, settings, history, principal))
+    sessions: async_sessionmaker[AsyncSession] = request.app.state.session_factory
+    return AssistantStream(
+        _answer(request, turn, settings, history, principal),
+        abandon=lambda: _abandon_turn(sessions, turn.id),
+    )
+
+
+async def _abandon_turn(
+    sessions: async_sessionmaker[AsyncSession], turn_id: UUID
+) -> None:
+    with CancelScope(shield=True):
+        async with sessions.begin() as session:
+            await session.execute(
+                delete(AssistantTurn).where(
+                    AssistantTurn.id == turn_id,
+                    AssistantTurn.answer.is_(None),
+                )
+            )
 
 
 def _frame(event: AssistantEvent) -> bytes:
@@ -692,14 +731,7 @@ async def _answer(  # noqa: PLR0912 - stream events and terminal cleanup
         problem = ProblemError(INTERNAL_ERROR)
     finally:
         if not completed:
-            with CancelScope(shield=True):
-                async with sessions.begin() as session:
-                    await session.execute(
-                        delete(AssistantTurn).where(
-                            AssistantTurn.id == turn.id,
-                            AssistantTurn.answer.is_(None),
-                        )
-                    )
+            await _abandon_turn(sessions, turn.id)
     if problem is not None:
         yield _problem_frame(request, problem)
 

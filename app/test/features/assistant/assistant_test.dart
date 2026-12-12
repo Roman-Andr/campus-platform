@@ -354,6 +354,78 @@ void main() {
       expect(find.text('picture.png'), findsNothing);
     },
   );
+
+  testWidgets('stopping a photo prompt preserves bytes and replay key', (
+    tester,
+  ) async {
+    final api = _AssistantFixture();
+    final uploaded = Completer<void>();
+    final photos = _FakePhotos(rejectFirst: false, uploadBarrier: uploaded);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          assistantApiProvider.overrideWithValue(api),
+          assistantPhotosProvider.overrideWithValue(photos),
+          photoPickerProvider.overrideWithValue(_FakePicker()),
+        ],
+        child: MaterialApp(
+          theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const AssistantScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Attach photo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Photo question');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    expect(find.byTooltip('Stop response'), findsNothing);
+    expect(api.sentKeys, isEmpty);
+
+    uploaded.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byTooltip('Stop response'), findsOneWidget);
+    api.add(const AssistantDelta('Partial answer'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Stop response'));
+    await tester.pumpAndSettle();
+    expect(find.text('Partial answer'), findsOneWidget);
+    expect(find.text('picture.png'), findsOneWidget);
+    expect(api.sentCancels.single.isCancelled, isTrue);
+
+    await tester.tap(find.text('Edit and retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo question'), findsWidgets);
+    expect(api.sentKeys.length, 1);
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    await tester.pump();
+    expect(api.sentKeys, [api.sentKeys.first, api.sentKeys.first]);
+    expect(api.sentPhotoIds, [
+      ['photo-1'],
+      ['photo-1'],
+    ]);
+    expect(identical(photos.attempts.first, photos.attempts.last), isTrue);
+    api.finish(
+      AssistantExchange.fromJson({
+        ..._exchange,
+        'prompt': 'Photo question',
+        'answer': 'Completed photo answer',
+        'listing_ids': <String>[],
+        'read_calls': <String>[],
+        'photo_ids': ['photo-1'],
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Completed photo answer'), findsOneWidget);
+    expect(find.text('picture.png'), findsNothing);
+    expect(find.text('Edit and retry'), findsNothing);
+  });
 }
 
 class _FakePicker implements PhotoPicker {
@@ -376,12 +448,19 @@ class _FakePicker implements PhotoPicker {
 }
 
 class _FakePhotos implements AssistantPhotos {
+  _FakePhotos({this.rejectFirst = true, this.uploadBarrier});
+
+  final bool rejectFirst;
+  final Completer<void>? uploadBarrier;
   final attempts = <AssistantPhotoDraft>[];
 
   @override
   Future<String> upload(AssistantPhotoDraft draft, CancelToken cancel) async {
     attempts.add(draft);
-    if (attempts.length == 1) throw const AssistantPhotoRejected();
+    if (rejectFirst && attempts.length == 1) {
+      throw const AssistantPhotoRejected();
+    }
+    await uploadBarrier?.future;
     return 'photo-1';
   }
 
@@ -397,8 +476,10 @@ class _AssistantFixture implements AssistantApi {
 
   final AssistantExchange? initial;
   final decisions = <AssistantDecision>[];
-  final _updates = StreamController<AssistantUpdate>();
+  var _updates = StreamController<AssistantUpdate>();
   final prompts = <String>[];
+  final sentKeys = <String>[];
+  final sentCancels = <CancelToken>[];
   final sentPhotoIds = <List<String>>[];
   bool cleared = false;
 
@@ -442,7 +523,13 @@ class _AssistantFixture implements AssistantApi {
     List<String> photoIds = const [],
     String? conversationId,
   }) {
+    if (prompts.isNotEmpty) {
+      unawaited(_updates.close());
+      _updates = StreamController<AssistantUpdate>();
+    }
     prompts.add(text);
+    sentKeys.add(key);
+    sentCancels.add(cancel);
     sentPhotoIds.add(photoIds);
     return _updates.stream;
   }

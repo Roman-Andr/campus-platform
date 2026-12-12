@@ -10214,6 +10214,24 @@ abstract class AppLocalizations {
   /// **'Отправить сообщение'**
   String get assistantSend;
 
+  /// No description provided for @assistantStop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить ответ'**
+  String get assistantStop;
+
+  /// No description provided for @assistantResponseStopped.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответ остановлен. Этот фрагмент виден только здесь.'**
+  String get assistantResponseStopped;
+
+  /// No description provided for @assistantEditAndRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить и повторить'**
+  String get assistantEditAndRetry;
+
   /// No description provided for @assistantSpeechPlay.
   ///
   /// In ru, this message translates to:
