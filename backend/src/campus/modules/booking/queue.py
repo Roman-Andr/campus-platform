@@ -1,5 +1,6 @@
 """FIFO per individual slot, with transactional deadlines and notifications."""
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -22,6 +23,7 @@ from campus.modules.booking.models import (
     SlotQueueEntry,
 )
 from campus.modules.booking.service import (
+    has_occupied_slot,
     occupied_slots,
     require_bookable,
     resource_and_zone,
@@ -59,15 +61,28 @@ def transition(
     session.add(QueueEvent(entry_id=entry.id, status=status))
 
 
+def remove_entries(
+    session: AsyncSession, entries: Iterable[SlotQueueEntry]
+) -> set[UUID]:
+    recipients = set()
+    for entry in entries:
+        transition(session, entry, QueueStatus.REMOVED)
+        recipients.add(entry.user_id)
+    return recipients
+
+
 async def active_entries(
-    session: AsyncSession, resource_id: UUID, start: datetime, end: datetime
+    session: AsyncSession,
+    resource_id: UUID,
+    start: datetime,
+    end: datetime | None = None,
 ) -> list[SlotQueueEntry]:
     return list(
         await session.scalars(
             select(SlotQueueEntry)
             .where(
                 SlotQueueEntry.resource_id == resource_id,
-                SlotQueueEntry.starts_at.between(start, end),
+                SlotQueueEntry.starts_at.between(start, start if end is None else end),
                 SlotQueueEntry.status.in_(ACTIVE_QUEUE),
             )
             .order_by(SlotQueueEntry.created_at, SlotQueueEntry.id)
@@ -101,13 +116,12 @@ async def advance(  # noqa: PLR0911 - queue state exits
     start: datetime,
     timing: tuple[timedelta, timedelta],
 ) -> SlotQueueEntry | None:
-    entries = await active_entries(session, resource.id, start, start)
+    entries = await active_entries(session, resource.id, start)
     if not entries:
         return None
     now = clock.now()
     if not resource.active or start <= now:
-        for entry in entries:
-            transition(session, entry, QueueStatus.REMOVED)
+        remove_entries(session, entries)
         return None
     params = {"resource_id": str(resource.id), "time": start.isoformat()}
     offered = next(
@@ -123,19 +137,15 @@ async def advance(  # noqa: PLR0911 - queue state exits
         entries.remove(offered)
 
     end = start + timedelta(minutes=resource.slot_minutes)
-    if await session.scalar(
-        select(BookedSlot.id).where(*occupied_slots(resource.id, start, end)).limit(1)
-    ):
+    if await has_occupied_slot(session, resource.id, start, end):
         return None
     timeout, lead = timing
     expiry = min(start - lead, now + timeout)
     if expiry <= now:
-        for entry in entries:
-            transition(session, entry, QueueStatus.REMOVED)
-        if entries:
+        if recipients := remove_entries(session, entries):
             notify(
                 session,
-                {entry.user_id for entry in entries},
+                recipients,
                 "booking.changed",
                 params,
                 LISTING_WAITLIST_OPEN,
@@ -177,7 +187,7 @@ async def join(
 ) -> SlotQueueEntry:
     timing = offer_timing(settings)
     offered = await advance(session, resource, start, timing)
-    entries = await active_entries(session, resource.id, start, start)
+    entries = await active_entries(session, resource.id, start)
     if any(entry.user_id == user_id for entry in entries):
         raise ProblemError(DUPLICATE)
     end = start + timedelta(minutes=resource.slot_minutes)
@@ -209,20 +219,16 @@ async def join(
 
 
 async def archive_queue(session: AsyncSession, resource: Resource) -> None:
-    entries = list(
-        await session.scalars(
-            select(SlotQueueEntry).where(
-                SlotQueueEntry.resource_id == resource.id,
-                SlotQueueEntry.status.in_(ACTIVE_QUEUE),
-            )
+    entries = await session.scalars(
+        select(SlotQueueEntry).where(
+            SlotQueueEntry.resource_id == resource.id,
+            SlotQueueEntry.status.in_(ACTIVE_QUEUE),
         )
     )
-    for entry in entries:
-        transition(session, entry, QueueStatus.REMOVED)
-    if entries:
+    if recipients := remove_entries(session, entries):
         notify(
             session,
-            {entry.user_id for entry in entries},
+            recipients,
             "booking.changed",
             {
                 "resource_id": str(resource.id),

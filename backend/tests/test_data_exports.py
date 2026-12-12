@@ -4,6 +4,7 @@ import asyncio
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
 
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from campus import modules
 from campus.core import clock
+from campus.core.config import Locale
 from campus.core.data_export import archive_model, build_archive
 from campus.core.db import create_session_factory
 from campus.core.mail import MAIL_TOPIC
@@ -46,6 +48,33 @@ def uid(account: Account) -> UUID:
     return UUID(account.tokens["user"]["id"])
 
 
+async def request_export(
+    account: Account, *, locale: Locale | None = None, key: str | None = None
+) -> httpx2.Response:
+    headers: dict[str, str] | None = (
+        {"Accept-Language": locale} if locale is not None else None
+    )
+    response = await call(account, "POST", ROOT, headers=headers, key=key)
+    assert response.status_code == 202, response.text
+    return response
+
+
+async def export_history(account: Account) -> list[dict[str, Any]]:
+    response = await call(account, "GET", ROOT)
+    assert response.status_code == 200, response.text
+    items: list[dict[str, Any]] = response.json()["items"]
+    return items
+
+
+def download_path(export_id: str) -> str:
+    return f"{ROOT}/{export_id}/download"
+
+
+def archive_count(storage: Storage) -> int:
+    objects = storage.client.list_objects_v2(Bucket=storage.settings.s3_bucket)
+    return objects["KeyCount"]
+
+
 async def process(auth: Auth) -> None:
     assert isinstance(auth.db.bind, AsyncEngine)
     await process_data_exports(create_session_factory(auth.db.bind), auth.settings)
@@ -65,19 +94,15 @@ async def test_simultaneous_requests_are_one_export(
     storage: Storage,
 ) -> None:
     responses = await asyncio.gather(
-        *(
-            call(owner, "POST", ROOT, headers={"Accept-Language": "en"})
-            for _ in range(4)
-        )
+        *(request_export(owner, locale="en") for _ in range(4))
     )
-    assert all(response.status_code == 202 for response in responses)
     created = responses[0].json()
     assert created["status"] == "pending"
     assert all(response.json() == created for response in responses)
     auth = owner.auth
     assert await auth.db.scalar(select(func.count()).select_from(DataExport)) == 1
     await auth.db.rollback()
-    download = f"{ROOT}/{created['id']}/download"
+    download = download_path(created["id"])
     assert_problem(await call(owner, "GET", download), 404, "not_found")
 
     # Two Taskiq workers may receive overlapping ticks.
@@ -92,14 +117,12 @@ async def test_simultaneous_requests_are_one_export(
     )
     assert [row.payload["to"] for row in rows] == [EMAIL]
     await auth.db.rollback()
-    listing = await call(owner, "GET", ROOT)
-    assert listing.json()["items"][0]["status"] == "ready"
-    assert (await call(borrower, "GET", ROOT)).json()["items"] == []
+    assert (await export_history(owner))[0]["status"] == "ready"
+    assert await export_history(borrower) == []
     assert_problem(await call(borrower, "GET", download), 404, "not_found")
     assert_problem(await auth.client.get(f"/api/v1{download}"), 401, "unauthorized")
 
-    archives = storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)
-    assert archives["KeyCount"] == 1
+    assert archive_count(storage) == 1
 
 
 async def _seed_sections(owner: Account, borrower: Account) -> tuple[str, str]:
@@ -175,18 +198,14 @@ async def test_sections_and_expiry(
     listing_id, interaction_id = await _seed_sections(owner, borrower)
     auth = owner.auth
     key = str(uuid4())
-    created = await call(
-        owner, "POST", ROOT, key=key, headers={"Accept-Language": "ru"}
-    )
-    assert created.status_code == 202, created.text
-    path = f"{ROOT}/{created.json()['id']}/download"
+    created = await request_export(owner, key=key, locale="ru")
+    path = download_path(created.json()["id"])
 
     # RustFS validates S3 signatures against real time. Control Campus time only.
     current_time = clock.now()
     monkeypatch.setattr(clock, "now", lambda: current_time)
     await process(auth)
-    response = await call(owner, "GET", ROOT)
-    item = response.json()["items"][0]
+    item = (await export_history(owner))[0]
     assert datetime.fromisoformat(item["expires_at"]) == current_time + timedelta(
         days=7
     )
@@ -226,7 +245,7 @@ async def test_sections_and_expiry(
         assert OTHER_EMAIL not in result.text
         assert "Other participant private message" not in result.text
 
-        replay = await call(owner, "POST", ROOT, key=key)
+        replay = await request_export(owner, key=key)
         assert replay.json() == created.json()
         assert replay.headers["Idempotent-Replayed"] == "true"
 
@@ -236,13 +255,10 @@ async def test_sections_and_expiry(
         owner = Account(auth, fresh.json())
         assert_problem(await call(owner, "GET", path), 404, "not_found")
         await process(auth)
-        assert (await call(owner, "GET", ROOT)).json()["items"][0][
-            "status"
-        ] == "expired"
+        assert (await export_history(owner))[0]["status"] == "expired"
         assert (await client.get(url)).status_code == 404
 
-    archives = storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)
-    assert archives["KeyCount"] == 0
+    assert archive_count(storage) == 0
 
 
 @pytest.mark.parametrize(
@@ -259,9 +275,7 @@ async def test_restricted_accounts_keep_owner_access(
     assert_problem(await account.me(), 403, "consent_required")
     missing_key = await auth.client.post(f"/api/v1{ROOT}", headers=account.headers)
     assert_problem(missing_key, 400, "idempotency_key_missing")
-    requested = await call(account, "POST", ROOT)
-    assert requested.status_code == 202, requested.text
-    download = f"{ROOT}/{requested.json()['id']}/download"
+    download = download_path((await request_export(account)).json()["id"])
     await process(auth)
     assert (await call(account, "GET", download)).status_code == 200
 
@@ -275,12 +289,10 @@ async def test_restricted_accounts_keep_owner_access(
     )
     await auth.db.commit()
     assert_problem(await account.me(), 403, "account_blocked")
-    assert (await call(account, "POST", ROOT)).status_code == 202
-    assert len((await call(account, "GET", ROOT)).json()["items"]) == 2
+    await request_export(account)
+    assert len(await export_history(account)) == 2
     assert (await call(account, "GET", download)).status_code == 200
-    assert (
-        storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)["KeyCount"] == 1
-    )
+    assert archive_count(storage) == 1
 
 
 async def test_failed_upload_is_cleaned_up_and_can_be_requested_again(
@@ -288,9 +300,7 @@ async def test_failed_upload_is_cleaned_up_and_can_be_requested_again(
 ) -> None:
     auth = owner.auth
     auth.settings = auth.settings.model_copy(update={"job_max_attempts": 1})
-    first = await call(owner, "POST", ROOT)
-    assert first.status_code == 202
-    failed_id = first.json()["id"]
+    failed_id = (await request_export(owner)).json()["id"]
     write = Storage.write_json_archive
 
     def interrupted_upload(store: Storage, key: str, data: bytes) -> None:
@@ -301,33 +311,26 @@ async def test_failed_upload_is_cleaned_up_and_can_be_requested_again(
         patch.setattr(Storage, "write_json_archive", interrupted_upload)
         await process(auth)
 
-    items = (await call(owner, "GET", ROOT)).json()["items"]
+    items = await export_history(owner)
     assert items[0]["status"] == "failed"
-    assert_problem(
-        await call(owner, "GET", f"{ROOT}/{failed_id}/download"), 404, "not_found"
-    )
-    assert (
-        storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)["KeyCount"] == 0
-    )
+    assert_problem(await call(owner, "GET", download_path(failed_id)), 404, "not_found")
+    assert archive_count(storage) == 0
 
-    second = await call(owner, "POST", ROOT)
-    assert second.status_code == 202
-    assert second.json()["id"] != failed_id
+    ready_id = (await request_export(owner)).json()["id"]
+    assert ready_id != failed_id
     await process(auth)
-    ready_id = second.json()["id"]
-    assert (await call(owner, "GET", f"{ROOT}/{ready_id}/download")).status_code == 200
+    assert (await call(owner, "GET", download_path(ready_id))).status_code == 200
 
 
 async def test_account_anonymization_erases_exports(
     owner: Account, storage: Storage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     auth = owner.auth
-    created = await call(owner, "POST", ROOT)
+    export_id = (await request_export(owner)).json()["id"]
     await process(auth)
-    export_id = created.json()["id"]
-    signed = await call(owner, "GET", f"{ROOT}/{export_id}/download")
+    signed = await call(owner, "GET", download_path(export_id))
     assert signed.status_code == 200, signed.text
-    assert (await call(owner, "POST", ROOT)).json()["status"] == "pending"
+    assert (await request_export(owner)).json()["status"] == "pending"
 
     scheduled = await call(owner, "POST", "/me/account-deletion")
     assert scheduled.status_code == 200, scheduled.text
@@ -339,7 +342,6 @@ async def test_account_anonymization_erases_exports(
     await process(auth)
 
     assert await auth.db.scalar(select(func.count()).select_from(DataExport)) == 0
-    archives = storage.client.list_objects_v2(Bucket=auth.settings.s3_bucket)
-    assert archives["KeyCount"] == 0
+    assert archive_count(storage) == 0
     async with httpx2.AsyncClient() as client:
         assert (await client.get(signed.json()["url"])).status_code == 404

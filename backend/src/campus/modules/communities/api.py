@@ -1,5 +1,6 @@
 """Community pages, editorial actions and the panel's staff operations."""
 
+from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
@@ -35,6 +36,7 @@ from campus.modules.communities.catalog import (
 from campus.modules.communities.media import (
     attach_cover,
     expire_media,
+    page_covers,
     photos,
     set_post_photos,
 )
@@ -58,7 +60,7 @@ from campus.modules.communities.subscriptions import (
     can_view_page_content,
     page_content_visible,
     subscribe,
-    subscription_summary,
+    subscription_summaries,
     unsubscribe,
 )
 from campus.modules.files import File, PhotoOutput
@@ -220,34 +222,47 @@ async def page_output(
     actor: Permissions,
     settings: Settings,
 ) -> CommunityPageOutput:
-    file_id = await session.scalar(select(File.id).where(File.page_id == page.id))
-    covers = await photos(session, [file_id] if file_id else [], settings)
-    subscriber_count, subscribed = await subscription_summary(
-        session, page.id, actor.user_id
-    )
-    return CommunityPageOutput(
-        id=page.id,
-        kind=PageKind(page.kind),
-        name=page.name,
-        description=page.description,
-        area_id=page.dormitory_id or page.faculty_id,
-        owner_id=page.owner_id,
-        transfer_to_id=page.transfer_to_id
-        if actor.user_id in (page.owner_id, page.transfer_to_id)
-        else None,
-        frozen=page.frozen,
-        inactive=page.inactive,
-        can_publish=not page.frozen and await can_edit(session, page, actor),
-        can_temporarily_hide=own_area(page, actor),
-        subscriber_count=subscriber_count,
-        subscribed=subscribed,
-        can_subscribe=actor.account_type in SUBSCRIBER_ACCOUNT_TYPES
-        and await can_view_page_content(session, page.id, actor),
-        cover=covers[0] if covers else None,
-        poll_min_options=settings.poll_min_options,
-        poll_max_options=settings.poll_max_options,
-        poll_option_max_length=settings.poll_option_max_length,
-    )
+    return (await page_outputs(session, [page], actor, settings))[0]
+
+
+async def page_outputs(
+    session: DbSession,
+    pages: Sequence[Page],
+    actor: Permissions,
+    settings: Settings,
+) -> list[CommunityPageOutput]:
+    page_ids = [page.id for page in pages]
+    covers = await page_covers(session, page_ids, settings)
+    subscriptions = await subscription_summaries(session, page_ids, actor.user_id)
+    items = []
+    for page in pages:
+        subscriber_count, subscribed = subscriptions.get(page.id, (0, False))
+        items.append(
+            CommunityPageOutput(
+                id=page.id,
+                kind=PageKind(page.kind),
+                name=page.name,
+                description=page.description,
+                area_id=page.dormitory_id or page.faculty_id,
+                owner_id=page.owner_id,
+                transfer_to_id=page.transfer_to_id
+                if actor.user_id in (page.owner_id, page.transfer_to_id)
+                else None,
+                frozen=page.frozen,
+                inactive=page.inactive,
+                can_publish=not page.frozen and await can_edit(session, page, actor),
+                can_temporarily_hide=own_area(page, actor),
+                subscriber_count=subscriber_count,
+                subscribed=subscribed,
+                can_subscribe=actor.account_type in SUBSCRIBER_ACCOUNT_TYPES
+                and await can_view_page_content(session, page.id, actor),
+                cover=covers.get(page.id),
+                poll_min_options=settings.poll_min_options,
+                poll_max_options=settings.poll_max_options,
+                poll_option_max_length=settings.poll_option_max_length,
+            )
+        )
+    return items
 
 
 async def post_output(  # noqa: PLR0913 - output context
@@ -351,7 +366,7 @@ async def _list_community_pages(  # noqa: PLR0913 - list controls
         query = query.where(Page.id > after)
     pages = await session.scalars(query.order_by(Page.id).limit(limit))
     return CommunityPageList(
-        items=[await page_output(session, page, actor, settings) for page in pages]
+        items=await page_outputs(session, pages.all(), actor, settings)
     )
 
 

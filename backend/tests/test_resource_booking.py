@@ -341,7 +341,17 @@ async def test_unconfirmed_area_and_archive(
     body = settings(places, faculty_id=str(places.economics))
     response = await call(owner, "POST", "/resources", body)
     resource = f"/resources/{response.json()['id']}"
+    for path in (resource, resource + "/slots"):
+        assert (await call(borrower, "GET", path)).status_code == 404
     assert (await book(borrower, resource, start)).status_code == 404
+    assert (await join(borrower, resource, start)).status_code == 404
+    denied_reply = await call(
+        borrower,
+        "POST",
+        f"{resource}/slot-queue/reply",
+        {"starts_at": start.isoformat(), "entry_id": str(uuid4()), "decision": "leave"},
+    )
+    assert denied_reply.status_code == 404
     await confirm_areas(owner)
     await confirm_areas(borrower)
     booking = await book(borrower, resource, start)

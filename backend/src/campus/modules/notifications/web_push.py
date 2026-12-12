@@ -9,6 +9,8 @@ from uuid import UUID
 import httpx2
 import structlog
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from httpx2 import AsyncClient
+from pydantic import SecretStr
 from pywebpush import (  # type: ignore[import-untyped]
     Vapid,
     WebPusher,
@@ -61,15 +63,17 @@ def push_endpoint(endpoint: str, settings: Settings) -> httpx2.URL | None:
     return url
 
 
+def _vapid_credentials(settings: Settings) -> tuple[SecretStr, str] | None:
+    key, subject = settings.web_push_vapid_private_key, settings.web_push_vapid_subject
+    return (key, subject) if key is not None and subject else None
+
+
 def vapid_public_key(settings: Settings) -> str | None:
-    if (
-        settings.web_push_vapid_private_key is None
-        or not settings.web_push_vapid_subject
-    ):
+    credentials = _vapid_credentials(settings)
+    if credentials is None:
         return None
-    vapid = Vapid.from_raw(
-        settings.web_push_vapid_private_key.get_secret_value().encode("ascii")
-    )
+    key, _ = credentials
+    vapid = Vapid.from_raw(key.get_secret_value().encode("ascii"))
     raw = vapid.public_key.public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
     return urlsafe_b64encode(raw).decode().rstrip("=")
 
@@ -92,16 +96,17 @@ def payload_for(
 
 
 async def send_web_push(
-    client: httpx2.AsyncClient,
+    client: AsyncClient,
     settings: Settings,
     subscription: WebPushSubscription,
     payload: bytes,
 ) -> int | None:
     """Sign and encrypt the request, using a transport that rejects redirects."""
     endpoint = push_endpoint(subscription.endpoint, settings)
-    private_key = settings.web_push_vapid_private_key
-    if endpoint is None or private_key is None or not settings.web_push_vapid_subject:
+    credentials = _vapid_credentials(settings)
+    if endpoint is None or credentials is None:
         return None
+    private_key, subject = credentials
     pusher = WebPusher(
         {
             "endpoint": subscription.endpoint,
@@ -112,7 +117,7 @@ async def send_web_push(
     headers = vapid.sign(
         {
             "aud": f"https://{endpoint.host}",
-            "sub": settings.web_push_vapid_subject,
+            "sub": subject,
         }
     )
     response = await client.post(
@@ -162,10 +167,7 @@ async def queue_web_push(
     session: AsyncSession, notification: Notification, _delivery_id: UUID
 ) -> None:
     settings = get_settings()
-    if (
-        settings.web_push_vapid_private_key is None
-        or not settings.web_push_vapid_subject
-    ):
+    if _vapid_credentials(settings) is None:
         return
     ids = await session.scalars(
         select(WebPushSubscription.id).where(
@@ -188,10 +190,7 @@ async def queue_web_push(
 @outbox_handlers.register(SEND_SUBSCRIPTION)
 async def deliver_web_push(session: AsyncSession, job: JobInfo) -> None:
     settings = get_settings()
-    if (
-        settings.web_push_vapid_private_key is None
-        or not settings.web_push_vapid_subject
-    ):
+    if _vapid_credentials(settings) is None:
         return
     notification = await session.get(Notification, UUID(job.payload["notification_id"]))
     if notification is None:
@@ -218,7 +217,7 @@ async def deliver_web_push(session: AsyncSession, job: JobInfo) -> None:
     await lock_consent_state(session, notification.recipient_id)
     allowed = await cross_border_allowed(session, notification.recipient_id)
     payload = payload_for(subscription, notification, allowed=allowed)
-    async with httpx2.AsyncClient(
+    async with AsyncClient(
         timeout=settings.web_push_timeout, follow_redirects=False
     ) as client:
         retry = await _deliver_subscription(

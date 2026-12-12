@@ -2,7 +2,6 @@
 
 from fastapi import Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 
 from campus.core import clock
 from campus.core.config import Settings
@@ -16,9 +15,8 @@ from campus.core.web import (
     api_router,
 )
 from campus.core.web.auth import CurrentUser
-from campus.modules.account_deletion.service import deletion_obligations
+from campus.modules.account_deletion.service import lock_deletion_obligations
 from campus.modules.identity import User
-from campus.modules.listings import lock_deletion_listings
 
 OUTSTANDING_OBLIGATIONS = ProblemType(
     "account_deletion_obligations",
@@ -64,14 +62,9 @@ async def get_my_account_deletion(
 async def delete_my_account(
     request: Request, session: DbSession, principal: CurrentUser
 ) -> AccountDeletionStatus:
-    user = (
-        await session.scalars(
-            select(User).where(User.id == principal.user_id).with_for_update()
-        )
-    ).one()
+    user = await session.get_one(User, principal.user_id, with_for_update=True)
     if user.deletion_due_at is None:
-        await lock_deletion_listings(session, user.id)
-        obligations = await deletion_obligations(session, user.id)
+        _, obligations = await lock_deletion_obligations(session, user.id)
         if obligations:
             raise ProblemError(OUTSTANDING_OBLIGATIONS, errors=obligations)
         settings: Settings = request.app.state.settings

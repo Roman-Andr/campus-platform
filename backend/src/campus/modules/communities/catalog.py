@@ -23,8 +23,8 @@ from campus.core.config import Settings
 from campus.core.web import Instant
 from campus.core.web.pagination import Page as CursorPage
 from campus.core.web.pagination import PageParams, paginate, sort_by
-from campus.modules.communities.media import photos
-from campus.modules.files import File, PhotoOutput
+from campus.modules.communities.media import page_covers
+from campus.modules.files import PhotoOutput
 from campus.modules.publications import (
     Page,
     PageEditor,
@@ -208,20 +208,7 @@ async def club_catalog(  # noqa: PLR0913, PLR0917 - search and paging context
         settings=settings,
         context=f"clubs:{actor_id}:{search}",
     )
-    cover_rows = await session.execute(
-        select(File.page_id, File.id).where(
-            File.page_id.in_([club.id for club in result.items])
-        )
-    )
-    cover_by_club = {
-        page_id: file_id for page_id, file_id in cover_rows if page_id is not None
-    }
-    covers = {
-        photo.id: photo
-        for photo in await photos(session, list(cover_by_club.values()), settings)
-    }
+    covers = await page_covers(session, [club.id for club in result.items], settings)
     for club in result.items:
-        cover_id = cover_by_club.get(club.id)
-        if cover_id is not None:
-            club.cover = covers.get(cover_id)
+        club.cover = covers.get(club.id)
     return result

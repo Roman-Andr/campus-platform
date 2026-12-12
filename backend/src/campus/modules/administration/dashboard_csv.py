@@ -1,7 +1,7 @@
 """Localized CSV representations of the dashboard's aggregate tables."""
 
 import csv
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from io import StringIO
 from typing import TYPE_CHECKING
@@ -27,6 +27,13 @@ class DashboardReport(StrEnum):
 
 
 type Column = tuple[str, str]
+type Rows = Callable[[DashboardStatistics], Sequence[BaseModel]]
+type ReportTable = tuple[Rows, tuple[Column, ...]]
+
+
+def _table(rows: Rows, *columns: Column) -> ReportTable:
+    return rows, columns
+
 
 _DAY = ("day", N_("Date"))
 _PUBLISHED = ("published", N_("Published"))
@@ -38,25 +45,29 @@ _REVIEW_METRICS = (
     ("resolved_late", N_("Resolved late")),
 )
 
-_COLUMNS: dict[DashboardReport, tuple[Column, ...]] = {
-    DashboardReport.ACTIVITY: (
+_REPORTS: dict[DashboardReport, ReportTable] = {
+    DashboardReport.ACTIVITY: _table(
+        lambda data: data.activity,
         _DAY,
         ("dau", N_("DAU")),
         ("wau", N_("WAU")),
         ("mau", N_("MAU")),
         ("registrations", N_("New registrations")),
     ),
-    DashboardReport.SCENARIOS: (
+    DashboardReport.SCENARIOS: _table(
+        lambda data: data.scenarios,
         _DAY,
         ("kind", N_("Scenario")),
         _PUBLISHED,
         ("completed", N_("Completed")),
     ),
-    DashboardReport.CATEGORIES: (
+    DashboardReport.CATEGORIES: _table(
+        lambda data: data.categories,
         ("name", N_("Category")),
         _PUBLISHED,
     ),
-    DashboardReport.TRUST: (
+    DashboardReport.TRUST: _table(
+        lambda data: data.trust,
         _DAY,
         ("completed_with_meeting", N_("Completions with a meeting")),
         ("qr", N_("QR completions")),
@@ -67,14 +78,18 @@ _COLUMNS: dict[DashboardReport, tuple[Column, ...]] = {
         ("own_case_decisions", N_("Decisions on own cases")),
         ("qr_share", N_("QR share of completions with a meeting")),
     ),
-    DashboardReport.MODERATION_DAILY: (_DAY, _CASE_KIND, *_REVIEW_METRICS),
-    DashboardReport.MODERATION_SUMMARY: (
+    DashboardReport.MODERATION_DAILY: _table(
+        lambda data: data.review_days, _DAY, _CASE_KIND, *_REVIEW_METRICS
+    ),
+    DashboardReport.MODERATION_SUMMARY: _table(
+        lambda data: data.reviews,
         _CASE_KIND,
         ("target_hours", N_("Target (h)")),
         *_REVIEW_METRICS,
         ("open_overdue", N_("Open and overdue at period end")),
     ),
-    DashboardReport.AI: (
+    DashboardReport.AI: _table(
+        lambda data: data.ai,
         _DAY,
         ("requests", N_("AI requests")),
         ("input_tokens", N_("Input tokens")),
@@ -105,20 +120,11 @@ def csv_cell(value: object) -> object:
 def render_dashboard_csv(
     data: DashboardStatistics, report: DashboardReport, locale: Locale
 ) -> Response:
-    tables: dict[DashboardReport, Sequence[BaseModel]] = {
-        DashboardReport.ACTIVITY: data.activity,
-        DashboardReport.SCENARIOS: data.scenarios,
-        DashboardReport.CATEGORIES: data.categories,
-        DashboardReport.TRUST: data.trust,
-        DashboardReport.MODERATION_DAILY: data.review_days,
-        DashboardReport.MODERATION_SUMMARY: data.reviews,
-        DashboardReport.AI: data.ai,
-    }
-    columns = _COLUMNS[report]
+    rows, columns = _REPORTS[report]
     output = StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(translate(label, locale) for _, label in columns)
-    for row in tables[report]:
+    for row in rows(data):
         values = row.model_dump(mode="json")
         writer.writerow(
             csv_cell(values[f"name_{locale}" if key == "name" else key])

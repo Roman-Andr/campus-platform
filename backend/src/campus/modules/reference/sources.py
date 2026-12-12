@@ -1,9 +1,16 @@
 """Live source checks shared by retrieval and reindexing."""
 
-from sqlalchemy import Subquery, Text, and_, cast, func, select
+from typing import Any
 
+from sqlalchemy import ColumnElement, Select, Subquery, Text, and_, cast, func, select
+
+from campus.modules.identity import ai_provider_granted
 from campus.modules.publications import PostStatus, Publication, PublicationComment
-from campus.modules.reference.models import ReferenceDocument, ReferenceUpload
+from campus.modules.reference.models import (
+    ReferenceDocument,
+    ReferenceFragment,
+    ReferenceUpload,
+)
 
 
 def current_upload() -> Subquery:
@@ -64,4 +71,30 @@ def solved_topics() -> Subquery:
             PublicationComment.parent_id.is_(None),
         )
         .subquery()
+    )
+
+
+def upload_matches(uploads: Subquery) -> ColumnElement[bool]:
+    return uploads.c.id == ReferenceFragment.upload_id
+
+
+def topic_matches(topics: Subquery) -> ColumnElement[bool]:
+    return and_(
+        topics.c.id == ReferenceFragment.topic_id,
+        topics.c.digest == ReferenceFragment.topic_digest,
+    )
+
+
+def topic_authors_granted(topics: Subquery) -> ColumnElement[bool]:
+    return and_(
+        ai_provider_granted(topics.c.question_author),
+        ai_provider_granted(topics.c.answer_author),
+    )
+
+
+def join_live_sources[Q: Select[Any]](
+    query: Q, uploads: Subquery, topics: Subquery
+) -> Q:
+    return query.outerjoin(uploads, upload_matches(uploads)).outerjoin(
+        topics, topic_matches(topics)
     )

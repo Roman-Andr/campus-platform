@@ -81,6 +81,7 @@ NOTIFICATION_TYPES = frozenset(
 )
 
 IN_APP_ONLY_TYPES = frozenset({WEEKLY_DIGEST})
+_INBOX_EVENT_TYPES = NOTIFICATION_TYPES | IN_APP_ONLY_TYPES
 
 GROUP_RELEASE = "notifications.release_group"
 GROUPED_MESSAGES = N_("New chat messages: {count}")
@@ -115,7 +116,7 @@ validators: dict[str, EventValidator] = {}
 
 def register_validator(kind: str) -> Callable[[EventValidator], EventValidator]:
     """Let a producer recheck a mutable source before saving a notification."""
-    if kind not in NOTIFICATION_TYPES | IN_APP_ONLY_TYPES:
+    if kind not in _INBOX_EVENT_TYPES:
         raise ValueError(f"Unknown notification type: {kind}")
 
     def decorator(validator: EventValidator) -> EventValidator:
@@ -264,7 +265,7 @@ async def release_group(session: AsyncSession, job: JobInfo) -> None:
 @source_consumers.register_handler("inbox")
 async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
     event = NotificationEvent.model_validate(job.payload)
-    if event.type not in NOTIFICATION_TYPES | IN_APP_ONLY_TYPES:
+    if event.type not in _INBOX_EVENT_TYPES:
         raise ValueError(f"Unknown notification type: {event.type}")
     validator = validators.get(event.type)
     if validator is not None and not await validator(session, event):
@@ -300,14 +301,20 @@ async def persist_notifications(session: AsyncSession, job: JobInfo) -> None:
             .on_conflict_do_nothing()
         )
         await session.get(Inbox, recipient, with_for_update=True)
-        existing = await session.scalar(
-            select(Notification.id).where(
-                Notification.event_id == event_id,
-                Notification.recipient_id == recipient,
+        # A grouped event remains deduplicated even after its group is released.
+        duplicate = await session.scalar(
+            select(
+                exists().where(
+                    Notification.event_id == event_id,
+                    Notification.recipient_id == recipient,
+                )
+                | exists().where(
+                    GroupedEvent.event_id == event_id,
+                    GroupedEvent.recipient_id == recipient,
+                )
             )
         )
-        grouped = await session.get(GroupedEvent, (recipient, event_id))
-        if existing is not None or grouped is not None:
+        if duplicate:
             continue
         notification = Notification(
             id=uuid5(event_id, str(recipient)),
