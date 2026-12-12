@@ -27,6 +27,7 @@ from campus.core.web.problems import (
     FieldError,
     ProblemType,
 )
+from campus.core.web.routing import member_action_actor
 from campus.modules.booking import queue
 from campus.modules.booking.grid import (
     MINUTES_PER_DAY,
@@ -76,6 +77,9 @@ RESOURCE_STALE = ProblemType(
     409,
     N_("The resource has changed."),
     N_("Reload the resource before editing it again."),
+)
+BOOKING_ALREADY_CANCELLED = ProblemType(
+    "booking_already_cancelled", 409, N_("This booking was already cancelled.")
 )
 APPLY_RESOURCE_CHANGE = "booking.apply_resource_change"
 
@@ -686,6 +690,13 @@ async def cancel_resource_booking(
         raise ProblemError(NOT_FOUND)
     resource, _zone = await resource_and_zone(session, booking.resource_id, lock=True)
     await session.refresh(booking)
+    # A stale assistant proposal must not claim it cancelled a booking
+    # already cancelled elsewhere. Ordinary manual cancellation stays idempotent.
+    if (
+        member_action_actor.get() == principal.user_id
+        and booking.cancelled_at is not None
+    ):
+        raise ProblemError(BOOKING_ALREADY_CANCELLED)
     timing = queue.offer_timing(request.app.state.settings)
     for start in await cancel_booking(session, booking):
         await queue.advance(session, resource, start, timing)

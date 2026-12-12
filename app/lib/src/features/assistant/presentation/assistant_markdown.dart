@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/design_system/foundations/tokens.dart';
 import '../../../core/l10n/l10n.dart';
+import '../application/assistant_formula_syntax.dart';
+import 'assistant_math.dart';
 
 /// Render model output as Markdown, not as web content.
 class AssistantMarkdown extends StatelessWidget {
@@ -64,7 +66,9 @@ class AssistantMarkdown extends StatelessWidget {
       // A model response must not fetch a tracking image or open a local file.
       imageBuilder: (_, _, alt) => Text(alt ?? ''),
       onTapLink: (_, href, _) => unawaited(_openLink(href)),
-      builders: {'pre': _CodeBlockBuilder()},
+      inlineSyntaxes: [assistantMathInlineSyntax],
+      blockSyntaxes: const [assistantMathBlockSyntax],
+      builders: {'pre': _CodeBlockBuilder(), ...assistantMathBuilders()},
     );
   }
 }
