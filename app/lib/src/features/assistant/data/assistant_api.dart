@@ -95,11 +95,13 @@ class AssistantApi {
     CancelToken cancel, {
     List<String> photoIds = const [],
     String? conversationId,
+    AssistantContextRef? context,
   }) async* {
     final frames = _client.sendAssistantMessage(
       conversationId: conversationId,
       body: AssistantInput(
         text: text,
+        context: context,
         photoIds: photoIds.isEmpty ? null : photoIds,
       ),
       options: Options(headers: {idempotencyKeyHeader: key})

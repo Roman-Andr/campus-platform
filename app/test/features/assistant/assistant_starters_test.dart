@@ -6,6 +6,7 @@ import 'package:campus/src/core/design_system/foundations/palette.dart';
 import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/features/assistant/data/assistant_api.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -13,6 +14,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _history = {
@@ -28,6 +30,7 @@ class _StarterApi implements AssistantApi {
   final bool providerConsentRequired;
   Completer<void>? delayHistory;
   final prompts = <String>[];
+  final targets = <AssistantContextRef?>[];
 
   @override
   Future<AssistantHistory> history(
@@ -49,8 +52,10 @@ class _StarterApi implements AssistantApi {
     CancelToken cancel, {
     List<String> photoIds = const [],
     String? conversationId,
+    AssistantContextRef? context,
   }) {
     prompts.add(text);
+    targets.add(context);
     return Stream.value(
       AssistantDone(
         AssistantExchange.fromJson({
@@ -88,12 +93,23 @@ Future<void> _mount(
   _StarterApi api, {
   Locale locale = const Locale('en'),
   bool online = true,
+  AssistantContextTarget? target,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         assistantApiProvider.overrideWithValue(api),
         networkStatusProvider.overrideWithValue(online),
+        if (target != null)
+          assistantContextPreviewProvider.overrideWith(
+            (ref, request) async => AssistantContextPreview(
+              target: AssistantContextRef(
+                kind: request.target.kind,
+                id: request.target.id,
+              ),
+              title: 'Campus desk',
+            ),
+          ),
       ],
       child: MaterialApp(
         theme: CampusTheme.build(PaletteId.lavender, Brightness.light),
@@ -104,7 +120,7 @@ Future<void> _mount(
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
-        home: const AssistantScreen(),
+        home: AssistantScreen(initialContext: target),
       ),
     ),
   );
@@ -112,6 +128,137 @@ Future<void> _mount(
 }
 
 void main() {
+  const attached = (
+    kind: AssistantContextKind.listing,
+    id: '01a26b06-70d7-7c10-9a52-1c927a70c7a6',
+  );
+
+  test('assistant attachment links contain opaque IDs only', () {
+    final location = assistantContextLocation(attached)!;
+    final uri = Uri.parse(location);
+    expect(uri.path, '/chats/assistant');
+    expect(uri.queryParameters, {
+      'context-kind': 'listing',
+      'context-id': attached.id,
+    });
+    expect(readAssistantContext(uri), attached);
+    expect(
+      readAssistantContext(
+        Uri.parse(
+          '/chats/assistant?context-kind=club&context-id=private%20text',
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      readAssistantContext(
+        uri.replace(
+          queryParameters: {
+            ...uri.queryParameters,
+            'context-kind': 'unsupported',
+          },
+        ),
+      ),
+      isNull,
+    );
+  });
+
+  testWidgets('card navigation keeps a removable draft and clears its URL', (
+    tester,
+  ) async {
+    final api = _StarterApi();
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) =>
+              const Scaffold(body: AssistantContextButton(target: attached)),
+        ),
+        GoRoute(
+          path: assistantContextPath,
+          builder: (context, state) =>
+              AssistantScreen(initialContext: readAssistantContext(state.uri)),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          assistantApiProvider.overrideWithValue(api),
+          networkStatusProvider.overrideWithValue(true),
+          assistantContextPreviewProvider.overrideWith(
+            (ref, request) async => AssistantContextPreview(
+              target: AssistantContextRef(
+                kind: request.target.kind,
+                id: request.target.id,
+              ),
+              title: 'Campus desk',
+            ),
+          ),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ask the assistant'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Campus desk'), findsOneWidget);
+    expect(api.prompts, isEmpty);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Keep this draft');
+    await tester.tap(find.byTooltip('Remove attached card'));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.queryParameters, isEmpty);
+    expect(tester.widget<TextField>(field).controller!.text, 'Keep this draft');
+    expect(api.prompts, isEmpty);
+  });
+
+  testWidgets('an attached card stays in an editable draft until send', (
+    tester,
+  ) async {
+    final api = _StarterApi();
+    await _mount(tester, api, target: attached);
+    expect(find.widgetWithText(InputChip, 'Campus desk'), findsOneWidget);
+    expect(api.prompts, isEmpty);
+    await tester.enterText(find.byType(TextField), 'Tell me about this');
+    await tester.pump();
+    expect(api.prompts, isEmpty);
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(api.prompts, ['Tell me about this']);
+    expect(api.targets.single?.id, attached.id);
+    expect(api.targets.single?.kind, AssistantContextKind.listing);
+    expect(find.byType(InputChip), findsNothing);
+  });
+
+  testWidgets('removing a card does not erase or submit the draft', (
+    tester,
+  ) async {
+    final api = _StarterApi();
+    await _mount(tester, api, target: attached);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Existing draft');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Remove attached card'));
+    await tester.pump();
+    expect(find.byType(InputChip), findsNothing);
+    expect(tester.widget<TextField>(field).controller!.text, 'Existing draft');
+    expect(api.prompts, isEmpty);
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pumpAndSettle();
+    expect(api.targets, [null]);
+  });
+
   testWidgets('starters fill an editable draft without sending or replacing', (
     tester,
   ) async {

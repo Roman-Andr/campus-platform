@@ -10346,6 +10346,30 @@ abstract class AppLocalizations {
   /// **'Справка: '**
   String get assistantReferencePrompt;
 
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросить ассистента'**
+  String get assistantAskAboutCard;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружаем карточку…'**
+  String get assistantContextLoading;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Карточка недоступна. Уберите её, чтобы отправить сообщение.'**
+  String get assistantContextUnavailable;
+
+  /// Assistant context attachment control.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать карточку'**
+  String get assistantContextRemove;
+
   /// No description provided for @assistantEmpty.
   ///
   /// In ru, this message translates to:

@@ -12,6 +12,7 @@ import 'package:campus/src/features/assistant/application/assistant_share.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_image.dart';
 import 'package:campus/src/features/assistant/application/assistant_share_wait.dart';
 import 'package:campus/src/features/assistant/presentation/android_assistant_share.dart';
+import 'package:campus/src/features/assistant/presentation/assistant_context.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_photo_draft_thumbnail.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:dio/dio.dart';
@@ -325,6 +326,37 @@ void main() {
     },
   );
 
+  testWidgets('account change discards both the shared draft and Campus card', (
+    tester,
+  ) async {
+    const card = (
+      kind: AssistantContextKind.listing,
+      id: 'f1219d7a-ecda-4c3d-b851-810256273610',
+    );
+    final runtime = await _mount(tester, card: card);
+    expect(find.text('Account A Campus card'), findsOneWidget);
+    runtime.native.pending = 'private shared draft';
+    await _changed(tester);
+    await tester.tap(find.text('Add to draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('private shared draft'), findsOneWidget);
+
+    await runtime.storage.delete();
+    runtime.status.set(AuthenticationStatus.unauthenticated);
+    await tester.pump();
+    await runtime.storage.write(const AuthToken(accessToken: 'test-account-b'));
+    runtime.status.set(AuthenticationStatus.authenticated);
+    await tester.pumpAndSettle();
+
+    expect(find.text('private shared draft'), findsNothing);
+    expect(find.text('Account A Campus card'), findsNothing);
+    expect(
+      runtime.router.routeInformationProvider.value.uri.queryParameters,
+      isEmpty,
+    );
+    expect(runtime.api.sent.map((request) => request.method), ['GET']);
+  });
+
   testWidgets('late native payload from the old account is discarded', (
     tester,
   ) async {
@@ -438,6 +470,7 @@ _mount(
   bool signedIn = true,
   String? coldShare,
   PhotoPicker? picker,
+  AssistantContextTarget? card,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -478,10 +511,24 @@ _mount(
       authStorageProvider.overrideWithValue(storage),
       campusApiProvider.overrideWithValue(CampusApi(dio)),
       if (picker != null) photoPickerProvider.overrideWithValue(picker),
+      if (card != null)
+        assistantContextPreviewProvider.overrideWith(
+          (ref, scope) async => AssistantContextPreview(
+            target: AssistantContextRef(
+              kind: scope.target.kind,
+              id: scope.target.id,
+            ),
+            title: 'Account A Campus card',
+          ),
+        ),
     ],
   );
   final router = GoRouter(
-    initialLocation: startOutside ? '/' : AppRoutes.assistant,
+    initialLocation: startOutside
+        ? '/'
+        : card != null
+        ? assistantContextLocation(card)!
+        : AppRoutes.assistant,
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
       GoRoute(
@@ -493,7 +540,11 @@ _mount(
         path: AppRoutes.assistant,
         builder: (_, state) {
           final thread = state.uri.queryParameters['conversation'];
-          return AssistantScreen(key: ValueKey(thread), conversationId: thread);
+          return AssistantScreen(
+            key: ValueKey(thread),
+            conversationId: thread,
+            initialContext: readAssistantContext(state.uri),
+          );
         },
       ),
     ],

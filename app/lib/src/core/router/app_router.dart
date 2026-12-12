@@ -13,6 +13,7 @@ import '../../features/affiliations/presentation/affiliation_screen.dart';
 import '../../features/affiliations/presentation/headman_roster_screen.dart';
 import '../../features/affiliations/presentation/headman_scan_screen.dart';
 import '../../features/appeals/presentation/appeals_screen.dart';
+import '../../features/assistant/presentation/assistant_context.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/assistant/presentation/assistant_temporary.dart';
 import '../../features/auth/application/sign_in_flow.dart';
@@ -195,7 +196,7 @@ abstract final class AppRoutes {
       '/digest/${Uri.encodeComponent(digestId)}';
   static const chats = CampusDestination.chatsLocation;
   static const chatSearch = '/chats/search';
-  static const assistant = '/chats/assistant';
+  static const assistant = assistantContextPath;
   static const temporaryAssistant = '/chats/assistant-temporary';
 
   static String assistantFor(String? conversationId) => conversationId == null
@@ -1006,6 +1007,7 @@ GoRoute _branchRoute(
           return AssistantScreen(
             key: ValueKey(conversation),
             conversationId: conversation,
+            initialContext: readAssistantContext(state.uri),
           );
         },
       ),

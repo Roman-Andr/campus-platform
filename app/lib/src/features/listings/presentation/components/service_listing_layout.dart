@@ -6,6 +6,7 @@ import '../../../../core/design_system/foundations/tokens.dart';
 import '../../../../core/design_system/patterns/patterns.dart';
 import '../../../../core/router/adaptive_panes.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../assistant/presentation/assistant_context.dart';
 import '../../../communities/community_screens.dart';
 import '../../../complaints/presentation/complaint_form.dart';
 import '../../../translation/presentation/translatable_text.dart';
@@ -22,6 +23,12 @@ List<Widget> listingDetailToolbar(
 }) => [
   if (showShare && ListingShareButton.available(listing))
     ListingShareButton(listing: listing),
+  if (listing.status != ListingStatus.draft &&
+      listing.status != ListingStatus.hidden)
+    AssistantContextButton(
+      target: (kind: AssistantContextKind.listing, id: listing.id),
+      iconOnly: true,
+    ),
   ?bookmark,
   if (showReport)
     ReportContentButton(
