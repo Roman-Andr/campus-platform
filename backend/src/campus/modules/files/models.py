@@ -8,6 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from campus.core.db import Entity
 
+ASSISTANT_PHOTO = "assistant_photo"
+
 
 class File(Entity):
     __tablename__ = "file"
@@ -33,6 +35,12 @@ class File(Entity):
         ),
         CheckConstraint(
             "message_id IS NULL OR chat_id IS NOT NULL", name="message_in_chat"
+        ),
+        Index(
+            "ix_file_assistant_photo_owner",
+            "owner_id",
+            "expires_at",
+            postgresql_where=text("purpose = 'assistant_photo'"),
         ),
         Index("ix_file_listing_id", "listing_id"),
         Index("ix_file_chat_id", "chat_id"),
