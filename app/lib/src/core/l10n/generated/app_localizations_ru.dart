@@ -5803,7 +5803,45 @@ class AppLocalizationsRu extends AppLocalizations {
   String get assistantOpen => 'Открыть ассистента';
 
   @override
+  String get assistantPhotoAttach => 'Прикрепить фото';
+
+  @override
+  String get assistantPhoto => 'Прикреплённое фото';
+
+  @override
+  String get assistantPhotoUploading => 'Загрузка фотографий';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Не удалось загрузить фотографии. Повторите отправку или уберите файл.';
+
+  @override
   String get assistantPrompt => 'Сообщение ассистенту';
+
+  @override
+  String get assistantDictationStart => 'Диктовать на устройстве';
+
+  @override
+  String get assistantDictationStop => 'Остановить диктовку';
+
+  @override
+  String get assistantDictationProcessing => 'Обработка диктовки';
+
+  @override
+  String get assistantDictationUnavailable =>
+      'Диктовка на устройстве недоступна. Сообщение можно набрать вручную.';
+
+  @override
+  String get assistantDictationPermission =>
+      'Для диктовки разрешите доступ к микрофону в настройках Android или наберите сообщение.';
+
+  @override
+  String get assistantDictationNoSpeech =>
+      'Речь не распознана. Попробуйте ещё раз или наберите сообщение.';
+
+  @override
+  String get assistantDictationTooLong =>
+      'Диктовка превысит лимит сообщения. Попробуйте фразу покороче.';
 
   @override
   String get assistantEmpty =>
@@ -5820,6 +5858,96 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get assistantSend => 'Отправить сообщение';
+
+  @override
+  String get assistantSpeechPlay => 'Прочитать ответ вслух';
+
+  @override
+  String get assistantSpeechPause => 'Приостановить чтение';
+
+  @override
+  String get assistantSpeechResume => 'Продолжить чтение';
+
+  @override
+  String get assistantSpeechStop => 'Остановить чтение';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Для этого языка нет доступного установленного голоса. Ответ можно прочитать на экране.';
+
+  @override
+  String get assistantSpeechTooLong =>
+      'Этот ответ слишком длинный для чтения вслух.';
+
+  @override
+  String get assistantSpeechFormula => 'Формула показана на экране.';
+
+  @override
+  String get assistantSpeechCode => 'Код показан на экране.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator делить на $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'квадратный корень из $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'плюс';
+
+  @override
+  String get assistantSpeechMinus => 'минус';
+
+  @override
+  String get assistantSpeechEquals => 'равно';
+
+  @override
+  String get assistantSpeechDivide => 'делить на';
+
+  @override
+  String get assistantSpeechMultiply => 'умножить на';
+
+  @override
+  String get assistantSpeechPower => 'в степени';
+
+  @override
+  String get assistantExportAnswer => 'Экспорт ответа';
+
+  @override
+  String get assistantExportScope =>
+      'Только этот ответ или выбранная таблица. Адреса ссылок, вложения и карточки действий не включаются.';
+
+  @override
+  String get assistantExportPdf => 'Сохранить в PDF';
+
+  @override
+  String get assistantExportFormulaHint =>
+      'Формулы сохраняются в виде читаемого исходного текста TeX.';
+
+  @override
+  String get assistantExportMarkdown => 'Сохранить в Markdown';
+
+  @override
+  String assistantExportTable(int number) {
+    return 'Сохранить таблицу $number в CSV';
+  }
+
+  @override
+  String get assistantExportFailed =>
+      'Не удалось сохранить файл. Попробуйте ещё раз.';
+
+  @override
+  String get assistantExportTooLarge =>
+      'Этот ответ слишком длинный для экспорта в файл.';
+
+  @override
+  String get assistantExportClose => 'Закрыть';
+
+  @override
+  String get assistantExportRemovedLink => '[ссылка скрыта]';
 
   @override
   String get assistantEarlier => 'Ранние сообщения';
