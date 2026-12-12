@@ -26,7 +26,7 @@ const _card = {
   'expires_at': '2099-12-03T10:10:00Z',
 };
 
-const _draftCard = {
+final _draftCard = {
   ..._card,
   'operation': assistantGiveawayPhotoDraftOperation,
   'target_id': 'sample-action',

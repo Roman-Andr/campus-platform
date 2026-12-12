@@ -6,14 +6,17 @@ import 'package:campus/src/core/auth/auth_storage.dart';
 import 'package:campus/src/core/auth/auth_token.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:campus/src/core/photos/photo_image.dart';
+import 'package:campus/src/features/assistant/data/assistant_api.dart';
 import 'package:campus/src/features/assistant/presentation/assistant_screen.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/presentation/create_listing_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
+import '../listings/fixtures.dart';
 
 const _conversation = 'named-gallery-thread';
 const _before = ['first', 'second', 'third'];
@@ -116,7 +119,109 @@ Future<void> _untilVisible(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+FakeHttpAdapter _executedDraft() => FakeHttpAdapter()
+  ..reply(200, {
+    'conversation_id': _conversation,
+    'items': [
+      {
+        'id': 'draft-turn',
+        'created_at': '2026-12-03T10:00:00Z',
+        'prompt': 'Use a photo for a new giveaway',
+        'answer': 'The private draft is ready.',
+        'tokens': 12,
+        'listing_ids': <String>[],
+        'read_calls': <String>[],
+        'actions': [
+          {
+            ..._card,
+            'id': 'draft-action',
+            'operation': assistantGiveawayPhotoDraftOperation,
+            'target_id': 'exact-giveaway-draft',
+            'target_label': 'A private giveaway',
+            'state': 'executed',
+            'parameters': {'text': 'Private proposal'},
+          },
+        ],
+      },
+    ],
+    'next_page': null,
+    'provider_consent_required': false,
+    'message_max_chars': 2000,
+  });
+
 void main() {
+  for (final (status, author, kind) in [
+    ('draft', null, 'giveaway'),
+    ('active', null, 'giveaway'),
+    ('draft', 'another-user', 'giveaway'),
+    ('draft', null, 'help'),
+  ]) {
+    testWidgets(
+      'draft editor validates fresh listing ($status/$author/$kind)',
+      (tester) async {
+        final api = _executedDraft()
+          ..reply(
+            200,
+            listingJson(
+              id: 'exact-giveaway-draft',
+              author: author,
+              status: status,
+              kind: kind,
+            ),
+          );
+        final storage = AuthStorage(campusSecureStorage, isWeb: true);
+        await storage.write(const AuthToken(accessToken: 'draft-account-a'));
+        final auth = _TestStatus();
+        await tester.pumpWidget(
+          _screen(api, _before, storage: storage, auth: auth),
+        );
+        final open = find.text('Open private draft');
+        await _untilVisible(tester, open);
+        expect(find.byType(CreateListingScreen), findsNothing);
+        expect(
+          api.sent.where((call) => call.path.endsWith('/exact-giveaway-draft')),
+          isEmpty,
+        );
+        await Scrollable.ensureVisible(tester.element(open), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(open.hitTestable());
+        final accepts =
+            status == 'draft' && author == null && kind == 'giveaway';
+        if (!accepts) {
+          await _untilVisible(
+            tester,
+            find.text('This private draft is no longer available.'),
+          );
+          expect(find.byType(CreateListingScreen), findsNothing);
+        } else {
+          final editor = find.byType(CreateListingScreen);
+          // The actual editor may still be loading its own draft storage.
+          for (var i = 0; i < 50 && editor.evaluate().isEmpty; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 10)),
+            );
+            await tester.pump(const Duration(milliseconds: 20));
+          }
+          expect(
+            tester.widget<CreateListingScreen>(editor).initial?.id,
+            'exact-giveaway-draft',
+          );
+          await storage.write(const AuthToken(accessToken: 'draft-account-b'));
+          auth.signedOut();
+          await tester.pump(const Duration(milliseconds: 350));
+          expect(editor, findsNothing);
+        }
+        expect(
+          api.sent.where(
+            (call) => call.path == '/api/v1/listings/exact-giveaway-draft',
+          ),
+          hasLength(1),
+        );
+        expect(api.sent.where((call) => call.method == 'POST'), isEmpty);
+      },
+    );
+  }
+
   testWidgets('account change dismisses the private gallery without posting', (
     tester,
   ) async {

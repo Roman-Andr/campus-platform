@@ -695,6 +695,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     bool visible() => owns() && ModalRoute.isCurrentOf(context) == true;
     if (!visible()) return;
     final l10n = context.l10n;
+    final navigator = Navigator.of(context);
     _start();
     try {
       final api = ref.read(campusApiProvider);
@@ -716,13 +717,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       setState(() => _actionErrors.remove(card.id));
       unawaited(
-        Navigator.of(context).push<void>(
+        navigator.push<void>(
           MaterialPageRoute(
             allowSnapshotting: false,
             builder: (_) => FutureBuilder<DioException>(
               future: session.whenCancel,
               builder: (context, _) => owns()
-                  ? CreateListingScreen(initial: listing, kind: 'giveaway')
+                  ? CreateListingScreen(initial: listing)
                   : Scaffold(appBar: AppBar(leading: const BackButton())),
             ),
           ),
@@ -747,30 +748,29 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }) async {
     final session = gallerySession ?? _cancel;
     final privateDraft = card.operation == assistantGiveawayPhotoDraftOperation;
-    if (privateDraft &&
-        (galleryOwner == null ||
-            galleryConversation == null ||
-            card.parameters.photoId == null ||
-            !_ownsDraftAction(
-              galleryOwner,
-              session,
-              galleryConversation,
-              card,
-            ) ||
-            ModalRoute.isCurrentOf(context) != true)) {
-      return false;
-    }
+    final route = privateDraft ? ModalRoute.of(context) : null;
     bool active() =>
         mounted &&
         !session.isCancelled &&
-        (gallerySession == null ||
-            (galleryConversation ==
-                    (_activeConversation ?? widget.conversationId) &&
-                identical(
-                  galleryOwner,
-                  ref.read(authStorageProvider).current?.sessionIdentity,
-                )));
-    if (!active() || _busy || !ref.read(networkStatusProvider)) return false;
+        (privateDraft
+            ? galleryOwner != null &&
+                  galleryConversation != null &&
+                  card.parameters.photoId != null &&
+                  _ownsDraftAction(
+                    galleryOwner,
+                    session,
+                    galleryConversation,
+                    card,
+                  )
+            : gallerySession == null ||
+                  (galleryConversation ==
+                          (_activeConversation ?? widget.conversationId) &&
+                      identical(
+                        galleryOwner,
+                        ref.read(authStorageProvider).current?.sessionIdentity,
+                      )));
+    bool canApply() => active() && (!privateDraft || route?.isCurrent == true);
+    if (!canApply() || _busy || !ref.read(networkStatusProvider)) return false;
     final l10n = context.l10n;
     _start();
     final key = privateDraft
@@ -802,7 +802,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   cancelToken: session,
                 );
-      if (!active()) return false;
+      if (!canApply()) return false;
+      if (privateDraft &&
+          (result.id != card.id ||
+              result.operation != card.operation ||
+              result.parameters.photoId != card.parameters.photoId)) {
+        setState(
+          () => _actionErrors[card.id] = l10n.assistantPhotoDraftUnavailable,
+        );
+        return false;
+      }
       _actionKeys.done(key);
       setState(() {
         _actionErrors.remove(card.id);
@@ -828,7 +837,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       }
       return true;
     } on Object catch (error) {
-      if (!active()) return false;
+      if (!canApply()) return false;
       final failure = ApiFailure.from(error);
       final message = failure is ProblemFailure
           ? failure.problem.detail ?? failure.problem.title
@@ -837,7 +846,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (failure is ProblemFailure) {
         setState(() => _busy = false);
         await _load();
-        if (active()) {
+        if (canApply()) {
           setState(() => _actionErrors[card.id] = message);
         }
       }
@@ -1485,7 +1494,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                           ? AssistantDecision.sendDraft
                                           : AssistantDecision.confirm,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
@@ -1497,7 +1508,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                       card,
                                       AssistantDecision.reject,
                                       gallerySession:
-                                          card.parameters.gallery == null
+                                          card.parameters.gallery == null &&
+                                              card.operation !=
+                                                  assistantGiveawayPhotoDraftOperation
                                           ? null
                                           : renderedSession,
                                       galleryOwner: historyOwner,
