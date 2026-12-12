@@ -25,6 +25,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import (
     ColumnElement,
+    Select,
     and_,
     case,
     delete,
@@ -38,6 +39,7 @@ from sqlalchemy.orm import contains_eager, joinedload, with_expression
 from campus.core import clock
 from campus.core.audit import record_action
 from campus.core.config import Settings
+from campus.core.db import Entity
 from campus.core.deadlines import schedule_deadline
 from campus.core.i18n import N_
 from campus.core.web import (
@@ -1632,7 +1634,8 @@ async def listing_feed(  # noqa: PLR0913, PLR0917 - independent feed filters
         )
     else:
         pinned = case((Listing.pinned_until > snapshot, 1), else_=0)
-        query = query.order_by(
+        # Selecting sort expressions avoids sqlakeyset's unique, uncached labels.
+        query = query.add_columns(pinned.label("feed_pin")).order_by(
             pinned.desc(), Listing.created_at.desc(), Listing.id.desc()
         )
     context = json.dumps(
@@ -1720,6 +1723,10 @@ async def categories(
     )
 
 
+def _newest_first[Q: Select[Any]](query: Q, entity: type[Entity]) -> Q:
+    return sort_by(query, "-created_at", {"created_at": entity.created_at}, entity.id)
+
+
 @router.get("/mine")
 async def my_listings(
     request: Request,
@@ -1735,15 +1742,9 @@ async def my_listings(
     query = select(Listing).where(Listing.author_id == principal.user_id)
     if status:
         query = query.where(Listing.status.in_(status))
-    query = sort_by(
-        query,
-        "-created_at",
-        {"created_at": Listing.created_at},
-        Listing.id,
-    )
     result = await paginate(
         session,
-        query,
+        _newest_first(query, Listing),
         page,
         ListingOutput,
         settings=request.app.state.settings,
@@ -1760,17 +1761,14 @@ async def my_reservations(
     page: PageQuery,
 ) -> Page[ParticipationOutput]:
     """Own participation in listings of every kind, with status and stage."""
-    query = sort_by(
+    query = (
         select(Interaction)
         .options(joinedload(Interaction.listing))
-        .where(Interaction.participant_id == principal.user_id),
-        "-created_at",
-        {"created_at": Interaction.created_at},
-        Interaction.id,
+        .where(Interaction.participant_id == principal.user_id)
     )
     return await paginate(
         session,
-        query,
+        _newest_first(query, Interaction),
         page,
         ParticipationOutput,
         settings=request.app.state.settings,
@@ -1910,16 +1908,11 @@ async def listing_interactions(
         raise ProblemError(NOT_FOUND)
     if listing.author_id != principal.user_id:
         raise ProblemError(FORBIDDEN)
-    query = sort_by(
-        select(Interaction).where(Interaction.listing_id == listing_id),
-        "-created_at",
-        {"created_at": Interaction.created_at},
-        Interaction.id,
-    )
+    query = select(Interaction).where(Interaction.listing_id == listing_id)
     settings = request.app.state.settings
     result = await paginate(
         session,
-        query,
+        _newest_first(query, Interaction),
         page,
         InteractionOutput,
         settings=settings,
@@ -1983,12 +1976,9 @@ async def admin_list_publications(
     query = select(Listing).where(
         administration_publications(), open_listing(clock.now())
     )
-    query = sort_by(
-        query, "-created_at", {"created_at": Listing.created_at}, Listing.id
-    )
     return await paginate(
         session,
-        query,
+        _newest_first(query, Listing),
         page,
         AdminPublicationOut,
         settings=request.app.state.settings,
@@ -2571,6 +2561,50 @@ async def exchange_offers(
     return ExchangeOfferList(items=items)
 
 
+async def _submit_lesson(  # noqa: PLR0913 - submission context
+    session: DbSession,
+    listing: Listing,
+    data: LessonInput,
+    settings: Settings,
+    *,
+    actor_id: UUID,
+    original: Interaction | None = None,
+) -> InteractionOutput:
+    """Submit a new or repeat lesson request after route-specific gates."""
+    slots = lesson_slots(data, settings)
+    retry = await rate_limit(
+        session,
+        actor_id,
+        "requested",
+        settings.listing_response_limit,
+        settings.listing_response_window,
+    )
+    if retry is not None:
+        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
+    participant_id = original.participant_id if original is not None else actor_id
+    interaction = new_lesson(listing, participant_id, settings, actor_id)
+    add_lesson_slots(interaction, slots, actor_id)
+    session.add(interaction)
+    await session.flush()
+    listing.version += 1
+    details: dict[str, Any] = {}
+    if original is not None:
+        details["source_interaction_id"] = str(original.id)
+    details["options"] = lesson_details(slots)
+    record(
+        session,
+        listing,
+        actor_id,
+        "requested",
+        None,
+        interaction,
+        details=details,
+    )
+    await schedule_author_response(session, listing, interaction)
+    await session.flush()
+    return InteractionOutput.model_validate(interaction)
+
+
 @router.post("/{listing_id}/lessons", status_code=201)
 async def propose_lesson(
     listing_id: UUID,
@@ -2590,33 +2624,7 @@ async def propose_lesson(
     if listing.kind != "skill" or listing.status != ListingStatus.ACTIVE:
         raise ProblemError(CONFLICT)
     settings: Settings = request.app.state.settings
-    slots = lesson_slots(data, settings)
-    retry = await rate_limit(
-        session,
-        user.id,
-        "requested",
-        settings.listing_response_limit,
-        settings.listing_response_window,
-    )
-    if retry is not None:
-        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
-    interaction = new_lesson(listing, user.id, settings, user.id)
-    add_lesson_slots(interaction, slots, user.id)
-    session.add(interaction)
-    await session.flush()
-    listing.version += 1
-    record(
-        session,
-        listing,
-        user.id,
-        "requested",
-        None,
-        interaction,
-        details={"options": lesson_details(slots)},
-    )
-    await schedule_author_response(session, listing, interaction)
-    await session.flush()
-    return InteractionOutput.model_validate(interaction)
+    return await _submit_lesson(session, listing, data, settings, actor_id=user.id)
 
 
 async def lesson_context(
@@ -2713,41 +2721,14 @@ async def repeat_lesson(  # noqa: PLR0913, PLR0917 - request context
         raise ProblemError(CONFLICT)
     require_live(listing)
     settings: Settings = request.app.state.settings
-    slots = lesson_slots(data, settings)
-    retry = await rate_limit(
+    return await _submit_lesson(
         session,
-        principal.user_id,
-        "requested",
-        settings.listing_response_limit,
-        settings.listing_response_window,
-    )
-    if retry is not None:
-        raise ProblemError(RATE_LIMIT, headers={"Retry-After": str(retry)})
-    interaction = new_lesson(
         listing,
-        original.participant_id,
+        data,
         settings,
-        principal.user_id,
+        actor_id=principal.user_id,
+        original=original,
     )
-    add_lesson_slots(interaction, slots, principal.user_id)
-    session.add(interaction)
-    await session.flush()
-    listing.version += 1
-    record(
-        session,
-        listing,
-        principal.user_id,
-        "requested",
-        None,
-        interaction,
-        details={
-            "source_interaction_id": str(original.id),
-            "options": lesson_details(slots),
-        },
-    )
-    await schedule_author_response(session, listing, interaction)
-    await session.flush()
-    return InteractionOutput.model_validate(interaction)
 
 
 @router.post("/{listing_id}/responses", status_code=201)
@@ -3201,6 +3182,19 @@ async def accept_meeting(  # noqa: PLR0913, PLR0917 - request context
     return MeetingOutput.model_validate(meeting)
 
 
+async def _event_page(
+    session: DbSession,
+    query: Select[ListingEvent],
+    page: PageParams,
+    settings: Settings,
+) -> Page[EventOutput]:
+    """History pages are always ordered oldest first."""
+    query = sort_by(
+        query, "created_at", {"created_at": ListingEvent.created_at}, ListingEvent.id
+    )
+    return await paginate(session, query, page, EventOutput, settings=settings)
+
+
 @router.get("/{listing_id}/events")
 async def listing_events(
     listing_id: UUID,
@@ -3241,16 +3235,7 @@ async def listing_events(
                 ListingEvent.waitlist_entry_id.in_(own_entries),
             )
         )
-    query = sort_by(
-        query, "created_at", {"created_at": ListingEvent.created_at}, ListingEvent.id
-    )
-    return await paginate(
-        session,
-        query,
-        page,
-        EventOutput,
-        settings=request.app.state.settings,
-    )
+    return await _event_page(session, query, page, request.app.state.settings)
 
 
 async def check_category(
@@ -3411,19 +3396,8 @@ async def interaction_events(  # noqa: PLR0913, PLR0917 - request dependencies
         raise ProblemError(NOT_FOUND)
     if principal.user_id not in (listing.author_id, interaction.participant_id):
         raise ProblemError(FORBIDDEN)
-    query = sort_by(
-        select(ListingEvent).where(ListingEvent.interaction_id == interaction_id),
-        "created_at",
-        {"created_at": ListingEvent.created_at},
-        ListingEvent.id,
-    )
-    return await paginate(
-        session,
-        query,
-        page,
-        EventOutput,
-        settings=request.app.state.settings,
-    )
+    query = select(ListingEvent).where(ListingEvent.interaction_id == interaction_id)
+    return await _event_page(session, query, page, request.app.state.settings)
 
 
 class WaitlistJoinInput(BaseModel):
@@ -3531,15 +3505,12 @@ async def listing_waitlist(
 async def my_waitlist(
     request: Request, session: DbSession, principal: CurrentUser, page: PageQuery
 ) -> Page[WaitlistEntryOutput]:
-    query = sort_by(
-        select(WaitlistEntry).where(WaitlistEntry.participant_id == principal.user_id),
-        "-created_at",
-        {"created_at": WaitlistEntry.created_at},
-        WaitlistEntry.id,
+    query = select(WaitlistEntry).where(
+        WaitlistEntry.participant_id == principal.user_id
     )
     result = await paginate(
         session,
-        query,
+        _newest_first(query, WaitlistEntry),
         page,
         WaitlistEntryOutput,
         settings=request.app.state.settings,

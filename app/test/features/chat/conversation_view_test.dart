@@ -3,11 +3,11 @@ import 'package:campus/src/core/design_system/theme/campus_theme.dart';
 import 'package:campus/src/core/l10n/l10n.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../catalog/conversation_stories.dart';
+import '../../helpers/golden_fonts.dart';
 
 const conversation = Key('conversation');
 const input = Key('chat-input');
@@ -40,18 +40,7 @@ Widget host({
 );
 
 void main() {
-  setUpAll(() async {
-    final fonts = FontLoader('Manrope');
-    for (final weight in [400, 500, 600, 700]) {
-      fonts.addFont(
-        rootBundle.load('assets/fonts/manrope/Manrope-$weight.ttf'),
-      );
-    }
-    await fonts.load();
-    await (FontLoader(
-      'MaterialIcons',
-    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-  });
+  setUpAll(loadGoldenFonts);
 
   for (final brightness in Brightness.values) {
     testWidgets('conversation golden in ${brightness.name} mode', (

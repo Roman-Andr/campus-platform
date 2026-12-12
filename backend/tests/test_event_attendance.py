@@ -34,6 +34,7 @@ from tests.test_listings import (
     move,
     owner,
     places,
+    publish,
     request,
 )
 from tests.test_profile import Account, Places, moscow_profile
@@ -500,6 +501,34 @@ async def test_shared_organizer_code_and_idempotent_marks(
         assert reused.json()["code"] == "idempotency_key_reused"
 
 
+async def test_organizer_checks_precede_kind_and_mark_checks(
+    owner: Account, borrower: Account
+) -> None:
+    with time_machine.travel(FIXED, tick=False):
+        not_event = await publish(owner)
+        event = await event_at(
+            owner, FIXED + timedelta(minutes=30), FIXED + timedelta(hours=2)
+        )
+        missing = {"id": str(uuid4())}
+        participant_id = user_id(borrower)
+
+        for caller, listing, status, code in [
+            (owner, missing, 404, "not_found"),
+            (borrower, not_event, 403, "event_attendance_forbidden"),
+            (borrower, event, 403, "event_attendance_forbidden"),
+            (owner, not_event, 409, "event_attendance_unavailable"),
+        ]:
+            mode = await set_mode(caller, listing, AttendanceMode.SCAN)
+            removed = await remove(caller, listing, participant_id)
+            for response in (mode, removed):
+                assert response.status_code == status, response.text
+                assert response.json()["code"] == code
+
+        unmarked = await remove(owner, event, participant_id)
+        assert unmarked.status_code == 404, unmarked.text
+        assert unmarked.json()["code"] == "event_attendance_not_found"
+
+
 async def test_removal_is_soft_and_organizer_only(
     owner: Account, borrower: Account
 ) -> None:
@@ -525,6 +554,8 @@ async def test_removal_is_soft_and_organizer_only(
         assert again.status_code == 200
         assert again.json()["result"] == "already_removed"
         assert again.json()["id"] == str(attendance_id)
+        assert again.json()["version"] == removed.json()["version"]
+        assert again.json()["registered"] is removed.json()["registered"] is True
         assert (await remove(owner, listing, uuid4())).status_code == 404
 
         recovered = (await attendance_list(owner, listing)).json()
@@ -736,3 +767,12 @@ async def test_no_show_contract_counts_only_current_signups(
         late_list = await attendance_list(owner, listing)
         assert late_list.status_code == 200
         assert late_list.json()["marked_count"] == 1
+        removed = await remove(owner, listing, user_id(leaving))
+        assert removed.status_code == 200, removed.text
+        assert removed.json()["result"] == "removed"
+        assert removed.json()["registered"] is False
+        again = await remove(owner, listing, user_id(leaving), key=new_key())
+        assert again.status_code == 200, again.text
+        assert again.json()["result"] == "already_removed"
+        assert again.json()["registered"] is False
+        assert again.json()["version"] == removed.json()["version"]

@@ -1,8 +1,6 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:campus/src/core/database/app_database.dart';
-import 'package:campus/src/core/router/app_router.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +10,7 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
 import '../chat/chat_fixtures.dart' show chatJson, testChatId;
 import 'fixtures.dart';
+import 'listing_widget_setup.dart';
 
 const organizerId = '01890a5d-ac96-774b-bcce-b302099a8058';
 const participantId = '01890a5d-ac96-774b-bcce-b302099a8060';
@@ -24,10 +23,7 @@ Map<String, Object?> account(String id, String name) => {
   'last_name': name.split(' ').last,
 };
 
-void english(WidgetTester tester) {
-  tester.platformDispatcher.localesTestValue = const [Locale('en')];
-  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-}
+void english(WidgetTester tester) => setListingTestEnglish(tester);
 
 /// Makes the whole card visible without scrolling inside a small surface.
 void wide(WidgetTester tester) {
@@ -295,16 +291,12 @@ Future<ProviderContainer> open(
   WidgetTester tester,
   FakeHttpAdapter server,
   String path,
-) async {
-  final container = await tester.pumpCampusApp(
-    InMemorySettingsRepository(),
-    adapter: server,
-    overrides: [appDatabaseProvider.overrideWithValue(createTestDatabase())],
-  );
-  unawaited(container.read(appRouterProvider).push(path));
-  await tester.pumpAndSettle();
-  return container;
-}
+) => openListingTestRoute(
+  tester,
+  server,
+  path,
+  overrides: [appDatabaseProvider.overrideWithValue(createTestDatabase())],
+);
 
 /// Opens the purchase card and waits for the own share to load.
 Future<ProviderContainer> openPurchase(

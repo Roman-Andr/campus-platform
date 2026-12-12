@@ -264,7 +264,7 @@ async def test_failed_handler_does_not_hide_failure_or_block_remaining_handlers(
 
 
 async def test_timeout_continues_with_the_next_handler(
-    sessions: async_sessionmaker[AsyncSession], registry: dict[str, Cleanup]
+    registry: dict[str, Cleanup],
 ) -> None:
     cancelled = asyncio.Event()
 
@@ -278,14 +278,22 @@ async def test_timeout_continues_with_the_next_handler(
             cancelled.set()
         return {}
 
-    registry["healthy"] = _purge_idempotency
+    async def healthy(
+        _sessions: async_sessionmaker[AsyncSession], _settings: Settings
+    ) -> dict[str, int]:
+        # Keep the short timeout about orchestration, not PostgreSQL latency.
+        assert cancelled.is_set()
+        return {"keys": 0}
+
+    registry["healthy"] = healthy
     report = await run_cleanups(
-        sessions, Settings(cleanup_handler_timeout=timedelta(milliseconds=20))
+        async_sessionmaker(),
+        Settings(cleanup_handler_timeout=timedelta(milliseconds=20)),
     )
     assert cancelled.is_set()
     assert report["status"] == "failed"
     assert report["results"]["stuck"] == {"status": "failed", "error": "TimeoutError"}
-    assert report["results"]["healthy"]["status"] == "ok"
+    assert report["results"]["healthy"] == {"status": "ok", "counts": {"keys": 0}}
 
 
 async def test_task_surfaces_the_failed_report(
@@ -385,10 +393,22 @@ async def test_success_report_is_structured_without_personal_data(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     registry["idempotency"] = _purge_idempotency
-    configure_logging(Settings(), process="worker")
-    report = await run_cleanups(sessions, Settings())
+    settings = Settings()
+    configure_logging(settings, process="worker")
+    fresh_expiry = START + timedelta(days=1)
+    with time_machine.travel(START, tick=False):
+        async with sessions.begin() as session:
+            add_keys(session, START - timedelta(microseconds=1), 1)
+            add_keys(session, fresh_expiry, 1)
+        report = await run_cleanups(sessions, settings)
+    async with sessions() as session:
+        assert list(await session.scalars(select(IdempotencyKey.expires_at))) == [
+            fresh_expiry
+        ]
+
     log = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert report["status"] == "ok"
+    assert report["results"] == {"idempotency": {"status": "ok", "counts": {"keys": 1}}}
     assert log["event"] == "cleanup_completed"
     assert log["results"] == report["results"]
     assert log["inventory"] == report["inventory"]

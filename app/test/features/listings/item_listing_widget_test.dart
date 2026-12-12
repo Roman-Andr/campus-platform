@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:campus/src/core/api/network_status.dart';
 import 'package:campus/src/core/router/app_router.dart';
+import 'package:campus/src/features/complaints/presentation/complaint_form.dart';
 import 'package:campus/src/features/listings/application/listings.dart';
+import 'package:campus/src/features/listings/presentation/listing_share_button.dart';
+import 'package:campus/src/features/listings/presentation/my_screens.dart';
 import 'package:campus/src/features/settings/domain/app_settings.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,6 +94,20 @@ void main() {
       server,
       settings: const AppSettings(language: AppLanguage.russian),
     );
+    final actions = tester.widget<AppBar>(find.byType(AppBar)).actions!;
+    expect(actions, [
+      isA<ListingShareButton>(),
+      isA<FavoriteButton>().having(
+        (button) => button.bookmark,
+        'bookmark',
+        true,
+      ),
+      isA<ReportContentButton>().having(
+        (button) => button.subject,
+        'subject',
+        'Настольная лампа с регулируемым плафоном',
+      ),
+    ]);
     expect(find.text('Вещь'), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
     final gallery = find.byKey(const Key('listing-gallery'));

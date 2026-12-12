@@ -217,6 +217,15 @@ async def _read_upload(settings: Settings, upload: ReferenceUpload) -> tuple[str
     return media_type, content
 
 
+async def _remove_document_fragments(session: AsyncSession, document_id: UUID) -> None:
+    uploads = select(ReferenceUpload.id).where(
+        ReferenceUpload.document_id == document_id
+    )
+    await session.execute(
+        delete(ReferenceFragment).where(ReferenceFragment.upload_id.in_(uploads))
+    )
+
+
 @router.post(
     "/uploads/{upload_id}/complete",
     status_code=204,
@@ -243,14 +252,7 @@ async def complete_reference_upload(
         raise ProblemError(UPLOAD_MISSING)
     upload.media_type, content = await _read_upload(settings, upload)
     if document.current_version:
-        old_uploads = select(ReferenceUpload.id).where(
-            ReferenceUpload.document_id == document.id
-        )
-        await session.execute(
-            delete(ReferenceFragment).where(
-                ReferenceFragment.upload_id.in_(old_uploads)
-            )
-        )
+        await _remove_document_fragments(session, document.id)
     document.current_version += 1
     upload.version = document.current_version
     session.add_all(
@@ -279,15 +281,7 @@ async def delete_reference_document(
 ) -> None:
     document = await _active_document(session, document_id, lock=True)
     document.deleted = True
-    await session.execute(
-        delete(ReferenceFragment).where(
-            ReferenceFragment.upload_id.in_(
-                select(ReferenceUpload.id).where(
-                    ReferenceUpload.document_id == document.id
-                )
-            )
-        )
-    )
+    await _remove_document_fragments(session, document.id)
     await record_action(
         session,
         actor_id=actor.user_id,

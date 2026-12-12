@@ -86,7 +86,7 @@ def _now_ms() -> int:
     return int(clock.now().timestamp() * 1000)
 
 
-def _fresh(value: str | bytes | None, *, now_ms: int, ttl: timedelta) -> int | None:
+def _fresh(value: str | bytes | None, *, now_ms: int, ttl_ms: int) -> int | None:
     """The heartbeat timestamp if it is inside ``ttl``, otherwise ``None``.
 
     A stamp slightly in the future is treated as fresh: the server writes
@@ -94,11 +94,13 @@ def _fresh(value: str | bytes | None, *, now_ms: int, ttl: timedelta) -> int | N
     """
     if value is None:
         return None
+    # Let the caller decide how to handle undecodable Redis data.
+    decoded = _decode(value)
     try:
-        stamp = int(value)
+        stamp = int(decoded)
     except TypeError, ValueError:
         return None
-    if now_ms - stamp > int(ttl.total_seconds() * 1000):
+    if now_ms - stamp > ttl_ms:
         return None
     return stamp
 
@@ -119,12 +121,6 @@ def _decode(field: str | bytes) -> str:
     return field.decode() if isinstance(field, bytes) else field
 
 
-def _value(value: str | bytes | None) -> str | None:
-    if value is None:
-        return None
-    return value.decode() if isinstance(value, bytes) else value
-
-
 async def _read_fields(
     redis: Redis, key: str, fields: list[str], *, settings: Settings
 ) -> dict[str, int | None]:
@@ -141,7 +137,9 @@ async def _read_fields(
             if field.startswith(f"{TYPING_PREFIX}:")
             else settings.chat_presence_ttl
         )
-        result[field] = _fresh(_value(value), now_ms=now_ms, ttl=ttl)
+        result[field] = _fresh(
+            value, now_ms=now_ms, ttl_ms=int(ttl.total_seconds() * 1000)
+        )
     return result
 
 
@@ -177,6 +175,28 @@ async def chat_is_open(
     return any(stamp is not None for stamp in stamps.values())
 
 
+def _queue_presence(  # noqa: PLR0913 - wakeup metadata
+    session: AsyncSession,
+    chat_id: UUID,
+    user_id: UUID,
+    now: datetime,
+    *,
+    typing: bool,
+    open_: bool,
+) -> None:
+    add_message(
+        session,
+        PRESENCE_TOPIC,
+        {
+            "chat_id": str(chat_id),
+            "user_id": str(user_id),
+            "typing": typing,
+            "open": open_,
+            "occurred_at": now.isoformat(),
+        },
+    )
+
+
 async def heartbeat(  # noqa: PLR0913 - one field per heartbeat
     session: AsyncSession,
     redis: Redis,
@@ -205,16 +225,12 @@ async def heartbeat(  # noqa: PLR0913 - one field per heartbeat
     if open_ is False:
         removals.extend((typing_field, open_field))
     else:
-        if typing is not None:
-            if typing:
-                updates[typing_field] = stamp
-            else:
-                removals.append(typing_field)
-        if open_ is not None:
-            if open_:
-                updates[open_field] = stamp
-            else:
-                removals.append(open_field)
+        if typing is True:
+            updates[typing_field] = stamp
+        elif typing is False:
+            removals.append(typing_field)
+        if open_ is True:
+            updates[open_field] = stamp
     try:
         for field, value in updates.items():
             await redis.hset(key, field, value)
@@ -232,16 +248,8 @@ async def heartbeat(  # noqa: PLR0913 - one field per heartbeat
         typing_expires_at=_expiry(own[typing_field], settings.chat_typing_ttl),
         open_expires_at=_expiry(own[open_field], settings.chat_presence_ttl),
     )
-    add_message(
-        session,
-        PRESENCE_TOPIC,
-        {
-            "chat_id": str(chat_id),
-            "user_id": str(user_id),
-            "typing": state.typing,
-            "open": state.open,
-            "occurred_at": now.isoformat(),
-        },
+    _queue_presence(
+        session, chat_id, user_id, now, typing=state.typing, open_=state.open
     )
     return state
 
@@ -270,17 +278,7 @@ async def close(
         )
     except RedisError as error:
         raise ProblemError(PRESENCE_UNAVAILABLE) from error
-    add_message(
-        session,
-        PRESENCE_TOPIC,
-        {
-            "chat_id": str(chat_id),
-            "user_id": str(user_id),
-            "typing": False,
-            "open": False,
-            "occurred_at": now.isoformat(),
-        },
-    )
+    _queue_presence(session, chat_id, user_id, now, typing=False, open_=False)
 
 
 async def read_presence(
@@ -319,12 +317,12 @@ async def read_presence(
             continue
         if owner_id not in members or owner_id == user_id:
             continue
-        try:
-            stamp = int(_value(raw_value) or "")
-        except ValueError:  # pragma: no cover - only this module writes fields
-            continue
         ttl_ms = typing_ttl_ms if prefix == TYPING_PREFIX else presence_ttl_ms
-        if now_ms - stamp > ttl_ms:
+        try:
+            stamp = _fresh(raw_value, now_ms=now_ms, ttl_ms=ttl_ms)
+        except UnicodeDecodeError:  # pragma: no cover - only this module writes fields
+            continue
+        if stamp is None:
             continue
         if prefix == TYPING_PREFIX:
             typing.add(owner_id)

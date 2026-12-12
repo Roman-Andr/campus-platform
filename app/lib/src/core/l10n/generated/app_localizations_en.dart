@@ -5798,19 +5798,163 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your university status has expired. You can finish existing interactions and view your history. Confirm your status to create listings and respond to new ones.';
 
   @override
+  String get assistantCopyCode => 'Copy code';
+
+  @override
   String get assistantTitle => 'Assistant';
 
   @override
   String get assistantOpen => 'Open assistant';
 
   @override
+  String get assistantPhotoAttach => 'Attach photo';
+
+  @override
+  String get assistantPhoto => 'Attached photo';
+
+  @override
+  String get assistantPhotoUploading => 'Uploading photos';
+
+  @override
+  String get assistantPhotoFailed =>
+      'Could not upload the photos. Try sending again or remove the file.';
+
+  @override
   String get assistantPrompt => 'Message the assistant';
+
+  @override
+  String get assistantDictationStart => 'Dictate on device';
+
+  @override
+  String get assistantDictationStop => 'Stop dictation';
+
+  @override
+  String get assistantDictationProcessing => 'Processing dictation';
+
+  @override
+  String get assistantDictationUnavailable =>
+      'On-device dictation is unavailable. You can still type.';
+
+  @override
+  String get assistantDictationPermission =>
+      'Allow microphone access in Android settings to dictate, or type your message.';
+
+  @override
+  String get assistantDictationNoSpeech =>
+      'No speech was recognized. Try again or type your message.';
+
+  @override
+  String get assistantDictationTooLong =>
+      'The dictation would exceed the message length limit. Try a shorter phrase.';
+
+  @override
+  String get assistantReferenceStarter => 'Ask the official reference';
+
+  @override
+  String get assistantReferencePrompt => 'Campus reference: ';
 
   @override
   String get assistantEmpty => 'Ask the assistant a question to start.';
 
   @override
+  String get assistantStarterEvents => 'What\'s happening on campus today?';
+
+  @override
+  String get assistantStarterBookings => 'Show my bookings';
+
+  @override
+  String get assistantStarterRoom => 'Find a free study room';
+
+  @override
   String get assistantSend => 'Send message';
+
+  @override
+  String get assistantSpeechPlay => 'Read answer aloud';
+
+  @override
+  String get assistantSpeechPause => 'Pause reading';
+
+  @override
+  String get assistantSpeechResume => 'Resume reading';
+
+  @override
+  String get assistantSpeechStop => 'Stop reading';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'An installed voice for this language is not available. You can still read the answer on screen.';
+
+  @override
+  String get assistantSpeechTooLong => 'This answer is too long to read aloud.';
+
+  @override
+  String get assistantSpeechFormula => 'Formula shown on screen.';
+
+  @override
+  String get assistantSpeechCode => 'Code shown on screen.';
+
+  @override
+  String assistantSpeechFraction(String numerator, String denominator) {
+    return '$numerator over $denominator';
+  }
+
+  @override
+  String assistantSpeechSquareRoot(String radicand) {
+    return 'square root of $radicand';
+  }
+
+  @override
+  String get assistantSpeechPlus => 'plus';
+
+  @override
+  String get assistantSpeechMinus => 'minus';
+
+  @override
+  String get assistantSpeechEquals => 'equals';
+
+  @override
+  String get assistantSpeechDivide => 'divided by';
+
+  @override
+  String get assistantSpeechMultiply => 'times';
+
+  @override
+  String get assistantSpeechPower => 'to the power of';
+
+  @override
+  String get assistantExportAnswer => 'Export answer';
+
+  @override
+  String get assistantExportScope =>
+      'Only this answer or the selected table. Link addresses, attachments and action cards are not included.';
+
+  @override
+  String get assistantExportPdf => 'Save as PDF';
+
+  @override
+  String get assistantExportFormulaHint =>
+      'Formulas are kept as readable TeX source.';
+
+  @override
+  String get assistantExportMarkdown => 'Save as Markdown';
+
+  @override
+  String assistantExportTable(int number) {
+    return 'Save table $number as CSV';
+  }
+
+  @override
+  String get assistantExportFailed => 'Could not save the file. Try again.';
+
+  @override
+  String get assistantExportTooLarge =>
+      'This answer is too long to export as a file.';
+
+  @override
+  String get assistantExportClose => 'Close';
+
+  @override
+  String get assistantExportRemovedLink => '[link omitted]';
 
   @override
   String get assistantEarlier => 'Earlier messages';

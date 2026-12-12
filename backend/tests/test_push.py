@@ -4,7 +4,8 @@ import asyncio
 import json
 from datetime import timedelta
 from hashlib import sha256
-from typing import Any
+from typing import Any, Never
+from urllib.parse import parse_qs
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -273,58 +274,54 @@ async def test_queue_offer_bypasses_quiet_hours_but_respects_type_and_consent(
         ]
 
 
-class FakeResponse:
-    """A minimal HTTP response for the FCM client."""
-
-    def __init__(
-        self,
-        status_code: int,
-        body: dict[str, Any] | None = None,
-        *,
-        invalid_json: bool = False,
-    ) -> None:
-        self.status_code = status_code
-        self.body = body or {}
-        self.invalid_json = invalid_json
-
-    def json(self) -> dict[str, Any]:
-        if self.invalid_json:
-            raise ValueError("not JSON")
-        return self.body
-
-
 class FakeHttp:
-    """An async HTTP client that returns one prepared answer."""
+    """Record actual HTTPX requests and return a prepared provider answer."""
 
     def __init__(
-        self, response: FakeResponse | None = None, error: Exception | None = None
+        self, response: httpx2.Response | None, error: Exception | None
     ) -> None:
         self.response = response
         self.error = error
-        self.requests: list[dict[str, Any]] = []
+        self.requests: list[httpx2.Request] = []
 
-    async def __aenter__(self) -> FakeHttp:
-        return self
-
-    async def __aexit__(self, *_args: object) -> None:
-        return None
-
-    async def post(self, url: str, **kwargs: Any) -> FakeResponse:
-        self.requests.append({"url": url, **kwargs})
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
         if self.error is not None:
             raise self.error
         assert self.response is not None
         return self.response
 
 
+@pytest.fixture(autouse=True)
+def forbid_fcm_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unexpected(**_options: Any) -> Never:
+        pytest.fail("Unmocked FCM HTTP client")
+
+    monkeypatch.setattr(fcm_module, "AsyncClient", unexpected)
+
+
 def fake_http(
     monkeypatch: pytest.MonkeyPatch,
-    response: FakeResponse | None = None,
+    response: httpx2.Response | None = None,
     error: Exception | None = None,
 ) -> FakeHttp:
-    client = FakeHttp(response, error)
-    monkeypatch.setattr(httpx2, "AsyncClient", lambda **_kwargs: client)
-    return client
+    provider = FakeHttp(response, error)
+    monkeypatch.setattr(
+        fcm_module,
+        "AsyncClient",
+        lambda **kwargs: httpx2.AsyncClient(
+            transport=httpx2.MockTransport(provider), **kwargs
+        ),
+    )
+    return provider
+
+
+@pytest.fixture
+def fake_access_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def access(*_args: object, **_kwargs: object) -> str:
+        return "access"
+
+    monkeypatch.setattr(fcm_module, "_access_token", access)
 
 
 @pytest.fixture
@@ -662,11 +659,13 @@ async def test_consent_change_reaches_the_fcm_consumer(
             FcmTokenInvalidError,
         ),
         (400, {"error": {"message": "Invalid payload"}}, FcmPermanentError),
+        (408, {}, FcmTemporaryError),
         (429, {}, FcmTemporaryError),
         (500, {}, FcmTemporaryError),
         (401, {}, FcmPermanentError),
     ],
 )
+@pytest.mark.usefixtures("fake_access_token")
 async def test_send_message_classifies_provider_answers(
     monkeypatch: pytest.MonkeyPatch,
     fcm_settings: Settings,
@@ -674,17 +673,16 @@ async def test_send_message_classifies_provider_answers(
     body: dict[str, Any],
     expected: type[Exception] | None,
 ) -> None:
-    fake_http(monkeypatch, FakeResponse(status, body))
-
-    async def access(*_args: object, **_kwargs: object) -> str:
-        return "access"
-
-    monkeypatch.setattr(fcm_module, "_access_token", access)
+    client = fake_http(monkeypatch, httpx2.Response(status, json=body))
     if expected is None:
         await fcm_module.send_message(fcm_settings, "token", {"data": {}})
     else:
         with pytest.raises(expected):
             await fcm_module.send_message(fcm_settings, "token", {"data": {}})
+
+    (request,) = client.requests
+    assert request.headers["Authorization"] == "Bearer access"
+    assert json.loads(request.content) == {"message": {"data": {}, "token": "token"}}
 
 
 async def test_send_message_without_credentials_is_permanent(
@@ -696,28 +694,20 @@ async def test_send_message_without_credentials_is_permanent(
     assert client.requests == []
 
 
+@pytest.mark.usefixtures("fake_access_token")
 async def test_send_message_handles_malformed_error_body(
     monkeypatch: pytest.MonkeyPatch, fcm_settings: Settings
 ) -> None:
-    fake_http(monkeypatch, FakeResponse(500, invalid_json=True))
-
-    async def access(*_args: object, **_kwargs: object) -> str:
-        return "access"
-
-    monkeypatch.setattr(fcm_module, "_access_token", access)
+    fake_http(monkeypatch, httpx2.Response(500, content=b"not JSON"))
     with pytest.raises(FcmTemporaryError):
         await fcm_module.send_message(fcm_settings, "token", {"data": {}})
 
 
+@pytest.mark.usefixtures("fake_access_token")
 async def test_send_message_wraps_network_errors(
     monkeypatch: pytest.MonkeyPatch, fcm_settings: Settings
 ) -> None:
     fake_http(monkeypatch, error=httpx2.HTTPError("offline"))
-
-    async def access(*_args: object, **_kwargs: object) -> str:
-        return "access"
-
-    monkeypatch.setattr(fcm_module, "_access_token", access)
     with pytest.raises(FcmTemporaryError):
         await fcm_module.send_message(fcm_settings, "token", {"data": {}})
 
@@ -725,20 +715,26 @@ async def test_send_message_wraps_network_errors(
 async def test_access_token_comes_from_the_oauth_endpoint(
     monkeypatch: pytest.MonkeyPatch, fcm_settings: Settings
 ) -> None:
-    client = fake_http(monkeypatch, FakeResponse(200, {"access_token": "abc"}))
+    client = fake_http(monkeypatch, httpx2.Response(200, json={"access_token": "abc"}))
     monkeypatch.setattr(jwt, "encode", lambda *_args, **_kwargs: "assertion")
 
     token = await fcm_module._access_token(fcm_settings, "service@example.com", "key")
 
     assert token == "abc"  # noqa: S105 - test access token
-    assert client.requests[0]["url"] == fcm_module.OAUTH_ENDPOINT
-    assert client.requests[0]["data"]["assertion"] == "assertion"
+    (request,) = client.requests
+    assert str(request.url) == fcm_module.OAUTH_ENDPOINT
+    assert parse_qs(request.content.decode()) == {
+        "assertion": ["assertion"],
+        "grant_type": ["urn:ietf:params:oauth:grant-type:jwt-bearer"],
+    }
 
 
 @pytest.mark.parametrize(
     ("status", "body", "expected"),
     [
         (500, {}, FcmTemporaryError),
+        (429, {}, FcmTemporaryError),
+        (408, {}, FcmPermanentError),
         (400, {}, FcmPermanentError),
         (200, {}, FcmPermanentError),
     ],
@@ -750,7 +746,7 @@ async def test_access_token_classifies_answers(
     body: dict[str, Any],
     expected: type[Exception],
 ) -> None:
-    fake_http(monkeypatch, FakeResponse(status, body))
+    fake_http(monkeypatch, httpx2.Response(status, json=body))
     monkeypatch.setattr(jwt, "encode", lambda *_args, **_kwargs: "assertion")
 
     with pytest.raises(expected):
@@ -770,7 +766,7 @@ async def test_access_token_wraps_network_errors(
 async def test_access_token_rejects_non_json(
     monkeypatch: pytest.MonkeyPatch, fcm_settings: Settings
 ) -> None:
-    fake_http(monkeypatch, FakeResponse(200, invalid_json=True))
+    fake_http(monkeypatch, httpx2.Response(200, content=b"not JSON"))
     monkeypatch.setattr(jwt, "encode", lambda *_args, **_kwargs: "assertion")
 
     with pytest.raises(FcmPermanentError):

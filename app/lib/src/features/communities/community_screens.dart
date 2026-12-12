@@ -23,24 +23,21 @@ import 'page_polls.dart';
 const communityPath = '/community-pages';
 const clubCatalogPath = '/clubs';
 
-final editableClubsProvider = FutureProvider.autoDispose((ref) async {
-  final api = ref.watch(campusApiProvider).communityPages;
-  const limit = 50;
-  final clubs = <CommunityPageOutput>[];
-  List<CommunityPageOutput> batch;
-  do {
-    batch = (await api.listCommunityPages(
-      after: clubs.lastOrNull?.id,
-      limit: limit,
-      editableClubs: true,
-    )).items;
-    clubs.addAll(batch);
-  } while (batch.length == limit);
-  return clubs;
-});
+final editableClubsProvider = FutureProvider.autoDispose(
+  (ref) => _listCommunityPages(
+    ref.watch(campusApiProvider).communityPages,
+    editableClubs: true,
+  ),
+);
 
-final _communitiesProvider = FutureProvider.autoDispose((ref) async {
-  final api = ref.watch(campusApiProvider).communityPages;
+final _communitiesProvider = FutureProvider.autoDispose(
+  (ref) => _listCommunityPages(ref.watch(campusApiProvider).communityPages),
+);
+
+Future<List<CommunityPageOutput>> _listCommunityPages(
+  CommunityPagesClient api, {
+  bool? editableClubs,
+}) async {
   final pages = <CommunityPageOutput>[];
   const limit = 50;
   List<CommunityPageOutput> batch;
@@ -48,11 +45,12 @@ final _communitiesProvider = FutureProvider.autoDispose((ref) async {
     batch = (await api.listCommunityPages(
       after: pages.lastOrNull?.id,
       limit: limit,
+      editableClubs: editableClubs,
     )).items;
     pages.addAll(batch);
   } while (batch.length == limit);
   return pages;
-});
+}
 
 final _pageProvider = FutureProvider.autoDispose.family((ref, String id) {
   return ref
@@ -776,127 +774,7 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             ],
             data: (items) => [
               if (items.isEmpty) ListTile(title: Text(l.communityNoPosts)),
-              for (final post in items)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          post.pageName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        if (post.status == PostStatus.hidden)
-                          Text(l.communityHidden),
-                        if (post.editedAt != null) Text(l.communityEdited),
-                        if (post.pinnedUntil != null) Text(l.communityPinned),
-                        if (post.closed) Text(l.communityClosed),
-                        if (post.body.isNotEmpty) Text(post.body),
-                        if (post.poll case final PollResult poll)
-                          PagePollBallot(
-                            key: ValueKey(post.id),
-                            post: post,
-                            poll: poll,
-                            onVote: () => ref.invalidate(_postsProvider(id)),
-                          ),
-                        for (final photo in post.photos)
-                          AspectRatio(
-                            aspectRatio: 1.6,
-                            child: CampusPhoto(
-                              url: photo.url,
-                              cacheKey: 'post:${photo.id}',
-                            ),
-                          ),
-                        Wrap(
-                          children: [
-                            if (post.status == PostStatus.published)
-                              ReportContentButton(
-                                type: ComplaintTargetType.publication,
-                                id: post.id,
-                                subject: post.pageName,
-                              ),
-                            if (post.canEdit) ...[
-                              if (post.status == PostStatus.published &&
-                                  switch (post.poll) {
-                                    final PollResult poll =>
-                                      poll.totalVotes == 0 &&
-                                          page.pollMinOptions != null &&
-                                          page.pollMaxOptions != null,
-                                    _ => true,
-                                  })
-                                IconButton(
-                                  tooltip: l.communityEdit,
-                                  icon: const Icon(Icons.edit_outlined),
-                                  onPressed: _saving
-                                      ? null
-                                      : () => post.poll is PollResult
-                                            ? _poll(post)
-                                            : _post(post),
-                                ),
-                              IconButton(
-                                tooltip: l.communityDelete,
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: _saving
-                                    ? null
-                                    : () async {
-                                        if (!await _confirm(
-                                              context,
-                                              l.communityDeletePost,
-                                            ) ||
-                                            !mounted) {
-                                          return;
-                                        }
-                                        await _change(
-                                          'delete:${post.id}',
-                                          (options) =>
-                                              api.communityPages.deletePagePost(
-                                                pageId: id,
-                                                postId: post.id,
-                                                options: options,
-                                              ),
-                                        );
-                                      },
-                              ),
-                            ],
-                            if (page.canTemporarilyHide &&
-                                post.status == PostStatus.published)
-                              IconButton(
-                                tooltip: l.communityHide,
-                                icon: const Icon(Icons.visibility_off_outlined),
-                                onPressed: _saving
-                                    ? null
-                                    : () async {
-                                        final reason = await _prompt(
-                                          context,
-                                          l.communityHide,
-                                          l.communityHideReason,
-                                        );
-                                        if (reason == null || !mounted) return;
-                                        await _change(
-                                          'hide:${post.id}:$reason',
-                                          (options) async {
-                                            await api.moderationSanctions
-                                                .temporarilyHideContent(
-                                                  targetType:
-                                                      ComplaintTargetType
-                                                          .publication,
-                                                  targetId: post.id,
-                                                  body: HideInput(
-                                                    reason: reason,
-                                                  ),
-                                                  options: options,
-                                                );
-                                          },
-                                        );
-                                      },
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              for (final post in items) _publicationCard(page, post, api),
             ],
           ),
           if (listings != null) ...[
@@ -924,6 +802,115 @@ class _CommunityBodyState extends ConsumerState<_CommunityBody> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _publicationCard(
+    CommunityPageOutput page,
+    PagePostOutput post,
+    CampusApi api,
+  ) {
+    final l = context.l10n;
+    Future<void> deletePost() async {
+      if (!await _confirm(context, l.communityDeletePost) || !mounted) return;
+      await _change(
+        'delete:${post.id}',
+        (options) => api.communityPages.deletePagePost(
+          pageId: page.id,
+          postId: post.id,
+          options: options,
+        ),
+      );
+    }
+
+    Future<void> hidePost() async {
+      final reason = await _prompt(
+        context,
+        l.communityHide,
+        l.communityHideReason,
+      );
+      if (reason == null || !mounted) return;
+      await _change('hide:${post.id}:$reason', (options) async {
+        await api.moderationSanctions.temporarilyHideContent(
+          targetType: ComplaintTargetType.publication,
+          targetId: post.id,
+          body: HideInput(reason: reason),
+          options: options,
+        );
+      });
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(post.pageName, style: Theme.of(context).textTheme.titleMedium),
+            if (post.status == PostStatus.hidden) Text(l.communityHidden),
+            if (post.editedAt != null) Text(l.communityEdited),
+            if (post.pinnedUntil != null) Text(l.communityPinned),
+            if (post.closed) Text(l.communityClosed),
+            if (post.body.isNotEmpty) Text(post.body),
+            if (post.poll case final PollResult poll)
+              PagePollBallot(
+                key: ValueKey(post.id),
+                post: post,
+                poll: poll,
+                onVote: () => ref.invalidate(_postsProvider(page.id)),
+              ),
+            for (final photo in post.photos)
+              AspectRatio(
+                aspectRatio: 1.6,
+                child: CampusPhoto(
+                  url: photo.url,
+                  cacheKey: 'post:${photo.id}',
+                ),
+              ),
+            Wrap(
+              children: [
+                if (post.status == PostStatus.published)
+                  ReportContentButton(
+                    type: ComplaintTargetType.publication,
+                    id: post.id,
+                    subject: post.pageName,
+                  ),
+                if (post.canEdit) ...[
+                  if (post.status == PostStatus.published &&
+                      switch (post.poll) {
+                        final PollResult poll =>
+                          poll.totalVotes == 0 &&
+                              page.pollMinOptions != null &&
+                              page.pollMaxOptions != null,
+                        _ => true,
+                      })
+                    IconButton(
+                      tooltip: l.communityEdit,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: _saving
+                          ? null
+                          : () => post.poll is PollResult
+                                ? _poll(post)
+                                : _post(post),
+                    ),
+                  IconButton(
+                    tooltip: l.communityDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _saving ? null : deletePost,
+                  ),
+                ],
+                if (page.canTemporarilyHide &&
+                    post.status == PostStatus.published)
+                  IconButton(
+                    tooltip: l.communityHide,
+                    icon: const Icon(Icons.visibility_off_outlined),
+                    onPressed: _saving ? null : hidePost,
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -995,20 +982,15 @@ Future<String?> _prompt(BuildContext context, String title, String label) {
   );
 }
 
-class _CreateClubDialog extends ConsumerStatefulWidget {
-  const _CreateClubDialog();
-
-  @override
-  ConsumerState<_CreateClubDialog> createState() => _CreateClubDialogState();
-}
-
-class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
-  final _keys = MutationKeys();
-  String _name = '';
-  String _description = '';
-  String? _cover;
+mixin _CommunityDialogAction<T extends ConsumerStatefulWidget>
+    on ConsumerState<T> {
   bool _busy = false;
   String? _error;
+
+  final _keys = MutationKeys();
+
+  Options _mutationOptions(Object body) =>
+      Options(headers: {'Idempotency-Key': _keys.of(jsonEncode(body))});
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -1025,6 +1007,20 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
       if (mounted) setState(() => _busy = false);
     }
   }
+}
+
+class _CreateClubDialog extends ConsumerStatefulWidget {
+  const _CreateClubDialog();
+
+  @override
+  ConsumerState<_CreateClubDialog> createState() => _CreateClubDialogState();
+}
+
+class _CreateClubDialogState extends ConsumerState<_CreateClubDialog>
+    with _CommunityDialogAction<_CreateClubDialog> {
+  String _name = '';
+  String _description = '';
+  String? _cover;
 
   @override
   Widget build(BuildContext context) {
@@ -1098,14 +1094,7 @@ class _CreateClubDialogState extends ConsumerState<_CreateClubDialog> {
                   final created = await ref
                       .read(campusApiProvider)
                       .communityPages
-                      .createClub(
-                        body: data,
-                        options: Options(
-                          headers: {
-                            'Idempotency-Key': _keys.of(jsonEncode(data)),
-                          },
-                        ),
-                      );
+                      .createClub(body: data, options: _mutationOptions(data));
                   if (context.mounted) Navigator.pop(context, created);
                 }),
           child: Text(l.communitySave),
@@ -1124,36 +1113,18 @@ class _PostDialog extends ConsumerStatefulWidget {
   ConsumerState<_PostDialog> createState() => _PostDialogState();
 }
 
-class _PostDialogState extends ConsumerState<_PostDialog> {
-  final _keys = MutationKeys();
+class _PostDialogState extends ConsumerState<_PostDialog>
+    with _CommunityDialogAction<_PostDialog> {
   late final _body = TextEditingController(text: widget.initial?.body);
   late final _ids =
       widget.initial?.photos.map((photo) => photo.id).toList() ?? <String>[];
   late bool _closed = widget.initial?.closed ?? false;
   late DateTime? _pin = widget.initial?.pinnedUntil;
-  bool _busy = false;
-  String? _error;
 
   @override
   void dispose() {
     _body.dispose();
     super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await action();
-    } catch (error) {
-      if (mounted) {
-        setState(() => _error = apiFailureMessage(context.l10n, error));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _choosePin() async {
@@ -1265,9 +1236,7 @@ class _PostDialogState extends ConsumerState<_PostDialog> {
                     pinnedUntil: _pin,
                     closed: _closed,
                   );
-                  final options = Options(
-                    headers: {'Idempotency-Key': _keys.of(jsonEncode(body))},
-                  );
+                  final options = _mutationOptions(body);
                   final api = ref.read(campusApiProvider).communityPages;
                   if (initial == null) {
                     await api.publishPagePost(

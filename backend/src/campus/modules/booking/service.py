@@ -5,7 +5,7 @@ from itertools import pairwise
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, and_, false, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, false, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.core import clock
@@ -84,6 +84,14 @@ async def require_bookable(
         raise ProblemError(NOT_FOUND)
 
 
+def owned_bookings(user_id: UUID) -> Select[Booking, Resource]:
+    return (
+        select(Booking, Resource)
+        .join(Resource, Booking.resource_id == Resource.id)
+        .where(Booking.user_id == user_id)
+    )
+
+
 def select_slots(
     resource: Resource, zone: ZoneInfo, start: datetime, count: int
 ) -> list[Slot]:
@@ -117,6 +125,13 @@ def occupied_slots(
         BookedSlot.starts_at < end,
         BookedSlot.ends_at > start,
     )
+
+
+async def has_occupied_slot(
+    session: AsyncSession, resource_id: UUID, start: datetime, end: datetime
+) -> bool:
+    query = select(BookedSlot.id).where(*occupied_slots(resource_id, start, end))
+    return (await session.scalar(query.limit(1))) is not None
 
 
 async def enforce_limits(
@@ -166,9 +181,7 @@ async def add_booking(  # noqa: PLR0913, PLR0917 - booking context
     slots: list[Slot],
 ) -> Booking:
     start, end = slots[0].starts_at, slots[-1].ends_at
-    if await session.scalar(
-        select(BookedSlot.id).where(*occupied_slots(resource.id, start, end)).limit(1)
-    ):
+    if await has_occupied_slot(session, resource.id, start, end):
         raise ProblemError(BUSY)
     await enforce_limits(session, resource, user_id, zone, slots)
     booking = Booking(

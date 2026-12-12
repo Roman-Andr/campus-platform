@@ -409,9 +409,11 @@ async def test_expiry_retry_and_replay(
     await db.rollback()
     original = Storage.delete
     failed = False
+    deletes: list[str] = []
 
     def flaky_delete(self: Storage, key: str) -> None:
         nonlocal failed
+        deletes.append(key)
         if key.endswith("/preview") and not failed:
             failed = True
             raise OSError("delete temporarily unavailable")
@@ -422,6 +424,9 @@ async def test_expiry_retry_and_replay(
         await tick_jobs(owner)
         row = await db.get(File, UUID(file_id))
         assert row is not None
+        assert deletes == [
+            object_key + suffix for suffix in ("/source", "/photo", "/preview")
+        ]
         await db.rollback()
     with at(expires_at + timedelta(hours=1)):
         await asyncio.gather(tick_jobs(owner), tick_jobs(owner))
@@ -686,10 +691,16 @@ async def test_feed_and_my_listings_carry_the_first_photo(
     second = await ready(owner)
     assert (await attach(owner, listing, [second, first])).status_code == 204
 
+    other_listing = await publish(owner)
+    third = await ready(owner)
+    assert (await attach(owner, other_listing, [third])).status_code == 204
+
     def row(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
         return next(item for item in items if item["id"] == item_id)
 
-    feed = row((await request(borrower, "GET")).json()["items"], listing["id"])
+    items = (await request(borrower, "GET")).json()["items"]
+    assert row(items, other_listing["id"])["preview_file_id"] == third
+    feed = row(items, listing["id"])
     assert feed["preview_file_id"] == second
     assert feed["preview_url"]
     assert "X-Amz-Expires" in feed["preview_url"]

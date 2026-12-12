@@ -129,21 +129,15 @@ async def test_place_code_is_unique_within_city(session: AsyncSession) -> None:
         await session.flush()
 
 
-@pytest.mark.parametrize(
-    ("domain", "constraint"),
-    [
-        ("HSE.ru", "ck_university_email_domain_domain_format"),
-        ("hse", "ck_university_email_domain_domain_format"),
-        ("@hse.ru", "ck_university_email_domain_domain_format"),
-        ("-hse.ru", "ck_university_email_domain_domain_format"),
-    ],
-)
+@pytest.mark.parametrize("domain", ["HSE.ru", "hse", "@hse.ru", "-hse.ru"])
 async def test_domain_format_is_checked_by_database(
-    session: AsyncSession, domain: str, constraint: str
+    session: AsyncSession, domain: str
 ) -> None:
     session.add(EmailDomain(domain=domain, account_type=AccountType.STUDENT))
 
-    with pytest.raises(IntegrityError, match=constraint):
+    with pytest.raises(
+        IntegrityError, match="ck_university_email_domain_domain_format"
+    ):
         await session.flush()
 
 

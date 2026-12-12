@@ -117,14 +117,15 @@ async def editable_settings(
 ) -> tuple[NotificationSettings, bool]:
     """Lock and initialize settings for an update, even at version zero."""
     await lock_notification_settings(session, user_id)
+    defaults = default_settings(settings)
     created = (
         await session.scalar(
             insert(NotificationSettings)
             .values(
                 user_id=user_id,
-                quiet_hours_enabled=settings.notification_quiet_hours_enabled,
-                quiet_hours_start=settings.notification_quiet_hours_start,
-                quiet_hours_end=settings.notification_quiet_hours_end,
+                quiet_hours_enabled=defaults.quiet_hours_enabled,
+                quiet_hours_start=defaults.quiet_hours_start,
+                quiet_hours_end=defaults.quiet_hours_end,
             )
             .on_conflict_do_nothing()
             .returning(NotificationSettings.user_id)

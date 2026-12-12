@@ -179,6 +179,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr ""
 
+msgid "All slots in this booking will be released."
+msgstr ""
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr ""
 
@@ -281,6 +284,9 @@ msgid "Campus pass"
 msgstr ""
 
 msgid "Cancel my participation"
+msgstr ""
+
+msgid "Cancel this resource booking"
 msgstr ""
 
 msgid "Cancel your application before joining the queue."
@@ -520,6 +526,12 @@ msgstr ""
 msgid "I can't change your privacy."
 msgstr ""
 
+msgid "I couldn't verify an answer in the current official Campus reference."
+msgstr ""
+
+msgid "Official reference excerpt {number}"
+msgstr ""
+
 msgid "Open your profile privacy settings to manage visibility."
 msgstr ""
 
@@ -574,7 +586,13 @@ msgstr ""
 msgid "I can't submit complaints."
 msgstr ""
 
+msgid "Search the official Campus reference"
+msgstr ""
+
 msgid "The document is too large."
+msgstr ""
+
+msgid "The official Campus sources disagree. Check the excerpts before relying on them."
 msgstr ""
 
 msgid "The upload is missing, expired or has changed."
@@ -818,6 +836,9 @@ msgstr ""
 msgid "Must have at most {max_length} items."
 msgstr ""
 
+msgid "My resource bookings"
+msgstr ""
+
 msgid "Name changed recently"
 msgstr ""
 
@@ -1015,6 +1036,9 @@ msgid "Read free resource slots"
 msgstr ""
 
 msgid "Read my bookings, sign-ups and applications"
+msgstr ""
+
+msgid "Read my day in Campus"
 msgstr ""
 
 msgid "Read my listings"
@@ -1732,6 +1756,9 @@ msgid "There is an update to your listing."
 msgstr ""
 
 msgid "There is no current offer for this slot."
+msgstr ""
+
+msgid "This booking was already cancelled."
 msgstr ""
 
 msgid "This Campus link is invalid, expired, or already used."

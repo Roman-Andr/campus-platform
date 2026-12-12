@@ -87,6 +87,13 @@ def slot(
     return result
 
 
+def _standard_lesson_options(now: datetime | None = None) -> list[dict[str, Any]]:
+    return [
+        slot((clock.now() if now is None else now) + timedelta(days=day))
+        for day in (1, 2)
+    ]
+
+
 async def propose(
     account: Account,
     listing: dict[str, Any],
@@ -162,10 +169,7 @@ async def accepted_lesson(
         await propose(
             borrower_account,
             listing,
-            [
-                slot(clock.now() + timedelta(days=1)),
-                slot(clock.now() + timedelta(days=2)),
-            ],
+            _standard_lesson_options(),
         )
     ).json()
     option_id = interaction["options"][0]["id"]
@@ -222,11 +226,7 @@ async def test_skill_creation_permissions(
     assert (await request(staff, "POST", "/skills", staff_body)).status_code == 403
     # The author cannot respond to their own offer.
     listing = await publish_skill(owner)
-    response = await propose(
-        owner,
-        listing,
-        [slot(clock.now() + timedelta(days=1)), slot(clock.now() + timedelta(days=2))],
-    )
+    response = await propose(owner, listing, _standard_lesson_options())
     assert response.status_code == 403
     borrower_body = skill_body(direction="learn")
     borrower_body["category_id"] = await category_id(borrower)
@@ -249,7 +249,7 @@ async def test_lesson_needs_two_or_three_options(
         assert response.json()["code"] == "lesson_options_invalid"
 
     for options in (
-        [slot(now + timedelta(days=1)), slot(now + timedelta(days=2))],
+        _standard_lesson_options(now),
         [
             slot(now + timedelta(days=1)),
             slot(now + timedelta(days=2)),
@@ -435,16 +435,7 @@ async def test_author_counter_proposal_and_responder_accepts(
     owner: Account, borrower: Account, staff: Account
 ) -> None:
     listing = await publish_skill(owner, direction="learn")
-    interaction = (
-        await propose(
-            borrower,
-            listing,
-            [
-                slot(clock.now() + timedelta(days=1)),
-                slot(clock.now() + timedelta(days=2)),
-            ],
-        )
-    ).json()
+    interaction = (await propose(borrower, listing, _standard_lesson_options())).json()
     proposed_at = clock.now() + timedelta(days=5)
 
     # Only the author may reject the options by offering another time.
@@ -509,6 +500,18 @@ async def test_author_timeout_rejects_lesson(owner: Account, borrower: Account) 
     ):
         assert await deadlines(owner) == 0
 
+    with time_machine.travel(now + timedelta(hours=24), tick=False):
+        # The API closes the response window at the exact boundary,
+        # even before the scheduler rejects the application.
+        option_id = interaction["options"][-1]["id"]
+        assert (
+            await accept_option(owner, listing, interaction, option_id)
+        ).status_code == 409
+        counter = await counter_propose(
+            owner, listing, interaction, slot(now + timedelta(days=2, hours=2))
+        )
+        assert counter.status_code == 409
+
     with time_machine.travel(now + timedelta(hours=24, seconds=1), tick=False):
         assert await deadlines(owner) == 1
         assert await deadlines(owner) == 0
@@ -529,7 +532,15 @@ async def test_author_timeout_rejects_lesson(owner: Account, borrower: Account) 
         auto_rejected = [
             event for event in events if event["action"] == "auto_rejected"
         ]
-        assert [event["reason"] for event in auto_rejected] == ["author_timeout"]
+        assert [
+            (
+                event["reason"],
+                event["previous_status"],
+                event["status"],
+                event["actor_id"],
+            )
+            for event in auto_rejected
+        ] == [("author_timeout", "pending", "rejected", None)]
 
 
 async def test_timeout_is_configurable(owner: Account, borrower: Account) -> None:
@@ -541,7 +552,7 @@ async def test_timeout_is_configurable(owner: Account, borrower: Account) -> Non
             await propose(
                 borrower,
                 listing,
-                [slot(now + timedelta(days=1)), slot(now + timedelta(days=2))],
+                _standard_lesson_options(now),
             )
         ).json()
         assert parse_instant(interaction["response_due_at"]) == now + timedelta(hours=2)
@@ -551,16 +562,7 @@ async def test_repeat_lesson_from_accepted_and_completed(
     owner: Account, borrower: Account, staff: Account
 ) -> None:
     listing = await publish_skill(owner)
-    original = (
-        await propose(
-            borrower,
-            listing,
-            [
-                slot(clock.now() + timedelta(days=1)),
-                slot(clock.now() + timedelta(days=2)),
-            ],
-        )
-    ).json()
+    original = (await propose(borrower, listing, _standard_lesson_options())).json()
     accepted = (
         await accept_option(owner, listing, original, original["options"][0]["id"])
     ).json()
@@ -647,10 +649,7 @@ async def test_skill_and_lesson_are_idempotent(
     assert listings == 1
 
     listing = first.json()
-    options = [
-        slot(clock.now() + timedelta(days=1)),
-        slot(clock.now() + timedelta(days=2)),
-    ]
+    options = _standard_lesson_options()
     lesson_key = str(uuid4())
     first_lesson = await propose(borrower, listing, options, key=lesson_key)
     second_lesson = await propose(borrower, listing, options, key=lesson_key)
@@ -702,11 +701,7 @@ async def test_giveaway_cannot_be_booked_as_a_lesson(
     owner: Account, borrower: Account
 ) -> None:
     listing = await publish(owner)
-    response = await propose(
-        borrower,
-        listing,
-        [slot(clock.now() + timedelta(days=1)), slot(clock.now() + timedelta(days=2))],
-    )
+    response = await propose(borrower, listing, _standard_lesson_options())
     assert response.status_code == 409
 
 
@@ -723,7 +718,7 @@ async def test_skill_transitions_and_permanent_listing_rules(
 ) -> None:
     listing = await publish_skill(owner)
     now = clock.now()
-    options = [slot(now + timedelta(days=1)), slot(now + timedelta(days=2))]
+    options = _standard_lesson_options(now)
     interaction = (await propose(borrower, listing, options)).json()
 
     # A lesson becomes accepted only through a selected time option.
@@ -778,7 +773,7 @@ async def test_employee_responds_only_to_community_skills(
     owner: Account, staff: Account
 ) -> None:
     now = clock.now()
-    options = [slot(now + timedelta(days=1)), slot(now + timedelta(days=2))]
+    options = _standard_lesson_options(now)
     students = await publish_skill(owner)
     assert (await propose(staff, students, options)).status_code == 403
     community = await publish_skill(owner, audience="community")

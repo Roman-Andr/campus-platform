@@ -4,7 +4,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  List,
   ListItem,
   Stack,
   TextField,
@@ -25,7 +24,8 @@ import {
   type ReasonEdit,
 } from '../../api/moderation';
 import { isProblemDetails } from '../../providers/problemDetails';
-import { LoadMore, RequestError } from './shared';
+import { PolicyList, PolicyPageState } from './policyControls';
+import { RequestError } from './shared';
 import { useIdempotentMutation } from './useIdempotentMutation';
 
 const path = '/complaint-reasons';
@@ -61,58 +61,50 @@ export function ComplaintReasonsPage() {
 function ReasonsList({ locale }: { locale: string }) {
   const t = useTranslate();
   const reasons = useComplaintReasons();
-  const items = reasons.data?.pages.flatMap((page) => page.items);
   return (
     <>
       <Button component={Link} to={`${path}/new`} variant="contained" sx={{ alignSelf: 'start' }}>
         {t('app.reasons.new')}
       </Button>
-      <RequestError error={reasons.error} />
-      {reasons.isPending && <Typography>{t('ra.message.loading')}</Typography>}
-      {items?.length === 0 && <Typography>{t('app.reasons.empty')}</Typography>}
-      {items && (
-        <List disablePadding>
-          {items.map((reason) => (
-            <ListItem divider key={reason.id} disableGutters>
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                sx={{ justifyContent: 'space-between', width: '100%' }}
-                spacing={1}
-              >
-                <Stack sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle1">
-                    {locale === 'ru' ? reason.name_ru : reason.name_en}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {reason.code} ·{' '}
-                    {t(reason.active ? 'app.reasons.active' : 'app.reasons.inactive')}
-                  </Typography>
-                  <Button
-                    component={Link}
-                    to={`/documents/${reason.rules_document_id}`}
-                    sx={{
-                      alignSelf: 'start',
-                      textAlign: 'left',
-                      overflowWrap: 'anywhere',
-                    }}
-                  >
-                    {t('app.reasons.basis', {
-                      version: reason.rules_version,
-                      clause: reason.rules_clause,
-                    })}
-                  </Button>
-                </Stack>
-                <Button component={Link} to={`${path}/${reason.id}`} sx={{ alignSelf: 'start' }}>
-                  {t('ra.action.edit')}
+      <PolicyList
+        query={reasons}
+        empty={t('app.reasons.empty')}
+        renderItem={(reason) => (
+          <ListItem divider key={reason.id} disableGutters>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              sx={{ justifyContent: 'space-between', width: '100%' }}
+              spacing={1}
+            >
+              <Stack sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle1">
+                  {locale === 'ru' ? reason.name_ru : reason.name_en}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {reason.code} · {t(reason.active ? 'app.reasons.active' : 'app.reasons.inactive')}
+                </Typography>
+                <Button
+                  component={Link}
+                  to={`/documents/${reason.rules_document_id}`}
+                  sx={{
+                    alignSelf: 'start',
+                    textAlign: 'left',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {t('app.reasons.basis', {
+                    version: reason.rules_version,
+                    clause: reason.rules_clause,
+                  })}
                 </Button>
               </Stack>
-            </ListItem>
-          ))}
-        </List>
-      )}
-      {reasons.hasNextPage && (
-        <LoadMore pending={reasons.isFetching} load={() => void reasons.fetchNextPage()} />
-      )}
+              <Button component={Link} to={`${path}/${reason.id}`} sx={{ alignSelf: 'start' }}>
+                {t('ra.action.edit')}
+              </Button>
+            </Stack>
+          </ListItem>
+        )}
+      />
     </>
   );
 }
@@ -156,8 +148,11 @@ function ReasonForm({
   const rules = useDocumentHistory('community_rules');
   const versions = rules.data?.pages.flatMap((page) => page.items) ?? [];
   const [code, setCode] = useState(reason?.code ?? '');
-  const [ru, setRu] = useState(reason?.name_ru ?? '');
-  const [en, setEn] = useState(reason?.name_en ?? '');
+  const [names, setNames] = useState(() => ({
+    ru: reason?.name_ru ?? '',
+    en: reason?.name_en ?? '',
+  }));
+  const { ru, en } = names;
   const [rulesId, setRulesId] = useState(reason?.rules_document_id ?? '');
   const [clause, setClause] = useState(reason?.rules_clause ?? '');
   const [deactivating, setDeactivating] = useState(false);
@@ -235,26 +230,19 @@ function ReasonForm({
           setCode(event.target.value);
         }}
       />
-      <TextField
-        id="reason-ru"
-        label={t('app.moderation.ru')}
-        required
-        disabled={disabled}
-        value={ru}
-        onChange={(event) => {
-          setRu(event.target.value);
-        }}
-      />
-      <TextField
-        id="reason-en"
-        label={t('app.moderation.en')}
-        required
-        disabled={disabled}
-        value={en}
-        onChange={(event) => {
-          setEn(event.target.value);
-        }}
-      />
+      {(['ru', 'en'] as const).map((lang) => (
+        <TextField
+          key={lang}
+          id={`reason-${lang}`}
+          label={t(`app.moderation.${lang}`)}
+          required
+          disabled={disabled}
+          value={names[lang]}
+          onChange={({ target: { value } }) => {
+            setNames((draft) => ({ ...draft, [lang]: value }));
+          }}
+        />
+      ))}
       <TextField
         id="reason-rules"
         label={t('app.reasons.rules')}
@@ -279,11 +267,7 @@ function ReasonForm({
           </option>
         ))}
       </TextField>
-      <RequestError error={rules.error} />
-      {rules.isPending && <Typography>{t('ra.message.loading')}</Typography>}
-      {rules.hasNextPage && (
-        <LoadMore pending={rules.isFetching} load={() => void rules.fetchNextPage()} />
-      )}
+      <PolicyPageState query={rules} />
       <TextField
         id="reason-clause"
         label={t('app.reasons.clause')}

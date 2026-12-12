@@ -1,10 +1,10 @@
 """Grounded answers with an independently usable full-text fallback."""
 
 import json
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 from redis.exceptions import RedisError
 
@@ -35,6 +35,7 @@ from campus.modules.reference.retrieval import (
     readable_fragments,
     search,
     to_match,
+    usable_embedding,
 )
 
 
@@ -64,6 +65,36 @@ class ReferenceAnswer(BaseModel):
     answer: str | None = None
     citations: list[ReferenceCitation]
     draft: ReferenceDraft | None = None
+
+
+class OfficialReferenceResults(BaseModel):
+    items: list[ReferenceCitation]
+
+
+@router.get("/official-search")
+async def search_official_reference(
+    request: Request,
+    response: Response,
+    session: DbSession,
+    principal: ProfiledUser,
+    q: Annotated[
+        str, Query(description="A question about current official campus information.")
+    ],
+) -> OfficialReferenceResults:
+    """Find excerpts in current official campus reference documents without AI."""
+    settings: Settings = request.app.state.settings
+    question = clean(q, settings.listing_description_max_length, required=True)
+    response.headers["Cache-Control"] = "private, no-store"
+    readable = await readable_fragments(session, principal.user_id)
+    # Filter before ranking: community sources cannot displace official matches
+    # and neither forum content nor its author data enter the assistant.
+    official = readable.where(ReferenceFragment.topic_id.is_(None))
+    return OfficialReferenceResults(
+        items=[
+            match.citation
+            for match in await search(session, official, question, settings)
+        ]
+    )
 
 
 class _Quote(BaseModel):
@@ -174,13 +205,7 @@ async def ask_campus_reference(  # noqa: PLR0913 - request dependencies
         matches = lexical
         model = embedding_model(settings)
         if model and await session.scalar(
-            query.where(
-                ReferenceFragment.embedding_model == model,
-                (
-                    ReferenceFragment.topic_id.is_(None)
-                    | query.selected_columns.forum_granted
-                ),
-            )
+            query.where(usable_embedding(model, query.selected_columns.forum_granted))
             .exists()
             .select()
         ):

@@ -218,6 +218,9 @@ msgstr ""
 msgid "Administrators cannot recover their own login"
 msgstr "Администратор не может восстановить вход в свой аккаунт"
 
+msgid "All slots in this booking will be released."
+msgstr "Все слоты этой брони освободятся."
+
 msgid "Allow cross-border transfer before connecting Telegram notifications"
 msgstr "Разрешите трансграничную передачу данных, чтобы подключить уведомления в Telegram"
 
@@ -327,6 +330,9 @@ msgstr "Пропуск"
 
 msgid "Cancel my participation"
 msgstr "Отменить своё участие"
+
+msgid "Cancel this resource booking"
+msgstr "Отменить бронь ресурса"
 
 msgid "Cancel your application before joining the queue."
 msgstr "Отмените заявку, чтобы встать в очередь."
@@ -578,6 +584,12 @@ msgstr "Достигнут лимит поиска в Кампусе. Уточн
 msgid "I can't change your privacy."
 msgstr "Я не могу изменить приватность."
 
+msgid "I couldn't verify an answer in the current official Campus reference."
+msgstr "Не удалось подтвердить ответ по актуальному официальному справочнику «Кампуса»."
+
+msgid "Official reference excerpt {number}"
+msgstr "Выдержка из официального справочника {number}"
+
 msgid "Open your profile privacy settings to manage visibility."
 msgstr "Откройте настройки приватности в профиле."
 
@@ -634,8 +646,14 @@ msgstr "Откройте экран «Активность», чтобы пос�
 msgid "I can't submit complaints."
 msgstr "Я не могу отправить жалобу."
 
+msgid "Search the official Campus reference"
+msgstr "Поиск в официальном справочнике «Кампуса»"
+
 msgid "The document is too large."
 msgstr "Документ превышает допустимый размер."
+
+msgid "The official Campus sources disagree. Check the excerpts before relying on them."
+msgstr "Официальные источники «Кампуса» расходятся. Сверьтесь с выдержками перед тем, как пользоваться ответом."
 
 msgid "The upload is missing, expired or has changed."
 msgstr "Загрузка отсутствует, устарела или была изменена."
@@ -878,6 +896,9 @@ msgstr "Минимальное число элементов — {min_length}."
 msgid "Must have at most {max_length} items."
 msgstr "Максимальное число элементов — {max_length}."
 
+msgid "My resource bookings"
+msgstr "Мои брони ресурсов"
+
 msgid "Name changed recently"
 msgstr "Имя недавно менялось"
 
@@ -1090,6 +1111,9 @@ msgstr "Посмотреть свободные слоты ресурсов"
 
 msgid "Read my bookings, sign-ups and applications"
 msgstr "Просмотр моих броней, записей и откликов"
+
+msgid "Read my day in Campus"
+msgstr "Мой день в «Кампусе»"
 
 msgid "Read my listings"
 msgstr "Просмотр моих объявлений"
@@ -1836,6 +1860,9 @@ msgstr "Появилось обновление вашего объявлени�
 
 msgid "There is no current offer for this slot."
 msgstr "Для этого слота нет действующего предложения."
+
+msgid "This booking was already cancelled."
+msgstr "Эта бронь уже отменена."
 
 msgid "This Campus link is invalid, expired, or already used."
 msgstr "Ссылка Кампуса неверна, просрочена или уже использована."

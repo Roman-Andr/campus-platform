@@ -1,15 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Avatar,
-  Button,
-  Divider,
-  List,
-  ListItem,
-  ListItemText,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Avatar, Button, Divider, Paper, Stack, Typography } from '@mui/material';
 import { authProvider } from '../../providers';
 import { useLocaleState, useTranslate } from 'react-admin';
 import { Link } from 'react-router-dom';
@@ -143,73 +133,54 @@ export function UserCardPage({ id }: { id: string }) {
           </Stack>
           <UserRoles card={card} names={names} date={date} refresh={refresh} />
           <LoginRecovery profile={card.profile} refresh={refresh} />
-          <UserHistory id={id} kind="interactions" firstPage={card.interactions}>
-            {({ items }) => (
-              <List disablePadding>
-                {items.map((item) => (
-                  <ListItem key={item.id} divider>
-                    <ListItemText
-                      primary={`${t(`app.users.listingTypes.${item.listing_type}`, { _: item.listing_type })} · ${t(`app.users.interactionStatuses.${item.status}`)}`}
-                      secondary={[
-                        date(item.created_at),
-                        t(item.is_listing_author ? 'app.users.author' : 'app.users.participant'),
-                        item.stage && t(`app.users.stages.${item.stage}`, { _: item.stage }),
-                        t('app.users.listingId', { id: item.listing_id }),
-                        t('app.users.identifier', { id: item.id }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
-                  </ListItem>
-                ))}
-              </List>
-            )}
-          </UserHistory>
-          <UserHistory id={id} kind="complaints" firstPage={card.complaints}>
-            {({ items }) => (
-              <List disablePadding>
-                {items.map((item) => (
-                  <ListItem key={item.id} divider>
-                    <ListItemText
-                      primary={`${t(`app.users.complaintTargets.${item.target_type}`)} · ${t(`app.users.complaintStatuses.${item.status}`)}`}
-                      secondary={[
-                        date(item.opened_at),
-                        item.is_reporter && t('app.users.reporter'),
-                        item.is_subject && t('app.users.subject'),
-                        t('app.users.caseId', { id: item.id }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
-                  </ListItem>
-                ))}
-              </List>
-            )}
-          </UserHistory>
-          <UserHistory id={id} kind="blocks" firstPage={card.blocks}>
-            {({ items }) => (
-              <List disablePadding>
-                {items.map((item) => (
-                  <ListItem key={item.decision_id} divider>
-                    <ListItemText
-                      primary={t(item.active ? 'app.users.blockActive' : 'app.users.blockInactive')}
-                      secondary={[
-                        t('app.users.blockStarted', { date: date(item.created_at) }),
-                        item.ends_at
-                          ? t('app.users.blockEnds', { date: date(item.ends_at) })
-                          : t('app.users.blockIndefinite'),
-                        item.lifted_at &&
-                          t('app.users.blockLifted', { date: date(item.lifted_at) }),
-                        t('app.users.decisionId', { id: item.decision_id }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
-                  </ListItem>
-                ))}
-              </List>
-            )}
-          </UserHistory>
+          <UserHistory
+            id={id}
+            kind="interactions"
+            firstPage={card.interactions}
+            describe={(item) => ({
+              id: item.id,
+              title: `${t(`app.users.listingTypes.${item.listing_type}`, { _: item.listing_type })} · ${t(`app.users.interactionStatuses.${item.status}`)}`,
+              details: [
+                date(item.created_at),
+                t(item.is_listing_author ? 'app.users.author' : 'app.users.participant'),
+                item.stage && t(`app.users.stages.${item.stage}`, { _: item.stage }),
+                t('app.users.listingId', { id: item.listing_id }),
+                t('app.users.identifier', { id: item.id }),
+              ],
+            })}
+          />
+          <UserHistory
+            id={id}
+            kind="complaints"
+            firstPage={card.complaints}
+            describe={(item) => ({
+              id: item.id,
+              title: `${t(`app.users.complaintTargets.${item.target_type}`)} · ${t(`app.users.complaintStatuses.${item.status}`)}`,
+              details: [
+                date(item.opened_at),
+                item.is_reporter && t('app.users.reporter'),
+                item.is_subject && t('app.users.subject'),
+                t('app.users.caseId', { id: item.id }),
+              ],
+            })}
+          />
+          <UserHistory
+            id={id}
+            kind="blocks"
+            firstPage={card.blocks}
+            describe={(item) => ({
+              id: item.decision_id,
+              title: t(item.active ? 'app.users.blockActive' : 'app.users.blockInactive'),
+              details: [
+                t('app.users.blockStarted', { date: date(item.created_at) }),
+                item.ends_at
+                  ? t('app.users.blockEnds', { date: date(item.ends_at) })
+                  : t('app.users.blockIndefinite'),
+                item.lifted_at && t('app.users.blockLifted', { date: date(item.lifted_at) }),
+                t('app.users.decisionId', { id: item.decision_id }),
+              ],
+            })}
+          />
         </Stack>
       )}
     </Stack>

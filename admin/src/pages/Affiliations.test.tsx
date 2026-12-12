@@ -1,15 +1,13 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { AdminContext } from 'react-admin';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import type { AdminAffiliationDetails, OfficialListReport } from '../api/affiliations';
-import { i18nProvider } from '../i18n';
 import { en } from '../i18n/en';
 import { panelAuth } from '../providers';
 import { AffiliationCardPage } from './AffiliationCardPage';
 import { OfficialListsPage } from './OfficialListsPage';
+import { renderPanel } from '../test/renderPanel';
 
 const lists = en.app.officialLists;
 const affiliations = en.app.affiliations;
@@ -25,15 +23,11 @@ const completePath = `${uploadPath}/${upload}/complete`;
 const reportPath = `${uploadPath}/${upload}`;
 
 function renderPage(url: string, path: string, element: ReactNode) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <MemoryRouter initialEntries={[url]}>
-      <AdminContext i18nProvider={i18nProvider} queryClient={queryClient}>
-        <Routes>
-          <Route path={path} element={element} />
-        </Routes>
-      </AdminContext>
-    </MemoryRouter>,
+  return renderPanel(
+    <Routes>
+      <Route path={path} element={element} />
+    </Routes>,
+    { initialEntry: url, retry: false },
   );
 }
 

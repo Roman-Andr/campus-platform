@@ -10,25 +10,21 @@ from uuid import UUID, uuid4
 import httpx2
 import pytest
 from pydantic import SecretStr
-from redis.asyncio import Redis
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from campus.api.app import create_app
 from campus.core.config import Settings
-from campus.core.db import create_engine, create_session_factory
 from campus.core.web import api_router
-from campus.modules.identity import ProfiledUser, User, seed_documents
+from campus.modules.identity import ProfiledUser, User
 from campus.modules.university import (
-    AccountType,
     City,
     Dormitory,
-    EmailDomain,
     Faculty,
 )
 from tests.test_identity import EMAIL, SECRET, Auth
-from tests.web_app import serve
+from tests.web_app import account_test_session, serve
 
 STAFF_EMAIL = "teacher@staff.example"
 
@@ -85,22 +81,7 @@ async def auth(database_url: str, redis_url: str) -> AsyncIterator[Auth]:
         auth_secret_key=SecretStr(SECRET),
         profile_max_course=6,
     )
-    engine = create_engine(settings)
-    async with (
-        create_session_factory(engine)() as db,
-        Redis.from_url(redis_url) as redis,
-    ):
-        await redis.flushdb()
-        db.add_all(
-            [
-                EmailDomain(
-                    domain="university.example", account_type=AccountType.STUDENT
-                ),
-                EmailDomain(domain="staff.example", account_type=AccountType.EMPLOYEE),
-            ]
-        )
-        await seed_documents(db)
-        await db.commit()
+    async with account_test_session(settings, redis_url) as (db, redis):
         app = create_app(settings)
         router = api_router()
 
@@ -112,7 +93,6 @@ async def auth(database_url: str, redis_url: str) -> AsyncIterator[Auth]:
         app.include_router(router)
         async with serve(app) as client:
             yield Auth(client, db, settings, redis, app)
-    await engine.dispose()
 
 
 @pytest.fixture
@@ -282,6 +262,24 @@ async def test_places_only_of_the_city(
     response = await student.put(moscow_profile(places, **values))
     assert pointers(response) == expected
     assert (await student.me()).json()["profile_complete"] is False
+
+
+async def test_unknown_city_keeps_course_error(
+    student: Account, places: Places
+) -> None:
+    response = await student.put(
+        moscow_profile(
+            places,
+            city_id=str(uuid4()),
+            faculty_id=str(uuid4()),
+            dormitory_id=str(uuid4()),
+            course=None,
+        )
+    )
+    assert list(pointers(response).items()) == [
+        ("#/city_id", "not_found"),
+        ("#/course", "missing"),
+    ]
 
 
 @pytest.mark.parametrize(

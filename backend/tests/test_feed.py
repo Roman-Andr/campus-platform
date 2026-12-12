@@ -10,10 +10,13 @@ from uuid import UUID, uuid4
 import pytest
 import time_machine
 from httpx2 import Response
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
+from sqlalchemy.engine import ExecutionContext
+from sqlalchemy.sql.compiler import Compiled
 
 from campus.core import clock
 from campus.core.audit import AuditRecord
+from campus.core.db import create_engine, create_session_factory
 from campus.modules.identity import Role, RoleAssignment, User
 from campus.modules.listings import Item
 from campus.modules.publications import Publication
@@ -25,6 +28,46 @@ from tests.test_second_factor import sign_in
 
 __all__ = ["auth", "borrower", "owner", "places"]
 PANEL_PUBLICATIONS = "/api/v1/admin/publications"
+
+
+@pytest.mark.parametrize("suffix", ["", "?q=desk", "?q=стол"])
+async def test_concurrent_feed_reuses_compiled_sql(
+    owner: Account, borrower: Account, suffix: str
+) -> None:
+    listing = await publish(owner, title="Desk Стол")
+    app = owner.auth.app
+    original = app.state.session_factory
+    settings = owner.auth.settings.model_copy(
+        update={
+            "database_pool_size": 2,
+            "database_max_overflow": 0,
+            "database_pool_timeout": 2,
+        }
+    )
+    engine = create_engine(settings)
+    compiled: list[Compiled | None] = []
+
+    def track(*, statement: str, context: ExecutionContext, **_kwargs: Any) -> None:
+        if "FROM listing " in statement and "LIMIT" in statement:
+            compiled.append(context.compiled)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", track, named=True)
+    app.state.session_factory = create_session_factory(engine)
+    try:
+        async with asyncio.timeout(10):
+            responses = await asyncio.gather(
+                *(request(borrower, "GET", suffix) for _ in range(12))
+            )
+    finally:
+        app.state.session_factory = original
+        await engine.dispose()
+    assert all(response.status_code == 200 for response in responses)
+    assert all(
+        response.json()["items"][0]["id"] == listing["id"] for response in responses
+    )
+    assert len(compiled) == len(responses)
+    assert compiled[0] is not None
+    assert all(query is compiled[0] for query in compiled)
 
 
 async def grant(account: Account, role: Role, **scope: Any) -> None:

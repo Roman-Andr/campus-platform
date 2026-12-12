@@ -27,6 +27,7 @@ enum ProblemCodeValue {
   assistantEventFull("assistant-event-full"),
   badRequest("bad_request"),
   blockSelf("block_self"),
+  bookingAlreadyCancelled("booking_already_cancelled"),
   bookingInvalidSlot("booking_invalid_slot"),
   bookingOfferMissing("booking_offer_missing"),
   bookingQueueDuplicate("booking_queue_duplicate"),
@@ -371,6 +372,9 @@ sealed class ProblemCode {
   );
   static const badRequest = ProblemCodeKnown(ProblemCodeValue.badRequest);
   static const blockSelf = ProblemCodeKnown(ProblemCodeValue.blockSelf);
+  static const bookingAlreadyCancelled = ProblemCodeKnown(
+    ProblemCodeValue.bookingAlreadyCancelled,
+  );
   static const bookingInvalidSlot = ProblemCodeKnown(
     ProblemCodeValue.bookingInvalidSlot,
   );

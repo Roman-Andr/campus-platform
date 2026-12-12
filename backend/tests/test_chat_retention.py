@@ -29,7 +29,11 @@ from campus.modules.chat.retention import (
     archive_messages,
     purge_empty_chats,
 )
-from campus.modules.chat.service import create_personal_chat, post_message
+from campus.modules.chat.service import (
+    create_personal_chat,
+    delete_message,
+    post_message,
+)
 from campus.modules.files import File
 from tests.test_chat import (
     ROOT,
@@ -206,6 +210,62 @@ async def test_archive_keeps_id_sequence_history_and_replay(
     assert replay.status_code == 200, replay.text
     assert replay.json()["id"] == str(old_id)
     await chat_auth.db.rollback()
+
+
+async def test_archive_limit_preserves_tombstone_and_exact_cutoff(
+    chat_auth: Auth, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    alice = await account(chat_auth, "alice@university.example")
+    bob = await account(chat_auth, "bob@university.example")
+    chat_id = (await create_chat(alice, bob)).json()["id"]
+    chat_uuid = UUID(chat_id)
+    author_id = UUID(alice.tokens["user"]["id"])
+    now = clock.now()
+    cutoff = now - chat_auth.settings.chat_message_archive_after
+    ids = []
+    for seconds_old in (2, 1, 0):
+        with time_machine.travel(cutoff - timedelta(seconds=seconds_old), tick=False):
+            message, _ = await post_message(
+                chat_auth.db,
+                chat_id=chat_uuid,
+                sender_id=author_id,
+                client_id=uuid4(),
+                text=f"before archive {seconds_old}",
+                settings=chat_auth.settings,
+            )
+            ids.append(message.id)
+            if seconds_old == 2:
+                assert await delete_message(
+                    chat_auth.db,
+                    chat_id=chat_uuid,
+                    message_id=message.id,
+                    author_id=author_id,
+                    settings=chat_auth.settings,
+                )
+            await chat_auth.db.commit()
+
+    settings = chat_auth.settings.model_copy(update={"chat_message_archive_limit": 1})
+    with time_machine.travel(now, tick=False):
+        for moved in (1, 1, 0):
+            assert await archive_messages(sessions, settings) == {
+                "archived": moved,
+                "batches": moved,
+                "failed": 0,
+            }
+
+    async with sessions() as db:
+        assert list(await db.scalars(select(ChatMessage.id))) == ids[2:]
+        archived = await db.get(
+            ChatMessageArchive, (ids[0], cutoff - timedelta(seconds=2))
+        )
+        assert archived is not None
+        assert archived.deleted_at == cutoff - timedelta(seconds=2)
+        assert (archived.version, archived.text) == (2, " ")
+    page = await history(bob, chat_id, ascending=True)
+    assert page.status_code == 200, page.text
+    assert [item["id"] for item in page.json()["items"]] == [
+        str(id_) for id_ in ids[1:]
+    ]
 
 
 async def test_concurrent_archive_send_and_history_do_not_lose_rows(

@@ -4,6 +4,9 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/official_reference_results.dart'
+    as models
+    show OfficialReferenceResults;
 import 'models/reference_answer.dart' as models show ReferenceAnswer;
 import 'models/reference_citation.dart' as models show ReferenceCitation;
 import 'models/reference_question.dart' as models show ReferenceQuestion;
@@ -12,6 +15,42 @@ class CampusReferenceClient {
   CampusReferenceClient(this._transport);
 
   final Dio _transport;
+
+  /// Search Official Reference
+  ///
+  /// Find excerpts in current official campus reference documents without AI.
+  Future<models.OfficialReferenceResults> searchOfficialReference({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"HTTPBearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "HTTPBearer": {"type": "http", "scheme": "bearer"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// A question about current official campus information.
+    required String q,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/campus-reference/official-search",
+      options: _options,
+      queryParameters: <String, Object?>{"q": q},
+      cancelToken: cancelToken,
+    );
+    return models.OfficialReferenceResults.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 
   /// Read Reference Fragment
   Future<models.ReferenceCitation> readReferenceFragment({

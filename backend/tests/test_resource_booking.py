@@ -341,7 +341,17 @@ async def test_unconfirmed_area_and_archive(
     body = settings(places, faculty_id=str(places.economics))
     response = await call(owner, "POST", "/resources", body)
     resource = f"/resources/{response.json()['id']}"
+    for path in (resource, resource + "/slots"):
+        assert (await call(borrower, "GET", path)).status_code == 404
     assert (await book(borrower, resource, start)).status_code == 404
+    assert (await join(borrower, resource, start)).status_code == 404
+    denied_reply = await call(
+        borrower,
+        "POST",
+        f"{resource}/slot-queue/reply",
+        {"starts_at": start.isoformat(), "entry_id": str(uuid4()), "decision": "leave"},
+    )
+    assert denied_reply.status_code == 404
     await confirm_areas(owner)
     await confirm_areas(borrower)
     booking = await book(borrower, resource, start)
@@ -630,3 +640,130 @@ async def test_assistant_confirmation_uses_real_booking_endpoint(
     booking = await auth.db.scalar(select(Booking))
     assert booking is not None
     assert booking.via_assistant
+
+
+async def test_assistant_cancels_own_resource_booking_only_after_confirmation(
+    owner: Account,
+    borrower: Account,
+    resource: str,
+    start: datetime,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await allow_actions(borrower)
+    booking = await book(borrower, resource, start, 2)
+    assert booking.status_code == 201, booking.text
+    booking_id = booking.json()["id"]
+    waiting = await join(owner, resource, start)
+    assert waiting.status_code == 201, waiting.text
+    script(monkeypatch, ("cancel_resource_booking", {"booking_id": booking_id}))
+    (card,) = (await dialogue(borrower, "Cancel my room booking tomorrow"))["actions"]
+    assert card["operation"] == "cancel_resource_booking"
+    assert card["target_id"] == booking_id
+    assert card["target_label"] == "Переговорная"
+    assert card["label"] == "Отменить бронь ресурса"  # noqa: RUF001
+    assert (
+        card["parameters"]["starts_at"]
+        == start.astimezone(ZoneInfo("Europe/Moscow")).isoformat()
+    )
+    assert card["parameters"]["slot_count"] == 2
+    assert card["parameters"]["timezone"] == "Europe/Moscow"
+    assert card["state"] == "proposed"
+
+    assert (await resolve(owner, card)).status_code == 404
+    assert (await dialogue(borrower, "Да, подтверждаю."))["actions"] == []
+    slots = select(func.count()).select_from(BookedSlot).where(BookedSlot.active)
+    assert await borrower.auth.db.scalar(slots) == 2
+    assert (
+        await borrower.auth.db.scalar(
+            select(Booking.cancelled_at).where(Booking.id == UUID(booking_id))
+        )
+        is None
+    )
+    assert (
+        await borrower.auth.db.scalar(
+            select(func.count())
+            .select_from(QueueEvent)
+            .where(QueueEvent.status == "offered")
+        )
+        == 0
+    )
+
+    first, repeated = await asyncio.gather(
+        resolve(borrower, card), resolve(borrower, card)
+    )
+    assert first.status_code == repeated.status_code == 200
+    assert first.json() == repeated.json()
+    assert first.json()["state"] == "executed"
+    assert first.json()["label"] == "Cancel this resource booking"
+    assert await borrower.auth.db.scalar(slots) == 0
+    assert (
+        await borrower.auth.db.scalar(
+            select(Booking.cancelled_at).where(Booking.id == UUID(booking_id))
+        )
+        is not None
+    )
+    assert (
+        await borrower.auth.db.scalar(
+            select(func.count())
+            .select_from(QueueEvent)
+            .where(QueueEvent.status == "offered")
+        )
+        == 1
+    )
+
+
+async def test_assistant_booking_cancellation_proposal_is_owner_scoped(
+    owner: Account,
+    borrower: Account,
+    resource: str,
+    start: datetime,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    booking = await book(borrower, resource, start)
+    assert booking.status_code == 201
+    await allow_actions(owner)  # Administrator rights do not widen the tool.
+    script(
+        monkeypatch,
+        ("cancel_resource_booking", {"booking_id": booking.json()["id"]}),
+    )
+    exchange = await dialogue(owner, "Cancel this room booking")
+    assert exchange["actions"] == []
+    (notice,) = exchange["action_notices"]
+    assert notice["path"] == "/"
+    assert notice["text"] == "Запрошенный ресурс не существует."  # noqa: RUF001
+    assert (await row_for(owner, resource, start))["available"] is False
+
+
+@pytest.mark.parametrize("change", ["manual-cancel", "expiry"])
+async def test_assistant_refuses_stale_resource_cancellation(
+    borrower: Account,
+    resource: str,
+    start: datetime,
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+) -> None:
+    await allow_actions(borrower)
+    booking = await book(borrower, resource, start)
+    assert booking.status_code == 201
+    script(
+        monkeypatch,
+        ("cancel_resource_booking", {"booking_id": booking.json()["id"]}),
+    )
+    now = clock.now()
+    with time_machine.travel(now, tick=False) as traveller:
+        (card,) = (await dialogue(borrower))["actions"]
+        if change == "manual-cancel":
+            assert (await cancel(borrower, booking)).status_code == 200
+            assert (await cancel(borrower, booking)).status_code == 200
+            code = "booking_already_cancelled"
+        else:
+            traveller.shift(borrower.auth.settings.assistant_action_ttl)
+            code = "assistant-action-expired"
+        failure = await resolve(borrower, card)
+        assert failure.status_code == 409, failure.text
+        assert failure.json()["code"] == code
+        repeated = await resolve(borrower, card)
+        assert repeated.json() == failure.json()
+    assert (await row_for(borrower, resource, start))["available"] is (
+        change == "manual-cancel"
+    )
